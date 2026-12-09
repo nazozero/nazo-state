@@ -37,6 +37,10 @@ impl Wake {
 
 #[derive(Default)]
 pub(super) struct Waiters {
+    pub(super) config: crate::config::Config,
+    pub(super) clients: crate::client::Registry,
+    pub(super) acl: crate::acl::Acl,
+    pub(super) debugger: crate::debug::Debugger,
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
     pub(super) shards: PubSub,
@@ -51,6 +55,7 @@ pub(super) struct Waiters {
 }
 
 pub(super) enum Blocked {
+    Pause(crate::cluster::failover::Pause),
     Replicas(crate::replication::Wait),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
@@ -59,6 +64,7 @@ pub(super) enum Blocked {
 impl Blocked {
     pub(super) fn deadline(&self) -> Option<std::time::Instant> {
         match self {
+            Self::Pause(pause) => Some(pause.deadline()),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -72,6 +78,7 @@ impl Blocked {
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         match self {
+            Self::Pause(pause) => Ok(pause.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
@@ -188,6 +195,10 @@ struct Subscriber {
     unsubscribing: Option<Unsubscribing>,
 }
 pub(super) struct Session {
+    pub(super) record: Arc<crate::client::Record>,
+    wait_timeout: Vec<u8>,
+    auth: crate::acl::Auth,
+    local: bool,
     pub(super) db: u64,
     pub(super) version: RespVersion,
     sub: Option<Box<Subscriber>>,
@@ -195,6 +206,7 @@ pub(super) struct Session {
     transaction: Option<Box<crate::transaction::Transaction>>,
     pub(super) wait: Option<Box<Blocked>>,
     watches: Option<Box<crate::transaction::Watches>>,
+    himports: crate::himport::Fieldsets,
     pub(super) asking: bool,
     pub(super) readonly: bool,
     cluster_slot: Option<u16>,
@@ -207,7 +219,13 @@ pub(super) struct Session {
 impl Default for Session {
     fn default() -> Self {
         static ID: AtomicI64 = AtomicI64::new(1);
+        let id = ID.fetch_add(1, Ordering::Relaxed);
+        let record = crate::client::Record::new(id);
         Self {
+            auth: crate::acl::Auth::new(&record),
+            record,
+            wait_timeout: Vec::new(),
+            local: true,
             db: 0,
             version: RespVersion::Resp2,
             sub: None,
@@ -215,13 +233,14 @@ impl Default for Session {
             transaction: None,
             wait: None,
             watches: None,
+            himports: Default::default(),
             name: Vec::new(),
             replica_port: 0,
             asking: false,
             readonly: false,
             cluster_slot: None,
             write_offset: 0,
-            id: ID.fetch_add(1, Ordering::Relaxed),
+            id,
         }
     }
 }
@@ -314,6 +333,104 @@ fn drain_subscription(
 }
 
 impl Session {
+    pub(super) fn register_wait(
+        &mut self,
+        _args: Args<'_>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<()> {
+        if matches!(self.wait.as_deref(), Some(Blocked::Pause(_))) {
+            return Ok(());
+        }
+        self.record.wait(&delivery.notifier()?, slot);
+        self.wait_timeout.clear();
+        if self.version == RespVersion::Resp3 {
+            self.wait_timeout.extend_from_slice(b"_\r\n");
+        } else {
+            self.wait_timeout.extend_from_slice(b"*-1\r\n");
+        }
+        Ok(())
+    }
+    pub(super) fn poll_wait(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        let action = self.record.unblock.swap(0, Ordering::AcqRel);
+        let wait = self.wait.as_mut().unwrap();
+        let ready = if action == 2 {
+            resp::error(out, "-UNBLOCKED client unblocked via CLIENT UNBLOCK");
+            true
+        } else if action == 1 {
+            if let Blocked::Replicas(wait) = &**wait {
+                wait.reply(out);
+            } else {
+                out.extend_from_slice(&self.wait_timeout);
+            }
+            true
+        } else {
+            wait.poll(db, self.version, out)?
+        };
+        if ready {
+            self.record.waiting.store(false, Ordering::Release);
+        }
+        Ok(ready)
+    }
+    fn sync_record(&self) {
+        self.record.state(
+            &self.name,
+            self.auth.name(),
+            self.db,
+            self.version,
+            (
+                self.sub
+                    .as_ref()
+                    .map_or(0, |sub| sub.inbox.channels().len()),
+                0,
+                self.shard_sub
+                    .as_ref()
+                    .map_or(0, |sub| sub.inbox.channels().len()),
+            ),
+        );
+    }
+    pub(super) fn bind_authority(&mut self, acl: &crate::acl::Acl) {
+        self.auth.set_client_id(self.id);
+        self.auth.initialize(acl);
+    }
+    pub(super) fn authorize(
+        &mut self,
+        acl: &crate::acl::Acl,
+        args: Args<'_>,
+        out: &mut Vec<u8>,
+    ) -> bool {
+        self.auth.set_client_id(self.id);
+        self.auth.authorize(acl, args, out)
+    }
+    pub(super) fn authority_scope(&self) -> Option<crate::acl::Current> {
+        self.auth.enter()
+    }
+    pub(super) fn authority_unrestricted(&self) -> bool {
+        self.auth.unrestricted()
+    }
+    pub(super) fn with_local(mut self, local: bool) -> Self {
+        self.local = local;
+        self
+    }
+    fn reset(&mut self, _waiters: &Waiters) {
+        self.auth.reset(&_waiters.acl);
+        self.db = 0;
+        self.version = RespVersion::Resp2;
+        self.sub = None;
+        self.shard_sub = None;
+        self.transaction = None;
+        self.watches = None;
+        self.himports = Default::default();
+        self.asking = false;
+        self.readonly = false;
+        self.cluster_slot = None;
+        self.name.clear();
+        self.sync_record();
+    }
     fn subscribed(&self) -> bool {
         self.sub
             .as_ref()
@@ -333,7 +450,7 @@ impl Session {
         let shards = drain_subscription(&mut self.shard_sub, self.version, out, true)?;
         Ok(normal || shards)
     }
-    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>, cluster: bool, replica: bool) {
+    fn hello(&mut self, a: Args<'_>, out: &mut Vec<u8>, waiters: &Waiters) {
         let version = match a.get(1) {
             None => self.version,
             Some(b"2") => RespVersion::Resp2,
@@ -350,8 +467,10 @@ impl Session {
                 client_name = Some(a.at(i + 1));
                 i += 2;
             } else if a.at(i).eq_ignore_ascii_case(b"AUTH") && i + 2 < a.len() {
-                // This loopback service has the single default, passwordless user.
-                if a.at(i + 1) != b"default" {
+                if !self
+                    .auth
+                    .authenticate(&waiters.acl, a.at(i + 1), a.at(i + 2))
+                {
                     error(
                         out,
                         "-WRONGPASS invalid username-password pair or user is disabled.",
@@ -363,6 +482,13 @@ impl Session {
                 error(out, "-ERR syntax error");
                 return;
             }
+        }
+        if !self.auth.authenticated() {
+            error(
+                out,
+                "-NOAUTH HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time",
+            );
+            return;
         }
         if let Some(name) = client_name {
             self.name = name.to_vec();
@@ -382,9 +508,23 @@ impl Session {
         bulk(out, Some(b"id"));
         int(out, self.id);
         bulk(out, Some(b"mode"));
-        bulk(out, Some(if cluster { b"cluster" } else { b"standalone" }));
+        bulk(
+            out,
+            Some(if waiters.cluster.is_some() {
+                b"cluster"
+            } else {
+                b"standalone"
+            }),
+        );
         bulk(out, Some(b"role"));
-        bulk(out, Some(if replica { b"slave" } else { b"master" }));
+        bulk(
+            out,
+            Some(if waiters.follower.active() {
+                b"slave"
+            } else {
+                b"master"
+            }),
+        );
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");
     }
@@ -411,6 +551,13 @@ impl Session {
     }
     pub(super) fn can_sync(&self) -> bool {
         self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
+    }
+    pub(super) fn may_write(&self, args: Args<'_>) -> bool {
+        if let Some(transaction) = &self.transaction {
+            args.at(0).eq_ignore_ascii_case(b"EXEC") && transaction.writes()
+        } else {
+            crate::commands::replica_write(args)
+        }
     }
     pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
         matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
@@ -442,7 +589,14 @@ impl Session {
         if !buffered && self.version == RespVersion::Resp2 && self.subscribed() {
             return None;
         }
-        if is(b"WATCH") {
+        if is(b"RESET") {
+            if args.len() != 1 {
+                resp::wrong_arity(out, verb);
+            } else {
+                self.reset(waiters);
+                out.extend_from_slice(b"+RESET\r\n");
+            }
+        } else if is(b"WATCH") {
             if args.len() < 2 {
                 resp::wrong_arity(out, verb);
             } else if buffered {
@@ -483,6 +637,7 @@ impl Session {
                     return Some(transaction.execute(
                         db,
                         &mut self.db,
+                        &mut self.himports,
                         self.version,
                         watches.as_deref(),
                         waiters,
@@ -525,6 +680,53 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        if delivery
+            .waiters
+            .config
+            .command(db, delivery.waiters, a, self.version, out)?
+        {
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
+            self.sync_record();
+            if delivery.waiters.clients.command(&self.record, a, out) {
+                return Ok(true);
+            }
+        }
+        if a.at(0).eq_ignore_ascii_case(b"ACL")
+            && a.get(1).is_some_and(|sub| {
+                [b"SETUSER".as_slice(), b"DELUSER", b"LOAD"]
+                    .iter()
+                    .any(|name| sub.eq_ignore_ascii_case(name))
+            })
+        {
+            let handled = db.command_scope(|_| {
+                Ok((
+                    Vec::new(),
+                    delivery
+                        .waiters
+                        .acl
+                        .command(&self.auth, a, self.version, out),
+                ))
+            })?;
+            if a.at(1).eq_ignore_ascii_case(b"DELUSER") && out.starts_with(b":") {
+                delivery
+                    .waiters
+                    .clients
+                    .kill_users(&a.tail(2).collect::<Vec<_>>(), self.id);
+            }
+            return Ok(handled);
+        }
+        if delivery
+            .waiters
+            .acl
+            .command(&self.auth, a, self.version, out)
+        {
+            return Ok(true);
+        }
+        if crate::debug::command(db, self.local, a, delivery.waiters, out) {
+            return Ok(true);
+        }
         if [b"ASKING".as_slice(), b"READONLY", b"READWRITE"]
             .iter()
             .any(|word| word.eq_ignore_ascii_case(a.at(0)))
@@ -633,6 +835,9 @@ impl Session {
         }
         Ok(delivery.waiters.follower.command(a, out)
             || self.command(a, out, delivery, slot)?
+            || self
+                .himports
+                .execute(&crate::database::Database::new(db, self.db), a, out)?
             || crate::transfer::run(db, self.db, a, out, delivery.waiters)?
             || crate::script::run(
                 db,
@@ -731,7 +936,9 @@ impl Session {
             return Ok(true);
         }
         let database = nazo_state::DatabaseId(self.db);
-        if crate::blocking_list::is_immediate_move(word) {
+        if crate::blocking_list::is_immediate_move(word)
+            || word.eq_ignore_ascii_case(b"BZMOVE") && a.at(1) == a.at(2)
+        {
             match crate::blocking_list::Operation::parse(a) {
                 Ok(op) => {
                     op.move_now(db, database, a, &delivery.waiters.lists, self.version, out)?
@@ -748,7 +955,7 @@ impl Session {
             }
         };
         let wake = delivery.notifier()?;
-        let wait = match crate::blocking_list::Block::register(
+        let mut wait = match crate::blocking_list::Block::register(
             &delivery.waiters.lists,
             wake,
             slot,
@@ -884,10 +1091,19 @@ impl Session {
             && (matches!(verb, b"GET" | b"SET" | b"MSET" | b"MGET")
                 || !matches!(
                     verb.first().map(u8::to_ascii_uppercase),
-                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A')
+                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A' | b'R')
                 ))
         {
             return Ok(false);
+        }
+        if is(b"RESET") {
+            if a.len() != 1 {
+                resp::wrong_arity(out, verb);
+            } else {
+                self.reset(delivery.waiters);
+                out.extend_from_slice(b"+RESET\r\n");
+            }
+            return Ok(true);
         }
         if v == RespVersion::Resp2 && self.subscribed() {
             if is(b"PING") {
@@ -922,103 +1138,34 @@ impl Session {
                     Err(message) => error(out, message),
                 }
             }
-        } else if is(b"CONFIG") && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GET")) {
-            if a.len() < 3 {
+        } else if is(b"AUTH") {
+            if a.len() == 2 && delivery.waiters.acl.default_nopass() {
                 error(
                     out,
-                    "-ERR wrong number of arguments for 'config|get' command",
+                    "-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?",
                 );
-            } else {
-                let hit = a.tail(2).any(|pattern| {
-                    crate::commands::scan::config_pattern_matches(pattern, b"databases")
-                });
-                let vector = a.tail(2).any(|pattern| {
-                    crate::commands::scan::config_pattern_matches(
-                        pattern,
-                        b"vset-force-single-threaded-execution",
-                    )
-                });
-                let map = v == RespVersion::Resp3;
-                let size = i64::from(hit) + i64::from(vector);
-                out.extend_from_slice(resp::numeric_line(
-                    &mut [0; 24],
-                    if map { b'%' } else { b'*' },
-                    if map { size } else { size * 2 },
-                ));
-                if hit {
-                    bulk(out, Some(b"databases"));
-                    match delivery.waiters.databases {
-                        crate::database::DatabaseLimit::Redis(n) => {
-                            bulk(out, Some(n.to_string().as_bytes()));
-                        }
-                        crate::database::DatabaseLimit::Sparse => {
-                            bulk(out, Some(b"unlimited"));
-                        }
-                    }
-                }
-                if vector {
-                    bulk(out, Some(b"vset-force-single-threaded-execution"));
-                    bulk(
+            } else if a.len() == 2 || a.len() == 3 {
+                let (username, password) = if a.len() == 2 {
+                    (b"default".as_slice(), a.at(1))
+                } else {
+                    (a.at(1), a.at(2))
+                };
+                if self
+                    .auth
+                    .authenticate(&delivery.waiters.acl, username, password)
+                {
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    error(
                         out,
-                        Some(
-                            if delivery
-                                .waiters
-                                .vector_single_threaded
-                                .load(Ordering::Relaxed)
-                            {
-                                b"yes"
-                            } else {
-                                b"no"
-                            },
-                        ),
+                        "-WRONGPASS invalid username-password pair or user is disabled.",
                     );
                 }
-            }
-        } else if is(b"CONFIG")
-            && a.len() == 4
-            && a.at(1).eq_ignore_ascii_case(b"SET")
-            && a.at(2)
-                .eq_ignore_ascii_case(b"vset-force-single-threaded-execution")
-        {
-            // Native vector operations run synchronously in the caller. Requiring
-            // single-threaded execution is already honored by this scheduler.
-            if a.at(3).eq_ignore_ascii_case(b"yes") || a.at(3).eq_ignore_ascii_case(b"no") {
-                delivery
-                    .waiters
-                    .vector_single_threaded
-                    .store(a.at(3).eq_ignore_ascii_case(b"yes"), Ordering::Relaxed);
-                out.extend_from_slice(resp::OK);
             } else {
-                error(
-                    out,
-                    "-ERR CONFIG SET failed (possibly related to argument 'vset-force-single-threaded-execution') - argument must be 'yes' or 'no'",
-                );
-            }
-        } else if is(b"CONFIG")
-            && a.len() == 4
-            && a.at(1).eq_ignore_ascii_case(b"SET")
-            && a.at(2).eq_ignore_ascii_case(b"databases")
-        {
-            out.extend_from_slice(b"-ERR CONFIG SET failed (possibly related to argument '");
-            out.extend_from_slice(a.at(2));
-            out.extend_from_slice(b"') - can't set immutable config\r\n");
-        } else if is(b"AUTH") {
-            match a.len() {
-                3 if a.at(1) == b"default" => out.extend_from_slice(resp::OK),
-                3 => error(
-                    out,
-                    "-WRONGPASS invalid username-password pair or user is disabled.",
-                ),
-                2 => error(out, "-ERR no password is configured for the default user"),
-                _ => resp::wrong_arity(out, verb),
+                resp::wrong_arity(out, verb);
             }
         } else if is(b"HELLO") {
-            self.hello(
-                a,
-                out,
-                delivery.waiters.cluster.is_some(),
-                delivery.waiters.follower.active(),
-            );
+            self.hello(a, out, delivery.waiters);
         } else if is(b"CLIENT")
             && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETNAME"))
             && a.len() == 2
@@ -1127,6 +1274,7 @@ impl Session {
         } else {
             return Ok(false);
         }
+        self.sync_record();
         Ok(true)
     }
 }

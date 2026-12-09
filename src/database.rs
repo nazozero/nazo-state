@@ -138,6 +138,67 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_array_config(&self) -> crate::native::ArrayConfig {
+        self.backend.native_array_config()
+    }
+    fn native_indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.backend.native_indexed_rename(keys, run))
+    }
+    #[cfg(feature = "search")]
+    fn native_update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_update_borrowed(key, edit))
+    }
+    fn native_indexed_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend.native_indexed_transaction(keys, run)
+        })
+    }
+    fn native_indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| {
+            self.backend.native_indexed_update(key, intent, edit)
+        })
+    }
+    fn native_note_subexpiry(&self, key: &[u8]) {
+        self.id
+            .with_key(key, |key| self.backend.native_note_subexpiry(key));
+    }
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.backend.native_sweep_subexpiry(budget)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.backend.native_sweep_expired(budget)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.backend.native_set_active_expiry(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.backend.native_active_expiry_enabled()
+    }
+    fn native_set_replica_mode(&self, replica: bool) {
+        self.backend.native_set_replica_mode(replica);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.backend.native_lazy_expiry_enabled()
+    }
     fn native_time_instant(&self) -> Instant {
         self.backend.native_time_instant()
     }

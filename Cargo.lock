@@ -25,6 +25,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "arc-swap"
+version = "1.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84a22b5d51209f6de83d37a0b33d320acb8da88823e42a94c075140708f032a5"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -362,6 +371,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-regex"
+version = "0.1.0"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "nazo-shard-journal"
 version = "0.1.0"
 dependencies = [
@@ -383,6 +399,7 @@ name = "nazo-state"
 version = "0.1.0"
 dependencies = [
  "ahash",
+ "arc-swap",
  "crc32fast",
  "hashbrown",
  "nazo-linux-io",
@@ -390,6 +407,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "postcard",
  "rust-stemmers",
+ "rustc_apfloat",
  "serde",
  "serde_json",
  "serde_json_path",
@@ -401,14 +419,17 @@ dependencies = [
 name = "nazo-state-server"
 version = "0.1.0"
 dependencies = [
+ "getrandom",
  "io-uring",
  "libc",
  "mlua",
+ "nazo-regex",
  "nazo-state",
  "polling",
  "postcard",
  "serde_json",
  "sha1",
+ "sha2",
  "smallvec",
  "windows-sys 0.101.0",
 ]
@@ -624,6 +645,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
 
 [[package]]
+name = "rustc_apfloat"
+version = "0.2.3+llvm-462a31f5a5ab"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "486c2179b4796f65bfe2ee33679acf0927ac83ecf583ad6c91c3b4570911b9ad"
+dependencies = [
+ "bitflags",
+ "smallvec",
+]
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -758,6 +789,17 @@ name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
 dependencies = [
  "cfg-if",
  "cpufeatures",

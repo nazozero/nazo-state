@@ -26,16 +26,16 @@ pub enum HashDeadline {
     At(u64),
 }
 #[derive(Clone, Copy)]
-pub(super) struct Field<'a> {
+pub(in crate::native) struct Field<'a> {
     pub value: &'a [u8],
     pub expires: u64,
 }
 impl Field<'_> {
-    pub(super) fn expired(self, now: u64) -> bool {
+    pub(in crate::native) fn expired(self, now: u64) -> bool {
         self.expires != 0 && self.expires < now
     }
 }
-pub(super) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
+pub(in crate::native) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
 
 #[inline]
 pub(in crate::native) fn timed(value: Option<&[u8]>) -> bool {
@@ -51,7 +51,10 @@ pub(super) fn find<'a>(
 ) -> io::Result<Option<Field<'a>>> {
     Ok(find_raw(value, name)?.filter(|field| !field.expired(now)))
 }
-pub(super) fn find_raw<'a>(value: Option<&'a [u8]>, name: &[u8]) -> io::Result<Option<Field<'a>>> {
+pub(in crate::native) fn find_raw<'a>(
+    value: Option<&'a [u8]>,
+    name: &[u8],
+) -> io::Result<Option<Field<'a>>> {
     if !timed(value) {
         return Ok(Ordered::open(value, HASH)?
             .find::<2>(name)?
@@ -64,7 +67,7 @@ pub(super) fn find_raw<'a>(value: Option<&'a [u8]>, name: &[u8]) -> io::Result<O
         })
         .transpose()
 }
-pub(super) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
+pub(in crate::native) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
     let timed = timed(value);
     let mut raw = Ordered::open(value, if timed { EXPIRING } else { HASH })?.pack;
     let mut fields = BTreeMap::new();
@@ -77,7 +80,7 @@ pub(super) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
     raw.done()?;
     Ok(fields)
 }
-pub(super) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
+pub(in crate::native) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
     if fields.is_empty() {
         return Ok(Change::Delete);
     }
@@ -98,6 +101,24 @@ pub(super) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
     }
     Ok(writer.finish())
 }
+/// Encode a complete hash with absolute field deadlines. The source order is
+/// independent of the native index order, and duplicate fields are rejected.
+pub fn encode_hash_expirations<'a>(
+    entries: impl IntoIterator<Item = (&'a [u8], &'a [u8], Option<u64>)>,
+) -> io::Result<Change<Vec<u8>>> {
+    let mut fields = Fields::new();
+    for (name, value, expires) in entries {
+        let expires = expires.unwrap_or(0);
+        if expires > (1 << 48) - 1 {
+            return Err(invalid("ERR invalid hash field expiration"));
+        }
+        if fields.insert(name, Field { value, expires }).is_some() {
+            return Err(invalid("ERR duplicate hash field"));
+        }
+    }
+    write_fields(fields)
+}
+
 pub(super) fn visit(
     value: Option<&[u8]>,
     now: u64,
@@ -135,7 +156,7 @@ pub fn hash_value_alive(value: &[u8], now: u64) -> io::Result<bool> {
     raw.done()?;
     Ok(false)
 }
-/// Earliest future field deadline for logical WATCH and index invalidation.
+/// Earliest future field deadline for time-dependent index observations.
 pub fn hash_field_deadline(value: &[u8], now: u64) -> io::Result<Option<u64>> {
     if !timed(Some(value)) {
         return Ok(None);
@@ -171,13 +192,19 @@ pub fn expire_hash_fields(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>>
 }
 
 impl<B: NativeBackend> Native<B> {
+    /// Run a bounded active-expiration cycle for the backend's native values.
+    /// Reads and writes retain their command-specific passive expiration rules.
+    pub fn sweep_expired_fields(&self, budget: usize) -> io::Result<usize> {
+        self.0.native_sweep_subexpiry(budget)
+    }
     pub(super) fn edit_hash<R>(
         &self,
         key: &[u8],
+        intent: super::super::WriteIntent<'_>,
         edit: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R, bool)>,
     ) -> io::Result<R> {
         self.0
-            .native_update(key, |entry| match edit(entry.map(|e| e.value)) {
+            .native_indexed_update(key, intent, |entry| match edit(entry.map(|e| e.value)) {
                 Ok((mut change, result, recreated)) => {
                     if !recreated && let Change::Put { expires_at, .. } = &mut change {
                         *expires_at = entry.and_then(|e| e.expires_at);
@@ -195,7 +222,16 @@ impl<B: NativeBackend> Native<B> {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         let now = self.0.native_time_millis();
-        self.edit(key, |raw| {
+        if !self.0.native_lazy_expiry_enabled() {
+            return self.0.native_read(key, |raw| {
+                let values = names
+                    .iter()
+                    .map(|name| find(raw, name, now).map(|field| field.map(|f| f.value)))
+                    .collect::<io::Result<smallvec::SmallVec<[_; 8]>>>()?;
+                Ok(read(&values))
+            })?;
+        }
+        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
             let mut fields = fields(raw)?;
             let mut changed = false;
             for &name in names {
@@ -220,6 +256,9 @@ impl<B: NativeBackend> Native<B> {
 
     /// Active expiration and HRANDFIELD remove all due fields atomically.
     pub fn hpurge_expired(&self, key: &[u8]) -> io::Result<()> {
+        if !self.0.native_lazy_expiry_enabled() {
+            return Ok(());
+        }
         let now = self.0.native_time_millis();
         let due = self.0.native_read(key, |raw| {
             raw.map(hash_next_expiration)
@@ -246,8 +285,12 @@ impl<B: NativeBackend> Native<B> {
         expires: Option<u64>,
         condition: HashExpireCondition,
     ) -> io::Result<Vec<i64>> {
-        let now = self.0.native_time_millis();
-        self.edit(key, |raw| {
+        let now = if self.0.native_lazy_expiry_enabled() {
+            self.0.native_time_millis()
+        } else {
+            0
+        };
+        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
             let mut fields = fields(raw)?;
             let mut changed = false;
             let mut results = Vec::with_capacity(names.len());
@@ -257,13 +300,11 @@ impl<B: NativeBackend> Native<B> {
                     continue;
                 };
                 let code = if let Some(expires) = expires {
-                    let allow = match condition {
-                        HashExpireCondition::Always => true,
-                        HashExpireCondition::Nx => field.expires == 0,
-                        HashExpireCondition::Xx => field.expires != 0,
-                        HashExpireCondition::Gt => field.expires != 0 && expires > field.expires,
-                        HashExpireCondition::Lt => field.expires == 0 || expires < field.expires,
-                    };
+                    let allow = crate::native::field_expiry::condition_allows(
+                        field.expires,
+                        expires,
+                        condition,
+                    );
                     if !allow {
                         0
                     } else if expires <= now {
@@ -331,8 +372,12 @@ impl<B: NativeBackend> Native<B> {
         expiry: HashDeadline,
         remove: bool,
     ) -> io::Result<Vec<Option<Vec<u8>>>> {
-        let now = self.0.native_time_millis();
-        self.edit(key, |raw| {
+        let now = if self.0.native_lazy_expiry_enabled() {
+            self.0.native_time_millis()
+        } else {
+            0
+        };
+        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
             let mut fields = fields(raw)?;
             let mut changed = false;
             let values = names
@@ -380,8 +425,12 @@ impl<B: NativeBackend> Native<B> {
         condition: HashCondition,
         expiry: HashDeadline,
     ) -> io::Result<bool> {
-        let now = self.0.native_time_millis();
-        self.edit(key, |raw| {
+        let now = if self.0.native_lazy_expiry_enabled() {
+            self.0.native_time_millis()
+        } else {
+            0
+        };
+        self.edit_with_intent(key, super::super::WriteIntent::HashPairs(pairs), |raw| {
             let mut fields = fields(raw)?;
             let mut changed = false;
             if condition != HashCondition::Always {

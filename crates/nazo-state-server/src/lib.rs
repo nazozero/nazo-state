@@ -1,13 +1,20 @@
 //! RESP command sessions over the native store, in process or over TCP.
+mod acl;
 mod admission;
 mod blocking_list;
 mod blocking_stream;
+mod client;
 mod cluster;
 mod collect;
+mod command_clock;
 mod commands;
+mod config;
 mod database;
+mod debug;
 mod embedded;
 mod engine;
+mod himport;
+mod keyspace;
 mod limits;
 mod memory;
 mod native_io;
@@ -169,13 +176,16 @@ impl Connection {
     fn new(socket: TcpStream) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
         socket.set_nodelay(true)?;
+        let local = socket.peer_addr()?.ip().is_loopback();
+        let session = session::Session::default().with_local(local);
+        session.record.socket(&socket)?;
         Ok(Self {
             socket,
             rx: Vec::new(),
             tx: Vec::new(),
             decoder: Decoder::default(),
             extended: None,
-            session: session::Session::default(),
+            session,
             pushes: false,
             sent: 0,
             closing: false,
@@ -337,6 +347,18 @@ impl Connection {
         delivery: &mut session::Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        if self
+            .session
+            .record
+            .closed
+            .load(std::sync::atomic::Ordering::Acquire)
+        {
+            self.closing = true;
+            if self.tx.is_empty() {
+                return Ok(false);
+            }
+        }
+        delivery.waiters.clients.observe(&self.session.record);
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -358,9 +380,8 @@ impl Connection {
                 }
             }
             self.unregister_wait_deadline(delivery, slot);
-            let wait = self.session.wait.as_mut().unwrap();
-            if !wait.poll(db, self.session.version, &mut self.tx)? {
-                if let Some(at) = wait.deadline() {
+            if !self.session.poll_wait(db, &mut self.tx)? {
+                if let Some(at) = self.session.wait.as_ref().and_then(|wait| wait.deadline()) {
                     delivery.deadlines.insert((at, slot));
                 }
                 return Ok(true);
@@ -476,6 +497,17 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
+                let _clock = command_clock::CommandClock::enter();
+                if !self
+                    .session
+                    .authorize(&delivery.waiters.acl, args, &mut self.tx)
+                {
+                    self.session.poison();
+                    self.decoder.consumed(end);
+                    self.buffered = end < self.rx.len();
+                    continue;
+                }
+                let _authority = self.session.authority_scope();
                 if let Some(cluster) = delivery.waiters.cluster.as_ref() {
                     let before = self.tx.len();
                     let slot = cluster.route(
@@ -547,6 +579,16 @@ impl Connection {
                 } else {
                     replication.lock_if_active()
                 };
+                if let Some(cluster) = delivery.waiters.cluster.as_ref()
+                    && cluster.paused()
+                    && self.session.may_write(args)
+                {
+                    let pause = cluster.wait();
+                    delivery.deadlines.insert((pause.deadline(), slot));
+                    self.session.wait = Some(Box::new(session::Blocked::Pause(pause)));
+                    self.buffered = false;
+                    break;
+                }
                 let follower = &delivery.waiters.follower;
                 let (control, transaction_error) =
                     if follower.active() && commands::replica_write(args) {
@@ -573,6 +615,7 @@ impl Connection {
                 } else if !control
                     && E::MAY_BLOCK
                     && !follower.active()
+                    && self.session.authority_unrestricted()
                     && history.is_none()
                     && delivery.waiters.cluster.is_none()
                     && !trailing
@@ -663,6 +706,9 @@ impl Connection {
                     self.session.write_offset = replication::primary::Primary::capture(history, db);
                 }
                 drop(history);
+                if self.session.wait.is_some() {
+                    self.session.register_wait(args, delivery, slot)?;
+                }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
                     self.rx = Vec::new();
@@ -676,7 +722,13 @@ impl Connection {
                         return Ok(true);
                     }
                 }
-                if quit {
+                if quit
+                    || self
+                        .session
+                        .record
+                        .closed
+                        .load(std::sync::atomic::Ordering::Acquire)
+                {
                     self.closing = true;
                     break;
                 }
@@ -732,16 +784,116 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .to_str()
         .ok_or("address encoding")?
         .parse()?;
-    let clients: usize = args
-        .next()
-        .ok_or("connection limit")?
-        .to_str()
-        .ok_or("connection limit encoding")?
-        .parse()?;
-    if !address.ip().is_loopback() || !(1..=512).contains(&clients) {
-        return Err("address must be loopback, connection limit 1..=512".into());
-    }
     let mut options = args.collect::<Vec<_>>();
+    let mut initial = config::Initial::default();
+    if options
+        .first()
+        .and_then(|value| value.to_str())
+        .is_some_and(|value| value.bytes().all(|b| b.is_ascii_digit()) && !value.is_empty())
+    {
+        initial.max_clients = options
+            .remove(0)
+            .to_str()
+            .ok_or("connection limit encoding")?
+            .parse()?;
+    }
+    if !address.ip().is_loopback()
+        || initial.max_clients == 0
+        || initial.max_clients > u32::MAX as usize
+    {
+        return Err("address must be loopback, connection limit 1..=4294967295".into());
+    }
+    for name in [
+        "--maxclients",
+        "--proto-max-bulk-len",
+        "--client-query-buffer-limit",
+        "--lua-time-limit",
+        "--timeout",
+        "--array-slice-size",
+        "--array-sparse-kmax",
+        "--array-sparse-kmin",
+    ] {
+        if let Some(index) = options.iter().position(|arg| arg == name) {
+            let value = options
+                .get(index + 1)
+                .ok_or("missing configuration option value")?
+                .as_encoded_bytes();
+            match name {
+                "--maxclients" => {
+                    initial.max_clients =
+                        config::integer(value, 1, u32::MAX as u64, false)? as usize
+                }
+                "--proto-max-bulk-len" => {
+                    initial.bulk_limit = usize::try_from(config::integer(
+                        value,
+                        1024 * 1024,
+                        i64::MAX as u64,
+                        true,
+                    )?)?
+                }
+                "--client-query-buffer-limit" => {
+                    initial.query_limit = usize::try_from(config::integer(
+                        value,
+                        1024 * 1024,
+                        i64::MAX as u64,
+                        true,
+                    )?)?
+                }
+                "--lua-time-limit" => {
+                    initial.lua_time_limit = config::integer(value, 0, i64::MAX as u64, false)?
+                }
+                "--timeout" => initial.timeout = config::integer(value, 0, i64::MAX as u64, false)?,
+                "--array-slice-size" => {
+                    initial.array.slice_size = config::integer(value, 256, 65536, false)? as u32
+                }
+                "--array-sparse-kmax" => {
+                    initial.array.sparse_max = config::integer(value, 0, 256, false)? as u32
+                }
+                "--array-sparse-kmin" => {
+                    initial.array.sparse_min = config::integer(value, 0, 256, false)? as u32
+                }
+                _ => unreachable!(),
+            }
+            options.drain(index..index + 2);
+        }
+    }
+    initial.array.validate()?;
+    let clients = initial.max_clients;
+    config::INITIAL
+        .set(initial)
+        .map_err(|_| "server settings already configured")?;
+    let mut auth = acl::Options {
+        password: None,
+        file: None,
+    };
+    for flag in ["--requirepass", "--aclfile"] {
+        if let Some(i) = options.iter().position(|arg| arg == flag) {
+            let value = options
+                .get(i + 1)
+                .ok_or("missing authentication option value")?;
+            if flag == "--requirepass" {
+                auth.password = Some(value.as_encoded_bytes().to_vec());
+            } else {
+                auth.file = Some(PathBuf::from(value));
+            }
+            options.drain(i..i + 2);
+        }
+    }
+    acl::OPTIONS
+        .set(auth)
+        .map_err(|_| "authentication already configured")?;
+    if let Some(i) = options.iter().position(|a| a == "--enable-debug-command") {
+        let mode = match options.get(i + 1).and_then(|value| value.to_str()) {
+            Some("yes") => debug::Mode::Yes,
+            Some("local") => debug::Mode::Local,
+            Some("no") => debug::Mode::No,
+            _ => return Err("--enable-debug-command requires yes|no|local".into()),
+        };
+        debug::MODE
+            .set(mode)
+            .map_err(|_| "debug mode already configured")?;
+        options.drain(i..i + 2);
+    }
     if let Some(i) = options.iter().position(|a| a == "--replicaof") {
         use std::net::ToSocketAddrs;
         let addr = options

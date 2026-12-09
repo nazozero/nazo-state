@@ -42,6 +42,9 @@ pub(super) type Catalog = BTreeMap<Vec<u8>, Arc<Library>>;
 #[derive(Default)]
 pub(super) struct VmCatalog(std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>);
 impl VmCatalog {
+    pub(super) fn reset(&self) {
+        *self.0.lock().unwrap() = None;
+    }
     fn read(&self, raw: Option<&[u8]>) -> io::Result<Arc<Catalog>> {
         let Some(raw) = raw else {
             return Ok(Arc::default());

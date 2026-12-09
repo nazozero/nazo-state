@@ -331,6 +331,7 @@ pub(crate) struct Table<L: LongStorage = Packed> {
     // can wake the same shard without touching unrelated heap rows.
     heap_deadline: Option<Instant>,
     long: Rows<L, L::Deadline>,
+    pub(super) signals: super::signals::Signals,
     #[cfg(feature = "key-watch")]
     pub(super) watches: super::watch::Watches,
 }
@@ -341,6 +342,7 @@ impl<L: LongStorage> Default for Table<L> {
             heap: Rows::default(),
             heap_deadline: None,
             long: Rows::default(),
+            signals: Default::default(),
             #[cfg(feature = "key-watch")]
             watches: Default::default(),
         }
@@ -374,6 +376,7 @@ fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
 impl<L: LongStorage> Table<L> {
     #[inline]
     pub(super) fn touch(&mut self, _key: &[u8]) {
+        self.signals.touch(_key);
         #[cfg(feature = "key-watch")]
         self.watches.touch(_key);
     }
@@ -455,7 +458,6 @@ impl Table {
         }
     }
 
-    #[cfg(any(feature = "persistence", feature = "search"))]
     pub(crate) fn visit_rows(
         &self,
         mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
@@ -505,10 +507,11 @@ impl Table {
             if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
                 let prev = entry.get().entry(Instant::now);
                 let (change, out) = f(prev);
-                #[cfg(feature = "key-watch")]
                 if matches!(change, Change::Put { .. })
                     || (matches!(change, Change::Delete) && prev.is_some())
                 {
+                    self.signals.touch(key);
+                    #[cfg(feature = "key-watch")]
                     self.watches.touch(key);
                 }
                 return match change {

@@ -25,41 +25,47 @@ fn vector_graph_and_member_metadata_survive_sync_and_updates() {
 }
 
 #[test]
-fn wide_requests_and_distinct_key_limits_preserve_pipelining() {
+fn wide_requests_and_distinct_keys_preserve_pipelining() {
     for mode in [None, Some("sync-group")] {
         let disk = Directory::new();
         let server = Server::start_mode(mode.map(|_| disk.0.as_path()), mode);
         let mut s = server.connect();
-        let keys = (0..80)
+        let keys = (0..160)
             .map(|i| format!("k{i}").into_bytes())
             .collect::<Vec<_>>();
-        let mut over = vec![&b"MSET"[..]];
+        let mut write_many = vec![&b"MSET"[..]];
         for key in &keys {
-            over.extend([key.as_slice(), b"x"]);
+            write_many.extend([key.as_slice(), b"x"]);
         }
         expect(
             &mut s,
-            &[&over, &[b"PING"], &[b"GET", b"k0"]],
-            b"-ERR too many distinct keys for one atomic operation\r\n+PONG\r\n$-1\r\n",
+            &[&write_many, &[b"PING"], &[b"GET", b"k0"]],
+            b"+OK\r\n+PONG\r\n$1\r\nx\r\n",
         );
         for verb in [b"MGET".as_slice(), b"EXISTS", b"DEL"] {
             let mut req = vec![verb];
             req.extend(keys.iter().map(Vec::as_slice));
-            expect(
-                &mut s,
-                &[&req, &[b"PING"]],
-                b"-ERR too many distinct keys for one atomic operation\r\n+PONG\r\n",
-            );
+            let mut expected = if verb == b"MGET" {
+                let mut values = b"*160\r\n".to_vec();
+                for _ in &keys {
+                    values.extend(b"$1\r\nx\r\n");
+                }
+                values
+            } else {
+                b":160\r\n".to_vec()
+            };
+            expected.extend(b"+PONG\r\n");
+            expect(&mut s, &[&req, &[b"PING"]], &expected);
         }
         let mut write = vec![&b"MSET"[..]];
         for key in &keys {
             write.extend([b"x", key.as_slice()]);
         }
         let mut get = vec![&b"MGET"[..]];
-        get.extend(std::iter::repeat_n(&b"x"[..], 80));
-        let mut expected = b"+OK\r\n*80\r\n".to_vec();
-        for _ in 0..80 {
-            expected.extend(b"$3\r\nk79\r\n");
+        get.extend(std::iter::repeat_n(&b"x"[..], 160));
+        let mut expected = b"+OK\r\n*160\r\n".to_vec();
+        for _ in 0..160 {
+            expected.extend(b"$4\r\nk159\r\n");
         }
         expect(&mut s, &[&write, &get], &expected);
         let mut add = vec![&b"VADD"[..], b"v", b"VALUES", b"128"];

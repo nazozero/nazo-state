@@ -31,7 +31,15 @@ impl<const SYNC: bool> Published<SYNC> {
         edit: impl FnOnce(&Staged<'_, OrderedBatch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.ordered_batch(keys, |batch| {
-            let result = edit(&Staged::new(keys, batch))?;
+            let result = edit(&Staged::new(keys, batch).with_array_config(self.0.array_config()))?;
+            for (index, key) in keys.iter().enumerate() {
+                if batch
+                    .entry(index)
+                    .is_some_and(|entry| nazo_state::native::has_subexpiry(entry.value))
+                {
+                    self.0.native_note_subexpiry(key);
+                }
+            }
             batch.finish_command()?;
             Ok(result)
         })
@@ -39,6 +47,65 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.0.native_array_config()
+    }
+    fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
+        self.0.set_array_config(config)
+    }
+
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_rename(keys, run)
+    }
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_transaction(keys, run)
+    }
+    fn search_matches(&self, key: &[u8]) -> bool {
+        self.0.search_cache().matches(key)
+    }
+    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
+        self.0.search_cache().instance(index)
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.0.native_indexed_update(key, intent, edit)
+    }
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.0.search_transaction_scope(run)
+    }
+    fn set_active_expiry(&self, enabled: bool) {
+        self.0.native_set_active_expiry(enabled);
+    }
+    fn active_expiry_enabled(&self) -> bool {
+        self.0.native_active_expiry_enabled()
+    }
+    fn set_replica_mode(&self, replica: bool) {
+        self.0.native_set_replica_mode(replica);
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.0.native_lazy_expiry_enabled()
+    }
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -99,13 +166,31 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.0.native_update(key, f)
+        self.0
+            .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
     }
     fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
-        self.single(&[key], |view| view.put(key, value, at))
+        nazo_state::native::search::order::borrowed_update(&self.0, key, |_| {
+            (
+                Change::Put {
+                    value,
+                    expires_at: at,
+                },
+                (),
+            )
+        })
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        self.single(&[key], |view| view.delete(key))
+        self.update(key, |old| {
+            (
+                if old.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                },
+                old.is_some(),
+            )
+        })
     }
     fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)
@@ -128,10 +213,24 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         let mut keys: Vec<_> = keys.collect();
         keys.sort_unstable();
         keys.dedup();
-        self.single(&keys, |view| view.remove_many(keys.iter().copied()))
+        let direct = self.single(&keys, |view| {
+            if self.0.search_cache().generation() != 0
+                && keys.iter().any(|key| self.0.search_cache().matches(key))
+            {
+                return Ok(None);
+            }
+            view.remove_many(keys.iter().copied()).map(Some)
+        })?;
+        direct.map_or_else(
+            || nazo_state::native::search::order::remove_many(&self.0, &keys),
+            Ok,
+        )
     }
     fn sweep(&self) -> io::Result<()> {
-        self.0.sweep(8).map(drop)
+        if !self.active_expiry_enabled() {
+            return Ok(());
+        }
+        self.0.native_sweep_expired(128)
     }
     fn barrier(&self) -> io::Result<bool> {
         self.0.durability_barrier().map(|()| true)

@@ -1,0 +1,518 @@
+//! Live connection records. Registration and management use cold locks.
+use crate::{
+    resp::{self, Args},
+    resp_codec::RespVersion,
+    session::Wake,
+};
+use std::{
+    collections::BTreeMap,
+    io,
+    net::{Shutdown, SocketAddr, TcpStream},
+    sync::{
+        Arc, Mutex, OnceLock, Weak,
+        atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering},
+    },
+    time::Instant,
+};
+
+#[derive(Default)]
+pub(crate) struct Registry {
+    pub(crate) active: Arc<AtomicUsize>,
+    clients: Mutex<BTreeMap<i64, Weak<Record>>>,
+    origin: OnceLock<Instant>,
+    tick: AtomicU64,
+}
+pub(crate) struct Record {
+    pub id: i64,
+    created: Instant,
+    origin: OnceLock<Instant>,
+    seen: AtomicU64,
+    pub closed: AtomicBool,
+    pub unblock: AtomicU8,
+    pub waiting: AtomicBool,
+    socket: OnceLock<TcpStream>,
+    notification: Mutex<Option<(Weak<Wake>, usize)>>,
+    fields: Mutex<Fields>,
+}
+struct Fields {
+    name: Vec<u8>,
+    user: Vec<u8>,
+    library: Vec<u8>,
+    library_version: Vec<u8>,
+    remote: Option<SocketAddr>,
+    local: Option<SocketAddr>,
+    db: u64,
+    protocol: RespVersion,
+    subscriptions: usize,
+    pattern_subscriptions: usize,
+    shard_subscriptions: usize,
+    no_evict: bool,
+}
+fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
+    if version == RespVersion::Resp2 {
+        resp::bulk(out, Some(text));
+    } else {
+        out.extend_from_slice(resp::numeric_line(
+            &mut [0; 24],
+            b'=',
+            (text.len() + 4) as i64,
+        ));
+        out.extend_from_slice(b"txt:");
+        out.extend_from_slice(text);
+        out.extend_from_slice(b"\r\n");
+    }
+}
+impl Record {
+    pub(crate) fn new(id: i64) -> Arc<Self> {
+        Arc::new(Self {
+            id,
+            created: Instant::now(),
+            origin: OnceLock::new(),
+            seen: AtomicU64::new(0),
+            closed: AtomicBool::new(false),
+            unblock: AtomicU8::new(0),
+            waiting: AtomicBool::new(false),
+            socket: OnceLock::new(),
+            notification: Mutex::new(None),
+            fields: Mutex::new(Fields {
+                name: Vec::new(),
+                user: b"default".to_vec(),
+                library: Vec::new(),
+                library_version: Vec::new(),
+                remote: None,
+                local: None,
+                db: 0,
+                protocol: RespVersion::Resp2,
+                subscriptions: 0,
+                pattern_subscriptions: 0,
+                shard_subscriptions: 0,
+                no_evict: false,
+            }),
+        })
+    }
+    pub(crate) fn socket(&self, socket: &TcpStream) -> io::Result<()> {
+        self.socket
+            .set(socket.try_clone()?)
+            .map_err(|_| io::Error::other("client socket already registered"))?;
+        let mut fields = self.fields.lock().unwrap();
+        fields.remote = Some(socket.peer_addr()?);
+        fields.local = Some(socket.local_addr()?);
+        Ok(())
+    }
+    pub(crate) fn state(
+        &self,
+        name: &[u8],
+        user: &[u8],
+        db: u64,
+        protocol: RespVersion,
+        counts: (usize, usize, usize),
+    ) {
+        let mut fields = self.fields.lock().unwrap();
+        if fields.name != name {
+            fields.name = name.to_vec();
+        }
+        if fields.user != user {
+            fields.user = user.to_vec();
+        }
+        fields.db = db;
+        fields.protocol = protocol;
+        (
+            fields.subscriptions,
+            fields.pattern_subscriptions,
+            fields.shard_subscriptions,
+        ) = counts;
+    }
+    pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
+        *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
+        self.waiting.store(true, Ordering::Release);
+    }
+    fn wake(&self) {
+        if let Some((wake, slot)) = self.notification.lock().unwrap().as_ref()
+            && let Some(wake) = wake.upgrade()
+        {
+            wake.ready(*slot);
+        }
+    }
+    fn kill(&self, current: i64) {
+        self.closed.store(true, Ordering::Release);
+        if self.id != current
+            && let Some(socket) = self.socket.get()
+        {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+        self.wake();
+    }
+    pub(crate) fn description(&self) -> String {
+        let fields = self.fields.lock().unwrap();
+        let now = self
+            .origin
+            .get()
+            .map_or(0, |origin| origin.elapsed().as_millis() as u64);
+        let idle = now.saturating_sub(self.seen.load(Ordering::Relaxed)) / 1000;
+        let subscribed =
+            fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
+        let mut flags = String::new();
+        if self.waiting.load(Ordering::Acquire) {
+            flags.push('b');
+        }
+        if subscribed {
+            flags.push('P');
+        }
+        if fields.no_evict {
+            flags.push('e');
+        }
+        if flags.is_empty() {
+            flags.push('N');
+        }
+        let addresses = match (fields.remote, fields.local) {
+            (Some(remote), Some(local)) => format!(" addr={remote} laddr={local}"),
+            _ => String::new(),
+        };
+        format!(
+            "id={}{addresses} name={} age={} idle={idle} flags={flags} db={} sub={} psub={} ssub={} user={} resp={} lib-name={} lib-ver={}\n",
+            self.id,
+            String::from_utf8_lossy(&fields.name),
+            self.created.elapsed().as_secs(),
+            fields.db,
+            fields.subscriptions,
+            fields.pattern_subscriptions,
+            fields.shard_subscriptions,
+            String::from_utf8_lossy(&fields.user),
+            if fields.protocol == RespVersion::Resp3 {
+                3
+            } else {
+                2
+            },
+            String::from_utf8_lossy(&fields.library),
+            String::from_utf8_lossy(&fields.library_version)
+        )
+    }
+}
+impl Registry {
+    pub(crate) fn register(&self, record: &Arc<Record>) {
+        let origin = *self.origin.get_or_init(Instant::now);
+        let _ = record.origin.set(origin);
+        self.clients
+            .lock()
+            .unwrap()
+            .insert(record.id, Arc::downgrade(record));
+        self.observe(record);
+    }
+    pub(crate) fn tick(&self, at: Instant) {
+        let origin = self.origin.get_or_init(|| at);
+        self.tick.fetch_max(
+            at.saturating_duration_since(*origin).as_millis() as u64,
+            Ordering::Relaxed,
+        );
+    }
+    pub(crate) fn observe(&self, record: &Record) {
+        record
+            .seen
+            .store(self.tick.load(Ordering::Relaxed), Ordering::Relaxed);
+    }
+    pub(crate) fn idle_expired(&self, record: &Record, seconds: u64) -> bool {
+        if seconds == 0 || record.waiting.load(Ordering::Acquire) {
+            return false;
+        }
+        if self
+            .tick
+            .load(Ordering::Relaxed)
+            .saturating_sub(record.seen.load(Ordering::Relaxed))
+            <= seconds.saturating_mul(1000)
+        {
+            return false;
+        }
+        let fields = record.fields.lock().unwrap();
+        fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions == 0
+    }
+    fn live(&self) -> Vec<Arc<Record>> {
+        let mut records = self.clients.lock().unwrap();
+        let mut live = Vec::new();
+        records.retain(|_, record| {
+            if let Some(record) = record.upgrade()
+                && !record.closed.load(Ordering::Acquire)
+            {
+                live.push(record);
+                true
+            } else {
+                false
+            }
+        });
+        live
+    }
+    pub(crate) fn kill_users(&self, names: &[&[u8]], current: i64) {
+        for client in self.live() {
+            let matches = names.contains(&client.fields.lock().unwrap().user.as_slice());
+            if matches {
+                client.kill(current);
+            }
+        }
+    }
+    pub(crate) fn command(&self, current: &Arc<Record>, args: Args<'_>, out: &mut Vec<u8>) -> bool {
+        if !args.at(0).eq_ignore_ascii_case(b"CLIENT") {
+            return false;
+        }
+        let Some(sub) = args.get(1) else {
+            resp::wrong_arity(out, b"client");
+            return true;
+        };
+        let version = current.fields.lock().unwrap().protocol;
+        if sub.eq_ignore_ascii_case(b"INFO") {
+            if args.len() != 2 {
+                resp::wrong_arity(out, b"client|info");
+            } else {
+                text_reply(out, current.description().as_bytes(), version);
+            }
+        } else if sub.eq_ignore_ascii_case(b"LIST") {
+            let mut ids = Vec::new();
+            let mut kind = None;
+            let mut i = 2;
+            while i < args.len() {
+                if args.at(i).eq_ignore_ascii_case(b"TYPE") && i + 1 < args.len() {
+                    kind = Some(args.at(i + 1));
+                    i += 2;
+                } else if args.at(i).eq_ignore_ascii_case(b"ID") && i + 1 < args.len() {
+                    for raw in args.tail(i + 1) {
+                        let Some(id) = integer(raw) else {
+                            resp::error(out, "-ERR value is not an integer or out of range");
+                            return true;
+                        };
+                        ids.push(id);
+                    }
+                    i = args.len();
+                } else {
+                    resp::error(out, "-ERR syntax error");
+                    return true;
+                }
+            }
+            if kind.is_some_and(|kind| {
+                ![
+                    b"normal".as_slice(),
+                    b"master",
+                    b"slave",
+                    b"replica",
+                    b"pubsub",
+                ]
+                .iter()
+                .any(|name| kind.eq_ignore_ascii_case(name))
+            }) {
+                resp::error(
+                    out,
+                    &format!(
+                        "-ERR Unknown client type '{}'",
+                        String::from_utf8_lossy(kind.unwrap())
+                    ),
+                );
+                return true;
+            }
+            let mut text = String::new();
+            for client in self.live() {
+                if (ids.is_empty() || ids.contains(&client.id))
+                    && kind.is_none_or(|kind| has_type(&client, kind))
+                {
+                    text.push_str(&client.description());
+                }
+            }
+            text_reply(out, text.as_bytes(), version);
+        } else if sub.eq_ignore_ascii_case(b"KILL") {
+            if args.len() < 3 {
+                resp::wrong_arity(out, b"client|kill");
+                return true;
+            }
+            let legacy = args.len() == 3;
+            let (mut id, mut kind, mut user, mut address, mut local, mut age) =
+                (None, None, None, None, None, None);
+            let mut skip = !legacy;
+            if legacy {
+                address = Some(args.at(2));
+            } else {
+                if !args.len().is_multiple_of(2) {
+                    resp::error(out, "-ERR syntax error");
+                    return true;
+                }
+                for i in (2..args.len()).step_by(2) {
+                    let (option, value) = (args.at(i), args.at(i + 1));
+                    if option.eq_ignore_ascii_case(b"ID") {
+                        id = integer(value);
+                        if id.is_none() {
+                            resp::error(out, "-ERR value is not an integer or out of range");
+                            return true;
+                        }
+                        if id.is_some_and(|id| id <= 0) {
+                            resp::error(out, "-ERR client-id should be greater than 0");
+                            return true;
+                        }
+                    } else if option.eq_ignore_ascii_case(b"TYPE") {
+                        kind = Some(value);
+                    } else if option.eq_ignore_ascii_case(b"USER") {
+                        user = Some(value);
+                    } else if option.eq_ignore_ascii_case(b"ADDR") {
+                        address = Some(value);
+                    } else if option.eq_ignore_ascii_case(b"LADDR") {
+                        local = Some(value);
+                    } else if option.eq_ignore_ascii_case(b"MAXAGE") {
+                        age = integer(value).filter(|n| *n >= 0);
+                        if age.is_none() {
+                            resp::error(out, "-ERR value is not an integer or out of range");
+                            return true;
+                        }
+                    } else if option.eq_ignore_ascii_case(b"SKIPME")
+                        && (value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no"))
+                    {
+                        skip = value.eq_ignore_ascii_case(b"yes");
+                    } else {
+                        resp::error(out, "-ERR syntax error");
+                        return true;
+                    }
+                }
+            }
+            if kind.is_some_and(|kind| {
+                ![
+                    b"normal".as_slice(),
+                    b"master",
+                    b"slave",
+                    b"replica",
+                    b"pubsub",
+                ]
+                .iter()
+                .any(|name| kind.eq_ignore_ascii_case(name))
+            }) {
+                resp::error(
+                    out,
+                    &format!(
+                        "-ERR Unknown client type '{}'",
+                        String::from_utf8_lossy(kind.unwrap())
+                    ),
+                );
+                return true;
+            }
+            let mut count = 0;
+            for client in self.live() {
+                if skip && client.id == current.id
+                    || id.is_some_and(|id| id != client.id)
+                    || kind.is_some_and(|kind| !has_type(&client, kind))
+                    || age.is_some_and(|age| client.created.elapsed().as_secs() < age as u64)
+                {
+                    continue;
+                }
+                let fields = client.fields.lock().unwrap();
+                if user.is_some_and(|user| user != fields.user)
+                    || address.is_some_and(|address| {
+                        fields
+                            .remote
+                            .is_none_or(|remote| remote.to_string().as_bytes() != address)
+                    })
+                    || local.is_some_and(|local| {
+                        fields
+                            .local
+                            .is_none_or(|endpoint| endpoint.to_string().as_bytes() != local)
+                    })
+                {
+                    continue;
+                }
+                drop(fields);
+                client.kill(current.id);
+                count += 1;
+            }
+            if legacy {
+                if count > 0 {
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(out, "-ERR No such client");
+                }
+            } else {
+                resp::int(out, count);
+            }
+        } else if sub.eq_ignore_ascii_case(b"UNBLOCK") {
+            if !(3..=4).contains(&args.len()) {
+                resp::wrong_arity(out, b"client|unblock");
+                return true;
+            }
+            let Some(id) = integer(args.at(2)) else {
+                resp::error(out, "-ERR value is not an integer or out of range");
+                return true;
+            };
+            let mode = if args
+                .get(3)
+                .is_none_or(|value| value.eq_ignore_ascii_case(b"TIMEOUT"))
+            {
+                1
+            } else if args.at(3).eq_ignore_ascii_case(b"ERROR") {
+                2
+            } else {
+                resp::error(out, "-ERR CLIENT UNBLOCK reason should be TIMEOUT or ERROR");
+                return true;
+            };
+            let record = self
+                .clients
+                .lock()
+                .unwrap()
+                .get(&id)
+                .and_then(Weak::upgrade);
+            let blocked = record.is_some_and(|record| {
+                if record.waiting.load(Ordering::Acquire) {
+                    record.unblock.store(mode, Ordering::Release);
+                    record.wake();
+                    true
+                } else {
+                    false
+                }
+            });
+            resp::int(out, i64::from(blocked));
+        } else if sub.eq_ignore_ascii_case(b"SETINFO") {
+            if args.len() != 4 {
+                resp::wrong_arity(out, b"client|setinfo");
+            } else if args.at(3).iter().any(|byte| !(b'!'..=b'~').contains(byte)) {
+                resp::error(
+                    out,
+                    "-ERR Client info cannot contain spaces, newlines or special characters.",
+                );
+            } else {
+                let mut fields = current.fields.lock().unwrap();
+                if args.at(2).eq_ignore_ascii_case(b"LIB-NAME") {
+                    fields.library = args.at(3).to_vec();
+                    out.extend_from_slice(resp::OK);
+                } else if args.at(2).eq_ignore_ascii_case(b"LIB-VER") {
+                    fields.library_version = args.at(3).to_vec();
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(
+                        out,
+                        &format!(
+                            "-ERR Unrecognized option '{}'",
+                            String::from_utf8_lossy(args.at(2))
+                        ),
+                    );
+                }
+            }
+        } else if sub.eq_ignore_ascii_case(b"NO-EVICT") {
+            if args.len() != 3 {
+                resp::wrong_arity(out, b"client|no-evict");
+            } else if args.at(2).eq_ignore_ascii_case(b"ON")
+                || args.at(2).eq_ignore_ascii_case(b"OFF")
+            {
+                current.fields.lock().unwrap().no_evict = args.at(2).eq_ignore_ascii_case(b"ON");
+                out.extend_from_slice(resp::OK);
+            } else {
+                resp::error(out, "-ERR syntax error");
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+}
+fn integer(raw: &[u8]) -> Option<i64> {
+    use nazo_state::Codec;
+    nazo_state::DecimalI64::decode(raw).ok()
+}
+fn has_type(client: &Record, kind: &[u8]) -> bool {
+    let fields = client.fields.lock().unwrap();
+    let subscribed =
+        fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
+    if kind.eq_ignore_ascii_case(b"pubsub") {
+        subscribed
+    } else {
+        kind.eq_ignore_ascii_case(b"normal") && !subscribed
+    }
+}

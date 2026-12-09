@@ -14,9 +14,18 @@ fn representation_changes_preserve_watch_and_deadline_but_recover_atomically() -
     use nazo_state::TransactionEdit;
     use std::time::{Duration, Instant};
     let dir = Directory::new();
+    // Use the ordinary WAL so every byte boundary is exercised on all hosts.
+    {
+        let seed = WriteStore::open_with_shards(&dir.0, 4)?;
+        seed.put(
+            b"sketch",
+            b"expanded",
+            Some(Instant::now() + Duration::from_secs(3600)),
+        )?;
+        seed.durability_barrier()?;
+    }
     let db = DurableStore::open_with_shards(&dir.0, 4)?;
-    let deadline = Instant::now() + Duration::from_secs(3600);
-    db.put(b"sketch", b"expanded", Some(deadline))?;
+    let deadline = db.expiration(b"sketch")?.flatten().unwrap();
     let before = fs::metadata(dir.0.join("state.wal"))?.len() as usize;
     let watched = db.watch_keys(&[b"sketch"])?;
     db.transaction_edits(&[b"sketch", b"witness"], |rows| {
@@ -135,20 +144,15 @@ fn checkpoint_reuses_a_clean_root_and_replaces_it_after_a_write() {
         .unwrap();
 }
 
-#[cfg(all(target_os = "linux", feature = "fixed-clock"))]
+#[cfg(target_os = "linux")]
 #[test]
-fn a_finite_extent_image_requires_a_fixed_clock_for_reuse() {
-    use nazo_state::FixedClock;
+fn finite_extent_checkpoint_reuse_tracks_the_clock_mapping() {
     use std::os::unix::fs::MetadataExt;
     use std::time::{Duration, Instant};
-    for fixed in [false, true] {
+    fn check(open: impl FnOnce(&std::path::Path) -> WriteStore, reuse: bool) {
         let dir = Directory::new();
         drop(DurableStore::open_parallel_with_shards(&dir.0, 2).unwrap());
-        let store = if fixed {
-            WriteStore::open_with_shards_and_clock(&dir.0, 2, FixedClock::new()).unwrap()
-        } else {
-            WriteStore::open_with_shards(&dir.0, 2).unwrap()
-        };
+        let store = open(&dir.0);
         store
             .put(
                 b"finite",
@@ -162,9 +166,20 @@ fn a_finite_extent_image_requires_a_fixed_clock_for_reuse() {
         store.checkpoint().unwrap();
         assert_eq!(
             first.metadata().unwrap().ino() == fs::metadata(path).unwrap().ino(),
-            fixed
+            reuse
         );
     }
+    check(
+        |path| WriteStore::open_with_shards(path, 2).unwrap(),
+        cfg!(feature = "fixed-clock"),
+    );
+    #[cfg(feature = "fixed-clock")]
+    check(
+        |path| {
+            WriteStore::open_with_shards_and_clock(path, 2, nazo_state::FixedClock::new()).unwrap()
+        },
+        true,
+    );
 }
 
 #[test]

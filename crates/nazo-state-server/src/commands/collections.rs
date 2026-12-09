@@ -48,25 +48,22 @@ pub(super) fn run(
             int(out, value);
         }
         b"HINCRBYFLOAT" if n == 4 => {
-            let delta = score(a.at(3))?;
+            use nazo_state::native::LongDouble;
+            let delta = LongDouble::parse(a.at(3))?;
             if !delta.is_finite() {
                 return Err(invalid("ERR value is NaN or Infinity"));
             }
             let value = db.htransform(key, a.at(2), |old| {
                 let old = old
-                    .map(score)
+                    .map(LongDouble::parse)
                     .transpose()
                     .map_err(|_| invalid("ERR hash value is not a float"))?
-                    .unwrap_or(0.);
-                let value = old + delta;
+                    .unwrap_or(LongDouble::ZERO);
+                let value = old.plus(delta);
                 if !value.is_finite() {
                     return Err(invalid("ERR increment would produce NaN or Infinity"));
                 }
-                let text = if value == 0. {
-                    "0".to_string()
-                } else {
-                    value.to_string()
-                };
+                let text = value.human();
                 Ok((text.as_bytes().to_vec(), text))
             })?;
             bulk(out, Some(value.as_bytes()));

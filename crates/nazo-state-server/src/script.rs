@@ -76,6 +76,9 @@ impl Running {
     }
 }
 impl Scripts {
+    pub(crate) fn reload_functions(&self) {
+        self.functions.reset();
+    }
     fn track(&self, running: &Arc<Running>, function: bool) {
         let mut list = self.active.lock().unwrap();
         list.retain(|(_, w)| {
@@ -490,7 +493,11 @@ pub(super) fn run<E: Engine>(
     let mut reply = Vec::new();
     let wakes = db.command_scope(|read| {
         let mut rows = ScopeRows::new(read);
-        let staged = Staged::new(&[], &mut rows);
+        let staged = Staged::new(&[], &mut rows)
+            .with_lazy_expiry(db.lazy_expiry_enabled())
+            .with_array_config(db.array_config())
+            .with_cluster_mode(waiters.cluster.is_some())
+            .with_script_mode(true);
         // Resolve the function catalog while the same keyspace scope is held.
         // A concurrent FUNCTION REPLACE cannot change the selected definition
         // between lookup and invocation.

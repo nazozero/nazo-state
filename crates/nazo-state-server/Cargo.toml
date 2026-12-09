@@ -20,9 +20,12 @@ required-features = ["research-uring"]
 [dependencies]
 mlua = { version = "0.11.6", features = ["lua51", "vendored", "serialize", "send"] }
 sha1 = "0.10"
+sha2 = "0.10"
+getrandom = "0.3"
 serde_json = "1"
 smallvec = "1.15"
 nazo-state = { path = "../..", features = ["fixed-clock", "key-watch", "json", "search"] }
+nazo-regex = { path = "../nazo-regex" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

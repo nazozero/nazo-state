@@ -211,7 +211,7 @@ impl<B: NativeBackend> Native<B> {
         if pairs.len() > crate::MAX_WRITE_KEYS {
             let final_values: std::collections::BTreeMap<_, _> = pairs.iter().copied().collect();
             let keys: Vec<_> = final_values.keys().copied().collect();
-            return self.0.native_transaction(&keys, |_| {
+            return self.0.native_indexed_transaction(&keys, |_| {
                 let edits = final_values
                     .values()
                     .map(|value| Change::set(encode_string(value).into_owned()).into())

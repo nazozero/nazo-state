@@ -52,6 +52,8 @@ struct Command {
 }
 
 enum Keys {
+    Scope,
+    HashImport,
     Replica,
     Select,
     Transfer,
@@ -88,6 +90,20 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     let n = a.len();
     let one = Keys::One(1);
     let (keys, valid) = match name {
+        b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
+        b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
+        b"INCRBYFLOAT" => (one, n == 3),
+        b"INCREX" => (one, n >= 2),
+        b"LCS" => (Keys::Pair, n >= 3),
+        b"SUBSTR" => (one, n == 4),
+        b"ARGET" | b"ARSEEK" => (one, n == 3),
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => (one, n == 2),
+        b"ARGETRANGE" => (one, n == 4),
+        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => (one, n >= 3),
+        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARSCAN" | b"ARRING" => (one, n >= 4),
+        b"AROP" => (one, n >= 5),
+        b"ARGREP" => (one, n >= 6),
+        b"ARINFO" => (one, n >= 2),
         b"SRANDMEMBER" | b"SPOP" => (one, n == 2 || n == 3),
         b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
         b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
@@ -109,6 +125,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
         | b"ZREVRANGEBYLEX" => (one, n >= 4),
         b"SMOVE" => (Keys::SetMove, n == 4),
+        b"ZRANGESTORE" => (Keys::Pair, n >= 5),
+        b"ZMOVE" => (Keys::Pair, n >= 4),
+        b"ZMOVEMEMBER" => (Keys::Pair, n >= 6),
+        b"ZMPOP" => (Keys::Counted, n >= 4),
         b"SMISMEMBER" => (one, n >= 3),
         b"SINTER" | b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
         b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => (Keys::All, n >= 3),
@@ -116,8 +136,13 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         | b"ZINTERCARD" => (Keys::Counted, n >= 3),
         b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
         b"HKEYS" | b"HVALS" => (one, n == 2),
+        b"HIMPORT" => (Keys::HashImport, n >= 2),
         b"HSTRLEN" => (one, n == 3),
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => (one, n >= 6),
+        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (one, n >= 6),
+        b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" | b"SADDEX" => {
+            (one, n >= 5)
+        }
         b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
         | b"HGETDEL" => (one, n >= 5),
         b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" | b"LSET" | b"LTRIM" | b"LREM" => (one, n == 4),
@@ -150,11 +175,15 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"TIME" => (Keys::None, n == 1),
         b"PING" => (Keys::None, n <= 2),
         b"MGET" | b"DEL" | b"UNLINK" | b"TOUCH" | b"EXISTS" => (Keys::All, n >= 2),
+        b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
+        b"BZMOVE" => (Keys::BlockingList, n >= 5),
+        b"BZMPOP" => (Keys::BlockingList, n >= 5),
+        b"LMPOP" => (Keys::BlockingList, n >= 4),
         b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
         b"BLMOVE" => (Keys::BlockingList, n == 6),
         b"LMOVE" => (Keys::BlockingList, n == 5),
-        b"LMOVEM" => (Keys::BlockingList, n == 5 || n == 8),
-        b"BLMOVEM" => (Keys::BlockingList, n == 6 || n == 9),
+        b"LMOVEM" => (Keys::BlockingList, n >= 5),
+        b"BLMOVEM" => (Keys::BlockingList, n >= 6),
         b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
         b"RPOPLPUSH" => (Keys::BlockingList, n == 3),
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
@@ -269,10 +298,19 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(super) fn writes(&self) -> bool {
+        self.commands
+            .iter()
+            .any(|command| crate::commands::replica_write(command.args()))
+    }
     pub(super) fn poison(&mut self) {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
+        if args.at(0).eq_ignore_ascii_case(b"HIMPORT") && !crate::himport::validate(args, out) {
+            self.poisoned = true;
+            return;
+        }
         if let Err(error) = crate::commands::check_stream_arity(args) {
             self.poisoned = true;
             crate::commands::native_error(out, &error);
@@ -318,10 +356,12 @@ impl Transaction {
         out.extend_from_slice(b"+QUEUED\r\n");
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn execute(
         self,
         db: &impl Engine,
         connection_db: &mut u64,
+        fieldsets: &mut crate::himport::Fieldsets,
         ver: RespVersion,
         watches: Option<&Watches>,
         waiters: &crate::session::Waiters,
@@ -337,9 +377,9 @@ impl Transaction {
         if self
             .commands
             .iter()
-            .any(|command| matches!(command.keys, Keys::Script))
+            .any(|command| matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope))
         {
-            return self.execute_scoped(db, connection_db, ver, watches, waiters, out);
+            return self.execute_scoped(db, connection_db, fieldsets, ver, watches, waiters, out);
         }
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         let has_series = self.commands.iter().any(|cmd| {
@@ -363,6 +403,9 @@ impl Transaction {
             // retain the previous DB. Compute the same route before taking locks.
             for (i, command) in self.commands.iter().enumerate() {
                 let args = command.args();
+                if !crate::acl::current_allowed(args) {
+                    continue;
+                }
                 match command.keys {
                     Keys::Select => {
                         if let Ok(id) = waiters.databases.select(args.at(1)) {
@@ -376,7 +419,7 @@ impl Transaction {
                             qualified.extend([op.source, op.destination]);
                         }
                     }
-                    Keys::None | Keys::Replica => {}
+                    Keys::None | Keys::Replica | Keys::HashImport | Keys::Scope => {}
                     Keys::SketchMerge => {
                         qualified.push((selected, args.at(1)));
                         if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
@@ -453,6 +496,7 @@ impl Transaction {
                 self.commands.len() as i64,
             ));
             let mut final_db = *connection_db;
+            let mut search_scope = false;
             let mut commit = |physical: &[&[u8]]| {
                 let mut locked = Vec::new();
                 let physical = if use_catalog || watches.is_some() {
@@ -472,6 +516,13 @@ impl Transaction {
                     physical
                 };
                 db.commit_commands(physical, |original| {
+                    if physical.iter().any(|key| db.search_matches(key)) {
+                        search_scope = true;
+                        return Ok((
+                            (0..original.len()).map(|_| Change::Keep.into()).collect(),
+                            (false, Vec::new()),
+                        ));
+                    }
                     let at = Instant::now();
                     // All watched keys, including those in other DBs and not
                     // mentioned by any queued command, are locked here.
@@ -511,6 +562,9 @@ impl Transaction {
                     rows.offset = range.start;
                     for command in &self.commands {
                         let args = command.args();
+                        if !crate::acl::current_multi(args, &mut reply) {
+                            continue;
+                        }
                         if matches!(command.keys, Keys::Replica) {
                             delayed.push((reply.len(), args));
                             continue;
@@ -570,7 +624,11 @@ impl Transaction {
                                 // Replaying one after a later computed-key miss would run it twice.
                                 replayable = false;
                                 let program = crate::script::staged_library(
-                                    &Staged::new(&[crate::script::CATALOG], &mut rows),
+                                    &Staged::new(&[crate::script::CATALOG], &mut rows)
+                                        .with_lazy_expiry(db.lazy_expiry_enabled())
+                                        .with_array_config(db.array_config())
+                                        .with_cluster_mode(waiters.cluster.is_some())
+                                        .with_script_mode(true),
                                     args,
                                     &waiters.scripts,
                                     ver,
@@ -585,7 +643,11 @@ impl Transaction {
                                 None
                             };
                             if let Some(key) = crate::script::eval_staged(
-                                &Staged::new(keys, &mut rows),
+                                &Staged::new(keys, &mut rows)
+                                    .with_lazy_expiry(db.lazy_expiry_enabled())
+                                    .with_array_config(db.array_config())
+                                    .with_cluster_mode(waiters.cluster.is_some())
+                                    .with_script_mode(true),
                                 args,
                                 &waiters.scripts,
                                 ver,
@@ -610,7 +672,15 @@ impl Transaction {
                             }
                             false
                         } else {
-                            execute_version(&Staged::new(keys, &mut rows), args, &mut reply, ver)?
+                            execute_version(
+                                &Staged::new(keys, &mut rows)
+                                    .with_lazy_expiry(db.lazy_expiry_enabled())
+                                    .with_array_config(db.array_config())
+                                    .with_cluster_mode(waiters.cluster.is_some()),
+                                args,
+                                &mut reply,
+                                ver,
+                            )?
                         };
                         if close || reply.len() > resp::MAX_FRAME {
                             return Err(io::Error::other(
@@ -634,6 +704,17 @@ impl Transaction {
                 _ => DatabaseId(qualified.first().map_or(*connection_db, |p| p.0))
                     .with_keys(&keys, commit)?,
             };
+            if search_scope {
+                return self.execute_scoped(
+                    db,
+                    connection_db,
+                    fieldsets,
+                    ver,
+                    watches,
+                    waiters,
+                    out,
+                );
+            }
             if let Some(key) = missing {
                 discovered.push(key);
                 continue;

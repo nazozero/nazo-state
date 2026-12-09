@@ -11,14 +11,23 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod array;
 mod bitmap;
+pub(crate) use array::ArraySettings;
+pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView};
+mod number;
 pub use bitmap::{BitAction, BitField, BitOverflow};
+pub use number::{FloatText, LongDouble, format_float, parse_float};
+pub(crate) mod field_expiry;
 mod geo;
+#[doc(hidden)]
+pub use field_expiry::{has_subexpiry, note_subexpiry_edit};
 pub use geo::GeoPoint;
 mod hash;
+pub use hash::HashFieldset;
 pub use hash::expiry::{
-    HashCondition, HashDeadline, HashExpireCondition, expire_hash_fields, hash_field_deadline,
-    hash_next_expiration, hash_value_alive, visit_hash_fields,
+    HashCondition, HashDeadline, HashExpireCondition, encode_hash_expirations, expire_hash_fields,
+    hash_field_deadline, hash_next_expiration, hash_value_alive, visit_hash_fields,
 };
 mod hyperloglog;
 pub use hyperloglog::HyperLogLog;
@@ -35,11 +44,25 @@ mod published;
 #[cfg(feature = "search")]
 pub mod search;
 mod set;
+pub use set::expiry::{
+    SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
+    encode_set_expirations, expire_set_members, set_expirations, set_members_at,
+    set_next_expiration, visit_set_members,
+};
 pub use set::{encode_set, set_members};
+mod sort;
 mod sorted_set;
-pub use sorted_set::{ZAddOptions, encode_sorted_set, sorted_set_members};
+pub use sort::{SortOptions, SortResult, sort_changes};
+pub use sorted_set::{
+    SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
+    sorted_set_members, sorted_set_rows,
+};
+mod increment;
 mod stream;
 mod string;
+pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
+mod lcs;
+pub use lcs::{LcsMatch, LcsOptions, LcsResult, lcs_strings, longest_common_subsequence};
 pub mod timeseries;
 mod vector;
 pub use stream::{
@@ -56,8 +79,106 @@ pub use vector::{
     VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
 };
 
+/// Fields named by a native mutation, used by secondary indexes to distinguish
+/// equal indexed-field writes from changes to an unrelated field.
+#[derive(Clone, Copy)]
+pub enum WriteIntent<'a> {
+    All,
+    HashFields(&'a [&'a [u8]]),
+    HashPairs(&'a [(&'a [u8], &'a [u8])]),
+}
+
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_array_config(&self) -> ArrayConfig {
+        ArrayConfig::default()
+    }
+    fn native_indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            search::order::rename(self, keys, run)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.native_transaction(keys, run)
+        }
+    }
+    #[cfg(feature = "search")]
+    fn native_update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.native_update(key, |entry| {
+            let (change, result) = edit(entry);
+            (search::order::owned(change), result)
+        })
+    }
+    fn native_indexed_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            search::order::transaction(self, keys, run)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.native_transaction(keys, run)
+        }
+    }
+    #[cfg(feature = "search")]
+    fn native_search_cache(&self) -> Option<&search::order::Cache> {
+        None
+    }
+    #[cfg(feature = "search")]
+    fn native_search_scope<R>(
+        &self,
+        _run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic search metadata",
+        ))
+    }
+    fn native_indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            search::order::update(self, key, intent, edit)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            let _ = intent;
+            self.native_update(key, edit)
+        }
+    }
+    fn native_note_subexpiry(&self, _key: &[u8]) {}
+    fn native_sweep_subexpiry(&self, _budget: usize) -> io::Result<usize> {
+        Ok(0)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.native_sweep_subexpiry(budget).map(drop)
+    }
+    fn native_set_active_expiry(&self, _enabled: bool) {}
+    fn native_active_expiry_enabled(&self) -> bool {
+        true
+    }
+    fn native_set_replica_mode(&self, _replica: bool) {}
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        true
+    }
     fn native_time_instant(&self) -> Instant {
         Instant::now()
     }
@@ -119,13 +240,84 @@ pub trait NativeBackend {
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R>;
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        self.native_update(key, |_| (Change::set(value.to_vec()), ()))
+        self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
     }
 }
 
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_array_config(&self) -> ArrayConfig {
+                (**self).native_array_config()
+            }
+            fn native_indexed_rename<R>(
+                &self,
+                keys: &[&[u8]],
+                run: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_indexed_rename(keys, run)
+            }
+            #[cfg(feature = "search")]
+            fn native_update_borrowed<'a, R>(
+                &self,
+                key: &[u8],
+                edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+            ) -> io::Result<R> {
+                (**self).native_update_borrowed(key, edit)
+            }
+            fn native_indexed_transaction<R>(
+                &self,
+                keys: &[&[u8]],
+                run: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_indexed_transaction(keys, run)
+            }
+            #[cfg(feature = "search")]
+            fn native_search_cache(&self) -> Option<&search::order::Cache> {
+                (**self).native_search_cache()
+            }
+            #[cfg(feature = "search")]
+            fn native_search_scope<R>(
+                &self,
+                run: impl FnOnce(
+                    &dyn crate::TransactionRead,
+                ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_search_scope(run)
+            }
+            fn native_indexed_update<R>(
+                &self,
+                key: &[u8],
+                intent: WriteIntent<'_>,
+                edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+            ) -> io::Result<R> {
+                (**self).native_indexed_update(key, intent, edit)
+            }
+            fn native_note_subexpiry(&self, key: &[u8]) {
+                (**self).native_note_subexpiry(key);
+            }
+            fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+                (**self).native_sweep_subexpiry(budget)
+            }
+            fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+                (**self).native_sweep_expired(budget)
+            }
+            fn native_set_active_expiry(&self, enabled: bool) {
+                (**self).native_set_active_expiry(enabled);
+            }
+            fn native_active_expiry_enabled(&self) -> bool {
+                (**self).native_active_expiry_enabled()
+            }
+            fn native_set_replica_mode(&self, replica: bool) {
+                (**self).native_set_replica_mode(replica);
+            }
+            fn native_lazy_expiry_enabled(&self) -> bool {
+                (**self).native_lazy_expiry_enabled()
+            }
             fn native_time_instant(&self) -> Instant {
                 (**self).native_time_instant()
             }
@@ -196,6 +388,60 @@ forward_backend!(&B);
 forward_backend!(Arc<B>);
 
 impl NativeBackend for ByteStore {
+    fn native_array_config(&self) -> ArrayConfig {
+        self.array_config()
+    }
+    #[cfg(feature = "search")]
+    fn native_update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update_borrowed(key, |entry| {
+            let (change, result) = edit(entry);
+            if let Change::Put { value, .. } = &change
+                && has_subexpiry(value)
+            {
+                self.native_note_subexpiry(key);
+            }
+            (change, result)
+        })
+    }
+    #[cfg(feature = "search")]
+    fn native_search_cache(&self) -> Option<&search::order::Cache> {
+        Some(self.search_cache())
+    }
+    #[cfg(feature = "search")]
+    fn native_search_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_scope(run)
+    }
+    fn native_note_subexpiry(&self, key: &[u8]) {
+        self.note_subexpiry(key);
+    }
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.sweep_native_expiry(self, budget)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.sweep_native_expiry_with(self, budget, || self.sweep())
+            .map(drop)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.set_active_expiry(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.active_expiry_enabled()
+    }
+    fn native_set_replica_mode(&self, replica: bool) {
+        self.set_replica_mode(replica);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.lazy_expiry_enabled()
+    }
     fn native_expire_if(
         &self,
         key: &[u8],
@@ -225,7 +471,13 @@ impl NativeBackend for ByteStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_edits(keys, edit)
+        self.transaction_edits(keys, |rows| {
+            let (edits, result) = edit(rows)?;
+            for (key, edit) in keys.iter().zip(&edits) {
+                note_subexpiry_edit(self, key, edit);
+            }
+            Ok((edits, result))
+        })
     }
     fn native_read_many<R>(
         &self,
@@ -251,16 +503,85 @@ impl NativeBackend for ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update_encoded(key, f)
+        self.update_encoded(key, |entry| {
+            let (change, result) = f(entry);
+            if let Change::Put { value, .. } = &change
+                && has_subexpiry(value)
+            {
+                self.native_note_subexpiry(key);
+            }
+            (change, result)
+        })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        self.set(key, value);
-        Ok(())
+        #[cfg(feature = "search")]
+        {
+            search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.set(key, value);
+            Ok(())
+        }
     }
 }
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_array_config(&self) -> ArrayConfig {
+        self.array_config()
+    }
+    #[cfg(feature = "search")]
+    fn native_update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.update_borrowed(key, |entry| {
+            let (change, result) = edit(entry);
+            if let Change::Put { value, .. } = &change
+                && has_subexpiry(value)
+            {
+                self.native_note_subexpiry(key);
+            }
+            (change, result)
+        })
+    }
+    #[cfg(feature = "search")]
+    fn native_search_cache(&self) -> Option<&search::order::Cache> {
+        Some(self.search_cache())
+    }
+    #[cfg(feature = "search")]
+    fn native_search_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_scope(run)
+    }
+    fn native_note_subexpiry(&self, key: &[u8]) {
+        self.native_expiry_note(key);
+    }
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.native_expiry_sweep(self, budget)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.native_expiry_sweep_with(self, budget, || self.sweep(8).map(drop))
+            .map(drop)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.native_expiry_enable(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.native_expiry_enabled()
+    }
+    fn native_set_replica_mode(&self, replica: bool) {
+        self.native_expiry_replica(replica);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.native_expiry_lazy_enabled()
+    }
     fn native_time_millis(&self) -> u64 {
         self.times()
             .ok()
@@ -295,7 +616,13 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_edits(keys, edit)
+        self.transaction_edits(keys, |rows| {
+            let (edits, result) = edit(rows)?;
+            for (key, edit) in keys.iter().zip(&edits) {
+                note_subexpiry_edit(self, key, edit);
+            }
+            Ok((edits, result))
+        })
     }
     fn native_read_many<R>(
         &self,
@@ -326,10 +653,25 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update(key, f)
+        self.update(key, |entry| {
+            let (change, result) = f(entry);
+            if let Change::Put { value, .. } = &change
+                && has_subexpiry(value)
+            {
+                self.native_note_subexpiry(key);
+            }
+            (change, result)
+        })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        self.put(key, value, None)
+        #[cfg(feature = "search")]
+        {
+            search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.put(key, value, None)
+        }
     }
 }
 
@@ -407,9 +749,10 @@ pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
 /// Logical Redis type of a live physical value.
 pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
+        [ESC, b'a', ..] => Ok("array"),
         [ESC, b'h' | b'H' | b'e' | b'E', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),
-        [ESC, b's' | b'S', ..] => Ok("set"),
+        [ESC, b's' | b'S' | b'u' | b'U', ..] => Ok("set"),
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'y' | b'Y', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
@@ -437,13 +780,14 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_put(key, &encode_string(value))
     }
     pub fn del(&self, key: &[u8]) -> io::Result<bool> {
-        self.0.native_update(key, |entry| {
-            if entry.is_some() {
-                (Change::Delete, true)
-            } else {
-                (Change::Keep, false)
-            }
-        })
+        self.0
+            .native_indexed_update(key, WriteIntent::All, |entry| {
+                if entry.is_some() {
+                    (Change::Delete, true)
+                } else {
+                    (Change::Keep, false)
+                }
+            })
     }
     pub fn exists(&self, key: &[u8]) -> io::Result<bool> {
         self.0.native_read(key, |value| value.is_some())
@@ -460,8 +804,16 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         f: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
     ) -> io::Result<R> {
+        self.edit_with_intent(key, WriteIntent::All, f)
+    }
+    fn edit_with_intent<R>(
+        &self,
+        key: &[u8],
+        intent: WriteIntent<'_>,
+        f: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+    ) -> io::Result<R> {
         self.0
-            .native_update(key, |entry| match f(entry.map(|e| e.value)) {
+            .native_indexed_update(key, intent, |entry| match f(entry.map(|e| e.value)) {
                 Ok((mut change, result)) => {
                     if let Change::Put { expires_at, .. } = &mut change {
                         *expires_at = entry.and_then(|e| e.expires_at);

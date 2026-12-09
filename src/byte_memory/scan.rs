@@ -45,7 +45,6 @@ pub(super) fn visit_home<T>(
 impl ByteStore {
     /// Borrow all live rows at a single instant without registering an index.
     /// The callback runs under shard read guards and must not reenter the store.
-    #[cfg(any(feature = "persistence", feature = "search"))]
     pub fn visit_live_rows(
         &self,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
@@ -146,37 +145,8 @@ impl ByteStore {
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         if previous.len() != self.shards.len() {
             for shard in &self.shards {
-                if ordered {
-                    shard.table.write().watches.track_order();
-                } else if shard.table.read().watches.index_epoch() == 0 {
+                if shard.table.read().watches.index_epoch() == 0 {
                     shard.table.write().watches.track_index();
-                }
-            }
-        }
-        // Retire only absent keys. Live documents keep their original publication
-        // sequence even when one index or replication reader advances sooner.
-        if ordered {
-            for shard in &self.shards {
-                let prune = {
-                    let table = shard.table.read();
-                    table.watches.order_count() > table.len().saturating_mul(2).max(16)
-                };
-                if prune {
-                    let mut table = shard.table.write();
-                    let now = Instant::now();
-                    let retired = table
-                        .watches
-                        .order_keys()
-                        .filter(|key| {
-                            table
-                                .locate(self.hash.hash_bytes(key), key, || now)
-                                .is_none_or(|(_, row)| row.is_none())
-                        })
-                        .map(<[u8]>::to_vec)
-                        .collect::<Vec<_>>();
-                    for key in retired {
-                        table.watches.forget_index_key(&key);
-                    }
                 }
             }
         }
@@ -222,11 +192,6 @@ impl ByteStore {
                             value,
                             deadline: until,
                             field_deadline,
-                            sequence: if ordered {
-                                table.watches.index_sequence(key)?
-                            } else {
-                                0
-                            },
                         }),
                     )?
                     && let Some(at) = expires

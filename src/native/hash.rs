@@ -1,9 +1,11 @@
 pub(super) mod expiry;
+mod import;
 use super::{
     Change, Native, NativeBackend, invalid,
     ordered::{self, Ordered},
     packed::Pack,
 };
+pub use import::HashFieldset;
 use std::{collections::BTreeMap, io};
 
 const HASH: u8 = b'h';
@@ -75,7 +77,7 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("HSET requires at least one field and value"));
         }
-        self.edit(key, |v| {
+        self.edit_with_intent(key, super::WriteIntent::HashPairs(fields), |v| {
             if expiry::timed(v) {
                 let mut map = expiry::fields(v)?;
                 let before = map.len();
@@ -117,7 +119,7 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("HDEL requires at least one field"));
         }
-        self.edit(key, |v| {
+        self.edit_with_intent(key, super::WriteIntent::HashFields(fields), |v| {
             if expiry::timed(v) {
                 let mut map = expiry::fields(v)?;
                 let removed = fields
@@ -204,7 +206,7 @@ impl<B: NativeBackend> Native<B> {
         }
     }
     pub fn hset_nx(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<bool> {
-        self.edit_hash(key, |raw| {
+        self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;
                 let mut recreated = false;
@@ -235,7 +237,7 @@ impl<B: NativeBackend> Native<B> {
         field: &[u8],
         edit: impl FnOnce(Option<&[u8]>) -> io::Result<(Vec<u8>, R)>,
     ) -> io::Result<R> {
-        self.edit_hash(key, |raw| {
+        self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;
                 let mut recreated = false;

@@ -15,11 +15,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MAX_KEY: usize = 4096;
-const MAX_NAME: usize = 256;
-const MAX_WAITERS: usize = 4096;
-const MAX_WAIT_BYTES: usize = 16 * 1024 * 1024;
-
 #[derive(Default)]
 pub(super) struct Broker {
     state: Mutex<State>,
@@ -30,8 +25,6 @@ type GroupQueues = BTreeMap<Vec<u8>, VecDeque<Waiter>>;
 #[derive(Default)]
 struct State {
     next: u64,
-    registrations: usize,
-    bytes: usize,
     keys: BTreeMap<Vec<u8>, KeyWaiters>,
 }
 
@@ -88,7 +81,6 @@ impl Broker {
 pub(super) struct Block {
     broker: Arc<Broker>,
     id: u64,
-    bytes: usize,
     db: DatabaseId,
     // Ordered, including duplicates for Redis-compatible response order.
     keys: Vec<(Vec<u8>, Vec<u8>)>,
@@ -209,34 +201,12 @@ impl Block {
             )
         };
 
-        if [spec.group, spec.consumer]
-            .iter()
-            .any(|name| name.len() > MAX_NAME)
-        {
-            return Err("-ERR stream group or consumer name outside service range");
-        }
-        let mut keys = Vec::new();
-        let mut bytes = spec.group.len()
-            + spec.consumer.len()
-            + plain.as_ref().map_or(0, |ids| {
-                ids.iter().map(|id| id.len() + size_of::<Vec<u8>>()).sum()
-            });
-        for key in stream_keys {
-            if key.len() > MAX_KEY {
-                return Err("-ERR blocking stream key too large");
-            }
-            let physical = db.with_key(key, <[u8]>::to_vec);
-            bytes += key.len() + 4 * physical.len() + spec.group.len() + 256;
-            keys.push((key.to_vec(), physical));
-        }
+        let keys: Vec<_> = stream_keys
+            .map(|key| (key.to_vec(), db.with_key(key, <[u8]>::to_vec)))
+            .collect();
         let mut state = broker.state.lock().unwrap();
-        if state.registrations == MAX_WAITERS || state.bytes + bytes > MAX_WAIT_BYTES {
-            return Err("-ERR blocking stream wait budget exceeded");
-        }
         let id = state.next;
-        state.next += 1;
-        state.registrations += 1;
-        state.bytes += bytes;
+        state.next = state.next.wrapping_add(1);
         for (i, (_, key)) in keys.iter().enumerate() {
             if keys[..i].iter().any(|(_, prev)| prev == key) {
                 continue;
@@ -263,7 +233,6 @@ impl Block {
         Ok(Self {
             broker: broker.clone(),
             id,
-            bytes,
             db,
             keys,
             group: spec.group.to_vec(),
@@ -399,7 +368,7 @@ impl Block {
                 Err(e) => Err(e),
             };
         }
-        let mut eligible = [false; groups::MAX_READ_STREAMS];
+        let mut eligible = vec![false; self.keys.len()];
         {
             let state = self.broker.state.lock().unwrap();
             for ((_, key), flag) in self.keys.iter().zip(&mut eligible) {
@@ -471,8 +440,6 @@ impl Drop for Block {
                 }
             }
         }
-        state.registrations -= 1;
-        state.bytes -= self.bytes;
     }
 }
 

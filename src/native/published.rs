@@ -1,5 +1,7 @@
 use super::NativeBackend;
-use crate::{Change, EntryRef, MAX_WRITE_KEYS, PublishFirstStore, TooManyWriteKeys};
+#[cfg(not(feature = "search"))]
+use crate::TooManyWriteKeys;
+use crate::{Change, EntryRef, MAX_WRITE_KEYS, PublishFirstStore};
 use std::{
     collections::BTreeMap,
     io,
@@ -7,6 +9,85 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    fn native_array_config(&self) -> super::ArrayConfig {
+        self.array_config()
+    }
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        if keys.len() > MAX_WRITE_KEYS {
+            return self.search_transaction_scope(|read| {
+                let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                let (changes, result) = edit(&entries)?;
+                crate::TransactionEdit::validate(&changes, &entries)?;
+                let changes = keys
+                    .iter()
+                    .zip(changes)
+                    .filter_map(|(key, change)| {
+                        super::note_subexpiry_edit(self, key, &change);
+                        (!matches!(change, crate::TransactionEdit::Value(Change::Keep)))
+                            .then(|| (key.to_vec(), change))
+                    })
+                    .collect();
+                Ok((changes, result))
+            });
+        }
+        self.ordered_batch(keys, |batch| {
+            let entries: Vec<_> = (0..keys.len()).map(|i| batch.entry(i)).collect();
+            let (changes, result) = edit(&entries)?;
+            crate::TransactionEdit::validate(&changes, &entries)?;
+            drop(entries);
+            for (i, change) in changes.into_iter().enumerate() {
+                super::note_subexpiry_edit(self, keys[i], &change);
+                match change {
+                    crate::TransactionEdit::Value(change) => batch.set(i, change)?,
+                    crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
+                    crate::TransactionEdit::Representation { value, expires_at } => {
+                        batch.representation(i, value, expires_at)?
+                    }
+                }
+            }
+            batch.finish_command()?;
+            Ok(result)
+        })
+    }
+    #[cfg(feature = "search")]
+    fn native_search_cache(&self) -> Option<&super::search::order::Cache> {
+        Some(self.search_cache())
+    }
+    #[cfg(feature = "search")]
+    fn native_search_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.search_transaction_scope(run)
+    }
+    fn native_note_subexpiry(&self, key: &[u8]) {
+        self.native_expiry_note(key);
+    }
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.native_expiry_sweep(budget)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.native_expiry_sweep_all(budget)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.native_expiry_enable(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.native_expiry_enabled()
+    }
+    fn native_set_replica_mode(&self, replica: bool) {
+        self.native_expiry_replica(replica);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.native_expiry_lazy_enabled()
+    }
     fn native_expire_if(
         &self,
         key: &[u8],
@@ -53,6 +134,11 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     ) -> io::Result<R> {
         self.ordered_batch(&[key], |batch| {
             let (change, result) = edit(batch.entry(0));
+            if let Change::Put { value, .. } = &change
+                && super::has_subexpiry(value)
+            {
+                self.native_note_subexpiry(key);
+            }
             batch.set(0, change)?;
             batch.finish_command()?;
             Ok(result)
@@ -72,6 +158,9 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         if pairs.len() > MAX_WRITE_KEYS {
+            #[cfg(feature = "search")]
+            return super::search::order::replace_many(self, pairs);
+            #[cfg(not(feature = "search"))]
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 TooManyWriteKeys,
@@ -79,11 +168,24 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         }
         let final_values: BTreeMap<_, _> = pairs.iter().copied().collect();
         let keys: Vec<_> = final_values.keys().copied().collect();
-        self.ordered_batch(&keys, |batch| {
+        let direct = self.ordered_batch(&keys, |batch| {
+            #[cfg(feature = "search")]
+            if self.search_cache().generation() != 0
+                && keys.iter().any(|key| self.search_cache().matches(key))
+            {
+                return Ok(false);
+            }
             for (i, value) in final_values.values().enumerate() {
                 batch.set(i, Change::set(value.to_vec()))?;
             }
-            batch.finish_command()
-        })
+            batch.finish_command().map(|()| true)
+        })?;
+        #[cfg(feature = "search")]
+        if !direct {
+            return super::search::order::replace_many(self, pairs);
+        }
+        #[cfg(not(feature = "search"))]
+        let _ = direct;
+        Ok(())
     }
 }

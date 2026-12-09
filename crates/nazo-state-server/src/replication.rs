@@ -40,7 +40,7 @@ impl Wait {
             self.primary.as_ref().map_or(0, |p| p.acked(self.target))
         }
     }
-    fn reply(&self, out: &mut Vec<u8>) {
+    pub(super) fn reply(&self, out: &mut Vec<u8>) {
         if self.aof {
             out.extend_from_slice(b"*2\r\n:0\r\n:0\r\n");
         } else {

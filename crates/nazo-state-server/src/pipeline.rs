@@ -3,10 +3,11 @@ use crate::{
     engine::{Engine, execute_version, string_bulk},
     resp::Args,
 };
+use nazo_state::native::NativeBackend;
 use nazo_state::{Change, EntryRef, OrderedBatch, PersistentStore};
 use std::{cell::RefCell, io, time::Instant};
 
-pub(super) trait BatchStore {
+pub(super) trait BatchStore: NativeBackend {
     const EARLY: bool;
     fn batch<R>(
         &self,
@@ -45,7 +46,17 @@ pub(super) fn run<'a, B: BatchStore>(
 ) -> io::Result<usize> {
     let mut confirmed = out.len();
     let result = db.batch(physical, |batch| {
-        let mut engine = Staged::new(keys, batch);
+        // Catalog changes take every shard guard. Checking after this batch
+        // locks its source keys closes the concurrent CREATE/ALTER race.
+        if db
+            .native_search_cache()
+            .is_some_and(|cache| physical.iter().any(|key| cache.matches(key)))
+        {
+            return Ok(0);
+        }
+        let mut engine = Staged::new(keys, batch)
+            .with_lazy_expiry(db.native_lazy_expiry_enabled())
+            .with_array_config(db.native_array_config());
         let mut count = 0;
         for command in commands {
             engine.at = engine.batch.get_mut().command_time();
@@ -67,6 +78,16 @@ pub(super) fn run<'a, B: BatchStore>(
                 break;
             }
         }
+        for (index, key) in physical.iter().enumerate() {
+            if engine
+                .batch
+                .get_mut()
+                .entry(index)
+                .is_some_and(|entry| nazo_state::native::has_subexpiry(entry.value))
+            {
+                db.native_note_subexpiry(key);
+            }
+        }
         Ok(count)
     });
     if result.is_err() {
@@ -76,6 +97,12 @@ pub(super) fn run<'a, B: BatchStore>(
 }
 
 pub(super) trait Rows {
+    fn dynamic_keys(&self) -> bool {
+        false
+    }
+    fn lookup(&self, _key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
+        None
+    }
     fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
         Err(io::Error::other(UndeclaredKey(key.to_vec())))
     }
@@ -133,6 +160,10 @@ pub(super) struct Staged<'a, B> {
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
     at: Instant,
+    lazy_expiry: bool,
+    cluster_mode: bool,
+    array_config: nazo_state::native::ArrayConfig,
+    script_mode: bool,
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
@@ -141,7 +172,28 @@ impl<'a, B: Rows> Staged<'a, B> {
             keys,
             at: batch.command_time(),
             batch: RefCell::new(batch),
+            lazy_expiry: true,
+            cluster_mode: false,
+            array_config: Default::default(),
+            script_mode: false,
         }
+    }
+
+    pub(super) fn with_cluster_mode(mut self, enabled: bool) -> Self {
+        self.cluster_mode = enabled;
+        self
+    }
+    pub(super) fn with_script_mode(mut self, enabled: bool) -> Self {
+        self.script_mode = enabled;
+        self
+    }
+    pub(super) fn with_array_config(mut self, config: nazo_state::native::ArrayConfig) -> Self {
+        self.array_config = config;
+        self
+    }
+    pub(super) fn with_lazy_expiry(mut self, enabled: bool) -> Self {
+        self.lazy_expiry = enabled;
+        self
     }
 
     fn index(&self, key: &[u8]) -> io::Result<usize> {
@@ -149,9 +201,172 @@ impl<'a, B: Rows> Staged<'a, B> {
             .binary_search(&key)
             .or_else(|_| self.batch.borrow_mut().resolve(key))
     }
+    fn update_raw<R>(
+        &self,
+        key: &[u8],
+        update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        let index = self.index(key)?;
+        let mut batch = self.batch.borrow_mut();
+        let (change, result) = update(batch.entry(index));
+        batch.set(index, change)?;
+        Ok(result)
+    }
+}
+
+struct StagedRead<'a, B> {
+    rows: &'a B,
+    keys: &'a [&'a [u8]],
+    at: Instant,
+}
+impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
+    fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
+        if self.rows.dynamic_keys() {
+            self.rows.lookup(key)
+        } else {
+            self.keys
+                .binary_search(&key)
+                .ok()
+                .and_then(|index| self.rows.entry(index))
+        }
+    }
+    fn command_time(&self) -> Instant {
+        self.at
+    }
+    fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
+        self.rows.visit(&mut |key, _| {
+            if let Some(entry) = self.entry(key) {
+                visitor(key, entry)?;
+            }
+            Ok(())
+        })
+    }
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn script_mode(&self) -> bool {
+        self.script_mode
+    }
+    fn cluster_mode(&self) -> bool {
+        self.cluster_mode
+    }
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.array_config
+    }
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        if !self.batch.borrow().dynamic_keys() {
+            return self.commit_commands(keys, run);
+        }
+        use nazo_state::native::search::order::{BatchPlan, CATALOG};
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let Some(plan) = plan else {
+            return self.commit_commands(keys, run);
+        };
+        let plan = plan.renaming();
+        self.commit_commands(&plan.keys(), |entries| {
+            plan.apply(
+                entries,
+                crate::commands::Adapter(self).native_time_millis(),
+                &mut Some(run),
+            )
+        })
+    }
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        let (edits, result) = {
+            let rows = self.batch.borrow();
+            run(&StagedRead {
+                rows: &**rows,
+                keys: self.keys,
+                at: self.at,
+            })?
+        };
+        let keys: Vec<_> = edits.iter().map(|(key, _)| key.as_slice()).collect();
+        let mut ordered = keys.clone();
+        ordered.sort_unstable();
+        if ordered.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "duplicate scoped key",
+            ));
+        }
+        // Resolve every dynamic key before publishing any staged edit.
+        let indexes = keys
+            .iter()
+            .map(|key| self.index(key))
+            .collect::<io::Result<Vec<_>>>()?;
+        let mut rows = self.batch.borrow_mut();
+        for (index, (_, edit)) in indexes.into_iter().zip(edits) {
+            match edit {
+                nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
+                nazo_state::TransactionEdit::Representation { value, expires_at } => {
+                    rows.representation(index, value, expires_at)?
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        if !self.batch.borrow().dynamic_keys() {
+            return self.commit_commands(keys, run);
+        }
+        use nazo_state::native::search::order::{BatchPlan, CATALOG};
+        let plan = self.get(CATALOG, |raw| BatchPlan::from_catalog(raw, keys))??;
+        let Some(plan) = plan else {
+            return self.commit_commands(keys, run);
+        };
+        self.commit_commands(&plan.keys(), |entries| {
+            plan.apply(
+                entries,
+                crate::commands::Adapter(self).native_time_millis(),
+                &mut Some(run),
+            )
+        })
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.lazy_expiry
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        if !self.batch.borrow().dynamic_keys() {
+            return self.update_raw(key, edit);
+        }
+        use nazo_state::native::search::order::{CATALOG, Plan};
+        let plan = self.get(CATALOG, |raw| Plan::from_catalog(raw, key))??;
+        let Some(plan) = plan else {
+            return self.update_raw(key, edit);
+        };
+        self.commit_commands(&plan.keys(), |entries| {
+            plan.apply(
+                entries,
+                intent,
+                crate::commands::Adapter(self).native_time_millis(),
+                &mut Some(edit),
+            )
+        })
+    }
     const STAGED: bool = true;
     const ATOMIC_COMMANDS: bool = true;
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
@@ -278,22 +493,19 @@ impl<B: Rows> Engine for Staged<'_, B> {
         key: &[u8],
         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        let index = self.index(key)?;
-        let mut batch = self.batch.borrow_mut();
-        let (change, result) = update(batch.entry(index));
-        batch.set(index, change)?;
-        Ok(result)
+        self.indexed_update(key, nazo_state::native::WriteIntent::All, update)
     }
 
     fn put(&self, key: &[u8], value: &[u8], expires_at: Option<Instant>) -> io::Result<()> {
-        let index = self.index(key)?;
-        self.batch.borrow_mut().set(
-            index,
-            Change::Put {
-                value: value.to_vec(),
-                expires_at,
-            },
-        )
+        self.update(key, |_| {
+            (
+                Change::Put {
+                    value: value.to_vec(),
+                    expires_at,
+                },
+                (),
+            )
+        })
     }
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {

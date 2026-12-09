@@ -1,5 +1,6 @@
 //! A secondary index over Redis hash or JSON documents.
 mod graph;
+pub mod order;
 mod quantized;
 pub use quantized::Calibration;
 mod selection;
@@ -97,6 +98,8 @@ pub struct Field {
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Schema {
+    #[serde(default)]
+    pub identity: Vec<u8>,
     pub language: String,
     pub stopwords: Vec<Vec<u8>>,
     #[serde(default)]
@@ -218,7 +221,6 @@ struct Document {
     vectors: BTreeMap<usize, Arc<[f64]>>,
     numbers: BTreeMap<usize, f64>,
     order: u64,
-    sequence: u64,
     deadline: Option<Instant>,
     field_deadline: Option<u64>,
 }
@@ -240,6 +242,7 @@ pub struct SearchIndex {
     paths: Vec<DocumentPath>,
     data: Data,
     calibration_dirty: bool,
+    garbage: Vec<Vec<u8>>,
     stemmer: rust_stemmers::Stemmer,
     stopwords: BTreeSet<Vec<u8>>,
     synonym_groups: BTreeMap<Vec<u8>, Vec<usize>>,
@@ -297,7 +300,6 @@ pub struct IndexDocument<'a> {
     pub value: &'a [u8],
     pub deadline: Option<Instant>,
     pub field_deadline: Option<u64>,
-    pub sequence: u64,
 }
 pub type ShardVisit<'a> = dyn FnMut(usize, Option<IndexDocument<'_>>) -> io::Result<bool> + 'a;
 impl SearchIndex {
@@ -375,6 +377,7 @@ impl SearchIndex {
             paths,
             data: Data::default(),
             calibration_dirty: false,
+            garbage: Vec::new(),
         })
     }
     pub fn calibration_dirty(&self) -> bool {
@@ -388,6 +391,9 @@ impl SearchIndex {
     }
     pub fn schema(&self) -> &Schema {
         &self.schema
+    }
+    pub fn take_stale_sources(&mut self) -> Vec<Vec<u8>> {
+        std::mem::take(&mut self.garbage)
     }
 
     fn parse_document(
@@ -410,7 +416,6 @@ impl SearchIndex {
             vectors: BTreeMap::new(),
             numbers: BTreeMap::new(),
             order: 0,
-            sequence: 0,
             deadline: None,
             field_deadline: None,
         };
@@ -564,11 +569,22 @@ impl SearchIndex {
         let mut seen = BTreeSet::new();
         let mut shards = BTreeSet::new();
         let mut charged = 0usize;
+        let mut orders = BTreeMap::new();
         let stamps = snapshot(&self.data.stamps, &mut |id, row| {
             let Some(row) = row else {
                 shards.insert(id);
                 return Ok(false);
             };
+            if order::visit(
+                row.key,
+                row.value,
+                &self.schema.identity,
+                |document, sequence| {
+                    orders.insert(document.to_vec(), sequence);
+                },
+            )? {
+                return Ok(false);
+            }
             let raw = row.value;
             let Some(key) = DatabaseId(0).logical_key(row.key) else {
                 return Ok(false);
@@ -594,14 +610,15 @@ impl SearchIndex {
             charge(&mut charged, 64 + key.len())?;
             seen.insert(key.to_vec());
             if self.data.docs.get(key).is_none_or(|d| {
-                d.raw.as_ref() != raw || d.sequence != row.sequence || d.deadline != row.deadline
+                d.raw.as_ref() != raw
+                    || d.deadline != row.deadline
+                    || d.field_deadline != row.field_deadline
             }) {
                 charge(&mut charged, raw.len() + key.len() + 64)?;
                 changes.push((
                     id,
                     key.to_vec(),
                     Arc::<[u8]>::from(raw),
-                    row.sequence,
                     row.deadline,
                     row.field_deadline,
                 ));
@@ -618,27 +635,24 @@ impl SearchIndex {
             .filter(|(k, d)| shards.contains(&d.shard) && !seen.contains(*k))
             .map(|(k, _)| k.clone())
             .collect::<Vec<_>>();
-        changes.sort_by_key(|(_, _, _, sequence, _, _)| *sequence);
         let result = (|| {
+            for (document, sequence) in &orders {
+                if let Some(doc) = self.data.docs.get_mut(document) {
+                    doc.order = *sequence;
+                }
+            }
+            changes.sort_by(|a, b| orders.get(&a.1).cmp(&orders.get(&b.1)).then(a.1.cmp(&b.1)));
             for name in deletes {
                 self.remove(&name)?;
+                self.garbage.push(name);
             }
-            for (id, name, raw, sequence, deadline, field_deadline) in changes {
+            for (id, name, raw, deadline, field_deadline) in changes {
                 let parsed = self.parse_document(id, &name, raw)?;
-                let old_order = self.data.docs.get(&name).and_then(|old| {
-                    let new = parsed.as_ref()?;
-                    let unchanged = if old.raw == new.raw {
-                        old.deadline != deadline || old.field_deadline != field_deadline
-                    } else {
-                        self.same_indexed_fields(old, new)
-                    };
-                    unchanged.then_some(old.order)
-                });
+                let previous_order = self.data.docs.get(&name).map(|doc| doc.order);
                 self.remove(&name)?;
                 if let Some(mut doc) = parsed {
                     charge(&mut self.data.bytes, doc.bytes)?;
-                    doc.order = old_order.unwrap_or(sequence);
-                    doc.sequence = sequence;
+                    doc.order = orders.get(&name).copied().or(previous_order).unwrap_or(0);
                     doc.deadline = deadline;
                     doc.field_deadline = field_deadline;
                     for (idx, vector) in &mut doc.vectors {
@@ -692,6 +706,13 @@ impl SearchIndex {
                     self.data.docs.insert(name, doc);
                 }
             }
+            self.garbage.extend(
+                orders
+                    .into_keys()
+                    .filter(|key| !self.data.docs.contains_key(key)),
+            );
+            self.garbage.sort_unstable();
+            self.garbage.dedup();
             Ok(())
         })();
         if result.is_err() {
@@ -708,42 +729,6 @@ impl SearchIndex {
         }
         self.data.stamps = stamps;
         Ok(())
-    }
-
-    fn same_indexed_fields(&self, a: &Document, b: &Document) -> bool {
-        if self.schema.source == DocumentKind::Hash {
-            return self
-                .schema
-                .fields
-                .iter()
-                .filter(|f| !f.options.noindex)
-                .all(|f| {
-                    let a = a
-                        .fields
-                        .iter()
-                        .find(|(key, _)| *key == f.source)
-                        .map(|(_, value)| value);
-                    let b = b
-                        .fields
-                        .iter()
-                        .find(|(key, _)| *key == f.source)
-                        .map(|(_, value)| value);
-                    a == b
-                });
-        }
-        let parse = |doc: &Document| {
-            doc.fields
-                .first()
-                .and_then(|(_, v)| serde_json::from_slice::<Value>(v).ok())
-        };
-        let (Some(a), Some(b)) = (parse(a), parse(b)) else {
-            return false;
-        };
-        self.paths
-            .iter()
-            .zip(&self.schema.fields)
-            .filter(|(_, f)| !f.options.noindex)
-            .all(|(path, _)| path.matches(&a).ok() == path.matches(&b).ok())
     }
 
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {

@@ -1,5 +1,6 @@
 //! Redis length, LZF and checksum primitives shared by snapshot and FUNCTION payloads.
 use crate::resp;
+mod subkeys;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
     let mut crc = 0_u64;
     for &b in bytes {
@@ -126,6 +127,7 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
         return Err("unsupported RDB version".into());
     }
     let mut entries = BTreeMap::new();
+    let mut templates = subkeys::Templates::new();
     let mut budget = resp::MAX_BULK;
     let mut effective_db = 0;
     let mut stream_db = 0;
@@ -140,6 +142,15 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
                 }
             }
             251 => {
+                length(&mut body)?;
+                length(&mut body)?;
+            }
+            242 => subkeys::template(&mut body, &mut budget, &mut templates)?,
+            244 => {
+                let slot = length(&mut body)?;
+                if slot >= 16384 {
+                    return Err("invalid RDB slot id".into());
+                }
                 length(&mut body)?;
                 length(&mut body)?;
             }
@@ -166,9 +177,10 @@ fn decode(bytes: &[u8], databases: crate::database::DatabaseLimit) -> Result<(Im
             249 => {
                 take(&mut body, 1)?;
             }
-            op @ (0 | 1 | 2 | 4 | 5 | 11 | 16 | 17 | 18 | 20) => {
+            op @ (0 | 1 | 2 | 4 | 5 | 11 | 16 | 17 | 18 | 20 | 22 | 23 | 24 | 25 | 29 | 30 | 31
+            | 32 | 34 | 35) => {
                 let key = string(&mut body, &mut budget)?;
-                let value = value(op, &mut body, &mut budget)?;
+                let value = value(op, &mut body, &mut budget, Some(&templates))?;
                 let at = expires_at.take();
                 if at.is_none_or(|d| d > Instant::now()) {
                     let physical = DatabaseId(effective_db).with_key(&key, |k| k.to_vec());
@@ -285,23 +297,8 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
                 Ok(())
             })?;
         }
-        "set" => {
-            out.push(2);
-            len(&mut out, native.scard(b"")? as u64);
-            native.visit_smembers(b"", |v| {
-                string_out(&mut out, v);
-                Ok(())
-            })?;
-        }
-        "hash" => {
-            out.push(4);
-            len(&mut out, native.hlen(b"")? as u64);
-            native.visit_hgetall(b"", |f, v| {
-                string_out(&mut out, f);
-                string_out(&mut out, v);
-                Ok(())
-            })?;
-        }
+        "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
+        "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
             out.push(5);
             len(&mut out, native.zcard(b"")? as u64);
@@ -319,7 +316,13 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
     }
     Ok(out)
 }
-fn listpack(mut pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+fn listpack(pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    Ok(listpack_typed(pack)?
+        .into_iter()
+        .map(|(value, _)| value)
+        .collect())
+}
+fn listpack_typed(mut pack: &[u8]) -> Result<Vec<(Vec<u8>, bool)>, String> {
     let size = pack.len();
     if u32::from_le_bytes(take(&mut pack, 4)?.try_into().unwrap()) as usize != size {
         return Err("invalid listpack length".into());
@@ -366,9 +369,9 @@ fn listpack(mut pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
         let consumed = before - pack.len();
         let n = match consumed {
             0..=127 => 1,
-            128..=16383 => 2,
-            16384..=2097151 => 3,
-            2097152..=268435455 => 4,
+            128..=16382 => 2,
+            16383..=2097150 => 3,
+            2097151..=268435454 => 4,
             _ => 5,
         };
         let back = take(&mut pack, n)?;
@@ -381,7 +384,7 @@ fn listpack(mut pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
         if decoded != consumed {
             return Err("invalid listpack back length".into());
         }
-        values.push(val);
+        values.push((val, matches!(tag, 0..=127 | 192..=223 | 241..=244)));
         if values.len() > resp::MAX_BULK / size_of::<Vec<u8>>() {
             return Err("listpack item limit".into());
         }
@@ -394,7 +397,15 @@ fn listpack(mut pack: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     }
     Ok(values)
 }
-fn value(op: u8, s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+fn value(
+    op: u8,
+    s: &mut &[u8],
+    budget: &mut usize,
+    templates: Option<&subkeys::Templates>,
+) -> Result<Vec<u8>, String> {
+    if matches!(op, 22 | 23 | 24 | 25 | 29 | 30 | 31 | 32 | 34 | 35) {
+        return subkeys::decode(op, s, budget, templates);
+    }
     if op == 0 {
         return string(s, budget).map(nazo_state::native::encode_owned_string);
     }
@@ -469,18 +480,26 @@ fn value(op: u8, s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
         }
         _ => return Err(format!("unsupported Redis RDB type {op}")),
     }
+    if matches!(op, 4 | 16) {
+        return subkeys::materialize(nazo_state::native::encode_hash_expirations(
+            pairs
+                .iter()
+                .map(|(field, value)| (field.as_slice(), value.as_slice(), None)),
+        ));
+    }
+    if matches!(op, 2 | 11 | 20) {
+        let mut members = BTreeMap::new();
+        for member in &values {
+            if members.insert(member.as_slice(), 0).is_some() {
+                return Err("duplicate RDB set member".into());
+            }
+        }
+        return subkeys::materialize(nazo_state::native::encode_set_expirations(&members));
+    }
     let store = nazo_state::ByteStore::new(1);
     let native = nazo_state::native::Native::new(&store);
     let apply = match op {
         1 | 18 => native.rpush(b"r", &values.iter().map(Vec::as_slice).collect::<Vec<_>>()),
-        2 | 11 | 20 => native.sadd(b"r", &values.iter().map(Vec::as_slice).collect::<Vec<_>>()),
-        4 | 16 => native.hset_multiple(
-            b"r",
-            &pairs
-                .iter()
-                .map(|(k, v)| (k.as_slice(), v.as_slice()))
-                .collect::<Vec<_>>(),
-        ),
         5 | 17 => {
             let members = pairs
                 .iter()
@@ -512,9 +531,10 @@ pub(crate) fn restore(raw: &[u8]) -> io::Result<Vec<u8>> {
         ));
     }
     let mut s = object;
-    let tag = take(&mut s, 1).map_err(io::Error::other)?[0];
+    let tag = take(&mut s, 1).map_err(|_| io::Error::other("Bad data format"))?[0];
     let mut budget = resp::MAX_BULK;
-    let result = value(tag, &mut s, &mut budget).map_err(io::Error::other)?;
+    let result =
+        value(tag, &mut s, &mut budget, None).map_err(|_| io::Error::other("Bad data format"))?;
     if !s.is_empty() {
         return Err(io::Error::other("Bad data format"));
     }

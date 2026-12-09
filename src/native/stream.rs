@@ -5,7 +5,6 @@ use super::{
 use std::{
     collections::{BTreeSet, VecDeque},
     io,
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 mod groups;
@@ -87,13 +86,8 @@ fn parse(value: &[u8], missing: u64) -> io::Result<Id> {
         None => Ok((number(value)?, missing)),
     }
 }
-fn generated(request: &[u8], last: Id) -> io::Result<Id> {
+fn generated(request: &[u8], last: Id, now: u64) -> io::Result<Id> {
     let id = if request == b"*" {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-            .min(u128::from(u64::MAX)) as u64;
         if now > last.0 {
             (now, 0)
         } else if let Some(seq) = last.1.checked_add(1) {
@@ -426,6 +420,11 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("XADD requires at least one field and value"));
         }
+        let now = if id == b"*" || options.producer.is_some() {
+            self.0.native_time_millis()
+        } else {
+            0
+        };
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit(key, |v| {
             let (mut meta, pack) = open(v)?;
@@ -441,7 +440,7 @@ impl<B: NativeBackend> Native<B> {
                         "ERR syntax error, IDMP/IDMPAUTO can be used only with auto-generated IDs",
                     ));
                 }
-                let mut state = idempotency::Registry::decode(raw_registry)?;
+                let mut state = idempotency::Registry::decode(raw_registry, now)?;
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
                     let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
@@ -449,7 +448,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 registry = Some((state, producer.producer, token));
             }
-            let next = generated(id, meta.last)?;
+            let next = generated(id, meta.last, now)?;
             meta.last = next;
             meta.added = meta
                 .added
@@ -513,7 +512,10 @@ impl<B: NativeBackend> Native<B> {
             if max_size.is_some_and(|n| !(1..=10000).contains(&n)) {
                 return Err(invalid("ERR IDMP-MAXSIZE must be between 1 and 10000"));
             }
-            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            let mut registry = idempotency::Registry::decode(
+                nodes::split(pack.data)?.1,
+                self.0.native_time_millis(),
+            )?;
             let duration = duration.unwrap_or(registry.duration);
             let size = max_size.unwrap_or(registry.max_size);
             if duration == registry.duration && size == registry.max_size {
@@ -553,7 +555,10 @@ impl<B: NativeBackend> Native<B> {
             if groups::fields_at(&mut cursor, id)?.is_none() {
                 return Err(invalid("ERR No such message in stream"));
             }
-            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            let mut registry = idempotency::Registry::decode(
+                nodes::split(pack.data)?.1,
+                self.0.native_time_millis(),
+            )?;
             if let Some(old) = registry.lookup(producer, token) {
                 return if old == id {
                     Ok((Change::Keep, ()))

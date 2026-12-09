@@ -35,6 +35,12 @@ fn flags(n: &Node) -> u16 {
 fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
     let offset = cluster.offset();
     let mut s = cluster.state.lock().unwrap();
+    let paused = s.paused_until.is_some_and(|until| until > Instant::now());
+    let offset = if paused {
+        s.paused_offset.unwrap_or(offset)
+    } else {
+        offset
+    };
     s.sent += 1;
     let count = if gossip { s.nodes.len() } else { 0 };
     let mut out = vec![0; HEADER + count * GOSSIP];
@@ -58,6 +64,9 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
     put16(&mut out, 2248, s.own.bus);
     put16(&mut out, 2250, flags(&s.own));
     out[2252] = u8::from(!s.healthy(cluster.timeout));
+    if paused {
+        out[2253] |= 1;
+    }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -105,7 +114,7 @@ fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
 }
 fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
     let kind = u16at(bytes, 12);
-    if !matches!(kind, 0..=7 | 10) {
+    if !matches!(kind, 0..=8 | 10) {
         return Err(io::Error::other("unsupported cluster bus message type"));
     }
     let id = nodeid(&bytes[40..80]).ok_or_else(|| io::Error::other("invalid cluster sender"))?;
@@ -117,8 +126,10 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
         return Err(io::Error::other("invalid cluster sender address"));
     }
     let master = nodeid(&bytes[2128..2168]);
+    let mut follow = None;
     {
         let mut s = cluster.state.lock().unwrap();
+        let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
         s.received += 1;
         if id == s.own.id {
             return Ok(kind);
@@ -160,6 +171,12 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
             old.last = Instant::now();
         }
         s.epoch = s.epoch.max(u64at(bytes, 16)).max(epoch);
+        if bytes[2253] & 1 != 0
+            && s.own.master.as_deref() == Some(&id)
+            && let Some(manual) = s.manual.as_mut()
+        {
+            manual.master_offset.get_or_insert(u64at(bytes, 32) as i64);
+        }
         if matches!(kind, 0..=2) {
             let n = usize::from(u16at(bytes, 14));
             if n > (bytes.len() - HEADER) / GOSSIP {
@@ -212,7 +229,31 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
         }
         if changed {
             cluster.save(&mut s)?;
+            if owned_slots
+                && s.own.slots.iter().all(|byte| *byte == 0)
+                && let Some(successor) = s
+                    .nodes
+                    .get(&id)
+                    .filter(|node| node.master.is_none())
+                    .cloned()
+            {
+                s.own.master = Some(id.clone());
+                s.own.epoch = successor.epoch;
+                s.own.slots = successor.slots;
+                s.election = None;
+                s.manual = None;
+                s.paused_until = None;
+                s.paused_offset = None;
+                cluster.save(&mut s)?;
+                follow = Some(successor.address);
+            }
         }
+    }
+    if let Some(address) = follow {
+        cluster.follower.configure(Some(address))?;
+    }
+    if kind == 8 {
+        cluster.pause_for(&id);
     }
     if kind == 5 && !cluster.vote(&id, u64at(bytes, 16), bytes[2253] & 2 != 0)? {
         return Ok(u16::MAX);
@@ -275,10 +316,16 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                             loop {
                                 let bytes = receive(&mut stream)?;
                                 let kind = accept(&cluster, &bytes, peer)?;
-                                if matches!(kind, 0 | 2 | 5) {
+                                if matches!(kind, 0 | 2 | 5 | 8) {
                                     stream.write_all(&packet(
                                         &cluster,
-                                        if kind == 5 { 6 } else { 1 },
+                                        if kind == 5 {
+                                            6
+                                        } else if kind == 8 {
+                                            0
+                                        } else {
+                                            1
+                                        },
                                         kind != 5,
                                     ))?;
                                 }
@@ -340,10 +387,16 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                                     meet = false;
                                     let reply = receive(&mut stream)?;
                                     let kind = accept(&cluster, &reply, target)?;
-                                    if matches!(kind, 0 | 2 | 5) {
+                                    if matches!(kind, 0 | 2 | 5 | 8) {
                                         stream.write_all(&packet(
                                             &cluster,
-                                            if kind == 5 { 6 } else { 1 },
+                                            if kind == 5 {
+                                                6
+                                            } else if kind == 8 {
+                                                0
+                                            } else {
+                                                1
+                                            },
                                             kind != 5,
                                         ))?;
                                     }
@@ -430,4 +483,24 @@ pub(super) fn broadcast(
         }
     }
     Ok(())
+}
+
+pub(super) fn manual_start(cluster: &Cluster, target: SocketAddr) {
+    let _ = (|| -> io::Result<()> {
+        let mut stream = TcpStream::connect_timeout(&target, Duration::from_millis(100))?;
+        stream.set_write_timeout(Some(Duration::from_millis(300)))?;
+        stream.set_read_timeout(Some(Duration::from_millis(300)))?;
+        stream.write_all(&packet(cluster, 8, false))?;
+        for _ in 0..4 {
+            let reply = receive(&mut stream)?;
+            let kind = accept(cluster, &reply, target)?;
+            if matches!(kind, 0 | 2) {
+                stream.write_all(&packet(cluster, 1, true))?;
+            }
+            if reply[2253] & 1 != 0 {
+                break;
+            }
+        }
+        Ok(())
+    })();
 }

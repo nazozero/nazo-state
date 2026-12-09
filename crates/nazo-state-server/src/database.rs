@@ -87,8 +87,120 @@ impl<'a, E> Database<'a, E> {
         self
     }
 }
+struct DatabaseRead<'a> {
+    inner: &'a dyn nazo_state::TransactionRead,
+    id: DatabaseId,
+}
+impl nazo_state::TransactionRead for DatabaseRead<'_> {
+    fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
+        self.id.with_key(key, |key| self.inner.entry(key))
+    }
+    fn command_time(&self) -> Instant {
+        self.inner.command_time()
+    }
+    fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
+        self.inner.visit(&mut |physical, entry| {
+            if let Some(key) = self.id.logical_key(physical) {
+                visitor(key, entry)?;
+            }
+            Ok(())
+        })
+    }
+}
+
 impl<E: Engine> Engine for Database<'_, E> {
+    fn cluster_mode(&self) -> bool {
+        self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
+    }
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.engine.array_config()
+    }
+    fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
+        self.engine.set_array_config(config)
+    }
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_rename(keys, run))
+    }
+    fn flush(&self, selected: Option<DatabaseId>) -> io::Result<()> {
+        self.engine.flush(selected.map(|_| self.id))
+    }
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.engine.command_scope(|read| {
+            let (edits, result) = run(&DatabaseRead {
+                inner: read,
+                id: self.id,
+            })?;
+            let edits = edits
+                .into_iter()
+                .map(|(key, edit)| (self.id.with_key(&key, |physical| physical.to_vec()), edit))
+                .collect();
+            Ok((edits, result))
+        })
+    }
+
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_commit(keys, run))
+    }
+    fn indexed_scope<R>(
+        &self,
+        now_ms: u64,
+        written_keys: &[&[u8]],
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(written_keys, |written_keys| {
+            self.engine.indexed_scope(now_ms, written_keys, |read| {
+                let (edits, result) = run(&DatabaseRead {
+                    inner: read,
+                    id: self.id,
+                })?;
+                let edits = edits
+                    .into_iter()
+                    .map(|(key, edit)| (self.id.with_key(&key, |physical| physical.to_vec()), edit))
+                    .collect();
+                Ok((edits, result))
+            })
+        })
+    }
+    fn search_matches(&self, key: &[u8]) -> bool {
+        self.id.with_key(key, |key| self.engine.search_matches(key))
+    }
+    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
+        self.engine.search_instance(index)
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.engine.indexed_update(key, intent, edit))
+    }
     const STAGED: bool = E::STAGED;
+    fn script_mode(&self) -> bool {
+        self.engine.script_mode()
+    }
     fn command_time(&self) -> Instant {
         self.engine.command_time()
     }
@@ -150,6 +262,18 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
     fn sweep(&self) -> io::Result<()> {
         self.engine.sweep()
+    }
+    fn set_active_expiry(&self, enabled: bool) {
+        self.engine.set_active_expiry(enabled);
+    }
+    fn active_expiry_enabled(&self) -> bool {
+        self.engine.active_expiry_enabled()
+    }
+    fn set_replica_mode(&self, replica: bool) {
+        self.engine.set_replica_mode(replica);
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.engine.lazy_expiry_enabled()
     }
     fn grouped_input(&self) -> bool {
         self.engine.grouped_input()

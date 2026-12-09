@@ -106,11 +106,12 @@ fn atomic_multi_routing_preserves_repeats_and_mixed_escape_paths() -> std::io::R
                 Some(b"empty".to_vec())
             ]
         );
-        assert!(
-            db.mset(&[(ordinary.as_slice(), b"bad".as_slice()); 65])
-                .is_err()
+        db.mset(&[(ordinary.as_slice(), b"wide".as_slice()); 129])?;
+        assert_eq!(db.get(&ordinary)?.as_deref(), Some(&b"wide"[..]));
+        assert_eq!(
+            db.mget(&[ordinary.as_slice(); 129])?,
+            vec![Some(b"wide".to_vec()); 129]
         );
-        assert_eq!(db.get(&ordinary)?.as_deref(), Some(&b"a"[..]));
     }
     Ok(())
 }

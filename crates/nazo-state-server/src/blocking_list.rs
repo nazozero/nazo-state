@@ -9,7 +9,10 @@ use crate::{
     session::Wake,
     transaction::AtomicRows,
 };
-use nazo_state::{Change, DatabaseId, native::Native};
+use nazo_state::{
+    Change, Codec, DatabaseId, KeyWatch,
+    native::{LongDouble, Native, ZMoveCondition, ZMoveSelection},
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     io,
@@ -19,11 +22,6 @@ use std::{
     },
     time::{Duration, Instant},
 };
-
-const MAX_KEYS: usize = 16;
-const MAX_KEY: usize = 4096;
-const MAX_WAITERS: usize = 4096;
-const MAX_WAIT_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Broker {
@@ -35,11 +33,34 @@ pub(super) struct Broker {
 struct State {
     next: u64,
     registrations: usize,
-    bytes: usize,
-    queues: BTreeMap<Vec<u8>, VecDeque<Waiter>>,
+    queues: BTreeMap<Vec<u8>, KeyQueue>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    List,
+    Sorted,
+}
+
+struct KeyQueue {
+    waiters: VecDeque<Waiter>,
+    pulse: Arc<dyn Fn() + Send + Sync>,
+}
+impl KeyQueue {
+    fn new(broker: &Arc<Broker>, physical: Vec<u8>) -> Self {
+        let weak = Arc::downgrade(broker);
+        Self {
+            waiters: VecDeque::new(),
+            pulse: Arc::new(move || {
+                if let Some(broker) = weak.upgrade() {
+                    broker.pushed_physical(&physical);
+                }
+            }),
+        }
+    }
+}
 struct Waiter {
+    kind: Kind,
     id: u64,
     wake: Arc<Wake>,
     slot: usize,
@@ -60,9 +81,10 @@ pub(super) struct Request {
 }
 
 pub(super) struct Block {
+    watches: Vec<KeyWatch>,
+    attempted: bool,
     broker: Arc<Broker>,
     id: u64,
-    bytes: usize,
     // Preserve the request order while indexing each physical key only once.
     keys: Vec<(Vec<u8>, Vec<u8>)>,
     database: DatabaseId,
@@ -71,6 +93,16 @@ pub(super) struct Block {
 }
 
 enum Action {
+    SortedPop {
+        max: bool,
+        count: usize,
+        flat: bool,
+    },
+    SortedMove {
+        dst: Vec<u8>,
+        max: bool,
+        count: usize,
+    },
     Pop {
         left: bool,
     },
@@ -94,6 +126,7 @@ struct MoveBatch {
 }
 
 enum Values {
+    Scored(Vec<(Vec<u8>, f64)>),
     One(Vec<u8>),
     Many(Vec<Vec<u8>>),
 }
@@ -103,34 +136,36 @@ impl Action {
         match self {
             Self::Pop { left } => *left,
             Self::Move { from_left, .. } => *from_left,
-            Self::MultiPop { .. } => unreachable!(),
+            _ => unreachable!(),
         }
     }
 }
 
 pub(super) fn is_command(word: &[u8]) -> bool {
-    match word.len() {
-        5 => {
-            word.eq_ignore_ascii_case(b"BLPOP")
-                || word.eq_ignore_ascii_case(b"BRPOP")
-                || word.eq_ignore_ascii_case(b"LMOVE")
-        }
-        6 => {
-            word.eq_ignore_ascii_case(b"BLMOVE")
-                || word.eq_ignore_ascii_case(b"BLMPOP")
-                || word.eq_ignore_ascii_case(b"LMOVEM")
-        }
-        7 => word.eq_ignore_ascii_case(b"BLMOVEM"),
-        9 => word.eq_ignore_ascii_case(b"RPOPLPUSH"),
-        10 => word.eq_ignore_ascii_case(b"BRPOPLPUSH"),
-        _ => false,
-    }
+    [
+        b"BLPOP".as_slice(),
+        b"BRPOP",
+        b"LMPOP",
+        b"BLMPOP",
+        b"LMOVE",
+        b"BLMOVE",
+        b"LMOVEM",
+        b"BLMOVEM",
+        b"RPOPLPUSH",
+        b"BRPOPLPUSH",
+        b"BZPOPMIN",
+        b"BZPOPMAX",
+        b"BZMPOP",
+        b"BZMOVE",
+    ]
+    .iter()
+    .any(|name| word.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn is_immediate_move(word: &[u8]) -> bool {
-    word.eq_ignore_ascii_case(b"LMOVE")
-        || word.eq_ignore_ascii_case(b"LMOVEM")
-        || word.eq_ignore_ascii_case(b"RPOPLPUSH")
+    [b"LMOVE".as_slice(), b"LMOVEM", b"RPOPLPUSH", b"LMPOP"]
+        .iter()
+        .any(|name| word.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn valid_arity(args: Args<'_>) -> bool {
@@ -148,14 +183,18 @@ pub(super) fn valid_arity(args: Args<'_>) -> bool {
     };
     fixed.map_or_else(
         || {
-            let minimum =
-                if word.eq_ignore_ascii_case(b"BLMPOP") || word.eq_ignore_ascii_case(b"LMOVEM") {
-                    5
-                } else if word.eq_ignore_ascii_case(b"BLMOVEM") {
-                    6
-                } else {
-                    3
-                };
+            let minimum = if word.eq_ignore_ascii_case(b"LMPOP") {
+                4
+            } else if [b"BLMPOP".as_slice(), b"BZMPOP", b"LMOVEM", b"BZMOVE"]
+                .iter()
+                .any(|name| word.eq_ignore_ascii_case(name))
+            {
+                5
+            } else if word.eq_ignore_ascii_case(b"BLMOVEM") {
+                6
+            } else {
+                3
+            };
             args.len() >= minimum
         },
         |n| args.len() == n,
@@ -172,12 +211,52 @@ fn side(word: &[u8]) -> Result<bool, &'static str> {
     }
 }
 
-fn positive(word: &[u8], max: usize) -> Result<usize, &'static str> {
-    std::str::from_utf8(word)
+fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
+    nazo_state::DecimalI64::decode(word)
         .ok()
-        .and_then(|s| s.parse::<usize>().ok())
-        .filter(|n| (1..=max).contains(n))
-        .ok_or("-ERR list key or count outside service range")
+        .filter(|number| *number > 0)
+        .and_then(|number| usize::try_from(number).ok())
+        .ok_or(message)
+}
+fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
+    if word.eq_ignore_ascii_case(b"MIN") {
+        Ok(false)
+    } else if word.eq_ignore_ascii_case(b"MAX") {
+        Ok(true)
+    } else {
+        Err("-ERR syntax error")
+    }
+}
+fn take(args: Args<'_>, at: usize) -> Result<usize, &'static str> {
+    if at == args.len() {
+        return Ok(1);
+    }
+    if at + 2 != args.len() || !args.at(at).eq_ignore_ascii_case(b"COUNT") {
+        return Err("-ERR syntax error");
+    }
+    positive(args.at(at + 1), "-ERR count should be greater than 0")
+}
+fn timeout(raw: &[u8]) -> Result<Option<Instant>, &'static str> {
+    let seconds =
+        LongDouble::parse(raw).map_err(|_| "-ERR timeout is not a float or out of range")?;
+    let milliseconds = seconds.times(LongDouble::from_f64(1000.));
+    let value = milliseconds
+        .ceil_integer()
+        .ok_or(if seconds < LongDouble::ZERO {
+            "-ERR timeout is negative"
+        } else {
+            "-ERR timeout is out of range"
+        })?;
+    if value < 0 {
+        return Err("-ERR timeout is negative");
+    }
+    if value == 0 {
+        return Ok(None);
+    }
+    Instant::now()
+        .checked_add(Duration::from_millis(value as u64))
+        .map(Some)
+        .ok_or("-ERR timeout is out of range")
 }
 
 impl Broker {
@@ -185,7 +264,7 @@ impl Broker {
         if self.active.load(Ordering::Acquire)
             && let Some(queue) = self.state.lock().unwrap().queues.get(key)
         {
-            wake_eligible(queue);
+            wake_eligible(&queue.waiters);
         }
     }
 
@@ -200,14 +279,12 @@ impl Broker {
 // preceding ones. Each awakened connection rechecks those thresholds under
 // the atomic store lock; wake order and worker scheduling cannot cause a steal.
 fn wake_eligible(queue: &VecDeque<Waiter>) {
-    let mut minimum = usize::MAX;
+    let mut minimum = [usize::MAX; 2];
     for waiter in queue {
-        if waiter.minimum < minimum {
+        let slot = usize::from(waiter.kind == Kind::Sorted);
+        if waiter.minimum < minimum[slot] {
             waiter.ready();
-            minimum = waiter.minimum;
-            if minimum == 1 {
-                break;
-            }
+            minimum[slot] = waiter.minimum;
         }
     }
 }
@@ -224,29 +301,55 @@ impl Operation {
     pub(super) fn parse(args: Args<'_>) -> Result<Self, &'static str> {
         let word = args.at(0);
         let n = args.len();
-        let arity = "-ERR wrong number of arguments";
-        let (first, count, timeout_at, action) = if word.eq_ignore_ascii_case(b"BLMPOP") {
-            if n < 5 {
-                return Err(arity);
-            }
-            let keys = positive(args.at(2), MAX_KEYS)?;
-            let option_at = 4 + keys;
-            let count = if n == option_at {
-                1
-            } else if n == option_at + 2 && args.at(option_at).eq_ignore_ascii_case(b"COUNT") {
-                positive(args.at(option_at + 1), 256)?
-            } else {
-                return Err("-ERR syntax error");
-            };
-            (
-                3,
-                keys,
-                Some(1),
-                Action::MultiPop {
-                    left: side(args.at(3 + keys))?,
+        if !valid_arity(args) {
+            return Err("-ERR wrong number of arguments");
+        }
+        if word.eq_ignore_ascii_case(b"BZMOVE") {
+            let max = sorted_side(args.at(3))?;
+            let deadline = timeout(args.at(4))?;
+            let count = take(args, 5)?;
+            return Ok(Self {
+                first: 1,
+                count: 1,
+                deadline,
+                action: Action::SortedMove {
+                    dst: args.at(2).to_vec(),
+                    max,
                     count,
                 },
-            )
+            });
+        }
+        let (first, count, timeout_at, action) = if word.eq_ignore_ascii_case(b"BLMPOP")
+            || word.eq_ignore_ascii_case(b"LMPOP")
+            || word.eq_ignore_ascii_case(b"BZMPOP")
+        {
+            let blocking = !word.eq_ignore_ascii_case(b"LMPOP");
+            let number = 1 + usize::from(blocking);
+            let keys = positive(args.at(number), "-ERR numkeys should be greater than 0")?;
+            if keys >= n - number - 1 {
+                return Err("-ERR syntax error");
+            }
+            let position = number + keys + 1;
+            let sorted = word.eq_ignore_ascii_case(b"BZMPOP");
+            let direction = if sorted {
+                sorted_side(args.at(position))?
+            } else {
+                side(args.at(position))?
+            };
+            let count = take(args, position + 1)?;
+            let action = if sorted {
+                Action::SortedPop {
+                    max: direction,
+                    count,
+                    flat: false,
+                }
+            } else {
+                Action::MultiPop {
+                    left: direction,
+                    count,
+                }
+            };
+            (number + 1, keys, blocking.then_some(1), action)
         } else if word.eq_ignore_ascii_case(b"BLMOVE")
             || word.eq_ignore_ascii_case(b"BRPOPLPUSH")
             || word.eq_ignore_ascii_case(b"BLMOVEM")
@@ -259,11 +362,7 @@ impl Operation {
             let blocking = !is_immediate_move(word);
             let base = if legacy { 3 } else { 5 } + usize::from(blocking);
             if !(n == base || multiple && n == base + 3) {
-                return Err(arity);
-            }
-            let dst = args.at(2);
-            if dst.len() > MAX_KEY {
-                return Err("-ERR blocking list key too large");
+                return Err("-ERR syntax error");
             }
             let (from_left, to_left) = if legacy {
                 (false, true)
@@ -279,7 +378,7 @@ impl Operation {
                     return Err("-ERR syntax error");
                 }
                 Some(MoveBatch {
-                    count: positive(args.at(base + 1), 256)?,
+                    count: positive(args.at(base + 1), "-ERR count should be greater than 0")?,
                     exact,
                     bulk,
                 })
@@ -295,43 +394,29 @@ impl Operation {
                 1,
                 blocking.then_some(base - 1),
                 Action::Move {
-                    dst: dst.to_vec(),
+                    dst: args.at(2).to_vec(),
                     from_left,
                     to_left,
                     batch,
                 },
             )
         } else {
-            if !(3..=MAX_KEYS + 2).contains(&n) {
-                return Err("-ERR expected 1 to 16 keys and a timeout");
-            }
-            (
-                1,
-                n - 2,
-                Some(n - 1),
+            let action = if word.eq_ignore_ascii_case(b"BZPOPMIN")
+                || word.eq_ignore_ascii_case(b"BZPOPMAX")
+            {
+                Action::SortedPop {
+                    max: word.eq_ignore_ascii_case(b"BZPOPMAX"),
+                    count: 1,
+                    flat: true,
+                }
+            } else {
                 Action::Pop {
                     left: word.eq_ignore_ascii_case(b"BLPOP"),
-                },
-            )
+                }
+            };
+            (1, n - 2, Some(n - 1), action)
         };
-        let seconds = std::str::from_utf8(timeout_at.map_or(b"0", |i| args.at(i)))
-            .ok()
-            .and_then(|s| s.parse::<f64>().ok())
-            .ok_or("-ERR timeout is not a finite nonnegative number")?;
-        let timeout = Duration::try_from_secs_f64(seconds)
-            .map_err(|_| "-ERR timeout is not a finite nonnegative number")?;
-        let deadline = if seconds == 0.0 {
-            None
-        } else {
-            Some(
-                Instant::now()
-                    .checked_add(timeout.max(Duration::from_nanos(1)))
-                    .ok_or("-ERR timeout exceeds service range")?,
-            )
-        };
-        if args.tail(first).take(count).any(|key| key.len() > MAX_KEY) {
-            return Err("-ERR blocking list key too large");
-        }
+        let deadline = timeout(timeout_at.map_or(b"0", |at| args.at(at)))?;
         Ok(Self {
             first,
             count,
@@ -359,26 +444,26 @@ impl Operation {
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let Some(dst) = self.action.destination() else {
-            unreachable!("validated standalone list move");
-        };
-        let source = args.at(1);
-        let mut keys = [source, dst];
+        let mut keys: Vec<_> = self.declare(args).collect();
         keys.sort_unstable();
-        let keys = &keys[..if source == dst { 1 } else { 2 }];
-        let result = database.with_keys(keys, |physical| {
+        keys.dedup();
+        let result = database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
                 let mut rows = AtomicRows::new(original, Instant::now());
-                let hit = self
-                    .action
-                    .apply(keys, original, &mut rows, [(source, usize::MAX)])?;
+                let hit = self.action.apply(
+                    &keys,
+                    original,
+                    &mut rows,
+                    self.sources(args).map(|key| (key, usize::MAX)),
+                    false,
+                )?;
                 Ok((rows.changes, hit))
             })
         });
         match result {
             Ok(Some((key, values))) => {
-                self.action.reply(key, &values, out);
-                if dst != key {
+                self.action.reply(key, &values, v, out);
+                if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
                     broker.pushed(database, dst);
                 }
             }
@@ -417,6 +502,7 @@ impl Operation {
             &original,
             &mut draft,
             self.sources(args).map(|key| (key, usize::MAX)),
+            false,
         );
         match result {
             Ok(hit) => {
@@ -430,7 +516,7 @@ impl Operation {
                     }
                 }
                 if let Some((key, values)) = hit {
-                    self.action.reply(key, &values, out);
+                    self.action.reply(key, &values, v, out);
                     if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
                         rows.list_pushed(keys.binary_search(&dst).expect("declared move target"));
                     }
@@ -460,12 +546,13 @@ impl Operation {
                 original,
                 &mut rows,
                 self.sources(args).map(|key| (key, usize::MAX)),
+                false,
             )?;
             Ok((rows.changes, hit))
         });
         match result {
             Ok(Some((key, values))) => {
-                self.action.reply(key, &values, out);
+                self.action.reply(key, &values, version, out);
                 if let Some(destination) = self.action.destination().filter(|target| *target != key)
                 {
                     db.list_pushed(destination);
@@ -509,30 +596,18 @@ impl Block {
             deadline,
             action,
         } = request;
-        // Charge a physical key for each waiter even if its queue already
-        // exists. This is a conservative upper bound on resident key bytes.
-        let bytes = keys
-            .iter()
-            .map(|(logical, physical)| logical.len() + 2 * physical.len() + 128)
-            .sum::<usize>()
-            + match &action {
-                Action::Move { dst, .. } => dst.len(),
-                _ => 0,
-            };
         let mut state = broker.state.lock().unwrap();
-        if state.registrations >= MAX_WAITERS || state.bytes + bytes > MAX_WAIT_BYTES {
-            return Err("-ERR blocking list wait budget exceeded");
-        }
         state.registrations += 1;
-        state.bytes += bytes;
         let id = state.next;
         state.next += 1;
         for (_, key) in &keys {
             state
                 .queues
                 .entry(key.clone())
-                .or_default()
+                .or_insert_with(|| KeyQueue::new(broker, key.clone()))
+                .waiters
                 .push_back(Waiter {
+                    kind: action.kind(),
                     id,
                     wake: wake.clone(),
                     slot,
@@ -543,7 +618,8 @@ impl Block {
         Ok(Self {
             broker: broker.clone(),
             id,
-            bytes,
+            watches: Vec::new(),
+            attempted: false,
             keys,
             database,
             deadline,
@@ -551,14 +627,40 @@ impl Block {
         })
     }
 
+    fn arm(&mut self, db: &impl Engine, now: Instant) -> io::Result<()> {
+        if !self.watches.is_empty() && self.watches.iter().all(|watch| watch.unchanged_at(now)) {
+            return Ok(());
+        }
+        let mut keys: Vec<_> = self
+            .keys
+            .iter()
+            .map(|(_, physical)| physical.as_slice())
+            .collect();
+        keys.sort_unstable();
+        let pulses: Vec<_> = {
+            let state = self.broker.state.lock().unwrap();
+            keys.iter()
+                .map(|key| state.queues[*key].pulse.clone())
+                .collect()
+        };
+        let watches = db.watch_keys(&keys)?;
+        for (watch, pulse) in watches.iter().zip(&pulses) {
+            watch.wake_on_change(pulse);
+        }
+        self.watches = watches;
+        Ok(())
+    }
+
     pub(super) fn poll(
-        &self,
+        &mut self,
         db: &impl Engine,
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         let now = Instant::now();
-        if self.deadline.is_some_and(|at| at <= now) {
+        let parked = self.attempted;
+        self.attempted = true;
+        if parked && self.deadline.is_some_and(|at| at <= now) {
             // Redis emits a null array on a parked list timeout even for
             // move commands whose successful response is a bulk string.
             out.extend_from_slice(if v == RespVersion::Resp2 {
@@ -568,12 +670,16 @@ impl Block {
             });
             return Ok(true);
         }
+        self.arm(db, now)?;
         let mut eligible = Vec::new();
         {
             let state = self.broker.state.lock().unwrap();
             for (logical, key) in &self.keys {
                 let mut prior = usize::MAX;
-                for waiter in &state.queues[key] {
+                for waiter in &state.queues[key].waiters {
+                    if waiter.kind != self.action.kind() {
+                        continue;
+                    }
                     if waiter.id == self.id {
                         if self.action.minimum() < prior {
                             eligible.push((logical.as_slice(), prior));
@@ -592,7 +698,7 @@ impl Block {
         }
         // Keep sorted declarations separate from the caller's key order.
         let mut keys: Vec<_> = eligible.iter().map(|&(key, _)| key).collect();
-        if let Action::Move { dst, .. } = &self.action {
+        if let Some(dst) = self.action.destination() {
             keys.push(dst);
         }
         keys.sort_unstable();
@@ -600,16 +706,22 @@ impl Block {
         let result = self.database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
                 let mut rows = AtomicRows::new(original, Instant::now());
-                let hit = self.action.apply(&keys, original, &mut rows, eligible)?;
+                let hit = self
+                    .action
+                    .apply(&keys, original, &mut rows, eligible, parked)?;
                 Ok((rows.changes, hit))
             })
         });
         match result {
             Ok(Some((key, values))) => {
-                self.action.reply(key, &values, out);
+                self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
                     self.broker.pushed(self.database, dst);
                 }
+                Ok(true)
+            }
+            Ok(None) if self.deadline.is_some_and(|at| at <= Instant::now()) => {
+                self.action.immediate_empty(v, out);
                 Ok(true)
             }
             Ok(None) => Ok(false),
@@ -622,6 +734,13 @@ impl Block {
 }
 
 impl Action {
+    fn kind(&self) -> Kind {
+        match self {
+            Self::SortedMove { .. } | Self::SortedPop { .. } => Kind::Sorted,
+            _ => Kind::List,
+        }
+    }
+
     fn minimum(&self) -> usize {
         match self {
             Self::Move {
@@ -633,7 +752,7 @@ impl Action {
 
     fn destination(&self) -> Option<&[u8]> {
         match self {
-            Self::Move { dst, .. } => Some(dst),
+            Self::Move { dst, .. } | Self::SortedMove { dst, .. } => Some(dst),
             _ => None,
         }
     }
@@ -644,11 +763,53 @@ impl Action {
         original: &[Option<nazo_state::EntryRef<'_, [u8]>>],
         rows: &mut AtomicRows<'_>,
         eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
+        parked: bool,
     ) -> io::Result<Option<(&'a [u8], Values)>> {
         let staged = Staged::new(keys, rows);
         let api = Native::new(Adapter(&staged));
         for (key, prior) in eligible {
-            if prior != usize::MAX && !api.llen(key).is_ok_and(|len| len < prior) {
+            if parked {
+                let entry = original[keys.binary_search(&key).unwrap()];
+                let expected = if self.kind() == Kind::Sorted {
+                    "zset"
+                } else {
+                    "list"
+                };
+                if entry.is_some_and(|entry| {
+                    nazo_state::native::value_type(entry.value).ok() != Some(expected)
+                }) {
+                    continue;
+                }
+            }
+            if prior != usize::MAX {
+                let length = if self.kind() == Kind::Sorted {
+                    api.zcard(key)
+                } else {
+                    api.llen(key)
+                };
+                if !length.is_ok_and(|len| len < prior) {
+                    continue;
+                }
+            }
+            if let Self::SortedPop { max, count, .. } = self {
+                if let Some((_, values)) = api.zmpop(&[key], *count, *max)? {
+                    return Ok(Some((key, Values::Scored(values))));
+                }
+                continue;
+            }
+            if let Self::SortedMove { dst, max, count } = self {
+                let values = api.zmove(
+                    key,
+                    dst,
+                    ZMoveSelection::Rank {
+                        reverse: *max,
+                        count: *count,
+                    },
+                    ZMoveCondition::Always,
+                )?;
+                if !values.is_empty() {
+                    return Ok(Some((key, Values::Scored(values))));
+                }
                 continue;
             }
             if let Action::Move {
@@ -692,9 +853,10 @@ impl Action {
                 }
                 return Ok(Some((key, Values::Many(values))));
             }
-            let max = resp::MAX_BULK.min(resp::MAX_FRAME - key.len() - 64);
+            let max =
+                resp::MAX_BULK.min(resp::MAX_FRAME.saturating_sub(key.len().saturating_add(64)));
             if let Action::MultiPop { count, left } = *self {
-                let budget = resp::MAX_FRAME - key.len() - 64;
+                let budget = resp::MAX_FRAME.saturating_sub(key.len().saturating_add(64));
                 let values = api.lmpop_bounded(key, left, count, resp::MAX_BULK, budget)?;
                 if !values.is_empty() {
                     return Ok(Some((key, Values::Many(values))));
@@ -742,8 +904,39 @@ impl Action {
         });
     }
 
-    fn reply(&self, key: &[u8], values: &Values, out: &mut Vec<u8>) {
+    fn reply(&self, key: &[u8], values: &Values, ver: RespVersion, out: &mut Vec<u8>) {
         match values {
+            Values::Scored(values) => {
+                let flat = matches!(self, Self::SortedPop { flat: true, .. });
+                if flat {
+                    out.extend_from_slice(b"*3\r\n");
+                    resp::bulk(out, Some(key));
+                } else {
+                    if matches!(self, Self::SortedPop { .. }) {
+                        out.extend_from_slice(b"*2\r\n");
+                        resp::bulk(out, Some(key));
+                    }
+                    out.extend_from_slice(resp::numeric_line(
+                        &mut [0; 24],
+                        b'*',
+                        values.len() as i64,
+                    ));
+                }
+                for (member, score) in values {
+                    if !flat {
+                        out.extend_from_slice(b"*2\r\n");
+                    }
+                    resp::bulk(out, Some(member));
+                    let number = score.to_string();
+                    if ver == RespVersion::Resp3 {
+                        out.push(b',');
+                        out.extend_from_slice(number.as_bytes());
+                        out.extend_from_slice(b"\r\n");
+                    } else {
+                        resp::bulk(out, Some(number.as_bytes()));
+                    }
+                }
+            }
             Values::Many(values) => {
                 if matches!(self, Action::MultiPop { .. }) {
                     out.extend_from_slice(b"*2\r\n");
@@ -775,7 +968,7 @@ fn list_error(e: io::Error, out: &mut Vec<u8>) -> io::Result<()> {
     if e.to_string().starts_with("WRONGTYPE ") {
         resp::error(out, crate::engine::WRONGTYPE);
     } else {
-        resp::error(out, "-ERR blocking list reply exceeds service limit");
+        crate::commands::native_error(out, &e);
     }
     Ok(())
 }
@@ -785,19 +978,15 @@ impl Drop for Block {
         let mut state = self.broker.state.lock().unwrap();
         for (_, key) in &self.keys {
             if let Some(queue) = state.queues.get_mut(key) {
-                let advances = queue.front().is_some_and(|head| head.id == self.id)
-                    || self.action.minimum() > 1
-                    || queue.front().is_some_and(|head| head.minimum > 1);
-                queue.retain(|w| w.id != self.id);
-                if queue.is_empty() {
+                queue.waiters.retain(|w| w.id != self.id);
+                if queue.waiters.is_empty() {
                     state.queues.remove(key);
-                } else if advances {
-                    wake_eligible(queue);
+                } else {
+                    wake_eligible(&queue.waiters);
                 }
             }
         }
         state.registrations -= 1;
-        state.bytes -= self.bytes;
         if state.queues.is_empty() {
             self.broker.active.store(false, Ordering::Release);
         }

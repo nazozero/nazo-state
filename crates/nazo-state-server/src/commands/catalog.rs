@@ -99,6 +99,18 @@ fn named(raw: &[u8]) -> Option<(&'static String, &'static Vec<Value>)> {
     catalog().get_key_value(&name)
 }
 
+pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static String, &'static Vec<Value>)> {
+    let (name, row) = named(a.at(0))?;
+    let child = a
+        .get(1)
+        .and_then(|sub| std::str::from_utf8(sub).ok())
+        .and_then(|sub| catalog().get_key_value(&format!("{name}|{}", sub.to_ascii_lowercase())));
+    Some(child.unwrap_or((name, row)))
+}
+pub(crate) fn acl_commands() -> &'static BTreeMap<String, Vec<Value>> {
+    catalog()
+}
+
 pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
     let sub = a.get(1).unwrap_or(b"INFO");
     if sub.eq_ignore_ascii_case(b"COUNT") {
@@ -307,15 +319,17 @@ pub(crate) fn key_arguments(
 
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     let verb = a.at(0);
-    let metadata = if verb.eq_ignore_ascii_case(b"FUNCTION") {
-        a.get(1).and_then(|sub| {
-            let mut name = b"function|".to_vec();
-            name.extend_from_slice(sub);
-            named(&name)
-        })
-    } else {
-        named(verb)
-    };
+    let metadata =
+        if verb.eq_ignore_ascii_case(b"FUNCTION") || verb.eq_ignore_ascii_case(b"HIMPORT") {
+            a.get(1).and_then(|sub| {
+                let mut name = verb.to_vec();
+                name.push(b'|');
+                name.extend_from_slice(sub);
+                named(&name)
+            })
+        } else {
+            named(verb)
+        };
     verb.eq_ignore_ascii_case(b"RESTORE")
         || verb.eq_ignore_ascii_case(b"EVAL")
         || verb.eq_ignore_ascii_case(b"EVALSHA")

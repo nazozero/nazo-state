@@ -46,6 +46,8 @@ impl<'a> EmbeddedCommands<'a> {
     }
     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
         let mut session = Session::default();
+        session.bind_authority(&self.waiters.acl);
+        self.waiters.clients.register(&session.record);
         session.version = version;
         EmbeddedConnection {
             store: &self.store,
@@ -129,7 +131,13 @@ impl EmbeddedConnection<'_, '_> {
         Ok(out)
     }
     fn execute(&mut self, args: Args<'_>) -> io::Result<Vec<u8>> {
-        if self.closed {
+        if self.closed
+            || self
+                .session
+                .record
+                .closed
+                .load(std::sync::atomic::Ordering::Acquire)
+        {
             return Err(io::ErrorKind::NotConnected.into());
         }
         match self.store {
@@ -165,17 +173,28 @@ fn dispatch<E: Engine>(
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
+    let _clock = crate::command_clock::CommandClock::enter();
+    delivery.waiters.clients.tick(std::time::Instant::now());
+    delivery.waiters.clients.observe(&session.record);
+    if !session.authorize(&delivery.waiters.acl, args, &mut out) {
+        session.poison();
+        return Ok(out);
+    }
+    let _authority = session.authority_scope();
     if !session.plain_command(args.at(0)) {
         if let Some(done) = session.transaction(db, args, &mut out, delivery.waiters) {
             done?;
             return Ok(out);
         }
         if session.control(db, args, &mut out, delivery, 0)? {
-            if let Some(mut wait) = session.wait.take() {
-                let registered = wait.deadline();
-                while !wait.poll(db, session.version, &mut out)? {
-                    delivery.wait_in_process(wait.deadline())?;
+            if session.wait.is_some() {
+                session.register_wait(args, delivery, 0)?;
+                let registered = session.wait.as_ref().and_then(|wait| wait.deadline());
+                while !session.poll_wait(db, &mut out)? {
+                    delivery
+                        .wait_in_process(session.wait.as_ref().and_then(|wait| wait.deadline()))?;
                 }
+                session.wait = None;
                 if let Some(deadline) = registered {
                     delivery.deadlines.remove(&(deadline, 0));
                 }

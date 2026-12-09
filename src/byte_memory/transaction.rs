@@ -50,7 +50,6 @@ impl BytePreparedRead<'_> {
     }
 }
 
-#[cfg(any(feature = "persistence", feature = "search"))]
 pub(super) type SnapshotRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
 
 /// One binary row in an atomic replacement of the entire physical keyspace.
@@ -123,6 +122,7 @@ impl ByteStore {
         }
         drop(tables);
         drop(retired);
+        self.mark_native_expiry_rebuild();
         Ok(())
     }
 
@@ -283,6 +283,15 @@ impl ByteStore {
         bucket: Option<Bucket>,
         change: RowChange<W>,
     ) -> Option<Vec<u8>> {
+        #[cfg(feature = "search")]
+        match &change {
+            RowChange::Value(Change::Delete) => self.note_search_catalog(key, None),
+            RowChange::Value(Change::Put { value, .. })
+            | RowChange::Representation { value, .. } => {
+                self.note_search_catalog(key, Some(value.as_ref()))
+            }
+            _ => {}
+        }
         match change {
             RowChange::Representation { value, expires_at } => {
                 table.put_representation(&self.hash, hash, bucket, key, value.into(), expires_at)

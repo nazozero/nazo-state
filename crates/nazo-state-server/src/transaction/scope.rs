@@ -55,6 +55,15 @@ impl<'a> ScopeRows<'a> {
 }
 
 impl Rows for ScopeRows<'_> {
+    fn lookup(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
+        match self.indexes.get(key) {
+            Some(index) => self.rows.entry(*index),
+            None => self.read.entry(key),
+        }
+    }
+    fn dynamic_keys(&self) -> bool {
+        true
+    }
     fn visit(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.read.visit(&mut |key, original| {
             let entry = if let Some(index) = self.indexes.get(key) {
@@ -114,10 +123,12 @@ impl Rows for ScopeRows<'_> {
 }
 
 impl Transaction {
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
         self,
         db: &impl Engine,
         connection_db: &mut u64,
+        fieldsets: &mut crate::himport::Fieldsets,
         version: RespVersion,
         watches: Option<&Watches>,
         waiters: &Waiters,
@@ -126,6 +137,11 @@ impl Transaction {
         let mut reply = Vec::new();
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
+        let mut imported = self
+            .commands
+            .iter()
+            .any(|command| matches!(command.keys, Keys::HashImport))
+            .then(|| fieldsets.clone());
         let (committed, wakes) = db.command_scope(|read| {
             if watches.is_some_and(|w| {
                 w.0.iter()
@@ -141,6 +157,9 @@ impl Transaction {
             let mut rows = ScopeRows::new(read);
             for command in &self.commands {
                 let args = command.args();
+                if !crate::acl::current_multi(args, &mut reply) {
+                    continue;
+                }
                 if matches!(command.keys, Keys::Replica) {
                     delayed.push((reply.len(), args));
                     continue;
@@ -158,11 +177,47 @@ impl Transaction {
                 if matches!(command.keys, Keys::Transfer) {
                     match crate::transfer::Transfer::parse(args, selected, waiters.databases) {
                         Ok(operation) => {
-                            let source = DatabaseId(operation.source.0)
-                                .with_key(operation.source.1, |key| rows.resolve(key))?;
-                            let destination = DatabaseId(operation.destination.0)
-                                .with_key(operation.destination.1, |key| rows.resolve(key))?;
-                            operation.apply(&mut rows, source, destination, &mut reply)?;
+                            DatabaseId(operation.source.0).with_key(
+                                operation.source.1,
+                                |source| {
+                                    DatabaseId(operation.destination.0).with_key(
+                                        operation.destination.1,
+                                        |destination| {
+                                            let pair = [source, destination];
+                                            let keys = if source == destination {
+                                                &pair[..1]
+                                            } else {
+                                                &pair[..]
+                                            };
+                                            let staged = Staged::new(&[], &mut rows)
+                                                .with_lazy_expiry(db.lazy_expiry_enabled())
+                                                .with_array_config(db.array_config())
+                                                .with_cluster_mode(waiters.cluster.is_some());
+                                            let pushed =
+                                                operation.commit(&staged, keys, |entries| {
+                                                    let mut values = AtomicRows::new(
+                                                        entries,
+                                                        staged.command_time(),
+                                                    );
+                                                    operation.apply(
+                                                        &mut values,
+                                                        0,
+                                                        keys.len() - 1,
+                                                        &mut reply,
+                                                    )?;
+                                                    Ok((
+                                                        values.changes,
+                                                        !values.list_pushes.is_empty(),
+                                                    ))
+                                                })?;
+                                            if pushed {
+                                                staged.list_pushed(destination);
+                                            }
+                                            Ok::<_, io::Error>(())
+                                        },
+                                    )
+                                },
+                            )?;
                         }
                         Err(error) => resp::error(&mut reply, error),
                     }
@@ -186,9 +241,18 @@ impl Transaction {
                     );
                     continue;
                 }
-                let staged = Staged::new(&[], &mut rows);
+                let staged = Staged::new(&[], &mut rows)
+                    .with_lazy_expiry(db.lazy_expiry_enabled())
+                    .with_array_config(db.array_config())
+                    .with_cluster_mode(waiters.cluster.is_some())
+                    .with_script_mode(matches!(command.keys, Keys::Script));
                 let database = Database::new(&staged, selected);
-                if matches!(command.keys, Keys::Script) {
+                if matches!(command.keys, Keys::HashImport) {
+                    imported
+                        .as_mut()
+                        .unwrap()
+                        .execute(&database, args, &mut reply)?;
+                } else if matches!(command.keys, Keys::Script) {
                     let prepared = if crate::script::uses_functions(args.at(0)) {
                         let program = crate::script::staged_library(
                             &staged,
@@ -235,6 +299,9 @@ impl Transaction {
             Ok((edits, (true, wakes)))
         })?;
         if committed {
+            if let Some(imported) = imported {
+                *fieldsets = imported;
+            }
             for (at, args) in delayed.into_iter().rev() {
                 let mut control = Vec::new();
                 waiters.follower.command(args, &mut control);

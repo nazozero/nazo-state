@@ -1,6 +1,6 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
-mod failover;
+pub(crate) mod failover;
 use crate::{
     engine::Engine,
     resp::{self, Args},
@@ -44,9 +44,16 @@ struct State {
     epoch: u64,
     voted_epoch: u64,
     election: Option<(u64, BTreeSet<String>, Instant)>,
+    manual: Option<Manual>,
+    paused_until: Option<Instant>,
+    paused_offset: Option<i64>,
     reports: BTreeMap<String, BTreeSet<String>>,
     sent: u64,
     received: u64,
+}
+struct Manual {
+    deadline: Instant,
+    master_offset: Option<i64>,
 }
 pub(crate) struct Cluster {
     state: Mutex<State>,
@@ -74,6 +81,27 @@ pub(crate) fn slot(key: &[u8]) -> u16 {
         }
     }
     crc & 16383
+}
+pub(crate) fn pattern_slot(pattern: &[u8]) -> Option<u16> {
+    let mut start = None;
+    let mut empty_tag = false;
+    for (i, byte) in pattern.iter().copied().enumerate() {
+        match byte {
+            b'*' | b'?' | b'[' | b'\\' => return None,
+            b'{' if start.is_none() && !empty_tag => start = Some(i),
+            b'}' if start.is_some() => {
+                let first = start.unwrap();
+                if i == first + 1 {
+                    start = None;
+                    empty_tag = true;
+                } else {
+                    return Some(slot(&pattern[first..=i]));
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(slot(pattern))
 }
 pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
     use nazo_state::Codec;
@@ -302,6 +330,9 @@ impl Cluster {
                 owners: vec![None; 16384],
                 voted_epoch,
                 election: None,
+                manual: None,
+                paused_until: None,
+                paused_offset: None,
                 reports: BTreeMap::new(),
                 sent: 0,
                 received: 0,
@@ -414,7 +445,13 @@ impl Cluster {
             resp::error(out, &format!("-MOVED {slot} {}", owner.address));
             return Ok(None);
         }
-        if let Some(target) = s.migrating.get(&slot).and_then(|id| s.nodes.get(id)) {
+        let migrating = s
+            .migrating
+            .get(&slot)
+            .and_then(|id| s.nodes.get(id))
+            .map(|n| n.address);
+        drop(s);
+        if let Some(target) = migrating {
             let present = names
                 .iter()
                 .map(|k| {
@@ -422,7 +459,7 @@ impl Cluster {
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             if present.iter().all(|p| !*p) {
-                resp::error(out, &format!("-ASK {slot} {}", target.address));
+                resp::error(out, &format!("-ASK {slot} {target}"));
                 return Ok(None);
             }
             if present.iter().any(|p| !*p) {
@@ -791,10 +828,24 @@ impl Cluster {
                 return Ok(true);
             }
             if !force && !takeover {
-                fail(
-                    out,
-                    "coordinated manual failover requires an upstream pause",
-                );
+                let master = s.nodes.get(s.own.master.as_ref().unwrap()).cloned();
+                let Some(master) =
+                    master.filter(|node| !node.failed && node.last.elapsed() < self.timeout)
+                else {
+                    fail(
+                        out,
+                        "Master is down or failed, please use CLUSTER FAILOVER FORCE",
+                    );
+                    return Ok(true);
+                };
+                s.manual = Some(Manual {
+                    deadline: Instant::now() + Duration::from_secs(5),
+                    master_offset: None,
+                });
+                s.election = None;
+                drop(s);
+                bus::manual_start(self, SocketAddr::new(master.address.ip(), master.bus));
+                out.extend_from_slice(resp::OK);
                 return Ok(true);
             }
             s.epoch += 1;

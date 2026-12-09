@@ -1623,7 +1623,7 @@ fn blocking_list_exec_never_parks_and_only_applies_successful_subcommands() {
         expect(
             &mut conn,
             &[&[b"EXEC"]],
-            b"*3\r\n$1\r\nv\r\n-ERR timeout is not a finite nonnegative number\r\n+PONG\r\n",
+            b"*3\r\n$1\r\nv\r\n-ERR timeout is not a float or out of range\r\n+PONG\r\n",
         );
         assert_eq!(
             message(&mut other, RespVersion::Resp2),

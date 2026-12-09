@@ -25,6 +25,12 @@ pub(super) struct Catalog {
     state: Mutex<catalog::State>,
     cursors: Mutex<cursor::Cursors>,
 }
+impl Catalog {
+    pub(super) fn invalidate(&self) {
+        *self.state.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
+        *self.cursors.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
+    }
+}
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
@@ -95,7 +101,11 @@ fn execute(
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     state.reload(db)?;
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
-        return cursor::command(&state, &catalog.cursors, a, v, out);
+        let instance = a
+            .get(2)
+            .and_then(|name| db.search_instance(state.resolve(name)))
+            .unwrap_or_default();
+        return cursor::command(&state, &catalog.cursors, instance, a, v, out);
     }
     if language::dictionary(db, a, v, &mut state, out)? {
         return Ok(());
@@ -273,6 +283,19 @@ fn execute(
                 return Ok(());
             }
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+            let garbage = index.take_stale_sources();
+            if !garbage.is_empty() {
+                db.command_scope(|read| {
+                    let now = crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |d| d.as_millis() as u64);
+                    Ok((
+                        nazo_state::native::search::order::collect_garbage(read, &garbage, now)?,
+                        (),
+                    ))
+                })?;
+            }
             if index.calibration_dirty() {
                 let aliases = state.aliases.clone();
                 if let Err(e) = state.save(db, None, None, &aliases, None) {
@@ -320,7 +343,8 @@ fn execute(
             }
             if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 let result = aggregate::execute(index, Cursor { a, i: 2 })?;
-                cursor::start(&catalog.cursors, &canonical, result, v, out)?;
+                let instance = db.search_instance(&canonical).unwrap_or_default();
+                cursor::start(&catalog.cursors, &canonical, instance, result, v, out)?;
             } else {
                 query::execute(db, index, Cursor { a, i: 2 }, v, out)?;
             }

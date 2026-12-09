@@ -77,6 +77,28 @@ def passive(port, version):
     return rows
 
 
+def active(port, version):
+    rows = []
+    with closing(Connection(port, version)) as watcher, closing(Connection(port, version)) as writer:
+        writer.request('DEBUG', 'SET-ACTIVE-EXPIRE', 1)
+        for complete in (False, True):
+            key = f'hfe{version}/active/{complete}'
+            rows.append(writer.request('HSET', key, 'short', 1))
+            if not complete: rows.append(writer.request('HSET', key, 'long', 2))
+            rows.append(writer.request('HPEXPIRE', key, 40, 'FIELDS', 1, 'short'))
+            rows.append(watcher.request('WATCH', key))
+            until = time.monotonic() + 3
+            expected = [':', '0' if complete else '1']
+            while time.monotonic() < until:
+                result = writer.request('HLEN', key)
+                if result == expected: break
+                time.sleep(.02)
+            else: raise AssertionError(('active expiry timed out', key, result, expected))
+            rows += [result, writer.request('TYPE', key), watcher.request('MULTI'),
+                     watcher.request('PING'), watcher.request('EXEC')]
+    return rows
+
+
 def cases(version):
     key = f'hfe{version}/h'
     for cmd in ('HEXPIRE', 'HPEXPIRE', 'HEXPIREAT', 'HPEXPIREAT', 'HTTL', 'HPTTL',
@@ -222,7 +244,7 @@ def main():
     failures = []
     with reference(args) as rp, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync-group') as np:
+        with server(args.nazo_server, directory, 'sync-group', ['--enable-debug-command', 'yes']) as np:
             for version in (2, 3):
                 matched = 0
                 with closing(Connection(rp, version)) as a, closing(Connection(np, version)) as b:
@@ -245,6 +267,8 @@ def main():
                 print(json.dumps({'resp': version, 'matched': matched, 'differences': sum(f[0] == version for f in failures)}), flush=True)
             with closing(Connection(rp)) as reference_client:
                 assert reference_client.request('DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
+            with closing(Connection(np)) as candidate_client:
+                assert candidate_client.request('DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
             for version in (2, 3):
                 expected, actual = passive(rp, version), passive(np, version)
                 matched = 0
@@ -252,6 +276,10 @@ def main():
                     if x != y: failures.append([version, ['passive', x[0], x[1]], x[2], y[2]])
                     else: matched += 1
                 print(json.dumps({'resp': version, 'active_expire': False, 'matched': matched, 'checks_per_case': 5}), flush=True)
+            for version in (2, 3):
+                expected, actual = active(rp, version), active(np, version)
+                if expected != actual: failures.append([version, ['active expiry and WATCH'], expected, actual])
+                print(json.dumps({'resp': version, 'active_expire': True, 'matched': len(expected) if expected == actual else 0}), flush=True)
         with server(args.nazo_server, directory, 'sync-group') as np:
             checked = 0
             for version in (2, 3):

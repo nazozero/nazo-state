@@ -364,10 +364,12 @@ pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
     }
     let verb = args.at(0);
     let container = [
+        b"ACL".as_slice(),
         b"CLIENT".as_slice(),
         b"CLUSTER",
         b"CONFIG",
         b"FUNCTION",
+        b"HIMPORT",
         b"SCRIPT",
         b"XGROUP",
         b"XINFO",

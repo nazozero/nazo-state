@@ -142,6 +142,9 @@ pub(super) fn execute(
     let count = nazo_state::DatabaseId(id).with_keys(&keys, |physical| {
         crate::pipeline::run(db, commands, &keys, physical, out, version)
     })?;
+    if count == 0 {
+        return Ok(None);
+    }
     let extra = count - 1;
     let bytes = if extra == 0 { 0 } else { parsed[extra - 1].2 };
     Ok(Some((bytes, extra)))

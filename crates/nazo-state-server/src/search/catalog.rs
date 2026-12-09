@@ -1,10 +1,7 @@
 //! The stored schema is authoritative across independent embedded sessions.
 use super::{CATALOG, Indices, invalid};
 use crate::engine::Engine;
-use nazo_state::{
-    Change,
-    native::search::{Schema, SearchIndex},
-};
+use nazo_state::native::search::{Schema, SearchIndex, order};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -39,7 +36,10 @@ impl State {
                 .unwrap_or_default();
             let indices = indices
                 .into_iter()
-                .map(|(k, s)| Ok((k, SearchIndex::new(s)?)))
+                .map(|(k, mut s)| {
+                    s.identity = k.clone();
+                    Ok((k, SearchIndex::new(s)?))
+                })
                 .collect::<io::Result<_>>()?;
             *self = Self {
                 image,
@@ -66,9 +66,7 @@ impl State {
             .chain(add)
             .collect::<Vec<_>>();
         let dicts = dictionaries.unwrap_or(&self.dictionaries);
-        let image = if schemas.is_empty() && dicts.is_empty() {
-            None
-        } else {
+        let image = {
             let aliases = aliases.iter().collect::<Vec<_>>();
             let bytes = serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>()))
                 .map_err(io::Error::other)?;
@@ -80,11 +78,11 @@ impl State {
         if image == self.image {
             return Ok(());
         }
-        let committed = db.update_borrowed(CATALOG, |old| {
-            if old.map(|v| v.value) != self.image.as_deref() {
-                return (Change::Keep, false);
+        let committed = db.command_scope(|read| {
+            if read.entry(CATALOG).map(|v| v.value) != self.image.as_deref() {
+                return Ok((Vec::new(), false));
             }
-            (image.as_deref().map_or(Change::Delete, Change::set), true)
+            Ok((order::catalog_changes(read, image.as_deref())?, true))
         })?;
         if !committed {
             return Err(io::ErrorKind::WouldBlock.into());

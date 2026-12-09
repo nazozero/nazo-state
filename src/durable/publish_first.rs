@@ -5,7 +5,7 @@ use crate::SweepStats;
 use std::{
     io,
     path::Path,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
 /// Publish to memory after reserving an ordinary WAL position and wait for
@@ -34,6 +34,48 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 }
 
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[cfg(feature = "search")]
+    pub fn search_cache(&self) -> &crate::native::search::order::Cache {
+        self.0.search_cache()
+    }
+    #[cfg(feature = "search")]
+    pub fn search_transaction_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.0.transaction_scope(run)
+    }
+    pub(crate) fn native_expiry_note(&self, key: &[u8]) {
+        self.0.native_expiry_note(key);
+    }
+    pub fn array_config(&self) -> crate::native::ArrayConfig {
+        self.0.array_config()
+    }
+    pub fn set_array_config(&self, config: crate::native::ArrayConfig) -> io::Result<()> {
+        self.0.set_array_config(config)
+    }
+    pub(crate) fn native_expiry_enable(&self, enabled: bool) {
+        self.0.native_expiry_enable(enabled);
+    }
+    pub(crate) fn native_expiry_enabled(&self) -> bool {
+        self.0.native_expiry_enabled()
+    }
+    pub(crate) fn native_expiry_replica(&self, replica: bool) {
+        self.0.native_expiry_replica(replica);
+    }
+    pub(crate) fn native_expiry_lazy_enabled(&self) -> bool {
+        self.0.native_expiry_lazy_enabled()
+    }
+    pub(crate) fn native_expiry_sweep(&self, budget: usize) -> io::Result<usize> {
+        self.0.native_expiry_sweep(self, budget)
+    }
+    pub(crate) fn native_expiry_sweep_all(&self, budget: usize) -> io::Result<()> {
+        self.0
+            .native_expiry_sweep_with(self, budget, || self.sweep(8).map(drop))
+            .map(drop)
+    }
     #[cfg(feature = "search")]
     #[doc(hidden)]
     pub fn index_snapshot(
@@ -68,16 +110,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        PersistentStore::open_at::<true>(
-            path.as_ref(),
-            shards,
-            SystemTime::now(),
-            Instant::now(),
-            false,
-            #[cfg(feature = "fixed-clock")]
-            None,
-        )
-        .map(Self)
+        PersistentStore::open_default::<true>(path.as_ref(), shards, false).map(Self)
     }
     #[cfg(feature = "fixed-clock")]
     pub fn open_with_shards_and_clock(

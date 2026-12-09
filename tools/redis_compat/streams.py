@@ -11,10 +11,11 @@ from matrix import reference, running
 from wire import Connection
 
 
-def server(binary, directory, mode=None):
-    cmd = [binary, "127.0.0.1:0", "32"]
+def server(binary, directory, mode=None, extra_args=(), clients=32):
+    cmd = [binary, "127.0.0.1:0", str(clients)]
     if mode:
         cmd.extend([directory / "data", mode])
+    cmd.extend(extra_args)
     return running(cmd, directory)
 
 
@@ -27,6 +28,21 @@ def exchange(port, version):
             return response
 
         key = f"stream:{version}"
+        query("EVAL", """
+redis.call('XGROUP','CREATE',KEYS[1],'clock-group','0','MKSTREAM')
+local first = redis.call('XADD',KEYS[1],'*','field','first')
+local work = 0
+for i=1,2000000 do work=work+i end
+local second = redis.call('XADD',KEYS[1],'*','field','second')
+redis.call('XREADGROUP','GROUP','clock-group','consumer','STREAMS',KEYS[1],'>')
+for i=1,2000000 do work=work+i end
+local pending = redis.call('XPENDING',KEYS[1],'clock-group','-','+',10)
+local consumers = redis.call('XINFO','CONSUMERS',KEYS[1],'clock-group')
+local first_ms,first_seq = string.match(first,'^(%d+)%-(%d+)$')
+local second_ms,second_seq = string.match(second,'^(%d+)%-(%d+)$')
+return {first_ms==second_ms and 1 or 0,tonumber(second_seq)-tonumber(first_seq),
+        pending[1][3],pending[2][3],consumers[1][6],consumers[1][8]}
+""", 1, key + ':clock')
         for i in range(1, 5):
             query("XADD", key, i, "f", "v")
         query("XGROUP", "CREATE", key, "g", "0")

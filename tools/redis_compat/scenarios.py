@@ -2,6 +2,14 @@
 
 
 def commands_for(version):
+    from string_cases import cases as string_cases
+    yield from string_cases(version)
+    from array_cases import cases as array_cases
+    yield from array_cases(version)
+    from sort_cases import cases as sort_cases
+    yield from sort_cases(version)
+    from blocking_collections import cases as blocking_cases
+    yield from blocking_cases(version)
     from core_cases import cases as core_cases
     yield from core_cases(version)
     from json_cases import json_cases

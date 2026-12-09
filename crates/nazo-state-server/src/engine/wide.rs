@@ -40,7 +40,7 @@ pub(super) fn read<E: Engine>(
 }
 pub(super) fn remove(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let (names, _) = unique(a.tail(1));
-    let count = db.commit_commands(&names, |original| {
+    let count = db.indexed_commit(&names, |original| {
         let count = original.iter().filter(|row| row.is_some()).count();
         let changes = original
             .iter()

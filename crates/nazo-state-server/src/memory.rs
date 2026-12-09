@@ -7,6 +7,56 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.native_array_config()
+    }
+    fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
+        Memory::set_array_config(self, config)
+    }
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.native_indexed_rename(keys, run)
+    }
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.native_indexed_transaction(keys, run)
+    }
+    fn search_matches(&self, key: &[u8]) -> bool {
+        self.search_cache().matches(key)
+    }
+    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
+        self.search_cache().instance(index)
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.native_indexed_update(key, intent, edit)
+    }
+    fn set_active_expiry(&self, enabled: bool) {
+        self.native_set_active_expiry(enabled);
+    }
+    fn active_expiry_enabled(&self) -> bool {
+        self.native_active_expiry_enabled()
+    }
+    fn set_replica_mode(&self, replica: bool) {
+        self.native_set_replica_mode(replica);
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.native_lazy_expiry_enabled()
+    }
     fn replace_snapshot(&self, entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
         Memory::replace_snapshot(self, entries)
     }
@@ -45,7 +95,13 @@ impl Engine for Memory {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.transaction_scope(run)
+        self.transaction_scope(|read| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(self, key, edit);
+            }
+            Ok((edits, result))
+        })
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
@@ -58,7 +114,7 @@ impl Engine for Memory {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.transaction_edits(keys, run)
+        self.native_transaction(keys, run)
     }
 
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
@@ -80,21 +136,33 @@ impl Engine for Memory {
         Ok(Memory::read_entry(self, key, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
-        Memory::put(self, key, val, at)
+        nazo_state::native::search::order::borrowed_update(self, key, |_| {
+            (
+                Change::Put {
+                    value: val,
+                    expires_at: at,
+                },
+                (),
+            )
+        })?;
+        if nazo_state::native::has_subexpiry(val) {
+            self.native_note_subexpiry(key);
+        }
+        Ok(())
     }
     fn update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        Memory::update(self, key, f)
+        self.native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        Memory::update_borrowed(self, key, f)
+        nazo_state::native::search::order::borrowed_update(self, key, f)
     }
     fn getdel(
         &self,
@@ -130,7 +198,16 @@ impl Engine for Memory {
         Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Memory::delete(self, key)
+        self.native_indexed_update(key, nazo_state::native::WriteIntent::All, |old| {
+            (
+                if old.is_some() {
+                    Change::Delete
+                } else {
+                    Change::Keep
+                },
+                old.is_some(),
+            )
+        })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
         self.entry(key, |row| row.map(|entry| entry.expires_at))
@@ -187,7 +264,10 @@ impl Engine for Memory {
         Memory::read_many_all(self, keys, read)
     }
     fn sweep(&self) -> io::Result<()> {
-        Memory::sweep(self)
+        if !self.active_expiry_enabled() {
+            return Ok(());
+        }
+        self.native_sweep_expired(128)
     }
 }
 

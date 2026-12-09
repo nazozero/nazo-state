@@ -226,6 +226,9 @@ pub(super) fn run<E: Engine>(
             }
             Ok((edits, size))
         })?;
+        if size != 0 {
+            engine.list_pushed(a.at(1));
+        }
         int(out, size as i64);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {

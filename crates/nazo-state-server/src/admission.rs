@@ -12,11 +12,40 @@ use std::sync::{
 };
 use std::thread;
 
-pub(super) struct Permit(Arc<AtomicUsize>);
+pub(super) struct Permit {
+    total: Arc<AtomicUsize>,
+    worker: Option<Arc<AtomicUsize>>,
+}
+impl Permit {
+    pub(super) fn acquire(waiters: &session::Waiters) -> Option<Self> {
+        let total = &waiters.clients.active;
+        total
+            .try_update(Relaxed, Relaxed, |active| {
+                (active < waiters.config.max_clients()).then_some(active + 1)
+            })
+            .ok()?;
+        Some(Self {
+            total: total.clone(),
+            worker: None,
+        })
+    }
+    fn assign(mut self, worker: &Arc<AtomicUsize>) -> Self {
+        worker.fetch_add(1, Relaxed);
+        self.worker = Some(worker.clone());
+        self
+    }
+}
 impl Drop for Permit {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Relaxed);
+        self.total.fetch_sub(1, Relaxed);
+        if let Some(worker) = &self.worker {
+            worker.fetch_sub(1, Relaxed);
+        }
     }
+}
+
+pub(super) fn reject(mut stream: TcpStream) {
+    let _ = stream.write_all(b"-ERR max number of clients reached\r\n");
 }
 
 type Admission = (TcpStream, Option<Permit>);
@@ -55,7 +84,6 @@ struct Worker {
     tx: mpsc::SyncSender<(TcpStream, Permit)>,
     wake: WakeStream,
     active: Arc<AtomicUsize>,
-    capacity: usize,
     #[cfg(target_os = "linux")]
     nearby: Vec<i32>,
 }
@@ -242,7 +270,6 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
                 #[cfg(target_os = "linux")]
                 nearby: cpu.filter(|_| bound).map(siblings).unwrap_or_default(),
                 active: Arc::default(),
-                capacity,
             });
         }
         println!("{}", listener.local_addr()?);
@@ -261,7 +288,7 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
                 result => break result.map(|(s, _)| s),
             }
         };
-        let result = dispatch::<E>(next_socket, &mut workers);
+        let result = dispatch::<E>(next_socket, &mut workers, &waiters);
         drop(workers); // EOF wakes every surviving worker.
         for join in joins {
             join.join()
@@ -293,6 +320,7 @@ fn colocated(workers: &[Worker]) -> bool {
 fn dispatch<E: Engine>(
     mut next_socket: impl FnMut() -> io::Result<TcpStream>,
     workers: &mut [Worker],
+    waiters: &session::Waiters,
 ) -> io::Result<()> {
     let mut next = 0;
     loop {
@@ -305,23 +333,25 @@ fn dispatch<E: Engine>(
             }
             Err(e) => return Err(e),
         };
+        let Some(permit) = Permit::acquire(waiters) else {
+            reject(stream);
+            continue;
+        };
         #[cfg(target_os = "linux")]
         let selected = if !E::MAY_BLOCK && colocated(workers) {
-            workers
-                .iter()
-                .position(|w| w.active.load(Relaxed) < w.capacity)
+            Some(0)
         } else {
             let incoming = incoming_cpu(&stream);
             (0..workers.len())
                 .map(|i| (next + i) % workers.len())
-                .filter_map(|i| {
+                .map(|i| {
                     let w = &workers[i];
                     let active = w.active.load(Relaxed);
                     let remote = !w.nearby.contains(&incoming);
                     // A Sync worker can be in fdatasync. Prefer a less loaded
                     // worker before considering receive-CPU locality.
                     let load = active + usize::from(!E::SYNC_EACH_WRITE && remote);
-                    (active < w.capacity).then_some((i, (load, remote, active)))
+                    (i, (load, remote, active))
                 })
                 .min_by_key(|&(_, active)| active)
                 .map(|(i, _)| i)
@@ -331,15 +361,14 @@ fn dispatch<E: Engine>(
             .map(|n| (next + n) % workers.len())
             .filter_map(|i| {
                 let active = workers[i].active.load(Relaxed);
-                (active < workers[i].capacity).then_some((i, active))
+                Some((i, active))
             })
             .min_by_key(|&(_, active)| active)
             .map(|(i, _)| i);
         if let Some(i) = selected {
             next = (i + 1) % workers.len();
             let w = &mut workers[i];
-            w.active.fetch_add(1, Relaxed);
-            let permit = Permit(w.active.clone());
+            let permit = permit.assign(&w.active);
             w.tx.send((stream, permit))
                 .map_err(|_| io::Error::other("I/O worker stopped"))?;
             w.wake.write_all(&[1])?;

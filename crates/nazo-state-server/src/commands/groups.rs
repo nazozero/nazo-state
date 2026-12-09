@@ -617,8 +617,6 @@ fn info_int(
     Ok(())
 }
 
-pub(crate) const MAX_READ_STREAMS: usize = 16;
-
 pub(crate) struct Read<'a> {
     args: Args<'a>,
     keys_at: usize,
@@ -693,9 +691,6 @@ impl<'a> Read<'a> {
             return Err(syntax());
         }
         let streams = args_after_marker / 2;
-        if streams > MAX_READ_STREAMS {
-            return Err(invalid("ERR too many streams"));
-        }
         Ok(Self {
             args,
             keys_at: i + 1,
@@ -814,9 +809,9 @@ impl Delivery<'_> {
                         reply.room(nil.len())?;
                         reply.out.extend_from_slice(nil);
                     }
-                    // Reserve growth of this stream's length (up to 256)
-                    // and the outer length (up to 16) before publishing.
-                    reply.room(3)?;
+                    // Reserve the largest possible decimal lengths before
+                    // publishing consumer-group state.
+                    reply.room(2 * (usize::MAX.ilog10() as usize + 1))?;
                     Ok(true)
                 },
             )?;

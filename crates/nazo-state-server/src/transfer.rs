@@ -32,6 +32,20 @@ pub(super) struct Transfer<'a> {
 }
 
 impl<'a> Transfer<'a> {
+    pub(super) fn commit<R>(
+        &self,
+        db: &impl Engine,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<nazo_state::EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
+            db.indexed_rename(keys, run)
+        } else {
+            db.indexed_commit(keys, run)
+        }
+    }
     pub(super) fn parse(
         a: Args<'a>,
         current: u64,
@@ -97,7 +111,10 @@ impl<'a> Transfer<'a> {
             return Ok(());
         }
         if src != dst {
-            let list = nazo_state::native::value_type(entry.value).ok() == Some("list");
+            let list = matches!(
+                nazo_state::native::value_type(entry.value).ok(),
+                Some("list" | "zset")
+            );
             let put = Change::Put {
                 value: entry.value.to_vec(),
                 expires_at: entry.expires_at,
@@ -152,7 +169,7 @@ pub(super) fn run<E: Engine>(
         dest.with_key(op.destination.1, |d| {
             let pair = [s, d];
             let keys = if s == d { &pair[..1] } else { &pair[..] };
-            db.commit_commands(keys, |entries| {
+            op.commit(db, keys, |entries| {
                 let mut rows = AtomicRows::new(entries, Instant::now());
                 op.apply(&mut rows, 0, keys.len() - 1, out)?;
                 Ok((rows.changes, !rows.list_pushes.is_empty()))

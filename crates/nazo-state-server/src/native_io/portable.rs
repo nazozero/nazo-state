@@ -53,6 +53,9 @@ mod notifications {
         }
 
         pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+            if index >= self.registered.len() {
+                self.registered.resize(index + 1, None);
+            }
             debug_assert!(self.registered[index].is_none());
             // SAFETY: the single reactor owns the source until closing()/delete()
             // or Poller::drop; the submitted operation borrows no payload bytes.

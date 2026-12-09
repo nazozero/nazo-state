@@ -303,30 +303,39 @@ impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
 impl PersistentStore<true> {
     #[cfg(target_os = "linux")]
     pub fn open_parallel_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_at::<false>(
-            path.as_ref(),
-            shards,
-            SystemTime::now(),
-            Instant::now(),
-            true,
-            #[cfg(feature = "fixed-clock")]
-            None,
-        )
+        Self::open_default::<false>(path.as_ref(), shards, true)
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    #[cfg(feature = "search")]
+    pub fn search_cache(&self) -> &crate::native::search::order::Cache {
+        self.inner.search_cache()
+    }
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_at::<false>(
-            path.as_ref(),
+        Self::open_default::<false>(path.as_ref(), shards, SYNC && cfg!(target_os = "linux"))
+    }
+    fn open_default<const ORDINARY_ONLY: bool>(
+        path: &Path,
+        shards: usize,
+        parallel: bool,
+    ) -> io::Result<Self> {
+        #[cfg(feature = "fixed-clock")]
+        let clock = crate::FixedClock::shared();
+        #[cfg(feature = "fixed-clock")]
+        let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+        #[cfg(not(feature = "fixed-clock"))]
+        let (wall, mono) = (SystemTime::now(), Instant::now());
+        Self::open_at::<ORDINARY_ONLY>(
+            path,
             shards,
-            SystemTime::now(),
-            Instant::now(),
-            SYNC && cfg!(target_os = "linux"),
+            wall,
+            mono,
+            parallel,
             #[cfg(feature = "fixed-clock")]
-            None,
+            Some(clock),
         )
     }
     #[cfg(feature = "fixed-clock")]
@@ -358,6 +367,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 replay.ordinary(file)
             })?)
         };
+        inner.mark_native_expiry_rebuild();
+        #[cfg(feature = "search")]
+        inner.rebuild_search_cache();
         Ok(Self {
             #[cfg(target_os = "linux")]
             put_lanes: (0..if overlap { shards } else { 0 })
@@ -373,6 +385,45 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     fn healthy(&self) -> io::Result<()> {
         healthy(&self.journal)
+    }
+    pub(crate) fn native_expiry_note(&self, key: &[u8]) {
+        self.inner.note_subexpiry(key);
+    }
+    pub fn array_config(&self) -> crate::native::ArrayConfig {
+        self.inner.array_config()
+    }
+    pub fn set_array_config(&self, config: crate::native::ArrayConfig) -> io::Result<()> {
+        self.inner.set_array_config(config)
+    }
+    pub(crate) fn native_expiry_enable(&self, enabled: bool) {
+        self.inner.set_active_expiry(enabled);
+    }
+    pub(crate) fn native_expiry_enabled(&self) -> bool {
+        self.inner.active_expiry_enabled()
+    }
+    pub(crate) fn native_expiry_replica(&self, replica: bool) {
+        self.inner.set_replica_mode(replica);
+    }
+    pub(crate) fn native_expiry_lazy_enabled(&self) -> bool {
+        self.inner.lazy_expiry_enabled()
+    }
+    pub(crate) fn native_expiry_sweep(
+        &self,
+        backend: &impl crate::native::NativeBackend,
+        budget: usize,
+    ) -> io::Result<usize> {
+        self.healthy()?;
+        self.inner.sweep_native_expiry(backend, budget)
+    }
+    pub(crate) fn native_expiry_sweep_with(
+        &self,
+        backend: &impl crate::native::NativeBackend,
+        budget: usize,
+        sweep_keys: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.healthy()?;
+        self.inner
+            .sweep_native_expiry_with(backend, budget, sweep_keys)
     }
     fn ordinary_wal(&self) -> bool {
         #[cfg(target_os = "linux")]
@@ -639,6 +690,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
         if at.is_some() {
+            #[cfg(feature = "search")]
+            return crate::native::search::order::borrowed_update(self, key, |_| {
+                (
+                    Change::Put {
+                        value,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            });
+            #[cfg(not(feature = "search"))]
             return self.update_borrowed(key, |_| {
                 (
                     Change::Put {
@@ -660,11 +722,24 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         {
             return self.original_put(original, key, value, frame);
         }
-        self.inner
-            .update_borrowed(key, |_| match self.journal.append(frame) {
-                Ok(()) => (Change::set(value), Ok(())),
+        let direct = self.inner.update_borrowed(key, |_| {
+            #[cfg(feature = "search")]
+            if self.search_cache().matches(key) {
+                return (Change::Keep, Ok(false));
+            }
+            match self.journal.append(frame) {
+                Ok(()) => (Change::set(value), Ok(true)),
                 Err(error) => (Change::Keep, Err(error)),
-            })??;
+            }
+        })??;
+        #[cfg(feature = "search")]
+        if !direct {
+            return crate::native::search::order::borrowed_update(self, key, |_| {
+                (Change::set(value), ())
+            });
+        }
+        #[cfg(not(feature = "search"))]
+        let _ = direct;
         self.healthy()
     }
     pub fn update_borrowed<'a, R>(
@@ -1048,7 +1123,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         entries.dedup_by(|left, right| left.0 == right.0);
         let (keys, mut values): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
-        self.inner
+        let result = self
+            .inner
             .replace_owned_after(&keys, &mut values, |values| {
                 self.healthy()?;
                 if let [value] = values {
@@ -1080,7 +1156,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     keys: &keys,
                     values,
                 })
-            })?;
+            });
+        #[cfg(feature = "search")]
+        if result
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            let pairs: Vec<_> = keys
+                .iter()
+                .zip(&values)
+                .map(|(key, value)| (key.as_slice(), value.as_slice()))
+                .collect();
+            return crate::native::search::order::replace_many(self, &pairs);
+        }
+        result?;
         self.healthy()
     }
     pub fn remove_many_owned(&self, mut keys: Vec<Vec<u8>>) -> io::Result<usize> {
@@ -1125,7 +1214,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let at = Instant::now();
             self.append_operations(&Deletes(distinct))?;
             Ok(Some(at))
-        })?;
+        });
+        #[cfg(feature = "search")]
+        if removed
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            return crate::native::search::order::remove_many(self, distinct);
+        }
+        let removed = removed?;
         self.healthy()?;
         Ok(removed)
     }
@@ -1333,11 +1430,39 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             buffer.clear();
         }
         frames.push(encode_put(&key, &last, buffer, 0)?);
-        self.inner
-            .update(&key, |_| match self.journal.append_frames(frames) {
-                Ok(()) => (Change::set(last), Ok(())),
+        let mut frames = Some(frames);
+        let direct = self.inner.update(&key, |_| {
+            #[cfg(feature = "search")]
+            if self.search_cache().matches(&key) {
+                return (Change::Keep, Ok(false));
+            }
+            match self.journal.append_frames(frames.take().unwrap()) {
+                Ok(()) => (Change::set(last), Ok(true)),
                 Err(e) => (Change::Keep, Err(e)),
-            })??;
+            }
+        })??;
+        #[cfg(feature = "search")]
+        if !direct {
+            for frame in frames.unwrap() {
+                let operations: Vec<Operation<&[u8], &[u8]>> =
+                    postcard::from_bytes(&frame).map_err(codec_error)?;
+                let [
+                    Operation::Put {
+                        value,
+                        expires_at: None,
+                        ..
+                    },
+                ] = operations.as_slice()
+                else {
+                    return Err(invalid("unexpected independent put frame"));
+                };
+                crate::native::search::order::borrowed_update(self, &key, |_| {
+                    (Change::set(*value), ())
+                })?;
+            }
+        }
+        #[cfg(not(feature = "search"))]
+        let _ = direct;
         self.healthy()
     }
 }

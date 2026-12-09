@@ -159,6 +159,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         // A full coordinator never delays admission to an unrelated shard.
         let mut table = direct.unwrap_or_else(|| native.write());
+        #[cfg(feature = "search")]
+        if self.search_cache().matches(key) {
+            drop(table);
+            return crate::native::search::order::borrowed_update(self, key, |_| {
+                (Change::set(value), ())
+            });
+        }
         self.journal.append(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
         drop(table);
@@ -197,6 +204,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 })
             });
         };
+        #[cfg(feature = "search")]
+        if self.search_cache().matches(&key) {
+            drop(table);
+            return crate::native::search::order::update(
+                self,
+                &key,
+                crate::native::WriteIntent::All,
+                |entry| (Change::set(value), entry.map(|entry| entry.value.to_vec())),
+            );
+        }
         lane.writer_hint.store(hash, Ordering::Relaxed);
         self.healthy()?;
         let (bucket, live) = table.predecessor(hash, &key);
@@ -306,6 +323,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
         let (hash, mut table) = locked;
+        #[cfg(feature = "search")]
+        if self.search_cache().generation() != 0
+            && std::iter::once(&first)
+                .chain(others.iter().map(|w| &w.put))
+                .any(|put| {
+                    put.fields()
+                        .is_ok_and(|(key, _)| self.search_cache().matches(key))
+                })
+        {
+            // Schema publication uses every shard guard. Admission here closes
+            // the race with a schema created while these puts were queued.
+            drop(table);
+            return self.commit_indexed_overlapping(lane, first, others);
+        }
         let needs_predecessor = first.owned.is_some();
         let mut followers = Followers {
             lane,
@@ -418,5 +449,60 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 None
             },
         ))
+    }
+
+    #[cfg(feature = "search")]
+    fn commit_indexed_overlapping(
+        &self,
+        lane: &Lane,
+        first: Put,
+        others: Vec<Waiting>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        let mut followers = Followers {
+            lane,
+            journal: &self.journal,
+            entries: others,
+            armed: true,
+        };
+        let put = |mut put: Put| {
+            let previous = put.owned.is_some();
+            let (key, value) = put.take_row()?;
+            crate::native::search::order::update(
+                self,
+                &key,
+                crate::native::WriteIntent::All,
+                |entry| {
+                    (
+                        Change::set(value),
+                        entry.filter(|_| previous).map(|row| row.value.to_vec()),
+                    )
+                },
+            )
+        };
+        let result = (|| {
+            let old = put(first)?;
+            for waiter in &mut followers.entries {
+                let queued = std::mem::replace(
+                    &mut waiter.put,
+                    Put {
+                        owned: None,
+                        frame: Vec::new(),
+                    },
+                );
+                let previous = put(queued)?;
+                *waiter.reply.lock() = Some(Ok(previous));
+            }
+            Ok::<_, io::Error>(old)
+        })();
+        if let Err(error) = &result {
+            for waiter in &followers.entries {
+                let mut reply = waiter.reply.lock();
+                if reply.is_none() {
+                    *reply = Some(Err(io::Error::new(error.kind(), error.to_string())));
+                }
+            }
+        }
+        followers.armed = false;
+        result
     }
 }

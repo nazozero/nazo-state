@@ -1,4 +1,273 @@
 {
+  "acl": [
+    "acl",
+    -2,
+    [],
+    0,
+    0,
+    0,
+    [
+      "@slow"
+    ],
+    [],
+    []
+  ],
+  "acl|cat": [
+    "acl|cat",
+    -2,
+    [
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow"
+    ],
+    [],
+    []
+  ],
+  "acl|deluser": [
+    "acl|deluser",
+    -3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [
+      "request_policy:all_nodes",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "acl|dryrun": [
+    "acl|dryrun",
+    -4,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|genpass": [
+    "acl|genpass",
+    -2,
+    [
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow"
+    ],
+    [],
+    []
+  ],
+  "acl|getuser": [
+    "acl|getuser",
+    3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|help": [
+    "acl|help",
+    2,
+    [
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow"
+    ],
+    [],
+    []
+  ],
+  "acl|list": [
+    "acl|list",
+    2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|load": [
+    "acl|load",
+    2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|log": [
+    "acl|log",
+    -2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|save": [
+    "acl|save",
+    2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [
+      "request_policy:all_nodes",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "acl|setuser": [
+    "acl|setuser",
+    -3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [
+      "request_policy:all_nodes",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "acl|users": [
+    "acl|users",
+    2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
+  "acl|whoami": [
+    "acl|whoami",
+    2,
+    [
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow"
+    ],
+    [],
+    []
+  ],
   "append": [
     "append",
     3,
@@ -35,6 +304,704 @@
         "flags": [
           "RW",
           "insert"
+        ]
+      }
+    ]
+  ],
+  "arcount": [
+    "arcount",
+    2,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "ardel": [
+    "ardel",
+    -3,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "delete"
+        ]
+      }
+    ]
+  ],
+  "ardelrange": [
+    "ardelrange",
+    -4,
+    [
+      "write"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "delete"
+        ]
+      }
+    ]
+  ],
+  "arget": [
+    "arget",
+    3,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "argetrange": [
+    "argetrange",
+    4,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "argrep": [
+    "argrep",
+    -6,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arinfo": [
+    "arinfo",
+    -2,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arinsert": [
+    "arinsert",
+    -3,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "arlastitems": [
+    "arlastitems",
+    -3,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arlen": [
+    "arlen",
+    2,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "armget": [
+    "armget",
+    -3,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "armset": [
+    "armset",
+    -4,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "arnext": [
+    "arnext",
+    2,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arop": [
+    "arop",
+    -5,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arring": [
+    "arring",
+    -4,
+    [
+      "write",
+      "denyoom"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "arscan": [
+    "arscan",
+    -4,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@array",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "arseek": [
+    "arseek",
+    3,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "arset": [
+    "arset",
+    -4,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@array",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
         ]
       }
     ]
@@ -1029,6 +1996,194 @@
       }
     ]
   ],
+  "bzmove": [
+    "bzmove",
+    -5,
+    [
+      "write",
+      "denyoom",
+      "blocking"
+    ],
+    1,
+    2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@slow",
+      "@blocking"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "bzmpop": [
+    "bzmpop",
+    -5,
+    [
+      "write",
+      "blocking",
+      "movablekeys"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@write",
+      "@sortedset",
+      "@slow",
+      "@blocking"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "firstkey": 1,
+            "keynumidx": 0,
+            "keystep": 1
+          },
+          "type": "keynum"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      }
+    ]
+  ],
+  "bzpopmax": [
+    "bzpopmax",
+    -3,
+    [
+      "write",
+      "blocking",
+      "fast"
+    ],
+    1,
+    -2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@fast",
+      "@blocking"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": -2,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      }
+    ]
+  ],
+  "bzpopmin": [
+    "bzpopmin",
+    -3,
+    [
+      "write",
+      "blocking",
+      "fast"
+    ],
+    1,
+    -2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@fast",
+      "@blocking"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": -2,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      }
+    ]
+  ],
   "cf.add": [
     "cf.add",
     3,
@@ -1618,6 +2773,112 @@
     [],
     []
   ],
+  "client|info": [
+    "client|info",
+    2,
+    [
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow",
+      "@connection"
+    ],
+    [
+      "nondeterministic_output"
+    ],
+    []
+  ],
+  "client|kill": [
+    "client|kill",
+    -3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous",
+      "@connection"
+    ],
+    [],
+    []
+  ],
+  "client|list": [
+    "client|list",
+    -2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous",
+      "@connection"
+    ],
+    [
+      "nondeterministic_output"
+    ],
+    []
+  ],
+  "client|no-evict": [
+    "client|no-evict",
+    3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous",
+      "@connection"
+    ],
+    [],
+    []
+  ],
+  "client|setinfo": [
+    "client|setinfo",
+    4,
+    [
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow",
+      "@connection"
+    ],
+    [
+      "request_policy:all_nodes",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
   "client|setname": [
     "client|setname",
     3,
@@ -1637,6 +2898,27 @@
       "request_policy:all_nodes",
       "response_policy:all_succeeded"
     ],
+    []
+  ],
+  "client|unblock": [
+    "client|unblock",
+    -3,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous",
+      "@connection"
+    ],
+    [],
     []
   ],
   "cluster": [
@@ -2491,6 +3773,26 @@
     ],
     []
   ],
+  "debug": [
+    "debug",
+    -2,
+    [
+      "admin",
+      "noscript",
+      "loading",
+      "stale"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@admin",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    []
+  ],
   "decr": [
     "decr",
     2,
@@ -3210,6 +4512,48 @@
       }
     ]
   ],
+  "flushall": [
+    "flushall",
+    -1,
+    [
+      "write"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@keyspace",
+      "@write",
+      "@slow",
+      "@dangerous"
+    ],
+    [
+      "request_policy:all_shards",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "flushdb": [
+    "flushdb",
+    -1,
+    [
+      "write"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@keyspace",
+      "@write",
+      "@slow",
+      "@dangerous"
+    ],
+    [
+      "request_policy:all_shards",
+      "response_policy:all_succeeded"
+    ],
+    []
+  ],
   "ft._list": [
     "FT._LIST",
     -1,
@@ -3667,6 +5011,26 @@
     [
       "request_policy:all_shards",
       "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "function|kill": [
+    "function|kill",
+    2,
+    [
+      "noscript",
+      "allow_busy"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow",
+      "@scripting"
+    ],
+    [
+      "request_policy:all_shards",
+      "response_policy:one_succeeded"
     ],
     []
   ],
@@ -4557,6 +5921,109 @@
       }
     ]
   ],
+  "himport": [
+    "himport",
+    -2,
+    [],
+    0,
+    0,
+    0,
+    [
+      "@hash",
+      "@slow"
+    ],
+    [],
+    []
+  ],
+  "himport|discard": [
+    "himport|discard",
+    3,
+    [],
+    0,
+    0,
+    0,
+    [
+      "@hash",
+      "@slow"
+    ],
+    [
+      "request_policy:all_shards"
+    ],
+    []
+  ],
+  "himport|discardall": [
+    "himport|discardall",
+    2,
+    [],
+    0,
+    0,
+    0,
+    [
+      "@hash",
+      "@slow"
+    ],
+    [
+      "request_policy:all_shards"
+    ],
+    []
+  ],
+  "himport|prepare": [
+    "himport|prepare",
+    -4,
+    [
+      "denyoom"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@hash",
+      "@slow"
+    ],
+    [
+      "request_policy:all_shards"
+    ],
+    []
+  ],
+  "himport|set": [
+    "himport|set",
+    -5,
+    [
+      "write",
+      "denyoom"
+    ],
+    2,
+    2,
+    1,
+    [
+      "@write",
+      "@hash",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "OW",
+          "update"
+        ]
+      }
+    ]
+  ],
   "hincrby": [
     "hincrby",
     4,
@@ -5356,6 +6823,88 @@
   "incrby": [
     "incrby",
     3,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@string",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "incrbyfloat": [
+    "incrbyfloat",
+    3,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@string",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "increx": [
+    "increx",
+    -2,
     [
       "write",
       "denyoom",
@@ -6331,6 +7880,44 @@
     ],
     []
   ],
+  "lcs": [
+    "lcs",
+    -3,
+    [
+      "readonly"
+    ],
+    1,
+    2,
+    1,
+    [
+      "@read",
+      "@string",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 1,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
   "lindex": [
     "lindex",
     3,
@@ -6562,6 +8149,46 @@
         "flags": [
           "RW",
           "insert"
+        ]
+      }
+    ]
+  ],
+  "lmpop": [
+    "lmpop",
+    -4,
+    [
+      "write",
+      "movablekeys"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@write",
+      "@list",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "firstkey": 1,
+            "keynumidx": 0,
+            "keystep": 1
+          },
+          "type": "keynum"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
         ]
       }
     ]
@@ -7773,6 +9400,27 @@
     [],
     []
   ],
+  "reset": [
+    "reset",
+    1,
+    [
+      "noscript",
+      "loading",
+      "stale",
+      "fast",
+      "no_auth",
+      "allow_busy"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@fast",
+      "@connection"
+    ],
+    [],
+    []
+  ],
   "restore": [
     "restore",
     -4,
@@ -8053,6 +9701,46 @@
       }
     ]
   ],
+  "saddex": [
+    "saddex",
+    -5,
+    [
+      "write",
+      "denyoom",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
   "scan": [
     "scan",
     -2,
@@ -8160,6 +9848,26 @@
     [
       "request_policy:all_nodes",
       "response_policy:all_succeeded"
+    ],
+    []
+  ],
+  "script|kill": [
+    "script|kill",
+    2,
+    [
+      "noscript",
+      "allow_busy"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@slow",
+      "@scripting"
+    ],
+    [
+      "request_policy:all_shards",
+      "response_policy:one_succeeded"
     ],
     []
   ],
@@ -8539,6 +10247,123 @@
       }
     ]
   ],
+  "sexpire": [
+    "sexpire",
+    -6,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "sexpireat": [
+    "sexpireat",
+    -6,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "sexpiretime": [
+    "sexpiretime",
+    -5,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
   "sinter": [
     "sinter",
     -2,
@@ -8874,6 +10699,292 @@
       }
     ]
   ],
+  "sort": [
+    "sort",
+    -2,
+    [
+      "write",
+      "denyoom",
+      "movablekeys"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@sortedset",
+      "@list",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "find_keys": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ],
+        "notes": "For the optional BY/GET keyword. It is marked 'unknown' because the key names derive from the content of the key we sort"
+      },
+      {
+        "begin_search": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "find_keys": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "flags": [
+          "OW",
+          "update"
+        ],
+        "notes": "For the optional STORE keyword. It is marked 'unknown' because the keyword can appear anywhere in the argument array"
+      }
+    ]
+  ],
+  "sort_ro": [
+    "sort_ro",
+    -2,
+    [
+      "readonly",
+      "movablekeys"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@set",
+      "@sortedset",
+      "@list",
+      "@slow",
+      "@dangerous"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "find_keys": {
+          "spec": {},
+          "type": "unknown"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ],
+        "notes": "For the optional BY/GET keyword. It is marked 'unknown' because the key names derive from the content of the key we sort"
+      }
+    ]
+  ],
+  "spersist": [
+    "spersist",
+    -5,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "spexpire": [
+    "spexpire",
+    -6,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "spexpireat": [
+    "spexpireat",
+    -6,
+    [
+      "write",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@write",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "spexpiretime": [
+    "spexpiretime",
+    -5,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@set",
+      "@fast"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
   "spop": [
     "spop",
     -2,
@@ -8912,6 +11023,47 @@
           "RW",
           "access",
           "delete"
+        ]
+      }
+    ]
+  ],
+  "spttl": [
+    "spttl",
+    -5,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@set",
+      "@fast"
+    ],
+    [
+      "nondeterministic_output"
+    ],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
         ]
       }
     ]
@@ -9152,6 +11304,47 @@
       }
     ]
   ],
+  "sttl": [
+    "sttl",
+    -5,
+    [
+      "readonly",
+      "fast"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@set",
+      "@fast"
+    ],
+    [
+      "nondeterministic_output"
+    ],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
   "subscribe": [
     "subscribe",
     -2,
@@ -9171,6 +11364,44 @@
     ],
     [],
     []
+  ],
+  "substr": [
+    "substr",
+    4,
+    [
+      "readonly"
+    ],
+    1,
+    1,
+    1,
+    [
+      "@read",
+      "@string",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
   ],
   "sunion": [
     "sunion",
@@ -13206,6 +15437,166 @@
       }
     ]
   ],
+  "zmove": [
+    "zmove",
+    -4,
+    [
+      "write",
+      "denyoom"
+    ],
+    1,
+    2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "zmovemember": [
+    "zmovemember",
+    -6,
+    [
+      "write",
+      "denyoom"
+    ],
+    1,
+    2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RW",
+          "update"
+        ]
+      }
+    ]
+  ],
+  "zmpop": [
+    "zmpop",
+    -4,
+    [
+      "write",
+      "movablekeys"
+    ],
+    0,
+    0,
+    0,
+    [
+      "@write",
+      "@sortedset",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "firstkey": 1,
+            "keynumidx": 0,
+            "keystep": 1
+          },
+          "type": "keynum"
+        },
+        "flags": [
+          "RW",
+          "access",
+          "delete"
+        ]
+      }
+    ]
+  ],
   "zmscore": [
     "zmscore",
     -3,
@@ -13461,6 +15852,65 @@
         "begin_search": {
           "spec": {
             "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "RO",
+          "access"
+        ]
+      }
+    ]
+  ],
+  "zrangestore": [
+    "zrangestore",
+    -5,
+    [
+      "write",
+      "denyoom"
+    ],
+    1,
+    2,
+    1,
+    [
+      "@write",
+      "@sortedset",
+      "@slow"
+    ],
+    [],
+    [
+      {
+        "begin_search": {
+          "spec": {
+            "index": 1
+          },
+          "type": "index"
+        },
+        "find_keys": {
+          "spec": {
+            "keystep": 1,
+            "lastkey": 0,
+            "limit": 0
+          },
+          "type": "range"
+        },
+        "flags": [
+          "OW",
+          "update"
+        ]
+      },
+      {
+        "begin_search": {
+          "spec": {
+            "index": 2
           },
           "type": "index"
         },

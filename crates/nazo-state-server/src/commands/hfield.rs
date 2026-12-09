@@ -38,56 +38,88 @@ fn field_count(token: &[u8], limit: usize, message: &'static str) -> io::Result<
         .ok_or_else(|| invalid(message))
 }
 
-fn fixed_fields(a: Args<'_>) -> io::Result<Vec<&[u8]>> {
-    if !a.at(2).eq_ignore_ascii_case(b"FIELDS") {
-        return Err(invalid(
-            "ERR Mandatory argument FIELDS is missing or not at the right position",
-        ));
+pub(super) fn fixed_fields<const MEMBERS: bool>(a: Args<'_>) -> io::Result<Vec<&[u8]>> {
+    let keyword = if MEMBERS {
+        b"MEMBERS".as_slice()
+    } else {
+        b"FIELDS"
+    };
+    if !a.at(2).eq_ignore_ascii_case(keyword) {
+        return Err(invalid(if MEMBERS {
+            "ERR Mandatory argument MEMBERS is missing or not at the right position"
+        } else {
+            "ERR Mandatory argument FIELDS is missing or not at the right position"
+        }));
     }
     let count = field_count(
         a.at(3),
         i64::MAX as usize,
-        "ERR Number of fields must be a positive integer",
+        if MEMBERS {
+            "ERR Number of members must be a positive integer"
+        } else {
+            "ERR Number of fields must be a positive integer"
+        },
     )?;
     if count != a.len() - 4 {
-        return Err(invalid(
-            "ERR The `numfields` parameter must match the number of arguments",
-        ));
+        return Err(invalid(if MEMBERS {
+            "ERR The `nummembers` parameter must match the number of arguments"
+        } else {
+            "ERR The `numfields` parameter must match the number of arguments"
+        }));
     }
     Ok(a.tail(4).collect())
 }
 
-struct ExpireArgs {
-    fields: Range<usize>,
-    deadline: u64,
-    condition: HashExpireCondition,
+pub(super) struct ExpireArgs {
+    pub(super) fields: Range<usize>,
+    pub(super) deadline: u64,
+    pub(super) condition: HashExpireCondition,
 }
 
-fn expire_args(name: &[u8], a: Args<'_>, now: u64) -> io::Result<ExpireArgs> {
+pub(super) fn expire_args<const MEMBERS: bool>(
+    name: &[u8],
+    a: Args<'_>,
+    now: u64,
+) -> io::Result<ExpireArgs> {
     let deadline = timestamp(
         name,
         a.at(2),
-        !name.starts_with(b"HP"),
+        name.get(1) != Some(&b'P'),
         if name.ends_with(b"AT") { 0 } else { now },
     )?;
     let mut fields = None;
     let mut conditions = 0u8;
     let mut pos = 3;
+    let keyword = if MEMBERS {
+        b"MEMBERS".as_slice()
+    } else {
+        b"FIELDS"
+    };
     while pos < a.len() {
         let token = a.at(pos);
-        if token.eq_ignore_ascii_case(b"FIELDS") {
+        if token.eq_ignore_ascii_case(keyword) {
             if fields.is_some() {
-                return Err(invalid("ERR FIELDS keyword specified multiple times"));
+                return Err(invalid(if MEMBERS {
+                    "ERR MEMBERS keyword specified multiple times"
+                } else {
+                    "ERR FIELDS keyword specified multiple times"
+                }));
             }
             if pos + 2 >= a.len() {
-                return Err(invalid(
-                    "ERR FIELDS requires at least numfields and one field argument",
-                ));
+                return Err(invalid(if MEMBERS {
+                    "ERR MEMBERS requires at least nummembers and one member argument"
+                } else {
+                    "ERR FIELDS requires at least numfields and one field argument"
+                }));
             }
             let count = field_count(
                 a.at(pos + 1),
                 i32::MAX as usize,
-                "ERR Parameter `numFields` should be greater than 0",
+                if MEMBERS {
+                    "ERR Parameter `numMembers` should be greater than 0"
+                } else {
+                    "ERR Parameter `numFields` should be greater than 0"
+                },
             )?;
             let first = pos + 2;
             if count > a.len() - first {
@@ -110,7 +142,13 @@ fn expire_args(name: &[u8], a: Args<'_>, now: u64) -> io::Result<ExpireArgs> {
         };
         pos += 1;
     }
-    let fields = fields.ok_or_else(|| invalid("ERR missing FIELDS argument"))?;
+    let fields = fields.ok_or_else(|| {
+        invalid(if MEMBERS {
+            "ERR missing MEMBERS argument"
+        } else {
+            "ERR missing FIELDS argument"
+        })
+    })?;
     let condition = match conditions {
         0 => HashExpireCondition::Always,
         1 => HashExpireCondition::Nx,
@@ -126,22 +164,38 @@ fn expire_args(name: &[u8], a: Args<'_>, now: u64) -> io::Result<ExpireArgs> {
     })
 }
 
-struct EditArgs {
-    fields: Range<usize>,
-    deadline: HashDeadline,
-    condition: HashCondition,
+pub(super) struct EditArgs {
+    pub(super) fields: Range<usize>,
+    pub(super) deadline: HashDeadline,
+    pub(super) condition: HashCondition,
 }
 
-fn edit_args(name: &[u8], a: Args<'_>, now: u64, set: bool) -> io::Result<EditArgs> {
+pub(super) fn edit_args<const MEMBERS: bool>(
+    name: &[u8],
+    a: Args<'_>,
+    now: u64,
+    set: bool,
+) -> io::Result<EditArgs> {
     let mut fields = None;
     let mut deadline = None;
     let mut condition = None;
     let mut pos = 2;
+    let keyword = if MEMBERS {
+        b"MEMBERS".as_slice()
+    } else {
+        b"FIELDS"
+    };
+    let all = if MEMBERS { b"MXX".as_slice() } else { b"FXX" };
+    let none = if MEMBERS { b"MNX".as_slice() } else { b"FNX" };
     while pos < a.len() {
         let token = a.at(pos);
-        if token.eq_ignore_ascii_case(b"FIELDS") {
+        if token.eq_ignore_ascii_case(keyword) {
             if fields.is_some() {
-                return Err(invalid("ERR FIELDS keyword specified multiple times"));
+                return Err(invalid(if MEMBERS {
+                    "ERR MEMBERS keyword specified multiple times"
+                } else {
+                    "ERR FIELDS keyword specified multiple times"
+                }));
             }
             let Some(number) = a.get(pos + 1) else {
                 return Err(io::Error::new(
@@ -152,9 +206,17 @@ fn edit_args(name: &[u8], a: Args<'_>, now: u64, set: bool) -> io::Result<EditAr
                     ),
                 ));
             };
-            let count = field_count(number, i32::MAX as usize, "ERR invalid number of fields")?;
+            let count = field_count(
+                number,
+                i32::MAX as usize,
+                if MEMBERS {
+                    "ERR invalid number of members"
+                } else {
+                    "ERR invalid number of fields"
+                },
+            )?;
             let first = pos + 2;
-            let count = count * if set { 2 } else { 1 };
+            let count = count * if set && !MEMBERS { 2 } else { 1 };
             if count > a.len() - first {
                 return Err(invalid("ERR wrong number of arguments"));
             }
@@ -162,13 +224,15 @@ fn edit_args(name: &[u8], a: Args<'_>, now: u64, set: bool) -> io::Result<EditAr
             pos = first + count;
             continue;
         }
-        if set && (token.eq_ignore_ascii_case(b"FXX") || token.eq_ignore_ascii_case(b"FNX")) {
+        if set && (token.eq_ignore_ascii_case(all) || token.eq_ignore_ascii_case(none)) {
             if condition.is_some() {
-                return Err(invalid(
-                    "ERR Only one of FXX or FNX arguments can be specified",
-                ));
+                return Err(invalid(if MEMBERS {
+                    "ERR Only one of MXX or MNX arguments can be specified"
+                } else {
+                    "ERR Only one of FXX or FNX arguments can be specified"
+                }));
             }
-            condition = Some(if token.eq_ignore_ascii_case(b"FXX") {
+            condition = Some(if token.eq_ignore_ascii_case(all) {
                 HashCondition::AllExist
             } else {
                 HashCondition::NoneExist
@@ -211,7 +275,13 @@ fn edit_args(name: &[u8], a: Args<'_>, now: u64, set: bool) -> io::Result<EditAr
         pos += 1;
     }
     Ok(EditArgs {
-        fields: fields.ok_or_else(|| invalid("ERR missing FIELDS argument"))?,
+        fields: fields.ok_or_else(|| {
+            invalid(if MEMBERS {
+                "ERR missing MEMBERS argument"
+            } else {
+                "ERR missing FIELDS argument"
+            })
+        })?,
         deadline: deadline.unwrap_or(if set {
             HashDeadline::Persist
         } else {
@@ -246,7 +316,7 @@ pub(super) fn run(
     }
     match name {
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" => {
-            let args = expire_args(name, a, db.backend().native_time_millis())?;
+            let args = expire_args::<false>(name, a, db.backend().native_time_millis())?;
             let fields: Vec<_> = args.fields.map(|pos| a.at(pos)).collect();
             let results = db.hfield_expire(key, &fields, Some(args.deadline), args.condition)?;
             count(out, b'*', results.len());
@@ -256,7 +326,7 @@ pub(super) fn run(
         }
         b"HGETEX" | b"HSETEX" => {
             let set = name == b"HSETEX";
-            let args = edit_args(name, a, db.backend().native_time_millis(), set)?;
+            let args = edit_args::<false>(name, a, db.backend().native_time_millis(), set)?;
             if set {
                 let fields: Vec<_> = args
                     .fields
@@ -277,7 +347,7 @@ pub(super) fn run(
             }
         }
         b"HGETDEL" => {
-            let fields = fixed_fields(a)?;
+            let fields = fixed_fields::<false>(a)?;
             let values = db.hget_edit(key, &fields, HashDeadline::Keep, true)?;
             count(out, b'*', values.len());
             for value in values {
@@ -285,7 +355,7 @@ pub(super) fn run(
             }
         }
         _ => {
-            let fields = fixed_fields(a)?;
+            let fields = fixed_fields::<false>(a)?;
             let results = if name == b"HPERSIST" {
                 db.hfield_expire(key, &fields, None, HashExpireCondition::Always)?
             } else {

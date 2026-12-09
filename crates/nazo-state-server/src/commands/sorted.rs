@@ -2,13 +2,13 @@ use super::*;
 use nazo_state::native::ZAddOptions;
 
 #[derive(Clone)]
-enum Bound<'a> {
+pub(super) enum Bound<'a> {
     Score(f64, bool),
     Lex(&'a [u8], bool),
     Infinity(bool),
 }
 impl<'a> Bound<'a> {
-    fn score(raw: &[u8]) -> io::Result<Self> {
+    pub(super) fn score(raw: &[u8]) -> io::Result<Self> {
         let (value, exclusive) = raw.strip_prefix(b"(").map_or((raw, false), |v| (v, true));
         Ok(Self::Score(
             score(value).map_err(|_| invalid("ERR min or max is not a float"))?,
@@ -25,7 +25,7 @@ impl<'a> Bound<'a> {
             _ => Err(invalid("ERR min or max not valid string range item")),
         }
     }
-    fn accepts(&self, member: &[u8], score: f64, lower: bool) -> bool {
+    pub(super) fn accepts(&self, member: &[u8], score: f64, lower: bool) -> bool {
         let (order, exclusive) = match self {
             Self::Score(v, x) => (score.partial_cmp(v).unwrap(), *x),
             Self::Lex(v, x) => (member.cmp(v), *x),
@@ -230,72 +230,12 @@ pub(super) fn run(
         | b"ZREVRANGEBYLEX"
             if n >= 4 =>
         {
-            let mut reverse = name.starts_with(b"ZREV");
-            let mut byscore = name.ends_with(b"BYSCORE");
-            let mut bylex = name.ends_with(b"BYLEX");
-            let mut withscores = false;
-            let mut limit = None;
-            let mut opts = a.tail(4);
-            while let Some(opt) = opts.next() {
-                if opt.eq_ignore_ascii_case(b"REV") && name == b"ZRANGE" {
-                    reverse = true
-                } else if opt.eq_ignore_ascii_case(b"BYSCORE") && name == b"ZRANGE" && !bylex {
-                    byscore = true
-                } else if opt.eq_ignore_ascii_case(b"BYLEX") && name == b"ZRANGE" && !byscore {
-                    bylex = true
-                } else if opt.eq_ignore_ascii_case(b"WITHSCORES") && !bylex {
-                    withscores = true
-                } else if opt.eq_ignore_ascii_case(b"LIMIT") {
-                    limit = Some((
-                        integer::<i64>(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)?,
-                        integer::<i64>(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)?,
-                    ));
-                } else {
-                    return Err(invalid("ERR syntax error"));
-                }
-            }
-            if limit.is_some() && !byscore && !bylex {
-                return Err(invalid(
-                    "ERR syntax error, LIMIT is only supported in combination with either BYSCORE or BYLEX",
-                ));
-            }
-            let mut rows = db.zrange_withscores(key, 0, -1)?;
-            if reverse {
-                rows.reverse()
-            }
-            if byscore || bylex {
-                let (lo, hi) = if reverse {
-                    (a.at(3), a.at(2))
-                } else {
-                    (a.at(2), a.at(3))
-                };
-                let lo = if bylex {
-                    Bound::lex(lo)?
-                } else {
-                    Bound::score(lo)?
-                };
-                let hi = if bylex {
-                    Bound::lex(hi)?
-                } else {
-                    Bound::score(hi)?
-                };
-                rows.retain(|(m, s)| lo.accepts(m, *s, true) && hi.accepts(m, *s, false));
-            } else {
-                let range = rank_range(rows.len(), integer(a.at(2))?, integer(a.at(3))?);
-                rows.truncate(range.end);
-                rows.drain(..range.start);
-            }
-            if let Some((offset, count)) = limit {
-                if offset < 0 {
-                    rows.clear()
-                } else {
-                    rows.drain(..(offset as usize).min(rows.len()));
-                    if count >= 0 {
-                        rows.truncate(count as usize)
-                    }
-                }
-            }
-            emit_rows(out, &rows, withscores, ver);
+            let selection = RangeSelection::parse(name, a, 2, false)?;
+            db.backend().native_read(key, |value| {
+                let rows = selection.rows(value)?;
+                emit_borrowed(out, &rows, selection.withscores, ver);
+                Ok::<_, io::Error>(())
+            })??;
         }
         b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
@@ -317,4 +257,120 @@ fn rank_range(len: usize, first: i64, last: i64) -> std::ops::Range<usize> {
     let lo = at(first).clamp(0, l) as usize;
     let hi = (at(last) + 1).clamp(0, l) as usize;
     lo..hi.max(lo)
+}
+
+pub(super) struct RangeSelection<'a> {
+    reverse: bool,
+    bounds: RangeBounds<'a>,
+    limit: Option<(i64, i64)>,
+    withscores: bool,
+}
+
+enum RangeBounds<'a> {
+    Rank(i64, i64),
+    Values(Bound<'a>, Bound<'a>),
+}
+
+impl<'a> RangeSelection<'a> {
+    pub(super) fn parse(name: &[u8], a: Args<'a>, first: usize, store: bool) -> io::Result<Self> {
+        let mut reverse = name.starts_with(b"ZREV");
+        let mut byscore = name.ends_with(b"BYSCORE");
+        let mut bylex = name.ends_with(b"BYLEX");
+        let mut withscores = false;
+        let mut limit = None;
+        let modern = name == b"ZRANGE" || store;
+        let mut opts = a.tail(first + 2);
+        while let Some(opt) = opts.next() {
+            if opt.eq_ignore_ascii_case(b"REV") && modern {
+                reverse = true;
+            } else if opt.eq_ignore_ascii_case(b"BYSCORE") && modern && !bylex {
+                byscore = true;
+            } else if opt.eq_ignore_ascii_case(b"BYLEX") && modern && !byscore {
+                bylex = true;
+            } else if opt.eq_ignore_ascii_case(b"WITHSCORES") && !store && !bylex {
+                withscores = true;
+            } else if opt.eq_ignore_ascii_case(b"LIMIT") {
+                limit = Some((
+                    integer(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)?,
+                    integer(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)?,
+                ));
+            } else {
+                return Err(invalid("ERR syntax error"));
+            }
+        }
+        if limit.is_some() && !byscore && !bylex {
+            return Err(invalid(
+                "ERR syntax error, LIMIT is only supported in combination with either BYSCORE or BYLEX",
+            ));
+        }
+        let (lo, hi) = if reverse && (byscore || bylex) {
+            (a.at(first + 1), a.at(first))
+        } else {
+            (a.at(first), a.at(first + 1))
+        };
+        let bounds = if bylex {
+            RangeBounds::Values(Bound::lex(lo)?, Bound::lex(hi)?)
+        } else if byscore {
+            RangeBounds::Values(Bound::score(lo)?, Bound::score(hi)?)
+        } else {
+            RangeBounds::Rank(integer(lo)?, integer(hi)?)
+        };
+        Ok(Self {
+            reverse,
+            bounds,
+            limit,
+            withscores,
+        })
+    }
+
+    pub(super) fn rows<'v>(&self, value: Option<&'v [u8]>) -> io::Result<Vec<(&'v [u8], f64)>> {
+        let mut rows = nazo_state::native::sorted_set_rows(value)?;
+        if self.reverse {
+            rows.reverse();
+        }
+        match &self.bounds {
+            RangeBounds::Rank(lo, hi) => {
+                let range = rank_range(rows.len(), *lo, *hi);
+                rows.truncate(range.end);
+                rows.drain(..range.start);
+            }
+            RangeBounds::Values(lo, hi) => rows.retain(|(member, score)| {
+                lo.accepts(member, *score, true) && hi.accepts(member, *score, false)
+            }),
+        }
+        if let Some((offset, count)) = self.limit {
+            if offset < 0 {
+                rows.clear();
+            } else {
+                rows.drain(..(offset as usize).min(rows.len()));
+                if count >= 0 {
+                    rows.truncate(count as usize);
+                }
+            }
+        }
+        Ok(rows)
+    }
+}
+
+pub(super) fn emit_borrowed(
+    out: &mut Vec<u8>,
+    rows: &[(&[u8], f64)],
+    scores: bool,
+    ver: RespVersion,
+) {
+    let nested = scores && ver == RespVersion::Resp3;
+    count(
+        out,
+        b'*',
+        rows.len() * if scores && !nested { 2 } else { 1 },
+    );
+    for (member, value) in rows {
+        if nested {
+            count(out, b'*', 2);
+        }
+        bulk(out, Some(member));
+        if scores {
+            float(out, *value, ver);
+        }
+    }
 }

@@ -18,11 +18,13 @@ use std::{
 };
 pub(crate) static INITIAL: OnceLock<SocketAddr> = OnceLock::new();
 type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
+type SetRole = Box<dyn Fn(bool) + Send + Sync>;
 #[derive(Default)]
 pub(crate) struct Follower {
     active: AtomicBool,
     state: Mutex<State>,
     start: OnceLock<Start>,
+    set_role: OnceLock<SetRole>,
 }
 #[derive(Default)]
 struct State {
@@ -35,6 +37,9 @@ struct State {
     db: u64,
 }
 impl Follower {
+    pub(crate) fn connected(&self) -> bool {
+        self.state.lock().unwrap().connected
+    }
     pub(crate) fn offset(&self) -> i64 {
         self.state.lock().unwrap().offset
     }
@@ -46,6 +51,9 @@ impl Follower {
         if state.upstream == target {
             return Ok(());
         }
+        if target.is_some() && self.start.get().is_none() {
+            return Err(io::Error::other("replication transport unavailable"));
+        }
         if let Some(s) = state.socket.take() {
             let _ = s.shutdown(Shutdown::Both);
         }
@@ -53,6 +61,9 @@ impl Follower {
         state.upstream = target;
         state.connected = false;
         state.replid.clear();
+        if let Some(set_role) = self.set_role.get() {
+            set_role(target.is_some());
+        }
         self.active.store(target.is_some(), Ordering::Release);
         if let Some(addr) = target {
             let start = self
@@ -62,6 +73,9 @@ impl Follower {
             if let Err(e) = start(state.epoch, addr) {
                 state.upstream = None;
                 self.active.store(false, Ordering::Release);
+                if let Some(set_role) = self.set_role.get() {
+                    set_role(false);
+                }
                 return Err(e);
             }
         }
@@ -190,7 +204,19 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         ..Default::default()
     });
     let _ = waiters.server_info.set((super::primary::id(), port));
+    waiters.acl.configure()?;
+    waiters.config.initialize(&*db)?;
     if E::ATOMIC_COMMANDS {
+        let backend = Arc::downgrade(&db);
+        waiters
+            .follower
+            .set_role
+            .set(Box::new(move |replica| {
+                if let Some(backend) = backend.upgrade() {
+                    backend.set_replica_mode(replica);
+                }
+            }))
+            .map_err(|_| io::Error::other("replication role already configured"))?;
         let backend = Arc::downgrade(&db);
         let shared = Arc::downgrade(&waiters);
         waiters
@@ -374,6 +400,7 @@ fn receive(
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
             let a = decoder.command(&buf);
+            let _clock = crate::command_clock::CommandClock::enter();
             let verb = a.at(0);
             let mut s = shared.follower.state.lock().unwrap();
             if s.epoch != epoch {

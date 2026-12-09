@@ -1,0 +1,349 @@
+use super::{Denied, digest};
+use crate::{commands, resp::Args};
+use std::collections::BTreeSet;
+
+#[derive(Clone, Default)]
+pub(super) struct Selector {
+    pub commands: Vec<(bool, Vec<u8>)>,
+    pub keys: Vec<(u8, Vec<u8>)>,
+    pub channels: Vec<Vec<u8>>,
+}
+#[derive(Clone)]
+pub(super) struct Settings {
+    pub enabled: bool,
+    pub nopass: bool,
+    pub sanitize: bool,
+    pub passwords: BTreeSet<[u8; 32]>,
+    pub root: Selector,
+    pub selectors: Vec<Selector>,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            nopass: false,
+            sanitize: true,
+            passwords: BTreeSet::new(),
+            root: Selector::default(),
+            selectors: Vec::new(),
+        }
+    }
+}
+impl Settings {
+    pub fn default_user() -> Self {
+        Self {
+            enabled: true,
+            nopass: true,
+            root: Selector {
+                commands: vec![(true, b"@all".to_vec())],
+                keys: vec![(3, b"*".to_vec())],
+                channels: vec![b"*".to_vec()],
+            },
+            ..Default::default()
+        }
+    }
+    pub fn unrestricted(&self) -> bool {
+        self.root.commands == [(true, b"@all".to_vec())]
+            && self
+                .root
+                .keys
+                .iter()
+                .any(|(access, pattern)| *access == 3 && pattern == b"*")
+            && self.root.channels.iter().any(|pattern| pattern == b"*")
+    }
+    pub fn apply(&mut self, words: &[&[u8]]) -> Result<(), (Vec<u8>, &'static str)> {
+        let mut i = 0;
+        while let Some(word) = words.get(i).copied() {
+            if word.starts_with(b"(") {
+                let mut group = word[1..].to_vec();
+                while !group.ends_with(b")") {
+                    i += 1;
+                    let next = words.get(i).ok_or_else(|| {
+                        (
+                            word.to_vec(),
+                            "Unmatched parenthesis in acl selector starting at",
+                        )
+                    })?;
+                    group.push(b' ');
+                    group.extend_from_slice(next);
+                }
+                group.pop();
+                let mut selector = Selector::default();
+                for token in group
+                    .split(|b| b.is_ascii_whitespace())
+                    .filter(|s| !s.is_empty())
+                {
+                    selector
+                        .apply(token)
+                        .map_err(|error| (token.to_vec(), error))?;
+                }
+                self.selectors.push(selector);
+            } else {
+                self.modifier(word)
+                    .map_err(|error| (word.to_vec(), error))?;
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+    fn modifier(&mut self, word: &[u8]) -> Result<(), &'static str> {
+        match word {
+            b"on" => self.enabled = true,
+            b"off" => self.enabled = false,
+            b"nopass" => {
+                self.nopass = true;
+                self.passwords.clear();
+            }
+            b"resetpass" => {
+                self.nopass = false;
+                self.passwords.clear();
+            }
+            b"reset" => *self = Self::default(),
+            b"sanitize-payload" => self.sanitize = true,
+            b"skip-sanitize-payload" => self.sanitize = false,
+            b"clearselectors" => self.selectors.clear(),
+            _ if word.starts_with(b">") => {
+                self.nopass = false;
+                self.passwords.insert(digest(&word[1..]));
+            }
+            _ if word.starts_with(b"<") => {
+                self.passwords.remove(&digest(&word[1..]));
+            }
+            _ if matches!(word.first(), Some(b'#' | b'!')) => {
+                let hash = super::unhex(&word[1..]).ok_or("The password hash must be exactly 64 characters and contain only lowercase hexadecimal characters")?;
+                if word[0] == b'#' {
+                    self.nopass = false;
+                    self.passwords.insert(hash);
+                } else {
+                    self.passwords.remove(&hash);
+                }
+            }
+            _ => self.root.apply(word)?,
+        }
+        Ok(())
+    }
+    pub fn unrestricted_keys(&self, args: Args<'_>, access: u8) -> bool {
+        std::iter::once(&self.root)
+            .chain(&self.selectors)
+            .any(|selector| {
+                selector
+                    .keys
+                    .iter()
+                    .any(|(granted, pattern)| granted & access == access && pattern == b"*")
+                    && selector.check(args).is_ok()
+            })
+    }
+    pub fn check(&self, args: Args<'_>) -> Result<(), Denied> {
+        let mut first = self.root.check(args);
+        if first.is_ok() {
+            return first;
+        }
+        for selector in &self.selectors {
+            let result = selector.check(args);
+            if result.is_ok() {
+                return result;
+            }
+            if matches!(first, Err(Denied::Command(_))) {
+                first = result;
+            }
+        }
+        first
+    }
+}
+
+impl Selector {
+    fn apply(&mut self, word: &[u8]) -> Result<(), &'static str> {
+        match word {
+            b"allcommands" | b"+@all" => {
+                self.commands.clear();
+                self.commands.push((true, b"@all".to_vec()));
+            }
+            b"nocommands" | b"-@all" => {
+                self.commands.clear();
+            }
+            b"allkeys" | b"~*" => {
+                self.keys.clear();
+                self.keys.push((3, b"*".to_vec()));
+            }
+            b"resetkeys" => self.keys.clear(),
+            b"allchannels" | b"&*" => {
+                self.channels.clear();
+                self.channels.push(b"*".to_vec());
+            }
+            b"resetchannels" => self.channels.clear(),
+            _ if matches!(word.first(), Some(b'+' | b'-')) => {
+                let name = word[1..].to_ascii_lowercase();
+                if let Some(category) = name.strip_prefix(b"@") {
+                    if !commands::acl_commands().values().any(|row| {
+                        row[6]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .filter_map(serde_json::Value::as_str)
+                            .any(|tag| tag.as_bytes().get(1..) == Some(category))
+                    }) {
+                        return Err("Unknown command or category name in ACL");
+                    }
+                } else if !std::str::from_utf8(&name)
+                    .ok()
+                    .is_some_and(|name| commands::acl_commands().contains_key(name))
+                {
+                    return Err("Unknown command or category name in ACL");
+                }
+                self.commands.retain(|(_, old)| old != &name);
+                self.commands.push((word[0] == b'+', name));
+            }
+            _ if word.starts_with(b"~") || word.starts_with(b"%") => {
+                let (access, pattern) = if let Some(pattern) = word.strip_prefix(b"~") {
+                    (3, pattern)
+                } else if let Some(pattern) = word.strip_prefix(b"%R~") {
+                    (1, pattern)
+                } else if let Some(pattern) = word.strip_prefix(b"%W~") {
+                    (2, pattern)
+                } else if let Some(pattern) = word.strip_prefix(b"%RW~") {
+                    (3, pattern)
+                } else {
+                    return Err("Syntax error");
+                };
+                if self.keys.iter().any(|(a, p)| *a == 3 && p == b"*") {
+                    return Err(
+                        "Adding a pattern after the * pattern (or the 'allkeys' flag) is not valid and does not have any effect. Try 'resetkeys' to start with an empty list of patterns",
+                    );
+                }
+                if let Some((old, _)) = self.keys.iter_mut().find(|(_, old)| old == pattern) {
+                    *old |= access;
+                } else {
+                    self.keys.push((access, pattern.to_vec()));
+                }
+            }
+            _ if word.starts_with(b"&") => {
+                if self.channels.iter().any(|p| p == b"*") {
+                    return Err(
+                        "Adding a pattern after the * pattern (or the 'allchannels' flag) is not valid and does not have any effect. Try 'resetchannels' to start with an empty list of channels",
+                    );
+                }
+                if !self.channels.iter().any(|p| p == &word[1..]) {
+                    self.channels.push(word[1..].to_vec());
+                }
+            }
+            _ => return Err("Syntax error"),
+        }
+        Ok(())
+    }
+    fn check(&self, args: Args<'_>) -> Result<(), Denied> {
+        let Some((name, row)) = commands::acl_metadata(args) else {
+            return Ok(());
+        };
+        let mut allowed = false;
+        for (grant, rule) in &self.commands {
+            let matched = if rule == b"@all" {
+                true
+            } else if rule.starts_with(b"@") {
+                row[6]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|tag| tag.as_str().is_some_and(|tag| tag.as_bytes() == rule))
+            } else {
+                name.as_bytes() == rule
+                    || name
+                        .as_bytes()
+                        .strip_prefix(rule.as_slice())
+                        .is_some_and(|suffix| suffix.starts_with(b"|"))
+            };
+            if matched {
+                allowed = *grant;
+            }
+        }
+        if !allowed {
+            return Err(Denied::Command(name.as_bytes().to_vec()));
+        }
+        if let Ok(keys) = commands::key_arguments(args, 0) {
+            for (key, flags) in keys {
+                let flags = flags.as_array().unwrap();
+                let read = flags.iter().any(|flag| flag == "access")
+                    && !(args.at(0).eq_ignore_ascii_case(b"SET")
+                        && !args
+                            .tail(3)
+                            .any(|option| option.eq_ignore_ascii_case(b"GET")));
+                let write = flags
+                    .iter()
+                    .any(|flag| flag == "update" || flag == "insert" || flag == "delete");
+                let required = u8::from(read) | (u8::from(write) << 1);
+                if !self.keys.iter().any(|(access, pattern)| {
+                    access & required == required && commands::scan::binary_matches(pattern, key)
+                }) {
+                    return Err(Denied::Key(key.to_vec()));
+                }
+            }
+        }
+        let verb = args.at(0);
+        let channels =
+            if verb.eq_ignore_ascii_case(b"PUBLISH") || verb.eq_ignore_ascii_case(b"SPUBLISH") {
+                args.tail(1).take(1)
+            } else if [b"SUBSCRIBE".as_slice(), b"SSUBSCRIBE", b"PSUBSCRIBE"]
+                .iter()
+                .any(|v| verb.eq_ignore_ascii_case(v))
+            {
+                args.tail(1).take(usize::MAX)
+            } else {
+                args.tail(1).take(0)
+            };
+        for channel in channels {
+            let pattern_subscription = verb.eq_ignore_ascii_case(b"PSUBSCRIBE");
+            if !self.channels.iter().any(|pattern| {
+                if pattern_subscription {
+                    pattern == channel
+                } else {
+                    commands::scan::binary_matches(pattern, channel)
+                }
+            }) {
+                return Err(Denied::Channel(channel.to_vec()));
+            }
+        }
+        Ok(())
+    }
+    pub fn command_text(&self) -> Vec<u8> {
+        let base_all = self
+            .commands
+            .first()
+            .is_some_and(|(grant, name)| *grant && name == b"@all");
+        let mut text = if base_all {
+            b"+@all".to_vec()
+        } else {
+            b"-@all".to_vec()
+        };
+        for (grant, name) in self.commands.iter().skip(usize::from(base_all)) {
+            text.push(b' ');
+            text.push(if *grant { b'+' } else { b'-' });
+            text.extend_from_slice(name);
+        }
+        text
+    }
+    pub fn keys_text(&self) -> Vec<u8> {
+        self.keys
+            .iter()
+            .map(|(access, pattern)| {
+                let mut text = match access {
+                    1 => b"%R~".to_vec(),
+                    2 => b"%W~".to_vec(),
+                    _ => b"~".to_vec(),
+                };
+                text.extend_from_slice(pattern);
+                text
+            })
+            .collect::<Vec<_>>()
+            .join(&b' ')
+    }
+    pub fn channels_text(&self) -> Vec<u8> {
+        self.channels
+            .iter()
+            .map(|pattern| {
+                let mut value = vec![b'&'];
+                value.extend_from_slice(pattern);
+                value
+            })
+            .collect::<Vec<_>>()
+            .join(&b' ')
+    }
+}

@@ -194,6 +194,10 @@ impl State {
     }
 }
 impl Primary {
+    pub(crate) fn pause_barrier(&self, set_pause: impl FnOnce(i64)) {
+        let history = self.state.lock().unwrap();
+        set_pause(history.offset);
+    }
     pub(crate) fn offset(&self) -> i64 {
         self.state.lock().unwrap().offset
     }

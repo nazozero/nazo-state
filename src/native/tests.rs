@@ -2,6 +2,53 @@ use super::*;
 use std::time::{Duration, Instant};
 
 #[test]
+fn prepared_hash_import_replaces_values_and_deadlines() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    let fieldset = HashFieldset::prepare(&[b"z", b"", b"longer-name", b"\0"])?;
+    assert!(HashFieldset::prepare(&[b"x", b"x"]).is_err());
+    db.hset(b"h", b"old", b"v")?;
+    db.backend()
+        .native_expire(b"h", Some(Instant::now() + Duration::from_secs(60)))?;
+    db.hfield_expire(
+        b"h",
+        &[b"old"],
+        Some(db.backend().native_time_millis() + 60_000),
+        HashExpireCondition::Always,
+    )?;
+    db.himport(b"h", Some(&fieldset), &[b"1", b"2", b"3", b"4"])?;
+    assert_eq!(db.hlen(b"h")?, 4);
+    assert_eq!(db.pttl(b"h")?, -1);
+    assert_eq!(db.hget(b"h", b"old")?, None);
+    assert_eq!(db.hget(b"h", b"\0")?.as_deref(), Some(b"4".as_slice()));
+    assert_eq!(db.hget(b"h", b"")?.as_deref(), Some(b"2".as_slice()));
+    assert!(db.himport(b"h", Some(&fieldset), &[b"short"]).is_err());
+    assert_eq!(db.hlen(b"h")?, 4);
+    db.set(b"wrong", b"string")?;
+    assert!(
+        db.himport(b"wrong", None, &[b"1"])
+            .unwrap_err()
+            .to_string()
+            .starts_with("WRONGTYPE")
+    );
+    assert_eq!(
+        db.himport(b"missing", None, &[b"1"])
+            .unwrap_err()
+            .to_string(),
+        "no such fieldset"
+    );
+    let names: Vec<_> = (0..100)
+        .map(|n| format!("field-{n}").into_bytes())
+        .collect();
+    let fields: Vec<_> = names.iter().map(Vec::as_slice).collect();
+    let fieldset = HashFieldset::prepare(&fields)?;
+    db.himport(b"indexed", Some(&fieldset), &fields)?;
+    for field in fields {
+        assert_eq!(db.hget(b"indexed", field)?.as_deref(), Some(field));
+    }
+    Ok(())
+}
+
+#[test]
 fn hash_field_deadlines_preserve_other_fields_and_clear_on_overwrite() -> io::Result<()> {
     let db = Native::new(ByteStore::new(2));
     let deadline = db.backend().native_time_millis() + 60_000;
@@ -112,6 +159,106 @@ fn hash_passive_expiration_follows_lookup_and_overwrite_semantics() -> io::Resul
     assert_eq!(db.pttl(b"gone")?, -1);
     assert_eq!(db.lpop(b"gone")?.as_deref(), Some(b"list".as_slice()));
     Ok(())
+}
+
+#[test]
+fn hash_active_expiration_rechecks_signals_and_respects_controls() -> io::Result<()> {
+    let raw = ByteStore::new(2);
+    let db = Native::new(&raw);
+    let past = 1u64.to_le_bytes();
+    let permanent = 0u64.to_le_bytes();
+    let encode = || {
+        ordered::write(
+            b'e',
+            2,
+            [
+                [b"a".as_slice(), b"1", &past],
+                [b"b".as_slice(), b"2", &permanent],
+            ],
+        )
+    };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    raw.native_update(b"h", |_| {
+        let mut change = encode().unwrap();
+        if let Change::Put { expires_at, .. } = &mut change {
+            *expires_at = Some(deadline);
+        }
+        (change, ())
+    })?;
+    assert_eq!(db.hlen(b"h")?, 2);
+    raw.native_set_active_expiry(false);
+    assert_eq!(db.sweep_expired_fields(8)?, 0);
+    assert_eq!(db.hlen(b"h")?, 2);
+    raw.native_set_active_expiry(true);
+    assert_eq!(db.sweep_expired_fields(8)?, 1);
+    assert_eq!(db.hlen(b"h")?, 1);
+    assert_eq!(raw.expiration(b"h"), Some(Some(deadline)));
+    db.hfield_expire(
+        b"h",
+        &[b"b"],
+        Some(raw.native_time_millis() + 60_000),
+        HashExpireCondition::Always,
+    )?;
+    db.sweep_expired_fields(8)?;
+    raw.set(b"h", b"ordinary replacement");
+    assert_eq!(db.sweep_expired_fields(8)?, 1);
+    assert_eq!(
+        db.get(b"h")?.as_deref(),
+        Some(b"ordinary replacement".as_slice())
+    );
+    raw.native_update(b"replica", |_| (encode().unwrap(), ()))?;
+    raw.native_set_replica_mode(true);
+    assert_eq!(db.hget(b"replica", b"a")?, None);
+    assert_eq!(db.hlen(b"replica")?, 2);
+    assert_eq!(db.sweep_expired_fields(8)?, 0);
+    raw.native_set_replica_mode(false);
+    db.sweep_expired_fields(8)?;
+    assert_eq!(db.hlen(b"replica")?, 1);
+    Ok(())
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn hash_active_expiration_rebuilds_and_reopens_sync_cleanup() -> io::Result<()> {
+    let directory = std::env::temp_dir().join(format!(
+        "nazo-hfe-recovery-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    drop(crate::WriteStore::open_with_shards(&directory, 2)?);
+    {
+        let store = crate::PersistentStore::<true>::open_with_shards(&directory, 2)?;
+        let db = Native::new(&store);
+        db.hset_multiple(b"h", &[(b"short", b"1"), (b"long", b"2")])?;
+        let expired = 1u64.to_le_bytes();
+        let permanent = 0u64.to_le_bytes();
+        let change = ordered::write(
+            b'e',
+            2,
+            [
+                [b"long".as_slice(), b"2", &permanent],
+                [b"short".as_slice(), b"1", &expired],
+            ],
+        )?;
+        store.native_update(b"h", |_| (change, ()))?;
+    }
+    {
+        let store = crate::PersistentStore::<true>::open_with_shards(&directory, 2)?;
+        let db = Native::new(&store);
+        assert_eq!(db.hlen(b"h")?, 2);
+        db.sweep_expired_fields(8)?;
+        assert_eq!(db.hlen(b"h")?, 1);
+    }
+    {
+        let store = crate::PersistentStore::<true>::open_with_shards(&directory, 2)?;
+        let db = Native::new(&store);
+        assert_eq!(db.hlen(b"h")?, 1);
+        assert_eq!(db.hget(b"h", b"long")?.as_deref(), Some(b"2".as_slice()));
+    }
+    std::fs::remove_dir_all(directory)
 }
 
 #[test]

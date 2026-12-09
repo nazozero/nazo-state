@@ -68,7 +68,7 @@ fn take<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
 }
 
 impl<'a> Registry<'a> {
-    pub fn decode(mut raw: &'a [u8]) -> io::Result<Self> {
+    pub fn decode(mut raw: &'a [u8], now: u64) -> io::Result<Self> {
         let mut state = Self {
             duration: 100,
             max_size: 100,
@@ -86,7 +86,7 @@ impl<'a> Registry<'a> {
         if !(1..=86400).contains(&state.duration) || !(1..=10000).contains(&state.max_size) {
             return Err(corrupt());
         }
-        let expire = groups::timestamp().saturating_sub(state.duration * 1000);
+        let expire = now.saturating_sub(state.duration * 1000);
         while !raw.is_empty() {
             let producer = take(&mut raw)?;
             let n = u32::from_le_bytes(take_array(&mut raw)?) as usize;

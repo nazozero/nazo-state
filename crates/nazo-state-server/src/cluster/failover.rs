@@ -3,9 +3,53 @@ use super::{Cluster, bus};
 use std::{
     collections::BTreeSet,
     io,
+    sync::Arc,
     time::{Duration, Instant},
 };
+pub(crate) struct Pause {
+    cluster: Arc<Cluster>,
+    poll_at: Instant,
+}
+impl Pause {
+    pub(crate) fn deadline(&self) -> Instant {
+        self.poll_at
+    }
+    pub(crate) fn poll(&mut self) -> bool {
+        if !self.cluster.paused() {
+            return true;
+        }
+        self.poll_at = Instant::now() + Duration::from_millis(2);
+        false
+    }
+}
 impl Cluster {
+    pub(crate) fn paused(&self) -> bool {
+        self.state
+            .lock()
+            .unwrap()
+            .paused_until
+            .is_some_and(|until| until > Instant::now())
+    }
+    pub(crate) fn wait(self: &Arc<Self>) -> Pause {
+        Pause {
+            cluster: self.clone(),
+            poll_at: Instant::now() + Duration::from_millis(2),
+        }
+    }
+    pub(super) fn pause_for(&self, replica: &str) {
+        self.primary.pause_barrier(|offset| {
+            let mut state = self.state.lock().unwrap();
+            if state.own.master.is_none()
+                && state
+                    .nodes
+                    .get(replica)
+                    .is_some_and(|node| node.master.as_deref() == Some(&state.own.id))
+            {
+                state.paused_until = Some(Instant::now() + Duration::from_secs(10));
+                state.paused_offset = Some(offset);
+            }
+        });
+    }
     pub(super) fn vote(&self, sender: &str, epoch: u64, force: bool) -> io::Result<bool> {
         let mut state = self.state.lock().unwrap();
         let eligible = state.own.master.is_none() && state.own.slots.iter().any(|b| *b != 0);
@@ -53,6 +97,9 @@ impl Cluster {
         state.own.master = None;
         state.own.slots = master.slots;
         state.own.epoch = epoch;
+        state.manual = None;
+        state.paused_until = None;
+        state.paused_offset = None;
         state.epoch = state.epoch.max(epoch);
         self.save(&mut state)?;
         drop(state);
@@ -60,7 +107,17 @@ impl Cluster {
         bus::broadcast(self, 1, &[], false)
     }
     pub(super) fn progress(&self) -> io::Result<()> {
+        let offset = self.follower.offset();
+        let connected = self.follower.connected();
         let mut state = self.state.lock().unwrap();
+        if state
+            .manual
+            .as_ref()
+            .is_some_and(|manual| manual.deadline <= Instant::now())
+        {
+            state.manual = None;
+            state.election = None;
+        }
         let quorum = state.quorum();
         let own_master = state.own.master.is_none() && state.own.slots.iter().any(|b| *b != 0);
         let failed = state
@@ -84,7 +141,15 @@ impl Cluster {
             .and_then(|id| state.nodes.get(id))
             .is_some_and(|node| node.failed);
         let mut request = false;
-        if parent_failed {
+        // The applied cursor can advance past the barrier through heartbeat and
+        // GETACK bytes. Every byte up to the paused master's cursor must commit.
+        let manual_ready = connected
+            && state
+                .manual
+                .as_ref()
+                .and_then(|manual| manual.master_offset)
+                .is_some_and(|target| offset >= target);
+        if parent_failed || manual_ready {
             let retry = state.election.as_ref().is_none_or(|(_, _, started)| {
                 started.elapsed() > self.timeout + Duration::from_millis(500)
             });
@@ -105,7 +170,7 @@ impl Cluster {
             bus::broadcast(self, 3, id.as_bytes(), false)?;
         }
         if request {
-            bus::broadcast(self, 5, &[], false)?;
+            bus::broadcast(self, 5, &[], manual_ready)?;
         }
         if promote {
             self.promote()?;

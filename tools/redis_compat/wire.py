@@ -2,6 +2,16 @@
 import socket
 
 
+def equivalent(case, expected, actual):
+    if case == 'collection sort unordered set output':
+        # SORT BY a constant preserves the set's unspecified iteration order.
+        # Keep both raw replies in the evidence and compare the complete multiset.
+        return (expected[0] == actual[0] == '*' and isinstance(expected[1], list)
+                and isinstance(actual[1], list)
+                and sorted(expected[1], key=repr) == sorted(actual[1], key=repr))
+    return expected == actual
+
+
 class Connection:
     def __init__(self, port, protocol=2):
         self.sock = socket.create_connection(("127.0.0.1", port), timeout=4)

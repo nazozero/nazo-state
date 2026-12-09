@@ -210,7 +210,7 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     Ok(())
 }
 
-pub(super) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
+pub(crate) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
     let mut work = MATCH_WORK;
     matches(&pattern(glob), key, &mut work).unwrap_or(false)
 }

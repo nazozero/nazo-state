@@ -20,9 +20,14 @@ pub(super) fn mset<E: crate::engine::Engine>(
         wrong_arity(b"json.mset", out);
         return Ok(true);
     }
-    let mut keys: Vec<_> = a.tail(1).step_by(3).collect();
-    keys.sort_unstable();
-    keys.dedup();
+    let mut keys = Vec::new();
+    let mut positions = std::collections::BTreeMap::new();
+    for key in a.tail(1).step_by(3) {
+        if let std::collections::btree_map::Entry::Vacant(entry) = positions.entry(key) {
+            entry.insert(keys.len());
+            keys.push(key);
+        }
+    }
     if keys.len() > nazo_state::MAX_WRITE_KEYS {
         return Err(super::invalid("ERR too many keys"));
     }
@@ -35,13 +40,13 @@ pub(super) fn mset<E: crate::engine::Engine>(
         .step_by(3)
         .map(|i| {
             Ok((
-                keys.binary_search(&a.at(i)).unwrap(),
+                positions[a.at(i)],
                 DocumentPath::parse(a.at(i + 1))?,
                 a.at(i + 2),
             ))
         })
         .collect::<io::Result<Vec<_>>>()?;
-    match engine.commit_commands(&keys, |entries| {
+    match engine.indexed_commit(&keys, |entries| {
         nazo_state::native::json_mset_changes(entries, &ops)
     }) {
         Ok(changed) => out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) }),

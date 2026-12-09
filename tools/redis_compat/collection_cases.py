@@ -36,6 +36,14 @@ def cases(v):
     ):
         yield "sorted set options",cmd
 
+    for value in ('nan', 'NaN', 'inf', '-inf', '1e309', '1e-325', '5e-324',
+                  '1e-342', '1e-343', '9e308', '90e307', '9.0e308',
+                  '1000000000000000000e-342', '10000000000000000000e-343',
+                  '00001e-325', '0e-999999999999999999999999', '-1e-325',
+                  '1.2e', '0x1.8p1', '0x1.8', '0X1.8P1', '1 ', ' 1', '1\x00tail', ''):
+        for command in (['DEL', z], ['ZADD', z, value, 'member'], ['ZSCORE', z, 'member']):
+            yield 'sorted set numeric conversion', command
+
     a, b, dest, missing = (f"p{v}:zcombine:{name}" for name in ("a", "b", "d", "missing"))
     for command in (["DEL", a, b, dest], ["ZADD", a, 1, "a", 2, "b", "inf", "infinite"],
                     ["ZADD", b, 3, "b", 4, "c", "-inf", "infinite"]):
@@ -62,3 +70,49 @@ def cases(v):
                     ["SUNIONCARD", 2, a, b, "LIMIT", 1], ["SDIFFCARD", 2, a, b, "LIMIT", 1],
                     ["DEL", a, b, dest]):
         yield "sorted set combination", command
+
+    yield from sorted_transfer(v)
+
+
+def sorted_transfer(version):
+    a, b, dest, missing = (f"p{version}:zmove:{name}" for name in ("a", "b", "d", "missing"))
+    deadline = 4102444800000
+    def row(command):
+        return "sorted set atomic transfer", command
+    seed = [["DEL", a, b, dest], ["ZADD", a, "-inf", "lo", 1, "a", 1, "b", 2, "c", "inf", "hi"],
+            ["ZADD", b, 1, "a", 7, "y"], ["PEXPIREAT", a, deadline], ["PEXPIREAT", b, deadline]]
+    for choice in (["MIN"], ["MAX"], ["MIN", "COUNT", 3], ["MAX", "COUNT", 99],
+                   ["BYSCORE", "(1", "inf"], ["BYSCORE", 1, 2, "COUNT", 2],
+                   ["BYSCORE", 9, "(inf"], ["MIN", "COUNT", 0], ["BYSCORE", "bad", 4],
+                   ["BYSCORE", 1], ["MIN", "bad"], ["MAX", "COUNT", "01"]):
+        for cmd in seed + [["ZMOVE", a, b, *choice], ["ZRANGE", a, 0, -1, "WITHSCORES"],
+                           ["ZRANGE", b, 0, -1, "WITHSCORES"], ["PEXPIRETIME", a], ["PEXPIRETIME", b]]:
+            yield row(cmd)
+    for choice in (["MEMBERS", 4, "b", "none", "a", "b"], ["NX", "MEMBERS", 3, "a", "b", "c"],
+                   ["MEMBERS", 2, "a", "b", "XX"], ["XX", "MEMBERS", 2, "a", "y"],
+                   ["NX", "XX", "MEMBERS", 1, "a"], ["MEMBERS", 0, "a"], ["MEMBERS", 3, "a"],
+                   ["MEMBERS", 1, "a", "NX", "NX"], ["MEMBERS", 1, "NX"], ["NX", "XX", "BAD"]):
+        for cmd in seed + [["ZMOVEMEMBER", a, b, *choice], ["ZRANGE", a, 0, -1, "WITHSCORES"],
+                           ["ZRANGE", b, 0, -1, "WITHSCORES"], ["PEXPIRETIME", a], ["PEXPIRETIME", b]]:
+            yield row(cmd)
+    for choice in ([0, 2], [-2, -1, "REV"], ["(1", "inf", "BYSCORE", "LIMIT", 0, 3],
+                   ["inf", "-inf", "BYSCORE", "REV"], [0, 2, "WITHSCORES"], [0, 2, "LIMIT", 0, 1],
+                   ["[a", "[z", "BYLEX"], [0, 1, "BYLEX"], ["bad", 1], [0, 100, "REV"]):
+        for cmd in seed + [["SET", dest, "previous", "PXAT", deadline], ["ZRANGESTORE", dest, a, *choice],
+                           ["ZRANGE", dest, 0, -1, "WITHSCORES"], ["PEXPIRETIME", dest]]:
+            yield row(cmd)
+    for cmd in seed + [["WATCH", b], ["ZMOVEMEMBER", a, b, "MEMBERS", 1, "a"],
+                       ["MULTI"], ["PING"], ["EXEC"], ["ZMOVE", a, a, "MAX"],
+                       ["SET", dest, "wrong"], ["ZMOVE", missing, dest, "MIN"],
+                       ["ZMOVE", a, dest, "MIN"], ["ZMOVE", dest, dest, "MAX"],
+                       ["ZRANGESTORE", a, a, 0, 1, "REV"], ["ZRANGE", a, 0, -1, "WITHSCORES"],
+                       ["PEXPIRETIME", a], ["ZMPOP", 2, missing, b, "MIN", "COUNT", 3],
+                       ["ZMPOP", 1, b, "MAX"], ["ZMPOP", 1, b, "MIN"],
+                       ["ZMPOP", 2, missing, dest, "MAX"], ["ZMPOP", 0, b, "MAX"],
+                       ["ZMPOP", 2, missing, b, "MAX", "COUNT", 0],
+                       ["ZMPOP", 1, b, "MID"], ["ZMPOP", 99, b, "MAX"],
+                       ["ZMPOP", 1, b, "MAX", "COUNT", 1, "COUNT", 2],
+                       ["MULTI"], ["ZADD", a, 5, "five"], ["ZMOVE", a, b, "MAX"],
+                       ["ZRANGESTORE", b, b, 0, -1], ["ZMPOP", 1, b, "MIN", "COUNT", 2],
+                       ["EXEC"], ["DEL", a, b, dest]]:
+        yield row(cmd)

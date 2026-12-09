@@ -570,21 +570,12 @@ impl Encoder<'_> {
             Frame::Boolean(flag) if r3 => self.append(if *flag { b"#t\r\n" } else { b"#f\r\n" }),
             Frame::Boolean(flag) => self.number(b':', u8::from(*flag)),
             Frame::Double(n) => {
-                let rendered;
-                let s = if n.is_nan() {
-                    "nan"
-                } else if *n == f64::INFINITY {
-                    "inf"
-                } else if *n == f64::NEG_INFINITY {
-                    "-inf"
-                } else {
-                    rendered = format!("{n:?}");
-                    &rendered
-                };
+                let rendered = nazo_state::native::format_float(*n);
+                let s = rendered.as_bytes();
                 if r3 {
-                    self.line(b',', s.as_bytes())
+                    self.line(b',', s)
                 } else {
-                    self.blob(b'$', s.as_bytes())
+                    self.blob(b'$', s)
                 }
             }
             Frame::BigNumber(s) => {

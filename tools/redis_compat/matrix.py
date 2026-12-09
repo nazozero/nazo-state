@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the inventory and scoped wire comparisons using disposable local servers."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 from pathlib import Path
 import socket
@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from wire import Connection
+from wire import Connection, equivalent
 
 VERSION = "8.12.0"
 PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
@@ -134,7 +134,19 @@ def collect(args):
              "cluster": "cluster enabled, unassigned slots", "sentinel": "sentinel mode"}
     with running([args.nazo, "127.0.0.1:0", "16"], candidate_dir) as nazo:
         for profile in setup:
-            with reference(args, profile) as redis:
+            candidate_profile = "cluster" if profile == "cluster" else "standalone"
+            cluster_directory = args.output / "candidate-cluster"
+            cluster_directory.mkdir(exist_ok=True)
+            command = [args.nazo, "127.0.0.1:0", "16"]
+            if profile == "cluster":
+                with socket.socket() as bus:
+                    bus.bind(("127.0.0.1", 0))
+                    bus_port = bus.getsockname()[1]
+                command += ["--cluster-enabled", "yes", "--cluster-port", str(bus_port),
+                            "--cluster-bus-port-protected-mode", "no",
+                            "--cluster-config-file", str(cluster_directory / "nodes.conf")]
+            candidate = running(command, cluster_directory) if profile == "cluster" else nullcontext(nazo)
+            with reference(args, profile) as redis, candidate as candidate_port:
                 info = subprocess.check_output([args.redis_cli, "--raw", "-p", str(redis), "INFO", "SERVER"]).decode()
                 if f"redis_version:{VERSION}\r\n" not in info:
                     raise ValueError("reference version mismatch")
@@ -149,7 +161,7 @@ def collect(args):
                     elif "reference_reply_schema" not in row:
                         row["reference_reply_schema"] = None
                 for version in (2, 3):
-                    a, b = Connection(redis, version), Connection(nazo, version)
+                    a, b = Connection(redis, version), Connection(candidate_port, version)
                     try:
                         def probe(label, request):
                             nonlocal a,b
@@ -163,15 +175,16 @@ def collect(args):
                             left,right=values
                             cmd=str(request[0]).lower()
                             sub=(cmd+"|"+str(request[1]).lower()) if len(request)>1 else cmd
-                            observations.append({"profile": profile, "candidate_profile":"standalone", "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
+                            observations.append({"profile": profile, "candidate_profile":candidate_profile, "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
                                 "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
-                                "reference": left, "candidate": right, "equal": left == right})
+                                "reference": left, "candidate": right, "wire_equal": left == right,
+                                "equal": equivalent(label, left, right)})
                             if reset:
                                 put_jsonl(args.output / "observations.jsonl", observations)
                                 put_jsonl(args.output / "inventory.jsonl", [inventory[n] for n in sorted(inventory)])
                                 a.close();b.close()
                                 try:
-                                    a,b=Connection(redis,version),Connection(nazo,version)
+                                    a,b=Connection(redis,version),Connection(candidate_port,version)
                                 except Exception as error:
                                     (args.output / "incomplete.json").write_text(json.dumps({
                                         "request": observations[-1]["request"], "resp": version,

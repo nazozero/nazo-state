@@ -1,22 +1,5 @@
 use super::*;
-use crate::{pipeline::Staged, transaction::AtomicRows};
-use nazo_state::native::{encode_set, set_members};
-use std::collections::BTreeSet;
-
-fn combine<'a>(values: &[Option<&'a [u8]>], operation: &[u8]) -> io::Result<BTreeSet<&'a [u8]>> {
-    let mut result = BTreeSet::new();
-    for (i, value) in values.iter().enumerate() {
-        let current = set_members(*value)?;
-        if i == 0 || operation == b"SUNION" {
-            result.extend(current)
-        } else if operation == b"SINTER" {
-            result.retain(|member| current.contains(member))
-        } else {
-            result.retain(|member| !current.contains(member))
-        }
-    }
-    Ok(result)
-}
+use nazo_state::native::{SetOperation, combine_set_values};
 
 pub(super) fn run<E: Engine>(
     engine: &E,
@@ -49,20 +32,7 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let mut keys = vec![a.at(1), a.at(2)];
-        keys.sort_unstable();
-        keys.dedup();
-        let moved = engine.commit_commands(&keys, |original| {
-            let mut rows = AtomicRows::new(original, engine.command_time());
-            let staged = Staged::new(&keys, &mut rows);
-            let store = Native::new(Adapter(&staged));
-            let moved = store.sismember(a.at(1), a.at(3))?;
-            if moved && a.at(1) != a.at(2) {
-                store.sadd(a.at(2), &[a.at(3)])?;
-                store.srem(a.at(1), &[a.at(3)])?;
-            }
-            Ok((rows.changes, moved))
-        })?;
+        let moved = Native::new(Adapter(engine)).smove(a.at(1), a.at(2), a.at(3))?;
         int(out, moved as i64);
         return Ok(true);
     }
@@ -78,6 +48,11 @@ pub(super) fn run<E: Engine>(
     if !matches!(operation, b"SUNION" | b"SINTER" | b"SDIFF") {
         return Ok(false);
     }
+    let operation = match operation {
+        b"SUNION" => SetOperation::Union,
+        b"SINTER" => SetOperation::Intersection,
+        _ => SetOperation::Difference,
+    };
     if n < if store || cardinal { 3 } else { 2 } {
         resp::wrong_arity(out, name);
         return Ok(true);
@@ -112,25 +87,12 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let mut keys = source.clone();
-        keys.push(a.at(1));
-        keys.sort_unstable();
-        keys.dedup();
-        let length = engine.commit_commands(&keys, |original| {
-            let inputs: Vec<_> = source
-                .iter()
-                .map(|k| original[keys.binary_search(k).unwrap()].map(|e| e.value))
-                .collect();
-            let result = combine(&inputs, operation)?;
-            let length = result.len();
-            let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
-            edits[keys.binary_search(&a.at(1)).unwrap()] = encode_set(&result)?.into();
-            Ok((edits, length))
-        })?;
+        let length = Native::new(Adapter(engine)).set_store(a.at(1), &source, operation)?;
         int(out, length as i64);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let result = combine(values, operation)?;
+            let result =
+                combine_set_values(values, operation, Adapter(engine).native_time_millis())?;
             if cardinal {
                 int(
                     out,
@@ -149,7 +111,7 @@ pub(super) fn run<E: Engine>(
                         b'*'
                     },
                 );
-                for member in &result {
+                for member in result.keys() {
                     aggregate.bytes(member)?
                 }
                 aggregate.finish(result.len())?;

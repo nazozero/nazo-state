@@ -2,11 +2,6 @@
 //! groups as one value. Ordinary stream operations do not decode this trailer.
 use super::*;
 
-pub(super) const GROUPS: usize = 32;
-const CONSUMERS: usize = 256;
-const PENDING: usize = 4096;
-const NAME_BYTES: usize = 256;
-const DIRECTORY_BYTES: usize = 4 * 1024 * 1024;
 pub(in crate::native) const TAG: u8 = b'Y';
 
 pub(super) type Groups = std::collections::BTreeMap<Vec<u8>, Group>;
@@ -42,9 +37,6 @@ pub struct StreamDelivery<'a> {
     pub no_ack: bool,
 }
 
-fn limit() -> io::Error {
-    invalid("ERR stream consumer-group limit exceeded")
-}
 fn argument(raw: &[u8]) -> String {
     let bytes = raw.split(|&b| b == 0).next().unwrap_or_default();
     String::from_utf8_lossy(bytes).replace(['\r', '\n'], " ")
@@ -69,20 +61,6 @@ fn group_key() -> io::Error {
         "ERR The XGROUP subcommand requires the key to exist. Note that for CREATE you may want to use the MKSTREAM option to create an empty stream automatically.",
     )
 }
-fn valid_name(name: &[u8]) -> io::Result<()> {
-    if name.len() > NAME_BYTES {
-        return Err(limit());
-    }
-    Ok(())
-}
-pub(super) fn timestamp() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
-        .min(u128::from(u64::MAX)) as u64
-}
-
 pub(super) fn split(value: Option<&[u8]>) -> io::Result<(Option<&[u8]>, &[u8])> {
     let Some(bytes) = value else {
         return Ok((None, &[]));
@@ -92,7 +70,7 @@ pub(super) fn split(value: Option<&[u8]>) -> io::Result<(Option<&[u8]>, &[u8])> 
     }
     let (value, size) = bytes.split_last_chunk::<4>().ok_or_else(corrupt)?;
     let n = u32::from_le_bytes(*size) as usize;
-    if n == 0 || n > DIRECTORY_BYTES || value.len() < 46 + n {
+    if n == 0 || value.len() < 46 + n {
         return Err(corrupt());
     }
     let (base, groups) = value.split_at(value.len() - n);
@@ -108,15 +86,11 @@ pub(super) fn suffix(out: &mut Vec<u8>, groups: &[u8]) {
     out.extend((groups.len() as u32).to_le_bytes());
 }
 
-pub(super) fn decode_count(data: &mut &[u8], limit: usize) -> io::Result<usize> {
-    let n = u32::from_le_bytes(take_array(data)?) as usize;
-    if n > limit {
-        return Err(corrupt());
-    }
-    Ok(n)
+pub(super) fn decode_count(data: &mut &[u8]) -> io::Result<usize> {
+    Ok(u32::from_le_bytes(take_array(data)?) as usize)
 }
 fn name(data: &mut &[u8]) -> io::Result<Vec<u8>> {
-    let len = decode_count(data, NAME_BYTES)?;
+    let len = decode_count(data)?;
     let (head, tail) = data.split_at_checked(len).ok_or_else(corrupt)?;
     *data = tail;
     Ok(head.to_vec())
@@ -131,7 +105,7 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     if data.is_empty() {
         return Ok(groups);
     }
-    let n = decode_count(&mut data, GROUPS)?;
+    let n = decode_count(&mut data)?;
     if n == 0 {
         return Err(corrupt());
     }
@@ -140,7 +114,7 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
         let last = read_id(&mut data)?;
         let entries_read = decode_optional(&mut data)?;
         let mut consumers = std::collections::BTreeMap::new();
-        for _ in 0..decode_count(&mut data, CONSUMERS)? {
+        for _ in 0..decode_count(&mut data)? {
             let name = name(&mut data)?;
             let seen = u64::from_le_bytes(take_array(&mut data)?);
             let active = decode_optional(&mut data)?;
@@ -150,7 +124,7 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
         }
         let mut pending = Queue::new();
         let mut next_order = 0;
-        for _ in 0..decode_count(&mut data, PENDING)? {
+        for _ in 0..decode_count(&mut data)? {
             let id = read_id(&mut data)?;
             let consumer = if data.starts_with(&u32::MAX.to_le_bytes()) {
                 data = &data[4..];
@@ -257,12 +231,6 @@ pub(super) fn encode_directory(groups: &Groups) -> io::Result<Vec<u8>> {
                 dir.extend(pending.order.to_le_bytes());
                 dir.extend(pending.at_ms.to_le_bytes());
                 dir.extend(pending.deliveries.to_le_bytes());
-                if dir.len() > DIRECTORY_BYTES {
-                    return Err(limit());
-                }
-            }
-            if dir.len() > DIRECTORY_BYTES {
-                return Err(limit());
             }
         }
     }
@@ -277,21 +245,18 @@ fn encode(last: StreamMeta, records: Pack<'_>, groups: &Groups) -> io::Result<Ve
     Ok(out)
 }
 
-fn admit(state: &mut Group, name: &[u8]) -> io::Result<bool> {
+fn admit(state: &mut Group, name: &[u8], now: u64) -> bool {
     if state.consumers.contains_key(name) {
-        return Ok(false);
-    }
-    if state.consumers.len() == CONSUMERS {
-        return Err(limit());
+        return false;
     }
     state.consumers.insert(
         name.to_vec(),
         Consumer {
-            seen: timestamp(),
+            seen: now,
             active: None,
         },
     );
-    Ok(true)
+    true
 }
 
 fn record_activity(g: &mut Group, consumer: &[u8], now: u64, delivered: bool) -> bool {
@@ -423,7 +388,6 @@ impl<B: NativeBackend> Native<B> {
         mkstream: bool,
         entries_read: Option<u64>,
     ) -> io::Result<()> {
-        valid_name(group)?;
         self.edit(key, |v| {
             if v.is_none() && !mkstream {
                 return Err(group_key());
@@ -432,9 +396,6 @@ impl<B: NativeBackend> Native<B> {
             let mut groups = open_directory(split(v)?.1)?;
             if groups.contains_key(group) {
                 return Err(invalid("BUSYGROUP Consumer Group name already exists"));
-            }
-            if groups.len() == GROUPS {
-                return Err(limit());
             }
             let at = if start == b"$" {
                 last.last
@@ -494,7 +455,6 @@ impl<B: NativeBackend> Native<B> {
         consumer: &[u8],
         remove: bool,
     ) -> io::Result<usize> {
-        valid_name(consumer)?;
         self.edit(key, |v| {
             let (last, records) = open(Some(v.ok_or_else(group_key)?))?;
             let mut groups = open_directory(split(v)?.1)?;
@@ -510,7 +470,7 @@ impl<B: NativeBackend> Native<B> {
                     .retain(|_, p| p.consumer.as_deref() != Some(consumer));
                 before - g.pending.len()
             } else {
-                if !admit(g, consumer)? {
+                if !admit(g, consumer, self.0.native_time_millis()) {
                     return Ok((Change::Keep, 0));
                 }
                 1
@@ -576,20 +536,15 @@ impl<B: NativeBackend> Native<B> {
             }
             let mut changed = 0;
             for id in ids {
-                let full = g.pending.len() == PENDING;
                 let p = match g.pending.entry(id) {
                     std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
-                    std::collections::btree_map::Entry::Vacant(e) if existing.contains(&id) => {
-                        if full {
-                            return Err(limit());
-                        }
-                        e.insert(Pending {
+                    std::collections::btree_map::Entry::Vacant(e) if existing.contains(&id) => e
+                        .insert(Pending {
                             consumer: None,
                             deliveries: 0,
                             at_ms: 0,
                             order: 0,
-                        })
-                    }
+                        }),
                     _ => continue,
                 };
                 p.consumer = None;
@@ -645,7 +600,7 @@ impl<B: NativeBackend> Native<B> {
         use std::collections::BTreeMap;
 
         if ids.is_empty() {
-            return Err(limit());
+            return Err(invalid("ERR numids must be a positive integer"));
         }
         self.edit(key, |v| {
             let (meta, records) = open(v)?;
@@ -766,7 +721,7 @@ impl<B: NativeBackend> Native<B> {
             open(v)?;
             let groups = open_directory(split(v)?.1)?;
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
-            let now = timestamp();
+            let now = self.0.native_time_millis();
             Ok(g.pending
                 .range(lo..)
                 .take_while(|(id, _)| **id <= hi)
@@ -801,7 +756,6 @@ impl<B: NativeBackend> Native<B> {
         request: StreamClaim<'_>,
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
-        valid_name(request.consumer)?;
         let options = request.options;
         let last_id = options.last_id.map(|id| parse(id, 0)).transpose()?;
         let mut ids = request
@@ -817,10 +771,10 @@ impl<B: NativeBackend> Native<B> {
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
-            let now = timestamp();
+            let now = self.0.native_time_millis();
             let delivery = options.time.as_ref().map_or(now, |t| t.delivery_at(now));
             let count = options.retry_count.and_then(|v| u64::try_from(v).ok());
-            let mut changed = admit(g, request.consumer)?;
+            let mut changed = admit(g, request.consumer, now);
             if let Some(id) = last_id.filter(|id| *id > g.last) {
                 g.last = id;
                 changed = true;
@@ -845,7 +799,6 @@ impl<B: NativeBackend> Native<B> {
                     changed |= g.pending.remove(&id).is_some();
                     continue;
                 };
-                let at_capacity = g.pending.len() == PENDING;
                 let p = match g.pending.entry(id) {
                     std::collections::btree_map::Entry::Occupied(e)
                         if e.get().consumer.is_none()
@@ -854,9 +807,6 @@ impl<B: NativeBackend> Native<B> {
                         e.into_mut()
                     }
                     std::collections::btree_map::Entry::Vacant(e) if options.force => {
-                        if at_capacity {
-                            return Err(limit());
-                        }
                         e.insert(Pending {
                             consumer: None,
                             order: 0,
@@ -898,7 +848,6 @@ impl<B: NativeBackend> Native<B> {
         visit: impl FnOnce(StreamClaimPage<'_>) -> io::Result<()>,
     ) -> io::Result<()> {
         use std::ops::Bound::{Excluded, Included, Unbounded};
-        valid_name(request.consumer)?;
         if request.count == 0 {
             return Err(invalid("ERR COUNT must be > 0"));
         }
@@ -917,8 +866,8 @@ impl<B: NativeBackend> Native<B> {
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
-            let created = admit(g, request.consumer)?;
-            let now = timestamp();
+            let now = self.0.native_time_millis();
+            let created = admit(g, request.consumer, now);
             let mut raw = records;
             let mut entries = Vec::new();
             let mut deleted = Vec::new();
@@ -1024,7 +973,6 @@ impl<B: NativeBackend> Native<B> {
             Option<(u64, u64)>,
         ) -> io::Result<bool>,
     ) -> io::Result<(usize, Option<u64>)> {
-        valid_name(request.consumer)?;
         let count = match request.count {
             0 => usize::MAX,
             n => n,
@@ -1043,8 +991,8 @@ impl<B: NativeBackend> Native<B> {
             };
 
             let mut n = 0;
-            let at = timestamp();
-            let created = admit(g, request.consumer)?;
+            let at = self.0.native_time_millis();
+            let created = admit(g, request.consumer, at);
             let mut next_delay = None;
             let mut stopped = false;
             if let Some(min_idle) = min_idle.filter(|_| after.is_none()) {
@@ -1111,9 +1059,6 @@ impl<B: NativeBackend> Native<B> {
                         break;
                     }
                     if !request.no_ack {
-                        if g.pending.len() == PENDING {
-                            return Err(limit());
-                        }
                         g.pending.insert(
                             id,
                             Pending {

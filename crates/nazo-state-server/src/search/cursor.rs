@@ -19,6 +19,7 @@ use std::{
 
 struct Page {
     index: Vec<u8>,
+    instance: (u64, u64),
     rows: VecDeque<Values>,
     count: usize,
     idle: Duration,
@@ -78,6 +79,7 @@ fn size(row: &Values) -> usize {
 pub(super) fn start(
     cursors: &Mutex<Cursors>,
     name: &[u8],
+    instance: (u64, u64),
     result: Results,
     v: RespVersion,
     out: &mut Vec<u8>,
@@ -101,6 +103,7 @@ pub(super) fn start(
         id,
         Page {
             index: name.to_vec(),
+            instance,
             rows: result.rows.into(),
             count: page.count,
             idle: page.idle,
@@ -116,6 +119,7 @@ pub(super) fn start(
 pub(super) fn command(
     state: &State,
     cursors: &Mutex<Cursors>,
+    instance: (u64, u64),
     a: Args<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
@@ -145,6 +149,9 @@ pub(super) fn command(
         return Ok(());
     }
     cursors.expire();
+    cursors
+        .pages
+        .retain(|_, page| page.instance.1 == instance.1);
     let page = cursors
         .pages
         .get(&id)
@@ -177,6 +184,12 @@ pub(super) fn command(
     };
     if c.more() {
         return Err(invalid("ERR excess cursor arguments"));
+    }
+    if page.instance.0 != instance.0 {
+        cursors.pages.remove(&id);
+        return Err(invalid(
+            "SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle",
+        ));
     }
     cursors.emit(id, 0, count, v, out)
 }

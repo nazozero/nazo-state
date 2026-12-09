@@ -48,19 +48,22 @@ pub(super) fn run<E: Engine>(
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
+    // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
+    // stable as CONFIG SET maxclients grows the table.
+    let initial = limit.clamp(1, 256) + 2;
     let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
-        (0..limit).map(|_| None).collect();
-    let mut free: Vec<_> = (0..limit).rev().collect();
-    let mut ready = Vec::with_capacity(limit);
-    let mut running = Vec::with_capacity(limit);
-    let mut queued = vec![false; limit];
-    let mut pending = vec![0; limit];
+        (0..initial).map(|_| None).collect();
+    let mut free: Vec<_> = (2..initial).rev().collect();
+    let mut ready = Vec::with_capacity(initial);
+    let mut running = Vec::with_capacity(initial);
+    let mut queued = vec![false; initial];
+    let mut pending = vec![0; initial];
     // Drop registrations before their sockets, including on an early error.
     let mut pubsub = session::Delivery::new(broker, waiters);
-    let mut poller = Poller::new(limit + 2)?;
+    let mut poller = Poller::new(initial)?;
     let mut registered = false;
     let mut retry_wake_at = None;
-    poller.add(source.fd(), limit, READ)?;
+    poller.add(source.fd(), 0, READ)?;
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
@@ -74,8 +77,9 @@ pub(super) fn run<E: Engine>(
     ready_to_accept()?;
     loop {
         let now = Instant::now();
+        waiters.clients.tick(now);
         if accept_resume.is_some_and(|at| now >= at) {
-            match poller.add(source.fd(), limit, READ) {
+            match poller.add(source.fd(), 0, READ) {
                 Ok(()) => accept_resume = None,
                 Err(e) if resource_pressure(&e) => accept_resume = Some(now + MAINTENANCE),
                 Err(e) => return Err(e),
@@ -92,7 +96,10 @@ pub(super) fn run<E: Engine>(
             // Idle peers are visited on the maintenance tick, never per request.
             for (index, peer) in peers.iter_mut().enumerate() {
                 if let Some((p, _)) = peer
-                    && p.pending_timed_out(now)
+                    && (p.pending_timed_out(now)
+                        || waiters
+                            .clients
+                            .idle_expired(&p.session.record, waiters.config.timeout()))
                 {
                     poller.closing(raw_socket(&p.socket), index)?;
                     p.unregister_wait_deadline(&mut pubsub, index);
@@ -108,7 +115,7 @@ pub(super) fn run<E: Engine>(
         }
         let timeout = if !ready.is_empty() {
             0
-        } else if !sweep && free.len() == limit && accept_resume.is_none() {
+        } else if !sweep && free.len() + 2 == peers.len() && accept_resume.is_none() {
             // An empty worker can only receive a socket or dispatcher EOF through its source.
             -1
         } else {
@@ -155,7 +162,7 @@ pub(super) fn run<E: Engine>(
         for (index, mask) in poller.events().take(count) {
             #[cfg(all(target_os = "linux", feature = "research-uring"))]
             if mask == native_io::REGISTER_PRESSURE {
-                if index == limit + 1 {
+                if index == 1 {
                     registered = false;
                     retry_wake_at = Some(now + MAINTENANCE);
                     for slot in pubsub.take_ready()? {
@@ -164,7 +171,7 @@ pub(super) fn run<E: Engine>(
                     continue;
                 }
                 registration_pressure = true;
-                if index < limit {
+                if index >= 2 {
                     schedule(
                         index,
                         native_io::ERROR,
@@ -175,11 +182,11 @@ pub(super) fn run<E: Engine>(
                 }
                 continue;
             }
-            if index == limit + 1 {
+            if index == 1 {
                 for slot in pubsub.take_ready()? {
                     schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
-            } else if index == limit {
+            } else if index == 0 {
                 accepting = true;
             } else {
                 had_io = true;
@@ -188,7 +195,7 @@ pub(super) fn run<E: Engine>(
         }
         #[cfg(all(target_os = "linux", feature = "research-uring"))]
         if registration_pressure && accept_resume.is_none() {
-            poller.delete(source.fd(), limit)?;
+            poller.delete(source.fd(), 0)?;
             accept_resume = Some(Instant::now() + MAINTENANCE);
         }
         std::mem::swap(&mut running, &mut ready);
@@ -196,6 +203,7 @@ pub(super) fn run<E: Engine>(
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
+            let exclusive = free.len() + 3 == peers.len();
             let Some((peer, _)) = peers[index].as_mut() else {
                 continue;
             };
@@ -205,8 +213,7 @@ pub(super) fn run<E: Engine>(
             if peer.rx.capacity() == 0 {
                 peer.rx = std::mem::take(&mut input);
             }
-            let result =
-                peer.step_with_session(db, mask, free.len() + 1 == limit, &mut pubsub, index);
+            let result = peer.step_with_session(db, mask, exclusive, &mut pubsub, index);
             if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
                 input = std::mem::take(&mut peer.rx);
             }
@@ -241,7 +248,7 @@ pub(super) fn run<E: Engine>(
         {
             // If registration is temporarily unavailable, deliver pending pushes
             // on the maintenance tick and retry without stopping sibling peers.
-            match poller.add(fd, limit + 1, READ) {
+            match poller.add(fd, 1, READ) {
                 Ok(()) => {
                     registered = true;
                     retry_wake_at = None;
@@ -264,9 +271,22 @@ pub(super) fn run<E: Engine>(
                 match source.accept() {
                     Ok(None) => return Ok(()),
                     Ok(Some((socket, permit))) => {
+                        let permit = permit.or_else(|| admission::Permit::acquire(waiters));
+                        if permit.is_none() {
+                            admission::reject(socket);
+                            continue;
+                        }
+                        if free.is_empty() {
+                            free.push(peers.len());
+                            peers.push(None);
+                            queued.push(false);
+                            pending.push(0);
+                        }
                         if let Some(index) = free.pop() {
                             match Connection::new(socket) {
-                                Ok(peer) => {
+                                Ok(mut peer) => {
+                                    peer.session.bind_authority(&waiters.acl);
+                                    waiters.clients.register(&peer.session.record);
                                     if let Err(e) = poller.add(
                                         raw_socket(&peer.socket),
                                         index,
@@ -276,7 +296,7 @@ pub(super) fn run<E: Engine>(
                                         if !resource_pressure(&e) {
                                             return Err(e);
                                         }
-                                        poller.delete(source.fd(), limit)?;
+                                        poller.delete(source.fd(), 0)?;
                                         accept_resume = Some(Instant::now() + MAINTENANCE);
                                         break;
                                     }
@@ -289,7 +309,7 @@ pub(super) fn run<E: Engine>(
                     Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                     Err(e) if resource_pressure(&e) => {
-                        poller.delete(source.fd(), limit)?;
+                        poller.delete(source.fd(), 0)?;
                         accept_resume = Some(Instant::now() + MAINTENANCE);
                         break;
                     }

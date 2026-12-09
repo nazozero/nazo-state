@@ -5,7 +5,6 @@ use nazo_state::native::NativeBackend;
 use nazo_state::native::{decode_string, encode_string};
 use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
 use std::io;
-use std::sync::OnceLock;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub use crate::memory::Memory;
@@ -27,8 +26,7 @@ pub(super) fn string_bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
 }
 
 pub fn clock() -> FixedClock {
-    static CLOCK: OnceLock<FixedClock> = OnceLock::new();
-    *CLOCK.get_or_init(FixedClock::new)
+    FixedClock::shared()
 }
 
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
@@ -36,6 +34,54 @@ pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 pub(crate) type EntryVisitor<'a> =
     dyn FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool> + 'a;
 pub trait Engine {
+    fn script_mode(&self) -> bool {
+        false
+    }
+    fn cluster_mode(&self) -> bool {
+        false
+    }
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        Default::default()
+    }
+    fn set_array_config(&self, _config: nazo_state::native::ArrayConfig) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "array configuration",
+        ))
+    }
+
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.indexed_commit(keys, run)
+    }
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.commit_commands(keys, run)
+    }
+    fn search_matches(&self, _key: &[u8]) -> bool {
+        false
+    }
+    fn search_instance(&self, _index: &[u8]) -> Option<(u64, u64)> {
+        None
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        _intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.update(key, edit)
+    }
     fn replace_snapshot(&self, _entries: Vec<nazo_state::SnapshotEntry>) -> io::Result<()> {
         Err(io::Error::other("snapshot replacement unavailable"))
     }
@@ -67,7 +113,15 @@ pub trait Engine {
     }
 
     fn command_time(&self) -> Instant {
-        Instant::now()
+        crate::command_clock::now()
+    }
+    fn set_active_expiry(&self, _enabled: bool) {}
+    fn active_expiry_enabled(&self) -> bool {
+        true
+    }
+    fn set_replica_mode(&self, _replica: bool) {}
+    fn lazy_expiry_enabled(&self) -> bool {
+        true
     }
     fn list_pushed(&self, _key: &[u8]) {}
     fn barrier(&self) -> io::Result<bool> {
@@ -107,6 +161,9 @@ pub trait Engine {
 
     const ATOMIC_COMMANDS: bool = false;
     const STAGED: bool = false;
+    fn flush(&self, selected: Option<nazo_state::DatabaseId>) -> io::Result<()> {
+        crate::keyspace::flush(self, selected)
+    }
     fn command_scope<R>(
         &self,
         _run: impl FnOnce(
@@ -117,6 +174,25 @@ pub trait Engine {
             io::ErrorKind::Unsupported,
             "atomic keyspace scope",
         ))
+    }
+    fn indexed_scope<R>(
+        &self,
+        now_ms: u64,
+        written_keys: &[&[u8]],
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.command_scope(|read| {
+            let (changes, result) = run(read)?;
+            let changes = nazo_state::native::search::order::scope_changes(
+                read,
+                changes,
+                now_ms,
+                written_keys,
+            )?;
+            Ok((changes, result))
+        })
     }
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
@@ -285,6 +361,56 @@ impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
 impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     for Persisted<SYNC, S>
 {
+    fn indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.store.borrow().native_indexed_rename(keys, run)
+    }
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.store.borrow().native_indexed_transaction(keys, run)
+    }
+    fn search_matches(&self, key: &[u8]) -> bool {
+        self.store.borrow().search_cache().matches(key)
+    }
+    fn search_instance(&self, index: &[u8]) -> Option<(u64, u64)> {
+        self.store.borrow().search_cache().instance(index)
+    }
+    fn indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.store.borrow().native_indexed_update(key, intent, edit)
+    }
+    fn array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.store.borrow().array_config()
+    }
+    fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
+        self.store.borrow().set_array_config(config)
+    }
+    fn set_active_expiry(&self, enabled: bool) {
+        self.store.borrow().native_set_active_expiry(enabled);
+    }
+    fn active_expiry_enabled(&self) -> bool {
+        self.store.borrow().native_active_expiry_enabled()
+    }
+    fn set_replica_mode(&self, replica: bool) {
+        self.store.borrow().native_set_replica_mode(replica);
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.store.borrow().native_lazy_expiry_enabled()
+    }
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.store.borrow().visit_live_rows(visit)
     }
@@ -323,7 +449,13 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().transaction_scope(run)
+        self.store.borrow().transaction_scope(|read| {
+            let (edits, result) = run(read)?;
+            for (key, edit) in &edits {
+                nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
+            }
+            Ok((edits, result))
+        })
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.borrow().watch_keys(keys)
@@ -336,7 +468,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().transaction_edits(keys, run)
+        self.store.borrow().native_transaction(keys, run)
     }
 
     fn grouped_input(&self) -> bool {
@@ -404,14 +536,16 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.store.borrow().update(key, f)
+        self.store
+            .borrow()
+            .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.store.borrow().update_borrowed(key, f)
+        nazo_state::native::search::order::borrowed_update(self.store.borrow(), key, f)
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
         if SYNC
@@ -420,9 +554,14 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             && key.len() <= 256
             && let Some(group) = &self.group
         {
-            return group.put(self.store.borrow(), key, val);
+            group.put(self.store.borrow(), key, val)?;
+        } else {
+            self.store.borrow().put(key, val, deadline)?;
         }
-        self.store.borrow().put(key, val, deadline)
+        if nazo_state::native::has_subexpiry(val) {
+            self.store.borrow().native_note_subexpiry(key);
+        }
+        Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.update(key, |row| {
@@ -463,8 +602,10 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
-        PersistentStore::sweep(self.store.borrow(), 8)?;
-        Ok(())
+        if !self.active_expiry_enabled() {
+            return Ok(());
+        }
+        self.store.borrow().native_sweep_expired(128)
     }
 }
 
@@ -482,7 +623,12 @@ fn number(bytes: &[u8]) -> Syntax<i64> {
     nazo_state::DecimalI64::decode(bytes).map_err(|_| INTEGER)
 }
 
-fn deadline(now: Instant, unit: &[u8], value: &[u8], set: bool) -> Syntax<(Instant, bool)> {
+pub(crate) fn deadline(
+    now: Instant,
+    unit: &[u8],
+    value: &[u8],
+    set: bool,
+) -> Syntax<(Instant, bool)> {
     let value = number(value)?;
     if set && value <= 0 {
         return Err(TIME);
@@ -800,6 +946,7 @@ pub fn execute_version(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
+    let _command_clock = crate::command_clock::ensure();
     execute_with_reply(db, args, out, version, |out, reply| match reply {
         ReadReply::Value { bytes: value, .. } => {
             bulk(out, value);

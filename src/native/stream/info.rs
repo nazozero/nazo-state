@@ -49,11 +49,12 @@ impl<B: NativeBackend> Native<B> {
             let groups = if dir.is_empty() {
                 0
             } else {
-                decode_count(&mut dir, GROUPS)?
+                decode_count(&mut dir)?
             };
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let producer =
+                idempotency::Registry::decode(registry, self.0.native_time_millis())?.info();
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -109,7 +110,7 @@ impl<B: NativeBackend> Native<B> {
                     *counts.entry(owner).or_insert(0) += 1;
                 }
             }
-            let now = timestamp();
+            let now = self.0.native_time_millis();
             for (name, consumer) in &state.consumers {
                 render(StreamConsumerInfo {
                     name,
@@ -305,7 +306,8 @@ impl<B: NativeBackend> Native<B> {
             )?;
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let producer =
+                idempotency::Registry::decode(registry, self.0.native_time_millis())?.info();
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,

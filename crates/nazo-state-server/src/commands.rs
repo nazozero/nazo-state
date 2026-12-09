@@ -10,9 +10,11 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+mod array;
 mod bitmap;
 mod catalog;
 mod collections;
+pub(crate) use catalog::{acl_commands, acl_metadata};
 pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
 mod geo;
 pub(crate) mod groups;
@@ -26,12 +28,48 @@ mod multi_sorted;
 mod probabilistic;
 pub(super) mod scan;
 mod sets;
+mod smember;
+mod sort;
 mod sorted;
+mod sorted_transfer;
+mod strings;
 pub(crate) mod timeseries;
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
+        self.0.array_config()
+    }
+    fn native_indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.indexed_rename(keys, run)
+    }
+    fn native_indexed_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.indexed_commit(keys, run)
+    }
+    fn native_indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.0.indexed_update(key, intent, edit)
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.0.lazy_expiry_enabled()
+    }
     fn native_entry<R>(
         &self,
         key: &[u8],
@@ -113,31 +151,13 @@ pub(crate) fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
         .ok_or_else(|| invalid("ERR value is not an integer or out of range"))
 }
 fn score(v: &[u8]) -> io::Result<f64> {
-    let invalid_score = || invalid("ERR value is not a valid float");
-    let raw = std::str::from_utf8(v).map_err(|_| invalid_score())?;
-    let number = raw.parse::<f64>().map_err(|_| invalid_score())?;
-    let magnitude = raw.strip_prefix(['-', '+']).unwrap_or(raw);
-    if number.is_nan()
-        || number.is_infinite()
-            && !(magnitude.eq_ignore_ascii_case("inf")
-                || magnitude.eq_ignore_ascii_case("infinity"))
-        || number == 0.0
-            && magnitude
-                .split(['e', 'E'])
-                .next()
-                .unwrap_or("")
-                .bytes()
-                .any(|b| matches!(b, b'1'..=b'9'))
-    {
-        return Err(invalid_score());
-    }
-    Ok(number)
+    nazo_state::native::parse_float(v)
 }
 fn count(out: &mut Vec<u8>, marker: u8, n: usize) {
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], marker, n as i64));
 }
 fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
-    let text = v.to_string();
+    let text = nazo_state::native::format_float(v);
     if ver == RespVersion::Resp3 {
         out.push(b',');
         out.extend_from_slice(text.as_bytes());
@@ -192,13 +212,14 @@ impl<'a> Aggregate<'a> {
         Ok(())
     }
     fn score(&mut self, x: f64, ver: RespVersion) -> io::Result<()> {
-        let s = x.to_string();
+        let rendered = nazo_state::native::format_float(x);
+        let s = rendered.as_bytes();
         if ver == RespVersion::Resp2 {
-            return self.bytes(s.as_bytes());
+            return self.bytes(s);
         }
         self.room(3 + s.len())?;
         self.out.push(b',');
-        self.out.extend_from_slice(s.as_bytes());
+        self.out.extend_from_slice(s);
         self.out.extend_from_slice(b"\r\n");
         Ok(())
     }
@@ -517,22 +538,47 @@ fn dispatch(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) ->
     if iterate::run(&db, name, a, out, v)? {
         return Ok(true);
     }
+    if strings::run(adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if sort::run(adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if array::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
     if hfield::run(&db, name, a, out, v)? {
+        return Ok(true);
+    }
+    if smember::run(&db, name, a, out)? {
         return Ok(true);
     }
     if bitmap::run(&db, adapter.0, name, a, out, v)? {
         return Ok(true);
     }
     if geo::run(&db, name, a, out, v)? {
+        if name == b"GEOADD"
+            && let Some(key) = a.get(1)
+        {
+            adapter.0.list_pushed(key);
+        }
         return Ok(true);
     }
     if hll::run(adapter.0, name, a, out)? {
         return Ok(true);
     }
     if sorted::run(&db, name, a, out, v)? {
+        if matches!(&*name, b"ZADD" | b"ZINCRBY")
+            && let Some(key) = a.get(1)
+        {
+            adapter.0.list_pushed(key);
+        }
         return Ok(true);
     }
     if multi_sorted::run(adapter.0, name, a, out, v)? {
+        return Ok(true);
+    }
+    if sorted_transfer::run(adapter.0, name, a, out, v)? {
         return Ok(true);
     }
     if sets::run(adapter.0, name, a, out, v)? {

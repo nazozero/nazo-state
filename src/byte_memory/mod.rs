@@ -33,6 +33,7 @@ const NEVER: u64 = u64::MAX;
 
 mod scan;
 mod scope;
+pub(crate) mod signals;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;
@@ -83,12 +84,18 @@ pub(crate) fn detached_value(key_len: usize, value: Option<Vec<u8>>) -> Option<V
 
 /// Embedded binary state. Key length selects a representation within the same locked shard.
 pub struct ByteStore {
+    pub(crate) array_settings: crate::native::ArraySettings,
+    #[cfg(feature = "search")]
+    search: crate::native::search::order::Cache,
     shards: Box<[Shard]>,
     hash: RandomState,
     origin: Instant,
     cursor: AtomicUsize,
     // Once set, the shard summaries govern all subsequent sweeps.
     ever_had_deadline: AtomicBool,
+    pub(crate) native_expiry:
+        std::sync::OnceLock<std::sync::Arc<crate::native::field_expiry::Scheduler>>,
+    pub(crate) native_expiry_rebuild: AtomicBool,
 }
 /// Restores the field if building or submitting the WAL frame fails or unwinds.
 struct FieldEdit<'a> {
@@ -114,6 +121,8 @@ impl ByteStore {
     pub fn new(n: usize) -> Self {
         assert!(n.is_power_of_two() && n <= 65536);
         Self {
+            #[cfg(feature = "search")]
+            search: Default::default(),
             shards: (0..n)
                 .map(|_| Shard {
                     table: RwLock::default(),
@@ -125,6 +134,9 @@ impl ByteStore {
             origin: Instant::now(),
             cursor: AtomicUsize::new(0),
             ever_had_deadline: AtomicBool::new(false),
+            array_settings: Default::default(),
+            native_expiry: Default::default(),
+            native_expiry_rebuild: AtomicBool::new(false),
         }
     }
     fn shard_id(&self, h: u64) -> usize {
@@ -149,6 +161,24 @@ impl ByteStore {
     }
 }
 impl ByteStore {
+    #[cfg(feature = "search")]
+    pub fn search_cache(&self) -> &crate::native::search::order::Cache {
+        &self.search
+    }
+    #[cfg(all(feature = "search", feature = "persistence"))]
+    pub(crate) fn rebuild_search_cache(&self) {
+        self.read(crate::native::search::order::CATALOG, |raw| {
+            if raw.is_some() {
+                self.search.publish(raw);
+            }
+        });
+    }
+    #[cfg(feature = "search")]
+    fn note_search_catalog(&self, key: &[u8], value: Option<&[u8]>) {
+        if key == crate::native::search::order::CATALOG {
+            self.search.publish(value);
+        }
+    }
     #[inline]
     /// Read a live value under shared protection. To obtain independent bytes, copy inside the callback.
     pub fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
@@ -308,6 +338,8 @@ impl ByteStore {
         let retired = {
             let mut t = s.table.write();
             let old = t.upsert(&self.hash, h, key, val, at);
+            #[cfg(feature = "search")]
+            self.note_search_catalog(key, Some(val));
             self.note(s, key, at);
             old
         };
@@ -316,6 +348,8 @@ impl ByteStore {
     /// Replay a validated operation while the opener still owns every shard exclusively.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
+        #[cfg(feature = "search")]
+        self.note_search_catalog(key, value);
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, at);
         let table = self.shards[shard].table.get_mut();
@@ -515,6 +549,10 @@ impl ByteStore {
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
         let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
+        #[cfg(feature = "search")]
+        if key == crate::native::search::order::CATALOG {
+            self.note_search_catalog(key, t.read(h, key));
+        }
         self.note(s, key, at);
         drop(t);
         drop(retired);
@@ -700,15 +738,37 @@ impl ByteStore {
     /// Atomically replace a slice of byte pairs. Repeated keys use the last value.
     pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         if let [(key, value)] = entries {
-            self.set(key, value);
-            return Ok(());
+            #[cfg(feature = "search")]
+            return crate::native::search::order::borrowed_update(self, key, |_| {
+                (Change::set(*value), ())
+            });
+            #[cfg(not(feature = "search"))]
+            {
+                self.set(key, value);
+                return Ok(());
+            }
         }
-        self.edit_keys(
+        let result = self.edit_keys(
             entries.len(),
             |i| entries[i].0,
-            || Ok(()),
+            || {
+                #[cfg(feature = "search")]
+                crate::native::search::order::admit_unindexed(
+                    &self.search,
+                    entries.iter().map(|(key, _)| *key),
+                )?;
+                Ok(())
+            },
             |(), i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
-        )
+        );
+        #[cfg(feature = "search")]
+        if result
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            return crate::native::search::order::replace_many(self, entries);
+        }
+        result
     }
 
     #[cfg(feature = "persistence")]
@@ -722,6 +782,11 @@ impl ByteStore {
             keys.len(),
             |i| keys[i].as_slice(),
             || {
+                #[cfg(feature = "search")]
+                crate::native::search::order::admit_unindexed(
+                    &self.search,
+                    keys.iter().map(Vec::as_slice),
+                )?;
                 commit(values)?;
                 Ok(values)
             },
@@ -818,9 +883,35 @@ impl ByteStore {
 
     fn remove_key_slice<K: AsRef<[u8]>>(&self, keys: &[K]) -> io::Result<usize> {
         if let [key] = keys {
+            #[cfg(feature = "search")]
+            return crate::native::search::order::update(
+                self,
+                key.as_ref(),
+                crate::native::WriteIntent::All,
+                |row| {
+                    (
+                        if row.is_some() {
+                            Change::Delete
+                        } else {
+                            Change::Keep
+                        },
+                        usize::from(row.is_some()),
+                    )
+                },
+            );
+            #[cfg(not(feature = "search"))]
             return self.delete(key.as_ref()).map(usize::from);
         }
-        self.remove_keys_after(keys, || Ok(None))
+        let result = self.remove_keys_after(keys, || Ok(None));
+        #[cfg(feature = "search")]
+        if result
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            let keys: Vec<_> = keys.iter().map(AsRef::as_ref).collect();
+            return crate::native::search::order::remove_many(self, &keys);
+        }
+        result
     }
 
     pub(crate) fn remove_keys_after<K: AsRef<[u8]>>(
@@ -832,7 +923,14 @@ impl ByteStore {
         self.edit_keys(
             keys.len(),
             |i| keys[i].as_ref(),
-            prepare,
+            || {
+                #[cfg(feature = "search")]
+                crate::native::search::order::admit_unindexed(
+                    &self.search,
+                    keys.iter().map(AsRef::as_ref),
+                )?;
+                prepare()
+            },
             |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
                 if table

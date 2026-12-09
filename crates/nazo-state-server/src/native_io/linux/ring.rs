@@ -40,7 +40,7 @@ impl Ring {
             slots: (0..capacity)
                 .map(|i| Slot {
                     desired: None,
-                    token: i as u64,
+                    token: i as u64 + 1,
                     armed: false,
                     queued: false,
                 })
@@ -51,6 +51,14 @@ impl Ring {
     }
 
     pub(super) fn change(&mut self, index: usize, desired: Option<(RawSocket, i16)>) {
+        while self.slots.len() <= index {
+            self.slots.push(Slot {
+                desired: None,
+                token: self.slots.len() as u64 + 1,
+                armed: false,
+                queued: false,
+            });
+        }
         let slot = &mut self.slots[index];
         slot.desired = desired;
         if !slot.queued {
@@ -59,29 +67,54 @@ impl Ring {
         }
     }
 
-    fn prepare(&mut self) -> io::Result<()> {
-        let stride = self.slots.len() as u64;
-        let mut sq = self.driver.submission();
-        for index in self.changes.drain(..) {
-            let slot = &mut self.slots[index];
-            slot.queued = false;
-            if slot.armed {
-                let remove = opcode::PollRemove::new(slot.token).build().user_data(0);
-                push(&mut sq, &remove)?;
-                slot.armed = false;
+    fn queue(&mut self, entry: &squeue::Entry) -> io::Result<()> {
+        loop {
+            // SAFETY: only pointer-free poll operations enter this queue. The
+            // reactor retains each descriptor until its registration retires.
+            if unsafe { self.driver.submission().push(entry) }.is_ok() {
+                return Ok(());
             }
-            if let Some((fd, mask)) = slot.desired {
-                slot.token = slot
-                    .token
-                    .checked_add(stride)
-                    .ok_or_else(|| io::Error::other("exhausted poll tokens"))?;
-                let add = opcode::PollAdd::new(types::Fd(fd), mask as u32)
-                    .build()
-                    .user_data(slot.token);
-                push(&mut sq, &add)?;
-                slot.armed = true;
+            match self.driver.submit() {
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Ok(0) => return Err(io::Error::other("ring submission made no progress")),
+                result => {
+                    result?;
+                }
             }
         }
+    }
+
+    fn prepare(&mut self) -> io::Result<()> {
+        let mut changes = std::mem::take(&mut self.changes);
+        for index in changes.drain(..) {
+            let slot = &mut self.slots[index];
+            slot.queued = false;
+            let remove = slot
+                .armed
+                .then(|| opcode::PollRemove::new(slot.token).build().user_data(0));
+            slot.armed = false;
+            let add = if let Some((fd, mask)) = slot.desired {
+                slot.token = slot
+                    .token
+                    .checked_add(1_u64 << 32)
+                    .ok_or_else(|| io::Error::other("exhausted poll tokens"))?;
+                slot.armed = true;
+                Some(
+                    opcode::PollAdd::new(types::Fd(fd), mask as u32)
+                        .build()
+                        .user_data(slot.token),
+                )
+            } else {
+                None
+            };
+            if let Some(remove) = remove {
+                self.queue(&remove)?;
+            }
+            if let Some(add) = add {
+                self.queue(&add)?;
+            }
+        }
+        self.changes = changes;
         Ok(())
     }
 
@@ -125,7 +158,7 @@ impl Ring {
                 }
                 continue;
             }
-            let index = (token % self.slots.len() as u64) as usize;
+            let index = (token as u32 - 1) as usize;
             let slot = &mut self.slots[index];
             if !slot.armed || token != slot.token {
                 continue;
@@ -147,12 +180,6 @@ impl Ring {
         }
         Ok(self.events.len())
     }
-}
-
-fn push(sq: &mut squeue::SubmissionQueue<'_>, entry: &squeue::Entry) -> io::Result<()> {
-    // SAFETY: only pointer-free poll operations can reach this private helper.
-    // The descriptor is owned by the reactor throughout this wait's submission.
-    unsafe { sq.push(entry) }.map_err(|_| io::Error::other("poll submission queue full"))
 }
 
 #[cfg(test)]

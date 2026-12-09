@@ -129,7 +129,7 @@ impl SyncGroup {
                 let leader = Leader(self, false);
                 let key = key.to_vec();
                 let result = if values.len() == 1 {
-                    db.insert(key, values.pop().unwrap()).map(drop)
+                    db.put(&key, &values.pop().unwrap(), None)
                 } else {
                     db.sync_independent_puts(key, values)
                 };

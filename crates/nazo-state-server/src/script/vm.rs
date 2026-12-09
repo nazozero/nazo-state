@@ -242,6 +242,7 @@ impl Vm {
         }
         let inner = Cell::new(RespVersion::Resp2);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
+        let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
             self.api.raw_set(
                 "setresp",
@@ -256,6 +257,7 @@ impl Vm {
             )?;
             let inner = &inner;
             let selected = &selected;
+            let fieldsets = &fieldsets;
             for protected in [false, true] {
                 self.api.raw_set(
                     if protected { "pcall" } else { "call" },
@@ -280,13 +282,14 @@ impl Vm {
                         let args = Args::from_spans(&data, &spans);
                         self.running.check()?;
                         let access = crate::commands::script_access(args, readonly);
-                        if access == Ok(true) {
-                            self.running.write()?;
-                        }
                         let mut reply = Vec::new();
                         if let Err(error) = access {
                             resp::error(&mut reply, error);
+                        } else if !crate::acl::current_check(args, &mut reply) {
                         } else {
+                            if access == Ok(true) {
+                                self.running.write()?;
+                            }
                             let result = if let Some(context) = context {
                                 if args.at(0).eq_ignore_ascii_case(b"SELECT") {
                                     if args.len() != 2 {
@@ -309,10 +312,26 @@ impl Vm {
                                 } else {
                                     let database =
                                         crate::database::Database::new(db, selected.get());
-                                    execute_version(&database, args, &mut reply, inner.get())
+                                    if fieldsets
+                                        .borrow_mut()
+                                        .execute(&database, args, &mut reply)
+                                        .map_err(Error::external)?
+                                    {
+                                        Ok(false)
+                                    } else {
+                                        execute_version(&database, args, &mut reply, inner.get())
+                                    }
                                 }
                             } else {
-                                execute_version(db, args, &mut reply, inner.get())
+                                if fieldsets
+                                    .borrow_mut()
+                                    .execute(db, args, &mut reply)
+                                    .map_err(Error::external)?
+                                {
+                                    Ok(false)
+                                } else {
+                                    execute_version(db, args, &mut reply, inner.get())
+                                }
                             };
                             if let Err(e) = result {
                                 if let Some(key) = e.get_ref().and_then(|e| {

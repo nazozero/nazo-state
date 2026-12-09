@@ -17,7 +17,7 @@ type Tokens = BTreeMap<Arc<[u8]>, Registration>;
 #[derive(Debug)]
 struct Registration {
     changed: Weak<AtomicBool>,
-    wake: Option<Weak<Wake>>,
+    wakes: smallvec::SmallVec<[Weak<Wake>; 1]>,
 }
 
 #[derive(Debug, Default)]
@@ -46,8 +46,9 @@ impl KeyWatch {
         self.deadline
     }
 
-    /// Attach the one shared readiness pulse for this key generation. It may
-    /// acquire a notifier lock but must never call back into the store.
+    /// Attach a readiness pulse to this key generation. The same callback is
+    /// stored once. Callbacks may acquire a notifier lock but must never call
+    /// back into the store.
     #[doc(hidden)]
     pub fn wake_on_change(&self, signal: &Arc<Wake>) {
         let generation = self.changed.as_ref().unwrap();
@@ -56,7 +57,11 @@ impl KeyWatch {
             if let Some(entry) = tokens.get_mut(self.key.as_ref())
                 && entry.changed.as_ptr() == Arc::as_ptr(generation)
             {
-                entry.wake = Some(Arc::downgrade(signal));
+                let signal = Arc::downgrade(signal);
+                entry.wakes.retain(|wake| wake.strong_count() != 0);
+                if !entry.wakes.iter().any(|wake| Weak::ptr_eq(wake, &signal)) {
+                    entry.wakes.push(signal);
+                }
                 return;
             }
         }
@@ -96,50 +101,7 @@ struct Tracking {
     watches: Option<Arc<Registry>>,
     #[cfg(feature = "search")]
     epoch: u64,
-    #[cfg(feature = "search")]
-    orders: Option<Orders>,
 }
-
-#[cfg(feature = "search")]
-#[derive(Default)]
-struct Orders {
-    rows: hashbrown::HashMap<Vec<u8>, u64, ahash::RandomState>,
-    failed: bool,
-}
-#[cfg(feature = "search")]
-impl Orders {
-    fn reserve(&mut self, key: &[u8]) -> io::Result<()> {
-        if self.failed {
-            return Err(io::Error::new(
-                io::ErrorKind::OutOfMemory,
-                "ERR search mutation order allocation failed",
-            ));
-        }
-        if self.rows.contains_key(key) {
-            return Ok(());
-        }
-        self.rows
-            .try_reserve(1)
-            .map_err(|_| io::ErrorKind::OutOfMemory)?;
-        let mut owned = Vec::new();
-        owned
-            .try_reserve_exact(key.len())
-            .map_err(|_| io::ErrorKind::OutOfMemory)?;
-        owned.extend_from_slice(key);
-        self.rows.insert(owned, 0);
-        Ok(())
-    }
-    fn next(&mut self, key: &[u8]) -> io::Result<u64> {
-        self.reserve(key)?;
-        INDEX_SEQUENCE
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .map_err(|_| io::Error::other("ERR search mutation sequence exhausted"))
-    }
-}
-// Only stores with an active Query Engine index use this clock. Shard guards
-// serialize publication of each key, and the clock orders distinct shards.
-#[cfg(feature = "search")]
-static INDEX_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 impl Watches {
     #[cold]
@@ -161,7 +123,7 @@ impl Watches {
                 key.clone(),
                 Registration {
                     changed: Arc::downgrade(&changed),
-                    wake: None,
+                    wakes: smallvec::SmallVec::new(),
                 },
             );
             registry.nonempty.store(true, Ordering::Relaxed);
@@ -185,52 +147,6 @@ impl Watches {
         t.epoch = t.epoch.max(1);
     }
 
-    #[cfg(feature = "search")]
-    pub(super) fn track_order(&mut self) {
-        self.track_index();
-        self.0
-            .as_mut()
-            .unwrap()
-            .orders
-            .get_or_insert_with(Default::default);
-    }
-
-    #[cfg(feature = "search")]
-    pub(super) fn order_keys(&self) -> impl Iterator<Item = &[u8]> {
-        self.0
-            .iter()
-            .flat_map(|t| t.orders.iter())
-            .flat_map(|o| o.rows.keys())
-            .map(Vec::as_slice)
-    }
-    #[cfg(feature = "search")]
-    pub(super) fn order_count(&self) -> usize {
-        self.0
-            .as_ref()
-            .and_then(|t| t.orders.as_ref())
-            .map_or(0, |o| o.rows.len())
-    }
-    #[cfg(feature = "search")]
-    pub(super) fn forget_index_key(&mut self, key: &[u8]) {
-        if let Some(orders) = self.0.as_mut().and_then(|t| t.orders.as_mut()) {
-            orders.rows.remove(key);
-        }
-    }
-
-    #[cfg(feature = "search")]
-    pub(super) fn index_sequence(&self, key: &[u8]) -> io::Result<u64> {
-        let Some(orders) = self.0.as_ref().and_then(|t| t.orders.as_ref()) else {
-            return Ok(0);
-        };
-        if orders.failed {
-            return Err(io::Error::new(
-                io::ErrorKind::OutOfMemory,
-                "ERR search mutation order allocation failed",
-            ));
-        }
-        Ok(orders.rows.get(key).copied().unwrap_or(0))
-    }
-
     #[inline]
     pub(super) fn touch(&mut self, key: &[u8]) {
         let Some(tracking) = self.0.as_mut() else {
@@ -239,13 +155,6 @@ impl Watches {
         #[cfg(feature = "search")]
         if tracking.epoch != 0 {
             tracking.epoch = tracking.epoch.wrapping_add(1).max(1);
-        }
-        #[cfg(feature = "search")]
-        if let Some(orders) = &mut tracking.orders {
-            match orders.next(key) {
-                Ok(sequence) => *orders.rows.get_mut(key).unwrap() = sequence,
-                Err(_) => orders.failed = true,
-            }
         }
         if let Some(registry) = &tracking.watches
             && registry.nonempty.load(Ordering::Relaxed)
@@ -265,7 +174,7 @@ impl Watches {
                 .nonempty
                 .store(!tokens.is_empty(), Ordering::Relaxed);
             drop(tokens);
-            if let Some(wake) = entry.wake.and_then(|w| w.upgrade()) {
+            for wake in entry.wakes.into_iter().filter_map(|wake| wake.upgrade()) {
                 wake();
             }
         }
@@ -329,6 +238,28 @@ mod tests {
         db.set(b"k", b"next");
         db.set(b"k", b"no longer watched");
         assert_eq!(n.load(Ordering::Relaxed), 2);
+    }
+
+    #[test]
+    fn independent_readiness_listeners_share_a_generation() {
+        let db = ByteStore::new(1);
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let first_calls = calls.clone();
+        let first: Arc<Wake> = Arc::new(move || {
+            first_calls.fetch_add(1, Ordering::Relaxed);
+        });
+        let second_calls = calls.clone();
+        let second: Arc<Wake> = Arc::new(move || {
+            second_calls.fetch_add(10, Ordering::Relaxed);
+        });
+        let watches = db.watch_keys(&[b"readiness"]).unwrap();
+        watches[0].wake_on_change(&first);
+        watches[0].wake_on_change(&first);
+        watches[0].wake_on_change(&second);
+        db.set(b"readiness", b"value");
+        assert_eq!(calls.load(Ordering::Relaxed), 11);
+        db.set(b"readiness", b"next value");
+        assert_eq!(calls.load(Ordering::Relaxed), 11);
     }
 
     #[test]

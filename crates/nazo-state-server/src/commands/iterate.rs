@@ -68,6 +68,8 @@ pub(super) fn run(
         };
         if name == b"HRANDFIELD" {
             db.hpurge_expired(a.at(1))?;
+        } else if name == b"SRANDMEMBER" {
+            db.spurge_expired(a.at(1))?;
         }
         let mut rng = Random::new();
         if name == b"SPOP" {
@@ -77,7 +79,15 @@ pub(super) fn run(
             if n == 2 {
                 item(out, values.first().map(Vec::as_slice), ver)
             } else {
-                count(out, b'*', values.len());
+                count(
+                    out,
+                    if ver == RespVersion::Resp3 {
+                        b'~'
+                    } else {
+                        b'*'
+                    },
+                    values.len(),
+                );
                 for value in &values {
                     bulk(out, Some(value));
                 }

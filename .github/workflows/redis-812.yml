@@ -55,12 +55,40 @@ jobs:
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
       - name: Exercise clients and application scripts
         run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json --rust-contracts
+      - name: Check ACL authentication and live permissions
+        run: python3 -B tools/redis_compat/acl_cases.py --reference "$R" --candidate "$N" | tee receipts/acl.jsonl
+      - name: Check live connection controls
+        run: python3 -B tools/redis_compat/client_cases.py --reference "$R" --candidate "$N" | tee receipts/client.jsonl
+      - name: Check release-reference floating-point conversion
+        run: python3 -B tools/redis_compat/double_format.py --redis-server "$R" --candidate "$N" | tee receipts/double-format.jsonl
+      - name: Check explicit debug command enablement
+        run: python3 -B tools/redis_compat/debug_cases.py --reference "$R" --candidate "$N" | tee receipts/debug.jsonl
+      - name: Check search document ordering
+        run: python3 -B tools/redis_compat/search_order.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-order.jsonl
+      - name: Check search cursors and database flush
+        run: |
+          python3 -B tools/redis_compat/search_cursors.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-cursors.jsonl
+          python3 -B tools/redis_compat/search_flush.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-flush.jsonl
+      - name: Check search metadata during collection sorting
+        run: python3 -B tools/redis_compat/search_sort.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-sort.jsonl
       - name: Check stream replies and WAL recovery
         run: python3 -B tools/redis_compat/streams.py --redis-server "$R" --nazo-server "$N" | tee receipts/streams.jsonl
+      - name: Check stream capacity and blocked clients
+        run: python3 -B tools/redis_compat/stream_capacity.py --redis-server "$R" --nazo-server "$N" | tee receipts/stream-capacity.jsonl
       - name: Check time-series replies and restart
         run: python3 -B tools/redis_compat/timeseries.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/timeseries.jsonl
       - name: Check probabilistic types and binary cross-load
         run: python3 -B tools/redis_compat/probabilistic.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/probabilistic.jsonl
+      - name: Check hash field expiration and recovery
+        run: python3 -B tools/redis_compat/hash_expiry.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/hash-expiry.jsonl
+      - name: Check set member expiration and recovery
+        run: python3 -B tools/redis_compat/set_expiry.py --redis-server "$R" --nazo-server "$N" | tee receipts/set-expiry.jsonl
+      - name: Check hash and set snapshot interoperability
+        run: python3 -B tools/redis_compat/subkey_rdb.py --redis-server "$R" --nazo-server "$N" | tee receipts/subkey-rdb.jsonl
+      - name: Check prepared hashes and session lifetime
+        run: python3 -B tools/redis_compat/hash_import.py --redis-server "$R" --nazo-server "$N" | tee receipts/hash-import.jsonl
+      - name: Check blocked collections and readiness handoff
+        run: python3 -B tools/redis_compat/blocking_collections.py --redis-server "$R" --modules "$MOD" --nazo "$N" --output receipts/blocking-collections.jsonl
       - name: Check bidirectional replication and Sentinel promotion
         run: python3 -B tools/redis_compat/replica.py --redis "$R" --candidate "$N" | tee receipts/replica.json
       - name: Exercise real cluster, replication, failover and recovery
