@@ -9,6 +9,7 @@ import math
 
 def cases(version):
     prefix = f"p{version}/administration/"
+    yield "latency monitoring disabled", ["LATENCY", "DOCTOR"]
     for request in (
         ["COMMAND", "COUNT"],
         ["COMMAND", "DOCS", "GET", "SELECT"],
