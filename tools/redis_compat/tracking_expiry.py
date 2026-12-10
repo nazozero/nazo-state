@@ -1,9 +1,10 @@
 """Cold key expiration publishes once at the actual business lookup in each scope."""
 import argparse
-from contextlib import closing
+from contextlib import ExitStack, closing
 from copy import deepcopy
 import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import time
 
@@ -43,7 +44,7 @@ def cases():
 def suite(port, version, *, setup=(), test_cases=None, emit=None):
     rows = []
     for scope, command in cases() if test_cases is None else test_cases:
-        with closing(Connection(port, 3)) as reader, closing(Connection(port, version)) as writer:
+        with ExitStack() as connections:
             pending = []
             label = [scope, list(command)]
 
@@ -69,14 +70,35 @@ def suite(port, version, *, setup=(), test_cases=None, emit=None):
                         observed.update(transport_error=type(error).__name__, pushes=deepcopy(pushes))
                     raise
 
-            assert request(writer, 'FLUSHALL') == ['+', 'OK']
-            for command_setup in setup:
-                assert request(writer, *command_setup) == ['+', 'OK']
-            assert request(writer, 'DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
-            assert request(reader, 'CLIENT', 'TRACKING', 'ON') == ['+', 'OK']
-            assert request(writer, 'SET', KEY, 'v', 'PX', 100) == ['+', 'OK']
-            assert request(reader, 'GET', KEY) == ['$', b'v'.hex()]
-            time.sleep(.13)
+            # A synchronous commit can outlast the seed TTL before the separate
+            # tracking reader sees it. Only restart this preparation, never the
+            # command under test or either of its publication observations.
+            for ttl in (100, 500, 2000):
+                reader = connections.enter_context(closing(Connection(port, 3)))
+                writer = connections.enter_context(closing(Connection(port, version)))
+                assert request(writer, 'FLUSHALL') == ['+', 'OK']
+                for command_setup in setup:
+                    assert request(writer, *command_setup) == ['+', 'OK']
+                assert request(writer, 'DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
+                assert request(reader, 'CLIENT', 'TRACKING', 'ON') == ['+', 'OK']
+                start = time.monotonic_ns()
+                assert request(writer, 'SET', KEY, 'v', 'PX', ttl) == ['+', 'OK']
+                seed = request(reader, 'GET', KEY)
+                elapsed = time.monotonic_ns() - start
+                if seed == ['$', b'v'.hex()]:
+                    break
+                details = dict(case=label, resp=version, ttl_ms=ttl, elapsed_ns=elapsed,
+                               seed=seed, pushes=list(pending))
+                # Millisecond expiration clocks can round down by less than 1 ms.
+                if seed != ['_', ''] or pending or elapsed < (ttl - 1) * 1_000_000:
+                    raise AssertionError(details)
+                print(json.dumps(dict(expired_setup=details)), file=sys.stderr, flush=True)
+                if reader.observations is not None:
+                    reader.observations[-1]['expired_setup'] = details
+                connections.close()
+            else:
+                raise AssertionError('seed expired before tracking registration on every attempt')
+            time.sleep(ttl / 1000 + .03)
             reply = []
             if scope in ('exec', 'exec-lua', 'discard'):
                 reply.append(request(writer, 'MULTI'))
@@ -126,6 +148,9 @@ def main():
                         def emit(actual):
                             nonlocal position, total, failed
                             before = expected[version][position:position + len(actual)]
+                            if any('expired_setup' in row for row in transcript):
+                                output.write(json.dumps(dict(mode=mode or 'memory', resp=version,
+                                    setup_retry=actual[0][0], request_trace=transcript)) + '\n')
                             for want, got in zip(before, actual, strict=True):
                                 equal = want == got
                                 total += 1

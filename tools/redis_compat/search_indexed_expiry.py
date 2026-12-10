@@ -38,6 +38,16 @@ def run(port, version):
         'tracking:', 'SCHEMA', 'f', 'TEXT')], test_cases=cases)
 
 
+def recorded(port, version, output, **context):
+    with recording() as raw:
+        try:
+            return run(port, version), raw
+        except Exception as error:
+            output.write(json.dumps(dict(**context, resp=version, error=repr(error), raw=raw)) + '\n')
+            output.flush()
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
@@ -50,8 +60,7 @@ def main():
     with args.output.open('w') as output:
         with reference(args) as port:
             for version in (2, 3):
-                with recording() as raw:
-                    expected[version] = run(port, version)
+                expected[version], raw = recorded(port, version, output, reference=True)
                 output.write(json.dumps(dict(reference=True, resp=version,
                     raw=raw, observations=expected[version])) + '\n')
                 output.flush()
@@ -61,8 +70,7 @@ def main():
                         args.candidate, Path(directory), mode,
                         ['--enable-debug-command', 'yes']) as port:
                     for version in (2, 3):
-                        with recording() as raw:
-                            actual = run(port, version)
+                        actual, raw = recorded(port, version, output, mode=mode or 'memory')
                         output.write(json.dumps(dict(mode=mode or 'memory',
                             resp=version, raw=raw)) + '\n')
                         for want, got in zip(expected[version], actual, strict=True):

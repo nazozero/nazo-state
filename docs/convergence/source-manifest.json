@@ -8866,8 +8866,8 @@
       "sha256": "cc8efda39140cc7b7269712a1ee2f0da452c5deb982f2aeeb38710a43dab8203"
     },
     "tools/redis_compat/search_indexed_expiry.py": {
-      "bytes": 3446,
-      "sha256": "81fb5e2969f5ab5b06414e36ae8cc1aea76db6faa4130370ebf989fcf94db258"
+      "bytes": 3741,
+      "sha256": "f952eaf14ccd6ac823e90c8c518c38369ac778ca5daf19f57dcd93a1268bc3cd"
     },
     "tools/redis_compat/search_info.py": {
       "bytes": 8845,
@@ -9106,8 +9106,8 @@
       "sha256": "2daa60698d9d2147be76e548792544d25d3c43e3dd6a29ace1b19daa4e27ecce"
     },
     "tools/redis_compat/tracking_expiry.py": {
-      "bytes": 7311,
-      "sha256": "108a1835d8f687f78b73873e7c35df45a1e62d2e498a46ac2bb96cb81f338081"
+      "bytes": 8924,
+      "sha256": "230481cb805aaec3c333f3a435c6e46ad0d06b1467304a1f27824c2b32a5f0f4"
     },
     "tools/redis_compat/vector_cases.py": {
       "bytes": 3502,
