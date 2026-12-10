@@ -1,7 +1,8 @@
 use super::{
-    Node, QueryOptions, SearchIndex, Term, TermKind, allows, chinese_words, expandable, text,
+    Expansion, Node, QueryOptions, SearchIndex, Term, TermKind, allows, chinese_words, expand_word,
+    expandable,
 };
-use std::{collections::BTreeSet, fmt::Write};
+use std::fmt::Write;
 
 pub(super) fn render(index: &SearchIndex, root: &Node<'_>, options: QueryOptions) -> String {
     let mut result = String::new();
@@ -109,43 +110,23 @@ fn term(
         }
         TermKind::Word => {}
     }
-    let mut expansions = BTreeSet::new();
-    let mut stem_expansions = BTreeSet::new();
+    let mut expansions = Vec::new();
     if !exact && !options.verbatim && expandable(index, scope) {
-        if options.expander.phonetics(
-            options.phonetic != Some(false)
-                && index
-                    .schema
-                    .fields
-                    .iter()
-                    .enumerate()
-                    .any(|(field, definition)| allows(scope, field) && definition.options.phonetic),
-        ) && let Some(phonetic) = text::phonetic(&word)
-        {
-            expansions.insert(phonetic);
-        }
-        if options.expander.stems()
-            && (scope.is_none()
-                || index.schema.fields.iter().enumerate().any(|(i, field)| {
-                    allows(scope, i)
-                        && !field.options.nostem
-                        && matches!(field.kind, super::FieldKind::Text)
-                }))
-            && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
-        {
-            if stem[1..] != word {
-                stem_expansions.insert(stem[1..].to_vec());
-            }
-            stem_expansions.insert(stem);
-            expansions.extend(stem_expansions.iter().cloned());
-        }
-        if options.expander.synonyms()
-            && let Some(groups) = index.synonym_groups.get(&word)
-        {
-            for &group in groups {
-                expansions.insert([b"~".as_slice(), &index.schema.synonyms[group].0].concat());
-            }
-        }
+        let phonetic = index
+            .schema
+            .fields
+            .iter()
+            .enumerate()
+            .any(|(i, field)| allows(scope, i) && field.options.phonetic);
+        let stem = scope.is_none()
+            || index.schema.fields.iter().enumerate().any(|(i, field)| {
+                allows(scope, i)
+                    && !field.options.nostem
+                    && matches!(field.kind, super::FieldKind::Text)
+            });
+        expand_word(index, options, &word, phonetic, stem, |kind, word| {
+            expansions.push((kind, word))
+        });
     }
     let chinese = chinese_words(index, term, options, scope, exact);
     if expansions.is_empty() && chinese.is_none() {
@@ -158,16 +139,7 @@ fn term(
         };
         line(out, depth, &format!("{expanded_prefix}UNION {{"));
         line(out, depth + 1, &format!("{prefix}{displayed}{weight}"));
-        for word in expansions
-            .iter()
-            .filter(|word| word.starts_with(b"~"))
-            .chain(expansions.iter().filter(|word| word.starts_with(b"<")))
-            .chain(
-                expansions
-                    .iter()
-                    .filter(|word| !word.starts_with(b"~") && !word.starts_with(b"<")),
-            )
-        {
+        for (kind, word) in &expansions {
             let stem_fields = scope.map(|fields| {
                 fields
                     .iter()
@@ -175,7 +147,7 @@ fn term(
                     .filter(|&field| !index.schema.fields[field].options.nostem)
                     .collect::<Vec<_>>()
             });
-            let word_prefix = if stem_expansions.contains(word) {
+            let word_prefix = if matches!(kind, Expansion::Stem | Expansion::PlainStem) {
                 self::prefix(index, stem_fields.as_deref())
             } else {
                 prefix.clone()

@@ -229,6 +229,9 @@ jobs:
       - name: Check original and generated text token weights
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_token_origins.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-token-origins.jsonl
+      - name: Check query expansion and score explanation order
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_expansion_order.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-expansion-order-reference.json --output receipts/search-expansion-order.jsonl
       - name: Check typed search parameter binding
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_parameters.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-parameters.jsonl

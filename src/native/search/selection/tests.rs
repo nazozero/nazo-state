@@ -283,6 +283,53 @@ fn query_lexer_global_expansion_and_numeric_verbatim_have_distinct_masks() {
 }
 
 #[test]
+fn query_expansion_order_is_shared_by_plan_and_score_explanations() {
+    let index = index_with_options(
+        &[b"apple appl"],
+        FieldOptions {
+            phonetic: true,
+            ..Default::default()
+        },
+        [b"z", b"a"]
+            .into_iter()
+            .map(|group| (group.to_vec(), vec![b"apple".to_vec(), b"fruit".to_vec()]))
+            .collect(),
+    );
+    let options = QueryOptions {
+        dialect: 2,
+        scores_requested: true,
+        explain_scores: true,
+        scorer: crate::native::search::Scorer::Bm25Std,
+        ..Default::default()
+    };
+    assert_eq!(
+        index.explain(b"apple", options).unwrap(),
+        "UNION {\n  apple\n  ~z(expanded)\n  ~a(expanded)\n  <APL(expanded)\n  +appl(expanded)\n  appl(expanded)\n}\n"
+    );
+    for query in [b"apple".as_slice(), b"@t:Apple"] {
+        let hits = index.query_with_options(query, None, options).unwrap();
+        let tree = hits[0].explanation.as_ref().unwrap();
+        let terms: Vec<_> = tree.children[0]
+            .children
+            .iter()
+            .map(|item| item.description.split_once(':').unwrap().0)
+            .collect();
+        assert_eq!(terms, ["apple", "~z", "~a", "<APL", "+appl", "appl"]);
+        let no_explanation = index
+            .query_with_options(
+                query,
+                None,
+                QueryOptions {
+                    explain_scores: false,
+                    ..options
+                },
+            )
+            .unwrap();
+        assert_eq!(no_explanation[0].score, hits[0].score);
+    }
+}
+
+#[test]
 fn query_patterns_enumerate_literal_and_expanded_dictionary_words() {
     let literal = index(&[br"\+hello", br"\<hello", b"hello", b"world"]);
     for dialect in 1..=4 {

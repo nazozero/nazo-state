@@ -55,6 +55,54 @@ pub(super) struct QueryPlan<'a> {
     pub postings_read: usize,
     pub rank_by_score: bool,
 }
+// Expansions are ordered by the query, not by dictionary bytes. The order
+// is visible in both FT.EXPLAIN and the children of EXPLAINSCORE.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Expansion {
+    Literal,
+    Synonym(usize),
+    Phonetic,
+    Stem,
+    PlainStem,
+}
+
+fn expand_word(
+    index: &SearchIndex,
+    options: QueryOptions,
+    word: &[u8],
+    phonetic: bool,
+    stem: bool,
+    mut add: impl FnMut(Expansion, Vec<u8>),
+) {
+    if options.expander.synonyms()
+        && let Some(groups) = index.synonym_groups.get(word)
+    {
+        for &group in groups {
+            add(
+                Expansion::Synonym(group),
+                [b"~".as_slice(), &index.schema.synonyms[group].0].concat(),
+            );
+        }
+    }
+    if options
+        .expander
+        .phonetics(phonetic && options.phonetic != Some(false))
+        && let Some(expansion) = text::phonetic(word)
+    {
+        add(Expansion::Phonetic, expansion);
+    }
+    if stem
+        && options.expander.stems()
+        && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), word)
+    {
+        let plain = (&stem[1..] != word).then(|| stem[1..].to_vec());
+        add(Expansion::Stem, stem);
+        if let Some(plain) = plain {
+            add(Expansion::PlainStem, plain);
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TermKind {
     Word,
@@ -982,48 +1030,44 @@ impl<'i> Evaluation<'i> {
             }
             return Ok(names);
         }
-        let mut scoring = BTreeMap::<Vec<u8>, Vec<usize>>::new();
+        let expand = tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope);
+        let mut scoring = BTreeMap::<Vec<u8>, (Expansion, Vec<usize>)>::new();
         for (i, field) in index.schema.fields.iter().enumerate() {
             if !field_allowed(i) {
                 continue;
             }
             let normalized = term.normalized(field.options.case_sensitive);
-            let mut words = BTreeSet::from([normalized.clone()]);
-            if tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope) {
-                if self
-                    .options
-                    .expander
-                    .phonetics(field.options.phonetic && self.options.phonetic != Some(false))
-                    && let Some(phonetic) = text::phonetic(&normalized)
-                {
-                    words.insert(phonetic);
+            let mut add = |kind, word| {
+                let (first, fields) = scoring.entry(word).or_insert_with(|| (kind, Vec::new()));
+                // Marker bytes can also occur in literal terms. A posting
+                // participates at most once per field, even for such aliases.
+                *first = (*first).min(kind);
+                if fields.last() != Some(&i) {
+                    fields.push(i);
                 }
-                if self.options.expander.synonyms()
-                    && let Some(groups) = index.synonym_groups.get(&normalized)
-                {
-                    for &group in groups {
-                        words.insert([b"~".as_slice(), &index.schema.synonyms[group].0].concat());
-                    }
-                }
-                if (scope.is_none() || !field.options.nostem)
-                    && self.options.expander.stems()
-                    && let Some(stem) =
-                        text::stem(&self.options.language.unwrap_or(index.stemmer), &normalized)
-                {
-                    words.insert(stem[1..].to_vec());
-                    words.insert(stem);
-                }
+            };
+            if expand {
+                expand_word(
+                    index,
+                    self.options,
+                    &normalized,
+                    field.options.phonetic,
+                    scope.is_none() || !field.options.nostem,
+                    &mut add,
+                );
             }
-            for word in words {
+            add(Expansion::Literal, normalized);
+        }
+        let scoped_expansion = scoring.len() > 1;
+        let mut terms: Vec<_> = scoring.into_iter().collect();
+        terms.sort_by_key(|(_, (kind, _))| *kind);
+        for (word, (_, fields)) in terms {
+            for &i in &fields {
                 if let Some(rows) = index.data.terms.get(&(i, word.clone())) {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
                     extend_names(&mut names, rows.iter().map(Vec::as_slice), self.options)?;
                 }
-                scoring.entry(word).or_default().push(i);
             }
-        }
-        let scoped_expansion = scoring.len() > 1;
-        for (word, fields) in scoring {
             self.score(word, fields, tag.is_some());
         }
         if tag.is_none()

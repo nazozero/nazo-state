@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 22760,
-      "sha256": "e713c7b1446c91fec73f34a5ea797e56d8b6329aa4677450d1525f5c51c3db4b"
+      "bytes": 23129,
+      "sha256": "7695eb3d600bd8d1c96146198e6e8128a983d5782d04ef1889bfd2a2ec767211"
     },
     ".gitignore": {
       "bytes": 122,
@@ -7914,12 +7914,12 @@
       "sha256": "40a6e1a18a6d42e04523cacce86ea10e9a7e5b6407b5bad57e1df75429ad597b"
     },
     "src/native/search/selection.rs": {
-      "bytes": 40287,
-      "sha256": "048a0ed3e715cc5b758fd150430b00fb577dd926e84a2d770da0f2cc0effba98"
+      "bytes": 41377,
+      "sha256": "0d154dfda6de1b0cb9979931f1c6db8823e8b38144dcfbfe3e51f6a4d102ea0e"
     },
     "src/native/search/selection/explain.rs": {
-      "bytes": 13743,
-      "sha256": "1b0a5e6ca69cc5d08a0612a934d2896bcacecaf3c5498f24b4e8f30902e87573"
+      "bytes": 12611,
+      "sha256": "b1330c04cefba261790e5060875747e5b194ec74d703cd2a079119d5277745be"
     },
     "src/native/search/selection/lexer.rs": {
       "bytes": 10616,
@@ -7942,8 +7942,8 @@
       "sha256": "4d6ae8b02f280c1f0eede0e722ec1d1d07417024e5e48ba050881845715fd0a4"
     },
     "src/native/search/selection/tests.rs": {
-      "bytes": 23029,
-      "sha256": "8aadcb94fe20e2f41d2d9eba8f063816559f3ec210495d43e98cedc25afc7585"
+      "bytes": 24613,
+      "sha256": "0ea82ed06ce366013a3c7771cda3ac0d690abc995877ce6474d9d47acf4a0eac"
     },
     "src/native/search/statistics.rs": {
       "bytes": 14828,
@@ -8840,6 +8840,10 @@
     "tools/redis_compat/search_diagnostics.py": {
       "bytes": 10231,
       "sha256": "a834fc70ff84c3315eee75a667b705998a32bb8174b71384aa2446d6653d4ae3"
+    },
+    "tools/redis_compat/search_expansion_order.py": {
+      "bytes": 4844,
+      "sha256": "10fae9e0bda4bf281d3a8bf0f889b64f5fbc81f0f2d0b5ad1b82f86876854498"
     },
     "tools/redis_compat/search_field_scope.py": {
       "bytes": 6640,
