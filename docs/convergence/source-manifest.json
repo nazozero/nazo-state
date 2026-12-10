@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 5093,
-      "sha256": "a588336ed4ca31b3f668abbe392a6e364b92e61e15b65cb58011d0a89b3ce693"
+      "bytes": 5945,
+      "sha256": "b974d62a4620e577b2fb46d0f987182859a44faccfe0fbb964b90df90eb6b44e"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 16107,
-      "sha256": "fd92f3985dbd811d34872d4224b8c98bed9fc512a899a18db3f4342ed7e54c7f"
+      "bytes": 18771,
+      "sha256": "16226e721c002fc72f778290a35253bf04c9c5f7c457c3b14984dd6b592f71d7"
     },
     ".gitignore": {
       "bytes": 122,

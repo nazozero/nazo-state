@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   correctness:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
+          cache-on-failure: true
           workspaces: |
             .
             acceptance
@@ -34,6 +39,35 @@ jobs:
       - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Check acceptance tools
+        run: |
+          cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
+          cargo +1.100.0 test --manifest-path acceptance/Cargo.toml --locked
+          cargo +1.100.0 clippy --manifest-path acceptance/Cargo.toml --all-targets --locked -- -D warnings
+          python3 -m unittest discover -s acceptance -p 'test_*.py'
+      - name: Retain dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/rust-dependencies.json
+          if-no-files-found: warn
+
+  release-correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
       - run: cargo +1.100.0 test --workspace --all-features --release --locked
       - run: cargo +1.100.0 build --release --workspace --locked
       - name: Verify Linux admission under injected syscall failures
@@ -51,19 +85,12 @@ jobs:
         run: |
           test_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')
           python3 tools/acceptance/check_owned_many_faults.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json
-      - name: Check acceptance tools
-        run: |
-          cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
-          cargo +1.100.0 test --manifest-path acceptance/Cargo.toml --locked
-          cargo +1.100.0 clippy --manifest-path acceptance/Cargo.toml --all-targets --locked -- -D warnings
-          python3 -m unittest discover -s acceptance -p 'test_*.py'
       - name: Retain correctness receipt
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: directory-sync-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            target/rust-dependencies.json
             target/directory-sync.json
             target/bounded-write-faults.json
             target/write-faults.json

@@ -3,6 +3,11 @@ on:
   pull_request:
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     # Explicit bash enables -eo pipefail; a failed comparison piped to tee
@@ -197,6 +202,33 @@ jobs:
       - name: Check mixed Cluster and client failover
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/cluster.py --reference "$R" --cli "$CLI" --candidate "$N" --failover | tee receipts/cluster.json
+      - name: Check comparator negative controls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B -m unittest discover -s tools/redis_compat -p 'test_*.py'
+      - name: Check ordered list access metadata and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/list_moves.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/list-moves.jsonl
+      - name: Check list lookup expiration and large key sets
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/list_lookup_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/list-lookup-expiry.jsonl
+      - name: Check connection AOF positions inside transactions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/waitaof_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/waitaof-transactions.jsonl
+      - name: Check CONFIG visibility inside transactions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/config_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/config-transactions.jsonl
+      - name: Check AOF transaction switches and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/appendonly_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/appendonly-transactions.jsonl
+      - name: Check ordered geometry indexing failures
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl
+      - name: Check geometry schema RDB and replication
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_schema_rdb.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --geo --output receipts/search-geo-rdb.jsonl
+      - name: Check traditional slot handoffs and epoch convergence
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/cluster_slots.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slots.jsonl
       - name: Compare complete catalog and individual protocol observations
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
