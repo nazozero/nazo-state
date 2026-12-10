@@ -97,13 +97,37 @@ pub(super) fn parse<'q>(
         }
         empty_terms(idx, &root, None)?;
     }
-    fn validate_phonetic(
+    Ok(root)
+}
+
+// Validate the fully bound tree, including legacy FILTER predicates. Syntax
+// and binding failures take precedence over range validation.
+pub(super) fn validate(idx: &SearchIndex, root: &Node<'_>) -> io::Result<()> {
+    fn visit(
         node: &Node<'_>,
         idx: &SearchIndex,
         scope: Option<&[usize]>,
         phonetic: bool,
     ) -> io::Result<()> {
         match node {
+            // Redis 8.12 checks reversed bounds only on schemas with a
+            // TEXT or TAG field lacking INDEXEMPTY. Otherwise a reversed
+            // range is valid and has no matches. Inspect the schema only
+            // for reversed bounds so ordinary queries need no extra scan.
+            Node::Numeric { field, lo, hi }
+                if lo.0 > hi.0
+                    && idx.schema.fields.iter().any(|f| {
+                        matches!(f.kind, FieldKind::Text | FieldKind::Tag(_))
+                            && !f.options.index_empty
+                    }) =>
+            {
+                Err(super::invalid(format!(
+                    "SEARCH_SYNTAX Invalid numeric range (min > max): @{}:[{:.6} {:.6}]",
+                    String::from_utf8_lossy(&idx.schema.fields[*field].name),
+                    lo.0,
+                    hi.0
+                )))
+            }
             Node::Scope(fields, child) => {
                 if phonetic
                     && fields
@@ -114,7 +138,7 @@ pub(super) fn parse<'q>(
                         "SEARCH_QUERY_BAD field does not support phonetics",
                     ));
                 }
-                validate_phonetic(child, idx, Some(fields), phonetic)
+                visit(child, idx, Some(fields), phonetic)
             }
             Node::Attributes(attributes, child) => {
                 fn term_node(node: &Node<'_>) -> bool {
@@ -136,19 +160,16 @@ pub(super) fn parse<'q>(
                         "SEARCH_QUERY_BAD field does not support phonetics",
                     ));
                 }
-                validate_phonetic(child, idx, scope, phonetic || explicit)
+                visit(child, idx, scope, phonetic || explicit)
             }
             Node::And(children) | Node::Or(children) => children
                 .iter()
-                .try_for_each(|node| validate_phonetic(node, idx, scope, phonetic)),
-            Node::Not(child) | Node::Optional(child) => {
-                validate_phonetic(child, idx, scope, phonetic)
-            }
+                .try_for_each(|node| visit(node, idx, scope, phonetic)),
+            Node::Not(child) | Node::Optional(child) => visit(child, idx, scope, phonetic),
             _ => Ok(()),
         }
     }
-    validate_phonetic(&root, idx, None, false)?;
-    Ok(root)
+    visit(root, idx, None, false)
 }
 
 struct Parser<'i, 'q, 'p> {
@@ -976,6 +997,15 @@ impl<'q> Parser<'_, 'q, '_> {
                 };
                 let (lo, include_lo) = parse(words[0])?;
                 let (hi, include_hi) = parse(words[1])?;
+                let last = match hi {
+                    Number::Parameter { name, .. } => name,
+                    Number::Literal(_) => words[1]
+                        .strip_prefix(b"(")
+                        .unwrap_or(words[1])
+                        .trim_ascii_start(),
+                };
+                let offset = last.as_ptr().addr() - self.q.as_ptr().addr();
+                self.last = offset..offset + last.len();
                 let bound = (|| {
                     Ok(Node::Numeric {
                         field,

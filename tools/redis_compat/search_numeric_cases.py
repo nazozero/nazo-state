@@ -22,3 +22,15 @@ def cases(protocol):
             "@n > 1e0", "@n >", "@n ! 1",
         ):
             yield label, ["FT.SEARCH", index, expression, "NOCONTENT", "SORTBY", "n", "DIALECT", dialect]
+
+    # Validate reversed ranges after binding. The same bounds are accepted
+    # on numeric-only indexes and on those indexing every empty text/tag.
+    for name, extra in (('none', []), ('text', ['t', 'TEXT']), ('tag', ['k', 'TAG']),
+                        ('empty', ['t', 'TEXT', 'INDEXEMPTY', 'k', 'TAG', 'INDEXEMPTY'])):
+        idx = index + ':' + name
+        yield label, ['FT.CREATE', idx, 'PREFIX', 1, idx + ':', 'SCHEMA', 'n', 'NUMERIC', *extra]
+        for dialect in (1, 2, 3, 4):
+            for query in ('@n:[4 1]', '@n:[(4 (1]', '@n:[4 (4]', '@n:[$lo 1]', '@n:[3 1] $x', '@n:[3 1] )'):
+                for command in ('FT.SEARCH', 'FT.EXPLAIN', 'FT.AGGREGATE'):
+                    yield label, [command, idx, query, 'PARAMS', 2, 'lo', 4, 'DIALECT', dialect]
+            yield label, ['FT.SEARCH', idx, '@n:[3 1]', 'FILTER', 'n', 5, 1, 'DIALECT', dialect]

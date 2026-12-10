@@ -323,7 +323,7 @@ impl SearchIndex {
     ) -> io::Result<QueryPlan<'_>> {
         options.check_deadline()?;
         let root = self.query_root(query, options, filters, parameters)?;
-        self.validate_ordering(&root, options)?;
+        self.validate_query(&root, options)?;
         let mut evaluate = Evaluation {
             index: self,
             options,
@@ -366,10 +366,11 @@ impl SearchIndex {
         parameters: Option<&super::QueryParameters<'_>>,
     ) -> io::Result<String> {
         let root = self.query_root(query, options, filters, parameters)?;
-        self.validate_ordering(&root, options)?;
+        self.validate_query(&root, options)?;
         Ok(explain::render(self, &root, options))
     }
-    fn validate_ordering(&self, root: &Node<'_>, options: QueryOptions) -> io::Result<()> {
+    fn validate_query(&self, root: &Node<'_>, options: QueryOptions) -> io::Result<()> {
+        parser::validate(self, root)?;
         if self.schema.source != super::DocumentKind::Json || self.schema.options.no_offsets {
             return Ok(());
         }
@@ -498,14 +499,6 @@ impl SearchIndex {
             }
             children.push(match *filter {
                 QueryFilter::Numeric { lower, upper, .. } => {
-                    if lower.0 > upper.0 {
-                        return Err(invalid(format!(
-                            "SEARCH_SYNTAX Invalid numeric range (min > max): @{}:[{:.6} {:.6}]",
-                            String::from_utf8_lossy(name),
-                            lower.0,
-                            upper.0
-                        )));
-                    }
                     if lower.0.is_nan() || upper.0.is_nan() {
                         Node::Empty
                     } else {

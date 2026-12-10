@@ -742,6 +742,78 @@ fn query_legacy_parameters_obey_source_order_and_grammar() {
 }
 
 #[test]
+fn query_numeric_range_validation_follows_schema_and_binding() {
+    let index = scope_index();
+    let filters = [QueryFilter::Numeric {
+        field: b"n",
+        lower: (5., true),
+        upper: (1., true),
+    }];
+    let error = "SEARCH_SYNTAX Invalid numeric range (min > max): @n:[5.000000 1.000000]";
+    for dialect in 1..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        for query in [
+            b"@n:[5 1]".as_slice(),
+            b"@n:[(5 (1]",
+            b"-@n:[5 1]",
+            b"@n:[5 1] | @n:[3 4]",
+        ] {
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                error
+            );
+            assert_eq!(
+                index
+                    .query_with_options(query, None, options)
+                    .err()
+                    .unwrap()
+                    .to_string(),
+                error
+            );
+        }
+        assert_eq!(
+            index
+                .explain_with_filters(b"@n:[3 1]", options, &filters)
+                .unwrap_err()
+                .to_string(),
+            error
+        );
+        assert_eq!(
+            index
+                .explain(b"@n:[3 1] )", options)
+                .unwrap_err()
+                .to_string(),
+            "SEARCH_SYNTAX Syntax error at offset 9 near 1"
+        );
+        assert!(hits(&index, b"@n:[(1 (1]", dialect).is_empty());
+        if dialect >= 2 {
+            assert_eq!(
+                index
+                    .explain(b"@n:[3 1] $x", options)
+                    .unwrap_err()
+                    .to_string(),
+                "SEARCH_PARAM_NOT_FOUND Parameter not found `x`"
+            );
+        }
+    }
+    let mut schema = index.schema;
+    schema
+        .fields
+        .retain(|field| field.name == b"n" || field.name == b"t");
+    let index = SearchIndex::new(schema).unwrap();
+    assert!(hits(&index, b"@n:[5 1]", 2).is_empty());
+    assert_eq!(
+        index
+            .explain_with_filters(b"*", QueryOptions::default(), &filters)
+            .unwrap(),
+        "NUMERIC {5.000000 <= @n <= 1.000000}\n"
+    );
+}
+
+#[test]
 fn query_field_scope_empty_text_mask_preserves_boolean_operators() {
     let index = scope_index();
     for query in [
