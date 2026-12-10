@@ -23,6 +23,7 @@ use std::{
     time::{Duration, Instant},
 };
 pub(crate) static CONFIG: OnceLock<Options> = OnceLock::new();
+pub(crate) const CLUSTER_DOWN: &str = "-CLUSTERDOWN The cluster is down";
 pub(crate) struct Options {
     pub bus_port: Option<u16>,
     pub protected: bool,
@@ -35,6 +36,7 @@ pub(crate) struct RouteKeys<'a> {
     checked: usize,
     sharded: bool,
     writes: bool,
+    search: bool,
 }
 impl<'a> RouteKeys<'a> {
     pub(crate) fn empty() -> Self {
@@ -43,6 +45,7 @@ impl<'a> RouteKeys<'a> {
             checked: 0,
             sharded: false,
             writes: false,
+            search: false,
         }
     }
     pub(crate) fn command(a: Args<'a>) -> Self {
@@ -59,6 +62,7 @@ impl<'a> RouteKeys<'a> {
                 .extend(arguments.into_iter().map(|(name, _)| name));
             keys.checked = keys.names.len();
         }
+        keys.search = keys.names.is_empty() && crate::search_cluster::command(a.at(0));
         keys
     }
     pub(crate) fn append(&mut self, mut other: Self) {
@@ -67,6 +71,7 @@ impl<'a> RouteKeys<'a> {
         }
         self.sharded |= other.sharded;
         self.writes |= other.writes;
+        self.search |= other.search;
         self.names.append(&mut other.names);
     }
 }
@@ -446,6 +451,9 @@ impl State {
     }
 }
 impl Cluster {
+    pub(crate) fn routing_fenced(&self) -> bool {
+        self.state_source().lock().unwrap().fenced
+    }
     pub(crate) fn internal_secret(&self) -> [u8; 40] {
         self.state_source().lock().unwrap().internal_secret
     }
@@ -469,8 +477,14 @@ impl Cluster {
             .is_some()
     }
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
+        Self::primary_topology(&self.state_source().lock().unwrap())
+    }
+    pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
         let source = self.state_source();
         let state = source.lock().unwrap();
+        (!state.fenced).then(|| Self::primary_topology(&state))
+    }
+    fn primary_topology(state: &State) -> crate::timeseries_cluster::Topology {
         let shards = std::iter::once(&state.own)
             .chain(state.nodes.values())
             .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
@@ -717,6 +731,12 @@ impl Cluster {
     ) -> Route {
         let asking = asking || a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING");
         let Some(first) = keys.names.first() else {
+            // Search has no routing keys, but even a single remaining shard
+            // must not serve a stale slot map after failed publication. Carry
+            // this check through EXEC for commands queued before the failure.
+            if keys.search && control.lock().unwrap().fenced {
+                resp::error(out, CLUSTER_DOWN);
+            }
             return Route::Local;
         };
         let slot = slot(first);
@@ -733,7 +753,7 @@ impl Cluster {
             return Route::Local;
         };
         if !state.healthy(self.timeout) {
-            resp::error(out, "-CLUSTERDOWN The cluster is down");
+            resp::error(out, CLUSTER_DOWN);
             return Route::Local;
         }
         let importing = state.importing.contains_key(&slot);

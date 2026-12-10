@@ -229,13 +229,14 @@ impl Pending {
 
 impl Coordinator {
     pub(crate) fn topology(&self) -> Topology {
-        self.cluster.get().and_then(Weak::upgrade).map_or_else(
-            || Topology {
+        self.cluster
+            .get()
+            .and_then(Weak::upgrade)
+            .and_then(|cluster| cluster.search_topology())
+            .unwrap_or_else(|| Topology {
                 own: String::new(),
                 shards: Vec::new(),
-            },
-            |cluster| cluster.timeseries_topology(),
-        )
+            })
     }
     pub(crate) fn distributed(&self) -> bool {
         self.cluster
@@ -479,6 +480,15 @@ fn local_execution(
 ) -> io::Result<Outcome> {
     let primary = &waiters.primary;
     let mut history = primary.lock_if_active();
+    // Shard RPCs have their own command envelope, so key routing at the
+    // coordinator cannot establish that this shard is safe to serve.
+    if waiters
+        .cluster
+        .as_ref()
+        .is_some_and(|cluster| cluster.routing_fenced())
+    {
+        return Ok(Outcome::error(crate::cluster::CLUSTER_DOWN));
+    }
     if let Some(history) = history.as_mut() {
         primary.preflight(history, db);
     }

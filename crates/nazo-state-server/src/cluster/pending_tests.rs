@@ -174,6 +174,59 @@ impl Fixture {
             format!("-MOVED {} 127.0.0.1:6381\r\n", slot(KEY)).as_bytes()
         );
     }
+    fn assert_search_fenced(&self, store: &impl Engine) {
+        use crate::{cluster::RouteKeys, resp::Args, search_cluster};
+        let expected = b"-CLUSTERDOWN The cluster is down\r\n";
+        let query = Args::from_spans(b"Ft.Searchidx*", &[(0, 9), (9, 12), (12, 13)]);
+        let create = Args::from_spans(
+            b"FT.CREATEidxSCHEMAfTEXT",
+            &[(0, 9), (9, 12), (12, 18), (18, 19), (19, 23)],
+        );
+        let exec = Args::from_spans(b"EXEC", &[(0, 4)]);
+        let ping = Args::from_spans(b"PING", &[(0, 4)]);
+        let cluster = self.cluster();
+        assert!(cluster.search_topology().is_none());
+        let mut out = Vec::new();
+        cluster.route(ping, false, false, RouteKeys::command(ping), &mut out);
+        assert!(out.is_empty());
+        for args in [query, create] {
+            out.clear();
+            cluster.route(args, false, false, RouteKeys::command(args), &mut out);
+            assert_eq!(out, expected);
+            out.clear();
+            let mut queued = RouteKeys::command(ping);
+            queued.append(RouteKeys::command(args));
+            cluster.route(exec, false, false, queued, &mut out);
+            assert_eq!(out, expected);
+            out.clear();
+            cluster.route_scoped(args, false, false, RouteKeys::command(args), &mut out);
+            assert_eq!(out, expected);
+            out.clear();
+            if search_cluster::query::command(args.at(0)) {
+                search_cluster::query::local(
+                    store,
+                    0,
+                    args,
+                    RespVersion::Resp3,
+                    1000,
+                    &self.waiters,
+                    &mut out,
+                )
+                .unwrap();
+            } else {
+                search_cluster::local(store, 0, args, &self.waiters, &mut out).unwrap();
+            }
+            let (reply, consumed) = Decoder::default()
+                .decode(&out, RespVersion::Resp2, Limits::default())
+                .unwrap()
+                .unwrap();
+            assert_eq!(consumed, out.len());
+            assert_eq!(
+                reply,
+                Frame::Array(vec![Frame::Bulk(expected), Frame::NullBulk])
+            );
+        }
+    }
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
@@ -365,6 +418,7 @@ fn committed_exec_shares_draft_with_metadata_and_nested_trim() {
 fn failed_configuration_publication_fences_committed_keyspace() {
     let fixture = Fixture::new();
     let store = store();
+    assert_eq!(fixture.cluster().search_topology().unwrap().shards.len(), 1);
     let previous = fixture.image();
     let inspect = || {
         fixture.assert_prepared(&previous);
@@ -392,6 +446,7 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     );
     assert!(out.is_empty());
     assert!(fixture.cluster().state.lock().unwrap().fenced);
+    fixture.assert_search_fenced(&store);
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(
         std::fs::read(fixture.directory.join("previous.conf")).unwrap(),
