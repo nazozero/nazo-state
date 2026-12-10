@@ -299,6 +299,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
         b"INFO" | b"FAILOVER" => (Keys::Scope, n >= 1),
+        b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
         b"PFSELFTEST" => (Keys::None, n == 1),
         b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),

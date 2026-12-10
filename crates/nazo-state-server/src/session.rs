@@ -1136,6 +1136,19 @@ impl Session {
                 .command(delivery.waiters, a, out)?;
             return Ok(true);
         }
+        if a.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
+            if let Some(cluster) = &delivery.waiters.cluster {
+                cluster.search_info(out, self.version);
+            } else {
+                resp::error(out, "-ERR This instance has cluster support disabled");
+            }
+            return Ok(true);
+        }
+        if a.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
+            // The native coordinator has no cached topology to invalidate.
+            out.extend_from_slice(resp::OK);
+            return Ok(true);
+        }
         if delivery.waiters.timeseries.command(a, out, None) {
             return Ok(true);
         }

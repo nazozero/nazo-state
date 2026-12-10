@@ -532,6 +532,19 @@ impl Transaction {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
+                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
+                    resp::error(
+                        &mut reply,
+                        "-ERR Blocking module command called from transaction",
+                    );
+                    replies.filter(&mut reply, reply_start);
+                    continue;
+                }
+                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
+                    reply.extend_from_slice(resp::OK);
+                    replies.filter(&mut reply, reply_start);
+                    continue;
+                }
                 if waiters.timeseries.command(
                     args,
                     &mut reply,

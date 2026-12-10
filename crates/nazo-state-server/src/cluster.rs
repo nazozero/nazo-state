@@ -499,6 +499,48 @@ impl Cluster {
             shards,
         }
     }
+    /// Search reads the published slot table directly on every request. Keep
+    /// discontinuous ranges together under the same primary's node ID.
+    pub(crate) fn search_info(&self, out: &mut Vec<u8>, v: RespVersion) {
+        let source = self.state_source();
+        let state = source.lock().unwrap();
+        if state.fenced {
+            resp::error(out, CLUSTER_DOWN);
+            return;
+        }
+        let mut shards = BTreeMap::<String, Vec<u16>>::new();
+        for (start, end, id) in state.ranges() {
+            shards.entry(id).or_default().extend([start, end]);
+        }
+        if shards.is_empty() {
+            resp::error(out, CLUSTER_DOWN);
+            return;
+        }
+        map(out, v, 3);
+        out.extend_from_slice(b"+num_partitions\r\n");
+        resp::int(out, shards.len() as i64);
+        out.extend_from_slice(b"+cluster_type\r\n+redis_oss\r\n+shards\r\n");
+        array(out, shards.len());
+        for (id, slots) in shards {
+            let node = if id == state.own.id {
+                &state.own
+            } else {
+                &state.nodes[&id]
+            };
+            map(out, v, 4);
+            out.extend_from_slice(b"+slots\r\n");
+            array(out, slots.len());
+            for slot in slots {
+                resp::int(out, i64::from(slot));
+            }
+            out.extend_from_slice(b"+id\r\n+");
+            out.extend_from_slice(id.as_bytes());
+            out.extend_from_slice(b"\r\n+host\r\n+");
+            out.extend_from_slice(node.address.ip().to_string().as_bytes());
+            out.extend_from_slice(b"\r\n+port\r\n");
+            resp::int(out, i64::from(node.address.port()));
+        }
+    }
     pub(crate) fn local_slots(&self) -> Vec<u16> {
         let source = self.state_source();
         let state = source.lock().unwrap();

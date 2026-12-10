@@ -25,6 +25,56 @@ def total(response):
     return value.get('total_results') if isinstance(value, dict) else value[0] if isinstance(value, list) else None
 
 
+def topology_queries(clients, protocol, q):
+    # Validate all dynamic fields against the actual servers, then compare
+    # typed responses across runs using node numbers in place of IDs and ports.
+    nodes = [(plain(c.request('CLUSTER', 'MYID')), c.port) for c in clients]
+    assert len({node for node, _ in nodes}) == len(nodes) == 3
+
+    def topology(reply):
+        if reply[0] == '-':
+            return reply
+        def fields(frame, names):
+            if protocol == 2:
+                assert frame[0] == '*' and frame[1][::2] == [['+', name] for name in names], frame
+                return frame[1][1::2]
+            assert frame[0] == '%' and len(frame[1]) == len(names), frame
+            pairs = {tuple(key): value for key, value in frame[1]}
+            return [pairs['+', name] for name in names]
+
+        count, kind, shards = fields(reply, ['num_partitions', 'cluster_type', 'shards'])
+        assert count == [':', '3'] and kind == ['+', 'redis_oss']
+        assert shards[0] == '*' and len(shards[1]) == 3
+        ranges = {}
+        for shard in shards[1]:
+            slots, node, host, port = fields(shard, ['slots', 'id', 'host', 'port'])
+            assert host == ['+', '127.0.0.1'] and node[0] == '+' and port[0] == ':'
+            index = nodes.index((node[1], int(port[1])))
+            assert index not in ranges
+            ranges[index] = slots
+        return [ranges[i] for i in range(3)]
+
+    def snapshot(label, bounds):
+        expected = [['*', [[':', str(n)] for n in group]] for group in bounds]
+        assert q(label + ' refresh', 0, 'SEARCH.CLUSTERREFRESH') == ['+', 'OK']
+        wait_for(lambda: topology(clients[0].request('SEARCH.CLUSTERINFO')) == expected)
+        q(label + ' info', 0, 'SEARCH.CLUSTERINFO', view=topology)
+
+    snapshot('initial', [[0, 5460], [5461, 10922], [10923, 16383]])
+    q('refresh extra argument', 1, 'SEARCH.CLUSTERREFRESH', 'ignored')
+    q('info extra argument', 1, 'SEARCH.CLUSTERINFO', 'ignored', view=topology)
+    q('start', 2, 'MULTI')
+    q('queue refresh', 2, 'SEARCH.CLUSTERREFRESH')
+    q('queue info', 2, 'SEARCH.CLUSTERINFO')
+    q('execute', 2, 'EXEC')
+    for name in ('SEARCH.CLUSTERINFO', 'SEARCH.CLUSTERREFRESH'):
+        q('script ' + name, 0, 'EVAL', f"return redis.call('{name}')", 0)
+    # Moving an empty slot forces two primaries to own disjoint ranges.
+    for node in (1, 0, 2):
+        assert clients[node].request('CLUSTER', 'SETSLOT', 101, 'NODE', nodes[1][0]) == ['+', 'OK']
+    snapshot('split slots', [[0, 100, 102, 5460], [101, 101, 5461, 10922], [10923, 16383]])
+
+
 def vector_queries(clients, tags, q):
     # The page is intentionally smaller than K in several cases. The highest
     # numeric rank on a shard need not belong to the global nearest K vectors.
@@ -105,6 +155,9 @@ def exercise(args, implementation, mode, protocol):
                 rows[-1]['sent'] = sent
             return response
 
+        if args.topology_only:
+            topology_queries(clients, protocol, q)
+            return rows
         tags = [next(f'coord-{i}' for i in range(10000)
                      if lo <= binascii.crc_hqx(f'coord-{i}'.encode(), 0) & 16383 < hi)
                 for lo, hi in ((0, 5461), (5461, 10923), (10923, 16384))]
@@ -230,6 +283,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     subset = parser.add_mutually_exclusive_group()
     subset.add_argument('--aggregates-only', action='store_true', help='aggregate and cursor queries in a separate cache')
+    subset.add_argument('--topology-only', action='store_true', help='use a separate cache for Search topology')
     subset.add_argument('--vectors-only', action='store_true', help='use a separate reference cache for vector queries')
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
