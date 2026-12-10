@@ -709,7 +709,7 @@ impl Table {
 
     #[cfg(feature = "persistence")]
     pub(crate) fn protected_at(&self, hash: u64, key: &[u8], now: Instant) -> bool {
-        self.locate(hash, key, || now)
+        self.locate(hash, key, super::clock::fixed(&now))
             .and_then(|(_, row)| row)
             .is_some_and(|row| row.no_evict)
     }

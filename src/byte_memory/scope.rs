@@ -1,5 +1,5 @@
 //! Atomic reads whose keys are discovered while a callback runs.
-use super::{ByteStore, Table};
+use super::{ByteStore, Table, clock};
 use crate::{DuplicateKey, EntryRef, TransactionEdit};
 use std::{io, time::Instant};
 
@@ -53,7 +53,7 @@ impl TransactionRead for Locked<'_> {
                 .map(|bucket| table.physical_entry(bucket));
         }
         self.tables[shard]
-            .locate(hash, key, || self.at)
+            .locate(hash, key, clock::fixed(&self.at))
             .and_then(|(_, entry)| entry)
     }
 
@@ -64,7 +64,7 @@ impl TransactionRead for Locked<'_> {
             return (self.entry(key), false);
         }
         let (hash, shard) = self.store.write_route(key);
-        match self.tables[shard].locate(hash, key, || self.at) {
+        match self.tables[shard].locate(hash, key, clock::fixed(&self.at)) {
             Some((_, entry)) => (entry, entry.is_none()),
             None => (None, false),
         }

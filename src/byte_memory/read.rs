@@ -1,6 +1,6 @@
 //! Borrowed reads keep shared guards on live rows. A due row takes the cold
 //! write path, rechecks its deadline, and publishes its natural expiration once.
-use super::{ByteStore, HashBytes, NEVER, Table};
+use super::{ByteStore, HashBytes, NEVER, Table, clock};
 use crate::{EntryRef, MAX_READ_KEYS};
 use std::{io, sync::atomic::Ordering, time::Instant};
 
@@ -36,7 +36,7 @@ impl ByteStore {
     ) -> R {
         let mut table = self.shards[self.shard_id(hash)].table.write();
         let at = at.unwrap_or_else(Instant::now);
-        let located = table.locate(hash, key, || at);
+        let located = table.locate(hash, key, clock::fixed(&at));
         let mut retired = None;
         let result = if let Some((bucket, None)) = located
             && self.lazy_expiry_enabled()
@@ -119,7 +119,7 @@ impl ByteStore {
             let (left_hash, a) = self.write_route(left);
             let (right_hash, b) = self.write_route(right);
             let mut at = None;
-            let mut now = || *at.get_or_insert_with(Instant::now);
+            let mut now = clock::cached(&mut at);
             let snapshot = |l: &Table, r: &Table| {
                 let mut expired = false;
                 let values = [
@@ -165,7 +165,7 @@ impl ByteStore {
             }
         }
         let mut at = None;
-        let mut now = || *at.get_or_insert_with(Instant::now);
+        let mut now = clock::cached(&mut at);
         let mut expired = false;
         let mut views = vec![None; keys.len()];
         for (_, index, hash) in routes {
@@ -190,7 +190,7 @@ impl ByteStore {
             *slot = self.hash.hash_bytes(key);
         }
         let mut instant = None;
-        let mut now = || *instant.get_or_insert_with(Instant::now);
+        let mut now = clock::cached(&mut instant);
         let mut expired = false;
         let mut views = [None; N];
         if self.shards.len() == 1 && !keys.is_empty() {
@@ -235,7 +235,7 @@ impl ByteStore {
             for &(_, index, hash) in &routes {
                 let table = &mut guards[positions[index]];
                 let key = keys[index];
-                if let Some((bucket, None)) = table.locate(hash, key, || at) {
+                if let Some((bucket, None)) = table.locate(hash, key, clock::fixed(&at)) {
                     table.touch(key);
                     if let Some(value) = table.remove(bucket) {
                         retired.push(value);
@@ -245,7 +245,7 @@ impl ByteStore {
         }
         let mut views = vec![None; keys.len()];
         for (_, index, hash) in routes {
-            views[index] = guards[positions[index]].read_at(hash, keys[index], || at);
+            views[index] = guards[positions[index]].read_at(hash, keys[index], clock::fixed(&at));
         }
         let result = read(&views);
         drop(guards);

@@ -38,6 +38,7 @@ pub use access::{
 mod usage;
 pub use usage::MemoryUsage;
 pub(crate) use usage::{TableLock, TableWrite};
+mod clock;
 mod edit;
 mod read;
 mod scan;
@@ -381,7 +382,7 @@ impl ByteStore {
     ) -> R {
         let hash = self.hash.hash_bytes(key);
         let table = self.shards[self.shard_id(hash)].table.read();
-        let located = table.locate(hash, key, || at);
+        let located = table.locate(hash, key, clock::fixed(&at));
         if !matches!(located, Some((_, None))) || !self.lazy_expiry_enabled() {
             return read(located.and_then(|(_, entry)| entry));
         }
@@ -399,7 +400,11 @@ impl ByteStore {
         let _peek = AccessNoTouch::enter();
         let hash = self.hash.hash_bytes(key);
         let table = self.shards[self.shard_id(hash)].table.read();
-        read(table.locate(hash, key, || at).and_then(|(_, entry)| entry))
+        read(
+            table
+                .locate(hash, key, clock::fixed(&at))
+                .and_then(|(_, entry)| entry),
+        )
     }
     /// Remove a live value and return owned bytes.
     pub fn remove(&self, key: &[u8]) -> Option<Vec<u8>> {
@@ -507,7 +512,7 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
         let mut table = self.shards[shard].table.get_mut();
-        let bucket = match table.locate(hash, key, || mono) {
+        let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
             Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
             _ => {
                 return Err(io::Error::new(
@@ -530,7 +535,7 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let Some((bucket, Some(entry))) = table.locate(hash, key, || mono) else {
+        let Some((bucket, Some(entry))) = table.locate(hash, key, clock::fixed(&mono)) else {
             return Ok(false);
         };
         if entry.value.len() != value_len {
@@ -561,12 +566,15 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let (bucket, Some(entry)) = table.locate(hash, key, || mono).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                "suffix redo lacks a predecessor",
-            )
-        })?
+        let (bucket, Some(entry)) =
+            table
+                .locate(hash, key, clock::fixed(&mono))
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "suffix redo lacks a predecessor",
+                    )
+                })?
         else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -601,7 +609,7 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let bucket = match table.locate(hash, key, || mono) {
+        let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
             Some((bucket, Some(entry))) if entry.expires_at == expires_at => bucket,
             _ => {
                 return Err(io::Error::new(
@@ -1104,10 +1112,7 @@ impl ByteStore {
             },
             |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
-                if table
-                    .entry(bucket, || *now.get_or_insert_with(Instant::now))
-                    .is_some()
-                {
+                if table.entry(bucket, clock::cached(now)).is_some() {
                     count += 1;
                     table.touch(keys[i].as_ref());
                 }

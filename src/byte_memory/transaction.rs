@@ -1,5 +1,5 @@
 //! Publication and snapshot primitives shared by volatile and journaled byte operations.
-use super::{ByteStore, HashBytes, Table, table::Bucket};
+use super::{ByteStore, HashBytes, Table, clock, table::Bucket};
 use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
 use smallvec::SmallVec;
 use std::{io, time::Instant};
@@ -608,7 +608,7 @@ impl ByteStore {
             } else {
                 high.as_deref().unwrap()
             };
-            table.locate(hash, keys[i], || *now.get_or_insert_with(Instant::now))
+            table.locate(hash, keys[i], clock::cached(&mut now))
         });
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
         let protection = rows.map(|row| {
@@ -897,8 +897,7 @@ impl ByteStore {
             .iter()
             .enumerate()
             .map(|(i, key)| {
-                let row = locks[positions[i]]
-                    .locate(routes[i].0, key, || *now.get_or_insert_with(Instant::now));
+                let row = locks[positions[i]].locate(routes[i].0, key, clock::cached(&mut now));
                 if row.is_some_and(|(_, entry)| entry.is_none()) {
                     expired |= 1u64.checked_shl(i as u32).unwrap_or(0);
                 }

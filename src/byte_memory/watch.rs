@@ -1,6 +1,6 @@
 //! Cold, shard-local WATCH registrations. Callers validate a token while
 //! holding the same shard write guards used to publish their transaction.
-use super::{ByteStore, Table};
+use super::{ByteStore, Table, clock};
 use std::{
     collections::BTreeMap,
     io,
@@ -224,7 +224,7 @@ impl Watches {
 impl Table {
     fn watch(&mut self, hash: u64, key: &[u8], now: Instant) -> io::Result<KeyWatch> {
         let deadline = self
-            .locate(hash, key, || now)
+            .locate(hash, key, clock::fixed(&now))
             .and_then(|(_, entry)| entry?.expires_at);
         self.watches.register(key, deadline)
     }
