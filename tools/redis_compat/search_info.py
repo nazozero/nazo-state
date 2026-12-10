@@ -142,7 +142,7 @@ def cases():
         yield ['FT.INFO', 'i']
 
 
-def main():
+def main(cases_factory=cases):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', required=True)
     parser.add_argument('--modules', required=True, type=Path)
@@ -163,7 +163,7 @@ def main():
                         candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
                     else:
                         candidate = None
-                    for command in cases():
+                    for command in cases_factory():
                         expected = oracle.request(*command)
                         settle_reference_index(oracle, command, expected)
                         actual = candidate.request(*command) if candidate else expected

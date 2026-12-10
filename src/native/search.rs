@@ -1517,6 +1517,9 @@ impl SearchIndex {
                         doc.numbers.entry(i).or_default().push(point.score());
                     }
                     FieldKind::GeoShape(coordinates) => {
+                        if !warnings.is_empty() {
+                            continue;
+                        }
                         match geometry::Shape::parse(&value, coordinates) {
                             Ok(shape) => {
                                 charge(&mut doc.bytes, shape.bytes() + 128 + name.len())?;
@@ -1533,6 +1536,18 @@ impl SearchIndex {
                     FieldKind::Vector(_) => unreachable!(),
                 }
             }
+        }
+        if let Some(failure) = warnings.first() {
+            // Geometry syntax is checked during non-text index insertion, after
+            // all fields have passed type conversion. The first failed insert
+            // keeps earlier postings and full-text terms, but later non-text
+            // fields were never published. Their sortable source columns and
+            // missing-field records still belong to the admitted document.
+            doc.numbers.retain(|&field, _| field < failure.field);
+            doc.vectors.retain(|&field, _| field < failure.field);
+            doc.terms.retain(|(field, _)| {
+                *field < failure.field || matches!(self.schema.fields[*field].kind, FieldKind::Text)
+            });
         }
         for values in doc.numbers.values_mut() {
             values.sort_unstable_by(f64::total_cmp);

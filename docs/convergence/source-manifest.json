@@ -7790,8 +7790,8 @@
       "sha256": "8fa94fb041b9db689bc5f950ffebee9eb925c8e95ba6a540e1283311066f48f7"
     },
     "src/native/search.rs": {
-      "bytes": 87804,
-      "sha256": "562dd1664f048537ad34080de8d6b5603018f61fb89afde5bd07283ee3166436"
+      "bytes": 88665,
+      "sha256": "1abdde1f0f6f3943b5ec60fff90aff411b3dfaff9d9736e925c6a6b37ed30cfb"
     },
     "src/native/search/expression.rs": {
       "bytes": 29474,
@@ -8729,13 +8729,17 @@
       "bytes": 4922,
       "sha256": "f91536b96351acd5f1053504181bc5250035d7fa3cbcb498e45948fea264f6bf"
     },
+    "tools/redis_compat/search_geoshape_state.py": {
+      "bytes": 2989,
+      "sha256": "cc8efda39140cc7b7269712a1ee2f0da452c5deb982f2aeeb38710a43dab8203"
+    },
     "tools/redis_compat/search_indexed_expiry.py": {
       "bytes": 3446,
       "sha256": "81fb5e2969f5ab5b06414e36ae8cc1aea76db6faa4130370ebf989fcf94db258"
     },
     "tools/redis_compat/search_info.py": {
-      "bytes": 8818,
-      "sha256": "fd782f4819eb3a58114b1214ddb6e9dbdc7564ea502fd1f3625c4e4b07d9301f"
+      "bytes": 8845,
+      "sha256": "e1718d64f33d8eb5f943f27a01a8963ca2d6214f824361c1c1255eb7ec1eefa7"
     },
     "tools/redis_compat/search_internal.py": {
       "bytes": 2774,
