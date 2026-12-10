@@ -106,7 +106,18 @@ fn owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim() {
         }
     }
     check(&store);
-    store.replace_snapshot(Vec::new()).unwrap();
+    store.sweep_budget(store.shard_count());
+    let mut keys = Vec::new();
+    store
+        .visit_live_rows(|key, _| {
+            keys.push(key.to_vec());
+            Ok(())
+        })
+        .unwrap();
+    for key in keys {
+        store.delete(&key).unwrap();
+    }
+    assert_eq!(store.resident_len(), 0);
     store
         .configure_access(config(AccessMode::Disabled))
         .unwrap();
