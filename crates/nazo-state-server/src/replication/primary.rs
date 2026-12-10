@@ -92,6 +92,12 @@ pub(crate) struct Publications {
     pub(crate) failed: bool,
 }
 impl Publications {
+    /// An EXEC AOF restart snapshots the final dataset. Its ordinary effects
+    /// still belong in replication and an active backup, but replaying them
+    /// into the new primary AOF would apply increments twice.
+    pub(crate) fn take_aof(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.aof).concat()
+    }
     pub(crate) fn effect(&mut self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64, aof: bool) {
         self.covered
             .extend(keys.into_iter().map(|key| (key, owner)));

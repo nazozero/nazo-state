@@ -73,6 +73,9 @@ impl<'a> Pending<'a> {
             )
         });
     }
+    pub(crate) fn take_aof(&self) -> Vec<u8> {
+        self.replications.borrow_mut().take_aof()
+    }
     pub(crate) fn broker(&self, shard: bool) -> &PubSub {
         self.begin();
         if shard {

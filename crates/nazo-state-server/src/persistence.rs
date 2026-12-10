@@ -5,6 +5,11 @@
 //! independently, including different histories for the same key.
 mod journal;
 mod modules;
+mod pending;
+#[cfg(test)]
+mod pending_tests;
+
+pub(crate) use pending::Pending;
 
 use crate::{
     engine::Engine,
@@ -335,39 +340,8 @@ pub(crate) fn config_changes_appendonly(a: Args<'_>) -> bool {
             .any(|i| a.at(i).eq_ignore_ascii_case(b"appendonly"))
 }
 
-pub(crate) fn deferred(a: Args<'_>, snapshot_config: bool) -> bool {
-    if is_command(a.at(0)) {
-        return true;
-    }
-    if !snapshot_config || !a.at(0).eq_ignore_ascii_case(b"CONFIG") || a.len() < 3 {
-        return false;
-    }
-    let names = [
-        b"appendonly".as_slice(),
-        b"aof-load-truncated",
-        b"shutdown-timeout",
-        b"appendfsync",
-        b"dir",
-        b"dbfilename",
-        b"appendfilename",
-        b"appenddirname",
-        b"backupdirname",
-        b"backup-sealed-ttl",
-        b"enable-module-command",
-    ];
-    if a.at(1).eq_ignore_ascii_case(b"SET") {
-        (2..a.len())
-            .step_by(2)
-            .any(|i| names.iter().any(|name| a.at(i).eq_ignore_ascii_case(name)))
-    } else if a.at(1).eq_ignore_ascii_case(b"GET") {
-        a.tail(2).any(|pattern| {
-            names
-                .iter()
-                .any(|name| crate::commands::scan::config_pattern_matches(pattern, name))
-        })
-    } else {
-        false
-    }
+pub(crate) fn deferred(a: Args<'_>) -> bool {
+    is_command(a.at(0))
 }
 // Policy changes take effect for following EXEC children, but an intermediate
 // `always` must not sync if a later child restores `no`. Only CONFIG/EXEC use
@@ -463,16 +437,18 @@ impl Persistence {
         state.backup.ended = 0;
     }
     pub(crate) fn options(&self) -> Options {
-        self.options.lock().unwrap().clone()
+        pending::options(self).unwrap_or_else(|| self.options.lock().unwrap().clone())
     }
     pub(crate) fn enabled(&self) -> bool {
-        self.options.lock().unwrap().appendonly
+        pending::enabled(self).unwrap_or_else(|| self.options.lock().unwrap().appendonly)
     }
     pub(crate) fn sequence(&self) -> u64 {
         self.sequence.load(Ordering::Acquire)
     }
     pub(crate) fn acknowledged(&self, sequence: u64) -> bool {
-        self.enabled() && self.durable.load(Ordering::Acquire) >= sequence
+        self.enabled()
+            && !pending::snapshot_needed(self)
+            && self.durable.load(Ordering::Acquire) >= sequence
     }
     pub(crate) fn upstream_durable(&self) -> i64 {
         self.upstream_durable.load(Ordering::Acquire)
@@ -576,6 +552,9 @@ impl Persistence {
         db: &impl Engine,
         shared: &Waiters,
     ) -> io::Result<()> {
+        if pending::configure(self, &next) {
+            return Ok(());
+        }
         let old = self.options();
         if next.appendonly == old.appendonly {
             // Options alone neither need a snapshot nor may re-enter the store
@@ -1145,6 +1124,10 @@ impl Persistence {
     pub(crate) fn info(&self) -> String {
         let enabled = self.enabled();
         let state = self.state.lock().unwrap();
+        let (rewrite, scheduled) = pending::rewrite_status(self).unwrap_or((
+            matches!(state.job, Some(Job::Rewrite | Job::Backup)),
+            state.scheduled_rewrite,
+        ));
         format!(
             "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:{}\r\naof_enabled:{}\r\naof_rewrite_in_progress:{}\r\naof_rewrite_scheduled:{}\r\naof_last_bgrewrite_status:{}\r\naof_last_write_status:{}\r\naof_current_size:{}\r\n",
             u8::from(state.job == Some(Job::Save)),
@@ -1152,8 +1135,8 @@ impl Persistence {
             if state.last_save_ok { "ok" } else { "err" },
             u8::from(state.scheduled_save),
             u8::from(enabled),
-            u8::from(matches!(state.job, Some(Job::Rewrite | Job::Backup))),
-            u8::from(state.scheduled_rewrite),
+            u8::from(rewrite),
+            u8::from(scheduled),
             if state.last_rewrite_ok { "ok" } else { "err" },
             if state.error.is_none() { "ok" } else { "err" },
             state.aof.as_ref().map_or(0, |a| a.size)

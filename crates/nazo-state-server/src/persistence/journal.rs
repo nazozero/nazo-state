@@ -83,9 +83,15 @@ impl Journal {
         self.writer.try_clone()
     }
     pub(super) fn install(&mut self, snapshot: &[u8]) -> io::Result<Vec<PathBuf>> {
+        self.prepare(snapshot)?;
+        self.publish()
+    }
+    /// Prepare a new generation without making it a recovery root. EXEC uses
+    /// this before the native WAL commit, and publishes its manifest afterward.
+    pub(super) fn prepare(&mut self, snapshot: &[u8]) -> io::Result<()> {
         atomic_write(&self.base, snapshot)?;
         self.size = self.size.saturating_add(snapshot.len() as u64);
-        self.publish()
+        Ok(())
     }
     /// The caller keeps appends excluded only for the durable manifest switch.
     /// The potentially large base file is written before entering this boundary.

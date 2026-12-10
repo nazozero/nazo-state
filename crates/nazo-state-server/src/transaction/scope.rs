@@ -361,6 +361,7 @@ impl Transaction {
             .iter()
             .any(|command| matches!(command.keys, Keys::HashImport))
             .then(|| fieldsets.clone());
+        let mut persistence_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| {
@@ -368,6 +369,10 @@ impl Transaction {
                     .any(|(_, token)| !token.unchanged_at(read.command_time()))
             }) {
                 return Ok((Vec::new(), (false, Vec::new())));
+            }
+            if snapshot_config {
+                persistence_pending =
+                    Some(crate::persistence::Pending::begin(&waiters.persistence));
             }
             if replies.enabled() {
                 reply.extend_from_slice(resp::numeric_line(
@@ -413,7 +418,7 @@ impl Transaction {
                 }
                 if matches!(command.keys, Keys::Replica)
                     || client_control(args)
-                    || crate::persistence::deferred(args, snapshot_config)
+                    || crate::persistence::deferred(args)
                 {
                     delayed.push((reply.len(), args, replies.enabled(), version));
                     continue;
@@ -640,9 +645,20 @@ impl Transaction {
                         .with_memory_view(db.memory_view()),
                 )?;
             }
+            if let Some(pending) = &mut persistence_pending {
+                pending.prepare(&Staged::new(&[], &mut rows))?;
+            }
             let (edits, wakes) = rows.finish();
             Ok((edits, (true, wakes)))
         });
+        if let Some(pending) = persistence_pending.take()
+            && result.is_ok()
+        {
+            if let Err(error) = pending.commit(db, waiters, &publications) {
+                subscriptions.rollback();
+                return Err(error);
+            }
+        }
         if let Some(watched) = &watched {
             watched.publish(db, result.is_ok())?;
         }
@@ -670,7 +686,7 @@ impl Transaction {
                         .clone()
                         .unwrap_or_else(|| crate::client::Record::new(-1));
                     waiters.clients.command(&current, args, &mut control);
-                } else if crate::persistence::deferred(args, snapshot_config) {
+                } else if crate::persistence::deferred(args) {
                     if !waiters
                         .persistence
                         .command(db, waiters, args, version, &mut control)?

@@ -10,6 +10,8 @@ use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
 use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
 mod scope;
+#[cfg(test)]
+pub(crate) mod test_support;
 pub(super) use scope::ScopeRows;
 
 const QUEUE_BYTES: usize = crate::limits::MAX_FRAME;
@@ -485,6 +487,7 @@ impl Transaction {
         self.commands.iter().any(|command| {
             crate::client::pause::control(command.args())
                 || crate::cluster::changes_slots(command.args())
+                || crate::persistence::config_changes_appendonly(command.args())
         })
     }
     pub(super) fn writes(&self) -> bool {
@@ -688,8 +691,8 @@ impl Transaction {
     ) -> io::Result<()> {
         let _capture = nazo_state::AccessSnapshot::enter();
         let ver = connection.version();
-        // Snapshot-producing CONFIG batches retain their existing boundary.
-        // All other batches can validate and install in command order.
+        // AOF restarts need the final merged dataset, including dynamically
+        // discovered keys. Their physical publication follows the native WAL.
         let snapshot_config = self
             .commands
             .iter()
@@ -705,9 +708,10 @@ impl Transaction {
         }
         if crate::replication::replaying()
             || waiters.primary.active()
+            || snapshot_config
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
-                    || crate::persistence::deferred(command.args(), snapshot_config)
+                    || crate::persistence::deferred(command.args())
             })
         {
             return self.execute_scoped(
@@ -956,7 +960,7 @@ impl Transaction {
                         }
                         if matches!(command.keys, Keys::Replica)
                             || client_control(args)
-                            || crate::persistence::deferred(args, snapshot_config)
+                            || crate::persistence::deferred(args)
                         {
                             delayed.push((reply.len(), args, replies.enabled()));
                             continue;
@@ -1106,7 +1110,7 @@ impl Transaction {
                             .clone()
                             .unwrap_or_else(|| crate::client::Record::new(-1));
                         waiters.clients.command(&current, args, &mut control_reply);
-                    } else if crate::persistence::deferred(args, snapshot_config) {
+                    } else if crate::persistence::deferred(args) {
                         if !waiters.persistence.command(
                             db,
                             waiters,
