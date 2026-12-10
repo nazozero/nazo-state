@@ -467,6 +467,18 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_keys(keys, |keys| self.engine.commit_commands(keys, run))
     }
 
+    fn commit_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.commit_lookup(keys, run))
+    }
+
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = E::SYNC_EACH_WRITE;
 

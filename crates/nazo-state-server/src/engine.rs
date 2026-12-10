@@ -365,6 +365,46 @@ pub trait Engine {
         self.commit_commands(keys, |entries| run(entries, 0))
     }
 
+    /// Borrow declared rows without treating every declaration as a business
+    /// lookup. The callback must return explicit edits for observed expiry.
+    fn commit_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let lazy_expiry = self.lazy_expiry_enabled();
+        if keys.len() > nazo_state::MAX_WRITE_KEYS {
+            return self.command_scope(|read| {
+                let (entries, expired): (Vec<_>, Vec<_>) =
+                    keys.iter().map(|key| read.observed_entry(key)).unzip();
+                let (edits, result) = run(&entries, &|index| lazy_expiry && expired[index])?;
+                if edits.len() != keys.len() {
+                    return Err(io::Error::other("wrong number of command edits"));
+                }
+                let edits = keys
+                    .iter()
+                    .zip(edits)
+                    .filter(|(_, edit)| {
+                        !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                    })
+                    .map(|(key, edit)| (key.to_vec(), edit))
+                    .collect();
+                Ok((edits, result))
+            });
+        }
+        self.commit_observed(keys, |entries, expired| {
+            run(entries, &|index| {
+                lazy_expiry
+                    && 1u64
+                        .checked_shl(index as u32)
+                        .is_some_and(|mask| expired & mask != 0)
+            })
+        })
+    }
+
     fn commit_commands<R>(
         &self,
         _keys: &[&[u8]],

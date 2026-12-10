@@ -45,7 +45,7 @@ impl<'a> ScopeRows<'a> {
                 list_pushes: Vec::new(),
                 offset: 0,
                 tracking_keys: None,
-                expired: 0,
+                expired: BTreeMap::new(),
                 replay: crate::replication::replaying(),
             },
         }
@@ -205,6 +205,9 @@ impl Rows for ScopeRows<'_> {
             return Ok(true);
         }
         Ok(false)
+    }
+    fn expired(&self, index: usize) -> bool {
+        self.expired.contains(&index) || self.rows.expired(index)
     }
     fn command_time(&self) -> Instant {
         self.rows.command_time()

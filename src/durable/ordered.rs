@@ -127,8 +127,8 @@ impl OrderedBatch<'_> {
 
     /// Observe expiry without staging a change. Used by native index plans,
     /// whose source and dependent postings must be edited together.
-    #[cfg(feature = "search")]
-    pub(crate) fn observed_entry(&self, index: usize) -> (Option<EntryRef<'_, [u8]>>, bool) {
+    #[doc(hidden)]
+    pub fn observed_entry(&self, index: usize) -> (Option<EntryRef<'_, [u8]>>, bool) {
         let entry = self.entry(index);
         let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
         let due = entry.is_none()

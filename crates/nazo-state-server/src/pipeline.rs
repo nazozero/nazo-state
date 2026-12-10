@@ -160,6 +160,9 @@ pub(super) trait Rows {
     fn reclaim(&mut self, _index: usize) -> io::Result<bool> {
         Ok(false)
     }
+    fn expired(&self, _index: usize) -> bool {
+        false
+    }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
@@ -195,6 +198,9 @@ impl Rows for OrderedBatch<'_> {
     }
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
         self.reclaim_expired(index)
+    }
+    fn expired(&self, index: usize) -> bool {
+        self.observed_entry(index).1
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         self.entry(index)
@@ -329,11 +335,13 @@ impl<'a, B: Rows> Staged<'a, B> {
         self
     }
 
-    fn index(&self, key: &[u8]) -> io::Result<usize> {
-        let index = self
-            .keys
+    fn resolve_index(&self, key: &[u8]) -> io::Result<usize> {
+        self.keys
             .binary_search(&key)
-            .or_else(|_| self.batch.borrow_mut().resolve(key))?;
+            .or_else(|_| self.batch.borrow_mut().resolve(key))
+    }
+    fn index(&self, key: &[u8]) -> io::Result<usize> {
+        let index = self.resolve_index(key)?;
         if self.lazy_expiry && self.batch.borrow_mut().reclaim(index)? {
             self.record(key);
         }
@@ -823,6 +831,47 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let mut batch = self.batch.borrow_mut();
         for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
             self.apply(&mut **batch, key, index, edit)?;
+        }
+        Ok(result)
+    }
+
+    fn commit_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let indexes = keys
+            .iter()
+            .map(|key| self.resolve_index(key))
+            .collect::<io::Result<Vec<_>>>()?;
+        let (edits, result) = {
+            {
+                let mut rows = self.batch.borrow_mut();
+                for &index in &indexes {
+                    rows.track_access(index, self.memory)?;
+                }
+            }
+            let rows = self.batch.borrow();
+            let originals: Vec<_> = indexes.iter().map(|&index| rows.entry(index)).collect();
+            run(&originals, &|index| {
+                self.lazy_expiry && rows.expired(indexes[index])
+            })?
+        };
+        if indexes.len() != edits.len() {
+            return Err(io::Error::other("wrong number of staged edits"));
+        }
+        let mut rows = self.batch.borrow_mut();
+        for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
+            if !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                && self.lazy_expiry
+                && rows.reclaim(index)?
+            {
+                self.record(key);
+            }
+            self.apply(&mut **rows, key, index, edit)?;
         }
         Ok(result)
     }

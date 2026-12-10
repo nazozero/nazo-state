@@ -1030,7 +1030,7 @@ impl Transaction {
                                     args,
                                     keys,
                                     &mut rows,
-                                    (at, db.memory_view()),
+                                    (at, db.memory_view(), db.lazy_expiry_enabled()),
                                     ver,
                                     &mut reply,
                                 )?,
@@ -1180,7 +1180,9 @@ pub(super) struct AtomicRows<'a> {
     pub(super) list_pushes: Vec<usize>,
     offset: usize,
     tracking_keys: Option<Vec<std::sync::Arc<[u8]>>>,
-    expired: u64,
+    // True is pending expiry; false records an actual business lookup which
+    // reclaimed it. Empty on the ordinary path, including large live scopes.
+    expired: BTreeMap<usize, bool>,
     replay: bool,
 }
 
@@ -1193,7 +1195,7 @@ impl<'a> AtomicRows<'a> {
             list_pushes: Vec::new(),
             offset: 0,
             tracking_keys: None,
-            expired: 0,
+            expired: BTreeMap::new(),
             replay: crate::replication::replaying(),
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
@@ -1226,8 +1228,41 @@ impl<'a> AtomicRows<'a> {
             .collect()
     }
     fn with_expired(mut self, expired: u64) -> Self {
-        self.expired = expired;
+        let mut remaining = expired;
+        while remaining != 0 {
+            let index = remaining.trailing_zeros() as usize;
+            self.expired.insert(index, true);
+            remaining &= remaining - 1;
+        }
         self
+    }
+    pub(super) fn with_observed_expiry(mut self, expired: &dyn Fn(usize) -> bool) -> Self {
+        for index in 0..self.original.len() {
+            if expired(index) {
+                self.expired.insert(index, true);
+            }
+        }
+        self
+    }
+    /// A command error rolls back its writes, while expiry already observed
+    /// by the command still publishes. No values are copied for this rollback.
+    pub(super) fn retain_expiry(&mut self) {
+        for change in &mut self.changes {
+            *change = Change::Keep.into();
+        }
+        self.patches.clear();
+        self.list_pushes.clear();
+        for (&index, &pending) in &self.expired {
+            if !pending {
+                self.changes[index] = Change::Delete.into();
+            }
+        }
+    }
+    pub(super) fn reclaimed_expiries(&self) -> Vec<usize> {
+        self.expired
+            .iter()
+            .filter_map(|(&index, &pending)| (!pending).then_some(index))
+            .collect()
     }
     fn with_tracking(mut self, keys: &[&[u8]]) -> Self {
         if crate::client::tracking::atomic_active() {
@@ -1255,12 +1290,11 @@ impl Rows for AtomicRows<'_> {
             _ => Err(io::Error::other("private access requires a staged value")),
         }
     }
-    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
+    fn expired(&self, index: usize) -> bool {
         if self.replay {
-            return Ok(false);
+            return false;
         }
         let absolute = self.offset + index;
-        let mask = 1u64.checked_shl(absolute as u32).unwrap_or(0);
         let due = self
             .original
             .get(absolute)
@@ -1271,11 +1305,15 @@ impl Rows for AtomicRows<'_> {
                 self.changes.get(absolute),
                 Some(TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch)
             );
-        if self.expired & mask != 0 || due {
+        self.expired.get(&absolute) == Some(&true) || due
+    }
+    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
+        if self.expired(index) {
+            let absolute = self.offset + index;
             let tracking = self.tracked_change(index);
             self.patches.remove(&absolute);
             self.changes[absolute] = Change::Delete.into();
-            self.expired &= !mask;
+            self.expired.insert(absolute, false);
             tracking.commit();
             return Ok(true);
         }

@@ -473,21 +473,25 @@ impl Operation {
         keys.dedup();
         let capture = nazo_state::AccessNoTouch::enter();
         let result = database.with_keys(&keys, |physical| {
-            db.commit_commands(physical, |original| {
+            db.commit_lookup(physical, |original, expired| {
                 drop(capture);
-                let mut rows = AtomicRows::new(original, Instant::now());
+                let mut rows =
+                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
                 let hit = self.action.apply(
                     &keys,
                     original,
                     &mut rows,
                     self.sources(args).map(|key| (key, usize::MAX)),
                     false,
-                    db.memory_view(),
-                )?;
+                    (db.memory_view(), db.lazy_expiry_enabled()),
+                );
+                if hit.is_err() {
+                    rows.retain_expiry();
+                }
                 Ok((rows.changes, hit))
             })
         });
-        match result {
+        match result.and_then(|hit| hit) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -505,7 +509,7 @@ impl Operation {
         args: Args<'_>,
         keys: &[&[u8]],
         rows: &mut AtomicRows<'_>,
-        (at, memory): (Instant, Option<&dyn nazo_state::MemoryIntrospection>),
+        (at, memory, lazy_expiry): (Instant, Option<&dyn nazo_state::MemoryIntrospection>, bool),
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
@@ -526,49 +530,58 @@ impl Operation {
             rows.track_access(index, memory)?;
         }
         let original: Vec<_> = local.iter().map(|x| rows.entry(x.1)).collect();
-        let mut draft = AtomicRows::new(&original, at);
+        let mut draft = AtomicRows::new(&original, at)
+            .with_observed_expiry(&|index| lazy_expiry && rows.expired(local[index].1));
         let result = self.action.apply(
             &refs,
             &original,
             &mut draft,
             self.sources(args).map(|key| (key, usize::MAX)),
             false,
-            memory,
+            (memory, lazy_expiry),
         );
-        match result {
-            Ok(hit) => {
-                let changes = draft.finish_edits();
-                for ((_, index), change) in local.into_iter().zip(changes) {
-                    match change {
-                        nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
-                        nazo_state::TransactionEdit::Patch { patch, access } => {
-                            rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
-                            if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                                rows.set_access(index, access)?;
-                            }
-                        }
-                        nazo_state::TransactionEdit::Touch => rows.touch(index)?,
-                        nazo_state::TransactionEdit::Put {
-                            value,
-                            expires_at,
-                            no_evict,
-                            access,
-                        } => {
-                            rows.put_object(index, value, expires_at, no_evict)?;
-                            if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                                rows.set_access(index, access)?;
-                            }
-                        }
-                        nazo_state::TransactionEdit::Metadata {
-                            expires_at,
-                            no_evict,
-                        } => rows.metadata(index, expires_at, no_evict)?,
-                        nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
-                        nazo_state::TransactionEdit::Representation { value, expires_at } => {
-                            rows.representation(index, value, expires_at)?;
-                        }
+        if result.is_err() {
+            draft.retain_expiry();
+        }
+        let reclaimed = draft.reclaimed_expiries();
+        let changes = draft.finish_edits();
+        drop(draft);
+        for index in reclaimed {
+            rows.reclaim(local[index].1)?;
+        }
+        for ((_, index), change) in local.into_iter().zip(changes) {
+            match change {
+                nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
+                nazo_state::TransactionEdit::Patch { patch, access } => {
+                    rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
+                    if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                        rows.set_access(index, access)?;
                     }
                 }
+                nazo_state::TransactionEdit::Touch => rows.touch(index)?,
+                nazo_state::TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict,
+                    access,
+                } => {
+                    rows.put_object(index, value, expires_at, no_evict)?;
+                    if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                        rows.set_access(index, access)?;
+                    }
+                }
+                nazo_state::TransactionEdit::Metadata {
+                    expires_at,
+                    no_evict,
+                } => rows.metadata(index, expires_at, no_evict)?,
+                nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
+                nazo_state::TransactionEdit::Representation { value, expires_at } => {
+                    rows.representation(index, value, expires_at)?;
+                }
+            }
+        }
+        match result {
+            Ok(hit) => {
                 if let Some((key, values)) = hit {
                     self.action.reply(key, &values, v, out);
                     if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -609,20 +622,24 @@ impl Operation {
         keys.sort_unstable();
         keys.dedup();
         let capture = nazo_state::AccessNoTouch::enter();
-        let result = db.commit_commands(&keys, |original| {
+        let result = db.commit_lookup(&keys, |original, expired| {
             drop(capture);
-            let mut rows = AtomicRows::new(original, db.command_time());
+            let mut rows =
+                AtomicRows::new(original, db.command_time()).with_observed_expiry(expired);
             let hit = self.action.apply(
                 &keys,
                 original,
                 &mut rows,
                 self.sources(args).map(|key| (key, usize::MAX)),
                 false,
-                db.memory_view(),
-            )?;
+                (db.memory_view(), db.lazy_expiry_enabled()),
+            );
+            if hit.is_err() {
+                rows.retain_expiry();
+            }
             Ok((rows.changes, hit))
         });
-        match result {
+        match result.and_then(|hit| hit) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, version, out);
                 if let Some(destination) = self.action.destination().filter(|target| *target != key)
@@ -723,6 +740,14 @@ impl Block {
         Ok(())
     }
 
+    fn timeout_reply(version: RespVersion, out: &mut Vec<u8>) {
+        out.extend_from_slice(if version == RespVersion::Resp2 {
+            b"*-1\r\n"
+        } else {
+            b"_\r\n"
+        });
+    }
+
     pub(super) fn poll(
         &mut self,
         db: &impl Engine,
@@ -733,13 +758,7 @@ impl Block {
         let parked = self.attempted;
         self.attempted = true;
         if parked && self.deadline.is_some_and(|at| at <= now) {
-            // Redis emits a null array on a parked list timeout even for
-            // move commands whose successful response is a bulk string.
-            out.extend_from_slice(if v == RespVersion::Resp2 {
-                b"*-1\r\n"
-            } else {
-                b"_\r\n"
-            });
+            Self::timeout_reply(v, out);
             return Ok(true);
         }
         // Readiness subscriptions and declared-key capture are bookkeeping,
@@ -779,21 +798,25 @@ impl Block {
         keys.sort_unstable();
         keys.dedup();
         let result = self.database.with_keys(&keys, |physical| {
-            db.commit_commands(physical, |original| {
+            db.commit_lookup(physical, |original, expired| {
                 drop(capture);
-                let mut rows = AtomicRows::new(original, Instant::now());
+                let mut rows =
+                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
                 let hit = self.action.apply(
                     &keys,
                     original,
                     &mut rows,
                     eligible,
                     parked,
-                    db.memory_view(),
-                )?;
+                    (db.memory_view(), db.lazy_expiry_enabled()),
+                );
+                if hit.is_err() {
+                    rows.retain_expiry();
+                }
                 Ok((rows.changes, hit))
             })
         });
-        match result {
+        match result.and_then(|hit| hit) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -802,7 +825,9 @@ impl Block {
                 Ok(true)
             }
             Ok(None) if self.deadline.is_some_and(|at| at <= Instant::now()) => {
-                self.action.immediate_empty(v, out);
+                // A direct blocking command times out as a null array even
+                // when its first lookup used the entire timeout budget.
+                Self::timeout_reply(v, out);
                 Ok(true)
             }
             Ok(None) => Ok(false),
@@ -845,9 +870,11 @@ impl Action {
         rows: &mut AtomicRows<'_>,
         eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
         parked: bool,
-        memory: Option<&dyn nazo_state::MemoryIntrospection>,
+        (memory, lazy_expiry): (Option<&dyn nazo_state::MemoryIntrospection>, bool),
     ) -> io::Result<Option<(&'a [u8], Values)>> {
-        let staged = Staged::new(keys, rows).with_memory_view(memory);
+        let staged = Staged::new(keys, rows)
+            .with_memory_view(memory)
+            .with_lazy_expiry(lazy_expiry);
         let api = Native::new(Adapter(&staged));
         for (key, prior) in eligible {
             if parked {
@@ -1092,5 +1119,55 @@ impl Drop for Block {
         if state.queues.is_empty() {
             self.broker.active.store(false, Ordering::Release);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_poll_timeout_keeps_the_blocking_reply_type() -> io::Result<()> {
+        let store = nazo_state::ByteStore::new(1);
+        let waiters = crate::session::Waiters::default();
+        let mut delivery = crate::session::Delivery::new(&waiters.channels, &waiters);
+        let wake = delivery.notifier()?;
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            for ready in [false, true] {
+                let source = b"timeout:source";
+                let target = b"timeout:target";
+                if ready {
+                    Native::new(&store).rpush(source, &[b"ready"])?;
+                }
+                let request = Request {
+                    keys: vec![(source.to_vec(), source.to_vec())],
+                    database: DatabaseId(0),
+                    deadline: Some(Instant::now()),
+                    action: Action::Move {
+                        dst: target.to_vec(),
+                        from_left: true,
+                        to_left: false,
+                        batch: None,
+                        blocking: true,
+                    },
+                };
+                let mut block = Block::register(&waiters.lists, wake.clone(), 0, request)
+                    .map_err(io::Error::other)?;
+                assert!(!block.attempted);
+                let mut reply = Vec::new();
+                assert!(block.poll(&store, version, &mut reply)?);
+                assert_eq!(
+                    reply,
+                    if ready {
+                        b"$5\r\nready\r\n".as_slice()
+                    } else if version == RespVersion::Resp2 {
+                        b"*-1\r\n".as_slice()
+                    } else {
+                        b"_\r\n".as_slice()
+                    }
+                );
+            }
+        }
+        Ok(())
     }
 }
