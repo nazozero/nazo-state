@@ -6,6 +6,7 @@ mod pending;
 mod pending_tests;
 #[cfg(test)]
 mod slot_tests;
+mod stats;
 mod trim;
 use crate::{
     engine::Engine,
@@ -852,6 +853,22 @@ impl Cluster {
             return Ok(false);
         }
         let sub = a.get(1).unwrap_or_default();
+        if sub.eq_ignore_ascii_case(b"SLOT-STATS") {
+            self.slot_stats(db, a, v, out)?;
+            return Ok(true);
+        }
+        if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
+            // Reference catalog, including entries whose execution returns
+            // an explicit unsupported response at the session boundary.
+            let lines = include_str!("cluster/help.txt").lines();
+            array(out, lines.clone().count());
+            for line in lines {
+                out.push(b'+');
+                out.extend_from_slice(line.as_bytes());
+                out.extend_from_slice(b"\r\n");
+            }
+            return Ok(true);
+        }
         if sub.eq_ignore_ascii_case(b"SETSLOT") && (4..=5).contains(&a.len()) {
             self.set_slot(db, a, out)?;
             return Ok(true);
@@ -909,6 +926,19 @@ impl Cluster {
             out.extend_from_slice(b"\r\n");
         } else if sub.eq_ignore_ascii_case(b"MYID") && a.len() == 2 {
             resp::bulk(out, Some(s.own.id.as_bytes()));
+        } else if sub.eq_ignore_ascii_case(b"COUNT-FAILURE-REPORTS") && a.len() == 3 {
+            let id = String::from_utf8_lossy(a.at(2));
+            if id == s.own.id || s.nodes.contains_key(id.as_ref()) {
+                resp::int(
+                    out,
+                    s.reports.get(id.as_ref()).map_or(0, BTreeSet::len) as i64,
+                );
+            } else {
+                fail(
+                    out,
+                    &format!("Unknown node {}", id.replace(['\r', '\n'], " ")),
+                );
+            }
         } else if sub.eq_ignore_ascii_case(b"KEYSLOT") && a.len() == 3 {
             resp::int(out, i64::from(slot(a.at(2))));
         } else if sub.eq_ignore_ascii_case(b"INFO") && a.len() == 2 {
