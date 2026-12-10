@@ -200,25 +200,31 @@ pub struct Args<'a> {
 }
 
 impl<'a> Args<'a> {
+    #[inline]
     pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
         Self { bytes, spans }
     }
+    #[inline]
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
         let &(a, b) = self.spans.get(index)?;
         Some(&self.bytes[a..b])
     }
+    #[inline]
     pub fn at(self, index: usize) -> &'a [u8] {
         self.get(index).expect("command arity checked")
     }
+    #[inline]
     pub fn len(self) -> usize {
         self.spans.len()
     }
+    #[inline]
     pub(crate) fn skip(self, count: usize) -> Self {
         Self {
             bytes: self.bytes,
             spans: &self.spans[count..],
         }
     }
+    #[inline]
     pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
         self.spans[start..]
             .iter()
