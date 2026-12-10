@@ -30,6 +30,16 @@
     "reason": "The paused ASM prototype requires whole-import memory staging and a whole-service publication pause beyond the current native memory and publication contract. This is a current implementation boundary, not a claim that the protocol cannot be supported.",
     "commands": ["cluster|migration", "cluster|syncslots"]
   },
+  "cluster_identity_removal": {
+    "status": "explicitly unsupported",
+    "reason": "The native bus cannot fence existing peer sessions on identity removal. Replica reset also needs to detach replication and clear its keyspace in one durable transition.",
+    "commands": ["cluster|reset", "cluster|forget"]
+  },
+  "cluster_link_diagnostics": {
+    "status": "explicitly unsupported",
+    "reason": "Native peer connections have no Redis link registry, event mask or send-buffer accounting.",
+    "commands": ["cluster|links"]
+  },
   "retained": [
     "native Memory, Write and Sync command execution",
     "native WAL recovery of every locally committed write",

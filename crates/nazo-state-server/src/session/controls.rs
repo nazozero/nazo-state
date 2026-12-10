@@ -156,6 +156,24 @@ impl Controls<'_> {
                 );
                 return Ok(true);
             }
+            if let Some(sub) = a.get(1) {
+                // Removing an identity from the published slot table cannot
+                // retire live bus sessions or detach a replica atomically.
+                if sub.eq_ignore_ascii_case(b"RESET") || sub.eq_ignore_ascii_case(b"FORGET") {
+                    error(
+                        out,
+                        "-ERR cluster identity removal is not supported by Nazo-State",
+                    );
+                    return Ok(true);
+                }
+                if sub.eq_ignore_ascii_case(b"LINKS") {
+                    error(
+                        out,
+                        "-ERR Redis cluster link diagnostics are not supported by Nazo-State",
+                    );
+                    return Ok(true);
+                }
+            }
             if let Some(cluster) = &waiters.cluster {
                 return cluster.command(db, a, *self.version, out);
             }

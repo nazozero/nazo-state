@@ -1,7 +1,7 @@
-"""Assert explicit ASM rejection separately from Redis compatibility matches.
+"""Assert explicit cluster command rejection separately from Redis compatibility matches.
 
 Use a disposable single-node cluster with all slots assigned. The server must
-reject both surfaces without publishing task, slot or keyspace changes. Native
+reject unsupported controls without publishing task, slot or keyspace changes. Native
 Write/Sync also retain their existing WAL prefix across a restart.
 """
 import argparse
@@ -18,6 +18,10 @@ from wire import Connection
 
 
 ERROR = ['-', 'ERR atomic slot migration is not supported by Nazo-State']
+
+
+IDENTITY = ['-', 'ERR cluster identity removal is not supported by Nazo-State']
+LINKS = ['-', 'ERR Redis cluster link diagnostics are not supported by Nazo-State']
 
 
 def digest_files(root):
@@ -40,7 +44,7 @@ def run(args, output):
                 def check(case, actual, expected, **details):
                     nonlocal checks
                     row = dict(mode=mode or 'memory', protocol=protocol,
-                               scope='atomic_slot_migration', kind='boundary assertion',
+                               scope='cluster_boundaries', kind='boundary assertion',
                                case=case, actual=actual, expected=expected,
                                equal=actual == expected, **details)
                     output.write(json.dumps(row) + '\n')
@@ -74,6 +78,9 @@ def run(args, output):
                     before = digest_files(root)
                     nodes = client.request('CLUSTER', 'NODES')
                     task = 'a' * 40
+                    for tail in [('RESET',), ('RESET', 'HARD'), ('RESET', 'SOFT'), ('FORGET', task)]:
+                        request(('CLUSTER', *tail), IDENTITY)
+                    request(('CLUSTER', 'LINKS'), LINKS)
                     for command in [
                             ('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'),
                             ('CLUSTER', 'MIGRATION', 'STATUS', 'ID', task),
@@ -97,9 +104,12 @@ def run(args, output):
                     for command in [('INCR', 'counter'),
                                     ('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'),
                                     ('CLUSTER', 'SYNCSLOTS', 'SYNC', task, slot, slot),
+                                    ('CLUSTER', 'RESET', 'HARD'),
+                                    ('CLUSTER', 'FORGET', task),
+                                    ('CLUSTER', 'LINKS'),
                                     ('INCR', 'counter')]:
                         request(command, ['+', 'QUEUED'])
-                    request(('EXEC',), ['*', [[':', '2'], ERROR, ERROR, [':', '3']]])
+                    request(('EXEC',), ['*', [[':', '2'], ERROR, ERROR, IDENTITY, IDENTITY, LINKS, [':', '3']]])
                     verify(3)
                     request(('CLUSTER', 'NODES'), nodes)
                     # Existing classic slot controls still take their real path.

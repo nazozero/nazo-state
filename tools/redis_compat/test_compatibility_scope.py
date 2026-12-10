@@ -34,6 +34,12 @@ class CompatibilityScope(unittest.TestCase):
         self.assertEqual(rows['save']['observation_status'], 'matched exercised scenarios')
         self.assertIsNone(rows['save']['scope_exclusion'])
 
+    def test_cluster_boundaries_are_subcommand_specific(self):
+        for name in ('reset', 'forget', 'links'):
+            self.assertTrue(unsupported_request(('CLUSTER', name)))
+        for name in ('bumpepoch', 'flushslots', 'nodes', 'replicate', 'setslot', 'slots'):
+            self.assertFalse(unsupported_request(('CLUSTER', name)))
+
     def test_atomic_migration_scope_does_not_hide_classic_slot_transfer(self):
         for request in [('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'),
                         ('cluster', 'syncslots', 'CONF', 'NODE-ID', 'x')]:

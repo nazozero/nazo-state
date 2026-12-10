@@ -51,6 +51,21 @@ impossible to implement. Supporting it must preserve native recovery and resourc
 guarantees without introducing a second persistence engine or an unreviewed
 storage publication model.
 
+## Cluster membership and diagnostics
+
+`CLUSTER RESET` and `CLUSTER FORGET` are unsupported. Removing a node
+from the slot table would leave existing peer sessions free to restore its
+old membership. Replica reset also needs a coordinated change to replication
+and stored data. `CLUSTER LINKS` is unsupported because the native bus does
+not maintain Redis per-link event masks or send-buffer counters. All three
+return explicit errors. The boundary tests check keyspace, slot ownership
+and persistence separately from Redis compatibility counts.
+
+`CLUSTER BUMPEPOCH` and `CLUSTER FLUSHSLOTS` use the existing topology
+publication path. Clearing slots requires an empty local database and
+does not delete any keys. The Sync checks include reopening the same
+configuration and WAL after a successful EXEC.
+
 ## Validation and declared limits
 
 The command inventory is a reference inventory, not a claim that every discovered
