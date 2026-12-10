@@ -626,7 +626,7 @@ pub fn document_field(
             let Some(encoded) = json::project_fields(raw, &DocumentPath::parse(source)?)? else {
                 return Ok(None);
             };
-            let values: Vec<Value> = serde_json::from_slice(&encoded).map_err(io::Error::other)?;
+            let values = projection::json_values(&encoded)?;
             json_expression(&values, Some(encoded), false, dialect)
         }
         DocumentKind::Hash
@@ -848,7 +848,7 @@ impl SearchMatch<'_> {
             .into_iter()
             .find(|column| column.index == field);
         column
-            .map(|column| serde_json::from_slice(column.value).map_err(io::Error::other))
+            .map(|column| projection::json_values(column.value))
             .transpose()
     }
 
@@ -908,7 +908,7 @@ impl SearchMatch<'_> {
             let Some(encoded) = json::project_fields(raw, &DocumentPath::parse(source)?)? else {
                 return Ok(None);
             };
-            let values: Vec<Value> = serde_json::from_slice(&encoded).map_err(io::Error::other)?;
+            let values = projection::json_values(&encoded)?;
             (values, Some(encoded))
         } else {
             let Some(values) = self.projected_values(schema, name)? else {
@@ -1275,8 +1275,7 @@ impl SearchIndex {
             extras.missing.retain(|&field| field != i);
             let mut strings = Vec::new();
             if self.schema.source == DocumentKind::Json {
-                let values: Vec<Value> =
-                    serde_json::from_slice(column.value).map_err(io::Error::other)?;
+                let values = projection::json_values(column.value)?;
                 let Some(first) = values.first() else {
                     continue;
                 };

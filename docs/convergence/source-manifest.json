@@ -7790,8 +7790,8 @@
       "sha256": "8fa94fb041b9db689bc5f950ffebee9eb925c8e95ba6a540e1283311066f48f7"
     },
     "src/native/search.rs": {
-      "bytes": 87960,
-      "sha256": "125b26e62963e5fa8135d47ca30182b83517557451d1863099854a163aafc784"
+      "bytes": 87804,
+      "sha256": "562dd1664f048537ad34080de8d6b5603018f61fb89afde5bd07283ee3166436"
     },
     "src/native/search/expression.rs": {
       "bytes": 29474,
@@ -7846,8 +7846,8 @@
       "sha256": "a926df4243135555c5c22e0385da65390058811103f53f19741efb639e0d0911"
     },
     "src/native/search/projection.rs": {
-      "bytes": 14158,
-      "sha256": "171a2476456d02deb6c9a5a41fbc56e0811ad2bb68b147fb9581545e1f41636e"
+      "bytes": 17829,
+      "sha256": "fcc6d02e45ec7103fdcd4b661477ff49ce7453883a1a61d4d944c6bae0f5be31"
     },
     "src/native/search/quantized.rs": {
       "bytes": 5079,
