@@ -223,6 +223,8 @@ pub(crate) fn changes_slots(args: Args<'_>) -> bool {
                 b"FAILOVER",
                 b"MEET",
                 b"SET-CONFIG-EPOCH",
+                b"BUMPEPOCH",
+                b"FLUSHSLOTS",
                 b"SAVECONFIG",
             ]
             .iter()
@@ -378,15 +380,17 @@ impl State {
         // Foreign nodes advertise their own epochs; a local NODE assignment
         // must never invent an epoch on their behalf.
         if id == self.own.id && self.importing.remove(&slot).is_some() {
-            let latest = self
-                .nodes()
-                .map(|node| node.epoch)
-                .fold(self.epoch, u64::max);
+            let latest = self.latest_epoch();
             if self.own.epoch == 0 || self.own.epoch != latest {
                 self.epoch = latest + 1;
                 self.own.epoch = self.epoch;
             }
         }
+    }
+    fn latest_epoch(&self) -> u64 {
+        self.nodes()
+            .map(|node| node.epoch)
+            .fold(self.epoch, u64::max)
     }
     fn owner(&self, slot: u16) -> Option<&Node> {
         let id = self.owners.get(usize::from(slot))?.as_ref()?;
@@ -859,10 +863,51 @@ impl Cluster {
             return Ok(true);
         }
         let current_offset = self.offset();
+        if sub.eq_ignore_ascii_case(b"FLUSHSLOTS") && a.len() == 2 {
+            // Use the same storage-before-topology order as SETSLOT. In
+            // EXEC this view includes the writes staged by earlier commands.
+            db.command_scope(|read| {
+                let mut occupied = false;
+                read.visit_stored_keys(&mut |physical| {
+                    occupied |= nazo_state::DatabaseId(0).logical_key(physical).is_some();
+                    Ok(())
+                })?;
+                if occupied {
+                    fail(out, "DB must be empty to perform CLUSTER FLUSHSLOTS.");
+                } else {
+                    let source = self.state_source();
+                    let mut state = source.lock().unwrap();
+                    if state.own.master.is_none() {
+                        state.own.slots.fill(0);
+                        state.own.offset = current_offset;
+                        self.save(&mut state)?;
+                    }
+                    out.extend_from_slice(resp::OK);
+                }
+                Ok((Vec::new(), ()))
+            })?;
+            return Ok(true);
+        }
         let source = self.state_source();
         let mut s = source.lock().unwrap();
         s.own.offset = current_offset;
-        if sub.eq_ignore_ascii_case(b"MYID") && a.len() == 2 {
+        if sub.eq_ignore_ascii_case(b"BUMPEPOCH") && a.len() == 2 {
+            let latest = s.latest_epoch();
+            if s.own.epoch != 0 && s.own.epoch == latest {
+                out.extend_from_slice(b"+STILL ");
+            } else {
+                let Some(next) = latest.checked_add(1) else {
+                    fail(out, "Cluster epoch exhausted");
+                    return Ok(true);
+                };
+                s.epoch = next;
+                s.own.epoch = next;
+                self.save(&mut s)?;
+                out.extend_from_slice(b"+BUMPED ");
+            }
+            out.extend_from_slice(s.own.epoch.to_string().as_bytes());
+            out.extend_from_slice(b"\r\n");
+        } else if sub.eq_ignore_ascii_case(b"MYID") && a.len() == 2 {
             resp::bulk(out, Some(s.own.id.as_bytes()));
         } else if sub.eq_ignore_ascii_case(b"KEYSLOT") && a.len() == 3 {
             resp::int(out, i64::from(slot(a.at(2))));
@@ -892,7 +937,11 @@ impl Cluster {
                 },
                 s.nodes.len() + 1,
                 s.epoch,
-                s.own.epoch,
+                s.own
+                    .master
+                    .as_ref()
+                    .and_then(|id| s.nodes.get(id))
+                    .map_or(s.own.epoch, |master| master.epoch),
                 s.sent,
                 s.received
             );

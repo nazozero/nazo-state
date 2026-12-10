@@ -276,7 +276,9 @@ jobs:
         run: python3 -B tools/redis_compat/search_schema_rdb.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --geo --output receipts/search-geo-rdb.jsonl
       - name: Check traditional slot handoffs and epoch convergence
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/cluster_slots.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slots.jsonl
+        run: |
+          python3 -B tools/redis_compat/cluster_slots.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slots.jsonl
+          python3 -B tools/redis_compat/cluster_slot_controls.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slot-controls.jsonl
       - name: Compare complete catalog and individual protocol observations
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
