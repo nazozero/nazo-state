@@ -8334,8 +8334,8 @@
       "sha256": "60c1f40dcfbd10f5611c820278ff2809f68df22116c1224d78e724551e78a75a"
     },
     "tools/redis_compat/README.md": {
-      "bytes": 4510,
-      "sha256": "63b6346b5e3d05066cc681d309e9bb2fc18ccec494e9598134d486633356d100"
+      "bytes": 4900,
+      "sha256": "2b8c66d1f6cce1623ff7c5df23bb8984330b71887b03ee84f5691b8f3ed3147a"
     },
     "tools/redis_compat/access_transactions.py": {
       "bytes": 3740,
@@ -8866,8 +8866,8 @@
       "sha256": "c2013e54da3d99c825d7490ac50aa92a788c72f02489890fbf1f77d00dff2bbf"
     },
     "tools/redis_compat/server_cases.py": {
-      "bytes": 13598,
-      "sha256": "44868779c4974013b11a1bea8e78fc4058dc79b060a99a8265d109ff9690ed65"
+      "bytes": 15568,
+      "sha256": "7bfc48e0d0fd83163744357e0dea9b846ff24b1a1b3e0afc2ddf2a1e4f1d4e68"
     },
     "tools/redis_compat/session_controls.py": {
       "bytes": 5009,
@@ -8916,6 +8916,10 @@
     "tools/redis_compat/suggestions.py": {
       "bytes": 7700,
       "sha256": "cc70b2e3e01efc0f6602aaf4c65dcbd5246939bd68f92769e70d3e0f8428853d"
+    },
+    "tools/redis_compat/test_server_diagnostics.py": {
+      "bytes": 2248,
+      "sha256": "eaa2a0414e38d1008f4a60f93d44b85ab0c76a0206464aa40a9663720ef0cf1a"
     },
     "tools/redis_compat/timeseries.py": {
       "bytes": 4406,

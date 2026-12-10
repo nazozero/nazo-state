@@ -77,7 +77,8 @@ def cases(version):
         ["RESTORE-ASKING", prefix + "restore", 0, "invalid-rdb"],
         ["DEL", prefix + "object"],
     ):
-        yield "administration observable state and errors", request
+        yield ("module registry metadata" if request[:2] == ["MODULE", "LIST"]
+               else "administration observable state and errors"), request
     yield "server clock bounds", ["TIME"]
     for section in ("SERVER", "CLIENTS", "MEMORY", "PERSISTENCE", "STATS", "REPLICATION", "CPU", "CLUSTER", "KEYSPACE"):
         yield "server INFO schema", ["INFO", section]
@@ -136,6 +137,39 @@ def reply_map(reply):
             raise ValueError("duplicate diagnostic field")
         result[name] = value
     return result
+
+
+
+def module_inventory(reply):
+    """Capability names/versions/arguments, with implementation-owned paths."""
+    if reply[0] != "*" or not isinstance(reply[1], list):
+        raise ValueError("module list array required")
+    inventory = {}
+    for entry in reply[1]:
+        fields = reply_map(entry)
+        if set(fields) != {b"name", b"ver", b"path", b"args"}:
+            raise ValueError("module name/version/path/arguments required")
+        name, version, path, args = (fields[k] for k in (b"name", b"ver", b"path", b"args"))
+        if name[0] != "$" or not name[1]:
+            raise ValueError("nonempty module name bulk string required")
+        identity = bytes.fromhex(name[1])
+        if identity in inventory:
+            raise ValueError("duplicate module name")
+        if version[0] != ":" or int(version[1]) < 0:
+            raise ValueError("nonnegative module version integer required")
+        if path[0] != "$" or path[1] is None:
+            raise ValueError("module path bulk string required")
+        bytes.fromhex(path[1])
+        if args[0] != "*" or not isinstance(args[1], list):
+            raise ValueError("module argument array required")
+        for value in args[1]:
+            if value[0] != "$" or value[1] is None:
+                raise ValueError("module argument bulk strings required")
+            bytes.fromhex(value[1])
+        # Keep aggregate and scalar RESP types exact. Registration order and
+        # shared-library locations describe the backend, not a data operation.
+        inventory[identity] = [entry[0], version, args]
+    return inventory
 
 
 def histogram_contract(reply):
@@ -229,9 +263,12 @@ def command_docs(reply):
 def compare(label, expected, actual, bounds):
     if label not in ("server clock bounds", "server INFO schema", "server diagnostic numeric schema",
                      "server latency histogram contract", "command key specification maps",
-                     "command documentation maps"):
+                     "command documentation maps", "module registry metadata"):
         return None
     try:
+        if label == "module registry metadata":
+            return (module_inventory(expected) == module_inventory(actual),
+                    "module names, versions, arguments and RESP types; registration order and backend paths retained separately")
         if label == "command key specification maps":
             return command_info(expected) == command_info(actual), "command fields exact; key-spec maps and flag sets unordered"
         if label == "command documentation maps":

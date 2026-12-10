@@ -43,6 +43,11 @@ mode, finite numeric diagnostic values and histogram consistency have separate
 scoped checks. Backend allocator layouts and dynamic measurements are not
 required to match Redis internals. All original responses and byte differences
 remain in the evidence; these schema checks do not establish accounting accuracy.
+`MODULE LIST` checks exact module names, compatibility versions, argument arrays
+and RESP types. Its registration order and library paths identify the backend;
+the native Rust modules report `builtin`. Both original wire replies and those
+path/order differences remain recorded. This diagnostic check does not qualify
+module command behavior or support for loading external binary modules.
 Native Redis module loading is not a product implementation requirement: the
 runtime and data libraries are Rust, with OS interfaces allowed. The CI dependency
 audit records the locked normal/build dependency graph, build-script hashes and
