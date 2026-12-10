@@ -84,13 +84,25 @@ fn exercise(runtime: &EmbeddedCommands<'_>) {
 
     reader.command(&[b"CLIENT", b"TRACKING", b"OFF"]).unwrap();
     reader.command(&[b"CLIENT", b"TRACKING", b"ON"]).unwrap();
-    writer
-        .command(&[b"SET", b"expires", b"value", b"PX", b"80"])
-        .unwrap();
+    // Register the read in the same fixed-time transaction that sets the TTL.
+    // Sync I/O may take longer than 80 ms before EXEC returns; it cannot make
+    // the transaction's own GET miss the value or lose its tracking entry.
+    assert_eq!(reader.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+    assert_eq!(
+        reader
+            .command(&[b"SET", b"expires", b"value", b"PX", b"80"])
+            .unwrap(),
+        b"+QUEUED\r\n"
+    );
     assert_eq!(
         reader.command(&[b"GET", b"expires"]).unwrap(),
-        b"$5\r\nvalue\r\n"
+        b"+QUEUED\r\n"
     );
+    assert_eq!(
+        reader.command(&[b"EXEC"]).unwrap(),
+        b"*2\r\n+OK\r\n$5\r\nvalue\r\n"
+    );
+    assert!(reader.drain_pushes().unwrap().is_empty());
     std::thread::sleep(std::time::Duration::from_millis(100));
     assert_eq!(reader.command(&[b"GET", b"expires"]).unwrap(), b"_\r\n");
     assert_eq!(reader.drain_pushes().unwrap(), invalidate(b"expires"));
