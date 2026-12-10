@@ -25,12 +25,18 @@
     "lua": ["redis.set_repl(redis.REPL_AOF)"],
     "replication": ["FACK generation and durable acknowledgement counting"]
   },
+  "atomic_slot_migration": {
+    "status": "explicitly unsupported",
+    "reason": "The paused ASM prototype requires whole-import memory staging and a whole-service publication pause beyond the current native memory and publication contract. This is a current implementation boundary, not a claim that the protocol cannot be supported.",
+    "commands": ["cluster|migration", "cluster|syncslots"]
+  },
   "retained": [
     "native Memory, Write and Sync command execution",
     "native WAL recovery of every locally committed write",
     "RDB snapshot export, import and restart",
     "ordinary transactions, WATCH and mixed supported CONFIG batches",
     "real replication and WAIT acknowledgements",
-    "Lua NONE, REPLICA and ALL network propagation masks"
+    "Lua NONE, REPLICA and ALL network propagation masks",
+    "classic MIGRATE and CLUSTER SETSLOT slot transfer"
   ]
 }

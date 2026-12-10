@@ -304,3 +304,47 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
         .expect("mixed CONFIG in EXEC re-entered held storage locks");
     worker.join().unwrap();
 }
+
+#[test]
+fn atomic_slot_migration_is_rejected_without_changing_embedded_state() {
+    const ERROR: &[u8] = b"-ERR atomic slot migration is not supported by Nazo-State\r\n";
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(1);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut connection = runtime.connect(version);
+        ask(&mut connection, &[b"SET", b"counter", b"1"], b"+OK\r\n");
+        for command in [
+            &[b"CLUSTER".as_slice(), b"MIGRATION", b"STATUS", b"ALL"][..],
+            &[b"CLUSTER", b"MIGRATION", b"IMPORT", b"0", b"16383"],
+            &[b"CLUSTER", b"MIGRATION", b"CANCEL", b"ALL"],
+            &[b"CLUSTER", b"SYNCSLOTS", b"CONF", b"NODE-ID", b"source"],
+            &[b"CLUSTER", b"SYNCSLOTS", b"SYNC", b"task", b"0", b"16383"],
+            &[b"cluster", b"syncslots", b"RDBCHANNEL", b"task"],
+        ] {
+            ask(&mut connection, command, ERROR);
+        }
+        ask(&mut connection, &[b"GET", b"counter"], b"$1\r\n1\r\n");
+        let mut expected = b"*4\r\n:2\r\n".to_vec();
+        expected.extend_from_slice(ERROR);
+        expected.extend_from_slice(ERROR);
+        expected.extend_from_slice(b":3\r\n");
+        assert_eq!(
+            transaction(
+                &mut connection,
+                &[
+                    &[b"INCR", b"counter"],
+                    &[b"CLUSTER", b"MIGRATION", b"STATUS", b"ALL"],
+                    &[b"CLUSTER", b"SYNCSLOTS", b"SYNC", b"task", b"0", b"16383"],
+                    &[b"INCR", b"counter"],
+                ],
+            ),
+            expected
+        );
+        ask(&mut connection, &[b"GET", b"counter"], b"$1\r\n3\r\n");
+        ask(
+            &mut connection,
+            &[b"CLUSTER", b"INFO"],
+            b"-ERR This instance has cluster support disabled\r\n",
+        );
+    }
+}

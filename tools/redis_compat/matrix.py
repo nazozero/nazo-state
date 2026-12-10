@@ -17,9 +17,25 @@ PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
 COMPATIBILITY_SCOPE = json.loads(Path(__file__).with_name("compatibility_scope.json").read_text())
 
 
+def unsupported_scope(name):
+    """Match only a declared family and its descendants, not sibling commands."""
+    name = name.lower()
+    for scope, boundary in COMPATIBILITY_SCOPE.items():
+        if not isinstance(boundary, dict):
+            continue
+        if any(name == family or name.startswith(family + "|")
+               for family in boundary.get("commands", ())):
+            return scope
+    return None
+
+
 def unsupported_command(name):
     """Keep reference catalog entries, but never count excluded APIs as compatible."""
-    return name.lower().split("|", 1)[0] in COMPATIBILITY_SCOPE["redis_aof"]["commands"]
+    return unsupported_scope(name) is not None
+
+
+def unsupported_request(request):
+    return unsupported_command("|".join(str(word) for word in request[:2]))
 
 
 @contextmanager
@@ -173,7 +189,8 @@ def coverage_rows(inventory, observations, flows):
         differences = sum(not x["equal"] for x in cases)
         successful = [x for x in behavior if x.get("scope") != "diagnostic schema" and x["equal"] and x["reference"][0] not in
                       ("-", "transport-error", "mode-unavailable") and x["reference"] != ["+", "QUEUED"]]
-        excluded = unsupported_command(name)
+        exclusion = unsupported_scope(name)
+        excluded = exclusion is not None
         status = ("explicitly unsupported" if excluded else
                   "observed difference" if differences else
                   "matched exercised scenarios" if successful else
@@ -184,17 +201,17 @@ def coverage_rows(inventory, observations, flows):
                   "arity observation only" if arity else "unverified")
         rows.append({"command": name, "family": item["family"], "profiles": item["profiles"],
                      "arity_observations": len(arity), "behavior_observations": len(behavior),
-                     "matched_behavior_observations": sum(x["equal"] for x in behavior),
-                     "successful_behavior_observations": len(successful),
+                     "matched_behavior_observations": 0 if excluded else sum(x["equal"] for x in behavior),
+                     "successful_behavior_observations": 0 if excluded else len(successful),
                      "diagnostic_schema_observations": len(diagnostics),
                      "differences": differences, "observation_status": status,
-                     "integration_flows": [flow["name"] for flow in passed_flows],
-                     "integration_error_flows": [flow["name"] for flow in error_flows],
-                     "integration_scope": "flow assertions; raw replies retained separately" if passed_flows else None,
+                     "integration_flows": [] if excluded else [flow["name"] for flow in passed_flows],
+                     "integration_error_flows": [] if excluded else [flow["name"] for flow in error_flows],
+                     "integration_scope": "flow assertions; raw replies retained separately" if passed_flows and not excluded else None,
                      "unavailable_candidate_modes": sorted({x["profile"] for x in cases
                          if x["candidate"][0] == "mode-unavailable"}),
                      "full_command_semantics": "unsupported" if excluded else "unverified",
-                     "scope_exclusion": "redis_aof" if excluded else None})
+                     "scope_exclusion": exclusion})
     return rows
 
 
@@ -325,7 +342,7 @@ def collect(args):
                         if profile == "distribution":
                             from scenarios import commands_for
                             for label, request in commands_for(version):
-                                if not unsupported_command(str(request[0])):
+                                if not unsupported_request(request):
                                     probe(label, request)
                         elif profile == "cluster":
                             for request in (["CLUSTER", "KEYSLOT", "{a}:1"], ["SELECT", "1"], ["GET", "unassigned"]):

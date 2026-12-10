@@ -34,6 +34,23 @@ Native Write/Sync still apply when a TCP or embedded command mutates the store.
 `INFO` reporting AOF disabled is compatible with native persistence being enabled:
 they describe different mechanisms.
 
+## Atomic slot migration
+
+`CLUSTER MIGRATION` and the internal `CLUSTER SYNCSLOTS` protocol are explicitly
+unsupported, including migration status and cancellation. Valid requests return
+an error rather than an empty status list, a task identifier or a successful
+handshake. Classic `MIGRATE` and `CLUSTER SETSLOT` remain in the supported scope.
+
+The paused ASM receiver prototype retained the entire import in a private memory
+store, copied complete afterimages, and paused the whole service while scanning
+the destination keyspace and publishing a single native transaction. Its total
+staging/spool budget and cutover pause were not bounded by the current native
+memory and publication contract. That prototype is not part of the implementation.
+This is a current architectural boundary, not a claim that the wire protocol is
+impossible to implement. Supporting it must preserve native recovery and resource
+guarantees without introducing a second persistence engine or an unreviewed
+storage publication model.
+
 ## Validation and declared limits
 
 The command inventory is a reference inventory, not a claim that every discovered

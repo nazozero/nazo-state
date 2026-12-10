@@ -147,6 +147,15 @@ impl Controls<'_> {
             if !crate::commands::validate_family(a, out) {
                 return Ok(true);
             }
+            if a.get(1).is_some_and(|sub| {
+                sub.eq_ignore_ascii_case(b"MIGRATION") || sub.eq_ignore_ascii_case(b"SYNCSLOTS")
+            }) {
+                error(
+                    out,
+                    "-ERR atomic slot migration is not supported by Nazo-State",
+                );
+                return Ok(true);
+            }
             if let Some(cluster) = &waiters.cluster {
                 return cluster.command(db, a, *self.version, out);
             }
