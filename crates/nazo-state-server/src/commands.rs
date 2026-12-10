@@ -10,6 +10,8 @@ use nazo_state::{
 };
 use std::io;
 use std::time::{Duration, Instant};
+#[cfg(test)]
+mod adapter_tests;
 mod array;
 mod bitmap;
 pub(crate) mod bless;
@@ -42,6 +44,46 @@ pub(crate) mod timeseries;
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
+
+// Keep command-specific closures and their return values out of the storage
+// engine's generic transaction, search and WAL paths. Only the editor crosses
+// this boundary, borrowed on the stack for one synchronous call. A successful
+// engine operation has to produce R by running its FnOnce exactly once.
+type Entry<'a> = Option<EntryRef<'a, [u8]>>;
+type BatchReader<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
+type ByteEditor<'a> = dyn FnMut(Entry<'_>) -> io::Result<(nazo_state::ByteEdit, ())> + 'a;
+type ChangeEditor<'a> = dyn FnMut(Entry<'_>) -> (Change<Vec<u8>>, ()) + 'a;
+type TransactionEditor<'a> =
+    dyn FnMut(&[Entry<'_>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, ())> + 'a;
+
+fn change_result<R>(
+    edit: impl FnOnce(Entry<'_>) -> (Change<Vec<u8>>, R),
+    apply: impl FnOnce(&mut ChangeEditor<'_>) -> io::Result<()>,
+) -> io::Result<R> {
+    let mut edit = Some(edit);
+    let mut result = None;
+    apply(&mut |entry| {
+        let (change, value) = edit.take().unwrap()(entry);
+        result = Some(value);
+        (change, ())
+    })?;
+    Ok(result.unwrap())
+}
+
+fn transaction_result<R>(
+    edit: impl FnOnce(&[Entry<'_>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    apply: impl FnOnce(&mut TransactionEditor<'_>) -> io::Result<()>,
+) -> io::Result<R> {
+    let mut edit = Some(edit);
+    let mut result = None;
+    apply(&mut |entries| {
+        let (changes, value) = edit.take().unwrap()(entries)?;
+        result = Some(value);
+        Ok((changes, ()))
+    })?;
+    Ok(result.unwrap())
+}
+
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_memory(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.0.memory_view()
@@ -62,7 +104,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.0.indexed_rename(keys, run)
+        transaction_result(run, |edit| self.0.indexed_rename(keys, edit))
     }
     fn native_indexed_transaction<R>(
         &self,
@@ -71,7 +113,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.0.indexed_commit(keys, run)
+        transaction_result(run, |edit| self.0.indexed_commit(keys, edit))
     }
     fn native_indexed_update<R>(
         &self,
@@ -79,7 +121,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.0.indexed_update(key, intent, edit)
+        change_result(edit, |apply| self.0.indexed_update(key, intent, apply))
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
         self.0.lazy_expiry_enabled() && !crate::replication::replaying()
@@ -123,7 +165,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.0.commit_commands(keys, edit)
+        transaction_result(edit, |apply| self.0.commit_commands(keys, apply))
     }
     fn native_transaction_lookup<R>(
         &self,
@@ -140,7 +182,13 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.0.read_many_dyn(keys, read)
+        let mut read = Some(read);
+        let mut result = None;
+        let visit: &mut BatchReader<'_> = &mut |rows| {
+            result = Some(read.take().unwrap()(rows));
+        };
+        self.0.read_many_dyn(keys, visit)?;
+        Ok(result.unwrap())
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.0.replace_many(pairs)
@@ -161,14 +209,22 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.0.byte_edit(key, intent, prepare)
+        let mut prepare = Some(prepare);
+        let mut result = None;
+        let edit: &mut ByteEditor<'_> = &mut |entry| {
+            let (change, value) = prepare.take().unwrap()(entry)?;
+            result = Some(value);
+            Ok((change, ()))
+        };
+        self.0.byte_edit(key, intent, edit)?;
+        Ok(result.unwrap())
     }
     fn native_update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.0.update(key, f)
+        change_result(f, |edit| self.0.update(key, edit))
     }
 }
 
