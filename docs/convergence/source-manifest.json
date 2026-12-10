@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 24714,
-      "sha256": "b02ab240ac2615e94b350be6e52d359307359bd502f678efe0a15ce7c6bd5b09"
+      "bytes": 24815,
+      "sha256": "0899ec657504bce81e18712d034306978db3bd1547b5c1bf993ec4d77d84fde3"
     },
     ".gitignore": {
       "bytes": 122,

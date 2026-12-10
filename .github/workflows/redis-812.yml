@@ -210,7 +210,9 @@ jobs:
         run: python3 -B tools/redis_compat/topology.py --redis-server "$R" --redis-cli "$CLI" --candidate "$N" --output receipts/topology.json
       - name: Check mixed Cluster and client failover
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/cluster.py --reference "$R" --cli "$CLI" --candidate "$N" --failover | tee receipts/cluster.json
+        run: |
+          trap 'cat receipts/cluster.stderr.log >&2' EXIT
+          python3 -B tools/redis_compat/cluster.py --reference "$R" --cli "$CLI" --candidate "$N" --failover 2> receipts/cluster.stderr.log | tee receipts/cluster.json
       - name: Check comparator negative controls
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B -m unittest discover -s tools/redis_compat -p 'test_*.py'
