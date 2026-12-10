@@ -6,6 +6,8 @@ use crate::{
     resp_codec::{self, Frame, Limits, RespVersion},
 };
 mod api;
+#[cfg(test)]
+mod busy_tests;
 mod protected;
 mod random;
 use omnilua::{
@@ -297,6 +299,8 @@ impl Vm {
                 Ok(())
             })?,
         )?;
+        #[cfg(test)]
+        busy_tests::install(&lua, &base)?;
         let (env, loading) = protected::install(&lua, &base, &api)?;
         let functions = lua.with_memory_budget(|| Ok(BudgetBuffer::new()))?;
         Ok(Self {
