@@ -40,6 +40,13 @@ target directory during the build. A dirty candidate requires
 `--allow-dirty`; `source.patch` and the manifest identify what was actually built.
 Only a successful complete build produces `manifest.json`.
 
+`--profile ci-release` reproduces the repository's release-correctness CI build:
+the checked-in ThinLTO/debug/core settings, with only the server package changed
+to 128 codegen units. It uses no rustc wrapper. The package override is recorded
+in the manifest and every Cargo command. Compare it only with another
+`ci-release` arm; it does not establish performance for the default single-unit
+server build.
+
 `--profile bounded` reproduces the earlier resource-bounded research contract:
 O3, no LTO/debug information, core CGU 128, server CGU 256, and the same server
 MIR/backend wrapper on both sides. It is **not** the default release build.

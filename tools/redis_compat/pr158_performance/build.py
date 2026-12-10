@@ -36,7 +36,7 @@ def main():
     p.add_argument('--repo', required=True, type=Path)
     p.add_argument('--output', required=True, type=Path)
     p.add_argument('--target-dir', required=True, type=Path)
-    p.add_argument('--profile', choices=['release', 'bounded'], default='release')
+    p.add_argument('--profile', choices=['release', 'ci-release', 'bounded'], default='release')
     p.add_argument('--jobs', type=int, default=1)
     p.add_argument('--allow-dirty', action='store_true')
     p.add_argument('--embedded-commands', action='store_true')
@@ -63,8 +63,8 @@ def main():
     (output/'source.patch').write_bytes(git(repo, 'diff', '--binary', 'HEAD'))
     env = os.environ.copy()
     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS=str(a.jobs), CARGO_INCREMENTAL='0')
-    if a.profile == 'release':
-        # Release must mean the checked-in profile, with no inherited override.
+    if a.profile != 'bounded':
+        # The CI variant only changes the explicitly recorded service CGU setting.
         for k in tuple(env):
             if k.startswith('CARGO_PROFILE_RELEASE_') or k in ('RUSTC_WRAPPER', 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'RUSTC_WORKSPACE_WRAPPER'):
                 env.pop(k)
@@ -74,6 +74,7 @@ def main():
     cargo = env.get('CARGO', 'cargo')
     rustc = env.get('RUSTC', 'rustc')
     manifest = dict(source=before, repository=str(repo), profile=a.profile,
+                    service_codegen_units=128 if a.profile == 'ci-release' else 256 if a.profile == 'bounded' else None,
                     native_only=a.native_only, available_surfaces=[],
                     checked_in_release_profile=tomllib.loads((repo/'Cargo.toml').read_text()).get('profile', {}).get('release', {}),
                     rustc=subprocess.check_output([rustc, '-Vv'], env=env, text=True),
@@ -91,6 +92,8 @@ def main():
         cmd = [cargo, 'build', '--release', '--offline', '--locked', '--message-format=json-render-diagnostics', *options]
         if a.profile == 'bounded':
             cmd += ['--config', 'profile.release.package.nazo-state-server.codegen-units=256']
+        elif a.profile == 'ci-release':
+            cmd += ['--config', 'profile.release.package.nazo-state-server.codegen-units=128']
         manifest['commands'].append(cmd)
         artifacts = []
         with (output/f'{label}.jsonl').open('w') as log, (output/f'{label}.log').open('w') as errors:
@@ -115,9 +118,9 @@ def main():
             raise RuntimeError(f'expected one {name} library, found {entries}')
         return entries[0]
 
-    flags = ['-C', 'opt-level=3', '-C', 'codegen-units='+('1' if a.profile == 'release' else '128'),
-             '-C', 'lto='+('thin' if a.profile == 'release' else 'off'),
-             '-C', 'debuginfo='+('1' if a.profile == 'release' else '0'), '--edition=2024']
+    flags = ['-C', 'opt-level=3', '-C', 'codegen-units='+('128' if a.profile == 'bounded' else '1'),
+             '-C', 'lto='+('off' if a.profile == 'bounded' else 'thin'),
+             '-C', 'debuginfo='+('0' if a.profile == 'bounded' else '1'), '--edition=2024']
 
     def driver(label, artifacts, cfg=None, extra=()):
         cmd = [rustc, *flags, '--check-cfg', 'cfg(wire_only)', '--check-cfg', 'cfg(embedded_commands)']
