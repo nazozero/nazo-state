@@ -271,7 +271,7 @@ impl Coordinator {
         }
         let parsed = if args.len() == 1 || args.len() == 3 {
             if args.len() == 3 && !args.at(1).eq_ignore_ascii_case(b"AUTH") {
-                Err(error("ERR Could not parse cluster set arguments"))
+                Err(error("Could not parse cluster set arguments"))
             } else if self.cluster.get().and_then(Weak::upgrade).is_none() {
                 Err(error("ERRCLUSTER Failed to set cluster topology"))
             } else {
@@ -438,7 +438,7 @@ impl Coordinator {
 }
 
 fn parse_topology(args: Args<'_>) -> io::Result<Topology> {
-    let invalid = || error("ERR Could not parse cluster set arguments");
+    let invalid = || error("Could not parse cluster set arguments");
     if args.len() < 10
         || !args.at(1).eq_ignore_ascii_case(b"HASHFUNC")
         || !args.at(3).eq_ignore_ascii_case(b"NUMSLOTS")
@@ -449,7 +449,7 @@ fn parse_topology(args: Args<'_>) -> io::Result<Topology> {
     }
     fn identity(raw: &[u8]) -> io::Result<String> {
         if raw.is_empty() || raw.len() > 40 || !raw.iter().all(u8::is_ascii_alphanumeric) {
-            return Err(error("ERR Could not parse cluster set arguments"));
+            return Err(error("Could not parse cluster set arguments"));
         }
         Ok(format!("{:0>40}", std::str::from_utf8(raw).unwrap()))
     }

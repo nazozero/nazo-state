@@ -147,6 +147,10 @@ def run(args, output):
                 record('selector auth', viewer, 'AUTH', 'selector', 'ignored')
                 record('separate selector key grants', viewer, 'TS.MGET', 'FILTER', 'site=rollup')
             # Use valid, fully covered long-form topology on real Cluster nodes.
+            # Invalid topology requests leave the current shard map intact.
+            for tail in (['invalid'], ['HASHFUNC', 'CRC16', 'NUMSLOTS', 16384]):
+                record('invalid cluster arguments', clients[0], 'TIMESERIES.CLUSTERSET', *tail)
+            record('query after invalid topology', clients[0], 'TS.MGET', 'FILTER', 'site=base')
             # The short form is intentionally not sent to reference builds that
             # lack the optional server slot-range API.
             for client in clients:
