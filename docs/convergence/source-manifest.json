@@ -8802,8 +8802,8 @@
       "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
     },
     "tools/redis_compat/pr158_performance/run.py": {
-      "bytes": 18285,
-      "sha256": "7f8c8549d1fe204882d8d6e503d1b35a1b88f926d9f495f90e48fe64a1d9a7ea"
+      "bytes": 19703,
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
     },
     "tools/redis_compat/pr158_performance/summary.py": {
       "bytes": 3669,

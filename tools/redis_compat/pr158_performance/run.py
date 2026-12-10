@@ -127,12 +127,27 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
     # Budget against the old list whole-value WAL, not only the candidate's patches.
     if workload == 'push':
         estimated = 32*sum(range(1,33))*(width+16)+32*256
+        setup_bytes = width+256
     elif workload.startswith('queue'):
-        estimated = 64*((8193 if workload == 'queue8192' else 9)*(width+16)+256)
+        initial = 8192 if workload == 'queue8192' else 8
+        estimated = 64*((initial+1)*(width+16)+256)
+        setup_bytes = sum(min(offset+32, initial)*(width+16)+256
+                          for offset in range(0, initial, 32))
     else:
-        estimated = a.pipeline*(width+a.key_bytes+256)
+        # The frozen driver writes every stride-th command. Charge the largest
+        # possible write count in any batch, including an unaligned phase.
+        # GET and the prefilled failed-NX case only write during setup.
+        stride = {'set':1, 'mixed20':5, 'mixed50':2, 'hash50':2,
+                  'get':0, 'nx_fail':0}[workload]
+        write_bound = (a.pipeline+stride-1)//stride if stride else 0
+        frame_bound = width+a.key_bytes+256
+        estimated = write_bound*frame_bound
+        setup_bytes = keys*frame_bound
     budget = a.max_wal_mib*1024*1024
-    cap = a.max_batches if mode == 'memory' else min(a.max_batches, max(1, budget//(clients*estimated)-4))
+    if mode != 'memory' and budget//clients <= setup_bytes+4*estimated:
+        raise ValueError('selected WAL budget cannot cover setup and warmup')
+    cap = (a.max_batches if mode == 'memory' or estimated == 0 else
+           min(a.max_batches, max(1, (budget//clients-setup_bytes)//estimated-4)))
     if mode != 'memory' and shutil.disk_usage(a.storage).free < budget+64*1024*1024:
         raise RuntimeError('not enough free storage for the selected WAL budget')
     with tempfile.TemporaryDirectory(dir=a.storage) as path:
@@ -224,6 +239,8 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
                       minimum_batches_met=all(r['minimum_batches_met'] for r in rows),
                       time_target_met=all(r['seconds'] >= a.ms/1000 for r in rows),
                       batch_cap_per_client=cap, wal_file_bytes=wal_size, storage_bytes=sizes,
+                      wal_bound_per_batch_per_client=estimated,
+                      wal_setup_bound_per_client=setup_bytes,
                       # Keep all per-client counts and percentiles. The pooled P99 is above.
                       samples=rows)
         return result
@@ -290,7 +307,12 @@ def main():
         if len({json.dumps(m[key], sort_keys=True) for m in manifests.values()}) != 1:
             p.error('roles differ in compilation contract: '+key)
     ignored = {'CARGO_TARGET_DIR','CARGO_BUILD_JOBS','CARGO_INCREMENTAL','RUSTC','RUSTC_WRAPPER'}
-    environments = [{k:v for k,v in m['environment'].items() if k not in ignored} for m in manifests.values()]
+    # Every measured binary is compiled with --release. Prior dev/test gate
+    # settings cannot affect these artifacts; preserve them in the manifests,
+    # but compare only environment overrides applicable to this build.
+    environments = [{k:v for k,v in m['environment'].items()
+                     if k not in ignored and not k.startswith(('CARGO_PROFILE_DEV_', 'CARGO_PROFILE_TEST_'))}
+                    for m in manifests.values()]
     if len({json.dumps(v,sort_keys=True) for v in environments}) != 1:
         p.error('roles have different compiler environment overrides')
     for surface in a.surfaces:
@@ -304,7 +326,8 @@ def main():
                    if any(s.startswith('tcp') for s in a.surfaces) else None)
     cases = [(s,m,w) for s,m,w in itertools.product(a.surfaces,a.modes,a.workloads)
              if (w != 'queue8192' or m == 'memory') and (s != 'tcp4' or w not in ('push','queue8','queue8192'))]
-    meta = dict(arguments={k:str(v) if isinstance(v,Path) else v for k,v in vars(a).items()},
+    meta = dict(harness_sha256={name:digest(HERE/name) for name in ('run.py', 'summary.py')},
+                arguments={k:str(v) if isinstance(v,Path) else v for k,v in vars(a).items()},
                 manifests=manifests, native_shards=native_shards,
                 shared_wire_sha256=digest(shared_wire) if shared_wire else None,
                 filesystem=json.loads(subprocess.check_output(['findmnt','--target',str(a.storage),'--json','--output','FSTYPE,SOURCE,TARGET'])),
