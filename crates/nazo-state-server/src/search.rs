@@ -41,6 +41,31 @@ pub(super) struct Catalog {
     pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {
+    pub(crate) fn query_plan(
+        &self,
+        db: &impl Engine,
+        args: Args<'_>,
+        version: RespVersion,
+    ) -> io::Result<crate::search_cluster::query::Plan> {
+        if args.len() < 3 {
+            return Err(invalid(
+                "ERR wrong number of arguments for 'FT.SEARCH' command",
+            ));
+        }
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.reload(db)?;
+        if !permitted(&state, args) {
+            return Err(invalid(
+                "NOPERM User does not have the required permissions to query the index",
+            ));
+        }
+        let index = state
+            .indices
+            .get(state.resolve(args.at(1)))
+            .ok_or_else(|| missing(args.at(1)))?;
+        let settings = *self.settings.lock().unwrap_or_else(|p| p.into_inner());
+        query::cluster_plan(Cursor { a: args, i: 2 }, version, &settings, index.schema())
+    }
     /// Read-only admission for a distributed command, before any shard is
     /// contacted. Remote internal execution trusts this originating check.
     pub(crate) fn authorize(&self, db: &impl Engine, args: Args<'_>) -> io::Result<bool> {
@@ -150,6 +175,7 @@ impl Scope<'_> {
             out,
             None,
             self.settings,
+            None,
         )
     }
 }
@@ -170,6 +196,24 @@ impl Drop for Scope<'_> {
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
+
+pub(crate) fn error_reply(out: &mut Vec<u8>, error: &io::Error) {
+    out.push(b'-');
+    if !matches!(
+        error.kind(),
+        io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData
+    ) {
+        out.extend_from_slice(b"ERR ");
+    }
+    out.extend(
+        error
+            .to_string()
+            .bytes()
+            .map(|c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
+    );
+    out.extend_from_slice(b"\r\n");
+}
+
 fn parse_usize(raw: &[u8]) -> io::Result<usize> {
     std::str::from_utf8(raw)
         .ok()
@@ -260,6 +304,7 @@ fn execute<E: Engine>(
     out: &mut Vec<u8>,
     settings: &Mutex<config::Settings>,
     primary: Option<&crate::replication::primary::Primary>,
+    shard: Option<&mut crate::search_cluster::query::Batch>,
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
@@ -711,7 +756,20 @@ fn execute<E: Engine>(
                     out,
                 )?;
             } else {
-                query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+                if let Some(batch) = shard {
+                    query::execute_shard(
+                        db,
+                        id,
+                        index,
+                        Cursor { a, i: 2 },
+                        v,
+                        out,
+                        &settings,
+                        batch,
+                    )?;
+                } else {
+                    query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+                }
             }
         }
     }
@@ -802,7 +860,35 @@ pub(super) fn run(
         out,
         Some(primary),
         &catalog.settings,
+        None,
     )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn run_shard(
+    db: &impl Engine,
+    id: DatabaseId,
+    args: Args<'_>,
+    version: RespVersion,
+    catalog: &Catalog,
+    out: &mut Vec<u8>,
+    primary: &crate::replication::primary::Primary,
+    batch: &mut crate::search_cluster::query::Batch,
+) -> io::Result<()> {
+    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
+    run_in(
+        db,
+        id,
+        args,
+        version,
+        &mut state,
+        &catalog.cursors,
+        out,
+        Some(primary),
+        &catalog.settings,
+        Some(batch),
+    )?;
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -816,6 +902,7 @@ fn run_in<E: Engine>(
     out: &mut Vec<u8>,
     primary: Option<&crate::replication::primary::Primary>,
     settings: &Mutex<config::Settings>,
+    mut shard: Option<&mut crate::search_cluster::query::Batch>,
 ) -> io::Result<bool> {
     if !valid_queue_arity(a) {
         wrong_arity(a, out);
@@ -837,7 +924,18 @@ fn run_in<E: Engine>(
     let result = (|| {
         let start = out.len();
         let mut retries = 0;
-        while let Err(e) = execute(db, id, a, version, state, cursors, out, settings, primary) {
+        while let Err(e) = execute(
+            db,
+            id,
+            a,
+            version,
+            state,
+            cursors,
+            out,
+            settings,
+            primary,
+            shard.as_deref_mut(),
+        ) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {
                 if retries == 8 {
@@ -850,13 +948,7 @@ fn run_in<E: Engine>(
             if e.kind() != io::ErrorKind::InvalidInput && e.kind() != io::ErrorKind::InvalidData {
                 return Err(e);
             }
-            out.push(b'-');
-            out.extend(
-                e.to_string()
-                    .bytes()
-                    .map(|c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
-            );
-            out.extend_from_slice(b"\r\n");
+            error_reply(out, &e);
             break;
         }
         Ok(true)

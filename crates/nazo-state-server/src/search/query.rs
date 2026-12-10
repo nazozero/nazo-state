@@ -1,9 +1,5 @@
 use super::{Cursor, header, invalid, parse_usize};
-use crate::{
-    engine::Engine,
-    resp::{bulk, int},
-    resp_codec::RespVersion,
-};
+use crate::{engine::Engine, resp::bulk, resp_codec::RespVersion};
 use nazo_state::native::search::{
     DocumentKind, FieldKind, Knn, QueryFilter, Schema, SearchIndex, SearchMatch, SearchValue,
 };
@@ -44,6 +40,20 @@ struct Options<'a> {
     deadline: Option<std::time::Instant>,
     presentation: super::presentation::Presentation<'a>,
 }
+fn limit_number(raw: &[u8]) -> io::Result<usize> {
+    let invalid_number = || invalid("SEARCH_PARSE_ARGS LIMIT needs two numeric arguments");
+    let raw = std::str::from_utf8(raw).map_err(|_| invalid_number())?;
+    // Parse exact integers first so i64::MAX is not rounded up by f64.
+    if let Ok(n) = raw.parse::<i64>() {
+        return usize::try_from(n).map_err(|_| invalid_number());
+    }
+    let n = raw.parse::<f64>().map_err(|_| invalid_number())?;
+    if !(0.0..i64::MAX as f64).contains(&n) || n.fract() != 0.0 {
+        return Err(invalid_number());
+    }
+    usize::try_from(n as i64).map_err(|_| invalid_number())
+}
+
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
     let mut language = None;
@@ -72,7 +82,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 .and_then(|s| s.parse::<i64>().ok())
                 .filter(|n| *n >= 0)
                 .ok_or_else(|| {
-                    invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer")
+                    invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer.")
                 })?;
             opt.timeout = Some(value as u64);
         } else if c.eat(b"FORMAT") {
@@ -199,8 +209,10 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             }
             opt.fields = Some(fields);
         } else if c.eat(b"LIMIT") {
-            opt.skip = c.number()?;
-            opt.limit = Some(c.number()?);
+            c.end(2)
+                .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
+            opt.skip = limit_number(c.get()?)?;
+            opt.limit = Some(limit_number(c.get()?)?);
         } else if c.eat(b"WITHPAYLOADS") {
             opt.with_payloads = true;
         } else if c.eat(b"WITHSORTKEYS") {
@@ -1027,17 +1039,13 @@ pub(super) fn execute(
 ) -> io::Result<()> {
     execute_profile(db, id, index, c, v, out, settings, None)
 }
-#[allow(clippy::too_many_arguments)]
-pub(super) fn execute_profile(
-    db: &impl Engine,
-    id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
-    mut c: Cursor<'_>,
+type PreparedQuery<'a> = (Options<'a>, Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
+fn prepare<'a>(
+    mut c: Cursor<'a>,
     v: RespVersion,
-    out: &mut Vec<u8>,
     settings: &super::config::Settings,
-    mut profile: Option<&mut super::profile::Trace>,
-) -> io::Result<()> {
+    schema: &Schema,
+) -> io::Result<PreparedQuery<'a>> {
     let expression = c.get()?;
     let mut opt = options(&mut c)?;
     let timeout = opt.timeout.unwrap_or(settings.timeout);
@@ -1050,7 +1058,6 @@ pub(super) fn execute_profile(
     parameter_dialect(expression, native_options(&opt, settings).dialect)?;
     let (filter, knn, label) = parse(expression, &opt.params)?;
     let filter = scoped_filter(filter, opt.in_fields.as_deref());
-    let schema = index.schema();
     opt.presentation.validate(schema, opt.fields.as_deref())?;
     if opt.expand {
         if v != RespVersion::Resp3 {
@@ -1074,15 +1081,116 @@ pub(super) fn execute_profile(
             String::from_utf8_lossy(by)
         )));
     }
+    Ok((opt, filter, knn, label))
+}
+fn reply_shape(opt: &Options<'_>) -> crate::search_cluster::query::Shape {
+    crate::search_cluster::query::Shape {
+        no_content: opt.no_content,
+        with_scores: opt.with_scores,
+        with_payloads: opt.with_payloads,
+        with_sortkeys: opt.with_sortkeys,
+        expand: opt.expand,
+    }
+}
+pub(super) fn cluster_plan(
+    c: Cursor<'_>,
+    v: RespVersion,
+    settings: &super::config::Settings,
+    schema: &Schema,
+) -> io::Result<crate::search_cluster::query::Plan> {
+    let (opt, _, knn, _) = prepare(c, v, settings, schema)?;
+    if knn.is_some() {
+        return Err(invalid(
+            "ERR distributed vector Search is not supported yet",
+        ));
+    }
+    opt.skip
+        .checked_add(opt.limit.unwrap_or(10))
+        .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
+    Ok(crate::search_cluster::query::Plan {
+        version: v,
+        shape: reply_shape(&opt),
+        offset: opt.skip,
+        limit: opt.limit.unwrap_or(10),
+        max_results: settings.max_search,
+        sort_desc: opt.sort.map(|(_, desc)| desc),
+    })
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_profile(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+    profile: Option<&mut super::profile::Trace>,
+) -> io::Result<()> {
+    execute_mode(db, id, index, c, v, out, settings, profile, None)
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_shard(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+    batch: &mut crate::search_cluster::query::Batch,
+) -> io::Result<()> {
+    execute_mode(db, id, index, c, v, out, settings, None, Some(batch))
+}
+#[allow(clippy::too_many_arguments)]
+fn execute_mode(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+    mut profile: Option<&mut super::profile::Trace>,
+    mut shard: Option<&mut crate::search_cluster::query::Batch>,
+) -> io::Result<()> {
+    let schema = index.schema();
+    let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
+    let clustered = shard.is_some();
+    if let Some(batch) = shard.as_deref_mut() {
+        if knn.is_some() {
+            return Err(invalid(
+                "ERR distributed vector Search is not supported yet",
+            ));
+        }
+        let limit = opt
+            .skip
+            .checked_add(opt.limit.unwrap_or(10))
+            .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?
+            .min(settings.max_search);
+        opt.skip = 0;
+        opt.limit = Some(limit);
+        if let Some(deadline) = batch.deadline {
+            opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
+        }
+        batch.hits.clear();
+        batch.total = 0;
+    }
     let vector_order = knn.is_some();
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
     let mut timed_out = false;
+    let mut query_options = native_options(&opt, settings);
+    // The coordinator ranks un-sorted shard candidates even when the public
+    // response omits scores. Keep local optimizer/order choices unchanged.
+    if clustered && opt.sort.is_none() {
+        query_options.scores_requested = true;
+    }
     let report = match index.query_with_parameters(
         &filter,
         knn,
-        native_options(&opt, settings),
+        query_options,
         &opt.filters,
         Some(&opt.params),
     ) {
@@ -1158,6 +1266,7 @@ pub(super) fn execute_profile(
         }
     }
     let mut current_sort_values = std::collections::BTreeMap::new();
+    let mut sort_retained = false;
     if let Some((by, desc)) = opt.sort {
         if by == label && !label.is_empty() {
             if desc {
@@ -1168,6 +1277,7 @@ pub(super) fn execute_profile(
                 .fields
                 .iter()
                 .any(|field| field.name == by && field.options.sortable);
+            sort_retained = retained;
             let mut keyed = results
                 .into_iter()
                 .map(|doc| {
@@ -1198,11 +1308,8 @@ pub(super) fn execute_profile(
                     return a.is_none().cmp(&b.is_none());
                 }
                 let (Some(a), Some(b)) = (a, b) else {
-                    return if desc {
-                        right.sequence.cmp(&left.sequence)
-                    } else {
-                        left.sequence.cmp(&right.sequence)
-                    };
+                    let tie = left.sequence.cmp(&right.sequence);
+                    return if desc { tie.reverse() } else { tie };
                 };
                 let cmp = a.sort_compare(b).unwrap_or_else(|error| {
                     sort_error.get_or_insert(error);
@@ -1217,7 +1324,7 @@ pub(super) fn execute_profile(
             results = keyed
                 .into_iter()
                 .map(|(value, doc)| {
-                    if opt.with_sortkeys && !retained {
+                    if clustered || opt.with_sortkeys && !retained {
                         current_sort_values.insert(doc.sequence, value);
                     }
                     doc
@@ -1302,29 +1409,24 @@ pub(super) fn execute_profile(
     if opt.count == Some(false) || opt.count.is_none() && opt.dialect == Some(4) {
         total = count;
     }
-    let modern = v == RespVersion::Resp3;
-    if modern {
-        out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n");
-        out.extend_from_slice(if opt.expand {
-            b"+EXPAND\r\n"
-        } else {
-            b"+STRING\r\n"
-        });
-        out.extend_from_slice(b"+results\r\n");
-        header(out, b'*', count);
-    } else {
-        header(
-            out,
-            b'*',
-            1 + count
-                * ((if opt.no_content { 1 } else { 2 })
-                    + usize::from(opt.with_scores)
-                    + usize::from(opt.with_payloads)
-                    + usize::from(opt.with_sortkeys)),
-        );
-        int(out, total as i64);
+    if let Some(batch) = shard.as_deref_mut() {
+        // A distributed count is the sum of shard counts. WITHOUTCOUNT keeps
+        // each shard's bounded candidate count, not the final merged page size.
+        batch.total = total;
+        batch.prefix_limited = prefix_expansions_limited;
+        batch.timed_out = timed_out;
     }
+    let modern = v == RespVersion::Resp3;
+    reply_shape(&opt).header(out, v, count, total);
     for (hit, fields) in hits {
+        let captured = clustered.then(|| {
+            (
+                hit.name.to_vec(),
+                hit.score,
+                current_sort_values.get(&hit.sequence).cloned().flatten(),
+            )
+        });
+        let row_start = out.len();
         if modern {
             header(
                 out,
@@ -1387,20 +1489,21 @@ pub(super) fn execute_profile(
                     rendered = hit
                         .distance
                         .map(|value| format!("#{}", score(value)).into_bytes());
-                } else if let Some(value) =
-                    if let Some(value) = current_sort_values.remove(&hit.sequence) {
-                        value.map(|value| {
-                            value
-                                .into_logical()
-                                .output()
-                                .map_or(ReturnedValue::Null, |value| {
-                                    ReturnedValue::Bytes(Cow::Owned(value))
-                                })
-                        })
-                    } else {
-                        sorting_value(&hit, schema, by)?
-                    }
-                    && let Some(value) = value.as_bytes()
+                } else if let Some(value) = if let Some(value) = (!sort_retained)
+                    .then(|| current_sort_values.remove(&hit.sequence))
+                    .flatten()
+                {
+                    value.map(|value| {
+                        value
+                            .into_logical()
+                            .output()
+                            .map_or(ReturnedValue::Null, |value| {
+                                ReturnedValue::Bytes(Cow::Owned(value))
+                            })
+                    })
+                } else {
+                    sorting_value(&hit, schema, by)?
+                } && let Some(value) = value.as_bytes()
                 {
                     let numeric = schema
                         .fields
@@ -1427,13 +1530,26 @@ pub(super) fn execute_profile(
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");
         }
+        if let Some((name, score, sort)) = captured {
+            shard
+                .as_deref_mut()
+                .unwrap()
+                .hits
+                .push(crate::search_cluster::query::Hit {
+                    name,
+                    score,
+                    sort,
+                    body: row_start..out.len(),
+                });
+        }
     }
-    if modern {
-        out.extend_from_slice(b"+total_results\r\n");
-        int(out, total as i64);
-        out.extend_from_slice(b"+warning\r\n");
-        emit_query_warnings(out, prefix_expansions_limited, timed_out);
-    }
+    crate::search_cluster::query::Shape::footer(
+        out,
+        v,
+        total,
+        prefix_expansions_limited,
+        timed_out,
+    );
     if let Some(trace) = profile {
         trace.mark("Serialize", count);
     }

@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 22194,
-      "sha256": "44c284deec08c4b2a3a17da03f647264d7b057b69f330a7b04df1a4f1edda60d"
+      "bytes": 22760,
+      "sha256": "e713c7b1446c91fec73f34a5ea797e56d8b6329aa4677450d1525f5c51c3db4b"
     },
     ".gitignore": {
       "bytes": 122,
@@ -1142,8 +1142,8 @@
       "sha256": "4433796abd9b885f64a79d07dd82bb8a2ac896c7856465d2fc03f6de596346c6"
     },
     "crates/nazo-state-server/src/search.rs": {
-      "bytes": 30608,
-      "sha256": "cd9bd6e66fc400a6e7eb47260117518b508b99cc3d46b91e8a34dbae12900407"
+      "bytes": 33123,
+      "sha256": "867330fd71ae726c1f9873d3c071e3ab5dd66abe8a59941b524fd0369c4c15d4"
     },
     "crates/nazo-state-server/src/search/aggregate.rs": {
       "bytes": 30382,
@@ -1214,12 +1214,20 @@
       "sha256": "024a424de327a3047d74a52008fb758ee954fe5af86bed65b8094c6bf5240049"
     },
     "crates/nazo-state-server/src/search/query.rs": {
-      "bytes": 53587,
-      "sha256": "3cf7f0e83c5006acc73e270ba69cf696d2a10dc0a86314dedb0c791c7e8f58e3"
+      "bytes": 57936,
+      "sha256": "da5a7544918f619e10bcdb6a2cee1a953a30f54be9cffa975d2e5587073cecd8"
     },
     "crates/nazo-state-server/src/search_cluster.rs": {
-      "bytes": 17976,
-      "sha256": "6d79c4e9a772358f06bb18341a5309271b701bd9b84d9a91dea09824a55d24a9"
+      "bytes": 19271,
+      "sha256": "3a815c0cd26436d5e48909d6839e86f20745ff92d0312b37a100aa26a9dd2edc"
+    },
+    "crates/nazo-state-server/src/search_cluster/query.rs": {
+      "bytes": 19678,
+      "sha256": "fbc67c9f914f7505f11ad684e473b84d891739ed25f24590339dade85a368545"
+    },
+    "crates/nazo-state-server/src/search_cluster/query/tests.rs": {
+      "bytes": 13899,
+      "sha256": "a1e6db77bee774ced67f6d2a2aed9bda1e6ed0761ac5b681187a020a7be4a6f2"
     },
     "crates/nazo-state-server/src/search_cluster/tests.rs": {
       "bytes": 11395,
@@ -1258,8 +1266,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 55736,
-      "sha256": "8b63990315866f3da5f92db5c9e704ccca841e0359c6af51fb4e9de1b8f1d873"
+      "bytes": 56515,
+      "sha256": "bdf8704d14a5c1340a3de390e9b2af00ae98ac869b634f727174bf518090db3b"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 9517,
@@ -1386,8 +1394,8 @@
       "sha256": "1ca877963c14d72bcf1f7e75b2bbbecc57556c712595b832f73b4e7a6f738491"
     },
     "docs/REDIS_COMPATIBILITY.md": {
-      "bytes": 7701,
-      "sha256": "9d897354e4906350a33d6cbcbf188e7cb5e354b7d3b4da17348a1c591004d4d2"
+      "bytes": 8331,
+      "sha256": "1fcca7c0d20af5968da27b302b865c5e9633b313c1b50da04d376a7b74c61324"
     },
     "docs/RELIABILITY.md": {
       "bytes": 18196,
@@ -7922,8 +7930,8 @@
       "sha256": "843679f807ae69bc1a69896905d54485de4502bc09c682d7e519a89f30bb002c"
     },
     "src/native/search/selection/parser.rs": {
-      "bytes": 51980,
-      "sha256": "773505abe2eb4f49292a7c9cda7155403b1207321c347137ec56782cf2867932"
+      "bytes": 52303,
+      "sha256": "f7f0098dd54b066db6e71ac747dd3f98077be239da301034b3f901e43e1098bb"
     },
     "src/native/search/selection/pattern.rs": {
       "bytes": 4414,
@@ -8817,6 +8825,10 @@
       "bytes": 7674,
       "sha256": "7d26538925aa82b7ea1fc769fd698815dbf92ea1e3a636d0ff850b209afff90f"
     },
+    "tools/redis_compat/search_cluster_query.py": {
+      "bytes": 13481,
+      "sha256": "e5d03cfaa285ed06532e3bfedf2710dc91dbb5ae9d962a1c13b89cf9c74214df"
+    },
     "tools/redis_compat/search_cursor_loading.py": {
       "bytes": 6022,
       "sha256": "1455187cc4fb19df201a90808b6001726c8ff426c6479ef54d85d764d04172c8"
@@ -8912,6 +8924,10 @@
     "tools/redis_compat/search_quality.py": {
       "bytes": 4508,
       "sha256": "1f16c5ef6adeea3249bd74a041e43672421fd83cb87762dfe2422682626ce359"
+    },
+    "tools/redis_compat/search_query_boundaries.py": {
+      "bytes": 1171,
+      "sha256": "1eb53f9ab6fc303c0891d946ab85c7d3c79c57256e41f67fbc27dd62377bccfc"
     },
     "tools/redis_compat/search_query_lexer.py": {
       "bytes": 8797,

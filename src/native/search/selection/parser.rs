@@ -228,11 +228,7 @@ impl<'q> Parser<'_, 'q, '_> {
                 self.at += 1;
                 self.gap();
                 if self.at == self.q.len() {
-                    let word = self.q[..separator]
-                        .split(u8::is_ascii_whitespace)
-                        .next_back()
-                        .unwrap_or_default();
-                    return Err(self.syntax(separator, word));
+                    return Err(self.syntax(separator, &self.q[self.last.clone()]));
                 }
             }
             let right = self.legacy(depth + 1, if union { 28 } else { 27 })?;
@@ -265,11 +261,7 @@ impl<'q> Parser<'_, 'q, '_> {
             self.at += 1;
             self.gap();
             if self.at == self.q.len() {
-                let word = self.q[..separator]
-                    .split(u8::is_ascii_whitespace)
-                    .next_back()
-                    .unwrap_or_default();
-                return Err(self.syntax(separator, word));
+                return Err(self.syntax(separator, &self.q[self.last.clone()]));
             }
             nodes.push(self.and(depth)?);
         }
@@ -475,10 +467,23 @@ impl<'q> Parser<'_, 'q, '_> {
                 });
             }
             Some(b'(') => {
+                let open = self.at;
                 self.at += 1;
+                self.gap();
+                if self.at == self.q.len() {
+                    return Err(self.syntax(open, &self.q[self.last.clone()]));
+                }
                 let child = self.or(depth + 1)?;
                 if self.q.get(self.at) != Some(&b')') {
-                    return Err(self.syntax(self.at, b""));
+                    // At EOF the diagnostic points at the final token. Closing
+                    // punctuation moves the offset but preserves the last word.
+                    let end = self.q[..self.at].trim_ascii_end().len();
+                    let offset = if end > self.last.end {
+                        end - 1
+                    } else {
+                        self.last.start
+                    };
+                    return Err(self.syntax(offset, &self.q[self.last.clone()]));
                 }
                 self.at += 1;
                 return Ok(child);

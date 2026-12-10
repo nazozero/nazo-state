@@ -90,9 +90,21 @@ keeps that connection's known local commit position even when a remote shard
 has not completed. Nazo-State bounds coordination by a five-second service
 deadline; the tested Redis reference instead waits for the delayed shard.
 That completion difference is explicit. A timeout does not roll back an
-already committed shard. These checks establish catalog propagation and
-replication ownership; they do not establish global query, aggregation or
-cursor behavior.
+already committed shard.
+
+## Cluster Search queries
+
+The [three-primary fixture](../tools/redis_compat/search_cluster_query.py)
+compares ordinary `FT.SEARCH` against two independent Redis clusters. It
+covers per-shard scores, global sorting and pagination, local tie cutoffs,
+count modes, hash and JSON projections, aliases, permissions, and errors in
+RESP2/3. Shards select and load their own candidates. The coordinator merges
+typed sort keys and complete rows, then applies the requested page. The
+per-shard frame limits, cumulative wire budget and service deadline can reject
+large or slow requests. The wire budget is not a peak memory bound.
+
+These results do not cover distributed vector queries, aggregation, cursors,
+hybrid queries, profiling, replica ingress, or CPU timeout parity.
 
 ## Spatial and non-finite vector observations
 

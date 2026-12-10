@@ -245,6 +245,11 @@ jobs:
         run: |
           python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-catalog-reference.json --output receipts/search-catalog.jsonl
           python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --replication-only --reference-cache receipts/search-catalog-replication-reference.json --output receipts/search-catalog-replication.jsonl
+      - name: Check global Search results across three primaries and query boundaries
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_query_boundaries.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-boundaries.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-query-reference.json --output receipts/search-cluster-query.jsonl
       - name: Check Search timeout retains the local replication position
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |

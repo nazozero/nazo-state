@@ -1,5 +1,6 @@
 //! Bounded server-side Search coordination. Every shard uses its ordinary
 //! native catalog commit; a failed fan-out does not roll back committed shards.
+pub(crate) mod query;
 mod transport;
 pub(crate) use crate::timeseries_cluster::{Shard, Topology};
 use crate::{
@@ -47,6 +48,16 @@ pub(crate) fn catalog_command(name: &[u8]) -> bool {
     .any(|command| name.eq_ignore_ascii_case(command))
 }
 
+pub(crate) fn command(name: &[u8]) -> bool {
+    catalog_command(name) || query::command(name)
+}
+
+/// The ordinary Session admission checks the underlying operation, rather
+/// than the transport envelope. Only an authenticated internal caller uses it.
+pub(crate) fn operation_args(args: Args<'_>) -> Option<Args<'_>> {
+    local_args(args).or_else(|| query::local_args(args).map(|(_, _, args)| args))
+}
+
 /// Only the authenticated Session consumes this envelope. Scripts and replay
 /// continue to use their existing local command entry points.
 pub(crate) fn local_args(args: Args<'_>) -> Option<Args<'_>> {
@@ -67,7 +78,8 @@ pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
 /// reactor's history guard. The latter captures its own short local commit.
 pub(crate) fn unlocked(waiters: &Waiters, args: Args<'_>) -> bool {
     args.at(0).eq_ignore_ascii_case(LOCAL)
-        || catalog_command(args.at(0)) && waiters.search_cluster.distributed()
+        || args.at(0).eq_ignore_ascii_case(query::LOCAL)
+        || command(args.at(0)) && waiters.search_cluster.distributed()
 }
 
 #[derive(Default)]
@@ -185,6 +197,7 @@ struct Task {
     data: Vec<u8>,
     spans: Vec<(usize, usize)>,
     auth: Auth,
+    version: RespVersion,
     client: Weak<Record>,
     reply: Arc<Mutex<Progress>>,
     deadline: Instant,
@@ -252,9 +265,10 @@ impl Coordinator {
         &self,
         args: Args<'_>,
         auth: Auth,
+        version: RespVersion,
         client: &Arc<Record>,
     ) -> io::Result<Option<Pending>> {
-        if !catalog_command(args.at(0)) || !self.distributed() {
+        if !command(args.at(0)) || !self.distributed() {
             return Ok(None);
         }
         let Some(execute) = self.execute.get() else {
@@ -293,6 +307,7 @@ impl Coordinator {
             data,
             spans,
             auth,
+            version,
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
@@ -306,7 +321,7 @@ impl Coordinator {
                 let receive = receive.clone();
                 let execute = execute.clone();
                 std::thread::Builder::new()
-                    .name(format!("nazo-search-catalog-{index}"))
+                    .name(format!("nazo-search-{index}"))
                     .spawn(move || {
                         loop {
                             let Ok(task) = receive.lock().unwrap().recv() else {
@@ -439,6 +454,29 @@ pub(crate) fn local(
         Outcome::error("-READONLY You can't write against a read only replica.").encode(out);
         return Ok(());
     }
+    let result = local_execution(db, waiters, |out| {
+        crate::search::run(
+            db,
+            nazo_state::DatabaseId(database),
+            args,
+            RespVersion::Resp2,
+            &waiters.search,
+            out,
+            &waiters.primary,
+        )
+        .map(|_| ())
+    })?;
+    result.encode(out);
+    Ok(())
+}
+
+/// A shard RPC owns exactly one local command capture. Serialization and
+/// cross-node I/O remain outside this short history guard.
+fn local_execution(
+    db: &impl Engine,
+    waiters: &Waiters,
+    run: impl FnOnce(&mut Vec<u8>) -> io::Result<()>,
+) -> io::Result<Outcome> {
     let primary = &waiters.primary;
     let mut history = primary.lock_if_active();
     if let Some(history) = history.as_mut() {
@@ -446,15 +484,7 @@ pub(crate) fn local(
     }
     let before = history.as_ref().map(|state| state.offset());
     let mut result = Outcome::default();
-    let execution = crate::search::run(
-        db,
-        nazo_state::DatabaseId(database),
-        args,
-        RespVersion::Resp2,
-        &waiters.search,
-        &mut result.reply,
-        primary,
-    );
+    let execution = run(&mut result.reply);
     if let Some(history) = history.as_mut() {
         let after = primary.capture(history, db);
         if before != Some(after) {
@@ -463,8 +493,7 @@ pub(crate) fn local(
     }
     drop(history);
     execution?;
-    result.encode(out);
-    Ok(())
+    Ok(result)
 }
 
 pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
@@ -502,6 +531,16 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                     reply: denied,
                     offset: None,
                 }
+            } else if query::command(args.at(0)) {
+                query::run(
+                    &*db,
+                    &shared,
+                    args,
+                    task.version,
+                    task.auth.name(),
+                    task.deadline,
+                    &task.reply,
+                )
             } else {
                 match shared.search.authorize(&*db, args) {
                     Ok(true) => shared.search_cluster.catalog(

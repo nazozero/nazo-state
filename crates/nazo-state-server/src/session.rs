@@ -720,7 +720,7 @@ impl Session {
     }
     pub(super) fn may_write(&self, args: Args<'_>) -> bool {
         let args = if self.auth.internal() {
-            crate::search_cluster::local_args(args).unwrap_or(args)
+            crate::search_cluster::operation_args(args).unwrap_or(args)
         } else {
             args
         };
@@ -732,7 +732,7 @@ impl Session {
     }
     pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
         let args = if self.auth.internal() {
-            crate::search_cluster::local_args(args).unwrap_or(args)
+            crate::search_cluster::operation_args(args).unwrap_or(args)
         } else {
             args
         };
@@ -787,7 +787,7 @@ impl Session {
         args: Args<'_>,
     ) -> Option<crate::client::pause::Classification> {
         let args = if self.auth.internal() {
-            crate::search_cluster::local_args(args).unwrap_or(args)
+            crate::search_cluster::operation_args(args).unwrap_or(args)
         } else {
             args
         };
@@ -1075,12 +1075,35 @@ impl Session {
             }
             return Ok(true);
         }
-        if crate::search_cluster::catalog_command(a.at(0)) {
-            match delivery
-                .waiters
-                .search_cluster
-                .dispatch(a, self.auth.clone(), &self.record)
+        if a.at(0)
+            .eq_ignore_ascii_case(crate::search_cluster::query::LOCAL)
+        {
+            if !self.auth.internal() {
+                resp::unknown_command(out, a);
+            } else if let Some((version, milliseconds, args)) =
+                crate::search_cluster::query::local_args(a)
             {
+                crate::search_cluster::query::local(
+                    db,
+                    self.db,
+                    args,
+                    version,
+                    milliseconds,
+                    delivery.waiters,
+                    out,
+                )?;
+            } else {
+                resp::error(out, "-ERR invalid Search shard query");
+            }
+            return Ok(true);
+        }
+        if crate::search_cluster::command(a.at(0)) {
+            match delivery.waiters.search_cluster.dispatch(
+                a,
+                self.auth.clone(),
+                self.version,
+                &self.record,
+            ) {
                 Ok(Some(wait)) => {
                     delivery.deadlines.insert((wait.deadline(), slot));
                     self.wait = Some(Box::new(Blocked::Search(wait)));
