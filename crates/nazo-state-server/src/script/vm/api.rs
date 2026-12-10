@@ -123,6 +123,11 @@ pub(super) fn replication_flags(lua: &Lua, args: MultiValue) -> Result<u8> {
     if flags & !3 != 0 {
         return Err(invalid_flags());
     }
+    if flags == 1 {
+        return Err(lua_error(
+            "ERR redis.REPL_AOF is not supported; native WAL persistence cannot be selected by Lua",
+        ));
+    }
     Ok(flags as u8)
 }
 

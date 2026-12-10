@@ -23,7 +23,6 @@ pub(super) struct Transaction {
     poisoned: bool,
     client: Option<std::sync::Arc<crate::client::Record>>,
     write_offset: i64,
-    aof_sequence: u64,
 }
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
@@ -463,13 +462,11 @@ impl Transaction {
         &mut self,
         client: std::sync::Arc<crate::client::Record>,
         write_offset: i64,
-        aof_sequence: u64,
     ) {
         self.client = Some(client);
         // WAIT inside EXEC observes the connection's last completed write.
         // Current children are published only when this EXEC commits.
         self.write_offset = write_offset;
-        self.aof_sequence = aof_sequence;
     }
     pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {
         let mut keys = crate::cluster::RouteKeys::empty();
@@ -487,7 +484,6 @@ impl Transaction {
         self.commands.iter().any(|command| {
             crate::client::pause::control(command.args())
                 || crate::cluster::changes_slots(command.args())
-                || crate::persistence::config_changes_appendonly(command.args())
         })
     }
     pub(super) fn writes(&self) -> bool {
@@ -655,21 +651,18 @@ impl Transaction {
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let configuration = crate::persistence::ConfigBatch::enter();
         let reply_start = out.len();
-        let result = self
-            .execute_inner(
-                db,
-                connection_db,
-                fieldsets,
-                connection_replies,
-                connection,
-                watches,
-                waiters,
-                subscriptions,
-                out,
-            )
-            .and_then(|()| configuration.finish(&waiters.persistence));
+        let result = self.execute_inner(
+            db,
+            connection_db,
+            fieldsets,
+            connection_replies,
+            connection,
+            watches,
+            waiters,
+            subscriptions,
+            out,
+        );
         if result.is_err() {
             out.truncate(reply_start);
         }
@@ -691,12 +684,6 @@ impl Transaction {
     ) -> io::Result<()> {
         let _capture = nazo_state::AccessSnapshot::enter();
         let ver = connection.version();
-        // AOF restarts need the final merged dataset, including dynamically
-        // discovered keys. Their physical publication follows the native WAL.
-        let snapshot_config = self
-            .commands
-            .iter()
-            .any(|command| crate::persistence::config_changes_appendonly(command.args()));
         if self.poisoned {
             if connection_replies.enabled() {
                 error(
@@ -708,7 +695,6 @@ impl Transaction {
         }
         if crate::replication::replaying()
             || waiters.primary.active()
-            || snapshot_config
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
@@ -1017,9 +1003,6 @@ impl Transaction {
                                 false,
                                 Some(waiters.primary.clone()),
                                 self.write_offset,
-                                Some(waiters.persistence.clone()),
-                                self.aof_sequence,
-                                waiters.follower.active(),
                                 &mut reply,
                             );
                             continue;

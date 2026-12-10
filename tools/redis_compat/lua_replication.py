@@ -18,7 +18,7 @@ from wire import Connection
 def api_cases():
     yield 'constants', 'return {redis.REPL_NONE,redis.REPL_AOF,redis.REPL_REPLICA,redis.REPL_SLAVE,redis.REPL_ALL}'
     yield 'eval helpers', "return {redis.replicate_commands(),redis.replicate_commands(1,2),redis.breakpoint(),redis.breakpoint(1),select('#',redis.debug('x',{}))}"
-    for args in ['', '1,2', '0', '1', '2', '3', '4', '-1', '-.5', '0.5', '3.9',
+    for args in ['', '1,2', '0', '2', '3', '4', '-1', '-.5', '0.5', '3.9',
                  "'2'", "'invalid'", '{}', 'true', 'nil', '1/0', '0/0', '2147483648']:
         yield 'set_repl ' + args, ('local ok,e=pcall(redis.set_repl' + (',' + args if args else '') +
                                   ');return {ok,e}')
@@ -85,7 +85,7 @@ def propagation(args, port, protocol, configure_reference=False):
                     any(frame[0].upper() == b'PUBLISH' for frame in useful)]
 
         for function in (False, True):
-            for mask in (0, 1, 2, 3):
+            for mask in (0, 2, 3):
                 key = f'selective/{protocol}/{function}/{mask}'
                 if function:
                     command = ('FCALL', 'selectiverepl', 1, key, mask)
@@ -98,7 +98,7 @@ def propagation(args, port, protocol, configure_reference=False):
                 rows.append([function, mask, reply, finish(key)])
         key = f'selective/{protocol}/mixed'
         mixed = ("redis.set_repl(0);redis.call('SET',KEYS[1],10);redis.set_repl(3);"
-                 "redis.call('INCR',KEYS[1]);redis.set_repl(1);redis.call('INCRBY',KEYS[1],20);"
+                 "redis.call('INCR',KEYS[1]);redis.set_repl(0);redis.call('INCRBY',KEYS[1],20);"
                  "redis.set_repl(2);redis.call('INCR',KEYS[1]);return redis.call('GET',KEYS[1])")
         rows.append(['mixed key', writer.request('EVAL', mixed, 1, key), finish(key)])
         key = f'selective/{protocol}/reset'
@@ -109,6 +109,16 @@ def propagation(args, port, protocol, configure_reference=False):
         error = writer.request('EVAL', body, 1, key)
         rows.append(['effects before script error', error[0] == '-', finish(key)])
     return rows
+
+
+def primary_state(port, protocol):
+    # Lua's network-propagation mask never selects which native WAL writes are
+    # durable. Check every locally committed result after reopening Write/Sync.
+    keys = [f'selective/{protocol}/{function}/{mask}'
+            for function in (False, True) for mask in (0, 2, 3)]
+    keys += [f'selective/{protocol}/{suffix}' for suffix in ('mixed', 'reset', 'error')]
+    with closing(Connection(port, protocol)) as connection:
+        return connection.request('MGET', *keys)
 
 
 def main():
@@ -129,6 +139,20 @@ def main():
                     with TemporaryDirectory() as directory:
                         with server(args.nazo_server, Path(directory), mode) as port:
                             actual = [apis(port, protocol), propagation(args, port, protocol)]
+                            live = primary_state(port, protocol) if mode else None
+                        if mode:
+                            with server(args.nazo_server, Path(directory), mode) as port:
+                                restored = primary_state(port, protocol)
+                            checked += 1
+                            differences += live != restored
+                            if output:
+                                output.write(json.dumps(dict(protocol=protocol, mode=mode,
+                                    case='native recovery includes all local script writes',
+                                    live=live, restored=restored, equal=live == restored)) + '\n')
+                                output.flush()
+                            if live != restored:
+                                print(json.dumps(dict(protocol=protocol, mode=mode,
+                                    case='native Lua recovery', live=live, restored=restored)), flush=True)
                 scope = dict(protocol=protocol, mode=mode or 'memory')
                 if output:
                     output.write(json.dumps(dict(scope=scope, reference=expected, candidate=actual)) + '\n')

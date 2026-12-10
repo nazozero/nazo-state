@@ -44,9 +44,6 @@ impl Drop for Propagation {
 pub(crate) fn replicate_enabled() -> bool {
     PROPAGATION.get() & 2 != 0
 }
-pub(crate) fn aof_enabled() -> bool {
-    PROPAGATION.get() & 1 != 0
-}
 
 pub(crate) struct Owner(Option<u64>, std::marker::PhantomData<std::rc::Rc<()>>);
 impl Owner {
@@ -224,7 +221,7 @@ impl Command {
         {
             return;
         }
-        let frame = if !replicate_enabled() && !aof_enabled() {
+        let frame = if !replicate_enabled() {
             // Coverage still belongs to this accepted command: otherwise the
             // storage observer would publish an unwanted fallback afterimage.
             Ok(Vec::new())

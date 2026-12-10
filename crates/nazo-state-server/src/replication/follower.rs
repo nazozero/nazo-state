@@ -539,7 +539,6 @@ fn receive(
                 shared.primary.snapshot_installed(state);
             }
         })?;
-        shared.persistence.install_snapshot(&snapshot, offset)?;
         if let Some(state) = history.as_mut() {
             shared.primary.capture(state, db);
         }
@@ -733,7 +732,6 @@ fn receive(
                 .checked_add(i64::try_from(end).map_err(io::Error::other)?)
                 .ok_or_else(|| io::Error::other("offset overflow"))?;
             if !in_multi {
-                shared.persistence.health()?;
                 let mut s = shared.follower.state.lock().unwrap();
                 // A GETACK does not own apply and can race a role change.
                 if s.epoch != epoch {
@@ -741,7 +739,6 @@ fn receive(
                 }
                 s.offset = offset;
                 s.db = session.db;
-                shared.persistence.upstream(offset);
             }
             buf.drain(..end);
             decoder.consumed(0);
@@ -781,21 +778,7 @@ fn receive(
             let applied = s.offset;
             drop(s);
             let ack = applied.to_string();
-            let fack = shared.persistence.upstream_durable().to_string();
-            if shared.persistence.enabled() {
-                write_command(
-                    &mut tx,
-                    &[
-                        b"REPLCONF",
-                        b"ACK",
-                        ack.as_bytes(),
-                        b"FACK",
-                        fack.as_bytes(),
-                    ],
-                )?;
-            } else {
-                write_command(&mut tx, &[b"REPLCONF", b"ACK", ack.as_bytes()])?;
-            }
+            write_command(&mut tx, &[b"REPLCONF", b"ACK", ack.as_bytes()])?;
             last_ack = Instant::now();
         }
     }

@@ -14,6 +14,12 @@ from wire import Connection, equivalent
 
 VERSION = "8.12.0"
 PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
+COMPATIBILITY_SCOPE = json.loads(Path(__file__).with_name("compatibility_scope.json").read_text())
+
+
+def unsupported_command(name):
+    """Keep reference catalog entries, but never count excluded APIs as compatible."""
+    return name.lower().split("|", 1)[0] in COMPATIBILITY_SCOPE["redis_aof"]["commands"]
 
 
 @contextmanager
@@ -167,7 +173,9 @@ def coverage_rows(inventory, observations, flows):
         differences = sum(not x["equal"] for x in cases)
         successful = [x for x in behavior if x.get("scope") != "diagnostic schema" and x["equal"] and x["reference"][0] not in
                       ("-", "transport-error", "mode-unavailable") and x["reference"] != ["+", "QUEUED"]]
-        status = ("observed difference" if differences else
+        excluded = unsupported_command(name)
+        status = ("explicitly unsupported" if excluded else
+                  "observed difference" if differences else
                   "matched exercised scenarios" if successful else
                   "passed scoped integration flow" if passed_flows else
                   "passed scoped error flow only" if error_flows else
@@ -185,7 +193,8 @@ def coverage_rows(inventory, observations, flows):
                      "integration_scope": "flow assertions; raw replies retained separately" if passed_flows else None,
                      "unavailable_candidate_modes": sorted({x["profile"] for x in cases
                          if x["candidate"][0] == "mode-unavailable"}),
-                     "full_command_semantics": "unverified"})
+                     "full_command_semantics": "unsupported" if excluded else "unverified",
+                     "scope_exclusion": "redis_aof" if excluded else None})
     return rows
 
 
@@ -232,7 +241,8 @@ def collect(args):
                 if profile != "sentinel":
                     module_versions[profile] = {m["name"]: m["ver"] for m in redis_json(args, redis, "MODULE", "LIST")}
                 for name, item in commands.items():
-                    row = inventory.setdefault(name, {"name": name, **item, "profiles": [], "behavior": "unverified"})
+                    row = inventory.setdefault(name, {"name": name, **item, "profiles": [],
+                        "behavior": "unsupported" if unsupported_command(name) else "unverified"})
                     row["profiles"].append(profile)
                     if name in reply_schemas:
                         row["reference_reply_schema"] = reply_schemas[name]
@@ -310,12 +320,13 @@ def collect(args):
                         if profile in ("distribution", "sentinel"):
                             for name, item in sorted(commands.items()):
                                 words = name.split("|")
-                                if abs(item["arity"]) > len(words):
+                                if not unsupported_command(name) and abs(item["arity"]) > len(words):
                                     probe("insufficient arguments", words)
                         if profile == "distribution":
                             from scenarios import commands_for
                             for label, request in commands_for(version):
-                                probe(label, request)
+                                if not unsupported_command(str(request[0])):
+                                    probe(label, request)
                         elif profile == "cluster":
                             for request in (["CLUSTER", "KEYSLOT", "{a}:1"], ["SELECT", "1"], ["GET", "unassigned"]):
                                 probe("cluster without slot assignment", request)
@@ -341,6 +352,8 @@ def collect(args):
             "reference_version": VERSION, "profiles": setup, "module_versions": module_versions,
             "profiles_counts": {p: sum(p in row["profiles"] for row in inventory.values()) for p in setup},
             "unique_commands_and_subcommands": len(inventory), "observations": len(observations),
+            "compatibility_scope": COMPATIBILITY_SCOPE,
+            "unsupported_catalog_entries": sorted(name for name in inventory if unsupported_command(name)),
             "identical_observations": sum(x["equal"] for x in observations),
             "candidate_modes": mode_results,
             "candidate_binary_sha256": candidate_digest,

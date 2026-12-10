@@ -50,7 +50,6 @@ def cases(protocol):
         yield "single-execution Lua dynamic keys and database selection", request
     for request in [
         ["WAIT",0,1],["WAIT",-1,1],["WAIT",1,1],["WAIT","x",1],["WAIT",1,"-1"],
-        ["WAITAOF",0,0,0],["WAITAOF",0,1,1],["WAITAOF",1,0,0],
-        ["MULTI"],["WAIT",5,0],["WAITAOF",0,2,0],["EXEC"],
+        ["MULTI"],["WAIT",5,0],["WAIT",0,0],["EXEC"],
     ]:
         yield "standalone replication acknowledgements", request

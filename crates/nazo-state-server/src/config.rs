@@ -459,7 +459,7 @@ impl Config {
                 None
             };
             if persistence_changed {
-                waiters.persistence.configure(persistence, db, waiters)?;
+                waiters.persistence.configure(persistence);
             }
             if diagnostics_changed {
                 waiters.clients.diagnostics.configure(diagnostics);

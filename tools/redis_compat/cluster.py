@@ -25,6 +25,8 @@ def run(candidate, cli, reference=None):
                  "--cluster-config-file",str(root/f"node{i}.conf"),
                  "--cluster-node-timeout","2000"]
             if reference is not None and i==2:
+                # Redis uses its own AOF for this restart check; candidate
+                # nodes above use native Sync and never enable Redis AOF.
                 (root/f"db{i}").mkdir()
                 cmd=[reference,"--bind","127.0.0.1","--port",str(port),"--dir",str(root/f"db{i}"),
                      "--appendonly","yes","--appendfsync","always","--save","",
@@ -152,6 +154,7 @@ def failover(candidate, cli, reference=None, master_index=0):
                       "--cluster-port", str(bus), "--cluster-node-timeout", "1000",
                       "--cluster-config-file", str(root / f"node{i}.conf")]
             if reference and i == 2:
+                # This configures only the Redis participant's durability.
                 cmd = [reference, "--bind", "127.0.0.1", "--port", str(port), "--dir", str(directory),
                        "--appendonly", "yes", "--appendfsync", "always", "--save", "", *common]
             else:

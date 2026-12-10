@@ -26,13 +26,9 @@ impl Drop for Replay {
 
 pub(super) struct Wait {
     deadline: Option<Instant>,
-    aof: bool,
     primary: Option<std::sync::Arc<primary::Primary>>,
     target: i64,
     replicas: i64,
-    local: i64,
-    local_target: u64,
-    persistence: Option<std::sync::Arc<crate::persistence::Persistence>>,
     poll_at: Option<Instant>,
 }
 impl Wait {
@@ -43,13 +39,6 @@ impl Wait {
         }
     }
     pub(super) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if self.aof && self.local > 0 && !self.persistence.as_ref().is_some_and(|p| p.enabled()) {
-            error(
-                out,
-                "-ERR WAITAOF cannot be used when numlocal is set but appendonly is disabled.",
-            );
-            return true;
-        }
         if self.satisfied() || self.deadline.is_some_and(|d| Instant::now() >= d) {
             self.reply(out);
             return true;
@@ -60,70 +49,43 @@ impl Wait {
         false
     }
     fn available(&self) -> usize {
-        if self.aof {
-            self.primary.as_ref().map_or(0, |p| p.fsynced(self.target))
-        } else {
-            self.primary.as_ref().map_or(0, |p| p.acked(self.target))
-        }
-    }
-    fn local_available(&self) -> i64 {
-        i64::from(
-            self.persistence
-                .as_ref()
-                .is_some_and(|p| p.acknowledged(self.local_target)),
-        )
+        self.primary.as_ref().map_or(0, |p| p.acked(self.target))
     }
     fn satisfied(&self) -> bool {
         self.available() as i64 >= self.replicas
-            && (!self.aof || self.local_available() >= self.local)
     }
     pub(super) fn reply(&self, out: &mut Vec<u8>) {
-        if self.aof {
-            out.extend_from_slice(b"*2\r\n");
-            resp::int(out, self.local_available());
-            resp::int(out, self.available() as i64);
-        } else {
-            resp::int(out, self.available() as i64);
-        }
+        resp::int(out, self.available() as i64);
     }
 }
 pub(super) fn is_wait(word: &[u8]) -> bool {
     word.eq_ignore_ascii_case(b"WAIT") || word.eq_ignore_ascii_case(b"WAITAOF")
 }
-#[allow(clippy::too_many_arguments)]
 pub(super) fn wait(
     a: Args<'_>,
     allow_block: bool,
     primary: Option<std::sync::Arc<primary::Primary>>,
     target: i64,
-    persistence: Option<std::sync::Arc<crate::persistence::Persistence>>,
-    local_target: u64,
-    replica: bool,
     out: &mut Vec<u8>,
 ) -> Option<Wait> {
-    let parsed = parse(a).and_then(|(mut wait, n)| {
-        if wait.aof && replica { return Err("-ERR WAITAOF cannot be used with replica instances. Please also note that writes to replicas are just local and are not propagated."); }
-        if wait.aof && wait.local > 0 && !persistence.as_ref().is_some_and(|p| p.enabled()) { return Err("-ERR WAITAOF cannot be used when numlocal is set but appendonly is disabled."); }
+    let parsed = parse(a).map(|mut wait| {
         wait.poll_at = primary
             .as_ref()
             .map(|_| Instant::now() + Duration::from_millis(2));
         wait.primary = primary;
         wait.target = target;
-        wait.replicas = n;
-        wait.persistence = persistence;
-        wait.local_target = local_target;
-        Ok((wait, n))
+        wait
     });
     match parsed {
         Err(reason) => {
             error(out, reason);
             None
         }
-        Ok((wait, _)) if !allow_block || wait.satisfied() => {
+        Ok(wait) if !allow_block || wait.satisfied() => {
             wait.reply(out);
             None
         }
-        Ok((wait, _)) => {
+        Ok(wait) => {
             if let Some(p) = wait.primary.as_ref() {
                 p.getack();
             }
@@ -131,26 +93,21 @@ pub(super) fn wait(
         }
     }
 }
-fn parse(a: Args<'_>) -> Result<(Wait, i64), &'static str> {
-    let aof = a.at(0).eq_ignore_ascii_case(b"WAITAOF");
-    if a.len() != if aof { 4 } else { 3 } {
-        return Err(if aof {
-            "-ERR wrong number of arguments for 'waitaof' command"
+fn parse(a: Args<'_>) -> Result<Wait, &'static str> {
+    if a.at(0).eq_ignore_ascii_case(b"WAITAOF") {
+        return Err(if a.len() == 4 {
+            crate::persistence::AOF_UNSUPPORTED
         } else {
-            "-ERR wrong number of arguments for 'wait' command"
+            "-ERR wrong number of arguments for 'waitaof' command"
         });
+    }
+    if a.len() != 3 {
+        return Err("-ERR wrong number of arguments for 'wait' command");
     }
     let n =
         |i| DecimalI64::decode(a.at(i)).map_err(|_| "-ERR value is not an integer or out of range");
-    let local = if aof { n(1)? } else { 0 };
-    if !(0..=1).contains(&local) {
-        return Err("-ERR value is out of range, value must between 0 and 1");
-    }
-    let replicas = n(if aof { 2 } else { 1 })?;
-    if aof && replicas < 0 {
-        return Err("-ERR value is out of range, must be positive");
-    }
-    let ms = n(a.len() - 1).map_err(|_| "-ERR timeout is not an integer or out of range")?;
+    let replicas = n(1)?;
+    let ms = n(2).map_err(|_| "-ERR timeout is not an integer or out of range")?;
     if ms < 0 {
         return Err("-ERR timeout is negative");
     }
@@ -163,18 +120,11 @@ fn parse(a: Args<'_>) -> Result<(Wait, i64), &'static str> {
                 .ok_or("-ERR timeout is out of range")?,
         )
     };
-    Ok((
-        Wait {
-            aof,
-            deadline,
-            primary: None,
-            target: 0,
-            replicas,
-            local,
-            local_target: 0,
-            persistence: None,
-            poll_at: None,
-        },
+    Ok(Wait {
+        deadline,
+        primary: None,
+        target: 0,
         replicas,
-    ))
+        poll_at: None,
+    })
 }

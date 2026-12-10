@@ -88,6 +88,11 @@ jobs:
       - name: Check replication ACK ownership and paused propagation
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/replication_offsets.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-offset-observations.jsonl | tee receipts/replication-offsets.jsonl
+      - name: Check native persistence authority and explicit AOF boundary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B -m unittest discover -s tools/redis_compat -p test_compatibility_scope.py
+          python3 -B tools/redis_compat/native_persistence_boundary.py --nazo-server "$N" --output receipts/native-persistence-boundary-observations.jsonl | tee receipts/native-persistence-boundary.jsonl
       - name: Check replica feedback and blocked waits during Lua
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/replication_busy.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-busy-observations.jsonl | tee receipts/replication-busy.jsonl
@@ -211,20 +216,9 @@ jobs:
       - name: Check list lookup expiration and large key sets
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/list_lookup_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/list-lookup-expiry.jsonl
-      - name: Check connection AOF positions inside transactions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/waitaof_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/waitaof-transactions.jsonl
       - name: Check CONFIG visibility inside transactions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/config_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/config-transactions.jsonl
-      - name: Check AOF transaction switches and recovery
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/appendonly_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/appendonly-transactions.jsonl
-      - name: Check public embedded AOF recording and recovery
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          python3 -B tools/redis_compat/compile_embedded_aof.py --artifacts receipts/server-artifacts.jsonl --output target/debug/embedded-aof-client
-          python3 -B tools/redis_compat/embedded_aof.py --client target/debug/embedded-aof-client --redis-server "$R" --modules "$MOD" --output receipts/embedded-aof-observations.jsonl | tee receipts/embedded-aof.jsonl
       - name: Check query lexer and dictionary token semantics
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_query_lexer.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-lexer.jsonl

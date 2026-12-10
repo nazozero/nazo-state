@@ -331,10 +331,6 @@ impl Transaction {
     ) -> io::Result<()> {
         let _capture = nazo_state::AccessSnapshot::enter();
         let version = connection.version();
-        let snapshot_config = self
-            .commands
-            .iter()
-            .any(|command| crate::persistence::config_changes_appendonly(command.args()));
         let mut reply = Vec::new();
         let mut replies = *connection_replies;
         let mut pause = waiters.clients.pause_snapshot();
@@ -371,7 +367,6 @@ impl Transaction {
             })
             .map(|cluster| (cluster, waiters.follower.role_view()));
         let mut cluster_pending = None;
-        let mut persistence_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| {
@@ -379,10 +374,6 @@ impl Transaction {
                     .any(|(_, token)| !token.unchanged_at(read.command_time()))
             }) {
                 return Ok((Vec::new(), (false, Vec::new())));
-            }
-            if snapshot_config {
-                persistence_pending =
-                    Some(crate::persistence::Pending::begin(&waiters.persistence));
             }
             if let Some((cluster, role)) = cluster_seed.take() {
                 cluster_pending = Some(crate::cluster::Pending::begin(cluster, role)?);
@@ -529,13 +520,6 @@ impl Transaction {
                         false,
                         Some(waiters.primary.clone()),
                         self.write_offset,
-                        Some(waiters.persistence.clone()),
-                        self.aof_sequence,
-                        waiters
-                            .cluster
-                            .as_ref()
-                            .and_then(|cluster| cluster.scoped_replica())
-                            .unwrap_or_else(|| waiters.follower.active()),
                         &mut reply,
                     );
                     continue;
@@ -667,9 +651,6 @@ impl Transaction {
                         .with_memory_view(db.memory_view()),
                 )?;
             }
-            if let Some(pending) = &mut persistence_pending {
-                pending.prepare(&Staged::new(&[], &mut rows))?;
-            }
             let (edits, wakes) = rows.finish();
             if let Some(pending) = &mut cluster_pending {
                 pending.prepare()?;
@@ -687,13 +668,6 @@ impl Transaction {
                     return Err(error);
                 }
             }
-        }
-        if let Some(pending) = persistence_pending.take()
-            && result.is_ok()
-            && let Err(error) = pending.commit(db, waiters, &publications)
-        {
-            subscriptions.rollback();
-            return Err(error);
         }
         if let Some(published) = cluster_published
             && let Err(error) = published.finish()

@@ -1,8 +1,8 @@
-"""CONFIG order in EXEC without appendonly changes, plus final fsync policy ACKs.
+"""Live CONFIG order, atomic validation and WATCH across native durability modes.
 
 CONFIG GET order is unspecified; preserve RESP types and sort only its pairs.
 For GET *, compare the explicitly exercised settings, retaining both raw replies.
-Transactions containing CONFIG SET appendonly remain a separate snapshot case.
+Redis AOF policy controls are outside the compatible configuration surface.
 """
 import argparse
 from contextlib import closing
@@ -14,7 +14,7 @@ from persistence import redis_server
 from streams import server
 from wire import Connection
 
-SETTINGS = ('appendonly', 'appendfsync', 'shutdown-timeout', 'dbfilename',
+SETTINGS = ('shutdown-timeout', 'dbfilename',
             'maxmemory-policy', 'lfu-log-factor', 'lfu-decay-time',
             'bitmap-default-roaring', 'array-slice-size')
 
@@ -33,7 +33,7 @@ def normalize(command, reply, queued=()):
     return [reply[0], [part for pair in pairs for part in pair] if reply[0] == '*' else pairs]
 
 
-def exercise(port, protocol, aof):
+def exercise(port, protocol):
     rows, queued = [], []
     with closing(Connection(port, protocol)) as connection:
         def ask(*command, actor=None):
@@ -54,14 +54,14 @@ def exercise(port, protocol, aof):
                 ask(*command)
             ask('EXEC')
 
-        ask('CONFIG', 'SET', 'appendfsync', 'no', 'maxmemory-policy', 'allkeys-lru',
+        ask('CONFIG', 'SET', 'shutdown-timeout', 8, 'maxmemory-policy', 'allkeys-lru',
             'bitmap-default-roaring', 'no', 'array-slice-size', 256,
             'lfu-log-factor', 0, 'lfu-decay-time', 0)
         transaction([
             ('CONFIG', 'GET', '*'),
-            ('CONFIG', 'SET', 'appendfsync', 'no', 'bitmap-default-roaring', 'yes',
+            ('CONFIG', 'SET', 'shutdown-timeout', 8, 'bitmap-default-roaring', 'yes',
              'array-slice-size', 512, 'maxmemory-policy', 'allkeys-lfu'),
-            ('CONFIG', 'GET', 'appendf*', 'bitmap-default-roaring', 'array-slice-size', 'maxmemory-policy'),
+            ('CONFIG', 'GET', 'shutdown-timeout', 'bitmap-default-roaring', 'array-slice-size', 'maxmemory-policy'),
             ('SETBIT', 'mixed:bitmap', 256, 1), ('TYPE', 'mixed:bitmap'),
             ('ARSET', 'mixed:array', 700, 'value'), ('ARINFO', 'mixed:array'),
             ('SET', 'mixed:frequency', 1), ('OBJECT', 'FREQ', 'mixed:frequency'),
@@ -81,7 +81,7 @@ def exercise(port, protocol, aof):
         ])
         transaction([
             ('CONFIG', 'GET', '*'),
-            ('CONFIG', 'SET', 'appendfsync', 'always', 'bitmap-default-roaring', 'no',
+            ('CONFIG', 'SET', 'shutdown-timeout', 10, 'bitmap-default-roaring', 'no',
              'maxmemory-policy', 'not-a-policy'),
             ('CONFIG', 'GET', '*'),
             ('SETBIT', 'invalid:bitmap', 256, 1), ('TYPE', 'invalid:bitmap'),
@@ -90,45 +90,22 @@ def exercise(port, protocol, aof):
         with closing(Connection(port, protocol)) as other:
             ask('SET', 'watched', 1, actor=other)
         transaction([
-            ('CONFIG', 'SET', 'appendfsync', 'always', 'bitmap-default-roaring', 'no', 'array-slice-size', 4096),
+            ('CONFIG', 'SET', 'shutdown-timeout', 10, 'bitmap-default-roaring', 'no', 'array-slice-size', 4096),
             ('SET', 'aborted', 1),
         ])
         ask('CONFIG', 'GET', '*')
         ask('GET', 'aborted')
         ask('MULTI')
-        ask('CONFIG', 'SET', 'appendfsync', 'always', 'bitmap-default-roaring', 'no')
+        ask('CONFIG', 'SET', 'shutdown-timeout', 10, 'bitmap-default-roaring', 'no')
         ask('DISCARD')
         ask('CONFIG', 'GET', '*')
 
-        if aof:
-            # No new data is needed to make a policy-only promotion of an
-            # already-written AOF tail durable before its reply.
-            for scoped in (False, True):
-                ask('CONFIG', 'SET', 'appendfsync', 'no')
-                ask('SET', 'old-tail', 'scope' if scoped else 'direct')
-                ask('WAITAOF', 1, 0, 1)
-                commands = [('CONFIG', 'SET', 'appendfsync', 'always', 'shutdown-timeout', 8),
-                            ('CONFIG', 'GET', 'appendfsync', 'shutdown-timeout')]
-                if scoped:
-                    transaction(commands)
-                else:
-                    for command in commands:
-                        ask(*command)
-                ask('WAITAOF', 1, 0, 1000)
-            ask('CONFIG', 'SET', 'appendfsync', 'no')
-            ask('SET', 'intermediate-policy', 1)
-            transaction([('CONFIG', 'SET', 'appendfsync', 'always'),
-                         ('CONFIG', 'SET', 'appendfsync', 'no')])
-            ask('WAITAOF', 1, 0, 1)
-            ask('SET', 'counter', 0)
-            transaction([('INCR', 'counter'), ('CONFIG', 'SET', 'appendfsync', 'always'),
-                         ('INCR', 'counter'), ('CONFIG', 'GET', 'appendfsync')])
-            ask('WAITAOF', 1, 0, 1000)
-            ask('GET', 'counter')
-            ask('CONFIG', 'SET', 'appendfsync', 'everysec')
-            ask('SET', 'everysec-tail', 1)
-            transaction([('CONFIG', 'SET', 'appendfsync', 'always'), ('CONFIG', 'GET', 'appendfsync')])
-            ask('WAITAOF', 1, 0, 1000)
+        ask('SET', 'counter', 0)
+        transaction([
+            ('INCR', 'counter'), ('CONFIG', 'SET', 'shutdown-timeout', 8),
+            ('INCR', 'counter'), ('CONFIG', 'GET', 'shutdown-timeout'),
+        ])
+        ask('GET', 'counter')
         ask('SAVE')
     return rows
 
@@ -138,7 +115,8 @@ def recovered(port, protocol):
         return [dict(command=command, reply=connection.request(*command)) for command in [
             ('GETBIT', 'mixed:bitmap', 256), ('ARGET', 'mixed:array', 700),
             ('GETBIT', 'script:bitmap', 256), ('ARGET', 'script:array', 2300),
-            ('GET', 'aborted'), ('GET', 'counter'), ('GET', 'old-tail'), ('GET', 'everysec-tail'),
+            ('GETBIT', 'after:bitmap', 256), ('ARGET', 'after:array', 1200),
+            ('GET', 'aborted'), ('GET', 'counter'),
         ]]
 
 
@@ -152,39 +130,37 @@ def main():
     checks = differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for aof in (False, True):
-                with TemporaryDirectory() as directory:
-                    path = Path(directory)
-                    with redis_server(args, path, aof) as port:
-                        expected = exercise(port, protocol, aof)
-                    with redis_server(args, path, aof) as port:
-                        expected_recovery = recovered(port, protocol)
-                modes = (None, 'write-group', 'sync-group') if args.candidate else (None,)
-                for mode in modes:
-                    if args.candidate:
-                        with TemporaryDirectory() as directory:
-                            path = Path(directory)
-                            extra = ('--appendonly', 'yes' if aof else 'no', '--appendfsync', 'always')
-                            with server(args.candidate, path, mode, extra_args=extra) as port:
-                                actual = exercise(port, protocol, aof)
-                            with server(args.candidate, path, mode, extra_args=extra) as port:
-                                actual_recovery = recovered(port, protocol)
-                    else:
-                        actual, actual_recovery = expected, expected_recovery
-                    assert len(expected) == len(actual)
-                    for phase, first, second in [('commands', expected, actual),
-                                                  ('recovery', expected_recovery, actual_recovery)]:
-                        for index, (reference, candidate) in enumerate(zip(first, second)):
-                            equal = (reference['command'] == candidate['command']
-                                     and reference.get('normalized', reference['reply'])
-                                     == candidate.get('normalized', candidate['reply']))
-                            row = dict(protocol=protocol, aof=aof, mode=mode or 'memory', phase=phase,
-                                       index=index, reference=reference, candidate=candidate, equal=equal)
-                            checks += 1
-                            differences += not equal
-                            output.write(json.dumps(row, separators=(',', ':')) + '\n')
-                            if not equal and differences <= 20:
-                                print(json.dumps(row), flush=True)
+            with TemporaryDirectory() as directory:
+                path = Path(directory)
+                with redis_server(args, path) as port:
+                    expected = exercise(port, protocol)
+                with redis_server(args, path) as port:
+                    expected_recovery = recovered(port, protocol)
+            modes = (None, 'write-group', 'sync-group') if args.candidate else (None,)
+            for mode in modes:
+                if args.candidate:
+                    with TemporaryDirectory() as directory:
+                        path = Path(directory)
+                        with server(args.candidate, path, mode) as port:
+                            actual = exercise(port, protocol)
+                        with server(args.candidate, path, mode) as port:
+                            actual_recovery = recovered(port, protocol)
+                else:
+                    actual, actual_recovery = expected, expected_recovery
+                assert len(expected) == len(actual)
+                for phase, first, second in [('commands', expected, actual),
+                                              ('recovery', expected_recovery, actual_recovery)]:
+                    for index, (reference, candidate) in enumerate(zip(first, second, strict=True)):
+                        equal = (reference['command'] == candidate['command']
+                                 and reference.get('normalized', reference['reply'])
+                                 == candidate.get('normalized', candidate['reply']))
+                        row = dict(protocol=protocol, mode=mode or 'memory', phase=phase,
+                                   index=index, reference=reference, candidate=candidate, equal=equal)
+                        checks += 1
+                        differences += not equal
+                        output.write(json.dumps(row, separators=(',', ':')) + '\n')
+                        if not equal and differences <= 20:
+                            print(json.dumps(row), flush=True)
     print(json.dumps(dict(checks=checks, differences=differences)))
     raise SystemExit(bool(differences))
 

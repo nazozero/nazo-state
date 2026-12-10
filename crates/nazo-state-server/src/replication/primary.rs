@@ -15,30 +15,6 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 const BACKLOG: usize = 1 << 20;
-thread_local! { static HISTORY_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
-pub(crate) fn history_held() -> bool {
-    HISTORY_HELD.get()
-}
-pub(crate) struct History<'a> {
-    state: MutexGuard<'a, State>,
-    previous: bool,
-}
-impl std::ops::Deref for History<'_> {
-    type Target = State;
-    fn deref(&self) -> &State {
-        &self.state
-    }
-}
-impl std::ops::DerefMut for History<'_> {
-    fn deref_mut(&mut self) -> &mut State {
-        &mut self.state
-    }
-}
-impl Drop for History<'_> {
-    fn drop(&mut self) {
-        HISTORY_HELD.set(self.previous);
-    }
-}
 #[derive(Clone, Copy)]
 struct Ownership {
     last: u64,
@@ -64,7 +40,6 @@ fn merge_dirty(target: &mut BTreeMap<Vec<u8>, Ownership>, next: BTreeMap<Vec<u8>
 #[derive(Default)]
 pub(crate) struct Primary {
     active: AtomicBool,
-    persistence: OnceLock<Arc<crate::persistence::Persistence>>,
     pending_ack: AtomicBool,
     published_offset: AtomicI64,
     published_first: AtomicI64,
@@ -85,43 +60,30 @@ pub(crate) struct Primary {
 #[derive(Default)]
 pub(crate) struct Publications {
     frames: VecDeque<Vec<u8>>,
-    aof: Vec<Vec<u8>>,
     bytes: usize,
     omitted: i64,
     covered: BTreeMap<Vec<u8>, u64>,
     pub(crate) failed: bool,
 }
 impl Publications {
-    /// An EXEC AOF restart snapshots the final dataset. Its ordinary effects
-    /// still belong in replication and an active backup, but replaying them
-    /// into the new primary AOF would apply increments twice.
-    pub(crate) fn take_aof(&mut self) -> Vec<u8> {
-        std::mem::take(&mut self.aof).concat()
-    }
-    pub(crate) fn effect(&mut self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64, aof: bool) {
+    pub(crate) fn effect(&mut self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         self.covered
             .extend(keys.into_iter().map(|key| (key, owner)));
-        if !frame.is_empty() {
-            if aof && super::effects::aof_enabled() {
-                self.aof.push(frame.clone());
-            }
-            if super::effects::replicate_enabled() {
-                self.push(frame);
-            }
+        if !frame.is_empty() && super::effects::replicate_enabled() {
+            self.push(frame);
         }
         if self.omitted != 0 {
             self.failed = true;
             self.covered.clear();
         }
     }
-    pub(crate) fn function(&mut self, args: Args<'_>, aof: bool) {
+    pub(crate) fn function(&mut self, args: Args<'_>) {
         let mut bytes = Vec::new();
         wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
         self.effect(
             bytes,
             vec![crate::script::library::CATALOG.to_vec()],
             super::effects::owner(),
-            aof,
         );
     }
     pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
@@ -146,7 +108,6 @@ impl Publications {
         }
     }
     fn extend(&mut self, incoming: Self) {
-        self.aof.extend(incoming.aof);
         self.failed |= incoming.failed;
         self.covered.extend(incoming.covered);
         self.omitted += incoming.omitted;
@@ -179,7 +140,6 @@ pub(crate) struct State {
     offset: i64,
     backlog: VecDeque<(i64, Arc<[u8]>)>,
     next: u64,
-    persistence: Option<Arc<crate::persistence::Persistence>>,
 }
 struct Peer {
     ip: Vec<u8>,
@@ -207,7 +167,6 @@ pub(crate) struct Options {
 }
 struct Feedback {
     ack: Option<i64>,
-    fack: Option<i64>,
     last_ack: std::time::Instant,
 }
 pub(crate) fn wire(out: &mut Vec<u8>, args: &[&[u8]]) {
@@ -265,7 +224,7 @@ impl State {
         &mut self,
         read: Option<&dyn nazo_state::TransactionRead>,
         dirty: &BTreeMap<Vec<u8>, Ownership>,
-        mut publications: Publications,
+        publications: Publications,
     ) -> io::Result<i64> {
         if publications.failed {
             return Err(io::Error::other(
@@ -341,8 +300,6 @@ impl State {
                 wire(&mut fallback, &[b"DEL", key]);
             }
         }
-        let mut aof = std::mem::take(&mut publications.aof).concat();
-        aof.extend_from_slice(&fallback);
         let mut payload = Vec::new();
         publications.append_to(self, &mut payload);
         payload.extend(fallback);
@@ -352,15 +309,6 @@ impl State {
             atomic.extend(payload);
             wire(&mut atomic, &[b"EXEC"]);
             self.append(atomic);
-        }
-        if let Some(persistence) = &self.persistence
-            && !aof.is_empty()
-        {
-            let mut atomic = Vec::new();
-            wire(&mut atomic, &[b"MULTI"]);
-            atomic.extend(aof);
-            wire(&mut atomic, &[b"EXEC"]);
-            persistence.append(&atomic, self.offset)?;
         }
         Ok(self.offset)
     }
@@ -493,13 +441,6 @@ impl Primary {
         );
         self.published_offset.store(state.offset, Ordering::Release);
     }
-    pub(crate) fn persistence(&self, persistence: Arc<crate::persistence::Persistence>) {
-        let _ = self.persistence.set(persistence.clone());
-        self.state.lock().unwrap().persistence = Some(persistence);
-    }
-    pub(crate) fn aof(&self) -> Option<Arc<crate::persistence::Persistence>> {
-        self.persistence.get().cloned()
-    }
     pub(crate) fn enable(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
         if !self.active() {
             self.ensure_observer(db)?;
@@ -563,11 +504,8 @@ impl Primary {
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
-    pub(crate) fn lock_if_active(&self) -> Option<History<'_>> {
-        self.active().then(|| History {
-            state: self.state.lock().unwrap(),
-            previous: HISTORY_HELD.replace(true),
-        })
+    pub(crate) fn lock_if_active(&self) -> Option<MutexGuard<'_, State>> {
+        self.active().then(|| self.state.lock().unwrap())
     }
     pub(crate) fn preflight(&self, state: &mut State, db: &impl Engine) {
         if !self.dirty.lock().unwrap().is_empty() {
@@ -582,9 +520,6 @@ impl Primary {
             Ok(position) => position,
             Err(e) => {
                 eprintln!("replication history invalidated: {e}");
-                if let Some(persistence) = self.persistence.get() {
-                    persistence.poison(&e);
-                }
                 *self.publications.lock().unwrap() = Publications::default();
                 state.reset();
                 self.identity.lock().unwrap().clone_from(&state.id);
@@ -624,17 +559,6 @@ impl Primary {
             .values()
             .all(|peer| peer.feedback.lock().unwrap().ack.unwrap_or(0) >= target)
     }
-    pub(crate) fn fsynced(&self, target: i64) -> usize {
-        self.replicas
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|p| {
-                p.online.load(Ordering::Acquire)
-                    && p.feedback.lock().unwrap().fack.is_some_and(|n| n >= target)
-            })
-            .count()
-    }
     pub(crate) fn getack(&self) {
         self.pending_ack.store(true, Ordering::Release);
     }
@@ -667,20 +591,12 @@ impl Primary {
     }
     pub(crate) fn function(&self, args: Args<'_>) {
         if self.active() {
-            self.publications
-                .lock()
-                .unwrap()
-                .function(args, self.persistence.get().is_some_and(|p| p.recording()));
+            self.publications.lock().unwrap().function(args);
         }
     }
     pub(crate) fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         if self.active() {
-            self.publications.lock().unwrap().effect(
-                frame,
-                keys,
-                owner,
-                self.persistence.get().is_some_and(|p| p.recording()),
-            );
+            self.publications.lock().unwrap().effect(frame, keys, owner);
         }
     }
     pub(crate) fn effect_failed(&self) {
@@ -691,7 +607,6 @@ impl Primary {
     pub(crate) fn publish_batch(&self, batch: Publications) {
         if self.active()
             && (!batch.frames.is_empty()
-                || !batch.aof.is_empty()
                 || batch.omitted != 0
                 || batch.failed
                 || !batch.covered.is_empty())
@@ -813,7 +728,7 @@ impl Primary {
                     .ok_or_else(|| io::Error::other("value is not an integer or out of range"))?,
             )
         };
-        self.ensure_observer(db)?;
+        self.enable(db)?;
         let mut s = self.state.lock().unwrap();
         if self.replicas.lock().unwrap().len() >= 64 {
             return Err(io::Error::other("replica connection limit exceeded"));
@@ -822,7 +737,6 @@ impl Primary {
             s.id = self.identity();
         }
         self.capture(&mut s, db);
-        self.active.store(true, Ordering::Release);
         let offset = if !legacy && a.at(1).eq_ignore_ascii_case(s.id.as_bytes()) {
             requested
                 .and_then(|v| v.checked_sub(1))
@@ -873,7 +787,6 @@ impl Primary {
             online: AtomicBool::new(false),
             feedback: Mutex::new(Feedback {
                 ack: None,
-                fack: None,
                 last_ack: std::time::Instant::now(),
             }),
         });
@@ -988,16 +901,9 @@ impl Primary {
                             .ok_or_else(|| io::Error::other("invalid ACK offset"))?;
                         let mut ack = feedback.feedback.lock().unwrap();
                         ack.ack = Some(ack.ack.map_or(n, |old| old.max(n)));
-                        if a.len() == 5 {
-                            let fack = std::str::from_utf8(a.at(4))
-                                .ok()
-                                .and_then(|s| s.parse::<i64>().ok())
-                                .filter(|f| *f >= -1 && *f <= n)
-                                .ok_or_else(|| io::Error::other("invalid FACK offset"))?;
-                            if fack >= 0 {
-                                ack.fack = Some(ack.fack.map_or(fack, |old| old.max(fack)));
-                            }
-                        }
+                        // Redis peers may append durability feedback. WAIT
+                        // acknowledges their applied prefix only; no local AOF
+                        // state or FACK contract is maintained.
                         let now = std::time::Instant::now();
                         ack.last_ack = now;
                         drop(ack);
@@ -1042,7 +948,7 @@ mod effect_tests {
             let mut frame = Vec::new();
             wire(&mut frame, &command);
             expected.extend_from_slice(&frame);
-            publication.effect(frame, vec![b"doc".to_vec()], 7, false);
+            publication.effect(frame, vec![b"doc".to_vec()], 7);
         }
         let mut state = State::default();
         state
@@ -1064,7 +970,7 @@ mod effect_tests {
     #[test]
     fn foreign_writes_cannot_be_suppressed_by_command_coverage() {
         let mut publication = Publications::default();
-        publication.effect(b"command".to_vec(), vec![b"key".to_vec()], 8, false);
+        publication.effect(b"command".to_vec(), vec![b"key".to_vec()], 8);
         let mut state = State::default();
         let result = state.refresh(
             None,
@@ -1083,7 +989,7 @@ mod effect_tests {
         let mut publication = Publications::default();
         let mut frame = Vec::new();
         wire(&mut frame, &[b"INCR", b"key"]);
-        publication.effect(frame, vec![b"key".to_vec()], 9, false);
+        publication.effect(frame, vec![b"key".to_vec()], 9);
         let mut state = State::default();
         assert!(
             state
@@ -1100,8 +1006,8 @@ mod effect_tests {
     #[test]
     fn omitted_effect_prefix_is_never_replayed_as_a_complete_transaction() {
         let mut publication = Publications::default();
-        publication.effect(vec![b'x'; BACKLOG], vec![b"first".to_vec()], 1, false);
-        publication.effect(vec![b'y'; 32], vec![b"second".to_vec()], 1, false);
+        publication.effect(vec![b'x'; BACKLOG], vec![b"first".to_vec()], 1);
+        publication.effect(vec![b'y'; 32], vec![b"second".to_vec()], 1);
         assert!(publication.failed);
         assert!(publication.covered.is_empty());
         assert!(publication.bytes <= BACKLOG);

@@ -96,15 +96,6 @@ def run(args, output):
             result.append(('after failed SAVE still alive', c.request('PING')))
             result.append(('failed SAVE FORCE exits', exchange(c, 'SHUTDOWN', 'SAVE', 'FORCE', 'NOW')))
             result.append(('FORCE exit status', child.wait(5)))
-        directory = root/'aof'
-        extra = ('--appendonly', 'yes', '--appendfsync', 'no')
-        with process(args, kind, directory, extra) as (port, child), closing(Connection(port, version)) as c:
-            c.request('SET', 'aof-key', 'journal')
-            result.append(('AOF NOSAVE disconnect', exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW')))
-            result.append(('AOF NOSAVE exits', child.wait(5)))
-        with process(args, kind, directory, extra) as (port, child), closing(Connection(port, version)) as c:
-            result.append(('AOF survives shutdown without snapshot', c.request('GET', 'aof-key')))
-            exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'); child.wait(5)
         return result
 
     def waits(kind, root, version):
@@ -157,8 +148,7 @@ def run(args, output):
 
     def background(kind, root, version):
         result = []
-        for job, flags, extra in [('BGSAVE', ('SAVE', 'NOW'), ()),
-                                  ('BGREWRITEAOF', ('NOSAVE', 'NOW'), ('--appendonly', 'yes', '--appendfsync', 'no'))]:
+        for job, flags, extra in [('BGSAVE', ('SAVE', 'NOW'), ())]:
             directory = root/job.lower()
             with process(args, kind, directory, extra) as (port, child), closing(Connection(port, version)) as c:
                 payload = bytes(range(256)) * 65536

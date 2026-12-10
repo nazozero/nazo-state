@@ -768,17 +768,7 @@ impl Connection {
                 if let Some(history) = history.as_mut() {
                     replication.preflight(history, db);
                 }
-                let persistence_write = self.session.may_write(args);
-                if persistence_write && delivery.waiters.persistence.health().is_err() {
-                    resp::error(&mut self.tx, "-MISCONF append only file operation failed");
-                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
-                }
                 let replication_before = history.as_ref().map(|state| state.offset());
-                let aof_before = delivery.waiters.persistence.sequence();
                 let effect_database =
                     database::Database::new(db, self.session.db).with_waiters(delivery.waiters);
                 let effect_db = self.session.db;
@@ -939,16 +929,6 @@ impl Connection {
                     if replication_before != Some(offset) {
                         self.session.write_offset = offset;
                     }
-                }
-                let aof_after = delivery.waiters.persistence.sequence();
-                if aof_after != aof_before {
-                    self.session.aof_sequence = aof_after;
-                }
-                if persistence_write && let Err(error) = delivery.waiters.persistence.health() {
-                    self.tx.truncate(reply);
-                    resp::error(&mut self.tx, "-MISCONF append only file operation failed");
-                    eprintln!("AOF: {error}");
-                    self.closing = true;
                 }
                 drop(history);
                 drop(tracking);

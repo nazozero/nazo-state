@@ -344,19 +344,6 @@ pub(crate) fn install(
     replace_image(db, image, protected, published)?;
     Ok(stream_db)
 }
-/// Load an RDB preamble followed by a legacy command AOF tail.
-pub(crate) fn install_prefix(
-    db: &impl crate::engine::Engine,
-    raw: &[u8],
-    databases: crate::database::DatabaseLimit,
-    published: impl FnOnce(),
-) -> io::Result<usize> {
-    let (image, protected, _, consumed) =
-        decode_prefix(raw, databases, db.stream_config(), db.array_config())
-            .map_err(io::Error::other)?;
-    replace_image(db, image, protected, published)?;
-    Ok(consumed)
-}
 fn replace_image(
     db: &impl crate::engine::Engine,
     image: Image,

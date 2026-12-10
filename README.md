@@ -4,6 +4,8 @@ Nazo-State stores binary keys and values in process and serves the same data mod
 
 [Data and access contract](docs/DATA_CONTRACT.md)
 
+[Redis command compatibility and architectural boundaries](docs/REDIS_COMPATIBILITY.md)
+
 ## Embedded Rust
 
 ```rust

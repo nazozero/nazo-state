@@ -30,12 +30,7 @@ impl Source for Pending<'_> {
         self.waiters.primary.active()
     }
     fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
-        self.replications.borrow_mut().effect(
-            frame,
-            keys,
-            owner,
-            self.waiters.persistence.recording(),
-        );
+        self.replications.borrow_mut().effect(frame, keys, owner);
     }
     fn failed(&self) {
         self.replications.borrow_mut().failed = true;
@@ -48,9 +43,7 @@ impl Source for Pending<'_> {
     }
     fn function(&self, args: Args<'_>) {
         if self.waiters.primary.active() {
-            self.replications
-                .borrow_mut()
-                .function(args, self.waiters.persistence.recording());
+            self.replications.borrow_mut().function(args);
         }
     }
 }
@@ -72,9 +65,6 @@ impl<'a> Pending<'a> {
                 waiters.shards.publication_batch(),
             )
         });
-    }
-    pub(crate) fn take_aof(&self) -> Vec<u8> {
-        self.replications.borrow_mut().take_aof()
     }
     pub(crate) fn broker(&self, shard: bool) -> &PubSub {
         self.begin();

@@ -230,9 +230,6 @@ impl Cluster {
             self.follower.configure(target)
         }
     }
-    pub(crate) fn scoped_replica(&self) -> Option<bool> {
-        current(self).map(|scope| scope.role.borrow().upstream().is_some())
-    }
     pub(super) fn scoped_offset(&self) -> Option<i64> {
         current(self).map(|scope| {
             let role = scope.role.borrow();

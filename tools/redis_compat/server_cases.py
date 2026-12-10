@@ -67,8 +67,6 @@ def cases(version):
         ["OBJECT", "ENCODING", prefix + "missing"],
         ["SET", prefix + "object", "value"], ["OBJECT", "REFCOUNT", prefix + "object"],
         ["OBJECT", "FREQ", prefix + "object"],
-        ["BACKUP", "STATUS"], ["BACKUP", "LIST"],
-        ["BACKUP", "SEAL"], ["BACKUP", "ABORT"], ["BACKUP", "CLEANUP"],
         ["HOTKEYS", "RESET"], ["HOTKEYS", "GET"],
         ["HOTKEYS", "START", "METRICS", 2, "CPU", "NET"],
         ["GET", prefix + "object"], ["HOTKEYS", "STOP"], ["HOTKEYS", "RESET"],

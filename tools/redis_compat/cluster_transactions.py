@@ -1,4 +1,4 @@
-"""Non-Lua EXEC with active AOF, Cluster metadata, slot edits and bus delivery."""
+"""Non-Lua EXEC with Cluster metadata, slot edits and bus delivery in native modes."""
 import argparse
 import binascii
 from contextlib import ExitStack, closing
@@ -18,7 +18,7 @@ def run(args, output):
     checks = failures = 0
     modes = [('redis', None)]
     if args.nazo_server:
-        modes += [('nazo-memory', None), ('nazo-sync', 'sync')]
+        modes += [('nazo-memory', None), ('nazo-write', 'write'), ('nazo-sync', 'sync')]
     for mode, durability in modes:
       with TemporaryDirectory() as temporary, ExitStack() as stack:
         root = Path(temporary)
@@ -28,8 +28,7 @@ def run(args, output):
             directory.mkdir()
             extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
                      '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                     '--cluster-config-file', str(directory / 'nodes.conf'),
-                     '--appendonly', 'yes', '--appendfsync', 'always']
+                     '--cluster-config-file', str(directory / 'nodes.conf')]
             instance = (redis_server(args, directory, extra_args=extra) if mode == 'redis'
                         else server(args.nazo_server, directory, durability, extra_args=extra))
             ports.append(stack.enter_context(instance))
@@ -95,8 +94,8 @@ def run(args, output):
                     check(label + '/full coverage', fields.get('cluster_slots_assigned'), '16384')
                 return fields
 
-            # This transaction creates no Cluster Pending object. It must also
-            # read metadata while the outer EXEC owns active AOF history.
+            # This transaction creates no Cluster Pending object. Its metadata
+            # reads must remain available inside an ordinary command scope.
             rows = transaction('read-only metadata', [('CLUSTER', 'MYID'), ('CLUSTER', 'INFO'),
                                                      ('ROLE',), ('INFO', 'replication')])
             check('read-only metadata/identity', rows[0], ['$', own.encode().hex()])
@@ -122,9 +121,9 @@ def run(args, output):
                   'SUBSCRIBE', channel, client=subscriber)
 
             rows = transaction('write and control', [
-                ('INCR', key), ('CONFIG', 'SET', 'appendfsync', 'no'),
+                ('INCR', key), ('CONFIG', 'SET', 'shutdown-timeout', 1),
                 ('CLUSTER', 'SETSLOT', slot, 'STABLE'), ('CLUSTER', 'INFO'),
-                ('PUBLISH', channel, payload), ('CONFIG', 'SET', 'appendfsync', 'always'),
+                ('PUBLISH', channel, payload), ('CONFIG', 'SET', 'shutdown-timeout', 2),
                 ('INCR', key), ('GET', key), ('CLUSTER', 'MYID'),
             ])
             check('write and control/before metadata', rows[:3], [[':', '1'], ['+', 'OK'], ['+', 'OK']])
@@ -134,28 +133,26 @@ def run(args, output):
             message = subscriber.read()
             check('write and control/remote bus delivery', message,
                   [push, [['$', b'message'.hex()], ['$', channel.encode().hex()], ['$', payload.encode().hex()]]])
-            query('durable committed prefix', ['*', [[':', '1'], [':', '0']]], 'WAITAOF', 1, 0, 3000)
             query('counter after EXEC', ['$', b'2'.hex()], 'GET', key)
 
-            # One EXEC replaces AOF recording and edits routing metadata. Its
-            # final snapshot must contain both writes, including the off span.
-            rows = transaction('AOF restart with slot control', [
-                ('CONFIG', 'SET', 'appendonly', 'no'), ('INCR', key),
-                ('CLUSTER', 'SETSLOT', slot, 'STABLE'), ('CONFIG', 'SET', 'appendonly', 'yes'),
+            # Ordinary CONFIG batches share ordered execution with slot edits
+            # and data changes in every native durability mode.
+            rows = transaction('configuration with slot control', [
+                ('CONFIG', 'SET', 'shutdown-timeout', 3), ('INCR', key),
+                ('CLUSTER', 'SETSLOT', slot, 'STABLE'), ('CONFIG', 'SET', 'shutdown-timeout', 4),
                 ('INCR', key), ('CLUSTER', 'MYID'), ('GET', key),
             ])
-            check('AOF restart with slot control/results', rows,
+            check('configuration with slot control/results', rows,
                   [['+', 'OK'], [':', '3'], ['+', 'OK'], ['+', 'OK'], [':', '4'],
                    ['$', own.encode().hex()], ['$', b'4'.hex()]])
-            query('AOF restart durable prefix', ['*', [[':', '1'], [':', '0']]], 'WAITAOF', 1, 0, 3000)
 
-            # WATCH must abort before any staged Cluster/AOF control is applied.
+            # WATCH must abort before any staged Cluster/configuration control is applied.
             other = clients_stack.enter_context(closing(Connection(ports[0], protocol)))
             query('watch counter', ['+', 'OK'], 'WATCH', key)
             query('invalidate watch', [':', '5'], 'INCR', key, client=other)
             query('watched begin', ['+', 'OK'], 'MULTI')
             for command in [('CLUSTER', 'SETSLOT', slot, 'MIGRATING', plain(destination.request('CLUSTER', 'MYID'))),
-                            ('CONFIG', 'SET', 'appendonly', 'no'), ('INCR', key)]:
+                            ('CONFIG', 'SET', 'shutdown-timeout', 5), ('INCR', key)]:
                 query('watched queue ' + command[0], ['+', 'QUEUED'], *command)
             query('watched abort', ['*', None] if protocol == 2 else ['_', ''], 'EXEC')
             query('watched counter preserved', ['$', b'5'.hex()], 'GET', key)
@@ -165,8 +162,10 @@ def run(args, output):
             check('watched NODES text reply type', nodes_reply[0], '$' if protocol == 2 else '=')
             nodes = plain(nodes_reply)
             check('watched slot transition absent', f'[{slot}->-' in nodes, False)
-            persistence = plain(observe('post-abort persistence', ('INFO', 'persistence')))
-            check('watched AOF remains enabled', 'aof_enabled:1\r\n' in persistence, True)
+            configuration = plain(observe('post-abort configuration', ('CONFIG', 'GET', 'shutdown-timeout')))
+            if isinstance(configuration, list):
+                configuration = dict(zip(configuration[::2], configuration[1::2]))
+            check('watched configuration preserved', configuration, {'shutdown-timeout': '4'})
     return dict(checks=checks, failures=failures)
 
 

@@ -1,6 +1,6 @@
 //! Opt-in in-process command sessions. The host owns the backing store.
-//! No listeners or reactors are started. Explicit AOF configuration may start
-//! its file synchronization worker; ordinary native sessions need no worker.
+//! No listeners, reactors or persistence workers are started. The supplied
+//! native store owns its Memory/Write/Sync durability contract.
 use crate::{
     database::{Database, DatabaseLimit},
     engine::{self, Engine, Persisted},
@@ -42,9 +42,6 @@ impl<'a> EmbeddedCommands<'a> {
             channels: broker.clone(),
             ..Default::default()
         };
-        // Optional CONFIG appendonly uses the same committed command stream
-        // as TCP. Binding it does not enable recording or start any worker.
-        waiters.primary.persistence(waiters.persistence.clone());
         Self {
             store,
             waiters,
@@ -306,8 +303,6 @@ fn dispatch_inner<E: Engine>(
     let mut history = None;
     let mut effects = None;
     let mut replication_before = None;
-    let mut aof_before = 0;
-    let mut persistence_write = false;
     let effect_database = Database::new(db, session.db).with_waiters(waiters);
     let effect_db = session.db;
     if primary.active() {
@@ -333,12 +328,7 @@ fn dispatch_inner<E: Engine>(
         if let Some(history) = history.as_mut() {
             primary.preflight(history, db);
         }
-        persistence_write = session.may_write(args);
-        if persistence_write {
-            waiters.persistence.health()?;
-        }
         replication_before = history.as_ref().map(|history| history.offset());
-        aof_before = waiters.persistence.sequence();
         effects = Some(crate::replication::effects::Command::begin(
             &effect_database,
             effect_db,
@@ -366,20 +356,9 @@ fn dispatch_inner<E: Engine>(
         if replication_before != Some(offset) {
             session.write_offset = offset;
         }
-        let aof_after = waiters.persistence.sequence();
-        if aof_before != aof_after {
-            session.aof_sequence = aof_after;
-        }
     }
-    let persisted = if persistence_write {
-        waiters.persistence.health()
-    } else {
-        Ok(())
-    };
     drop(history);
-    // The embedded API returns io::Error on persistence failure, so none of
-    // this command's buffered success response can escape to its caller.
-    result.and(persisted)?;
+    result?;
     if out.as_slice() == b"+QUEUED\r\n" {
         observation.cancel();
     } else {
@@ -401,7 +380,7 @@ fn dispatch_inner<E: Engine>(
 }
 
 #[cfg(test)]
-mod aof_tests;
+mod native_persistence_tests;
 
 #[cfg(test)]
 mod memory_tests;

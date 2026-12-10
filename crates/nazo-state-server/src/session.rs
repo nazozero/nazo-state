@@ -266,7 +266,6 @@ pub(super) struct Session {
     pub(super) replica_ip: Option<Vec<u8>>,
     detached: bool,
     pub(super) write_offset: i64,
-    pub(super) aof_sequence: u64,
     name: Vec<u8>,
     id: i64,
 }
@@ -301,7 +300,6 @@ impl Default for Session {
             asking: false,
             readonly: false,
             write_offset: 0,
-            aof_sequence: 0,
             id,
         }
     }
@@ -510,19 +508,12 @@ impl Session {
             true
         } else if wait.key_wait().is_some() {
             let mut history = primary.lock_if_active();
-            if let Some(aof) = primary.aof() {
-                aof.health()?;
-            }
             let before = history.as_ref().map(|state| state.offset());
             let result = wait.poll(db, self.version, out);
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
                 if before != Some(offset) {
                     self.write_offset = offset;
-                }
-                if let Some(aof) = primary.aof() {
-                    self.aof_sequence = aof.sequence();
-                    aof.health()?;
                 }
             }
             result?
@@ -950,7 +941,7 @@ impl Session {
             if args.len() != 1 {
                 resp::wrong_arity(out, verb);
             } else if let Some(mut transaction) = self.transaction.take() {
-                transaction.set_client(self.record.clone(), self.write_offset, self.aof_sequence);
+                transaction.set_client(self.record.clone(), self.write_offset);
                 let watches = self.watches.take();
                 if is(b"EXEC") {
                     let mut subscriptions = pubsub::Context::new(
@@ -1236,9 +1227,6 @@ impl Session {
                 true,
                 Some(delivery.waiters.primary.clone()),
                 self.write_offset,
-                Some(delivery.waiters.persistence.clone()),
-                self.aof_sequence,
-                delivery.waiters.follower.active(),
                 out,
             ) {
                 if let Some(at) = wait.deadline() {

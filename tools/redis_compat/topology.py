@@ -136,7 +136,9 @@ def cluster(f):
 
 def persistence(f):
     results=[]
-    for mode,opts in [("RDB",[]),("AOF",["--appendonly","yes","--appendfsync","always"])]:
+    # This reference-only fixture checks the portable RDB path. Candidate
+    # native Write/Sync recovery is exercised by the native durability suites.
+    for mode,opts in [("RDB",[])]:
         directory=Path(f.stack.enter_context(tempfile.TemporaryDirectory()))
         port,proc=f.start(opts,directory)
         c=Connection(port)

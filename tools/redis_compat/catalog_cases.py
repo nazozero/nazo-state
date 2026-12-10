@@ -27,7 +27,7 @@ def cases(_protocol):
                         ("PATTERN", "ft.sug*"), ("PATTERN", "c?mmand|*")):
         yield "administration unordered names", ["COMMAND", "LIST", "FILTERBY", kind, value]
 
-    for family in ("SCRIPT", "FUNCTION", "CONFIG", "ACL", "BACKUP", "CLIENT",
+    for family in ("SCRIPT", "FUNCTION", "CONFIG", "ACL", "CLIENT",
                    "HOTKEYS", "LATENCY", "MEMORY", "MODULE", "OBJECT", "PUBSUB",
                    "SLOWLOG", "XGROUP", "XINFO"):
         yield "builtin command help", [family, "HELP"]

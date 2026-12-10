@@ -79,11 +79,11 @@ def exercise(port, protocol):
         q('CONFIG', 'SET', 'search-default-dialect', 3, 'SEARCH-DEFAULT-DIALECT', 4)
         q('CONFIG', 'GET', 'search-default-dialect')
         q('MULTI')
-        q('CONFIG', 'SET', 'appendonly', 'yes', 'search-min-stem-len', 3)
+        q('CONFIG', 'SET', 'timeout', 18, 'search-min-stem-len', 3)
         q('FT.CONFIG', 'GET', 'MINSTEMLEN')
         q('EXEC')
-        q('CONFIG', 'GET', 'appendonly', 'search-min-stem-len')
-        q('CONFIG', 'SET', 'appendonly', 'no', 'search-timeout', 0,
+        q('CONFIG', 'GET', 'timeout', 'search-min-stem-len')
+        q('CONFIG', 'SET', 'timeout', 0, 'search-timeout', 0,
           'search-max-prefix-expansions', 200, 'search-default-scorer', 'BM25STD')
         q('FT.CREATE', 'config-index', 'ON', 'HASH', 'PREFIX', 1, 'config:',
           'SCHEMA', 'title', 'TEXT')

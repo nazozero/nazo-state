@@ -1,0 +1,137 @@
+use super::*;
+use crate::engine::{Memory, Persisted};
+use nazo_state::native::{decode_string, encode_string};
+
+struct Directory(PathBuf);
+impl Directory {
+    fn new() -> Self {
+        let path = std::env::temp_dir().join(format!(
+            "nazo-native-persistence-{}",
+            crate::replication::primary::id()
+        ));
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+}
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn unsupported_aof_options_are_rejected_before_opening_any_store() {
+    let directory = Directory::new();
+    for (flag, value) in [
+        ("--appendonly", "yes"),
+        ("--appendfsync", "always"),
+        ("--aof-load-truncated", "yes"),
+        ("--aof-load-corrupt-tail-max-size", "4096"),
+        ("--aof-rewrite-incremental-fsync", "yes"),
+        ("--no-appendfsync-on-rewrite", "no"),
+        ("--aof-use-rdb-preamble", "yes"),
+        ("--aof-timestamp-enabled", "no"),
+        ("--aof-disable-auto-gc", "no"),
+        ("--aof-rewrite-cpulist", "0"),
+        ("--aof_rewrite_cpulist", "0"),
+        ("--auto-aof-rewrite-percentage", "100"),
+        ("--auto-aof-rewrite-min-size", "64mb"),
+        ("--appendfilename", "foreign.aof"),
+        ("--appenddirname", "foreign"),
+        ("--backupdirname", "backup"),
+        ("--backup-sealed-ttl", "1"),
+    ] {
+        let mut args = vec![
+            OsString::from(flag),
+            OsString::from(value),
+            directory.0.clone().into_os_string(),
+        ];
+        assert!(
+            arguments(&mut args)
+                .err()
+                .unwrap()
+                .contains("Redis AOF persistence is not supported")
+        );
+        assert!(fs::read_dir(&directory.0).unwrap().next().is_none());
+    }
+    let mut args = vec![
+        OsString::from("--appendonly"),
+        OsString::from("no"),
+        directory.0.clone().into_os_string(),
+        OsString::from("write"),
+    ];
+    assert!(arguments(&mut args).is_ok());
+    assert_eq!(
+        args,
+        [
+            directory.0.clone().into_os_string(),
+            OsString::from("write")
+        ]
+    );
+}
+
+fn native_recovery<const SYNC: bool>() {
+    let directory = Directory::new();
+    let native = directory.0.join("native");
+    {
+        let db = Persisted::<SYNC>::open(native.clone(), 1, false).unwrap();
+        db.put(b"recover:key", &encode_string(b"native"), None)
+            .unwrap();
+        db.barrier().unwrap();
+    }
+    let foreign = Memory::default();
+    Engine::put(&foreign, b"recover:key", &encode_string(b"foreign"), None).unwrap();
+    let rdb = snapshot(&foreign).unwrap();
+    fs::write(directory.0.join("dump.rdb"), &rdb).unwrap();
+    let aof_directory = directory.0.join("appendonlydir");
+    fs::create_dir(&aof_directory).unwrap();
+    let manifest = aof_directory.join("appendonly.aof.manifest");
+    let legacy = directory.0.join("appendonly.aof");
+    fs::write(&manifest, b"foreign or incomplete Redis manifest\n").unwrap();
+    fs::write(&legacy, b"*1\r\n$8\r\nFLUSHALL\r\n").unwrap();
+    let options = Options {
+        directory: directory.0.clone(),
+        ..Options::default()
+    };
+    let shared = Waiters::default();
+    let db = Persisted::<SYNC>::open(native, 1, false).unwrap();
+    recover(&db, &shared, &options).unwrap();
+    db.get(b"recover:key", |raw| {
+        assert_eq!(decode_string(raw.unwrap()).unwrap(), b"native");
+    })
+    .unwrap();
+    assert!(!shared.primary.active());
+    assert_eq!(
+        fs::read(&manifest).unwrap(),
+        b"foreign or incomplete Redis manifest\n"
+    );
+    assert_eq!(fs::read(&legacy).unwrap(), b"*1\r\n$8\r\nFLUSHALL\r\n");
+    assert_eq!(fs::read(directory.0.join("dump.rdb")).unwrap(), rdb);
+}
+
+#[test]
+fn native_write_and_sync_recovery_ignore_foreign_redis_persistence_files() {
+    native_recovery::<false>();
+    native_recovery::<true>();
+}
+
+#[test]
+fn standalone_memory_rdb_import_remains_a_cold_interchange_feature() {
+    let directory = Directory::new();
+    let source = Memory::default();
+    Engine::put(&source, b"snapshot:key", &encode_string(b"snapshot"), None).unwrap();
+    fs::write(directory.0.join("dump.rdb"), snapshot(&source).unwrap()).unwrap();
+    let db = Memory::default();
+    let shared = Waiters::default();
+    let options = Options {
+        directory: directory.0.clone(),
+        ..Options::default()
+    };
+    recover(&db, &shared, &options).unwrap();
+    Engine::get(&db, b"snapshot:key", |raw| {
+        assert_eq!(decode_string(raw.unwrap()).unwrap(), b"snapshot");
+    })
+    .unwrap();
+    assert!(!shared.primary.active());
+    assert!(shared.persistence.info().contains("aof_enabled:0\r\n"));
+}

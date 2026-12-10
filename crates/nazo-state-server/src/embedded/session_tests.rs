@@ -208,7 +208,7 @@ fn exec_controls_change_connection_state_before_the_next_child() {
 }
 
 #[test]
-fn mixed_persistence_config_is_visible_to_following_exec_children() {
+fn mixed_native_config_is_visible_to_following_exec_children() {
     fn check_config(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut c = runtime.connect(version);
         for scoped in [false, true] {
@@ -228,7 +228,7 @@ fn mixed_persistence_config_is_visible_to_following_exec_children() {
             let set: &[&[u8]] = &[
                 b"CONFIG",
                 b"SET",
-                b"appendfsync",
+                b"appendonly",
                 b"no",
                 b"bitmap-default-roaring",
                 b"yes",
@@ -303,48 +303,4 @@ fn mixed_persistence_config_is_visible_to_following_exec_children() {
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("mixed CONFIG in EXEC re-entered held storage locks");
     worker.join().unwrap();
-}
-
-#[test]
-fn failed_exec_config_fsync_withholds_only_its_reply() {
-    let root =
-        std::env::temp_dir().join(format!("nazo-config-fsync-failure-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir(&root).unwrap();
-    let store = ByteStore::new(4);
-    let runtime = EmbeddedCommands::memory(&store);
-    let persistence = &runtime.waiters.persistence;
-    let mut options = persistence.options();
-    options.directory = root.clone();
-    options.appendonly = true;
-    options.fsync = crate::persistence::Fsync::No;
-    persistence
-        .configure(options, &store, &runtime.waiters)
-        .unwrap();
-    let mut c = runtime.connect(RespVersion::Resp2);
-    ask(&mut c, &[b"MULTI"], b"+OK\r\n");
-    ask(
-        &mut c,
-        &[b"CONFIG", b"SET", b"appendfsync", b"always"],
-        b"+QUEUED\r\n",
-    );
-    ask(&mut c, &[b"PING"], b"+QUEUED\r\n");
-    persistence.poison(&io::Error::other("injected AOF sync failure"));
-    let mut replies = b"+earlier pipeline reply\r\n".to_vec();
-    let error = c
-        .session
-        .transaction(
-            &store,
-            Args::from_spans(b"EXEC", &[(0, 4)]),
-            &mut replies,
-            &mut c.delivery,
-            0,
-        )
-        .unwrap()
-        .unwrap_err();
-    assert!(error.to_string().contains("injected AOF sync failure"));
-    assert_eq!(replies, b"+earlier pipeline reply\r\n");
-    drop(c);
-    drop(runtime);
-    std::fs::remove_dir_all(root).unwrap();
 }
