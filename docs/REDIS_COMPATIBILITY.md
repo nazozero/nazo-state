@@ -55,3 +55,29 @@ Equivalent command results do not require matching Redis's internal object
 encoding, tree layout, allocator accounting or unspecified ordering. Stable
 semantic differences remain visible; reference nondeterminism is recorded rather
 than hidden by sorting replies or discarding candidates.
+
+## Spatial and non-finite vector observations
+
+The recorded GEOSHAPE checks cover [438 RDB/replication observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572331649)
+and [1,936 indexing-state observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572391396),
+including first-error handling and missing fields. These are scoped results, not
+complete geometry compatibility. The [native geometry implementation](../src/native/search/geometry/README.md)
+uses conservative spatial bounds and deterministic empty geometry. Redis
+Query Engine [records a spherical R-tree envelope rounding issue](https://github.com/RediSearch/RediSearch/blob/v8.12.1/src/geometry/rtree.cpp#L259-L265)
+that can make removal depend on tree layout; reproducing that layout or its
+allocator accounting is not part of the native contract.
+
+Previously retained mixed finite/NaN/infinity receipts
+(`vector-flat-nonfinite-list-candidate.jsonl` versus `vector-flat-nonfinite-ref2.jsonl`,
+and the corresponding `vector-hnsw-...` files) show **343/1,224 FLAT** and
+**442/1,224 HNSW** reference observations changing across independent Redis
+processes, despite stable repeats within each process. This establishes observed
+nondeterminism, not its cause or a blanket exemption for non-finite inputs.
+The [vector evidence fixture](../tools/redis_compat/search_vector_nonfinite_order.py)
+records two independent references, raw candidate replies, within-process repeats
+and cross-process differences. Only the sign of a NaN distance is normalized;
+hit identities, order, cardinality and RESP types remain compared. Stable
+candidate differences remain reported, and reference-only collection cannot
+count as a candidate pass. Its small `--scope finite` FLAT controls use distinct,
+finite squared-L2 distances; broader approximate-search behavior remains outside
+what those controls establish.

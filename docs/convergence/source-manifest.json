@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 19555,
-      "sha256": "3c90c5c862661288dcac5a0441e4bc1a7671c2cdbc26752361c9d01634261230"
+      "bytes": 20005,
+      "sha256": "1fcb7877193042f5e551c15302a8a789905766e4fe2e732666644bcc9a32bd8e"
     },
     ".gitignore": {
       "bytes": 122,
@@ -1370,8 +1370,8 @@
       "sha256": "1ca877963c14d72bcf1f7e75b2bbbecc57556c712595b832f73b4e7a6f738491"
     },
     "docs/REDIS_COMPATIBILITY.md": {
-      "bytes": 3526,
-      "sha256": "f3f5289249e517b4e5b78874245aef79769af25c4f9150b80c54bd7e1aededf6"
+      "bytes": 5426,
+      "sha256": "83c24df4daf88bce025537866da737cae32beccac3574f52e816b998b11551c8"
     },
     "docs/RELIABILITY.md": {
       "bytes": 18196,
@@ -8930,8 +8930,8 @@
       "sha256": "cb19bfe70efa96c6fb5bf323dcbdc25c33e06e4f094fdba1f15d896f3a45d9d0"
     },
     "tools/redis_compat/search_vector_nonfinite_order.py": {
-      "bytes": 5211,
-      "sha256": "be616f5e56245b78572fd579b5a41f1f7359a1d5f22080534bd31d0c4cab5eab"
+      "bytes": 11516,
+      "sha256": "9d1c0ec00d4bd57890897471fde0c6a50a611b7ba6557eb4b943e0cdd6e2150e"
     },
     "tools/redis_compat/search_vector_ordering.py": {
       "bytes": 3173,
@@ -9004,6 +9004,10 @@
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 2606,
       "sha256": "c4c15eff295bc075b432138f7ef876b444b987634e5515d1a71f24c109199ca3"
+    },
+    "tools/redis_compat/test_search_vector_nonfinite_order.py": {
+      "bytes": 7285,
+      "sha256": "7f2094a078590c15089f88812ab11485167256200bd61dc54fa37417fd75e53c"
     },
     "tools/redis_compat/test_server_diagnostics.py": {
       "bytes": 2248,

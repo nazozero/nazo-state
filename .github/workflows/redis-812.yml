@@ -228,6 +228,11 @@ jobs:
       - name: Check typed search parameter binding
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_parameters.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-parameters.jsonl
+      - name: Check vector evidence classification and finite controls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B -m unittest discover -s tools/redis_compat -p test_search_vector_nonfinite_order.py
+          python3 -B tools/redis_compat/search_vector_nonfinite_order.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --scope finite --output receipts/vector-finite-controls.jsonl
       - name: Check ordered geometry indexing failures
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl
