@@ -498,6 +498,9 @@ impl Operation {
         local.sort_unstable_by_key(|x| x.1);
         local.dedup_by_key(|x| x.1);
         let refs: Vec<_> = local.iter().map(|x| x.0).collect();
+        for &(_, index) in &local {
+            rows.track_access(index, memory)?;
+        }
         let original: Vec<_> = local.iter().map(|x| rows.entry(x.1)).collect();
         let mut draft = AtomicRows::new(&original, at);
         let result = self.action.apply(

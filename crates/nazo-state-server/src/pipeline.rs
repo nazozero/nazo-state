@@ -106,6 +106,34 @@ pub(super) fn run<'a, B: BatchStore>(
 
 pub(super) trait Rows {
     fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()>;
+    /// Give a private word a shareable counter before lending its row to a
+    /// nested operation. Preparing the counter does not observe the key.
+    fn track_access(
+        &mut self,
+        index: usize,
+        memory: Option<&dyn nazo_state::MemoryIntrospection>,
+    ) -> io::Result<()> {
+        if nazo_state::AccessNoTouch::is_active()
+            || memory.is_none_or(|memory| {
+                matches!(
+                    memory.access_config().mode,
+                    nazo_state::AccessMode::Disabled | nazo_state::AccessMode::Lrm
+                )
+            })
+        {
+            return Ok(());
+        }
+        let word = self
+            .entry(index)
+            .filter(|row| row.access.is_none())
+            .map(|row| row.access_word);
+        if let Some(state) =
+            word.and_then(|word| memory.and_then(|memory| memory.track_access(word)))
+        {
+            self.set_access(index, nazo_state::AccessMetadata::Tracked(state))?;
+        }
+        Ok(())
+    }
     fn dynamic_keys(&self) -> bool {
         false
     }
@@ -308,24 +336,7 @@ impl<'a, B: Rows> Staged<'a, B> {
         Ok(index)
     }
     fn track_access(&self, rows: &mut B, index: usize) -> io::Result<()> {
-        if nazo_state::AccessNoTouch::is_active()
-            || matches!(
-                self.access_config().mode,
-                nazo_state::AccessMode::Disabled | nazo_state::AccessMode::Lrm
-            )
-        {
-            return Ok(());
-        }
-        let word = rows
-            .entry(index)
-            .filter(|row| row.access.is_none())
-            .map(|row| row.access_word);
-        if let Some(state) =
-            word.and_then(|word| self.memory.and_then(|memory| memory.track_access(word)))
-        {
-            rows.set_access(index, nazo_state::AccessMetadata::Tracked(state))?;
-        }
-        Ok(())
+        rows.track_access(index, self.memory)
     }
     fn access_index(&self, key: &[u8]) -> io::Result<usize> {
         let index = self.index(key)?;
