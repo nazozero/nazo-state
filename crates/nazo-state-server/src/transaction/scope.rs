@@ -475,9 +475,9 @@ impl Transaction {
                         args,
                         false,
                         Some(waiters.primary.clone()),
-                        0,
+                        self.write_offset,
                         Some(waiters.persistence.clone()),
-                        0,
+                        self.aof_sequence,
                         waiters.follower.active(),
                         &mut reply,
                     );

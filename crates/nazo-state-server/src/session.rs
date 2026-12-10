@@ -949,7 +949,7 @@ impl Session {
             if args.len() != 1 {
                 resp::wrong_arity(out, verb);
             } else if let Some(mut transaction) = self.transaction.take() {
-                transaction.set_client(self.record.clone());
+                transaction.set_client(self.record.clone(), self.write_offset, self.aof_sequence);
                 let watches = self.watches.take();
                 if is(b"EXEC") {
                     let mut subscriptions = pubsub::Context::new(

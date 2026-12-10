@@ -20,6 +20,8 @@ pub(super) struct Transaction {
     bytes: usize,
     poisoned: bool,
     client: Option<std::sync::Arc<crate::client::Record>>,
+    write_offset: i64,
+    aof_sequence: u64,
 }
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
@@ -455,8 +457,17 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
-    pub(super) fn set_client(&mut self, client: std::sync::Arc<crate::client::Record>) {
+    pub(super) fn set_client(
+        &mut self,
+        client: std::sync::Arc<crate::client::Record>,
+        write_offset: i64,
+        aof_sequence: u64,
+    ) {
         self.client = Some(client);
+        // WAIT inside EXEC observes the connection's last completed write.
+        // Current children are published only when this EXEC commits.
+        self.write_offset = write_offset;
+        self.aof_sequence = aof_sequence;
     }
     pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {
         let mut keys = crate::cluster::RouteKeys::empty();
@@ -960,9 +971,9 @@ impl Transaction {
                                 args,
                                 false,
                                 Some(waiters.primary.clone()),
-                                0,
+                                self.write_offset,
                                 Some(waiters.persistence.clone()),
-                                0,
+                                self.aof_sequence,
                                 waiters.follower.active(),
                                 &mut reply,
                             );

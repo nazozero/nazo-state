@@ -1226,8 +1226,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 54082,
-      "sha256": "0bcafd3f36394a9636d33884c2cd47dbdfa6ee329498cb8364ceb49912b16a9b"
+      "bytes": 54120,
+      "sha256": "13ce2958cd53c764fa330ee8167dc846cb610554534a01b947d62075bd37022b"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 9164,
@@ -1262,12 +1262,12 @@
       "sha256": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 64385,
-      "sha256": "ce82d075a17d35533e1e1d263d9131209aa4fa18bb7e1dc860ff678d23aedd37"
+      "bytes": 64771,
+      "sha256": "a43acbf41f0bafc222d8c06effd949a5910bbaaae012ef91c5a630be5c9b8e0e"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 27424,
-      "sha256": "4848dd9fc3e90ceb08e08477c1c34ab528a6e90534c5bdf91c1b6cd695d57542"
+      "bytes": 27456,
+      "sha256": "987b6f666e8a80d744c806933e0d324a23e4e7c3194e6c64f16a21960829f7db"
     },
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 8506,
@@ -8948,6 +8948,10 @@
     "tools/redis_compat/vector_rdb.py": {
       "bytes": 13310,
       "sha256": "06d7a033eeae1fb34519799e0b8637ae426eaefdeeb1e36686ed84987fae8351"
+    },
+    "tools/redis_compat/waitaof_transactions.py": {
+      "bytes": 4052,
+      "sha256": "c109acab25a46028efa1ef15885754b68387c38306c2fd8346acf1d160da9d76"
     },
     "tools/redis_compat/wire.py": {
       "bytes": 4088,
