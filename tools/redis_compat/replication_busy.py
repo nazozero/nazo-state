@@ -22,6 +22,21 @@ from wire import Connection
 
 def flow(port, protocol, configure_reference=False):
     results, raw = [], []
+    origin = time.monotonic()
+    timeout = 1.0
+    timing = dict(clock='time.monotonic', timeout_seconds=timeout)
+    raw.append(['timing', timing])
+    def stamp(name):
+        timing[name] = time.monotonic() - origin
+        return timing[name]
+
+    def timed_request(client, name, *args):
+        stamp(name + '_started')
+        try:
+            return client.request(*args)
+        finally:
+            stamp(name + '_completed')
+
     with ExitStack() as stack, ThreadPoolExecutor(max_workers=4) as pool:
         control, writer, blocked, script = [
             stack.enter_context(closing(Connection(port, protocol))) for _ in range(4)
@@ -43,19 +58,23 @@ def flow(port, protocol, configure_reference=False):
             peer.consume(warmup)
             peer.ack(warmup)
         assert eventually(lambda: writer.request('WAIT', 2, 1) == [':', '2'])
+        blocked_id = query(blocked, 'CLIENT', 'ID')[1].encode()
 
         query(writer, 'SET', 'busy-replica-pending', 'value')
         target = offset(control)
         for peer in (replica, leaving):
             peer.consume(target)
-        waiter = pool.submit(writer.request, 'WAIT', 1, 60)
+        # Complete replica setup before starting the timeout window. Both
+        # request start and observed registration bound the server deadline.
+        waiter = pool.submit(timed_request, writer, 'wait', 'WAIT', 1, int(timeout * 1000))
         # GETACK proves WAIT is already registered before starting the script.
         asked = eventually(lambda: (at if (at := offset(control)) > target else False))
         assert asked, 'WAIT did not request a replica ACK'
         for peer in (replica, leaving):
-            peer.consume(asked)
-        blocked_id = query(blocked, 'CLIENT', 'ID')[1].encode()
-        list_waiter = pool.submit(blocked.request, 'BLPOP', 'busy-replica-list', .06)
+            commands = peer.consume(asked)
+            assert any(c[:2] == [b'REPLCONF', b'GETACK'] for c in commands), commands
+        stamp('wait_registered')
+        list_waiter = pool.submit(timed_request, blocked, 'blpop', 'BLPOP', 'busy-replica-list', timeout)
         def list_is_blocked():
             listing = bytes.fromhex(control.request('CLIENT', 'LIST')[1])
             for row in listing.splitlines():
@@ -64,12 +83,21 @@ def flow(port, protocol, configure_reference=False):
                     return b'b' in fields.get(b'flags', b'')
             return False
         assert eventually(list_is_blocked), 'BLPOP did not enter the blocked state'
+        stamp('blpop_registered')
 
-        pending = pool.submit(script.request, 'EVAL', delay(.8) + 'return 42', 0)
+        pending = pool.submit(timed_request, script, 'script', 'EVAL', delay(3) + 'return 42', 0)
         def is_busy():
             reply = control.request('PING')
             return reply if reply[0] == '-' and reply[1].startswith('BUSY ') else False
         assert eventually(is_busy), 'bounded Lua work did not enter BUSY'
+        busy = stamp('busy_observed')
+        earliest_deadline = min(timing[name + '_started'] + timeout for name in ('wait', 'blpop'))
+        latest_deadline = max(timing[name + '_registered'] + timeout for name in ('wait', 'blpop'))
+        # A slow setup must fail as an invalid timing window, not be reported
+        # as a server completing WAIT during Lua. Do not retry until it passes.
+        assert busy < earliest_deadline, ('setup exceeded the timeout before BUSY', timing)
+        timing['wait_pending_at_busy'] = not waiter.done()
+        timing['blpop_pending_at_busy'] = not list_waiter.done()
         stats = query(control, 'FUNCTION', 'STATS')
         results.append(('FUNCTION STATS rejects EVAL promptly with replication active',
                         stats[0] == '-' and stats[1].startswith('BUSY ') and not pending.done()))
@@ -81,10 +109,19 @@ def flow(port, protocol, configure_reference=False):
             disconnected = leaving.connection.sock.recv(1) == b''
         results.append(('downstream disconnect completes while the script runs',
                         disconnected and not pending.done()))
+        time.sleep(max(0, origin + latest_deadline + .05 - time.monotonic()))
+        stamp('deadlines_elapsed')
+        assert not pending.done(), ('bounded script ended before the timeout observation', timing)
+        timing['wait_pending_before_ack'] = not waiter.done()
+        timing['blpop_pending_before_ack'] = not list_waiter.done()
         replica.ack(asked)
-        time.sleep(.08)
-        results.append(('expired WAIT remains blocked during Lua execution', not waiter.done()))
-        results.append(('expired BLPOP remains blocked during Lua execution', not list_waiter.done()))
+        stamp('ack_sent')
+        time.sleep(.02)
+        stamp('after_ack_observed')
+        results.append(('expired WAIT remains blocked during Lua execution',
+                        timing['wait_pending_at_busy'] and timing['wait_pending_before_ack'] and not waiter.done()))
+        results.append(('expired BLPOP remains blocked during Lua execution',
+                        timing['blpop_pending_at_busy'] and timing['blpop_pending_before_ack'] and not list_waiter.done()))
         killed = query(control, 'SCRIPT', 'KILL')
         results.append(('SCRIPT KILL remains reachable with replication active', killed == ['+', 'OK']))
         completed = pending.result(timeout=4)

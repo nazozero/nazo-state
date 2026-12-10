@@ -77,7 +77,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       RUSTUP_TOOLCHAIN: '1.100.0'
       # Retain source backtraces without enormous local-variable/type records
@@ -92,6 +92,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - run: cargo test -p nazo-state-server --locked
       - run: cargo test -p nazo-state --features fixed-clock --lib --tests --locked
       - name: Diagnose rejected Windows archives

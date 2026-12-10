@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 5009,
-      "sha256": "92567c6857867b704b03e1fa899abdb178620b10a1ef01c245c06690a4a06a4a"
+      "bytes": 5093,
+      "sha256": "a588336ed4ca31b3f668abbe392a6e364b92e61e15b65cb58011d0a89b3ce693"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -8670,8 +8670,8 @@
       "sha256": "c2516174d7de6336a03ecd2b01610ebf4eaeea765d41d9fa307b7a3b199a4243"
     },
     "tools/redis_compat/replication_busy.py": {
-      "bytes": 6899,
-      "sha256": "40683858c0d59056670fce75e08d2eb5588bb4de2aaef42a45969d8f473e4323"
+      "bytes": 8930,
+      "sha256": "01e36a7c6b7ea88b936f64e8998bfa7c53b577fabf9d7e2db2dbe50b3231d9a2"
     },
     "tools/redis_compat/replication_delayed.py": {
       "bytes": 8395,
