@@ -118,13 +118,22 @@ def observe(rows, client, dataset, algorithm, protocol, label, command, repeats=
                          reply=client.request(*command)))
 
 
+def create_index(client, index, algorithm, precision, metric):
+    # FT.CREATE acknowledges before the initial scan completes. Synchronize
+    # setup only, never retry a measured vector query or mask reference drift.
+    command = ('FT.CREATE', index, 'PREFIX', 1, index+':', 'SCHEMA', 'v', 'VECTOR',
+               algorithm, 6, 'TYPE', precision, 'DIM', 2, 'DISTANCE_METRIC', metric)
+    response = client.request(*command)
+    assert response == ['+', 'OK'], response
+    settle_reference_index(client, command, response)
+
+
 def mixed(client, algorithm, rows):
     for precision in ('FLOAT32', 'FLOAT64', 'FLOAT16', 'BFLOAT16'):
       for metric in ('L2', 'COSINE', 'IP'):
         for reverse in (False, True):
             index = f'{precision}-{metric}-{reverse}'
-            assert client.request('FT.CREATE', index, 'PREFIX', 1, index+':', 'SCHEMA', 'v', 'VECTOR',
-                                  algorithm, 6, 'TYPE', precision, 'DIM', 2, 'DISTANCE_METRIC', metric) == ['+', 'OK']
+            create_index(client, index, algorithm, precision, metric)
             docs = [('nan', [float('nan'), 1.]), ('negative-nan', [-float('nan'), 1.]),
                     ('inf', [float('inf'), 1.]), ('negative-inf', [-float('inf'), 1.]),
                     ('finite', [1., 2.]), ('near', [1., 0.]), ('opposite', [-1., 0.]), ('zero', [0., 0.])]
@@ -133,7 +142,7 @@ def mixed(client, algorithm, rows):
             for label, vector in docs:
                 command = ('HSET', index+':'+label, 'v', blob(precision, vector), 'label', label)
                 response = client.request(*command)
-                settle_reference_index(client, command, response)
+                assert response == [':', '2'], response
             for query_label, query in [('finite', [1., 0.]), ('nan', [float('nan'), 1.]), ('inf', [float('inf'), 1.]), ('zero', [0., 0.])]:
               for count in (1, 3, 8):
                 for sort in ((), ('SORTBY', 'd', 'ASC')):
@@ -151,12 +160,11 @@ def finite_controls(client, protocol, rows):
     # in every storage precision. Insertion order differs from distance order.
     for precision in ('FLOAT32', 'FLOAT64', 'FLOAT16', 'BFLOAT16'):
         index = f'finite-control-{protocol}-{precision}'
-        assert client.request('FT.CREATE', index, 'PREFIX', 1, index+':', 'SCHEMA', 'v', 'VECTOR',
-                              'FLAT', 6, 'TYPE', precision, 'DIM', 2, 'DISTANCE_METRIC', 'L2') == ['+', 'OK']
+        create_index(client, index, 'FLAT', precision, 'L2')
         for label, x in [('far', 4.), ('near', 1.), ('middle', 3.), ('second', 2.)]:
             command = ('HSET', index+':'+label, 'v', blob(precision, [x, 0.]), 'label', label)
             response = client.request(*command)
-            settle_reference_index(client, command, response)
+            assert response == [':', '2'], response
         for label, expression in [('nearest', '*=>[KNN 1 @v $q AS d]'),
                                   ('top-three', '*=>[KNN 3 @v $q AS d]'),
                                   ('inclusive-boundary', '@v:[VECTOR_RANGE 4 $q]=>{$YIELD_DISTANCE_AS:d}'),
