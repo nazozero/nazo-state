@@ -348,6 +348,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         | 0x4000
         | 0x8000
         | 0x20000
+        | 0x40000 // Index_HasGeometry; shape data is rebuilt from documents.
         | 0x80000;
     if flags & !FLAGS != 0 {
         return Err("Unsupported Search index RDB options".into());
@@ -594,6 +595,13 @@ fn save_schema(
         .any(|field| matches!(field.kind, FieldKind::Vector(_)))
     {
         flags |= 0x8000;
+    }
+    if schema
+        .fields
+        .iter()
+        .any(|field| matches!(field.kind, FieldKind::GeoShape(_)))
+    {
+        flags |= 0x40000;
     }
     if schema.fields.iter().any(|field| {
         matches!(field.kind, FieldKind::Text | FieldKind::Tag(_)) && !field.options.index_empty

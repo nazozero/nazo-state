@@ -1038,8 +1038,8 @@
       "sha256": "eeebb6ca3aa84a45b368622e446ff50de80581af688c063de519938cd76c0c7b"
     },
     "crates/nazo-state-server/src/replication/rdb/search.rs": {
-      "bytes": 28889,
-      "sha256": "c2329300a3284a432f5e29bab47a5c14234ee908fa6e5b8b4b9491012f4dac16"
+      "bytes": 29118,
+      "sha256": "b255563048815eb36e92a1a508494b53cdb4df51e3d50b20af2da5a41bf1fa18"
     },
     "crates/nazo-state-server/src/replication/rdb/stream.rs": {
       "bytes": 16397,
@@ -8806,8 +8806,8 @@
       "sha256": "ed2f43e710f5b95ab0015ee3aa8fb8004d4355cd6d742524b104ca79d85530d4"
     },
     "tools/redis_compat/search_schema_rdb.py": {
-      "bytes": 9308,
-      "sha256": "0a5df996284b45c1d9dab0d942f6df8a47a61cbbd8eb8ab0cfeb6d5c4afab240"
+      "bytes": 10350,
+      "sha256": "abaf8658c755d10a5e92bae46010aad73d9fe18542853a72a4098594f5e124c5"
     },
     "tools/redis_compat/search_scope_cases.py": {
       "bytes": 2148,

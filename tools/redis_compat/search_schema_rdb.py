@@ -16,7 +16,7 @@ from wire import Connection
 def index_names(geo=False, path_flags=False):
     if path_flags:
         return ['order-none', 'order-same', 'order-named']
-    return ['rules', 'temporary', 'skip', 'nan', 'explicit-stops', 'phonetic'] + (['geo'] if geo else [])
+    return ['rules', 'temporary', 'skip', 'nan', 'explicit-stops', 'phonetic'] + (['geo', 'shape-flat', 'shape-spherical'] if geo else [])
 
 
 def setup(geo=False, path_flags=False):
@@ -50,6 +50,12 @@ def setup(geo=False, path_flags=False):
     if geo:
         yield ('FT.CREATE', 'geo', 'PREFIX', 1, 'geo:', 'SCHEMA', 'point', 'GEO', 'SORTABLE')
         yield ('HSET', 'geo:one', 'point', '13.4,52.5')
+        yield ('FT.CREATE', 'shape-flat', 'PREFIX', 1, 'shape-flat:',
+               'SCHEMA', 'g', 'GEOSHAPE', 'FLAT')
+        yield ('HSET', 'shape-flat:one', 'g', 'POINT(0 0)')
+        yield ('FT.CREATE', 'shape-spherical', 'ON', 'JSON', 'PREFIX', 1, 'shape-spherical:',
+               'SCHEMA', '$.g', 'AS', 'g', 'GEOSHAPE', 'SPHERICAL')
+        yield ('JSON.SET', 'shape-spherical:one', '$', '{"g":"POINT(0 0)"}')
 
 
 def queries(geo=False, path_flags=False):
@@ -69,6 +75,11 @@ def queries(geo=False, path_flags=False):
     yield ('FT.SEARCH', 'phonetic', '@t:John', 'NOCONTENT')
     if geo:
         yield ('FT.SEARCH', 'geo', '@point:[13.4 52.5 1 km]', 'NOCONTENT', 'DIALECT', 2)
+        for name in ['shape-flat', 'shape-spherical']:
+            for relation in ['WITHIN', 'INTERSECTS']:
+                yield ('FT.SEARCH', name, f'@g:[{relation} $shape]',
+                       'PARAMS', 2, 'shape', 'POLYGON((-1 -1,-1 1,1 1,1 -1,-1 -1))',
+                       'NOCONTENT', 'DIALECT', 3)
 
 
 def normalized(command, reply):
@@ -114,6 +125,10 @@ def run(args, output):
             if mutate and not args.path_flags:
                 for command in [('HSET', 'doc:excluded', 'n', 4), ('HSET', 'doc:normal', 'quality', '.2'), ('HDEL', 'doc:empty', 't')]:
                     rows.append((command, c.request(*command)))
+                if args.geo:
+                    for command in [('HSET', 'shape-flat:one', 'g', 'POINT(2 2)'),
+                                    ('JSON.SET', 'shape-spherical:one', '$.g', '"POINT(2 2)"')]:
+                        rows.append((command, c.request(*command)))
                 rows += [(command, c.request(*command)) for command in queries(args.geo)]
             return rows
     for version in [2, 3]:
