@@ -30,6 +30,10 @@ pub trait TransactionRead {
     }
     fn command_time(&self) -> Instant;
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()>;
+    /// Borrow every retained key, including expired rows awaiting reclamation.
+    /// This cold metadata view neither reads values nor observes an expiration.
+    fn visit_stored_keys(&self, visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>)
+    -> io::Result<()>;
 }
 
 struct Locked<'a> {
@@ -68,6 +72,16 @@ impl TransactionRead for Locked<'_> {
 
     fn command_time(&self) -> Instant {
         self.at
+    }
+
+    fn visit_stored_keys(
+        &self,
+        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        for table in self.tables {
+            table.visit_rows(|(key, _, _, _)| visitor(key))?;
+        }
+        Ok(())
     }
 
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
@@ -260,6 +274,14 @@ mod replay_tests {
                     Ok(())
                 })?;
                 assert_eq!(seen, [b"live".to_vec()]);
+                let mut retained = BTreeSet::new();
+                read.visit_stored_keys(&mut |key| {
+                    retained.insert(key.to_vec());
+                    Ok(())
+                })?;
+                assert_eq!(retained.len(), 4);
+                assert!(values.iter().all(|(key, _)| retained.contains(key)));
+                assert!(read.expired(&values[0].0));
                 Ok((vec![], ()))
             })
             .unwrap();

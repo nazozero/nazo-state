@@ -482,9 +482,10 @@ impl Transaction {
             .any(|command| crate::script::barrier(command.args()))
     }
     pub(super) fn controls_pause(&self) -> bool {
-        self.commands
-            .iter()
-            .any(|command| crate::client::pause::control(command.args()))
+        self.commands.iter().any(|command| {
+            crate::client::pause::control(command.args())
+                || crate::cluster::changes_slots(command.args())
+        })
     }
     pub(super) fn writes(&self) -> bool {
         self.commands

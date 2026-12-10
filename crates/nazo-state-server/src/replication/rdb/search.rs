@@ -892,6 +892,17 @@ impl TransactionRead for Loaded<'_> {
     fn command_time(&self) -> Instant {
         self.now
     }
+    fn visit_stored_keys(
+        &self,
+        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        for (key, change) in self.image {
+            if matches!(change, Change::Put { .. }) {
+                visitor(key)?;
+            }
+        }
+        Ok(())
+    }
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
         for key in self.image.keys() {
             if let Some(entry) = self.entry(key) {

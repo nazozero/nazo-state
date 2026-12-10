@@ -203,7 +203,7 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
         if !s.nodes.contains_key(&id) && s.nodes.len() >= 1023 {
             return Err(io::Error::other("cluster node limit"));
         }
-        let mut node = Node {
+        let node = Node {
             id: id.clone(),
             shard_id: extensions
                 .shard_id
@@ -218,32 +218,10 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
             master,
             failed: false,
         };
-        if node.master.is_none() {
-            for slot in 0..16384_u16 {
-                if super::owns(&node, slot)
-                    && s.owner(slot)
-                        .is_some_and(|old| old.id != id && old.epoch > node.epoch)
-                {
-                    node.slots[slot as usize / 8] &= !(1 << (slot % 8));
-                }
-            }
-        }
         if let Some(secret) = extensions.secret {
             s.internal_secret = s.internal_secret.min(secret);
         }
-        let changed = s.nodes.get(&id).is_none_or(|old| {
-            old.address != node.address
-                || old.shard_id != node.shard_id
-                || old.bus != bus
-                || old.epoch != epoch
-                || old.slots != node.slots
-                || old.master != node.master
-        });
-        if s.nodes.get(&id).is_none_or(|old| old.epoch <= epoch) {
-            s.nodes.insert(id.clone(), node);
-        } else if let Some(old) = s.nodes.get_mut(&id) {
-            old.last = Instant::now();
-        }
+        let changed = s.observe(node);
         s.epoch = s.epoch.max(u64at(bytes, 16)).max(epoch);
         if bytes[2253] & 1 != 0
             && s.own.master.as_deref() == Some(&id)
@@ -293,11 +271,14 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
             && let Some(target) = nodeid(&bytes[HEADER + 8..HEADER + 48])
         {
             let update_epoch = u64at(bytes, HEADER);
-            if let Some(node) = s.nodes.get_mut(&target)
+            if let Some(mut node) = s.nodes.get(&target).cloned()
                 && node.epoch < update_epoch
             {
                 node.epoch = update_epoch;
+                node.master = None;
                 node.slots = bytes[HEADER + 48..].to_vec();
+                s.epoch = s.epoch.max(update_epoch);
+                s.observe(node);
             }
             cluster.save(&mut s)?;
         }

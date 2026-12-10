@@ -1,13 +1,15 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
 pub(crate) mod failover;
+#[cfg(test)]
+mod slot_tests;
 mod trim;
 use crate::{
     engine::Engine,
     resp::{self, Args},
     resp_codec::RespVersion,
 };
-use nazo_state::pubsub::PubSub;
+use nazo_state::{Codec, DecimalI64, pubsub::PubSub};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::{self, Write},
@@ -122,6 +124,7 @@ struct State {
     importing: BTreeMap<u16, String>,
     migrating: BTreeMap<u16, String>,
     owners: Vec<Option<String>>,
+    unclaimed: BTreeSet<u16>,
     epoch: u64,
     voted_epoch: u64,
     election: Option<(u64, BTreeSet<String>, Instant)>,
@@ -185,7 +188,6 @@ pub(crate) fn pattern_slot(pattern: &[u8]) -> Option<u16> {
     Some(slot(pattern))
 }
 pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
-    use nazo_state::Codec;
     let id = nazo_state::DecimalI64::decode(raw)
         .map_err(|_| "-ERR value is not an integer or out of range")?;
     let id = i32::try_from(id)
@@ -195,6 +197,13 @@ pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
     } else {
         Err("-ERR SELECT is not allowed in cluster mode")
     }
+}
+pub(crate) fn changes_slots(args: Args<'_>) -> bool {
+    args.at(0).eq_ignore_ascii_case(b"CLUSTER")
+        && args
+            .get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SETSLOT"))
+        && (4..=5).contains(&args.len())
 }
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
@@ -247,7 +256,15 @@ impl State {
                 }
             }
         }
-        self.owners = owners.into_iter().map(|v| v.map(|(_, id)| id)).collect();
+        let owners = owners
+            .into_iter()
+            .map(|v| v.map(|(_, id)| id))
+            .collect::<Vec<_>>();
+        self.unclaimed.retain(|slot| {
+            let index = usize::from(*slot);
+            owners[index].is_some() && owners[index] == self.owners[index]
+        });
+        self.owners = owners;
         if self.own.master.is_none() {
             self.own.slots.fill(0);
         }
@@ -262,6 +279,88 @@ impl State {
                     self.nodes.get_mut(id).unwrap()
                 };
                 owner.slots[slot / 8] |= 1 << (slot % 8);
+            }
+        }
+    }
+    /// A peer's bitmap is a set of claims, not a replacement for locally
+    /// acknowledged slot ownership. Keep a withdrawing owner until another
+    /// primary claims the slot, as Redis does during a classic handoff.
+    fn observe(&mut self, mut node: Node) -> bool {
+        if let Some(old) = self.nodes.get_mut(&node.id)
+            && old.epoch > node.epoch
+        {
+            old.last = node.last;
+            return false;
+        }
+        if node.master.is_none() {
+            for slot in 0..16384_u16 {
+                let index = usize::from(slot);
+                let byte = index / 8;
+                let mask = 1 << (slot % 8);
+                let same = self.owners[index].as_deref() == Some(node.id.as_str());
+                if owns(&node, slot) {
+                    if same {
+                        self.unclaimed.remove(&slot);
+                    } else if !self.importing.contains_key(&slot)
+                        && (self.unclaimed.contains(&slot)
+                            || self.owner(slot).is_none_or(|old| old.epoch < node.epoch))
+                    {
+                        if let Some(old) = self.owners[index].as_ref() {
+                            if old == &self.own.id {
+                                self.own.slots[byte] &= !mask;
+                            } else if let Some(old) = self.nodes.get_mut(old) {
+                                old.slots[byte] &= !mask;
+                            }
+                        }
+                        self.owners[index] = Some(node.id.clone());
+                        self.unclaimed.remove(&slot);
+                    } else {
+                        node.slots[byte] &= !mask;
+                    }
+                } else if same {
+                    node.slots[byte] |= mask;
+                    self.unclaimed.insert(slot);
+                }
+            }
+        }
+        let changed = self.nodes.get(&node.id).is_none_or(|old| {
+            old.address != node.address
+                || old.shard_id != node.shard_id
+                || old.bus != node.bus
+                || old.epoch != node.epoch
+                || old.slots != node.slots
+                || old.master != node.master
+        });
+        self.nodes.insert(node.id.clone(), node);
+        changed
+    }
+    fn assign_slot(&mut self, slot: u16, id: &str) {
+        let index = usize::from(slot);
+        let byte = index / 8;
+        let mask = 1 << (slot % 8);
+        self.own.slots[byte] &= !mask;
+        for node in self.nodes.values_mut() {
+            node.slots[byte] &= !mask;
+        }
+        let node = if id == self.own.id {
+            &mut self.own
+        } else {
+            self.nodes.get_mut(id).unwrap()
+        };
+        node.slots[byte] |= mask;
+        self.owners[index] = Some(id.to_owned());
+        self.unclaimed.remove(&slot);
+        // Only closing an import on this primary can generate a new epoch.
+        // Foreign nodes advertise their own epochs; a local NODE assignment
+        // must never invent an epoch on their behalf.
+        if id == self.own.id && self.importing.remove(&slot).is_some() {
+            let latest = self
+                .nodes()
+                .map(|node| node.epoch)
+                .fold(self.epoch, u64::max);
+            if self.own.epoch == 0 || self.own.epoch != latest {
+                self.epoch = latest + 1;
+                self.own.epoch = self.epoch;
             }
         }
     }
@@ -482,6 +581,7 @@ impl Cluster {
                 migrating: BTreeMap::new(),
                 epoch,
                 owners: vec![None; 16384],
+                unclaimed: BTreeSet::new(),
                 voted_epoch,
                 election: None,
                 manual: None,
@@ -628,6 +728,16 @@ impl Cluster {
             return Ok(false);
         }
         let sub = a.get(1).unwrap_or_default();
+        if changes_slots(a) {
+            self.set_slot(db, a, out)?;
+            return Ok(true);
+        }
+        if (sub.eq_ignore_ascii_case(b"COUNTKEYSINSLOT") && a.len() == 3)
+            || (sub.eq_ignore_ascii_case(b"GETKEYSINSLOT") && a.len() == 4)
+        {
+            self.slot_keys(db, a, out)?;
+            return Ok(true);
+        }
         let current_offset = self.offset();
         let mut s = self.state.lock().unwrap();
         s.own.offset = current_offset;
@@ -909,6 +1019,7 @@ impl Cluster {
                 }
             }
             for slot in requested {
+                s.unclaimed.remove(&slot);
                 if add {
                     s.own.slots[slot as usize / 8] |= 1 << (slot % 8);
                 } else {
@@ -1004,108 +1115,130 @@ impl Cluster {
         } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
             self.save(&mut s)?;
             out.extend_from_slice(resp::OK);
-        } else if (sub.eq_ignore_ascii_case(b"COUNTKEYSINSLOT") && a.len() == 3)
-            || (sub.eq_ignore_ascii_case(b"GETKEYSINSLOT") && a.len() == 4)
-        {
-            let target = std::str::from_utf8(a.at(2))
-                .ok()
-                .and_then(|s| s.parse::<u16>().ok())
-                .filter(|n| *n < 16384);
-            let Some(target) = target else {
-                fail(out, "Invalid or out of range slot");
-                return Ok(true);
-            };
-            let limit = if a.len() == 4 {
-                std::str::from_utf8(a.at(3))
-                    .ok()
-                    .and_then(|s| s.parse().ok())
-                    .unwrap_or(0)
-            } else {
-                usize::MAX
-            };
+        } else {
+            resp::unknown_command(out, a);
+        }
+        Ok(true)
+    }
+
+    fn slot_keys(&self, db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+        let get = a.len() == 4;
+        let numbers = DecimalI64::decode(a.at(2)).and_then(|slot| {
+            let limit = if get { DecimalI64::decode(a.at(3))? } else { 0 };
+            Ok((slot, limit))
+        });
+        let Ok((target, limit)) = numbers else {
+            fail(out, "value is not an integer or out of range");
+            return Ok(());
+        };
+        if !(0..16384).contains(&target) || limit < 0 {
+            fail(
+                out,
+                if get {
+                    "Invalid slot or number of keys"
+                } else {
+                    "Invalid slot"
+                },
+            );
+            return Ok(());
+        }
+        let target = target as u16;
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        db.command_scope(|read| {
             let mut keys = Vec::new();
-            let mut n = 0;
-            db.visit_live_rows(&mut |k, _| {
-                if let Some(key) = nazo_state::DatabaseId(0).logical_key(k)
+            let mut count = 0;
+            read.visit_stored_keys(&mut |physical| {
+                if let Some(key) = nazo_state::DatabaseId(0).logical_key(physical)
                     && slot(key) == target
                 {
-                    n += 1;
-                    if keys.len() < limit {
+                    count += 1;
+                    if get && keys.len() < limit {
                         keys.push(key.to_vec());
                     }
                 }
                 Ok(())
             })?;
-            if a.len() == 3 {
-                resp::int(out, n);
-            } else {
+            if get {
                 array(out, keys.len());
-                for k in keys {
-                    resp::bulk(out, Some(&k));
+                for key in keys {
+                    resp::bulk(out, Some(&key));
                 }
+            } else {
+                resp::int(out, count);
             }
-        } else if sub.eq_ignore_ascii_case(b"SETSLOT") && (4..=5).contains(&a.len()) {
-            let target = std::str::from_utf8(a.at(2))
-                .ok()
-                .and_then(|v| v.parse::<u16>().ok())
-                .filter(|n| *n < 16384);
-            let Some(slot) = target else {
-                fail(out, "Invalid or out of range slot");
-                return Ok(true);
-            };
+            Ok((Vec::new(), ()))
+        })
+    }
+
+    fn set_slot(&self, db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+        let target = DecimalI64::decode(a.at(2))
+            .ok()
+            .and_then(|value| u16::try_from(value).ok())
+            .filter(|value| *value < 16384);
+        let Some(target) = target else {
+            fail(out, "Invalid or out of range slot");
+            return Ok(());
+        };
+        let offset = self.offset();
+        // Admission also quiesces already routed commands. Keep storage before
+        // cluster control, as EXEC and TRIMSLOTS do, until ownership is saved.
+        db.command_scope(|read| {
+            let mut state = self.state.lock().unwrap();
+            state.own.offset = offset;
             let kind = a.at(3);
             let node = a.get(4).map(|id| String::from_utf8_lossy(id).into_owned());
             if kind.eq_ignore_ascii_case(b"STABLE") && a.len() == 4 {
-                s.importing.remove(&slot);
-                s.migrating.remove(&slot);
+                state.importing.remove(&target);
+                state.migrating.remove(&target);
             } else if let Some(id) = node {
-                if id != s.own.id && !s.nodes.contains_key(&id) {
+                if id != state.own.id && !state.nodes.contains_key(&id) {
                     fail(out, "Unknown node");
-                    return Ok(true);
+                    return Ok((Vec::new(), ()));
                 }
                 if kind.eq_ignore_ascii_case(b"MIGRATING") {
-                    if !owns(&s.own, slot) {
+                    if !owns(&state.own, target) {
                         fail(out, "I'm not the owner of hash slot");
-                        return Ok(true);
+                        return Ok((Vec::new(), ()));
                     }
-                    s.migrating.insert(slot, id);
+                    state.migrating.insert(target, id);
                 } else if kind.eq_ignore_ascii_case(b"IMPORTING") {
-                    s.importing.insert(slot, id);
-                } else if kind.eq_ignore_ascii_case(b"NODE") {
-                    s.epoch += 1;
-                    let epoch = s.epoch;
-                    s.own.slots[slot as usize / 8] &= !(1 << (slot % 8));
-                    for n in s.nodes.values_mut() {
-                        n.slots[slot as usize / 8] &= !(1 << (slot % 8));
+                    if owns(&state.own, target) {
+                        fail(out, &format!("I'm already the owner of hash slot {target}"));
+                        return Ok((Vec::new(), ()));
                     }
-                    let n = if id == s.own.id {
-                        &mut s.own
-                    } else {
-                        s.nodes.get_mut(&id).unwrap()
-                    };
-                    n.slots[slot as usize / 8] |= 1 << (slot % 8);
-                    n.epoch = epoch;
-                    s.importing.remove(&slot);
-                    s.migrating.remove(&slot);
+                    state.importing.insert(target, id);
+                } else if kind.eq_ignore_ascii_case(b"NODE") {
+                    let transferring = id != state.own.id && owns(&state.own, target);
+                    let mut occupied = false;
+                    if transferring || state.migrating.contains_key(&target) {
+                        read.visit_stored_keys(&mut |physical| {
+                            if !occupied
+                                && let Some(key) = nazo_state::DatabaseId(0).logical_key(physical)
+                            {
+                                occupied = slot(key) == target;
+                            }
+                            Ok(())
+                        })?;
+                    }
+                    if transferring && occupied {
+                        fail(out, &format!("Can't assign hashslot {target} to a different node while I still hold keys for this hash slot."));
+                        return Ok((Vec::new(), ()));
+                    }
+                    if !occupied {
+                        state.migrating.remove(&target);
+                    }
+                    state.assign_slot(target, &id);
                 } else {
-                    fail(
-                        out,
-                        "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP",
-                    );
-                    return Ok(true);
+                    fail(out, "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP");
+                    return Ok((Vec::new(), ()));
                 }
             } else {
-                fail(
-                    out,
-                    "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP",
-                );
-                return Ok(true);
+                fail(out, "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP");
+                return Ok((Vec::new(), ()));
             }
-            self.save(&mut s)?;
+            self.save(&mut state)?;
             out.extend_from_slice(resp::OK);
-        } else {
-            resp::unknown_command(out, a);
-        }
-        Ok(true)
+            Ok((Vec::new(), ()))
+        })
     }
 }

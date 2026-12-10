@@ -135,6 +135,17 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     fn command_time(&self) -> Instant {
         self.inner.command_time()
     }
+    fn visit_stored_keys(
+        &self,
+        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.inner.visit_stored_keys(&mut |physical| {
+            if let Some(key) = self.id.logical_key(physical) {
+                visitor(key)?;
+            }
+            Ok(())
+        })
+    }
     fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
         self.inner.visit(&mut |physical, entry| {
             if let Some(key) = self.id.logical_key(physical) {

@@ -129,6 +129,34 @@ impl Rows for ScopeRows<'_> {
     fn dynamic_keys(&self) -> bool {
         true
     }
+    fn visit_stored_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        let mut retained = vec![false; self.rows.original.len()];
+        self.read.visit_stored_keys(&mut |key| {
+            if let Some(&index) = self.indexes.get(key) {
+                retained[index] = true;
+                if matches!(
+                    self.rows.changes[index],
+                    TransactionEdit::Value(Change::Delete)
+                ) {
+                    return Ok(());
+                }
+            }
+            visit(key)
+        })?;
+        for (key, &index) in &self.indexes {
+            if !retained[index]
+                && matches!(
+                    self.rows.changes[index],
+                    TransactionEdit::Value(Change::Put { .. })
+                        | TransactionEdit::Put { .. }
+                        | TransactionEdit::Representation { .. }
+                )
+            {
+                visit(key)?;
+            }
+        }
+        Ok(())
+    }
     fn visit(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.read.visit(&mut |key, original| {
             let entry = if let Some(index) = self.indexes.get(key) {

@@ -147,6 +147,12 @@ pub(super) trait Rows {
             "staged keyspace scan",
         ))
     }
+    fn visit_stored_keys(&self, _visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "staged retained key scan",
+        ))
+    }
     fn command_time(&self) -> Instant {
         Instant::now()
     }
@@ -466,6 +472,12 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
     }
     fn command_time(&self) -> Instant {
         self.at
+    }
+    fn visit_stored_keys(
+        &self,
+        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.rows.visit_stored_keys(visitor)
     }
     fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
         self.rows.visit(&mut |key, _| {
