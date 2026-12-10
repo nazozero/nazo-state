@@ -70,7 +70,8 @@ jobs:
           cache-on-failure: true
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - run: cargo +1.100.0 test --workspace --all-features --release --locked
+      - name: Release correctness with resource observations
+        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked
       - run: cargo +1.100.0 build --release --workspace --locked
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server

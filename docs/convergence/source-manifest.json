@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 5982,
-      "sha256": "39b8277ae8c629b858d5def5d1fe68f62015dae93d47434f615d31b7fa9aa6db"
+      "bytes": 6076,
+      "sha256": "b6805ffb1a7f4951cfa0db8a2309e9013235b13c97ba8910d0b258d9d6239be9"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -9088,6 +9088,10 @@
     "tools/redis_compat/wire.py": {
       "bytes": 4088,
       "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    "tools/release_observe.py": {
+      "bytes": 3927,
+      "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
