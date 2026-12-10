@@ -58,6 +58,9 @@ jobs:
     timeout-minutes: 25
     env:
       CARGO_BUILD_JOBS: '1'
+      # The service's single LLVM unit exceeded this runner's memory budget.
+      # Split only its code generation; retain release optimizations and ThinLTO.
+      SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,8 +74,8 @@ jobs:
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
       - name: Release correctness with resource observations
-        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked
-      - run: cargo +1.100.0 build --release --workspace --locked
+        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked --config "$SERVICE_CGU"
+      - run: cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
       - name: Verify grouped WAL failure prefixes and publication timing
