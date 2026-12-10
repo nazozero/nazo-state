@@ -40,7 +40,10 @@ def main():
     p.add_argument('--jobs', type=int, default=1)
     p.add_argument('--allow-dirty', action='store_true')
     p.add_argument('--embedded-commands', action='store_true')
+    p.add_argument('--native-only', action='store_true', help='build only the Native library and driver')
     a = p.parse_args()
+    if a.native_only and a.embedded_commands:
+        p.error('--native-only cannot be combined with --embedded-commands')
     repo, output, target = (v.resolve() for v in (a.repo, a.output, a.target_dir))
     if repo == output or repo in output.parents:
         p.error('keep build artifacts outside the measured repository')
@@ -71,6 +74,7 @@ def main():
     cargo = env.get('CARGO', 'cargo')
     rustc = env.get('RUSTC', 'rustc')
     manifest = dict(source=before, repository=str(repo), profile=a.profile,
+                    native_only=a.native_only, available_surfaces=[],
                     checked_in_release_profile=tomllib.loads((repo/'Cargo.toml').read_text()).get('profile', {}).get('release', {}),
                     rustc=subprocess.check_output([rustc, '-Vv'], env=env, text=True),
                     cargo=subprocess.check_output([cargo, '-V'], env=env, text=True).strip(),
@@ -138,15 +142,19 @@ def main():
     # Compile Native separately so server features cannot silently change its contract.
     native = build('native', ['-p', 'nazo-state', '--lib', '--features', 'fixed-clock'])
     driver('native-driver', native)
-    driver('wire-driver', [], 'wire_only')
-    server = build('server', ['-p', 'nazo-state-server', '--bin', 'nazo-state-server'])
-    executable = next(x['executable'] for x in server if x.get('executable') and x['target']['name'] == 'nazo-state-server')
-    shutil.copy2(executable, output/'server')
-    manifest['binaries']['server'] = dict(path=str(output/'server'), sha256=digest(output/'server'))
+    manifest['available_surfaces'].append('native')
+    if not a.native_only:
+        driver('wire-driver', [], 'wire_only')
+        server = build('server', ['-p', 'nazo-state-server', '--bin', 'nazo-state-server'])
+        executable = next(x['executable'] for x in server if x.get('executable') and x['target']['name'] == 'nazo-state-server')
+        shutil.copy2(executable, output/'server')
+        manifest['binaries']['server'] = dict(path=str(output/'server'), sha256=digest(output/'server'))
+        manifest['available_surfaces'].extend(['tcp', 'tcp4'])
     if a.embedded_commands:
         # fixed-clock is needed by the adapter's persistent modes; record the feature union.
         adapted = build('commands', ['-p', 'nazo-state-server', '--lib', '--features', 'nazo-state/fixed-clock'])
         driver('commands-driver', adapted, 'embedded_commands', ['--extern', 'nazo_state_server='+library(adapted, 'nazo_state_server')])
+        manifest['available_surfaces'].extend(['commands', 'request'])
     if before != identity(repo):
         raise RuntimeError('source changed during the build; discard these binaries')
     manifest['complete'] = True

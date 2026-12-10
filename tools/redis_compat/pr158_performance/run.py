@@ -300,11 +300,13 @@ def main():
     native_shards = {name: int(subprocess.check_output([m['binaries']['native-driver']['path'], 'shards'],
                      preexec_fn=lambda: os.sched_setaffinity(0,a.server_cpus))) for name,m in manifests.items()}
     assert len(set(native_shards.values())) == 1
-    shared_wire = next(iter(manifests.values()))['binaries']['wire-driver']['path']
+    shared_wire = (next(iter(manifests.values()))['binaries']['wire-driver']['path']
+                   if any(s.startswith('tcp') for s in a.surfaces) else None)
     cases = [(s,m,w) for s,m,w in itertools.product(a.surfaces,a.modes,a.workloads)
              if (w != 'queue8192' or m == 'memory') and (s != 'tcp4' or w not in ('push','queue8','queue8192'))]
     meta = dict(arguments={k:str(v) if isinstance(v,Path) else v for k,v in vars(a).items()},
-                manifests=manifests, native_shards=native_shards, shared_wire_sha256=digest(shared_wire),
+                manifests=manifests, native_shards=native_shards,
+                shared_wire_sha256=digest(shared_wire) if shared_wire else None,
                 filesystem=json.loads(subprocess.check_output(['findmnt','--target',str(a.storage),'--json','--output','FSTYPE,SOURCE,TARGET'])),
                 platform=dict(zip(('sysname','nodename','release','version','machine'),os.uname())), cases=cases,
                 contract='same source driver, CPU masks, native Memory/Write/Sync contract; TCP4 uses group variants. Whole-batch latency includes reply checks. Native/commands/request CPU and memory include the driver. TCP CPU and memory cover only the service. No power-loss claim.',

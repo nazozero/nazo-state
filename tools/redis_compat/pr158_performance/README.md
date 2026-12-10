@@ -52,6 +52,14 @@ persistence), so enabling the server's optional features does not silently chang
 that surface. The manifest retains Cargo's actual per-artifact feature list.
 The wire driver has no Nazo dependency and is used unchanged for all TCP arms.
 
+Use `--native-only` to build only the Native library and driver. This supports
+an independent main/previous-PR/candidate comparison with the checked-in release
+profile while the service build is being investigated. It omits both the server
+and wire driver, and cannot be combined with `--embedded-commands`. The manifest's
+`available_surfaces` records `['native']`; pass `--surfaces native` to `run.py`.
+Build all compared revisions with the same driver source, profile and feature
+contract. Omitting this option preserves the complete build above.
+
 The new driver has more controls than the historical driver. Rebuild it for
 **both** revisions. Do not combine new-driver rows with the old absolute results.
 

@@ -8782,24 +8782,24 @@
       "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b"
     },
     "tools/redis_compat/pr158_performance/README.md": {
-      "bytes": 11435,
-      "sha256": "5b3a3f50d0d185bfc98f33c359cd87285b6c4e07395d6c2698aa4b5a3860ebef"
+      "bytes": 11985,
+      "sha256": "608d442a8baf5612308193416f00f3d21a977b0c13b5b7a933a19c8966356525"
     },
     "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
       "bytes": 305,
       "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
     },
     "tools/redis_compat/pr158_performance/build.py": {
-      "bytes": 8622,
-      "sha256": "cf02d77e72c752b5c7107ffd835cd639595157a9df0383319ebf5fa03ea1da3e"
+      "bytes": 9153,
+      "sha256": "0f5fccca3f8d93c6bff50aa5faa613cdf16bafed35856f28aa235b09fc83e099"
     },
     "tools/redis_compat/pr158_performance/driver.rs": {
       "bytes": 19037,
       "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
     },
     "tools/redis_compat/pr158_performance/run.py": {
-      "bytes": 18165,
-      "sha256": "2def088aacdda879c5fd316f4bf84fa157b59f7bdca883db2c63174d54315ee2"
+      "bytes": 18285,
+      "sha256": "7f8c8549d1fe204882d8d6e503d1b35a1b88f926d9f495f90e48fe64a1d9a7ea"
     },
     "tools/redis_compat/pr158_performance/summary.py": {
       "bytes": 3669,
