@@ -342,6 +342,10 @@ pub(crate) fn entry(verb: &[u8]) -> bool {
         .any(|name| verb.eq_ignore_ascii_case(name))
 }
 pub(super) fn barrier(args: Args<'_>) -> bool {
+    let verb = args.at(0);
+    if !matches!(verb.first().map(u8::to_ascii_uppercase), Some(b'E' | b'F')) {
+        return false;
+    }
     [
         b"EVAL".as_slice(),
         b"EVALSHA",
@@ -351,8 +355,8 @@ pub(super) fn barrier(args: Args<'_>) -> bool {
         b"FCALL_RO",
     ]
     .iter()
-    .any(|verb| args.at(0).eq_ignore_ascii_case(verb))
-        || args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+    .any(|name| verb.eq_ignore_ascii_case(name))
+        || verb.eq_ignore_ascii_case(b"FUNCTION")
             && args.get(1).is_some_and(|sub| {
                 sub.eq_ignore_ascii_case(b"LOAD") || sub.eq_ignore_ascii_case(b"RESTORE")
             })
@@ -840,4 +844,50 @@ pub(super) fn eval_staged(
         Prepared::new(cache, a, None, out)?
     };
     program.run(waiters, db, (a, n), context, v, out)
+}
+
+#[cfg(test)]
+mod barrier_tests {
+    use super::*;
+
+    fn classify(parts: &[&[u8]]) -> bool {
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        for part in parts {
+            let start = bytes.len();
+            bytes.extend_from_slice(part);
+            spans.push((start, bytes.len()));
+        }
+        barrier(Args::from_spans(&bytes, &spans))
+    }
+
+    #[test]
+    fn script_barriers_precede_arity_validation() {
+        for name in [
+            b"EVAL".as_slice(),
+            b"EVALSHA",
+            b"EVAL_RO",
+            b"EVALSHA_RO",
+            b"FCALL",
+            b"FCALL_RO",
+        ] {
+            assert!(classify(&[name]));
+            assert!(classify(&[&name.to_ascii_lowercase(), b"invalid"]));
+        }
+        assert!(classify(&[b"FUNCTION", b"LOAD"]));
+        assert!(classify(&[b"fUnCtIoN", b"rEsToRe"]));
+        for command in [
+            b"".as_slice(),
+            b"EVALX",
+            b"FCAL",
+            b"\xffEVAL",
+            b"FUNCTION",
+            b"SCRIPT",
+            b"GET",
+        ] {
+            assert!(!classify(&[command]));
+        }
+        assert!(!classify(&[b"FUNCTION", b"KILL"]));
+        assert!(!classify(&[b"SCRIPT", b"LOAD"]));
+    }
 }
