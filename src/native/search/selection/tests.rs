@@ -630,6 +630,118 @@ fn scope_index() -> SearchIndex {
 }
 
 #[test]
+fn query_comparison_reports_the_offending_token_before_numeric_binding() {
+    let index = scope_index();
+    for dialect in 1..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        for (query, expected) in [
+            (b"@n > nan".as_slice(), "5 near nan"),
+            (b"@n>=NaN(1)", "4 near NaN"),
+            (b"@n <= non_numeric next", "6 near non_numeric"),
+            (br"@n != price\-tag", r"6 near price\-tag"),
+            (b"@n > +nan", "6 near nan"),
+            (b"@n > -nan", "5 near n"),
+            (b"@n > (1", "5 near n"),
+            (b"@n > ", "0 near n"),
+            (
+                b"@n > \"nan\"",
+                if dialect == 1 {
+                    "5 near n"
+                } else {
+                    "5 near nan"
+                },
+            ),
+        ] {
+            let message = format!("SEARCH_SYNTAX Syntax error at offset {expected}");
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                message
+            );
+            assert_eq!(
+                index
+                    .query_with_options(query, None, options)
+                    .err()
+                    .unwrap()
+                    .to_string(),
+                message
+            );
+        }
+        if dialect == 1 {
+            assert_eq!(
+                index.explain(b"@n > 42x", options).unwrap_err().to_string(),
+                "SEARCH_SYNTAX Syntax error at offset 5 near 42x"
+            );
+        } else {
+            assert_eq!(
+                index
+                    .explain(b"@none > nan", options)
+                    .unwrap_err()
+                    .to_string(),
+                "SEARCH_SYNTAX Unknown field at offset 0 near none"
+            );
+            assert_eq!(hits(&index, b"@n > 1", dialect), [1, 2, 3]);
+        }
+    }
+}
+
+#[test]
+fn query_legacy_parameters_obey_source_order_and_grammar() {
+    let index = scope_index();
+    let options = QueryOptions {
+        dialect: 1,
+        ..Default::default()
+    };
+    let params = BTreeMap::from([(b"x".as_slice(), b"2".as_slice())]);
+    for (query, expected) in [
+        (b"@n > -$x".as_slice(), "5 near n"),
+        (b"@n > +$x", "6 near x"),
+        (b"@n > apple $x", "5 near apple"),
+        (b"@n > 0 $x", "5 near 0"),
+        (b"@n > $x:$y", "5 near x"),
+        (b"@n:[-$x 5]", "5 near x"),
+        (b"@n:[1.0e2 $x]", "10 near x"),
+        (b"@n:[INF $x]", "4 near INF"),
+        (b"@n:[42x $x]", "4 near 42x"),
+        (b"@tag:{foo|$x}", "10 near x"),
+        (b"@t:*$x", "3 near t"),
+        (b"foo %$x%", "5 near x"),
+        (b"foo=>{$weight:$x}", "14 near x"),
+        (b"*=>[KNN 1 @v $x]", "1 near >["),
+        (b"(*)=>[KNN 1 @v $x]", "1 near "),
+        (b"@v:[VECTOR_RANGE 1 $x]", "4 near VECTOR_RANGE"),
+        (b"@g:[$x 0 10 km]", "4 near x"),
+        (b"@s:[WITHIN $x]", "4 near WITHIN"),
+        ("$€".as_bytes(), "0 near €"),
+    ] {
+        let message = format!("SEARCH_SYNTAX Syntax error at offset {expected}");
+        assert_eq!(
+            index
+                .explain_with_parameters(query, options, &[], Some(&params))
+                .unwrap_err()
+                .to_string(),
+            message,
+            "{query:?}"
+        );
+        assert_eq!(
+            index
+                .query_with_parameters(query, None, options, &[], Some(&params))
+                .err()
+                .unwrap()
+                .to_string(),
+            message,
+            "{query:?}"
+        );
+    }
+    assert_eq!(hits(&index, b"@n:[1(3]", 1), [0, 1]);
+    assert_eq!(hits(&index, b"@n:[-inf 2]", 1), [0, 1]);
+    assert!(hits(&index, b"$!", 1).is_empty());
+    assert_eq!(hits(&index, b"*", 1), [0, 1, 2, 3]);
+}
+
+#[test]
 fn query_field_scope_empty_text_mask_preserves_boolean_operators() {
     let index = scope_index();
     for query in [

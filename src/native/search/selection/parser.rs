@@ -31,6 +31,19 @@ pub(super) fn parse<'q>(
     if parser.at == q.len() {
         return Ok(Node::Empty);
     }
+    // In dialect 1 the bare wildcard is a complete query, never a
+    // subexpression. Keep ordinary affix terms such as *foo unchanged.
+    if options.dialect == 1
+        && q[parser.at] == b'*'
+        && lexer::word_end(q, parser.at, 1) == parser.at + 1
+    {
+        parser.at += 1;
+        parser.gap();
+        if parser.at != q.len() {
+            return Err(parser.unexpected(parser.at, b""));
+        }
+        return Ok(Node::All);
+    }
     let root = parser.or(0)?;
     parser.gap();
     if parser.at != q.len() {
@@ -173,6 +186,29 @@ impl<'q> Parser<'_, 'q, '_> {
     fn syntax(&self, offset: usize, near: &[u8]) -> io::Error {
         field_error("Syntax error", offset, near)
     }
+    // Syntax errors preserve the previous word for punctuation and use
+    // the unadorned token (without $, @, quotes or affixes) otherwise.
+    fn unexpected(&self, at: usize, previous: &[u8]) -> io::Error {
+        let dialect = self.options.dialect;
+        if dialect >= 2
+            && let Some(end) = lexer::quoted_end(self.q, at)
+        {
+            return self.syntax(at, &self.q[at + 1..end - 1]);
+        }
+        if self.q.get(at..at + 2) == Some(b"=>") {
+            return self.syntax(at, &self.q[at + 1..(at + 3).min(self.q.len())]);
+        }
+        let start = at + usize::from(matches!(self.q.get(at), Some(b'@' | b'$' | b'*')));
+        let end = lexer::term_end(self.q, start).max(lexer::number_end(self.q, start, dialect));
+        self.syntax(
+            at,
+            if end > start {
+                &self.q[start..end]
+            } else {
+                previous
+            },
+        )
+    }
     fn space(&mut self) {
         while self.q.get(self.at).is_some_and(u8::is_ascii_whitespace) {
             self.at += 1;
@@ -195,6 +231,7 @@ impl<'q> Parser<'_, 'q, '_> {
                 Some(b'(') => 23,
                 Some(b'"') => 12,
                 Some(b'~') => 10,
+                Some(b'%') => 21,
                 Some(b'-') if lexer::number_end(self.q, self.at, 1) == self.at => 14,
                 _ => {
                     let end = lexer::word_end(self.q, self.at, 1);
@@ -204,7 +241,6 @@ impl<'q> Parser<'_, 'q, '_> {
                         let value = term(&self.q[self.at..end], self.at, 1)?;
                         match value.kind {
                             TermKind::Affix { .. } => 20,
-                            TermKind::Fuzzy(_) => 21,
                             _ if !self.options.no_stopwords
                                 && self
                                     .idx
@@ -290,8 +326,18 @@ impl<'q> Parser<'_, 'q, '_> {
         let mut node = self.atom(depth)?;
         self.gap();
         while self.q.get(self.at..self.at + 2) == Some(b"=>") {
+            let arrow = self.at;
             self.at += 2;
             self.space();
+            if self.options.dialect == 1 && self.q.get(self.at) != Some(&b'{') {
+                self.gap();
+                let near = &self.q[arrow + 1..(arrow + 3).min(self.q.len())];
+                return Err(if self.at == self.q.len() {
+                    self.syntax(arrow, near)
+                } else {
+                    self.unexpected(self.at, near)
+                });
+            }
             let attributes = self.attributes()?;
             node = match node {
                 Node::Attributes(mut previous, child) => {
@@ -347,31 +393,15 @@ impl<'q> Parser<'_, 'q, '_> {
             self.at += 1;
             self.space();
             let start = self.at;
-            if self.options.dialect >= 2 {
-                self.at = lexer::word_end(self.q, self.at, self.options.dialect);
-                let next = lexer::skip(self.q, self.at, self.options.dialect);
-                if !matches!(self.q.get(next), Some(b';' | b'}')) {
-                    let end = lexer::word_end(self.q, next, self.options.dialect);
-                    let near = if end > next {
-                        self.q[next..end]
-                            .strip_prefix(b"$")
-                            .unwrap_or(&self.q[next..end])
-                    } else {
-                        self.q[start..self.at]
-                            .strip_prefix(b"$")
-                            .unwrap_or(&self.q[start..self.at])
-                    };
-                    return Err(self.syntax(next, near));
-                }
-            } else {
-                while self.q.get(self.at).is_some_and(|byte| {
-                    *byte != b';' && *byte != b'}' && !byte.is_ascii_whitespace()
-                }) {
-                    if self.q[self.at] == b'\\' {
-                        self.at += 1;
-                    }
-                    self.at = (self.at + 1).min(self.q.len());
-                }
+            let dialect = self.options.dialect;
+            self.at = lexer::word_end(self.q, start, dialect);
+            if dialect == 1 && self.at == start {
+                return Err(self.unexpected(start, name));
+            }
+            let next = lexer::skip(self.q, self.at, dialect);
+            if !matches!(self.q.get(next), Some(b';' | b'}')) {
+                let value = &self.q[start..self.at];
+                return Err(self.unexpected(next, value.strip_prefix(b"$").unwrap_or(value)));
             }
             let raw_value = &self.q[start..self.at];
             let value = if self.options.dialect >= 2
@@ -499,16 +529,15 @@ impl<'q> Parser<'_, 'q, '_> {
             None | Some(b'|' | b')') => return Err(self.syntax(self.at, b"")),
             _ => {}
         }
-        if self.text_scope {
-            if self.options.dialect >= 2 && self.q.get(self.at) == Some(&b'@') {
-                let end = lexer::term_end(self.q, self.at + 1);
-                return Err(self.syntax(self.at, &text::unescape(&self.q[self.at + 1..end])));
-            }
-            if self.q.get(self.at) == Some(&b'*')
-                && lexer::word_end(self.q, self.at, self.options.dialect) == self.at + 1
-            {
-                return Err(self.syntax(self.at, &self.q[self.last.clone()]));
-            }
+        if self.text_scope && self.options.dialect >= 2 && self.q.get(self.at) == Some(&b'@') {
+            let end = lexer::term_end(self.q, self.at + 1);
+            return Err(self.syntax(self.at, &text::unescape(&self.q[self.at + 1..end])));
+        }
+        if (self.text_scope || self.options.dialect == 1)
+            && self.q.get(self.at) == Some(&b'*')
+            && lexer::word_end(self.q, self.at, self.options.dialect) == self.at + 1
+        {
+            return Err(self.syntax(self.at, &self.q[self.last.clone()]));
         }
         if let Some(node) = self.comparison()? {
             return Ok(node);
@@ -567,7 +596,7 @@ impl<'q> Parser<'_, 'q, '_> {
         loop {
             self.gap();
             let end = lexer::word_end(self.q, self.at, 1);
-            if end == self.at || &self.q[self.at..end] == b"*" {
+            if end == self.at || &self.q[self.at..end] == b"*" || self.q[self.at] == b'%' {
                 break;
             }
             let value = term(&self.q[self.at..end], self.at, 1)?;
@@ -648,6 +677,17 @@ impl<'q> Parser<'_, 'q, '_> {
     fn word(&mut self) -> io::Result<&'q [u8]> {
         let start = self.at;
         self.at = lexer::word_end(self.q, start, self.options.dialect);
+        if self.options.dialect == 1
+            && self.q[start..self.at].starts_with(b"%")
+            && self.q[start..self.at].iter().all(|&byte| byte == b'%')
+        {
+            let next = lexer::skip(self.q, self.at, 1);
+            return Err(if next == self.q.len() {
+                self.syntax(self.at - 1, &self.q[self.last.clone()])
+            } else {
+                self.unexpected(next, &self.q[self.last.clone()])
+            });
+        }
         if start == self.at {
             let near = if matches!(self.q.get(start), Some(b'@' | b'$')) {
                 &self.q[start + 1..lexer::term_end(self.q, start + 1)]
@@ -706,6 +746,9 @@ impl<'q> Parser<'_, 'q, '_> {
             return Err(self.syntax(start, raw_names));
         }
         self.at += 1;
+        if self.options.dialect == 1 && lexer::skip(self.q, self.at, 1) == self.q.len() {
+            return Err(self.syntax(self.at - 1, raw_names));
+        }
         let numeric = self.q.get(self.at) == Some(&b'[');
         let tag = self.q.get(self.at) == Some(&b'{');
         if numeric || tag {
@@ -713,6 +756,13 @@ impl<'q> Parser<'_, 'q, '_> {
             let raw_start = self.at + 1;
             self.at += 1;
             while self.q.get(self.at).is_some_and(|&byte| byte != end) {
+                if tag
+                    && self.options.dialect == 1
+                    && self.q[self.at] == b'$'
+                    && lexer::term_end(self.q, self.at + 1) > self.at + 1
+                {
+                    return Err(self.unexpected(self.at, raw_names));
+                }
                 if tag
                     && self.options.dialect >= 2
                     && let Some(close) = lexer::quoted_end(self.q, self.at)
@@ -736,17 +786,19 @@ impl<'q> Parser<'_, 'q, '_> {
             {
                 return Err(self.syntax(raw_start, raw_names));
             }
+            let words = if !numeric {
+                Vec::new()
+            } else if self.options.dialect == 1 {
+                self.legacy_bracket(raw_start, raw_names)?
+            } else {
+                bracket_words(raw, self.options.dialect)
+            };
             let Some(&field) = fields.first() else {
                 return Ok(Node::Empty);
             };
             if fields.len() != 1 {
                 return Err(self.syntax(start, raw_names));
             }
-            let words = if numeric {
-                bracket_words(raw, self.options.dialect)
-            } else {
-                Vec::new()
-            };
             if numeric {
                 let predicate_word = words.first().copied().unwrap_or_default();
                 let geometry = !predicate_word.is_empty()
@@ -1123,6 +1175,40 @@ impl<'q> Parser<'_, 'q, '_> {
             _ => Node::Phrase(words),
         })
     }
+    // The legacy bracket grammar accepts two numbers or three numbers
+    // and a GEO unit. A term in a numeric position fails immediately,
+    // before a later parameter, and before resolving the field itself.
+    fn legacy_bracket(&mut self, mut at: usize, name: &[u8]) -> io::Result<Vec<&'q [u8]>> {
+        let mut words = Vec::with_capacity(2);
+        let close = self.at - 1;
+        loop {
+            at = lexer::skip(self.q, at, 1);
+            if at == close && matches!(words.len(), 2 | 4) {
+                return Ok(words);
+            }
+            let start = at;
+            if self.q.get(at) == Some(&b'(') && words.len() < 2 {
+                at = lexer::skip(self.q, at + 1, 1);
+            }
+            if self.q.get(at) == Some(&b'-') && lexer::number_end(self.q, at, 1) == at {
+                at = lexer::skip(self.q, at + 1, 1);
+            }
+            let number = lexer::number_end(self.q, at, 1);
+            let term = lexer::term_end(self.q, at);
+            let end = number.max(term);
+            let valid = match words.len() {
+                0..=2 => number > at && number >= term,
+                3 => term > number,
+                _ => false,
+            };
+            if !valid {
+                return Err(self.unexpected(at, words.last().copied().unwrap_or(name)));
+            }
+            self.last = at..end;
+            words.push(&self.q[start..end]);
+            at = end;
+        }
+    }
     fn comparison(&mut self) -> io::Result<Option<Node<'q>>> {
         if self.q.get(self.at) != Some(&b'@') {
             return Ok(None);
@@ -1154,30 +1240,17 @@ impl<'q> Parser<'_, 'q, '_> {
             at += 1;
         }
         let value_start = at;
-        let parameter = at + usize::from(matches!(self.q.get(at), Some(b'+' | b'-')));
-        at = if self.q.get(parameter) == Some(&b'$') {
-            lexer::term_end(self.q, parameter + 1)
-        } else {
-            lexer::number_end(self.q, at, self.options.dialect)
+        let syntax = || {
+            let lookahead = lexer::skip(self.q, value_start, self.options.dialect);
+            if lookahead == self.q.len() {
+                self.syntax(start, name)
+            } else {
+                self.unexpected(lookahead, name)
+            }
         };
-        let value = &self.q[value_start..at];
-        if value.is_empty() {
-            return Err(self.syntax(
-                if value_start < self.q.len() {
-                    value_start
-                } else {
-                    start
-                },
-                name,
-            ));
+        if self.options.dialect == 1 {
+            return Err(syntax());
         }
-        if self.options.dialect == 1
-            || !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=")
-        {
-            return Err(self.syntax(value_start, value));
-        }
-        let number = Number::parse(value, self.options.dialect)
-            .ok_or_else(|| self.syntax(value_start, value))?;
         let field = self
             .idx
             .schema
@@ -1185,6 +1258,17 @@ impl<'q> Parser<'_, 'q, '_> {
             .iter()
             .position(|field| field.name == name)
             .ok_or_else(|| field_error("Unknown field", start, name))?;
+        if !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=") {
+            return Err(syntax());
+        }
+        let parameter = at + usize::from(matches!(self.q.get(at), Some(b'+' | b'-')));
+        at = if self.q.get(parameter) == Some(&b'$') {
+            lexer::term_end(self.q, parameter + 1)
+        } else {
+            lexer::number_end(self.q, at, self.options.dialect)
+        };
+        let value = &self.q[value_start..at];
+        let number = Number::parse(value, self.options.dialect).ok_or_else(syntax)?;
         if !matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric) {
             return Err(field_error("Expected a NUMERIC field", start, name));
         }
@@ -1296,9 +1380,6 @@ fn unquote(raw: &[u8]) -> Option<&[u8]> {
 // words. In particular, adjacent placeholders remain separate inputs. Prefix
 // '(' and a standalone minus belong to the following numeric primitive.
 fn bracket_words(raw: &[u8], dialect: u8) -> Vec<&[u8]> {
-    if dialect == 1 {
-        return whitespace_words(raw).collect();
-    }
     let mut words = Vec::new();
     let mut at = 0;
     while at < raw.len() {
@@ -1322,24 +1403,4 @@ fn bracket_words(raw: &[u8], dialect: u8) -> Vec<&[u8]> {
         words.push(&raw[start..at]);
     }
     words
-}
-
-fn whitespace_words(raw: &[u8]) -> impl Iterator<Item = &[u8]> {
-    let mut at = 0;
-    std::iter::from_fn(move || {
-        while raw.get(at).is_some_and(u8::is_ascii_whitespace) {
-            at += 1;
-        }
-        let start = at;
-        while let Some(&byte) = raw.get(at) {
-            if byte == b'\\' {
-                at = (at + 2).min(raw.len());
-            } else if byte.is_ascii_whitespace() {
-                break;
-            } else {
-                at += 1;
-            }
-        }
-        (start != at).then_some(&raw[start..at])
-    })
 }

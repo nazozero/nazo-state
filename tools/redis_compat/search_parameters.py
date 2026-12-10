@@ -130,6 +130,18 @@ def cases():
     for query in ('$p', '"$p"', '@n:[$p 5]', 'hello=>{$weight:$p}', r'\$p', 'hello\0$p'):
         yield ['FT.SEARCH', 'params', query, 'PARAMS', 2, 'p', '2', 'NOCONTENT',
                'SORTBY', 'n', 'ASC', 'DIALECT', 1]
+    # In the legacy dialect the first invalid token wins over a later
+    # placeholder, including in mixed text/vector expressions.
+    for query in ('$', '$!', '$€', '@t:*$p', '%$p%', 'hello %$p%', '@tag:{foo|$p}',
+                  '@n > -$p', '@n > +$p', '@n > $', '@n > 0 $p', '@n >= apple $p',
+                  '@n > $p:$other', '@n:[-$p 5]', '@n:[1.0e2 $p]', '@n:[INF $p]',
+                  '@n:[42x $p]', '@n:[1(3]', '@g:[$p 0 10 km]', '@shape:[WITHIN $p]',
+                  '*=>[KNN 1 @v $p]', '(*)=>[KNN 1 @v $p]', '@v:[VECTOR_RANGE 1 $p]'):
+        for command in ('FT.SEARCH', 'FT.EXPLAIN', 'FT.AGGREGATE'):
+            extra = ['NOCONTENT', 'SORTBY', 'n'] if command == 'FT.SEARCH' else []
+            if command == 'FT.AGGREGATE':
+                extra = ['SORTBY', 2, '@n', 'ASC']
+            yield [command, 'params', query, *extra, 'PARAMS', 2, 'p', '2', 'DIALECT', 1]
 
 
 def main():

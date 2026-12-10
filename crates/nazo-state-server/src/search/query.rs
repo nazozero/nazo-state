@@ -336,8 +336,14 @@ pub(super) fn dialect(c: &mut Cursor<'_>) -> io::Result<u8> {
 type ParsedQuery<'a> = (Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
 pub(super) fn parse<'a>(
     expr: &'a [u8],
+    dialect: u8,
     params: &BTreeMap<&'a [u8], &'a [u8]>,
 ) -> io::Result<ParsedQuery<'a>> {
+    // The legacy query grammar has attributes but no vector clauses.
+    // Let it report the first invalid token, even if a later token is '$'.
+    if dialect == 1 {
+        return Ok((Cow::Borrowed(expr), None, Vec::new()));
+    }
     if let Some(pos) = expr.windows(2).position(|s| s == b":[")
         && expr[pos + 2..]
             .get(..12)
@@ -546,53 +552,6 @@ fn native_options(
     query
 }
 
-pub(super) fn parameter_dialect(expression: &[u8], dialect: u8) -> io::Result<()> {
-    if dialect != 1 {
-        return Ok(());
-    }
-    let expression = &expression[..expression
-        .iter()
-        .position(|byte| *byte == 0)
-        .unwrap_or(expression.len())];
-    let mut escaped = false;
-    for (offset, &byte) in expression.iter().enumerate() {
-        if byte == b'[' && !escaped && offset > 0 && expression[offset - 1] == b':' {
-            let rest = expression[offset + 1..].trim_ascii_start();
-            let end = rest
-                .iter()
-                .position(|byte| byte.is_ascii_whitespace() || *byte == b']')
-                .unwrap_or(rest.len());
-            let word = &rest[..end];
-            if !word.is_empty()
-                && word.iter().all(u8::is_ascii_alphabetic)
-                && !word.eq_ignore_ascii_case(b"inf")
-                && !word.eq_ignore_ascii_case(b"nan")
-            {
-                return Err(invalid(format!(
-                    "SEARCH_SYNTAX Syntax error at offset {} near {}",
-                    word.as_ptr().addr() - expression.as_ptr().addr(),
-                    String::from_utf8_lossy(word)
-                )));
-            }
-        }
-        if byte == b'$' && !escaped {
-            let end = expression[offset + 1..]
-                .iter()
-                .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
-                .map_or(expression.len(), |length| offset + 1 + length);
-            if expression[end..].trim_ascii_start().starts_with(b":") {
-                continue;
-            }
-            return Err(invalid(format!(
-                "SEARCH_SYNTAX Syntax error at offset {offset} near {}",
-                String::from_utf8_lossy(&expression[offset + 1..end])
-            )));
-        }
-        escaped = !escaped && byte == b'\\';
-    }
-    Ok(())
-}
-
 pub(super) fn explain(
     index: &SearchIndex,
     mut c: Cursor<'_>,
@@ -603,15 +562,10 @@ pub(super) fn explain(
     use std::fmt::Write;
     let expression = c.get()?;
     let opt = options(&mut c)?;
-    validate_filters(&opt, native_options(&opt, settings).dialect)?;
-    parameter_dialect(expression, native_options(&opt, settings).dialect)?;
-    let (filter, vector, label) = parse(expression, &opt.params)?;
-    let text = index.explain_with_parameters(
-        &filter,
-        native_options(&opt, settings),
-        &opt.filters,
-        Some(&opt.params),
-    )?;
+    let options = native_options(&opt, settings);
+    validate_filters(&opt, options.dialect)?;
+    let (filter, vector, label) = parse(expression, options.dialect, &opt.params)?;
+    let text = index.explain_with_parameters(&filter, options, &opt.filters, Some(&opt.params))?;
     let text = if let Some(vector) = vector {
         let field = index
             .schema()
@@ -1052,11 +1006,10 @@ fn prepare<'a>(
     opt.deadline = (timeout != 0)
         .then(|| std::time::Instant::now().checked_add(std::time::Duration::from_millis(timeout)))
         .flatten();
-    opt.dialect.get_or_insert(settings.dialect);
-    validate_filters(&opt, opt.dialect.unwrap())?;
+    let dialect = *opt.dialect.get_or_insert(settings.dialect);
+    validate_filters(&opt, dialect)?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
-    parameter_dialect(expression, native_options(&opt, settings).dialect)?;
-    let (filter, knn, label) = parse(expression, &opt.params)?;
+    let (filter, knn, label) = parse(expression, dialect, &opt.params)?;
     let filter = scoped_filter(filter, opt.in_fields.as_deref());
     opt.presentation.validate(schema, opt.fields.as_deref())?;
     if opt.expand {

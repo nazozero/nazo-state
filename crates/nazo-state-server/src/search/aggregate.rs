@@ -414,8 +414,7 @@ pub(super) fn execute_profile(
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
     }
-    query::parameter_dialect(expression, dialect)?;
-    let (filter, knn, label) = query::parse(expression, &params)?;
+    let (filter, knn, label) = query::parse(expression, dialect, &params)?;
     if page.is_some() {
         index.enable_document_lookup()?;
     }

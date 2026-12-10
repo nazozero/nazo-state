@@ -16,6 +16,8 @@ def cases(protocol):
         for expression in (
             "@n > 0 red", "@n > 0 | @n < 0", "(@n >= 1 @n <= 2)",
             "-@n == 1", "@missing > 0", "@body > 0", "@n > nan",
+            "@n>=NaN(1)", "@n <= non_numeric next", r"@n != price\-tag",
+            "@n > +nan", "@n > -nan", '@n > "nan"', "@missing > nan",
             "@n > +inf", "@n > -inf", "@n > (1", "@n > 1.0",
             "@n > 1e0", "@n >", "@n ! 1",
         ):
