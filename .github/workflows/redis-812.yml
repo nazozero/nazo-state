@@ -225,6 +225,12 @@ jobs:
         run: |
           python3 -B tools/redis_compat/compile_embedded_aof.py --artifacts receipts/server-artifacts.jsonl --output target/debug/embedded-aof-client
           python3 -B tools/redis_compat/embedded_aof.py --client target/debug/embedded-aof-client --redis-server "$R" --modules "$MOD" --output receipts/embedded-aof-observations.jsonl | tee receipts/embedded-aof.jsonl
+      - name: Check query lexer and dictionary token semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_query_lexer.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-lexer.jsonl
+      - name: Check original and generated text token weights
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_token_origins.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-token-origins.jsonl
       - name: Check ordered geometry indexing failures
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl

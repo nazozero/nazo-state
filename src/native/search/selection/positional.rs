@@ -39,25 +39,28 @@ pub(super) fn matches(
     let targets: Vec<_> = terms
         .iter()
         .map(|term| {
-            let word = text::lowercase(&if term.kind == TermKind::Glob {
-                Cow::Borrowed(term.raw)
+            let word = if term.kind == TermKind::Glob {
+                text::lowercase(&Cow::Borrowed(term.raw))
             } else {
-                text::unescape(term.raw)
-            });
+                term.normalized(false)
+            };
             let stem = (!exact
+                && !term.verbatim()
                 && !options.verbatim
                 && options.expander.stems()
-                && index
-                    .schema
-                    .fields
-                    .iter()
-                    .enumerate()
-                    .any(|(i, field)| allows(scope, i) && !field.options.nostem)
+                && (scope.is_none()
+                    || index
+                        .schema
+                        .fields
+                        .iter()
+                        .enumerate()
+                        .any(|(i, field)| allows(scope, i) && !field.options.nostem))
                 && term.kind == TermKind::Word)
                 .then(|| text::stem(&options.language.unwrap_or(index.stemmer), &word))
                 .flatten();
             Target {
                 phonetic: (!exact
+                    && !term.verbatim()
                     && !options.verbatim
                     && options.expander.phonetics(options.phonetic != Some(false))
                     && term.kind == TermKind::Word)
@@ -89,7 +92,9 @@ pub(super) fn matches(
             || !exact && target.phonetic.is_some() && target.phonetic == token.phonetic
             || !exact
                 && target.stem.as_ref().is_some_and(|stem| {
-                    token.word == stem[1..] || token.stem.as_ref() == Some(stem)
+                    token.word == stem[1..]
+                        || token.stem.as_ref() == Some(stem)
+                        || scope.is_none() && token.word == *stem
                 })
     };
     if exact || options.in_order {

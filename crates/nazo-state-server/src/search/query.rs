@@ -715,10 +715,13 @@ pub(super) fn explain(
         header(out, b'*', text.split('\n').count());
         for line in text.split('\n') {
             out.push(b'+');
-            out.extend(
-                line.bytes()
-                    .map(|byte| if byte == b'\r' { b' ' } else { byte }),
-            );
+            for byte in line.bytes() {
+                if byte == b'\r' {
+                    out.extend_from_slice(b"\\r");
+                } else {
+                    out.push(byte);
+                }
+            }
             out.extend_from_slice(b"\r\n");
         }
     } else {

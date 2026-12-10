@@ -321,7 +321,7 @@ impl SearchIndex {
                 .or_else(|| {
                     self.synonym_groups.get(&word).and_then(|groups| {
                         groups.iter().find_map(|&group| {
-                            let term = [b"+@".as_slice(), &self.schema.synonyms[group].0].concat();
+                            let term = [b"~".as_slice(), &self.schema.synonyms[group].0].concat();
                             find(&term)
                         })
                     })

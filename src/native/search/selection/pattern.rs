@@ -35,7 +35,22 @@ pub(super) fn matches(kind: TermKind, needle: &[u8], word: &[u8]) -> bool {
 }
 fn fuzzy(query: &[u8], word: &[u8], limit: usize) -> bool {
     let query = units(query);
-    let word = units(word);
+    // Fuzzy dictionary traversal folds stored runes as well as the query.
+    // Ordinary TEXT words are already lowercased, while phonetic codes and
+    // synonym identifiers can retain capitals in the same dictionary.
+    let word: Vec<u32> = std::str::from_utf8(word).map_or_else(
+        |_| {
+            word.iter()
+                .map(|byte| u32::from(byte.to_ascii_lowercase()))
+                .collect()
+        },
+        |word| {
+            word.chars()
+                .flat_map(char::to_lowercase)
+                .map(u32::from)
+                .collect()
+        },
+    );
     if query.len().abs_diff(word.len()) > limit {
         return false;
     }

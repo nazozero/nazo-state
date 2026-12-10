@@ -7,9 +7,12 @@ use std::{
     ops::Bound,
 };
 mod explain;
+mod lexer;
 mod parser;
 mod pattern;
 mod positional;
+#[cfg(test)]
+mod tests;
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
@@ -63,6 +66,34 @@ enum TermKind {
 struct Term<'q> {
     raw: &'q [u8],
     kind: TermKind,
+    source: TermSource,
+}
+#[derive(Clone, Copy)]
+enum TermSource {
+    Query,
+    Tag,
+    Literal,
+    Numeric,
+}
+impl<'q> Term<'q> {
+    fn value(self) -> std::borrow::Cow<'q, [u8]> {
+        match self.source {
+            TermSource::Query => lexer::unescape(self.raw),
+            TermSource::Tag => text::unescape(self.raw),
+            TermSource::Literal | TermSource::Numeric => std::borrow::Cow::Borrowed(self.raw),
+        }
+    }
+    fn verbatim(self) -> bool {
+        matches!(self.source, TermSource::Numeric)
+    }
+    fn normalized(self, case_sensitive: bool) -> Vec<u8> {
+        let value = self.value();
+        if case_sensitive || self.verbatim() {
+            value.into_owned()
+        } else {
+            text::lowercase(&value)
+        }
+    }
 }
 #[derive(Clone, Copy, Default)]
 struct Attributes {
@@ -515,6 +546,7 @@ fn chinese_words(
     exact: bool,
 ) -> Option<Vec<Vec<u8>>> {
     if exact
+        || term.verbatim()
         || options.verbatim
         || !options.expander.stems()
         || term.kind != TermKind::Word
@@ -523,7 +555,7 @@ fn chinese_words(
     {
         return None;
     }
-    Some(text::chinese::tokens(&text::lowercase(&text::unescape(term.raw))).collect())
+    Some(text::chinese::tokens(&text::lowercase(&term.value())).collect())
 }
 impl<'i> Evaluation<'i> {
     fn node(
@@ -588,6 +620,7 @@ impl<'i> Evaluation<'i> {
                 Term {
                     raw: b"",
                     kind: TermKind::Word,
+                    source: TermSource::Literal,
                 },
                 scope,
                 true,
@@ -772,10 +805,10 @@ impl<'i> Evaluation<'i> {
                 let result = self.node(child, scope, gated);
                 self.options = saved;
                 if let Some(factor) = attributes.weight {
-                    fn literal<'a>(node: &'a Node<'_>) -> Option<&'a [u8]> {
+                    fn literal<'a>(node: &Node<'a>) -> Option<Term<'a>> {
                         match node {
                             Node::Term(term) | Node::Exact(term) if term.kind == TermKind::Word => {
-                                Some(term.raw)
+                                Some(*term)
                             }
                             Node::Scope(_, child) => literal(child),
                             _ => None,
@@ -797,11 +830,7 @@ impl<'i> Evaluation<'i> {
                         }
                     }
                     if let Some(word) = literal(child) {
-                        weight(
-                            &mut self.scoring[first..],
-                            &text::lowercase(&text::unescape(word)),
-                            factor,
-                        );
+                        weight(&mut self.scoring[first..], &word.normalized(false), factor);
                     } else if self.scoring.len() > first {
                         let parts = self.scoring.split_off(first);
                         self.scoring.push(ScorePart::Weighted { factor, parts });
@@ -836,6 +865,7 @@ impl<'i> Evaluation<'i> {
         exact: bool,
         tag: Option<usize>,
     ) -> io::Result<Names<'i>> {
+        let exact = exact || term.verbatim();
         let index = self.index;
         let mut names = Names::new();
         if term.kind == TermKind::Never {
@@ -852,7 +882,7 @@ impl<'i> Evaluation<'i> {
             let literal = if term.kind == TermKind::Glob {
                 std::borrow::Cow::Borrowed(term.raw)
             } else {
-                text::unescape(term.raw)
+                term.value()
             };
             let lower = text::lowercase(&literal);
             if matches!(term.kind, TermKind::Affix { .. })
@@ -879,10 +909,9 @@ impl<'i> Evaluation<'i> {
                     if *field != i || !word.starts_with(prefix) {
                         break;
                     }
-                    if word.starts_with(b"+")
-                        || word.starts_with(b"<")
-                        || !pattern::matches(term.kind, needle, word)
-                    {
+                    // Expansion postings share the searchable term dictionary.
+                    // Their marker bytes are also valid literal document bytes.
+                    if !pattern::matches(term.kind, needle, word) {
                         continue;
                     }
                     expansions.insert(word);
@@ -924,12 +953,7 @@ impl<'i> Evaluation<'i> {
             if !field_allowed(i) {
                 continue;
             }
-            let raw = text::unescape(term.raw);
-            let normalized = if field.options.case_sensitive {
-                raw.into_owned()
-            } else {
-                text::lowercase(&raw)
-            };
+            let normalized = term.normalized(field.options.case_sensitive);
             let mut words = BTreeSet::from([normalized.clone()]);
             if tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope) {
                 if self
@@ -944,10 +968,10 @@ impl<'i> Evaluation<'i> {
                     && let Some(groups) = index.synonym_groups.get(&normalized)
                 {
                     for &group in groups {
-                        words.insert([b"+@".as_slice(), &index.schema.synonyms[group].0].concat());
+                        words.insert([b"~".as_slice(), &index.schema.synonyms[group].0].concat());
                     }
                 }
-                if !field.options.nostem
+                if (scope.is_none() || !field.options.nostem)
                     && self.options.expander.stems()
                     && let Some(stem) =
                         text::stem(&self.options.language.unwrap_or(index.stemmer), &normalized)
@@ -978,6 +1002,7 @@ impl<'i> Evaluation<'i> {
                         Node::Term(Term {
                             raw: word,
                             kind: TermKind::Word,
+                            source: TermSource::Literal,
                         })
                     })
                     .collect(),
@@ -1033,6 +1058,9 @@ impl<'i> Evaluation<'i> {
         exact: bool,
         slop: usize,
     ) -> io::Result<Selection<'i>> {
+        if terms.is_empty() {
+            return Ok(Selection::Rows(Names::new()));
+        }
         let mut selected = Selection::Ignore;
         for term in terms {
             selected = selected.and(Selection::Rows(self.term(*term, scope, exact, None)?));

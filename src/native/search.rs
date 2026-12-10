@@ -13,6 +13,8 @@ pub use quantized::Calibration;
 mod scoring;
 mod selection;
 mod statistics;
+#[cfg(test)]
+mod token_origin_tests;
 pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
 mod presentation;
@@ -441,7 +443,36 @@ struct Document {
     field_deadline: Option<u64>,
     legacy: bool,
 }
+#[derive(Clone, Copy)]
+enum TextToken {
+    Original,
+    Stem,
+    Expansion,
+}
 impl Document {
+    fn text_term(
+        &mut self,
+        field: usize,
+        word: Vec<u8>,
+        weight: f64,
+        origin: TextToken,
+    ) -> io::Result<()> {
+        // Generated terms can share bytes with original words. Account for
+        // their origin while tokenizing, before the postings are deduplicated.
+        let factor = if matches!(origin, TextToken::Stem) {
+            0.2
+        } else {
+            1.
+        };
+        let frequency = ((weight as f32 * factor) as u32).max(1) as usize;
+        if matches!(origin, TextToken::Original) {
+            self.length += frequency;
+        }
+        charge(&mut self.bytes, 64 + word.len())?;
+        *self.frequencies.entry(word.clone()).or_default() += frequency;
+        self.terms.push((field, word));
+        Ok(())
+    }
     fn docscore(&self) -> f64 {
         self.extras.as_ref().map_or(1., |extras| extras.score)
     }
@@ -1257,10 +1288,15 @@ impl SearchIndex {
                     if field >= self.schema.fields.len() || count > 8 * 1024 * 1024 {
                         return Err(invalid("ERR invalid projected synonym"));
                     }
-                    let term = [b"+@".as_slice(), group.as_slice()].concat();
+                    let term = [b"~".as_slice(), group.as_slice()].concat();
                     charge(&mut doc.bytes, count.saturating_mul(term.len() + 64))?;
                     for _ in 0..count {
-                        doc.terms.push((field, term.clone()));
+                        doc.text_term(
+                            field,
+                            term.clone(),
+                            self.schema.fields[field].options.weight,
+                            TextToken::Expansion,
+                        )?;
                     }
                 }
                 continue;
@@ -1451,7 +1487,12 @@ impl SearchIndex {
                     FieldKind::Text => {
                         if value.is_empty() && field.options.index_empty {
                             charge(&mut doc.bytes, 128 + name.len())?;
-                            doc.terms.push((i, Vec::new()));
+                            doc.text_term(
+                                i,
+                                Vec::new(),
+                                field.options.weight,
+                                TextToken::Original,
+                            )?;
                         }
                         for token in text::tokens_for(*document_stemmer, &value) {
                             charge(&mut doc.bytes, 128 + name.len() + token.len() * 2)?;
@@ -1468,7 +1509,12 @@ impl SearchIndex {
                                 && let Some(phonetic) = text::phonetic(&term)
                             {
                                 charge(&mut doc.bytes, 128 + name.len() + phonetic.len() * 2)?;
-                                doc.terms.push((i, phonetic));
+                                doc.text_term(
+                                    i,
+                                    phonetic,
+                                    field.options.weight,
+                                    TextToken::Expansion,
+                                )?;
                             }
                             if !field.options.nostem
                                 && term.len() >= indexing.min_stem as usize
@@ -1476,9 +1522,9 @@ impl SearchIndex {
                                 && stem[1..] != term
                             {
                                 charge(&mut doc.bytes, 128 + name.len() + stem.len() * 2)?;
-                                doc.terms.push((i, stem));
+                                doc.text_term(i, stem, field.options.weight, TextToken::Stem)?;
                             }
-                            doc.terms.push((i, term));
+                            doc.text_term(i, term, field.options.weight, TextToken::Original)?;
                         }
                     }
                     FieldKind::Tag(sep) => {
@@ -1567,19 +1613,6 @@ impl SearchIndex {
                     + extras.missing.len() * (128 + name.len()),
             )?;
             doc.extras = Some(Box::new(extras));
-        }
-        for term in &doc.terms {
-            if matches!(self.schema.fields[term.0].kind, FieldKind::Text) {
-                let raw = !term.1.starts_with(b"+") && !term.1.starts_with(b"<");
-                let weight = self.schema.fields[term.0].options.weight as f32;
-                let frequency = ((weight * if term.1.starts_with(b"+") { 0.2 } else { 1. }) as u32)
-                    .max(1) as usize;
-                if raw {
-                    doc.length += frequency;
-                }
-                charge(&mut doc.bytes, 64 + term.1.len())?;
-                *doc.frequencies.entry(term.1.clone()).or_default() += frequency;
-            }
         }
         doc.terms.sort_unstable();
         doc.terms.dedup();
@@ -2036,7 +2069,10 @@ impl SearchIndex {
     pub fn words(&self) -> BTreeMap<&[u8], usize> {
         let mut words = BTreeMap::new();
         for ((i, term), rows) in &self.data.terms {
-            if matches!(self.schema.fields[*i].kind, FieldKind::Text) && !term.starts_with(b"+") {
+            if matches!(self.schema.fields[*i].kind, FieldKind::Text)
+                && !term.starts_with(b"+")
+                && !term.starts_with(b"~")
+            {
                 *words.entry(term.as_slice()).or_default() += rows.len();
             }
         }

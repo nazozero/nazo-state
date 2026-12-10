@@ -9,9 +9,7 @@ pub(super) fn render(index: &SearchIndex, root: &Node<'_>, options: QueryOptions
     result
 }
 fn display(raw: &[u8]) -> String {
-    String::from_utf8_lossy(raw)
-        .replace('\r', "\\r")
-        .replace('\n', "\\n")
+    String::from_utf8_lossy(raw).into_owned()
 }
 fn prefix(index: &SearchIndex, scope: Option<&[usize]>) -> String {
     scope.map_or_else(String::new, |fields| {
@@ -43,12 +41,13 @@ fn term(
     depth: usize,
     weight: Option<f64>,
 ) {
+    let exact = exact || term.verbatim();
     let prefix = prefix(index, scope);
     if term.raw.is_empty() {
         line(out, depth, &format!("{prefix}\"\""));
         return;
     }
-    let word = text::lowercase(&text::unescape(term.raw));
+    let word = term.normalized(false);
     let displayed = display(&word);
     let weight = weight
         .filter(|weight| *weight != 1.)
@@ -61,7 +60,7 @@ fn term(
         .unwrap_or_default();
     match term.kind {
         TermKind::Affix { leading, trailing } => {
-            let displayed = display(&text::unescape(term.raw));
+            let displayed = display(&term.value());
             line(
                 out,
                 depth,
@@ -110,11 +109,12 @@ fn term(
             expansions.insert(phonetic);
         }
         if options.expander.stems()
-            && index.schema.fields.iter().enumerate().any(|(i, field)| {
-                allows(scope, i)
-                    && !field.options.nostem
-                    && matches!(field.kind, super::FieldKind::Text)
-            })
+            && (scope.is_none()
+                || index.schema.fields.iter().enumerate().any(|(i, field)| {
+                    allows(scope, i)
+                        && !field.options.nostem
+                        && matches!(field.kind, super::FieldKind::Text)
+                }))
             && let Some(stem) = text::stem(&options.language.unwrap_or(index.stemmer), &word)
         {
             if stem[1..] != word {
@@ -127,7 +127,7 @@ fn term(
             && let Some(groups) = index.synonym_groups.get(&word)
         {
             for &group in groups {
-                expansions.insert([b"+@".as_slice(), &index.schema.synonyms[group].0].concat());
+                expansions.insert([b"~".as_slice(), &index.schema.synonyms[group].0].concat());
             }
         }
     }
@@ -144,8 +144,13 @@ fn term(
         line(out, depth + 1, &format!("{prefix}{displayed}{weight}"));
         for word in expansions
             .iter()
-            .filter(|word| word.starts_with(b"<"))
-            .chain(expansions.iter().filter(|word| !word.starts_with(b"<")))
+            .filter(|word| word.starts_with(b"~"))
+            .chain(expansions.iter().filter(|word| word.starts_with(b"<")))
+            .chain(
+                expansions
+                    .iter()
+                    .filter(|word| !word.starts_with(b"~") && !word.starts_with(b"<")),
+            )
         {
             let stem_fields = scope.map(|fields| {
                 fields
@@ -162,14 +167,7 @@ fn term(
             line(
                 out,
                 depth + 1,
-                &format!(
-                    "{word_prefix}{}(expanded)",
-                    if let Some(group) = word.strip_prefix(b"+@") {
-                        format!("~{}", display(group))
-                    } else {
-                        display(word)
-                    }
-                ),
+                &format!("{word_prefix}{}(expanded)", display(word)),
             );
         }
         if let Some(words) = chinese {
@@ -208,6 +206,9 @@ fn node(
         ),
         Node::All => line(out, depth, "<WILDCARD>"),
         Node::Term(value) => term(out, index, *value, options, scope, false, depth, None),
+        Node::Exact(value) if options.dialect == 1 => {
+            term(out, index, *value, options, scope, true, depth, None)
+        }
         Node::Exact(value) => {
             line(out, depth, &format!("{scoped}EXACT {{"));
             term(out, index, *value, options, scope, true, depth + 1, None);
