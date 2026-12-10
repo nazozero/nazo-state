@@ -106,7 +106,7 @@ impl<'a> View<'a> {
         })
     }
     pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
-        if self.remaining == 0 {
+        if self.remaining == 0 || self.back - self.front < 8 {
             return Err(corrupt());
         }
         let n = if left {

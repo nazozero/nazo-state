@@ -3,6 +3,42 @@ use crate::ByteStore;
 use std::collections::VecDeque;
 
 #[test]
+fn ring_cursor_rejects_truncated_remaining_records_before_publication() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    for left in [false, true] {
+        for gap in 0..8 {
+            for wrapped in [false, true] {
+                let mut raw = ring::encode(&[b"12345678"])?;
+                let mut h = ring::Head::open(Some(&raw))?;
+                if !left {
+                    raw.copy_within(ring::HEADER..ring::HEADER + h.used, ring::HEADER + gap);
+                }
+                h.count = 2;
+                h.used += gap;
+                if wrapped {
+                    h.head = h.capacity - 2;
+                    raw[ring::HEADER..].rotate_right(h.head);
+                }
+                raw[..ring::HEADER].copy_from_slice(&h.bytes());
+                store.set(b"list", &raw);
+                assert!(
+                    db.lmpop_bounded(b"list", left, 2, usize::MAX, usize::MAX)
+                        .is_err()
+                );
+                assert_eq!(store.get_owned(b"list"), Some(raw));
+            }
+        }
+    }
+    for field in [2, 10, 18] {
+        let mut raw = ring::encode(&[b"value"])?;
+        raw[field..field + 8].copy_from_slice(&u64::MAX.to_le_bytes());
+        assert!(ring::View::open(Some(&raw)).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn ring_model_covers_wrap_growth_reclaim_and_non_deque_edits() -> io::Result<()> {
     let db = Native::new(ByteStore::new(4));
     let mut model = VecDeque::new();
