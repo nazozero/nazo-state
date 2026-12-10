@@ -206,3 +206,145 @@ fn exec_controls_change_connection_state_before_the_next_child() {
         .expect("EXEC connection controls re-entered held storage locks");
     worker.join().unwrap();
 }
+
+#[test]
+fn mixed_persistence_config_is_visible_to_following_exec_children() {
+    fn check_config(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut c = runtime.connect(version);
+        for scoped in [false, true] {
+            ask(&mut c, &[b"DEL", b"bitmap", b"array"], b":0\r\n");
+            ask(
+                &mut c,
+                &[
+                    b"CONFIG",
+                    b"SET",
+                    b"bitmap-default-roaring",
+                    b"no",
+                    b"array-slice-size",
+                    b"256",
+                ],
+                b"+OK\r\n",
+            );
+            let set: &[&[u8]] = &[
+                b"CONFIG",
+                b"SET",
+                b"appendfsync",
+                b"no",
+                b"bitmap-default-roaring",
+                b"yes",
+                b"array-slice-size",
+                b"512",
+            ];
+            let config_get = match version {
+                RespVersion::Resp2 => b"*2\r\n".as_slice(),
+                RespVersion::Resp3 => b"%1\r\n".as_slice(),
+            };
+            let mut expected = b"*4\r\n+OK\r\n:0\r\n+bitmap\r\n".to_vec();
+            expected.extend_from_slice(config_get);
+            expected.extend_from_slice(b"$16\r\narray-slice-size\r\n$3\r\n512\r\n");
+            assert_eq!(
+                transaction(
+                    &mut c,
+                    &[
+                        set,
+                        &[b"SETBIT", b"bitmap", b"256", b"1"],
+                        &[b"TYPE", b"bitmap"],
+                        &[b"CONFIG", b"GET", b"array-slice-size"],
+                    ]
+                ),
+                expected
+            );
+            if scoped {
+                ask(
+                    &mut c,
+                    &[b"CONFIG", b"SET", b"array-slice-size", b"256"],
+                    b"+OK\r\n",
+                );
+                assert_eq!(
+                    transaction(
+                        &mut c,
+                        &[
+                            set,
+                            &[
+                                b"EVAL",
+                                b"redis.call('ARSET',KEYS[1],700,'v'); return redis.call('ARINFO',KEYS[1])[14]",
+                                b"1",
+                                b"array",
+                            ],
+                        ]
+                    ),
+                    b"*2\r\n+OK\r\n:512\r\n"
+                );
+                ask(&mut c, &[b"DEL", b"array"], b":1\r\n");
+            }
+            ask(&mut c, &[b"DEL", b"bitmap"], b":1\r\n");
+        }
+    }
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::spawn(move || {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let store = ByteStore::new(4);
+            check_config(&EmbeddedCommands::memory(&store), version);
+            let root = std::env::temp_dir().join(format!(
+                "nazo-config-exec-{}-{version:?}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&root);
+            let write = WriteStore::open(root.join("write")).unwrap();
+            check_config(&EmbeddedCommands::write(&write), version);
+            let sync = DurableStore::open(root.join("sync")).unwrap();
+            check_config(&EmbeddedCommands::sync(&sync), version);
+            drop((write, sync));
+            std::fs::remove_dir_all(root).unwrap();
+        }
+        send.send(()).unwrap();
+    });
+    receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("mixed CONFIG in EXEC re-entered held storage locks");
+    worker.join().unwrap();
+}
+
+#[test]
+fn failed_exec_config_fsync_withholds_only_its_reply() {
+    let root =
+        std::env::temp_dir().join(format!("nazo-config-fsync-failure-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir(&root).unwrap();
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let persistence = &runtime.waiters.persistence;
+    let mut options = persistence.options();
+    options.directory = root.clone();
+    options.appendonly = true;
+    options.fsync = crate::persistence::Fsync::No;
+    persistence
+        .configure(options, &store, &runtime.waiters)
+        .unwrap();
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(&mut c, &[b"MULTI"], b"+OK\r\n");
+    ask(
+        &mut c,
+        &[b"CONFIG", b"SET", b"appendfsync", b"always"],
+        b"+QUEUED\r\n",
+    );
+    ask(&mut c, &[b"PING"], b"+QUEUED\r\n");
+    persistence.poison(&io::Error::other("injected AOF sync failure"));
+    let mut replies = b"+earlier pipeline reply\r\n".to_vec();
+    let error = c
+        .session
+        .transaction(
+            &store,
+            Args::from_spans(b"EXEC", &[(0, 4)]),
+            &mut replies,
+            &mut c.delivery,
+            0,
+        )
+        .unwrap()
+        .unwrap_err();
+    assert!(error.to_string().contains("injected AOF sync failure"));
+    assert_eq!(replies, b"+earlier pipeline reply\r\n");
+    drop(c);
+    drop(runtime);
+    std::fs::remove_dir_all(root).unwrap();
+}

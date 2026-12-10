@@ -866,8 +866,8 @@
       "sha256": "f786fa89cf4b841be976506fc20c60ba411c5e80885c31c203d344b7d34ced57"
     },
     "crates/nazo-state-server/src/embedded/session_tests.rs": {
-      "bytes": 7610,
-      "sha256": "899ea76dba7ac30c9305f67eb8888cd75f526ce75e789a0fd9f92850027cca76"
+      "bytes": 12790,
+      "sha256": "1f140cc90838c827058e88601d69a741bba827c5166e630040cc45c13013f9a7"
     },
     "crates/nazo-state-server/src/engine.rs": {
       "bytes": 54253,
@@ -962,8 +962,8 @@
       "sha256": "3f3863cbf3c0ff71355a7f848085efb7f3c2a02f72e424908e3b7e45d9b6c5cb"
     },
     "crates/nazo-state-server/src/persistence.rs": {
-      "bytes": 52804,
-      "sha256": "9f16ed46ecb42cdf87d7e66bf8833e2d3ef962a3a2dee3595c16e4995f6cafe3"
+      "bytes": 55048,
+      "sha256": "b83f8f8c304875ece05f70b111447f981402ec9d83c4b78cd838445848276962"
     },
     "crates/nazo-state-server/src/persistence/journal.rs": {
       "bytes": 16024,
@@ -1262,12 +1262,12 @@
       "sha256": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 64771,
-      "sha256": "a43acbf41f0bafc222d8c06effd949a5910bbaaae012ef91c5a630be5c9b8e0e"
+      "bytes": 66242,
+      "sha256": "4028b9316a42841c7d2cc5694259d4dda211e4e9ccd63dd1fef7f5d11cf7f6a1"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 27456,
-      "sha256": "987b6f666e8a80d744c806933e0d324a23e4e7c3194e6c64f16a21960829f7db"
+      "bytes": 27658,
+      "sha256": "4118bde305c66e5ccd88424c41540622b77749862ecb7094a78358329b7a9e4b"
     },
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 8506,
@@ -8412,6 +8412,10 @@
     "tools/redis_compat/collection_cases.py": {
       "bytes": 8242,
       "sha256": "c60cb32d19fc3eef7e828c65cf56e51058f35a417d2f547a8fb2215376cbcb97"
+    },
+    "tools/redis_compat/config_transactions.py": {
+      "bytes": 9716,
+      "sha256": "d69c9ae3da6e8be5f7f886a7b2bb0423ba4a38428d209ac8e0333013c4f1c826"
     },
     "tools/redis_compat/core_cases.py": {
       "bytes": 1197,

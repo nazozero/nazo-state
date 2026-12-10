@@ -300,6 +300,10 @@ impl Transaction {
     ) -> io::Result<()> {
         let _capture = nazo_state::AccessSnapshot::enter();
         let version = connection.version();
+        let snapshot_config = self
+            .commands
+            .iter()
+            .any(|command| crate::persistence::config_changes_appendonly(command.args()));
         let mut reply = Vec::new();
         let mut replies = *connection_replies;
         let mut pause = waiters.clients.pause_snapshot();
@@ -378,7 +382,7 @@ impl Transaction {
                 }
                 if matches!(command.keys, Keys::Replica)
                     || client_control(args)
-                    || crate::persistence::deferred(args)
+                    || crate::persistence::deferred(args, snapshot_config)
                 {
                     delayed.push((reply.len(), args, replies.enabled(), version));
                     continue;
@@ -635,7 +639,7 @@ impl Transaction {
                         .clone()
                         .unwrap_or_else(|| crate::client::Record::new(-1));
                     waiters.clients.command(&current, args, &mut control);
-                } else if crate::persistence::deferred(args) {
+                } else if crate::persistence::deferred(args, snapshot_config) {
                     if !waiters
                         .persistence
                         .command(db, waiters, args, version, &mut control)?

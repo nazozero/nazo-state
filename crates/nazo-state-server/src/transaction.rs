@@ -651,8 +651,48 @@ impl Transaction {
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        let configuration = crate::persistence::ConfigBatch::enter();
+        let reply_start = out.len();
+        let result = self
+            .execute_inner(
+                db,
+                connection_db,
+                fieldsets,
+                connection_replies,
+                connection,
+                watches,
+                waiters,
+                subscriptions,
+                out,
+            )
+            .and_then(|()| configuration.finish(&waiters.persistence));
+        if result.is_err() {
+            out.truncate(reply_start);
+        }
+        result
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn execute_inner(
+        self,
+        db: &impl Engine,
+        connection_db: &mut u64,
+        fieldsets: &mut crate::himport::Fieldsets,
+        connection_replies: &mut crate::client::ReplyState,
+        connection: &mut crate::session::controls::Controls<'_>,
+        watches: Option<&Watches>,
+        waiters: &crate::session::Waiters,
+        subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
         let _capture = nazo_state::AccessSnapshot::enter();
         let ver = connection.version();
+        // Snapshot-producing CONFIG batches retain their existing boundary.
+        // All other batches can validate and install in command order.
+        let snapshot_config = self
+            .commands
+            .iter()
+            .any(|command| crate::persistence::config_changes_appendonly(command.args()));
         if self.poisoned {
             if connection_replies.enabled() {
                 error(
@@ -666,7 +706,7 @@ impl Transaction {
             || waiters.primary.active()
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
-                    || crate::persistence::deferred(command.args())
+                    || crate::persistence::deferred(command.args(), snapshot_config)
             })
         {
             return self.execute_scoped(
@@ -915,7 +955,7 @@ impl Transaction {
                         }
                         if matches!(command.keys, Keys::Replica)
                             || client_control(args)
-                            || crate::persistence::deferred(args)
+                            || crate::persistence::deferred(args, snapshot_config)
                         {
                             delayed.push((reply.len(), args, replies.enabled()));
                             continue;
@@ -1065,7 +1105,7 @@ impl Transaction {
                             .clone()
                             .unwrap_or_else(|| crate::client::Record::new(-1));
                         waiters.clients.command(&current, args, &mut control_reply);
-                    } else if crate::persistence::deferred(args) {
+                    } else if crate::persistence::deferred(args, snapshot_config) {
                         if !waiters.persistence.command(
                             db,
                             waiters,

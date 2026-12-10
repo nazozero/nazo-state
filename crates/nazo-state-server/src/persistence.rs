@@ -326,11 +326,20 @@ pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     }
     true
 }
-pub(crate) fn deferred(a: Args<'_>) -> bool {
+pub(crate) fn config_changes_appendonly(a: Args<'_>) -> bool {
+    a.len() >= 3
+        && a.at(0).eq_ignore_ascii_case(b"CONFIG")
+        && a.at(1).eq_ignore_ascii_case(b"SET")
+        && (2..a.len())
+            .step_by(2)
+            .any(|i| a.at(i).eq_ignore_ascii_case(b"appendonly"))
+}
+
+pub(crate) fn deferred(a: Args<'_>, snapshot_config: bool) -> bool {
     if is_command(a.at(0)) {
         return true;
     }
-    if !a.at(0).eq_ignore_ascii_case(b"CONFIG") || a.len() < 3 {
+    if !snapshot_config || !a.at(0).eq_ignore_ascii_case(b"CONFIG") || a.len() < 3 {
         return false;
     }
     let names = [
@@ -360,6 +369,31 @@ pub(crate) fn deferred(a: Args<'_>) -> bool {
         false
     }
 }
+// Policy changes take effect for following EXEC children, but an intermediate
+// `always` must not sync if a later child restores `no`. Only CONFIG/EXEC use
+// this cold boundary; ordinary reads and writes need no additional check.
+thread_local! { static CONFIG_FLUSH: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) }; }
+pub(crate) struct ConfigBatch(Option<bool>);
+impl ConfigBatch {
+    pub(crate) fn enter() -> Self {
+        Self(CONFIG_FLUSH.replace(Some(false)))
+    }
+    pub(crate) fn finish(self, persistence: &Persistence) -> io::Result<()> {
+        if CONFIG_FLUSH.get() == Some(true) {
+            let options = persistence.options();
+            if options.appendonly && options.fsync == Fsync::Always {
+                persistence.fsync()?;
+            }
+        }
+        Ok(())
+    }
+}
+impl Drop for ConfigBatch {
+    fn drop(&mut self) {
+        CONFIG_FLUSH.set(self.0);
+    }
+}
+
 type DeferredJobs = Vec<(Arc<Persistence>, Job, u64)>;
 thread_local! { static DEFERRED: std::cell::RefCell<Option<DeferredJobs>> = const { std::cell::RefCell::new(None) }; }
 pub(crate) struct Batch(Option<DeferredJobs>);
@@ -543,6 +577,11 @@ impl Persistence {
         shared: &Waiters,
     ) -> io::Result<()> {
         let old = self.options();
+        if next.appendonly == old.appendonly {
+            // Options alone neither need a snapshot nor may re-enter the store
+            // while an EXEC owns its shard guards.
+            return self.configure_options(next, old.fsync);
+        }
         if next.appendonly && !old.appendonly {
             shared.primary.enable(db)?;
         }
@@ -577,10 +616,30 @@ impl Persistence {
             self.note_recording(&state);
             self.durable_offset.store(-1, Ordering::Release);
         }
+        self.configure_options(next, old.fsync)
+    }
+
+    fn configure_options(self: &Arc<Self>, next: Options, previous_fsync: Fsync) -> io::Result<()> {
+        let sync =
+            next.appendonly && next.fsync == Fsync::Always && previous_fsync != Fsync::Always;
         let maintenance = next.appendonly || next.backup_sealed_ttl != 0;
         *self.options.lock().unwrap() = next;
         if maintenance {
             self.start_sync_worker()?;
+        }
+        if sync
+            && !CONFIG_FLUSH.with(|pending| {
+                if pending.get().is_some() {
+                    pending.set(Some(true));
+                    true
+                } else {
+                    false
+                }
+            })
+        {
+            // A policy-only command can have an older unsynced tail even when
+            // it publishes no new data. Acknowledge that prefix before reply.
+            self.fsync()?;
         }
         Ok(())
     }
