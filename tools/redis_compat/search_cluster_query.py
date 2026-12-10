@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ordinary distributed FT.SEARCH against actual three-primary Redis 8.12.
+"""Distributed FT.SEARCH against actual three-primary Redis 8.12.
 
 Retain exact RESP types, rows, scores, and counts. Two independent reference
 clusters must agree; unstable references are reported separately, never silently
@@ -10,6 +10,7 @@ import binascii
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
+import struct
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -22,6 +23,55 @@ from wire import Connection
 def total(response):
     value = plain(response)
     return value.get('total_results') if isinstance(value, dict) else value[0] if isinstance(value, list) else None
+
+
+def vector_queries(clients, tags, q):
+    # The page is intentionally smaller than K in several cases. The highest
+    # numeric rank on a shard need not belong to the global nearest K vectors.
+    documents = [[(4, 0, 10, 'apple'), (3, 1, 90, 'apple apple'), (2, 2, 80, 'pear')],
+                 [(1, 1, 70, 'apple')], [(2, 3, 99, 'pear'), (1, 1, 60, 'apple banana')]]
+    for algorithm in ('FLAT', 'HNSW'):
+        name = algorithm.lower()
+        q(name + ' schema', 0, 'FT.CREATE', name, 'PREFIX', 1, name + ':', 'SKIPINITIALSCAN', 'SCHEMA',
+          'body', 'TEXT', 'num', 'NUMERIC', 'SORTABLE', 'vec', 'VECTOR', algorithm, 6,
+          'TYPE', 'FLOAT32', 'DIM', 2, 'DISTANCE_METRIC', 'L2')
+        for node, local in enumerate(documents):
+            for suffix, x, num, body in local:
+                q(f'{name} seed {suffix}', node, 'HSET', f'{name}:{{{tags[node]}}}:{suffix}',
+                  'vec', struct.pack('<2f', x, 0), 'num', num, 'body', body)
+        wait_for(lambda: total(clients[0].request('FT.SEARCH', name, '*', 'NOCONTENT', 'LIMIT', 0, 0)) == 6)
+
+        def search(case, expression, *options, node=1, page=(0, 100), vector=bytes(8), params=()):
+            q(f'{name} {case}', node, 'FT.SEARCH', name, expression, *options, 'PARAMS', 2 + len(params),
+              'q', vector, *params, 'LIMIT', *page, 'DIALECT', 2)
+
+        projection = ['RETURN', 2, 'num', 'distance']
+        for k in (1, 3, 5, 10):
+            expression = f'(*)=>[KNN {k} @vec $q AS distance]'
+            search(f'k={k} implicit order', expression, 'NOCONTENT', node=0)
+            search(f'k={k} scores', expression, 'NOCONTENT', 'WITHSCORES', node=2)
+            for direction in ('ASC', 'DESC'):
+                search(f'k={k} distance {direction}', expression, 'SORTBY', 'distance', direction,
+                       'WITHSORTKEYS', *projection)
+                search(f'k={k} rank {direction}', expression, 'SORTBY', 'num', direction, *projection, page=(0, 1))
+            search(f'k={k} count', expression, 'NOCONTENT', 'WITHCOUNT', page=(0, 0))
+        expression = '*=>[KNN 3 @vec $q AS distance]'
+        for page in ((0, 0), (0, 1), (1, 2), (3, 1), (4, 2)):
+            for counting in ('WITHCOUNT', 'WITHOUTCOUNT'):
+                search(f'page {page} {counting}', expression, 'NOCONTENT', counting, page=page)
+        for scorer in ('DOCSCORE', 'BM25STD', 'BM25STD.NORM', 'TFIDF'):
+            search(f'text filter {scorer}', '@body:apple=>[KNN 3 @vec $q AS distance]',
+                   'NOCONTENT', 'WITHSCORES', 'SCORER', scorer)
+        search('default alias', '*=>[KNN 3 @vec $q]', 'SORTBY', '__vec_score', 'ASC', 'RETURN', 2, 'num', '__vec_score')
+        search('parameterized K', '*=>[KNN $n @vec $q AS distance]', 'SORTBY', 'distance', 'ASC', *projection, params=('n', 3))
+        search('numeric filter', '(@num:[50 +inf])=>[KNN 3 @vec $q AS distance]', 'SORTBY', 'distance', 'ASC', *projection)
+        search('no matches', '@body:nothing=>[KNN 3 @vec $q AS distance]', 'NOCONTENT')
+        search('malformed vector', expression, 'NOCONTENT', page=(0, 0), vector=b'bad')
+        distance_range = '@vec:[VECTOR_RANGE $radius $q]=>{$YIELD_DISTANCE_AS:distance}'
+        for direction in ('ASC', 'DESC'):
+            search(f'range {direction}', distance_range, 'SORTBY', 'distance', direction, *projection,
+                   page=(1, 3), params=('radius', 4))
+        search('range total', distance_range, 'NOCONTENT', 'WITHCOUNT', page=(0, 0), params=('radius', 4))
 
 
 def exercise(args, implementation, mode, protocol):
@@ -47,13 +97,17 @@ def exercise(args, implementation, mode, protocol):
 
         def q(case, node, *command, client=None, view=None):
             response = (client or clients[node]).request(*command)
-            rows.append(dict(case=case, node=node, protocol=protocol, command=command,
+            encoded = [{'hex': part.hex()} if isinstance(part, bytes) else part for part in command]
+            rows.append(dict(case=case, node=node, protocol=protocol, command=encoded,
                              response=response, value=response if view is None else view(response)))
             return response
 
         tags = [next(f'coord-{i}' for i in range(10000)
                      if lo <= binascii.crc_hqx(f'coord-{i}'.encode(), 0) & 16383 < hi)
                 for lo, hi in ((0, 5461), (5461, 10923), (10923, 16384))]
+        if args.vectors_only:
+            vector_queries(clients, tags, q)
+            return rows
         q('hash schema', 0, 'FT.CREATE', 'idx', 'PREFIX', 1, 'doc:', 'SCHEMA',
           'body', 'TEXT', 'rank', 'NUMERIC', 'SORTABLE', 'tie', 'TEXT', 'SORTABLE', 'live', 'NUMERIC')
         texts = [('apple', 'apple apple', 'pear pear pear', 'pear'), ('apple',), ('apple banana banana', 'pear')]
@@ -167,6 +221,7 @@ def main():
     parser.add_argument('--nazo-server', type=Path)
     parser.add_argument('--reference-cache', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--vectors-only', action='store_true', help='use a separate reference cache for vector queries')
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
     args = parser.parse_args()

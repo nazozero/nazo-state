@@ -1098,12 +1098,7 @@ pub(super) fn cluster_plan(
     settings: &super::config::Settings,
     schema: &Schema,
 ) -> io::Result<crate::search_cluster::query::Plan> {
-    let (opt, _, knn, _) = prepare(c, v, settings, schema)?;
-    if knn.is_some() {
-        return Err(invalid(
-            "ERR distributed vector Search is not supported yet",
-        ));
-    }
+    let (opt, _, knn, label) = prepare(c, v, settings, schema)?;
     opt.skip
         .checked_add(opt.limit.unwrap_or(10))
         .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
@@ -1114,6 +1109,10 @@ pub(super) fn cluster_plan(
         limit: opt.limit.unwrap_or(10),
         max_results: settings.max_search,
         sort_desc: opt.sort.map(|(_, desc)| desc),
+        k: knn
+            .filter(|vector| vector.range.is_none())
+            .map(|vector| vector.count),
+        sort_distance: !label.is_empty() && opt.sort.is_some_and(|(by, _)| by == label),
     })
 }
 #[allow(clippy::too_many_arguments)]
@@ -1157,23 +1156,27 @@ fn execute_mode(
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
     let clustered = shard.is_some();
+    let k = knn
+        .as_ref()
+        .filter(|vector| vector.range.is_none())
+        .map(|vector| vector.count);
+    let sort_distance = !label.is_empty() && opt.sort.is_some_and(|(by, _)| by == label);
     if let Some(batch) = shard.as_deref_mut() {
-        if knn.is_some() {
-            return Err(invalid(
-                "ERR distributed vector Search is not supported yet",
-            ));
-        }
-        let limit = opt
+        let page = opt
             .skip
             .checked_add(opt.limit.unwrap_or(10))
-            .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?
-            .min(settings.max_search);
+            .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
+        // A shard must not discard a possible global neighbour by applying
+        // the user's score/field page first. A zero page still runs the native
+        // query, including vector validation and range counting.
+        let limit = if page == 0 { 0 } else { k.unwrap_or(page) };
         opt.skip = 0;
-        opt.limit = Some(limit);
+        opt.limit = Some(limit.min(settings.max_search));
         if let Some(deadline) = batch.deadline {
             opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
         }
         batch.hits.clear();
+        batch.distances.clear();
         batch.total = 0;
     }
     let vector_order = knn.is_some();
@@ -1423,7 +1426,11 @@ fn execute_mode(
             (
                 hit.name.to_vec(),
                 hit.score,
-                current_sort_values.get(&hit.sequence).cloned().flatten(),
+                if sort_distance {
+                    hit.distance.map(super::expression::Value::Number)
+                } else {
+                    current_sort_values.get(&hit.sequence).cloned().flatten()
+                },
             )
         });
         let row_start = out.len();
@@ -1531,16 +1538,19 @@ fn execute_mode(
             out.extend_from_slice(b"+values\r\n*0\r\n");
         }
         if let Some((name, score, sort)) = captured {
-            shard
-                .as_deref_mut()
-                .unwrap()
-                .hits
-                .push(crate::search_cluster::query::Hit {
-                    name,
-                    score,
-                    sort,
-                    body: row_start..out.len(),
-                });
+            let batch = shard.as_deref_mut().unwrap();
+            if k.is_some() && !sort_distance {
+                batch.distances.push(
+                    hit.distance
+                        .ok_or_else(|| invalid("ERR missing Search neighbour distance"))?,
+                );
+            }
+            batch.hits.push(crate::search_cluster::query::Hit {
+                name,
+                score,
+                sort,
+                body: row_start..out.len(),
+            });
         }
     }
     crate::search_cluster::query::Shape::footer(

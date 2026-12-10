@@ -1,4 +1,4 @@
-//! Ordinary distributed FT.SEARCH. Shards retain their native scoring and
+//! Distributed FT.SEARCH. Shards retain their native scoring and
 //! loaders; the coordinator owns only bounded candidates and rendered rows.
 use super::{Budget, Coordinator, Outcome, Progress, Waiters};
 use crate::{
@@ -36,6 +36,8 @@ pub(crate) struct Plan {
     pub(crate) limit: usize,
     pub(crate) max_results: usize,
     pub(crate) sort_desc: Option<bool>,
+    pub(crate) k: Option<usize>,
+    pub(crate) sort_distance: bool,
 }
 pub(crate) struct Hit {
     pub(crate) name: Vec<u8>,
@@ -50,6 +52,9 @@ pub(crate) struct Batch {
     pub(crate) timed_out: bool,
     pub(crate) deadline: Option<Instant>,
     pub(crate) hits: Vec<Hit>,
+    // Only KNN with a separate final ranking requires two independent keys.
+    // Ordinary searches and explicit distance sorts carry no extra column.
+    pub(crate) distances: Vec<f64>,
     pub(crate) wire: Vec<u8>,
 }
 fn invalid(message: &str) -> io::Error {
@@ -147,6 +152,28 @@ impl Plan {
             .enumerate()
             .flat_map(|(batch, values)| (0..values.hits.len()).map(move |hit| (batch, hit)))
             .collect::<Vec<_>>();
+        // Local indexes have already selected their nearest K. If the
+        // requested order is a different score or field, first select the
+        // global nearest K, breaking equal distances by key. A distance
+        // SORTBY ranks the union of local neighbours directly (even DESC).
+        if let Some(k) = self.k
+            && !self.sort_distance
+        {
+            if batches
+                .iter()
+                .any(|batch| batch.distances.len() != batch.hits.len())
+            {
+                return Err(invalid("ERR missing Search neighbour distance"));
+            }
+            if candidates.len() > k {
+                candidates.select_nth_unstable_by(k, |&(ab, ah), &(bb, bh)| {
+                    batches[ab].distances[ah]
+                        .total_cmp(&batches[bb].distances[bh])
+                        .then_with(|| batches[ab].hits[ah].name.cmp(&batches[bb].hits[bh].name))
+                });
+                candidates.truncate(k);
+            }
+        }
         let mut failure = None;
         candidates.sort_by(|&(ab, ah), &(bb, bh)| {
             compare(&batches[ab].hits[ah], &batches[bb].hits[bh], self.sort_desc).unwrap_or_else(
@@ -159,16 +186,21 @@ impl Plan {
         if let Some(error) = failure {
             return Err(error);
         }
+        let total = if let Some(k) = self.k {
+            candidates.truncate(k);
+            candidates.len()
+        } else {
+            batches
+                .iter()
+                .try_fold(0usize, |total, batch| total.checked_add(batch.total))
+                .ok_or_else(|| invalid("ERR Search result count exceeds service limit"))?
+        };
         let selected = candidates
             .into_iter()
             .take(self.max_results)
             .skip(self.offset)
             .take(self.limit)
             .collect::<Vec<_>>();
-        let total = batches
-            .iter()
-            .try_fold(0usize, |total, batch| total.checked_add(batch.total))
-            .ok_or_else(|| invalid("ERR Search result count exceeds service limit"))?;
         let mut out = Vec::new();
         self.shape
             .header(&mut out, self.version, selected.len(), total);
@@ -203,8 +235,9 @@ impl Batch {
             i64::from(self.prefix_limited) | (i64::from(self.timed_out) << 1),
         );
         array(out, self.hits.len());
-        for hit in &self.hits {
-            array(out, 4);
+        for (index, hit) in self.hits.iter().enumerate() {
+            let distance = self.distances.get(index);
+            array(out, 4 + usize::from(distance.is_some()));
             bulk(out, &hit.name)?;
             bulk(out, &hit.score.to_bits().to_le_bytes())?;
             if let Some(value) = &hit.sort {
@@ -220,6 +253,9 @@ impl Batch {
                 return Err(invalid("ERR search reply exceeds service limit"));
             }
             bulk(out, body)?;
+            if let Some(distance) = distance {
+                bulk(out, &distance.to_le_bytes())?;
+            }
             space(out)?;
         }
         Ok(())
@@ -245,10 +281,20 @@ impl Batch {
         let total =
             usize::try_from(total).map_err(|_| invalid("ERR invalid Search shard count"))?;
         let mut hits = Vec::with_capacity(rows.len());
+        let mut distances = Vec::new();
         for row in rows {
             let Frame::Array(mut values) = row else {
                 return Err(invalid("ERR invalid Search shard row"));
             };
+            if values.len() == 5 {
+                let Frame::Bulk(raw) = values.pop().unwrap() else {
+                    return Err(invalid("ERR invalid Search neighbour distance"));
+                };
+                distances
+                    .push(f64::from_le_bytes(raw.try_into().map_err(|_| {
+                        invalid("ERR invalid Search neighbour distance")
+                    })?));
+            }
             if values.len() != 4 {
                 return Err(invalid("ERR invalid Search shard row"));
             }
@@ -286,6 +332,7 @@ impl Batch {
             timed_out: flags & 2 != 0,
             deadline: None,
             hits,
+            distances,
             wire,
         })
     }

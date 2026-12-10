@@ -446,3 +446,120 @@ fn search_shard_encoding_error_keeps_local_commit_offset_and_response_frame() {
     progress.record_offset(decoded.offset);
     assert_eq!(progress.own_offset, Some(731));
 }
+
+fn vector_shard(rows: &[(&[u8], f32, &[u8])]) -> ByteStore {
+    let store = ByteStore::new(4);
+    {
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp2);
+        assert_eq!(
+            client
+                .command(&[
+                    b"FT.CREATE",
+                    b"idx",
+                    b"SCHEMA",
+                    b"rank",
+                    b"NUMERIC",
+                    b"SORTABLE",
+                    b"v",
+                    b"VECTOR",
+                    b"FLAT",
+                    b"6",
+                    b"TYPE",
+                    b"FLOAT32",
+                    b"DIM",
+                    b"2",
+                    b"DISTANCE_METRIC",
+                    b"L2",
+                ])
+                .unwrap(),
+            resp::OK
+        );
+        for &(key, x, rank) in rows {
+            let vector = [x.to_le_bytes(), 0f32.to_le_bytes()].concat();
+            assert_eq!(
+                client
+                    .command(&[b"HSET", key, b"rank", rank, b"v", &vector])
+                    .unwrap(),
+                b":2\r\n"
+            );
+        }
+    }
+    store
+}
+
+#[test]
+fn search_knn_selects_global_neighbours_before_field_order_and_limit() {
+    let first = vector_shard(&[(b"c", 0., b"10"), (b"b", 1., b"90"), (b"e", 2., b"99")]);
+    let second = vector_shard(&[(b"a", 1., b"70"), (b"d", 3., b"100")]);
+    // Local nearest two are c,b and a,d. Global nearest two are c,a
+    // (a beats b at equal distance), then rank chooses a for this page.
+    let command: &[&[u8]] = &[
+        b"FT.SEARCH",
+        b"idx",
+        b"*=>[KNN 2 @v $q AS dist]",
+        b"NOCONTENT",
+        b"SORTBY",
+        b"rank",
+        b"DESC",
+        b"LIMIT",
+        b"0",
+        b"1",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &[0; 8],
+        b"DIALECT",
+        b"2",
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let (plan, left) = shard(&first, command, version);
+        let (_, right) = shard(&second, command, version);
+        assert_eq!(left.distances, [1., 0.]);
+        assert_eq!(right.distances, [9., 1.]);
+        let mut batches = [left, right];
+        assert_keys(&plan.render(&batches).unwrap(), version, 2, &[b"a"]);
+        batches[0].distances.pop();
+        assert!(plan.render(&batches).is_err());
+    }
+}
+
+#[test]
+fn search_knn_distance_order_and_range_use_distinct_global_cutoffs() {
+    let first = vector_shard(&[(b"c", 0., b"10"), (b"b", 1., b"90"), (b"e", 2., b"99")]);
+    let second = vector_shard(&[(b"a", 1., b"70"), (b"d", 3., b"100")]);
+    let knn = b"*=>[KNN 2 @v $q AS dist]".as_slice();
+    let range = b"@v:[VECTOR_RANGE 4 $q]=>{$YIELD_DISTANCE_AS:dist}".as_slice();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let check = |expression: &[u8], direction: &[u8], limit: &[u8], total, keys: &[&[u8]]| {
+            let command: &[&[u8]] = &[
+                b"FT.SEARCH",
+                b"idx",
+                expression,
+                b"NOCONTENT",
+                b"SORTBY",
+                b"dist",
+                direction,
+                b"WITHCOUNT",
+                b"LIMIT",
+                b"0",
+                limit,
+                b"PARAMS",
+                b"2",
+                b"q",
+                &[0; 8],
+                b"DIALECT",
+                b"2",
+            ];
+            let (plan, left) = shard(&first, command, version);
+            let (_, right) = shard(&second, command, version);
+            assert!(left.distances.is_empty() && right.distances.is_empty());
+            assert_keys(&plan.render(&[left, right]).unwrap(), version, total, keys);
+        };
+        check(knn, b"ASC", b"10", 2, &[b"c", b"a"]);
+        check(knn, b"DESC", b"10", 2, &[b"d", b"b"]);
+        check(range, b"ASC", b"10", 4, &[b"c", b"a", b"b", b"e"]);
+        check(knn, b"ASC", b"0", 0, &[]);
+        check(range, b"ASC", b"0", 4, &[]);
+    }
+}
