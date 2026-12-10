@@ -11,7 +11,7 @@ use crate::{
 };
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::Relaxed},
@@ -290,20 +290,32 @@ struct Lookup {
     verb: Vec<u8>,
     sub: Vec<u8>,
     family: bool,
+    has_sub: bool,
     index: Option<usize>,
 }
-fn names() -> &'static Vec<(&'static str, bool)> {
-    static NAMES: OnceLock<Vec<(&'static str, bool)>> = OnceLock::new();
+struct CommandName {
+    lookup: &'static str,
+    display: &'static str,
+    family: bool,
+    skip_slowlog: bool,
+}
+fn names() -> &'static Vec<CommandName> {
+    static NAMES: OnceLock<Vec<CommandName>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        crate::commands::acl_commands()
+        let catalog = crate::commands::acl_commands();
+        let families = catalog
+            .keys()
+            .filter_map(|name| name.split_once('|').map(|(parent, _)| parent))
+            .collect::<BTreeSet<_>>();
+        catalog
             .iter()
-            .map(|(name, row)| {
-                (
-                    name.as_str(),
-                    row[2]
-                        .as_array()
-                        .is_some_and(|v| v.iter().any(|f| f == "skip_slowlog")),
-                )
+            .map(|(name, row)| CommandName {
+                lookup: name,
+                display: row[0].as_str().unwrap(),
+                family: name.contains('|') || families.contains(name.as_str()),
+                skip_slowlog: row[2]
+                    .as_array()
+                    .is_some_and(|v| v.iter().any(|f| f == "skip_slowlog")),
             })
             .collect()
     })
@@ -313,32 +325,34 @@ fn command_index(args: Args<'_>) -> Option<usize> {
         let mut cache = cache.borrow_mut();
         if cache.verb.eq_ignore_ascii_case(args.at(0))
             && (!cache.family
-                || cache
-                    .sub
-                    .eq_ignore_ascii_case(args.get(1).unwrap_or_default()))
+                || cache.has_sub == (args.len() > 1)
+                    && cache
+                        .sub
+                        .eq_ignore_ascii_case(args.get(1).unwrap_or_default()))
         {
             return cache.index;
         }
-        let (name, row) = crate::commands::acl_metadata(args)?;
+        let (name, _) = crate::commands::acl_metadata(args)?;
         let index = names()
-            .binary_search_by_key(&name.as_str(), |(name, _)| *name)
+            .binary_search_by_key(&name.as_str(), |name| name.lookup)
             .ok()?;
+        let family = names()[index].family;
+        // An unknown subcommand has no command identity. A bare parent still
+        // has one, including its arity rejection or COMMAND's valid no-arg form.
+        let index = (!family || name.contains('|') || args.len() == 1).then_some(index);
         // Unknown arbitrarily long command names do not grow observation state.
         if args.at(0).len() <= 128 && args.get(1).is_none_or(|v| v.len() <= 128) {
             cache.verb.clear();
             cache.verb.extend_from_slice(args.at(0));
-            cache.family = name.contains('|')
-                || row
-                    .get(9)
-                    .and_then(|v| v.as_array())
-                    .is_some_and(|v| !v.is_empty());
+            cache.family = family;
+            cache.has_sub = family && args.len() > 1;
             cache.sub.clear();
             if cache.family {
                 cache.sub.extend_from_slice(args.get(1).unwrap_or_default());
             }
-            cache.index = Some(index);
+            cache.index = index;
         }
-        Some(index)
+        index
     })
 }
 struct Counter {
@@ -610,7 +624,7 @@ impl Stats {
             }
         });
         let threshold = self.slow_us.load(Relaxed);
-        if !names()[index].1
+        if !names()[index].skip_slowlog
             && threshold >= 0
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
@@ -770,7 +784,7 @@ impl Stats {
                 }
             }
             if t.calls != 0 || t.rejected != 0 {
-                totals.push((names()[index].0, t));
+                totals.push((names()[index].display, t));
             }
         }
         totals
@@ -962,12 +976,8 @@ impl Stats {
                         && (a.len() == 2
                             || a.tail(2).any(|arg| {
                                 arg.eq_ignore_ascii_case(name.as_bytes())
-                                    || name
-                                        .strip_prefix(&format!(
-                                            "{}|",
-                                            String::from_utf8_lossy(arg).to_ascii_lowercase()
-                                        ))
-                                        .is_some()
+                                    || name.as_bytes().get(arg.len()) == Some(&b'|')
+                                        && name.as_bytes()[..arg.len()].eq_ignore_ascii_case(arg)
                             }))
                 })
                 .collect::<Vec<_>>();

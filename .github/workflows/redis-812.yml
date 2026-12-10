@@ -76,6 +76,9 @@ jobs:
       - name: Check live connection controls
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_cases.py --reference "$R" --candidate "$N" | tee receipts/client.jsonl
+      - name: Check command family counters and registered names
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/diagnostics_families.py --redis-server "$R" --modules "$MOD" --candidate "$N" --reference-cache receipts/diagnostics-families-reference.json --output receipts/diagnostics-families.jsonl
       - name: Check release-reference floating-point conversion
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/double_format.py --redis-server "$R" --candidate "$N" | tee receipts/double-format.jsonl
