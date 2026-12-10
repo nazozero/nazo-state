@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 18771,
-      "sha256": "16226e721c002fc72f778290a35253bf04c9c5f7c457c3b14984dd6b592f71d7"
+      "bytes": 19342,
+      "sha256": "89c47e71fc85d68d6a146c882d04b8ac0a58759a46787b1fd9c061b289b257ff"
     },
     ".gitignore": {
       "bytes": 122,
@@ -854,8 +854,12 @@
       "sha256": "b3296916a8e5f5527f09f117b6a1c5acb969ee52e7bdc94a7f16b5b3e76eea7a"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 12298,
-      "sha256": "213542a314dd254e098bc66dd0b816320ae871354dda2895b7d7547fd545139a"
+      "bytes": 14799,
+      "sha256": "7780d6219618db3e706217c9557f92e3a47386aa0f17986e3396ab9e91ff10cb"
+    },
+    "crates/nazo-state-server/src/embedded/aof_tests.rs": {
+      "bytes": 6862,
+      "sha256": "2704225b3abbb9920717bd6c303a975c59dda7508fd176ab949e862375bb90db"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
       "bytes": 5722,
@@ -8437,6 +8441,10 @@
       "bytes": 8242,
       "sha256": "c60cb32d19fc3eef7e828c65cf56e51058f35a417d2f547a8fb2215376cbcb97"
     },
+    "tools/redis_compat/compile_embedded_aof.py": {
+      "bytes": 2238,
+      "sha256": "44e69848dfc581e595a801e2577f3ad298db9f418966a59daaa91ec0e3246bcf"
+    },
     "tools/redis_compat/config_transactions.py": {
       "bytes": 9716,
       "sha256": "d69c9ae3da6e8be5f7f886a7b2bb0423ba4a38428d209ac8e0333013c4f1c826"
@@ -8464,6 +8472,14 @@
     "tools/redis_compat/double_format.py": {
       "bytes": 2373,
       "sha256": "948a10a78f68b087488657d95eda1dbfe2c6d819ea13618794a6930f5d11b3cf"
+    },
+    "tools/redis_compat/embedded_aof.py": {
+      "bytes": 3844,
+      "sha256": "db0009c66563a8cf4ab060c670ad510582bdd16b74468bfdde6d1d453e1d994c"
+    },
+    "tools/redis_compat/embedded_aof.rs": {
+      "bytes": 3083,
+      "sha256": "38a610204dbaf89e0ed8615e51e31426486d53c38faa223ba1761a0df5edcb5d"
     },
     "tools/redis_compat/failover.py": {
       "bytes": 10647,

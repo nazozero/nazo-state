@@ -62,7 +62,7 @@ jobs:
         id: build
         run: |
           git rev-parse HEAD > receipts/commit
-          cargo build --locked -p nazo-state-server
+          cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
       - name: Audit pure Rust product dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -220,6 +220,11 @@ jobs:
       - name: Check AOF transaction switches and recovery
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/appendonly_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/appendonly-transactions.jsonl
+      - name: Check public embedded AOF recording and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/compile_embedded_aof.py --artifacts receipts/server-artifacts.jsonl --output target/debug/embedded-aof-client
+          python3 -B tools/redis_compat/embedded_aof.py --client target/debug/embedded-aof-client --redis-server "$R" --modules "$MOD" --output receipts/embedded-aof-observations.jsonl | tee receipts/embedded-aof.jsonl
       - name: Check ordered geometry indexing failures
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl

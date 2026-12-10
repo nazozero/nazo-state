@@ -1,5 +1,6 @@
 //! Opt-in in-process command sessions. The host owns the backing store.
-//! No listeners, reactors or background threads are started by this adapter.
+//! No listeners or reactors are started. Explicit AOF configuration may start
+//! its file synchronization worker; ordinary native sessions need no worker.
 use crate::{
     database::{Database, DatabaseLimit},
     engine::{self, Engine, Persisted},
@@ -36,13 +37,17 @@ impl<'a> EmbeddedCommands<'a> {
     }
     fn new(store: Storage<'a>) -> Self {
         let broker = PubSub::default();
+        let waiters = Waiters {
+            databases: DatabaseLimit::Sparse,
+            channels: broker.clone(),
+            ..Default::default()
+        };
+        // Optional CONFIG appendonly uses the same committed command stream
+        // as TCP. Binding it does not enable recording or start any worker.
+        waiters.primary.persistence(waiters.persistence.clone());
         Self {
             store,
-            waiters: Waiters {
-                databases: DatabaseLimit::Sparse,
-                channels: broker.clone(),
-                ..Default::default()
-            },
+            waiters,
             broker,
         }
     }
@@ -297,38 +302,106 @@ fn dispatch_inner<E: Engine>(
     let _tracking = waiters
         .tracking
         .enter(&record, !session.plain_command(args.at(0)));
-    if !session.plain_command(args.at(0)) {
-        if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
-            done?;
-            if out.as_slice() == b"+QUEUED\r\n" {
-                observation.cancel();
-            } else {
-                observation.finish(args, &out, 0);
-            }
-            return Ok(out);
+    let primary = &waiters.primary;
+    let mut history = None;
+    let mut effects = None;
+    let mut replication_before = None;
+    let mut aof_before = 0;
+    let mut persistence_write = false;
+    let effect_database = Database::new(db, session.db).with_waiters(waiters);
+    let effect_db = session.db;
+    if primary.active() {
+        // Match TCP's lock exclusions: these controls either acquire history
+        // themselves or must remain reachable while a script owns it.
+        if !admission
+            .as_ref()
+            .is_some_and(crate::client::pause::Admission::during_script)
+            && !crate::persistence::unlocked(args)
+            && !crate::replication::is_wait(args.at(0))
+            && ![
+                b"ROLE".as_slice(),
+                b"INFO",
+                b"REPLICAOF",
+                b"SLAVEOF",
+                b"CLUSTER",
+            ]
+            .iter()
+            .any(|name| args.at(0).eq_ignore_ascii_case(name))
+        {
+            history = primary.lock_if_active();
         }
-        if session.control(db, args, &mut out, delivery, 0)? {
-            observation.finish(args, &out, 0);
-            if session.wait.is_some() {
-                drop(admission.take());
-                session.register_wait(args, delivery, 0)?;
-                let registered = session.wait_deadline();
-                while !session.poll_wait(db, &waiters.clients, &waiters.primary, &mut out)? {
-                    delivery.wait_in_process(session.wait_deadline())?;
-                }
-                session.wait = None;
-                if let Some(deadline) = registered {
-                    delivery.deadlines.remove(&(deadline, 0));
-                }
+        if let Some(history) = history.as_mut() {
+            primary.preflight(history, db);
+        }
+        persistence_write = session.may_write(args);
+        if persistence_write {
+            waiters.persistence.health()?;
+        }
+        replication_before = history.as_ref().map(|history| history.offset());
+        aof_before = waiters.persistence.sequence();
+        effects = Some(crate::replication::effects::Command::begin(
+            &effect_database,
+            effect_db,
+            args,
+        ));
+    }
+    let result = (|| {
+        if !session.plain_command(args.at(0)) {
+            if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
+                return done;
             }
-            return Ok(out);
+            if session.control(db, args, &mut out, delivery, 0)? {
+                return Ok(());
+            }
+        }
+        let named = Database::new(db, session.db).with_waiters(waiters);
+        *closed = engine::execute_version(&named, args, &mut out, session.version)?;
+        Ok(())
+    })();
+    if let Some(effects) = effects {
+        effects.finish(&effect_database, effect_db, args, &out);
+    }
+    if let Some(history) = history.as_mut() {
+        let offset = primary.capture(history, db);
+        if replication_before != Some(offset) {
+            session.write_offset = offset;
+        }
+        let aof_after = waiters.persistence.sequence();
+        if aof_before != aof_after {
+            session.aof_sequence = aof_after;
         }
     }
-    let named = Database::new(db, session.db).with_waiters(delivery.waiters);
-    *closed = engine::execute_version(&named, args, &mut out, session.version)?;
-    observation.finish(args, &out, 0);
+    let persisted = if persistence_write {
+        waiters.persistence.health()
+    } else {
+        Ok(())
+    };
+    drop(history);
+    // The embedded API returns io::Error on persistence failure, so none of
+    // this command's buffered success response can escape to its caller.
+    result.and(persisted)?;
+    if out.as_slice() == b"+QUEUED\r\n" {
+        observation.cancel();
+    } else {
+        observation.finish(args, &out, 0);
+    }
+    if session.wait.is_some() {
+        drop(admission.take());
+        session.register_wait(args, delivery, 0)?;
+        let registered = session.wait_deadline();
+        while !session.poll_wait(db, &waiters.clients, primary, &mut out)? {
+            delivery.wait_in_process(session.wait_deadline())?;
+        }
+        session.wait = None;
+        if let Some(deadline) = registered {
+            delivery.deadlines.remove(&(deadline, 0));
+        }
+    }
     Ok(out)
 }
+
+#[cfg(test)]
+mod aof_tests;
 
 #[cfg(test)]
 mod memory_tests;
