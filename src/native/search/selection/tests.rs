@@ -33,7 +33,6 @@ fn index_with_settings(
     synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
     stopwords: Vec<Vec<u8>>,
 ) -> SearchIndex {
-    let store = ByteStore::new(1);
     let schema = Schema {
         options: Default::default(),
         identity: b"lexer".to_vec(),
@@ -51,6 +50,15 @@ fn index_with_settings(
             options,
         }],
     };
+    let rows = texts
+        .iter()
+        .map(|text| vec![(b"t".as_slice(), *text)])
+        .collect::<Vec<_>>();
+    populated_index(schema, &rows)
+}
+
+fn populated_index(schema: Schema, rows: &[Vec<(&[u8], &[u8])>]) -> SearchIndex {
+    let store = ByteStore::new(1);
     let image = serde_json::to_vec(&(
         vec![(b"lexer".to_vec(), &schema)],
         Vec::<(Vec<u8>, Vec<u8>)>::new(),
@@ -66,10 +74,12 @@ fn index_with_settings(
         })
         .unwrap();
     let native = Native::new(&store);
-    for (i, text) in texts.iter().enumerate() {
-        native
-            .hset(format!("d:{i}").as_bytes(), b"t", text)
-            .unwrap();
+    for (i, fields) in rows.iter().enumerate() {
+        for (name, value) in fields {
+            native
+                .hset(format!("d:{i}").as_bytes(), name, value)
+                .unwrap();
+        }
     }
     let mut index = SearchIndex::new(schema).unwrap();
     index
@@ -524,5 +534,175 @@ fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
                 .unwrap(),
             "NUMERIC {-nan <= @n <= 5.000000}\n"
         );
+    }
+}
+
+// The same four documents are used by search_field_scope.py against two
+// independently populated Redis 8.12 processes. Extra fields distinguish a
+// text mask from a document-wide restriction and keep result sets unambiguous.
+fn scope_index() -> SearchIndex {
+    let mut schema = index(&[]).schema;
+    for (name, kind) in [
+        (b"u".as_slice(), FieldKind::Text),
+        (b"long-name", FieldKind::Text),
+        (b"n", FieldKind::Numeric),
+        (b"tag", FieldKind::Tag(b',')),
+    ] {
+        schema.fields.push(Field {
+            source: name.to_vec(),
+            name: name.to_vec(),
+            kind,
+            options: FieldOptions {
+                nostem: true,
+                ..Default::default()
+            },
+        });
+    }
+    let rows = [
+        (b"hello".as_slice(), b"world".as_slice(), b"1".as_slice()),
+        (b"world".as_slice(), b"hello".as_slice(), b"2".as_slice()),
+        (
+            b"hello world".as_slice(),
+            b"other".as_slice(),
+            b"3".as_slice(),
+        ),
+        (b"other".as_slice(), b"world".as_slice(), b"4".as_slice()),
+    ]
+    .iter()
+    .map(|&(t, u, n)| {
+        vec![
+            (b"t".as_slice(), t),
+            (b"u", u),
+            (b"long-name", t),
+            (b"n", n),
+            (b"tag", t),
+        ]
+    })
+    .collect::<Vec<_>>();
+    populated_index(schema, &rows)
+}
+
+#[test]
+fn query_field_scope_empty_text_mask_preserves_boolean_operators() {
+    let index = scope_index();
+    for query in [
+        b"@none:hello".as_slice(),
+        b"@n:hello",
+        b"@none:hello|world",
+        b"@none:hello -world",
+        b"@t:(@u:hello)",
+    ] {
+        assert!(hits(&index, query, 1).is_empty(), "{query:?}");
+    }
+    for query in [
+        b"@none:-hello".as_slice(),
+        b"@none:~hello",
+        b"@none:(-hello)",
+        b"@none:(~hello)",
+        b"@none:-hello world",
+        b"@none:~hello world",
+    ] {
+        assert_eq!(hits(&index, query, 1), [0, 1, 2, 3], "{query:?}");
+    }
+    assert_eq!(hits(&index, b"@none:(@n:[1 3])", 1), [0, 1, 2]);
+    let options = QueryOptions {
+        dialect: 1,
+        ..Default::default()
+    };
+    assert_eq!(
+        index.explain(b"@none:hello", options).unwrap(),
+        "@NULL:hello\n"
+    );
+    assert_eq!(
+        index.explain(b"@none:-hello", options).unwrap(),
+        "@NULL:NOT{\n  @NULL:hello\n}\n"
+    );
+    assert_eq!(index.explain(b"@n|t:hello", options).unwrap(), "@t:hello\n");
+}
+
+#[test]
+fn query_field_scope_legacy_binding_stops_at_independent_modifiers() {
+    let index = scope_index();
+    for (query, legacy, modern) in [
+        (b"@t:hello world".as_slice(), vec![2], vec![0, 2]),
+        (b"@t:hello|world", vec![0, 1, 2], vec![0, 1, 2, 3]),
+        (b"@t:hello world|other", vec![2, 3], vec![0, 2, 3]),
+        (b"@t:hello|world other", vec![0, 2], vec![0, 2, 3]),
+        (b"@t:hello @u:world", vec![0], vec![0]),
+        (b"@t:hello|@u:world", vec![0, 2], vec![0, 2, 3]),
+        (b"(@t:hello)|world", vec![0, 1, 2, 3], vec![0, 1, 2, 3]),
+        (b"@t:(hello)|world", vec![0, 1, 2], vec![0, 1, 2, 3]),
+        (b"@t:(hello) world", vec![0, 2], vec![0, 2]),
+        (b"@t:hello -world", vec![], vec![]),
+        (b"@t:(-hello world)", vec![0, 1, 3], vec![1]),
+        (b"@t:(~hello world)", vec![0, 1, 2, 3], vec![1, 2]),
+        (b"@t:-(hello world)", vec![0, 1, 3], vec![0, 1, 3]),
+        (b"-@t:hello world", vec![0, 1, 3], vec![1, 3]),
+        (b"hello -world other", vec![0, 1], vec![]),
+    ] {
+        assert_eq!(hits(&index, query, 1), legacy, "D1 {query:?}");
+        for dialect in 2..=4 {
+            assert_eq!(hits(&index, query, dialect), modern, "D{dialect} {query:?}");
+        }
+    }
+}
+
+#[test]
+fn query_field_scope_validation_uses_each_name_and_text_expression_boundary() {
+    let index = scope_index();
+    for dialect in 1..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        assert_eq!(
+            index.explain(b"@u|t|t:hello", options).unwrap(),
+            "@t|u:hello\n"
+        );
+        for (query, expected) in [
+            (b"@t:*".as_slice(), "Syntax error at offset 3 near t"),
+            (b"@t:(*)", "Syntax error at offset 4 near t"),
+            (b"@t:(hello *)", "Syntax error at offset 10 near hello"),
+        ] {
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                format!("SEARCH_SYNTAX {expected}"),
+                "D{dialect} {query:?}"
+            );
+        }
+        if dialect == 1 {
+            continue;
+        }
+        for (query, expected) in [
+            (
+                b"@none:hello".as_slice(),
+                "Unknown field at offset 0 near none",
+            ),
+            (b"@t|none:hello", "Unknown field at offset 3 near none"),
+            (b"@t|n:hello", "Expected a TEXT field at offset 3 near n"),
+            (b"@n|none:hello", "Expected a TEXT field at offset 0 near n"),
+            (
+                br"@long\-name|missing\:name:hello",
+                "Unknown field at offset 12 near missing:name",
+            ),
+            (
+                b"@t:(@none:hello|world)",
+                "Syntax error at offset 4 near none",
+            ),
+            (b"@t:@u:hello", "Syntax error at offset 3 near u"),
+            (b"@t:(hello @u:world)", "Syntax error at offset 10 near u"),
+            (b"@t:(@n:[1 3])", "Syntax error at offset 4 near n"),
+            (b"@n:(@t:hello)", "Syntax error at offset 4 near t"),
+            (
+                b"@n|t:(@u:hello)",
+                "Expected a TEXT field at offset 0 near n",
+            ),
+        ] {
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                format!("SEARCH_SYNTAX {expected}"),
+                "D{dialect} {query:?}"
+            );
+        }
     }
 }

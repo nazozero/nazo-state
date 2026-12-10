@@ -25,6 +25,7 @@ pub(super) fn parse<'q>(
         parameters,
         binding_error: None,
         parameter_terms: false,
+        text_scope: false,
     };
     parser.gap();
     if parser.at == q.len() {
@@ -147,6 +148,7 @@ struct Parser<'i, 'q, 'p> {
     parameters: Option<&'p crate::native::search::QueryParameters<'q>>,
     binding_error: Option<io::Error>,
     parameter_terms: bool,
+    text_scope: bool,
 }
 impl<'q> Parser<'_, 'q, '_> {
     // Binding cannot change source grammar. Keep its first failure until all
@@ -179,7 +181,80 @@ impl<'q> Parser<'_, 'q, '_> {
     fn gap(&mut self) {
         self.at = lexer::skip(self.q, self.at, self.options.dialect);
     }
+    // Dialect 1 groups adjacent plain terms before applying a modifier. A
+    // following modifier or unary operator can end that scope, while an OR
+    // extends it. Keep these binding rules separate from dialect 2 text_expr.
+    fn legacy(&mut self, depth: usize, minimum: u8) -> io::Result<Node<'q>> {
+        let mut node = self.item(depth)?;
+        loop {
+            self.gap();
+            let priority = match self.q.get(self.at) {
+                None | Some(b')') => 0,
+                Some(b'|') => 28,
+                Some(b'@') => 26,
+                Some(b'(') => 23,
+                Some(b'"') => 12,
+                Some(b'~') => 10,
+                Some(b'-') if lexer::number_end(self.q, self.at, 1) == self.at => 14,
+                _ => {
+                    let end = lexer::word_end(self.q, self.at, 1);
+                    if end == self.at {
+                        1
+                    } else {
+                        let value = term(&self.q[self.at..end], self.at, 1)?;
+                        match value.kind {
+                            TermKind::Affix { .. } => 20,
+                            TermKind::Fuzzy(_) => 21,
+                            _ if !self.options.no_stopwords
+                                && self
+                                    .idx
+                                    .stopwords
+                                    .contains(&text::lowercase(&value.value())) =>
+                            {
+                                16
+                            }
+                            _ if lexer::number_end(self.q, self.at, 1) == end => 15,
+                            _ => 19,
+                        }
+                    }
+                }
+            };
+            if priority <= minimum {
+                return Ok(node);
+            }
+            let union = self.q.get(self.at) == Some(&b'|');
+            if union {
+                let separator = self.at;
+                self.at += 1;
+                self.gap();
+                if self.at == self.q.len() {
+                    let word = self.q[..separator]
+                        .split(u8::is_ascii_whitespace)
+                        .next_back()
+                        .unwrap_or_default();
+                    return Err(self.syntax(separator, word));
+                }
+            }
+            let right = self.legacy(depth + 1, if union { 28 } else { 27 })?;
+            node = match (node, right) {
+                (Node::Ignore, other) | (other, Node::Ignore) => other,
+                (Node::Or(mut children), right) if union => {
+                    children.push(right);
+                    Node::Or(children)
+                }
+                (Node::And(mut children), right) if !union => {
+                    children.push(right);
+                    Node::And(children)
+                }
+                (left, right) if union => Node::Or(vec![left, right]),
+                (left, right) => Node::And(vec![left, right]),
+            };
+        }
+    }
     fn or(&mut self, depth: usize) -> io::Result<Node<'q>> {
+        if self.options.dialect == 1 {
+            return self.legacy(depth, 0);
+        }
         let first = self.and(depth)?;
         if self.q.get(self.at) != Some(&b'|') {
             return Ok(first);
@@ -388,7 +463,11 @@ impl<'q> Parser<'_, 'q, '_> {
             {
                 let optional = self.q[self.at] == b'~';
                 self.at += 1;
-                let child = Box::new(self.item(depth + 1)?);
+                let child = Box::new(if self.options.dialect == 1 {
+                    self.legacy(depth + 1, if optional { 10 } else { 14 })?
+                } else {
+                    self.item(depth + 1)?
+                });
                 return Ok(if optional {
                     Node::Optional(child)
                 } else {
@@ -414,6 +493,17 @@ impl<'q> Parser<'_, 'q, '_> {
             Some(b'"') if self.options.dialect == 1 => return self.phrase(),
             None | Some(b'|' | b')') => return Err(self.syntax(self.at, b"")),
             _ => {}
+        }
+        if self.text_scope {
+            if self.options.dialect >= 2 && self.q.get(self.at) == Some(&b'@') {
+                let end = lexer::term_end(self.q, self.at + 1);
+                return Err(self.syntax(self.at, &text::unescape(&self.q[self.at + 1..end])));
+            }
+            if self.q.get(self.at) == Some(&b'*')
+                && lexer::word_end(self.q, self.at, self.options.dialect) == self.at + 1
+            {
+                return Err(self.syntax(self.at, &self.q[self.last.clone()]));
+            }
         }
         if let Some(node) = self.comparison()? {
             return Ok(node);
@@ -458,9 +548,51 @@ impl<'q> Parser<'_, 'q, '_> {
         Ok(if raw == b"*" {
             Node::All
         } else if let Some(term) = self.bind_term(term, false) {
-            Node::Term(term)
+            if self.options.dialect == 1 && term.kind == TermKind::Word {
+                self.legacy_terms(term)?
+            } else {
+                Node::Term(term)
+            }
         } else {
             Node::Empty
+        })
+    }
+    fn legacy_terms(&mut self, first: Term<'q>) -> io::Result<Node<'q>> {
+        let mut children = vec![Node::Term(first)];
+        loop {
+            self.gap();
+            let end = lexer::word_end(self.q, self.at, 1);
+            if end == self.at || &self.q[self.at..end] == b"*" {
+                break;
+            }
+            let value = term(&self.q[self.at..end], self.at, 1)?;
+            if value.kind != TermKind::Word {
+                break;
+            }
+            let stopword = !self.options.no_stopwords
+                && self
+                    .idx
+                    .stopwords
+                    .contains(&text::lowercase(&value.value()));
+            // A stopword can extend an existing term list, but cannot form
+            // the second term that introduces one.
+            if stopword && children.len() == 1 {
+                break;
+            }
+            self.operations += 1;
+            if self.operations > 4096 {
+                return Err(super::invalid("ERR search expression exceeds limit"));
+            }
+            self.last = self.at..end;
+            self.at = end;
+            if !stopword {
+                children.push(Node::Term(value));
+            }
+        }
+        Ok(if children.len() == 1 {
+            children.pop().unwrap()
+        } else {
+            Node::And(children)
         })
     }
     fn missing(&mut self) -> io::Result<Node<'q>> {
@@ -533,8 +665,14 @@ impl<'q> Parser<'_, 'q, '_> {
         }
         let raw_names = &self.q[name_start..self.at];
         let mut fields = Vec::new();
-        for raw in split(raw_names, b'|') {
+        let names = split(raw_names, b'|').collect::<Vec<_>>();
+        for (position, raw) in names.iter().copied().enumerate() {
             let name = text::unescape(raw);
+            let offset = if position == 0 {
+                start
+            } else {
+                raw.as_ptr().addr() - self.q.as_ptr().addr()
+            };
             if let Some(i) = self
                 .idx
                 .schema
@@ -542,9 +680,15 @@ impl<'q> Parser<'_, 'q, '_> {
                 .iter()
                 .position(|field| field.name == *name)
             {
+                if self.options.dialect >= 2
+                    && names.len() > 1
+                    && !matches!(self.idx.schema.fields[i].kind, FieldKind::Text)
+                {
+                    return Err(field_error("Expected a TEXT field", offset, &name));
+                }
                 fields.push(i);
             } else if self.options.dialect >= 2 {
-                return Err(field_error("Unknown field", start, &name));
+                return Err(field_error("Unknown field", offset, &name));
             }
         }
         self.last = name_start..self.at;
@@ -788,34 +932,46 @@ impl<'q> Parser<'_, 'q, '_> {
                 Ok(Node::Tag { field, terms })
             };
         }
-        if self.options.dialect >= 2
-            && fields
-                .iter()
-                .any(|&i| !matches!(self.idx.schema.fields[i].kind, FieldKind::Text))
-        {
-            return Err(field_error("Expected a TEXT field", start, raw_names));
-        }
+        let wrong_type = fields
+            .iter()
+            .any(|&i| !matches!(self.idx.schema.fields[i].kind, FieldKind::Text));
         if matches!(self.q.get(self.at..self.at + 2), Some(b"\"\"" | b"''")) {
             if self.options.dialect == 1 {
                 return Err(self.syntax(self.at + 1, raw_names));
             }
-            if fields
-                .iter()
-                .any(|&field| !self.idx.schema.fields[field].options.index_empty)
+            if !wrong_type
+                && fields
+                    .iter()
+                    .any(|&field| !self.idx.schema.fields[field].options.index_empty)
             {
                 return Err(super::invalid(
                     "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
                 ));
             }
         }
-        let grouped = matches!(self.q.get(self.at), Some(b'(' | b'"'));
-        let node = if self.options.dialect == 1 && !grouped {
-            self.and(depth + 1)?
+        let previous = self.text_scope;
+        self.text_scope = true;
+        let parsed = if self.options.dialect == 1 {
+            self.legacy(depth + 1, 26)
         } else {
-            self.item(depth + 1)?
+            self.item(depth + 1)
         };
-        Ok(if fields.is_empty() {
-            Node::Empty
+        self.text_scope = previous;
+        let node = parsed?;
+        if self.options.dialect >= 2 && wrong_type {
+            return Err(field_error(
+                "Expected a TEXT field",
+                start,
+                &text::unescape(raw_names),
+            ));
+        }
+        fields.retain(|&field| matches!(self.idx.schema.fields[field].kind, FieldKind::Text));
+        fields.sort_unstable();
+        fields.dedup();
+        // An empty mask restricts text leaves, not Boolean operators. In
+        // particular, NOT/OPTIONAL over such a leaf still matches documents.
+        Ok(if matches!(node, Node::Ignore) {
+            node
         } else {
             Node::Scope(fields, Box::new(node))
         })

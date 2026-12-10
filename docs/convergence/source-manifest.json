@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 20005,
-      "sha256": "1fcb7877193042f5e551c15302a8a789905766e4fe2e732666644bcc9a32bd8e"
+      "bytes": 20298,
+      "sha256": "c483eaa3671e7d61ff26244c340343f15c7319d8c27c288fb0742350c0930687"
     },
     ".gitignore": {
       "bytes": 122,
@@ -7894,8 +7894,8 @@
       "sha256": "048a0ed3e715cc5b758fd150430b00fb577dd926e84a2d770da0f2cc0effba98"
     },
     "src/native/search/selection/explain.rs": {
-      "bytes": 13666,
-      "sha256": "1b8dcbb94ff529865bce0ab5a6cccc3222d24b48d67728caded3924bb9f382e4"
+      "bytes": 13743,
+      "sha256": "1b0a5e6ca69cc5d08a0612a934d2896bcacecaf3c5498f24b4e8f30902e87573"
     },
     "src/native/search/selection/lexer.rs": {
       "bytes": 10616,
@@ -7906,8 +7906,8 @@
       "sha256": "843679f807ae69bc1a69896905d54485de4502bc09c682d7e519a89f30bb002c"
     },
     "src/native/search/selection/parser.rs": {
-      "bytes": 45581,
-      "sha256": "469ba1f17395b8dae7284fb7932971fb1f1c223d7536095ce7509cfa65c6d910"
+      "bytes": 51980,
+      "sha256": "773505abe2eb4f49292a7c9cda7155403b1207321c347137ec56782cf2867932"
     },
     "src/native/search/selection/pattern.rs": {
       "bytes": 4414,
@@ -7918,8 +7918,8 @@
       "sha256": "4d6ae8b02f280c1f0eede0e722ec1d1d07417024e5e48ba050881845715fd0a4"
     },
     "src/native/search/selection/tests.rs": {
-      "bytes": 16854,
-      "sha256": "e2dc3b528c5b2583f2016b1a7f7054bbcc8cea98492deb10afd692bbdfb4b9cd"
+      "bytes": 23029,
+      "sha256": "8aadcb94fe20e2f41d2d9eba8f063816559f3ec210495d43e98cedc25afc7585"
     },
     "src/native/search/statistics.rs": {
       "bytes": 14828,
@@ -8797,6 +8797,10 @@
       "bytes": 10231,
       "sha256": "a834fc70ff84c3315eee75a667b705998a32bb8174b71384aa2446d6653d4ae3"
     },
+    "tools/redis_compat/search_field_scope.py": {
+      "bytes": 6640,
+      "sha256": "72199202bea97f52e7d790cfa9470ba92ae83e9c31167937a4fd8083491609c3"
+    },
     "tools/redis_compat/search_flush.py": {
       "bytes": 4182,
       "sha256": "7828ad4a75c38e45fdf81d74e5bb4d00798bf00f3d39e85815628fc98a1c725b"
@@ -9004,6 +9008,10 @@
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 2606,
       "sha256": "c4c15eff295bc075b432138f7ef876b444b987634e5515d1a71f24c109199ca3"
+    },
+    "tools/redis_compat/test_search_field_scope.py": {
+      "bytes": 1326,
+      "sha256": "f47897bed0a98702aafc3eb8c3f7f447c1d4f5a4769bbf0c6e411d9a99cd9245"
     },
     "tools/redis_compat/test_search_vector_nonfinite_order.py": {
       "bytes": 7285,

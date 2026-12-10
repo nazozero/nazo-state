@@ -228,6 +228,9 @@ jobs:
       - name: Check typed search parameter binding
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_parameters.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-parameters.jsonl
+      - name: Check text field scope and Boolean query binding
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_field_scope.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-field-scope.jsonl
       - name: Check vector evidence classification and finite controls
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |

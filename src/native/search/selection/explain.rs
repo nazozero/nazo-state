@@ -25,6 +25,9 @@ fn number(value: f64) -> String {
 }
 fn prefix(index: &SearchIndex, scope: Option<&[usize]>) -> String {
     scope.map_or_else(String::new, |fields| {
+        if fields.is_empty() {
+            return "@NULL:".into();
+        }
         format!(
             "@{}:",
             fields
