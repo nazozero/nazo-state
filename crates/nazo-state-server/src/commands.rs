@@ -125,6 +125,16 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     ) -> io::Result<R> {
         self.0.commit_commands(keys, edit)
     }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.0.commit_lookup(keys, edit)
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],

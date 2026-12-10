@@ -52,39 +52,37 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             let (changes, result) = edit(&entries)?;
             crate::TransactionEdit::validate(&changes, &entries)?;
             drop(entries);
-            for (i, change) in changes.into_iter().enumerate() {
-                super::note_subexpiry_edit(self, keys[i], &change);
-                match change {
-                    crate::TransactionEdit::Touch => batch.touch(i)?,
-                    crate::TransactionEdit::Patch { patch, access } => {
-                        batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) {
-                            batch.set_access(i, access)?;
-                        }
+            apply_edits(self, batch, keys, changes, 0)?;
+            Ok(result)
+        })
+    }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let lazy_expiry = self.native_lazy_expiry_enabled();
+        self.ordered_batch(keys, |batch| {
+            let mut expired = 0u64;
+            let entries: Vec<_> = (0..keys.len())
+                .map(|index| {
+                    let (entry, due) = batch.observed_entry(index);
+                    if due && lazy_expiry {
+                        expired |= 1 << index;
                     }
-                    crate::TransactionEdit::Put {
-                        value,
-                        expires_at,
-                        no_evict,
-                        access,
-                    } => {
-                        batch.put_object(i, value, expires_at, no_evict)?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) {
-                            batch.set_access(i, access)?;
-                        }
-                    }
-                    crate::TransactionEdit::Metadata {
-                        expires_at,
-                        no_evict,
-                    } => batch.metadata(i, expires_at, no_evict)?,
-                    crate::TransactionEdit::Value(change) => batch.set(i, change)?,
-                    crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
-                    crate::TransactionEdit::Representation { value, expires_at } => {
-                        batch.representation(i, value, expires_at)?
-                    }
-                }
-            }
-            batch.finish_command()?;
+                    entry
+                })
+                .collect();
+            let (changes, result) = edit(&entries, &|index| {
+                1u64.checked_shl(index as u32)
+                    .is_some_and(|mask| expired & mask != 0)
+            })?;
+            crate::TransactionEdit::validate(&changes, &entries)?;
+            drop(entries);
+            apply_edits(self, batch, keys, changes, expired)?;
             Ok(result)
         })
     }
@@ -116,48 +114,8 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             let (changes, result) = edit(&entries, expired)?;
             crate::TransactionEdit::validate(&changes, &entries)?;
             drop(entries);
-            for (i, change) in changes.into_iter().enumerate() {
-                super::note_subexpiry_edit(self, keys[i], &change);
-                match change {
-                    crate::TransactionEdit::Touch => batch.touch(i)?,
-                    crate::TransactionEdit::Patch { patch, access } => {
-                        batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) {
-                            batch.set_access(i, access)?;
-                        }
-                    }
-                    crate::TransactionEdit::Put {
-                        value,
-                        expires_at,
-                        no_evict,
-                        access,
-                    } => {
-                        batch.put_object(i, value, expires_at, no_evict)?;
-                        if !matches!(access, crate::AccessMetadata::Preserve) {
-                            batch.set_access(i, access)?;
-                        }
-                    }
-                    crate::TransactionEdit::Metadata {
-                        expires_at,
-                        no_evict,
-                    } => batch.metadata(i, expires_at, no_evict)?,
-                    crate::TransactionEdit::Value(change) => {
-                        let reclaimed =
-                            i == observed_index && expired && matches!(change, Change::Delete);
-                        batch.set(i, change)?;
-                        if reclaimed {
-                            // A filtered expired row still has a physical
-                            // predecessor; its deletion is a real publication.
-                            batch.touch(i)?;
-                        }
-                    }
-                    crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
-                    crate::TransactionEdit::Representation { value, expires_at } => {
-                        batch.representation(i, value, expires_at)?
-                    }
-                }
-            }
-            batch.finish_command()?;
+            let expired = if expired { 1u64 << observed_index } else { 0 };
+            apply_edits(self, batch, keys, changes, expired)?;
             Ok(result)
         })
     }
@@ -319,4 +277,53 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         let _ = direct;
         Ok(())
     }
+}
+
+fn apply_edits(
+    backend: &impl NativeBackend,
+    batch: &mut crate::OrderedBatch<'_>,
+    keys: &[&[u8]],
+    changes: Vec<crate::TransactionEdit>,
+    expired: u64,
+) -> io::Result<()> {
+    for (i, change) in changes.into_iter().enumerate() {
+        super::note_subexpiry_edit(backend, keys[i], &change);
+        match change {
+            crate::TransactionEdit::Touch => batch.touch(i)?,
+            crate::TransactionEdit::Patch { patch, access } => {
+                batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;
+                if !matches!(access, crate::AccessMetadata::Preserve) {
+                    batch.set_access(i, access)?;
+                }
+            }
+            crate::TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict,
+                access,
+            } => {
+                batch.put_object(i, value, expires_at, no_evict)?;
+                if !matches!(access, crate::AccessMetadata::Preserve) {
+                    batch.set_access(i, access)?;
+                }
+            }
+            crate::TransactionEdit::Metadata {
+                expires_at,
+                no_evict,
+            } => batch.metadata(i, expires_at, no_evict)?,
+            crate::TransactionEdit::Value(change) => {
+                let reclaimed = expired & (1 << i) != 0 && matches!(change, Change::Delete);
+                batch.set(i, change)?;
+                if reclaimed {
+                    // Filtered expired rows still have a physical predecessor.
+                    batch.touch(i)?;
+                }
+            }
+            crate::TransactionEdit::Expiration(at) => batch.expire(i, at)?,
+            crate::TransactionEdit::Representation { value, expires_at } => {
+                batch.representation(i, value, expires_at)?;
+            }
+        }
+    }
+    batch.finish_command()
 }

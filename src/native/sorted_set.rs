@@ -3,6 +3,10 @@ use super::{
     packed::{Pack, append, header, range, take_array, write_header},
 };
 use std::{collections::BTreeMap, io};
+
+#[cfg(test)]
+mod tests;
+
 const ZSET: u8 = b'z';
 fn next<'a>(data: &mut Pack<'a>) -> io::Result<(&'a [u8], f64)> {
     let score = f64::from_le_bytes(take_array(&mut data.data)?);
@@ -159,50 +163,82 @@ impl<B: NativeBackend> Native<B> {
         let mut keys = [source, destination];
         keys.sort_unstable();
         let keys = &keys[..if source == destination { 1 } else { 2 }];
-        self.0.native_transaction(keys, |entries| {
+        // Declaring the destination is bookkeeping; a missing or wrong-type
+        // source must not observe its expiry or its access counter.
+        let capture = crate::AccessNoTouch::enter();
+        self.0.native_transaction_lookup(keys, |entries, expired| {
+            drop(capture);
             let mut edits: Vec<crate::TransactionEdit> =
                 keys.iter().map(|_| Change::Keep.into()).collect();
+            let mut visited = 0u8;
+            let mut lookup = |index: usize| {
+                visited |= 1 << index;
+                entries[index].map(|mut entry| {
+                    if let Some(access) = entry.access {
+                        entry.access_word = access.observe();
+                    }
+                    entry
+                })
+            };
             let src = keys.binary_search(&source).unwrap();
             let dst = keys.binary_search(&destination).unwrap();
-            let Some(source_entry) = entries[src] else {
-                return Ok((edits, Vec::new()));
-            };
-            let mut from = sorted_set_members(Some(source_entry.value), false)?;
-            let mut to = sorted_set_members(entries[dst].map(|entry| entry.value), false)?;
-            if src == dst {
-                return Ok((edits, Vec::new()));
-            }
-            let candidates = selection.choose(&from);
-            let mut moved = Vec::new();
-            let mut target_changed = false;
-            for (member, score) in candidates {
-                let old = to.get(member).copied();
-                let accepted = match condition {
-                    ZMoveCondition::Always => true,
-                    ZMoveCondition::Absent => old.is_none(),
-                    ZMoveCondition::Present => old.is_some(),
+            let result = (|| {
+                let Some(source_entry) = lookup(src) else {
+                    return Ok(Vec::new());
                 };
-                if accepted && from.remove(member).is_some() {
-                    target_changed |= old != Some(score);
-                    to.insert(member, score);
-                    moved.push((member.to_vec(), score));
+                let mut from = sorted_set_members(Some(source_entry.value), false)?;
+                let mut to = sorted_set_members(lookup(dst).map(|entry| entry.value), false)?;
+                if src == dst {
+                    return Ok(Vec::new());
+                }
+                let candidates = selection.choose(&from);
+                let mut moved = Vec::new();
+                let mut target_changed = false;
+                for (member, score) in candidates {
+                    let old = to.get(member).copied();
+                    let accepted = match condition {
+                        ZMoveCondition::Always => true,
+                        ZMoveCondition::Absent => old.is_none(),
+                        ZMoveCondition::Present => old.is_some(),
+                    };
+                    if accepted && from.remove(member).is_some() {
+                        target_changed |= old != Some(score);
+                        to.insert(member, score);
+                        moved.push((member.to_vec(), score));
+                    }
+                }
+                let preserving = |change, index: usize| match change {
+                    Change::Put { value, .. } => Change::Put {
+                        value,
+                        expires_at: entries[index].and_then(|entry| entry.expires_at),
+                    },
+                    other => other,
+                };
+                if !moved.is_empty() {
+                    edits[src] = preserving(write(from)?, src).into();
+                    if target_changed {
+                        edits[dst] = preserving(write(to)?, dst).into();
+                    }
+                }
+                Ok(moved)
+            })();
+            // Errors discard command writes, while an expiry reached during
+            // the lookup remains a real change and must be published.
+            if result.is_err() {
+                for edit in &mut edits {
+                    *edit = Change::Keep.into();
                 }
             }
-            let preserving = |change, index: usize| match change {
-                Change::Put { value, .. } => Change::Put {
-                    value,
-                    expires_at: entries[index].and_then(|entry| entry.expires_at),
-                },
-                other => other,
-            };
-            if !moved.is_empty() {
-                edits[src] = preserving(write(from)?, src).into();
-                if target_changed {
-                    edits[dst] = preserving(write(to)?, dst).into();
+            for (index, edit) in edits.iter_mut().enumerate() {
+                if visited & (1 << index) != 0
+                    && expired(index)
+                    && matches!(edit, crate::TransactionEdit::Value(Change::Keep))
+                {
+                    *edit = Change::Delete.into();
                 }
             }
-            Ok((edits, moved))
-        })
+            Ok((edits, result))
+        })?
     }
 }
 

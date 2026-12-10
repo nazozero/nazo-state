@@ -907,6 +907,9 @@ impl Action {
                 continue;
             }
             if let Self::SortedMove { dst, max, count } = self {
+                if api.zcard(key)? == 0 {
+                    continue;
+                }
                 let values = api.zmove(
                     key,
                     dst,

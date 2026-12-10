@@ -251,6 +251,25 @@ pub trait NativeBackend {
             "atomic native operation",
         ))
     }
+    /// Borrow declared rows without reclaiming them merely because they were
+    /// declared. The caller observes each business lookup and returns explicit
+    /// edits for any expired rows it actually visited. A generic transaction
+    /// may eagerly reclaim declared rows, so backends must opt into this
+    /// stronger lookup contract. The default rejects before invoking either
+    /// the transaction or the callback.
+    fn native_transaction_lookup<R>(
+        &self,
+        _keys: &[&[u8]],
+        _edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "atomic native lookup observation",
+        ))
+    }
     /// Borrow the declared keys and observe physical expiry of one business
     /// key under the same guards. Observation alone does not reclaim a row;
     /// the callback chooses the edits, including any dependent index metadata.
@@ -487,6 +506,16 @@ macro_rules! forward_backend {
                 ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
             ) -> io::Result<R> {
                 (**self).native_transaction(keys, edit)
+            }
+            fn native_transaction_lookup<R>(
+                &self,
+                keys: &[&[u8]],
+                edit: impl FnOnce(
+                    &[Option<EntryRef<'_, [u8]>>],
+                    &dyn Fn(usize) -> bool,
+                ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            ) -> io::Result<R> {
+                (**self).native_transaction_lookup(keys, edit)
             }
             #[cfg(feature = "search")]
             fn native_transaction_observed<R>(
@@ -746,6 +775,32 @@ impl NativeBackend for ByteStore {
     ) -> io::Result<R> {
         self.native_transaction_with_publish(keys, edit, || {})
     }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let lazy_expiry = self.native_lazy_expiry_enabled();
+        self.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = edit(entries, &|index| {
+                    lazy_expiry
+                        && 1u64
+                            .checked_shl(index as u32)
+                            .is_some_and(|mask| expired & mask != 0)
+                })?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            || {},
+        )
+    }
     #[cfg(feature = "search")]
     fn native_transaction_observed<R>(
         &self,
@@ -992,6 +1047,32 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.native_transaction_with_publish(keys, edit, || {})
+    }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let lazy_expiry = self.native_lazy_expiry_enabled();
+        self.transaction_observed_with_publish(
+            keys,
+            |entries, expired| {
+                let (edits, result) = edit(entries, &|index| {
+                    lazy_expiry
+                        && 1u64
+                            .checked_shl(index as u32)
+                            .is_some_and(|mask| expired & mask != 0)
+                })?;
+                for (key, edit) in keys.iter().zip(&edits) {
+                    note_subexpiry_edit(self, key, edit);
+                }
+                Ok((edits, result))
+            },
+            || {},
+        )
     }
     #[cfg(feature = "search")]
     fn native_transaction_observed<R>(

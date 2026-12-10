@@ -246,6 +246,18 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
         self.id
             .with_keys(keys, |keys| self.backend.native_transaction(keys, edit))
     }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |physical| {
+            self.backend.native_transaction_lookup(physical, edit)
+        })
+    }
     #[cfg(feature = "search")]
     fn native_transaction_observed<R>(
         &self,
