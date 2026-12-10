@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Distributed FT.SEARCH against actual three-primary Redis 8.12.
+"""Distributed Search against actual three-primary Redis 8.12.
 
 Retain exact RESP types, rows, scores, and counts. Two independent reference
 clusters must agree; unstable references are reported separately, never silently
@@ -95,16 +95,23 @@ def exercise(args, implementation, mode, protocol):
         assert formed.returncode == 0, formed.stdout.decode()
         wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
 
-        def q(case, node, *command, client=None, view=None):
-            response = (client or clients[node]).request(*command)
+        def q(case, node, *command, client=None, view=None, cursor=None):
+            sent = [cursor if part == '<cursor>' else part for part in command] if cursor is not None else command
+            response = (client or clients[node]).request(*sent)
             encoded = [{'hex': part.hex()} if isinstance(part, bytes) else part for part in command]
             rows.append(dict(case=case, node=node, protocol=protocol, command=encoded,
                              response=response, value=response if view is None else view(response)))
+            if cursor is not None:
+                rows[-1]['sent'] = sent
             return response
 
         tags = [next(f'coord-{i}' for i in range(10000)
                      if lo <= binascii.crc_hqx(f'coord-{i}'.encode(), 0) & 16383 < hi)
                 for lo, hi in ((0, 5461), (5461, 10923), (10923, 16384))]
+        if args.aggregates_only:
+            from search_cluster_aggregate import aggregate_queries
+            aggregate_queries(clients, tags, protocol, q, total)
+            return rows
         if args.vectors_only:
             vector_queries(clients, tags, q)
             return rows
@@ -221,7 +228,9 @@ def main():
     parser.add_argument('--nazo-server', type=Path)
     parser.add_argument('--reference-cache', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--vectors-only', action='store_true', help='use a separate reference cache for vector queries')
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument('--aggregates-only', action='store_true', help='aggregate and cursor queries in a separate cache')
+    subset.add_argument('--vectors-only', action='store_true', help='use a separate reference cache for vector queries')
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
     args = parser.parse_args()

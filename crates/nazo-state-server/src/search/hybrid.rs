@@ -691,7 +691,7 @@ pub(super) fn execute_profile(
             page,
             query_fields: &names,
             expose_implicit: false,
-            materialized: true,
+            input: aggregate::Input::Fused,
             dialect: settings.dialect,
             prefix_expansions_limited: text_report.prefix_expansions_limited
                 || vector_report.prefix_expansions_limited,

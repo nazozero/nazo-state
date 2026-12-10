@@ -150,7 +150,7 @@ impl Continuation {
                     .map(|(key, value)| (key, value.into_owned()))
                     .collect(),
                 visible: row.visible,
-                sequence: row.source.map(|source| source.sequence),
+                sequence: row.source.hit().map(|source| source.sequence),
             })
             .collect();
         // Projection needs only source kind and field definitions; do not copy

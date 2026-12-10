@@ -563,3 +563,111 @@ fn search_knn_distance_order_and_range_use_distinct_global_cutoffs() {
         check(range, b"ASC", b"0", 4, &[]);
     }
 }
+
+fn aggregate_reply(shards: &[&ByteStore], command: &[&[u8]], version: RespVersion) -> Vec<u8> {
+    let _clock = crate::command_clock::CommandClock::enter();
+    let coordinator = Waiters::default();
+    with_args(command, |args| {
+        let mut plan =
+            crate::search::distributed::Plan::new(&coordinator.search, shards[0], args).unwrap();
+        for shard in shards {
+            let mut output = Vec::new();
+            local(
+                *shard,
+                0,
+                args,
+                version,
+                1000,
+                &Waiters::default(),
+                &mut output,
+            )
+            .unwrap();
+            let response = Outcome::decode(&output).unwrap();
+            assert_ne!(
+                response.reply.first(),
+                Some(&b'-'),
+                "{:?}",
+                String::from_utf8_lossy(&response.reply)
+            );
+            plan.append(&response.reply).unwrap();
+        }
+        plan.render(&coordinator.search, shards[0], args, version)
+            .unwrap()
+    })
+}
+
+#[test]
+fn aggregate_uses_global_weighted_statistics_and_keeps_numeric_fields_typed() {
+    let a = seed(&[(b"doc:a", b"apple", b"10"), (b"doc:b", b"apple", b"2")]);
+    let b = seed(&[(b"doc:c", b"pear", b"3")]);
+    let command: &[&[u8]] = &[
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*",
+        b"GROUPBY",
+        b"0",
+        b"REDUCE",
+        b"AVG",
+        b"1",
+        b"@rank",
+        b"AS",
+        b"average",
+        b"REDUCE",
+        b"COUNT",
+        b"0",
+        b"AS",
+        b"n",
+    ];
+    assert_eq!(
+        aggregate_reply(&[&a, &b], command, RespVersion::Resp2),
+        b"*2\r\n:1\r\n*4\r\n$1\r\nn\r\n$1\r\n3\r\n$7\r\naverage\r\n$1\r\n5\r\n"
+    );
+    let command: &[&[u8]] = &[
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*",
+        b"LOAD",
+        b"1",
+        b"@rank",
+        b"SORTBY",
+        b"2",
+        b"@rank",
+        b"ASC",
+        b"LIMIT",
+        b"1",
+        b"1",
+    ];
+    assert_eq!(
+        aggregate_reply(&[&a, &b], command, RespVersion::Resp2),
+        b"*2\r\n:3\r\n*2\r\n$4\r\nrank\r\n$1\r\n3\r\n"
+    );
+}
+
+#[test]
+fn aggregate_reduces_only_the_global_nearest_documents() {
+    let a = vector_shard(&[(b"a", 0., b"5"), (b"z", 5., b"91")]);
+    let b = vector_shard(&[(b"b", 1., b"9"), (b"y", 6., b"92")]);
+    let command: &[&[u8]] = &[
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*=>[KNN 2 @v $q AS dist]",
+        b"GROUPBY",
+        b"0",
+        b"REDUCE",
+        b"SUM",
+        b"1",
+        b"@rank",
+        b"AS",
+        b"n",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &[0; 8],
+        b"DIALECT",
+        b"2",
+    ];
+    assert_eq!(
+        aggregate_reply(&[&a, &b], command, RespVersion::Resp2),
+        b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$2\r\n14\r\n"
+    );
+}

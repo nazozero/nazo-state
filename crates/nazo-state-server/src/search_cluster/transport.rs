@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) fn limits() -> resp_codec::Limits {
+pub(crate) fn limits() -> resp_codec::Limits {
     resp_codec::Limits {
         max_frame: resp::MAX_FRAME,
         max_bulk: resp::MAX_BULK,

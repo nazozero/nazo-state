@@ -1,6 +1,7 @@
 //! Query Engine index catalog and RESP command admission. Only FT commands take
 //! the catalog lock. Schemas live in the same WAL as their source documents.
 mod aggregate;
+pub(crate) use aggregate::distributed;
 mod catalog;
 pub(crate) mod config;
 mod cursor;
@@ -745,6 +746,17 @@ fn execute<E: Engine>(
             } else if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
                 hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
+                if let Some(batch) = shard {
+                    return distributed::shard(
+                        db,
+                        id,
+                        index,
+                        Cursor { a, i: 2 },
+                        &settings,
+                        batch.deadline,
+                        out,
+                    );
+                }
                 let result = aggregate::execute(db, id, index, Cursor { a, i: 2 }, &settings)?;
                 cursor::start(
                     cursor::Context { db, id, index },

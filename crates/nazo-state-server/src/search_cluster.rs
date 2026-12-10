@@ -1,7 +1,7 @@
 //! Bounded server-side Search coordination. Every shard uses its ordinary
 //! native catalog commit; a failed fan-out does not roll back committed shards.
 pub(crate) mod query;
-mod transport;
+pub(crate) mod transport;
 pub(crate) use crate::timeseries_cluster::{Shard, Topology};
 use crate::{
     acl::Auth,
@@ -66,7 +66,7 @@ pub(crate) fn local_args(args: Args<'_>) -> Option<Args<'_>> {
 }
 
 pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
-    (catalog_command(name) || name.eq_ignore_ascii_case(b"FT.SEARCH")).then(|| {
+    (catalog_command(name) || query::command(name)).then(|| {
         format!(
             "-Cannot perform `{}`: Cannot block",
             String::from_utf8_lossy(name).to_ascii_uppercase()

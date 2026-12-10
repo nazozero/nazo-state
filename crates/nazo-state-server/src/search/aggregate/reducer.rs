@@ -24,6 +24,10 @@ enum Scalar {
 }
 enum Operation<'a> {
     Count,
+    DistributedSum {
+        key: &'a [u8],
+        average: bool,
+    },
     Scalar(Scalar, &'a [u8]),
     First(&'a [u8], Option<(&'a [u8], bool)>),
     Quantile(&'a [u8], f64, usize),
@@ -177,9 +181,55 @@ impl<'a> Reducer<'a> {
         }
         Ok(Self { operation, alias })
     }
+    pub(super) fn prepare_distributed(reducers: &mut [Self]) -> io::Result<()> {
+        if !reducers.iter().all(|r| {
+            matches!(
+                r.operation,
+                Operation::Count
+                    | Operation::Scalar(
+                        Scalar::Sum
+                            | Scalar::Min
+                            | Scalar::Max
+                            | Scalar::Average
+                            | Scalar::Deviation
+                            | Scalar::Distinctish
+                            | Scalar::List,
+                        _
+                    )
+                    | Operation::Quantile(..)
+            )
+        }) {
+            return Ok(());
+        }
+        let mut avg = None;
+        for (i, reducer) in reducers.iter().enumerate() {
+            if matches!(reducer.operation, Operation::Scalar(Scalar::Average, _))
+                && avg.replace(i).is_some()
+            {
+                return Err(invalid(
+                    "SEARCH_FIELD_DUP Property `__generated_aliassum__generated_aliascount` specified more than once",
+                ));
+            }
+        }
+        for reducer in reducers.iter_mut() {
+            if let Operation::Scalar(kind @ (Scalar::Average | Scalar::Sum), key) =
+                reducer.operation
+            {
+                reducer.operation = Operation::DistributedSum {
+                    key,
+                    average: matches!(kind, Scalar::Average),
+                };
+            }
+        }
+        if let Some(pos) = avg {
+            reducers[pos..].rotate_left(1);
+        }
+        Ok(())
+    }
     pub(super) fn keys(&self) -> Vec<&'a [u8]> {
         match &self.operation {
             Operation::Count => Vec::new(),
+            Operation::DistributedSum { key, .. } => vec![key],
             Operation::Scalar(_, key)
             | Operation::Quantile(key, _, _)
             | Operation::Sample(key, _) => vec![key],
@@ -197,6 +247,26 @@ impl<'a> Reducer<'a> {
     pub(super) fn apply(&self, rows: &[Row<'_>], budget: &mut usize) -> io::Result<Value<'static>> {
         Ok(match &self.operation {
             Operation::Count => Value::Number(rows.len() as f64),
+            Operation::DistributedSum { key, average } => {
+                // Before a global ordering stage, each group's rows remain
+                // contiguous per shard. An empty local sum is NaN. The
+                // denominator for a distributed average counts whole rows.
+                let mut total = 0.;
+                for shard in rows.chunk_by(|a, b| {
+                    matches!((a.source,b.source),
+                    (super::Source::Remote(x),super::Source::Remote(y)) if x==y)
+                }) {
+                    let mut values = shard.iter().filter_map(|r| r.get(key)?.number());
+                    total += values
+                        .next()
+                        .map_or(f64::NAN, |first| values.fold(first, |a, b| a + b));
+                }
+                Value::Number(if *average {
+                    total / rows.len() as f64
+                } else {
+                    total
+                })
+            }
             Operation::Scalar(kind, key) => scalar(*kind, key, rows, budget)?,
             Operation::First(key, by) => {
                 let mut chosen = rows.first();

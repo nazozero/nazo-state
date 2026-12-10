@@ -18,7 +18,7 @@ use std::{
 
 pub(crate) const LOCAL: &[u8] = b"_FT._QUERY";
 pub(crate) fn command(name: &[u8]) -> bool {
-    name.eq_ignore_ascii_case(b"FT.SEARCH")
+    name.eq_ignore_ascii_case(b"FT.SEARCH") || name.eq_ignore_ascii_case(b"FT.AGGREGATE")
 }
 
 #[derive(Clone, Copy)]
@@ -340,7 +340,7 @@ impl Batch {
 
 // Typed sort values preserve the existing native comparator, including JSON
 // projections. This is a transient RPC value, never a storage/log format.
-fn encode_value(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+pub(crate) fn encode_value(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     array(out, 2);
     let tag = match value {
         Value::Number(_) => 0,
@@ -379,7 +379,7 @@ fn encode_value(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     }
     space(out)
 }
-fn decode_value(frame: Frame<'_>) -> io::Result<Value<'static>> {
+pub(crate) fn decode_value(frame: Frame<'_>) -> io::Result<Value<'static>> {
     let bad = || invalid("ERR invalid Search sort value");
     let Frame::Array(mut pair) = frame else {
         return Err(bad());
@@ -486,7 +486,9 @@ pub(crate) fn local(
             result => result,
         }
     })?;
-    finish_batch(&mut result, &mut batch);
+    if !args.at(0).eq_ignore_ascii_case(b"FT.AGGREGATE") {
+        finish_batch(&mut result, &mut batch);
+    }
     result.encode(out);
     Ok(())
 }
@@ -502,6 +504,10 @@ fn finish_batch(result: &mut Outcome, batch: &mut Batch) {
     }
 }
 
+enum Merge {
+    Search(Plan),
+    Aggregate(Box<crate::search::distributed::Plan>),
+}
 pub(crate) fn run(
     db: &impl Engine,
     shared: &Waiters,
@@ -513,7 +519,15 @@ pub(crate) fn run(
 ) -> Outcome {
     let mut outcome = Outcome::default();
     let run = || -> io::Result<Vec<u8>> {
-        let plan = shared.search.query_plan(db, args, version)?;
+        let mut plan = if args.at(0).eq_ignore_ascii_case(b"FT.AGGREGATE") {
+            Merge::Aggregate(Box::new(crate::search::distributed::Plan::new(
+                &shared.search,
+                db,
+                args,
+            )?))
+        } else {
+            Merge::Search(shared.search.query_plan(db, args, version)?)
+        };
         let coordinator: &Coordinator = &shared.search_cluster;
         let topology = coordinator.topology();
         if topology.shards.is_empty() {
@@ -590,7 +604,10 @@ pub(crate) fn run(
                         String::from_utf8_lossy(message).into_owned(),
                     ));
                 }
-                batches.push(Batch::decode(result.reply)?);
+                match &mut plan {
+                    Merge::Search(_) => batches.push(Batch::decode(result.reply)?),
+                    Merge::Aggregate(aggregate) => aggregate.append(&result.reply)?,
+                }
             }
         }
         if coordinator.topology() != topology {
@@ -598,7 +615,10 @@ pub(crate) fn run(
                 "SEARCH_SLOTS_UNAVAIL Search cluster topology changed",
             ));
         }
-        plan.render(&batches)
+        match plan {
+            Merge::Search(search) => search.render(&batches),
+            Merge::Aggregate(aggregate) => aggregate.render(&shared.search, db, args, version),
+        }
     };
     match run() {
         Ok(reply) => outcome.reply = reply,

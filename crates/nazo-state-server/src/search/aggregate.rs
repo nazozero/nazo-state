@@ -1,6 +1,8 @@
 //! Aggregation pipelines over the same indexed document snapshot as SEARCH.
 #[path = "aggregate/continuation.rs"]
 mod continuation;
+#[path = "aggregate/distributed.rs"]
+pub(crate) mod distributed;
 #[path = "aggregate/reducer.rs"]
 mod reducer;
 use super::{
@@ -22,10 +24,24 @@ use std::{
 };
 
 pub(super) type Values = Vec<(Vec<u8>, Value<'static>)>;
+#[derive(Clone, Copy)]
+enum Source<'a> {
+    Local(&'a SearchMatch<'a>),
+    Remote(usize),
+    Group,
+}
+impl<'a> Source<'a> {
+    fn hit(self) -> Option<&'a SearchMatch<'a>> {
+        match self {
+            Self::Local(hit) => Some(hit),
+            _ => None,
+        }
+    }
+}
 struct Row<'a> {
     values: Vec<(Vec<u8>, Value<'a>)>,
     visible: Vec<Vec<u8>>,
-    source: Option<&'a SearchMatch<'a>>,
+    source: Source<'a>,
 }
 impl<'a> Row<'a> {
     fn get(&self, key: &[u8]) -> Option<&Value<'a>> {
@@ -353,7 +369,7 @@ fn group<'a>(
             let mut grouped = Row {
                 values: Vec::new(),
                 visible: Vec::new(),
-                source: None,
+                source: Source::Group,
             };
             for &name in keys {
                 let value = rows[0]
@@ -383,11 +399,20 @@ pub(super) struct Seed<'a> {
     pub values: Vec<(Vec<u8>, Value<'a>)>,
     pub visible: Vec<Vec<u8>>,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Input {
+    Documents,
+    Fused,
+    Distributed {
+        candidates: Option<usize>,
+        modern: bool,
+    },
+}
 pub(super) struct Evaluation<'a> {
     pub page: Option<PageOptions>,
     pub query_fields: &'a [&'a [u8]],
     pub expose_implicit: bool,
-    pub materialized: bool,
+    pub input: Input,
     pub prefix_expansions_limited: bool,
     pub settings: &'a super::config::Settings,
     pub dialect: u8,
@@ -452,7 +477,7 @@ pub(super) fn execute_profile(
             page,
             query_fields: &names,
             expose_implicit: true,
-            materialized: false,
+            input: Input::Documents,
             prefix_expansions_limited: report.prefix_expansions_limited,
             settings,
             dialect,
@@ -470,43 +495,13 @@ pub(super) fn evaluate(
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
     seeds: Vec<Seed<'_>>,
-    mut steps: Vec<Step<'_>>,
+    steps: Vec<Step<'_>>,
     options: Evaluation<'_>,
 ) -> io::Result<Results> {
-    let Evaluation {
-        page,
-        query_fields: names,
-        expose_implicit,
-        mut materialized,
-        prefix_expansions_limited,
-        settings,
-        dialect,
-    } = options;
     let schema = index.schema();
-    let mut grouped = false;
-    for step in &steps {
-        if matches!(step, Step::Group(_, _)) {
-            grouped = true;
-        }
-        if grouped && matches!(step, Step::Load(_) | Step::LoadAll) {
-            return Err(invalid(
-                "SEARCH_QUERY_BAD LOAD cannot be applied after projectors or reducers",
-            ));
-        }
-    }
-    let count_only = steps.iter().any(|step| matches!(step, Step::Limit(0, 0)));
-    let boundary = if count_only {
-        steps.len().checked_sub(1)
-    } else {
-        steps
-            .iter()
-            .rposition(|step| matches!(step, Step::Sort(_, _) | Step::Group(_, _)))
-    };
-    let deferred = page
-        .as_ref()
-        .map(|_| steps.split_off(boundary.map_or(0, |at| at + 1)));
+    let dialect = options.dialect;
     let mut charged = 0usize;
-    let mut rows = seeds
+    let rows = seeds
         .into_iter()
         .map(|seed| {
             let hit = seed.hit;
@@ -514,7 +509,7 @@ pub(super) fn evaluate(
             let mut row = Row {
                 values: Vec::new(),
                 visible: Vec::new(),
-                source: Some(hit),
+                source: Source::Local(hit),
             };
             for field in &schema.fields {
                 if let Some(value) = projected(hit, schema, &field.name, dialect, true)? {
@@ -530,7 +525,60 @@ pub(super) fn evaluate(
             Ok(row)
         })
         .collect::<io::Result<Vec<_>>>()?;
-    let mut total = rows.len();
+    pipeline(db, id, schema, rows, steps, options, charged)
+}
+
+fn pipeline(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    schema: &Schema,
+    mut rows: Vec<Row<'_>>,
+    mut steps: Vec<Step<'_>>,
+    options: Evaluation<'_>,
+    mut charged: usize,
+) -> io::Result<Results> {
+    let Evaluation {
+        page,
+        query_fields: names,
+        expose_implicit,
+        input,
+        prefix_expansions_limited,
+        settings,
+        dialect,
+    } = options;
+    let distributed = matches!(input, Input::Distributed { .. });
+    let candidates = match input {
+        Input::Distributed { candidates, .. } => candidates,
+        _ => None,
+    };
+    let mut materialized = input == Input::Fused || candidates.is_some();
+    let mut grouped = false;
+    for step in &steps {
+        if matches!(step, Step::Group(_, _)) {
+            grouped = true;
+        }
+        if grouped && matches!(step, Step::Load(_) | Step::LoadAll) {
+            return Err(invalid(
+                "SEARCH_QUERY_BAD LOAD cannot be applied after projectors or reducers",
+            ));
+        }
+    }
+    let count_only = steps.iter().any(|step| matches!(step, Step::Limit(0, 0)));
+    // Distributed pages belong to this coordinator. Finish deferred loads
+    // against the projected shard values before creating the continuation.
+    let boundary = if count_only || distributed {
+        steps.len().checked_sub(1)
+    } else {
+        steps
+            .iter()
+            .rposition(|step| matches!(step, Step::Sort(_, _) | Step::Group(_, _)))
+    };
+    let deferred = page
+        .as_ref()
+        .map(|_| steps.split_off(boundary.map_or(0, |at| at + 1)));
+    // KNN reports all local candidates until the pipeline replaces the
+    // count. Only the global neighbours enter filters, groups and pages.
+    let mut total = candidates.unwrap_or(rows.len());
     let mut count_total = None;
     let mut available = schema
         .fields
@@ -546,12 +594,13 @@ pub(super) fn evaluate(
         .map(|field| field.name.clone())
         .collect::<BTreeSet<_>>();
     loaded_names.extend(names.iter().map(|name| name.to_vec()));
-    for step in steps {
+    let mut steps = steps.into_iter().peekable();
+    while let Some(step) = steps.next() {
         match step {
             Step::LoadAll => {
                 let mut selected = Vec::with_capacity(rows.len());
                 for mut row in rows {
-                    if let Some(source) = row.source {
+                    if let Some(source) = row.source.hit() {
                         let Some(fields) = super::loader::load(db, id, schema.source, source)?
                         else {
                             continue;
@@ -566,11 +615,16 @@ pub(super) fn evaluate(
                             available.insert(name.to_vec());
                             loaded_names.insert(name.to_vec());
                         }
+                    } else if matches!(row.source, Source::Remote(_)) {
+                        available.extend(row.visible.iter().cloned());
+                        loaded_names.extend(row.visible.iter().cloned());
                     }
                     selected.push(row);
                 }
                 rows = selected;
-                total = rows.len();
+                if !distributed {
+                    total = rows.len();
+                }
             }
             Step::Apply(expr, name) => {
                 expr.validate(&available)?;
@@ -582,6 +636,13 @@ pub(super) fn evaluate(
                 available.insert(name.to_vec());
                 loaded_names.insert(name.to_vec());
                 for row in &mut rows {
+                    // A distributed projection is exposed before any implicit
+                    // inputs, but explicitly loaded fields retain their slots.
+                    if matches!(row.source, Source::Remote(_))
+                        && !row.visible.iter().any(|key| key == name)
+                    {
+                        row.visible.push(name.to_vec());
+                    }
                     for property in &properties {
                         if !row.visible.contains(property) {
                             row.visible.push(property.clone());
@@ -601,8 +662,18 @@ pub(super) fn evaluate(
                 } else {
                     Vec::new()
                 };
+                let initial = rows.len();
                 let mut selected = Vec::new();
                 for mut row in rows {
+                    if distributed && candidates.is_some() {
+                        for field in names {
+                            if row.get(field).is_some()
+                                && !row.visible.iter().any(|key| key == field)
+                            {
+                                row.visible.push(field.to_vec());
+                            }
+                        }
+                    }
                     for property in &properties {
                         if !row.visible.contains(property) {
                             row.visible.push(property.clone());
@@ -616,7 +687,11 @@ pub(super) fn evaluate(
                     }
                 }
                 rows = selected;
-                total = rows.len();
+                if !distributed {
+                    total = rows.len();
+                } else if !count_only {
+                    total = total.saturating_sub(initial - rows.len());
+                }
             }
             Step::Load(fields) => {
                 available.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
@@ -637,7 +712,7 @@ pub(super) fn evaluate(
                 let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
                 let mut selected = Vec::with_capacity(rows.len());
                 for mut row in rows {
-                    let current_fields = if needs_document && let Some(source) = row.source {
+                    let current_fields = if needs_document && let Some(source) = row.source.hit() {
                         let Some(content) = super::loader::load(db, id, schema.source, source)?
                         else {
                             continue;
@@ -651,7 +726,7 @@ pub(super) fn evaluate(
                             row.get(source)
                                 .map(|value| loaded(value.borrowed()).into_owned())
                         } else if let (Some(hit), Some(content)) =
-                            (row.source, current_fields.as_ref())
+                            (row.source.hit(), current_fields.as_ref())
                         {
                             projected(&hit.with_fields(content), schema, source, dialect, false)?
                                 .map(Value::into_owned)
@@ -667,7 +742,9 @@ pub(super) fn evaluate(
                     selected.push(row);
                 }
                 rows = selected;
-                total = rows.len();
+                if !distributed {
+                    total = rows.len();
+                }
             }
             Step::Group(keys, reducers) => {
                 for name in keys
@@ -676,6 +753,16 @@ pub(super) fn evaluate(
                     .chain(reducers.iter().flat_map(Reducer::keys))
                 {
                     if !available.contains(name) && !schema.fields.iter().any(|f| f.name == name) {
+                        if distributed {
+                            let property = String::from_utf8_lossy(name);
+                            return Err(invalid(if keys.contains(&name) {
+                                format!("SEARCH_PROP_NOT_FOUND No such property `{property}`")
+                            } else {
+                                format!(
+                                    "SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `{property}`"
+                                )
+                            }));
+                        }
                         return Err(property_missing(name));
                     }
                 }
@@ -698,14 +785,32 @@ pub(super) fn evaluate(
                 rows = rows.into_iter().skip(offset).take(count).collect();
             }
             Step::Sort(keys, max) => {
+                // RESP3 counts the entries returned by each shard's sorted
+                // page. Prior grouping or KNN has already combined the rows.
+                if !materialized
+                    && matches!(input, Input::Distributed { modern: true, .. })
+                    && let Some(Step::Limit(offset, count)) = steps.peek()
+                    && *count != 0
+                {
+                    let cap = offset.saturating_add(*count);
+                    total = rows.chunk_by(|a, b| {
+                        matches!((a.source, b.source), (Source::Remote(x), Source::Remote(y)) if x == y)
+                    }).map(|shard| shard.len().min(cap)).sum();
+                }
                 materialized = true;
                 for &(name, _) in &keys {
                     if !available.contains(name) {
                         if !schema.fields.iter().any(|f| f.name == name) {
+                            if distributed {
+                                return Err(invalid(format!(
+                                    "SEARCH_PROP_NOT_FOUND Property `{}` not loaded nor in schema",
+                                    String::from_utf8_lossy(name)
+                                )));
+                            }
                             return Err(property_missing(name));
                         }
                         for row in &mut rows {
-                            if let Some(hit) = row.source {
+                            if let Some(hit) = row.source.hit() {
                                 if let Some(value) =
                                     super::loader::project(db, id, schema, hit, name, dialect)?
                                 {
@@ -756,6 +861,11 @@ pub(super) fn evaluate(
     }
     let total = count_total.unwrap_or(total);
     if let Some(steps) = deferred {
+        if distributed {
+            for row in &mut rows {
+                row.values.retain(|(key, _)| row.visible.contains(key));
+            }
+        }
         let continuation = Continuation::new(
             rows,
             schema,

@@ -260,6 +260,7 @@ jobs:
           python3 -B tools/redis_compat/search_query_boundaries.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-boundaries.jsonl
           python3 -B tools/redis_compat/search_cluster_query.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-query-reference.json --output receipts/search-cluster-query.jsonl
           python3 -B tools/redis_compat/search_cluster_query.py --vectors-only --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-vector-reference.json --output receipts/search-cluster-vector.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --aggregates-only --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-aggregates-reference.json --output receipts/search-cluster-aggregates.jsonl
       - name: Check Search timeout retains the local replication position
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
