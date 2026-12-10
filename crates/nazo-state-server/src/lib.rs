@@ -788,12 +788,11 @@ impl Connection {
                     self.buffered = false;
                     break;
                 }
-                let tracking = waiters
-                    .tracking
-                    .enter(&record, !self.session.plain_command(args.at(0)));
+                let plain = self.session.plain_command(args.at(0));
+                let tracking = waiters.tracking.enter(&record, !plain);
                 let follower = &delivery.waiters.follower;
                 let observation = diagnostics::Probe::start(args);
-                let (control, transaction_error) = if self.session.plain_command(args.at(0)) {
+                let (control, transaction_error) = if plain {
                     (false, None)
                 } else {
                     match self

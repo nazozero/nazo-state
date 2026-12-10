@@ -296,9 +296,8 @@ fn dispatch_inner<E: Engine>(
     );
     let observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
-    let _tracking = waiters
-        .tracking
-        .enter(&record, !session.plain_command(args.at(0)));
+    let plain = session.plain_command(args.at(0));
+    let _tracking = waiters.tracking.enter(&record, !plain);
     let primary = &waiters.primary;
     let mut history = None;
     let mut effects = None;
@@ -337,7 +336,7 @@ fn dispatch_inner<E: Engine>(
         ));
     }
     let result = (|| {
-        if !session.plain_command(args.at(0)) {
+        if !plain {
             if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
                 return done;
             }

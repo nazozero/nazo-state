@@ -1,6 +1,7 @@
 pub(crate) mod controls;
 pub(crate) mod info;
 pub(crate) mod pubsub;
+mod route;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -657,8 +658,6 @@ impl Session {
         Ok(normal || shards || tracking)
     }
 
-    /// Canonical hot commands can bypass connection control only when no
-    /// transaction or subscription will consume or restrict them.
     #[inline]
     pub(super) fn poison(&mut self) {
         if let Some(tx) = self.transaction.as_mut() {
@@ -827,10 +826,13 @@ impl Session {
             resp::error(out, message);
         }
     }
+    /// Native data commands need no connection-control dispatch unless a
+    /// transaction or subscription can consume or restrict the command.
     pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
-        matches!(verb, b"GET" | b"SET" | b"MGET" | b"MSET")
-            && self.transaction.is_none()
-            && (self.sub.is_none() && self.shard_sub.is_none())
+        self.transaction.is_none()
+            && self.sub.is_none()
+            && self.shard_sub.is_none()
+            && route::classify(verb) == route::Route::Native
     }
 
     /// Every data command received from a primary uses the same physical-row
@@ -1055,241 +1057,269 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
-        if a.at(0).eq_ignore_ascii_case(b"_FT._LOCAL") {
-            if !self.auth.internal() {
-                resp::unknown_command(out, a);
-            } else if let Some(args) = crate::search_cluster::local_args(a) {
-                crate::search_cluster::local(db, self.db, args, delivery.waiters, out)?;
-            } else {
-                resp::error(out, "-ERR invalid Search shard command");
+        use route::Route;
+        match route::classify(a.at(0)) {
+            Route::Native | Route::Transaction => Ok(false),
+            Route::LocalCatalog => {
+                if !self.auth.internal() {
+                    resp::unknown_command(out, a);
+                } else if let Some(args) = crate::search_cluster::local_args(a) {
+                    crate::search_cluster::local(db, self.db, args, delivery.waiters, out)?;
+                } else {
+                    resp::error(out, "-ERR invalid Search shard command");
+                }
+                Ok(true)
             }
-            return Ok(true);
-        }
-        if a.at(0)
-            .eq_ignore_ascii_case(crate::search_cluster::query::LOCAL)
-        {
-            if !self.auth.internal() {
-                resp::unknown_command(out, a);
-            } else if let Some((version, milliseconds, args)) =
-                crate::search_cluster::query::local_args(a)
-            {
-                crate::search_cluster::query::local(
+            Route::LocalQuery => {
+                if !self.auth.internal() {
+                    resp::unknown_command(out, a);
+                } else if let Some((version, milliseconds, args)) =
+                    crate::search_cluster::query::local_args(a)
+                {
+                    crate::search_cluster::query::local(
+                        db,
+                        self.db,
+                        args,
+                        version,
+                        milliseconds,
+                        delivery.waiters,
+                        out,
+                    )?;
+                } else {
+                    resp::error(out, "-ERR invalid Search shard query");
+                }
+                Ok(true)
+            }
+            Route::Search => {
+                if crate::search_cluster::command(a.at(0)) {
+                    match delivery.waiters.search_cluster.dispatch(
+                        a,
+                        self.auth.clone(),
+                        self.version,
+                        &self.record,
+                    ) {
+                        Ok(Some(wait)) => {
+                            delivery.deadlines.insert((wait.deadline(), slot));
+                            self.wait = Some(Box::new(Blocked::Search(wait)));
+                            self.register_wait(a, delivery, slot)?;
+                            return Ok(true);
+                        }
+                        Ok(None) => {}
+                        Err(error) => {
+                            resp::error(out, &format!("-ERR {error}"));
+                            return Ok(true);
+                        }
+                    }
+                }
+                crate::search::run(
                     db,
-                    self.db,
-                    args,
-                    version,
-                    milliseconds,
-                    delivery.waiters,
+                    nazo_state::DatabaseId(self.db),
+                    a,
+                    self.version,
+                    &delivery.waiters.search,
                     out,
-                )?;
-            } else {
-                resp::error(out, "-ERR invalid Search shard query");
+                    &delivery.waiters.primary,
+                )
             }
-            return Ok(true);
-        }
-        if crate::search_cluster::command(a.at(0)) {
-            match delivery.waiters.search_cluster.dispatch(
-                a,
-                self.auth.clone(),
-                self.version,
-                &self.record,
-            ) {
-                Ok(Some(wait)) => {
-                    delivery.deadlines.insert((wait.deadline(), slot));
-                    self.wait = Some(Box::new(Blocked::Search(wait)));
+            Route::Shutdown => {
+                if let Some(wait) = delivery
+                    .waiters
+                    .shutdown
+                    .command(delivery.waiters, a, out)?
+                {
+                    self.wait = Some(Box::new(Blocked::Shutdown(wait)));
                     self.register_wait(a, delivery, slot)?;
-                    return Ok(true);
+                    self.record.wake();
                 }
-                Ok(None) => {}
-                Err(error) => {
-                    resp::error(out, &format!("-ERR {error}"));
-                    return Ok(true);
-                }
+                Ok(true)
             }
-        }
-        if a.at(0).eq_ignore_ascii_case(b"SHUTDOWN") {
-            if let Some(wait) = delivery
-                .waiters
-                .shutdown
-                .command(delivery.waiters, a, out)?
-            {
-                self.wait = Some(Box::new(Blocked::Shutdown(wait)));
-                self.register_wait(a, delivery, slot)?;
-                self.record.wake();
-            }
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"FAILOVER") {
-            delivery
-                .waiters
-                .failover
-                .command(delivery.waiters, a, out)?;
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
-            if let Some(cluster) = &delivery.waiters.cluster {
-                cluster.search_info(out, self.version);
-            } else {
-                resp::error(out, "-ERR This instance has cluster support disabled");
-            }
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
-            // The native coordinator has no cached topology to invalidate.
-            out.extend_from_slice(resp::OK);
-            return Ok(true);
-        }
-        if delivery.waiters.timeseries.command(a, out, None) {
-            return Ok(true);
-        }
-        if crate::timeseries_cluster::query(a.at(0)) {
-            match delivery.waiters.timeseries.dispatch(
-                self.db,
-                self.version,
-                a,
-                self.auth.clone(),
-                &self.record,
-            ) {
-                Ok(Some(wait)) => {
-                    self.wait = Some(Box::new(Blocked::Timeseries(wait)));
-                    self.register_wait(a, delivery, slot)?;
-                    return Ok(true);
-                }
-                Ok(None) if delivery.waiters.timeseries.distributed() => {
-                    // Embedded sessions have no background executor. Their
-                    // synchronous shard reads need the same caller identity
-                    // and whole-request deadline as a dispatched task.
-                    let _user = crate::timeseries_cluster::User::enter(
-                        self.auth.name(),
-                        std::time::Instant::now() + std::time::Duration::from_secs(5),
-                    );
-                    let store =
-                        crate::database::Database::new(db, self.db).with_waiters(delivery.waiters);
-                    crate::commands::timeseries::multi_query(&store, a, out, self.version)?;
-                    return Ok(true);
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    resp::error(out, &format!("-{error}"));
-                    return Ok(true);
-                }
-            }
-        }
-        if delivery.waiters.clients.diagnostics.command(
-            a,
-            self.version,
-            delivery.waiters.cluster.as_deref(),
-            out,
-        ) {
-            return Ok(true);
-        }
-        if delivery
-            .waiters
-            .persistence
-            .command(db, delivery.waiters, a, self.version, out)?
-        {
-            return Ok(true);
-        }
-        if let Some(sentinel) = &delivery.waiters.sentinel
-            && sentinel.command(a, self.version, out)
-        {
-            return Ok(true);
-        }
-        if delivery
-            .waiters
-            .config
-            .command(db, delivery.waiters, a, self.version, out)?
-        {
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
-            if delivery.waiters.clients.pause_command(db, a, out) {
-                return Ok(true);
-            }
-            self.sync_record();
-            if delivery.waiters.tracking.command(
-                db,
-                &delivery.waiters.clients,
-                &self.record,
-                a,
-                out,
-            )? {
-                return Ok(true);
-            }
-            if delivery.waiters.clients.command(&self.record, a, out) {
-                return Ok(true);
-            }
-        }
-        if a.at(0).eq_ignore_ascii_case(b"ACL")
-            && a.get(1).is_some_and(|sub| {
-                [b"SETUSER".as_slice(), b"DELUSER", b"LOAD"]
-                    .iter()
-                    .any(|name| sub.eq_ignore_ascii_case(name))
-            })
-        {
-            let handled = db.command_scope(|_| {
-                Ok((
-                    Vec::new(),
-                    delivery
-                        .waiters
-                        .acl
-                        .command(&self.auth, a, self.version, out),
-                ))
-            })?;
-            if a.at(1).eq_ignore_ascii_case(b"DELUSER") && out.starts_with(b":") {
+            Route::Failover => {
                 delivery
                     .waiters
-                    .clients
-                    .kill_users(&a.tail(2).collect::<Vec<_>>(), self.id);
+                    .failover
+                    .command(delivery.waiters, a, out)?;
+                Ok(true)
             }
-            return Ok(handled);
-        }
-        let database = self.db;
-        if self
-            .controls()
-            .command(db, database, delivery.waiters, a, out)?
-        {
-            return Ok(true);
-        }
-        if crate::debug::command(db, self.local, a, delivery.waiters, out) {
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"INFO") {
-            info::run(db, delivery.waiters, a, self.version, out)?;
-            return Ok(true);
-        }
-        if a.at(0).eq_ignore_ascii_case(b"ROLE") && !delivery.waiters.follower.active() {
-            if a.len() != 1 {
-                crate::resp::wrong_arity(out, b"role");
-            } else {
-                delivery.waiters.primary.role(out);
+            Route::SearchInfo => {
+                if let Some(cluster) = &delivery.waiters.cluster {
+                    cluster.search_info(out, self.version);
+                } else {
+                    resp::error(out, "-ERR This instance has cluster support disabled");
+                }
+                Ok(true)
             }
-            return Ok(true);
-        }
-        Ok(delivery.waiters.follower.command(a, out)
-            || self.command(a, out, delivery, slot)?
-            || self
-                .himports
-                .execute(&crate::database::Database::new(db, self.db), a, out)?
-            || crate::transfer::run(db, self.db, a, out, delivery.waiters)?
-            || crate::script::run(
+            Route::SearchRefresh => {
+                // The native coordinator has no cached topology to invalidate.
+                out.extend_from_slice(resp::OK);
+                Ok(true)
+            }
+            Route::TimeseriesTopology => Ok(delivery.waiters.timeseries.command(a, out, None)),
+            Route::TimeseriesQuery => {
+                match delivery.waiters.timeseries.dispatch(
+                    self.db,
+                    self.version,
+                    a,
+                    self.auth.clone(),
+                    &self.record,
+                ) {
+                    Ok(Some(wait)) => {
+                        self.wait = Some(Box::new(Blocked::Timeseries(wait)));
+                        self.register_wait(a, delivery, slot)?;
+                        return Ok(true);
+                    }
+                    Ok(None) if delivery.waiters.timeseries.distributed() => {
+                        // Embedded sessions have no background executor. Their
+                        // synchronous shard reads need the same caller identity
+                        // and whole-request deadline as a dispatched task.
+                        let _user = crate::timeseries_cluster::User::enter(
+                            self.auth.name(),
+                            std::time::Instant::now() + std::time::Duration::from_secs(5),
+                        );
+                        let store = crate::database::Database::new(db, self.db)
+                            .with_waiters(delivery.waiters);
+                        crate::commands::timeseries::multi_query(&store, a, out, self.version)?;
+                        return Ok(true);
+                    }
+                    Ok(None) => {}
+                    Err(error) => {
+                        resp::error(out, &format!("-{error}"));
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
+            }
+            Route::Diagnostics => Ok(delivery.waiters.clients.diagnostics.command(
+                a,
+                self.version,
+                delivery.waiters.cluster.as_deref(),
+                out,
+            )),
+            Route::Persistence => {
+                delivery
+                    .waiters
+                    .persistence
+                    .command(db, delivery.waiters, a, self.version, out)
+            }
+            Route::Config => {
+                delivery
+                    .waiters
+                    .config
+                    .command(db, delivery.waiters, a, self.version, out)
+            }
+            Route::Client => {
+                if delivery.waiters.clients.pause_command(db, a, out) {
+                    return Ok(true);
+                }
+                self.sync_record();
+                if delivery.waiters.tracking.command(
+                    db,
+                    &delivery.waiters.clients,
+                    &self.record,
+                    a,
+                    out,
+                )? {
+                    return Ok(true);
+                }
+                if delivery.waiters.clients.command(&self.record, a, out) {
+                    return Ok(true);
+                }
+                let database = self.db;
+                if self
+                    .controls()
+                    .command(db, database, delivery.waiters, a, out)?
+                {
+                    return Ok(true);
+                }
+                self.command(a, out, delivery, slot)
+            }
+            Route::Acl => {
+                if a.get(1).is_some_and(|sub| {
+                    [b"SETUSER".as_slice(), b"DELUSER", b"LOAD"]
+                        .iter()
+                        .any(|name| sub.eq_ignore_ascii_case(name))
+                }) {
+                    let handled = db.command_scope(|_| {
+                        Ok((
+                            Vec::new(),
+                            delivery
+                                .waiters
+                                .acl
+                                .command(&self.auth, a, self.version, out),
+                        ))
+                    })?;
+                    if a.at(1).eq_ignore_ascii_case(b"DELUSER") && out.starts_with(b":") {
+                        delivery
+                            .waiters
+                            .clients
+                            .kill_users(&a.tail(2).collect::<Vec<_>>(), self.id);
+                    }
+                    return Ok(handled);
+                }
+                let database = self.db;
+                self.controls()
+                    .command(db, database, delivery.waiters, a, out)
+            }
+            Route::Controls => {
+                let database = self.db;
+                self.controls()
+                    .command(db, database, delivery.waiters, a, out)
+            }
+            Route::Debug => Ok(crate::debug::command(
+                db,
+                self.local,
+                a,
+                delivery.waiters,
+                out,
+            )),
+            Route::Info => {
+                info::run(db, delivery.waiters, a, self.version, out)?;
+                Ok(true)
+            }
+            Route::Role => {
+                if let Some(sentinel) = &delivery.waiters.sentinel {
+                    return Ok(sentinel.command(a, self.version, out));
+                }
+                if !delivery.waiters.follower.active() {
+                    if a.len() != 1 {
+                        crate::resp::wrong_arity(out, b"role");
+                    } else {
+                        delivery.waiters.primary.role(out);
+                    }
+                    return Ok(true);
+                }
+                Ok(delivery.waiters.follower.command(a, out))
+            }
+            Route::Follower => Ok(delivery.waiters.follower.command(a, out)),
+            Route::Sentinel => Ok(delivery
+                .waiters
+                .sentinel
+                .as_ref()
+                .is_some_and(|sentinel| sentinel.command(a, self.version, out))),
+            Route::Connection => {
+                // Sentinel owns PUBLISH's HELLO-channel restriction; normal
+                // publishing keeps the connection's ordinary Pub/Sub path.
+                if a.at(0).eq_ignore_ascii_case(b"PUBLISH")
+                    && let Some(sentinel) = &delivery.waiters.sentinel
+                {
+                    return Ok(sentinel.command(a, self.version, out));
+                }
+                self.command(a, out, delivery, slot)
+            }
+            Route::Himport => {
+                self.himports
+                    .execute(&crate::database::Database::new(db, self.db), a, out)
+            }
+            Route::Transfer => crate::transfer::run(db, self.db, a, out, delivery.waiters),
+            Route::Script => crate::script::run(
                 db,
                 nazo_state::DatabaseId(self.db),
                 a,
                 self.version,
                 delivery.waiters,
                 out,
-            )?
-            || crate::search::run(
-                db,
-                nazo_state::DatabaseId(self.db),
-                a,
-                self.version,
-                &delivery.waiters.search,
-                out,
-                &delivery.waiters.primary,
-            )?
-            || self.blocking_command(db, a, out, delivery, slot)?)
+            ),
+            Route::Blocking => self.blocking_command(db, a, out, delivery, slot),
+        }
     }
     pub(super) fn blocking_command<E: crate::engine::Engine>(
         &mut self,
@@ -1518,15 +1548,6 @@ impl Session {
         let verb = a.at(0);
         let is = |name: &[u8]| verb.eq_ignore_ascii_case(name);
         let v = self.version;
-        if (self.sub.is_none() && self.shard_sub.is_none())
-            && (matches!(verb, b"GET" | b"SET" | b"MSET" | b"MGET")
-                || !matches!(
-                    verb.first().map(u8::to_ascii_uppercase),
-                    Some(b'H' | b'C' | b'P' | b'S' | b'U' | b'A' | b'R' | b'M')
-                ))
-        {
-            return Ok(false);
-        }
         if is(b"MONITOR") {
             if a.len() != 1 {
                 resp::wrong_arity(out, b"monitor");

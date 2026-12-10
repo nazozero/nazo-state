@@ -882,8 +882,8 @@
       "sha256": "b3296916a8e5f5527f09f117b6a1c5acb969ee52e7bdc94a7f16b5b3e76eea7a"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 13954,
-      "sha256": "b25e766db9c94a100a5a89bde816bd9db936d986f78cd061cd6dfe7d23270b96"
+      "bytes": 13931,
+      "sha256": "099b488d84b26985526116901ef250f0c9455ebec18123dec5a48e1f4a7dc336"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
       "bytes": 5722,
@@ -934,8 +934,8 @@
       "sha256": "a8de399720b5dcaaeccbad421abeb27752c56beeeb9c4cd11b2c96d4cdf34829"
     },
     "crates/nazo-state-server/src/lib.rs": {
-      "bytes": 66943,
-      "sha256": "0f1b5e5797ade3b17e0e8665b3c15890785a3ee4376163728b93984f658d7191"
+      "bytes": 66903,
+      "sha256": "31e31801e6cdeb534ea61047b300b1a878b11631c93f281859e74ae9af6810cf"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 350,
@@ -1294,8 +1294,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 56711,
-      "sha256": "f3e5d4632267f65df1c7ff069d54b996552a329b5851c0451b64883daa4d0543"
+      "bytes": 58472,
+      "sha256": "bdb3d7306e9e17617a8df4b58061752c7b0d01d679f02dc9a6dc06bad75ce072"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 10328,
@@ -1312,6 +1312,10 @@
     "crates/nazo-state-server/src/session/pubsub.rs": {
       "bytes": 10571,
       "sha256": "1ddf437569470d14b8911024e04663c772cbabeab3ac1be7a8adb61fb64c7dbd"
+    },
+    "crates/nazo-state-server/src/session/route.rs": {
+      "bytes": 7672,
+      "sha256": "d9093a1223bf1789d01481dd7995d60061e4753d7880ad5f313dfb5dc9e8f5f4"
     },
     "crates/nazo-state-server/src/shutdown.rs": {
       "bytes": 9342,
@@ -1412,6 +1416,10 @@
     "crates/nazo-state-server/tests/search_sessions.rs": {
       "bytes": 25471,
       "sha256": "446da225508c9a662dac86225f3f958838aa7421db77463c92ef37ef49366b10"
+    },
+    "crates/nazo-state-server/tests/session_routes.rs": {
+      "bytes": 4382,
+      "sha256": "d6c4fb699d7419abebfbb24c9ed4c396e352c95df0629d874cd28ca3ef20bf8e"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 23035,
