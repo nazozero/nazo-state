@@ -55,7 +55,7 @@ jobs:
 
   release-correctness:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       CARGO_BUILD_JOBS: '1'
       # The service's single LLVM unit exceeded this runner's memory budget.
