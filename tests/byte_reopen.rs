@@ -140,6 +140,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
             key: &'a [u8],
             value: &'a [u8],
             expires_at: Option<SystemTime>,
+            no_evict: bool,
         },
         Delete {
             key: &'a [u8],
@@ -156,22 +157,26 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
                 key: b"k",
                 value: b"first",
                 expires_at: None,
+                no_evict: false,
             },
             Op::Delete { key: b"k" },
             Op::Put {
                 key: b"k",
                 value: &value,
                 expires_at: Some(future),
+                no_evict: false,
             },
             Op::Put {
                 key: b"gone",
                 value: b"live",
                 expires_at: None,
+                no_evict: false,
             },
             Op::Put {
                 key: b"gone",
                 value: b"old",
                 expires_at: Some(UNIX_EPOCH),
+                no_evict: false,
             },
         ])
         .unwrap();
@@ -317,6 +322,7 @@ fn timed_put_frame(value: &[u8; 3], stamp: Duration) -> Vec<u8> {
     payload.extend_from_slice(value);
     payload.push(1); // Some(deadline)
     payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+    payload.push(0); // no_evict = false
     frame(&payload, crc32fast::hash(&payload))
 }
 
@@ -345,6 +351,7 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
         if old != stamp {
             let mut payload = vec![1, 5, 1, b'k', 3, 1]; // Renew, body length 3, Some(deadline)
             payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+            payload.push(0); // no_evict = false
             renewal = frame(&payload, crc32fast::hash(&payload));
         }
         let prefix = [b"NZSTATE1".as_slice(), &timed_put_frame(b"abc", old)].concat();

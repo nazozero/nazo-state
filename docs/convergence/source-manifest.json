@@ -8194,8 +8194,8 @@
       "sha256": "d11abf18e3560aceafd7d142be5daffbcb77c98260e8ee8f9f5bd499e7f7b8da"
     },
     "tests/byte_reopen.rs": {
-      "bytes": 14999,
-      "sha256": "4abb9a1e64dbcd1405954cc10839a9ab3ea4d610dffd39a4e8fbd4de284dc118"
+      "bytes": 15249,
+      "sha256": "502dfb18ca622805f40b62314c3673f9292cebb6a6e221c660878b4759a79611"
     },
     "tests/compact_deadline.rs": {
       "bytes": 8054,
@@ -8234,8 +8234,8 @@
       "sha256": "e49887dc1c1962357a8129a0b31b70949c79a9074df5a2a4267176bd25c929fe"
     },
     "tests/owned_many_durable.rs": {
-      "bytes": 14367,
-      "sha256": "75a4a52b319d9f5d85c99fa98d7c55ee3dc2103ffb986d512a54870ee3bf09b8"
+      "bytes": 14550,
+      "sha256": "dd83103ecb364414a6dfbc6bf0a349783066f1c1c1b9db726f0d53f9cc357323"
     },
     "tests/parallel_prefix.rs": {
       "bytes": 7678,
