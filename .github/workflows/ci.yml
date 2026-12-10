@@ -56,6 +56,8 @@ jobs:
   release-correctness:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '1'
     steps:
       - uses: actions/checkout@v4
         with:
