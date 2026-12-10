@@ -735,10 +735,14 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
             out,
             db.write_range_bounded(key(), None, a.at(2), resp::MAX_BULK)? as i64,
         ),
-        b"SETRANGE" if n == 4 => int(
-            out,
-            db.write_range_bounded(key(), Some(integer(a.at(2))?), a.at(3), resp::MAX_BULK)? as i64,
-        ),
+        b"SETRANGE" if n == 4 => {
+            let offset = usize::try_from(integer::<i64>(a.at(2))?)
+                .map_err(|_| invalid("ERR offset is out of range"))?;
+            int(
+                out,
+                db.write_range_bounded(key(), Some(offset), a.at(3), resp::MAX_BULK)? as i64,
+            )
+        }
         b"GETRANGE" if n == 4 => {
             db.read_range(key(), integer(a.at(2))?, integer(a.at(3))?, |value| {
                 item(out, Some(value), v)

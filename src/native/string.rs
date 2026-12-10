@@ -61,13 +61,20 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, old.len()));
             }
             let start = offset.unwrap_or(old.len());
+            let too_large = || {
+                invalid(if max_len < MAX_STRING {
+                    "ERR string exceeds maximum allowed size (proto-max-bulk-len)"
+                } else {
+                    "ERR string exceeds maximum allowed size"
+                })
+            };
             let end = start
                 .checked_add(value.len())
                 .filter(|&len| len <= max_len.min(MAX_STRING))
-                .ok_or_else(|| invalid("ERR string exceeds maximum allowed size"))?;
+                .ok_or_else(too_large)?;
             let len = old.len().max(end);
             if len > max_len {
-                return Err(invalid("ERR string exceeds maximum allowed size"));
+                return Err(too_large());
             }
             let mut bytes = Vec::new();
             bytes.try_reserve_exact(len).map_err(io::Error::other)?;

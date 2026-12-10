@@ -26,6 +26,21 @@ def typed_mutations(version):
     """Exercise state changes and exact wire types even for older spellings."""
     a, b = (f'p{version}:mutation:{k}' for k in ('a', 'b'))
     binary = b'a\x00\xff'
+    for command in (
+        ['DEL', a, b], ['TTL', a], ['SETNX', a, binary], ['SETNX', a, 'other'],
+        ['STRLEN', a], ['SETRANGE', a, 5, binary], ['GET', a], ['SETRANGE', a, -1, 'x'],
+        ['SETRANGE', a, 'bad', 'x'], ['SETRANGE', a, '9223372036854775807', 'x'],
+        ['GETSET', a, '10'], ['TTL', a], ['DECR', a], ['DECRBY', a, -2], ['INCR', a],
+        ['DECRBY', a, '-9223372036854775808'], ['GET', a],
+        ['SETEX', a, 600, binary], ['PERSIST', a], ['TTL', a],
+        ['PSETEX', a, 600000, '012'], ['GETSET', a, '01'], ['TTL', a],
+        ['INCR', a], ['GET', a], ['SETEX', a, 0, 'x'], ['PSETEX', a, -1, 'x'], ['GET', a],
+        ['MULTI'], ['SETEX', a, 0, 'a'], ['DECRBY', a, '-9223372036854775808'],
+        ['SETRANGE', a, -1, binary], ['GET', a], ['EXEC'],
+        ['DEL', a], ['SETRANGE', a, 8, ''], ['EXISTS', a],
+    ):
+        yield 'binary strings, integer bounds and expiration replacement', command
+
     # Use singleton collections for exact random selections and cursor replies.
     for command in (
         ['HMSET', a, 'k', 'first', 'k', binary], ['HRANDFIELD', a],

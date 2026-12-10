@@ -1570,7 +1570,7 @@ fn execute_inner<E: Engine>(
             let mut options = SetOptions::default();
             match options.set_deadline(db.command_time(), unit, args.at(2)) {
                 Ok(()) => store(db, out, unary(), args.at(3), options)?,
-                Err(msg) => error(out, msg),
+                Err(msg) => expiry_error(out, msg, verb),
             }
             return Ok(false);
         }
@@ -1578,9 +1578,7 @@ fn execute_inner<E: Engine>(
         let by = is(verb, b"INCRBY") || is(verb, b"DECRBY");
         if n == if by { 3 } else { 2 } {
             match if by { number(args.at(2)) } else { Ok(1) } {
-                Ok(i64::MIN) if is(verb, b"DECRBY") => {
-                    error(out, "-ERR increment or decrement would overflow")
-                }
+                Ok(i64::MIN) if is(verb, b"DECRBY") => error(out, "-ERR decrement would overflow"),
                 Ok(delta) => counter(
                     db,
                     out,
