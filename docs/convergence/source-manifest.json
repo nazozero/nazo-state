@@ -46,8 +46,8 @@
       "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
     },
     "acceptance/Cargo.lock": {
-      "bytes": 13570,
-      "sha256": "66062205f60c758827d8e69972696ebc2ad52d0a5c082a88328726422b6b1522"
+      "bytes": 14518,
+      "sha256": "c30c319eedfeebb08fb876cde1dfc9a626b01c4f7d7a82581a91cbd923587999"
     },
     "acceptance/Cargo.toml": {
       "bytes": 739,
@@ -8502,8 +8502,8 @@
       "sha256": "948a10a78f68b087488657d95eda1dbfe2c6d819ea13618794a6930f5d11b3cf"
     },
     "tools/redis_compat/embedded_aof.py": {
-      "bytes": 3844,
-      "sha256": "db0009c66563a8cf4ab060c670ad510582bdd16b74468bfdde6d1d453e1d994c"
+      "bytes": 4119,
+      "sha256": "8ecc8944a00e0e48d1497819157fe19faf15c69a05f0ff721926b69c0a7f5b85"
     },
     "tools/redis_compat/embedded_aof.rs": {
       "bytes": 3083,

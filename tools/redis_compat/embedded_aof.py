@@ -14,6 +14,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from persistence import redis_server
+from topology import wait_for
 from wire import Connection
 
 
@@ -64,8 +65,11 @@ def main():
                 shutil.copytree(native / 'appendonlydir', restored / 'appendonlydir')
                 commands = [('GET', 'counter'), ('GET', 'hidden'), ('SELECT', 1), ('GET', 'other')]
                 with redis_server(args, reference, True) as port, closing(Connection(port, protocol)) as oracle:
+                    # Listening sockets can accept commands while AOF loading is active.
+                    wait_for(lambda: oracle.request("PING") == ["+", "PONG"])
                     expected = [oracle.request(*command) for command in commands]
                 with redis_server(args, restored, True) as port, closing(Connection(port, protocol)) as actual:
+                    wait_for(lambda: actual.request("PING") == ["+", "PONG"])
                     for command, value in zip(commands, expected):
                         compare(protocol, 'Redis reads embedded AOF', command, value, actual.request(*command))
     print(json.dumps(dict(observations=observations, differences=differences)), flush=True)
