@@ -1324,353 +1324,412 @@ fn execute_inner<E: Engine>(
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     let verb = args.at(0);
+    // All engine and native command words fit this existing native-dispatch
+    // bound. Fold ASCII case once on the stack; no command-catalog lookup or
+    // unrelated handler is needed to choose the operation.
+    let mut buffer = [0; 32];
+    let Some(name) = buffer.get_mut(..verb.len()) else {
+        crate::resp::unknown_command(out, args);
+        return Ok(false);
+    };
+    name.copy_from_slice(verb);
+    name.make_ascii_uppercase();
+    let name = &*name;
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    if is(verb, b"LOLWUT") {
-        crate::lolwut::run(args, version, out);
-        return Ok(false);
-    }
-    if is(verb, b"MONITOR") {
-        if !exact(1) {
-            crate::resp::wrong_arity(out, b"monitor");
-        } else {
-            error(out, "-ERR MONITOR isn't allowed for DENY BLOCKING client");
-        }
-        return Ok(false);
-    }
-    if is(verb, b"DBSIZE") {
-        if !exact(1) {
-            crate::resp::wrong_arity(out, verb);
+    match name {
+        b"LOLWUT" => {
+            crate::lolwut::run(args, version, out);
             return Ok(false);
         }
-        let mut n = 0_i64;
-        db.visit_live_rows(&mut |_, _| {
-            n += 1;
-            Ok(())
-        })?;
-        crate::resp::int(out, n);
-        return Ok(false);
-    }
-    if is(verb, b"GET") {
-        if exact(2) {
-            return db.get(unary(), |value| {
-                match value.map(decode_string).transpose() {
-                    Ok(v) => emit(
-                        out,
-                        ReadReply::Value {
-                            bytes: v,
-                            detached: false,
-                        },
-                    ),
-                    Err(_) => error(out, WRONGTYPE),
-                }
-                false
-            });
-        }
-    } else if is(verb, b"SET") {
-        if exact(3) {
-            db.put(unary(), &encode_string(args.at(2)), None)?;
-            out.extend_from_slice(OK);
-            return Ok(false);
-        }
-        if n > 3 {
-            match set_options(db, args) {
-                Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
-                Err(msg) => expiry_error(out, msg, verb),
+        b"MONITOR" => {
+            if !exact(1) {
+                crate::resp::wrong_arity(out, b"monitor");
+            } else {
+                error(out, "-ERR MONITOR isn't allowed for DENY BLOCKING client");
             }
             return Ok(false);
         }
-    } else if is(verb, b"PUBLISH") || is(verb, b"SPUBLISH") || is(verb, b"PUBSUB") {
-        crate::pubsub::command(db, args, out)?;
-        return Ok(false);
-    } else if is(verb, b"PING") {
-        match n {
-            1 => out.extend_from_slice(b"+PONG\r\n"),
-            2 => {
-                bulk(out, Some(unary()));
+        b"DBSIZE" => {
+            if !exact(1) {
+                crate::resp::wrong_arity(out, verb);
+                return Ok(false);
             }
-            _ => crate::resp::wrong_arity(out, verb),
-        }
-        return Ok(false);
-    } else if is(verb, b"DIGEST") {
-        if exact(2) {
-            conditional::digest(db, unary(), out)?;
-            return Ok(false);
-        }
-    } else if is(verb, b"DELEX") {
-        conditional::delete(db, args, out)?;
-        return Ok(false);
-    } else if is(verb, b"ECHO") {
-        if exact(2) {
-            bulk(out, Some(unary()));
-            return Ok(false);
-        }
-    } else if is(verb, b"STRLEN") {
-        if exact(2) {
-            db.get(unary(), |value| {
-                match value.map(decode_string).transpose() {
-                    Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
-                    Err(_) => error(out, WRONGTYPE),
-                }
+            let mut n = 0_i64;
+            db.visit_live_rows(&mut |_, _| {
+                n += 1;
+                Ok(())
             })?;
+            crate::resp::int(out, n);
             return Ok(false);
         }
-    } else if is(verb, b"DEL") || is(verb, b"UNLINK") || is(verb, b"GETDEL") {
-        if exact(2) {
-            if !is(verb, b"GETDEL") {
-                int(out, i64::from(db.delete(unary())?));
-            } else {
-                db.getdel(unary(), out, |out, value| {
-                    emit(
-                        out,
-                        ReadReply::Value {
-                            bytes: value,
-                            detached: true,
-                        },
-                    )
+        b"GET" => {
+            if exact(2) {
+                return db.get(unary(), |value| {
+                    match value.map(decode_string).transpose() {
+                        Ok(v) => emit(
+                            out,
+                            ReadReply::Value {
+                                bytes: v,
+                                detached: false,
+                            },
+                        ),
+                        Err(_) => error(out, WRONGTYPE),
+                    }
+                    false
+                });
+            }
+        }
+        b"SET" => {
+            if exact(3) {
+                db.put(unary(), &encode_string(args.at(2)), None)?;
+                out.extend_from_slice(OK);
+                return Ok(false);
+            }
+            if n > 3 {
+                match set_options(db, args) {
+                    Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
+                    Err(msg) => expiry_error(out, msg, verb),
+                }
+                return Ok(false);
+            }
+        }
+        b"PUBLISH" | b"SPUBLISH" | b"PUBSUB" => {
+            crate::pubsub::command(db, args, out)?;
+            return Ok(false);
+        }
+        b"PING" => {
+            match n {
+                1 => out.extend_from_slice(b"+PONG\r\n"),
+                2 => {
+                    bulk(out, Some(unary()));
+                }
+                _ => crate::resp::wrong_arity(out, verb),
+            }
+            return Ok(false);
+        }
+        b"DIGEST" => {
+            if exact(2) {
+                conditional::digest(db, unary(), out)?;
+                return Ok(false);
+            }
+        }
+        b"DELEX" => {
+            conditional::delete(db, args, out)?;
+            return Ok(false);
+        }
+        b"ECHO" => {
+            if exact(2) {
+                bulk(out, Some(unary()));
+                return Ok(false);
+            }
+        }
+        b"STRLEN" => {
+            if exact(2) {
+                db.get(unary(), |value| {
+                    match value.map(decode_string).transpose() {
+                        Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
+                        Err(_) => error(out, WRONGTYPE),
+                    }
                 })?;
-            }
-            return Ok(false);
-        }
-        if n > 2 && !is(verb, b"GETDEL") {
-            if n - 1 > nazo_state::MAX_WRITE_KEYS {
-                wide::remove(db, args, out)?;
                 return Ok(false);
             }
-            let count = db.remove_many(args.tail(1))?;
-            int(out, count as i64);
-            return Ok(false);
         }
-    } else if is(verb, b"EXISTS") || is(verb, b"TOUCH") {
-        let _peek = is(verb, b"EXISTS").then(nazo_state::AccessNoTouch::enter);
-        if exact(2) {
-            out.extend_from_slice(if db.contains_key(unary())? {
-                b":1\r\n"
-            } else {
-                b":0\r\n"
-            });
-            return Ok(false);
-        }
-        if n >= 2 {
-            if n - 1 > nazo_state::MAX_READ_KEYS {
-                wide::read(db, args, out, false, emit)?;
-            } else {
-                int(out, exists(db, args)?);
-            }
-            return Ok(false);
-        }
-    } else if is(verb, b"TIME") {
-        if exact(1) {
-            let (wall, _) = clock()
-                .sample_at(db.command_time())
-                .ok_or_else(|| io::Error::other("invalid server time"))?;
-            let t = wall.duration_since(UNIX_EPOCH).map_err(io::Error::other)?;
-            out.extend_from_slice(b"*2\r\n");
-            bulk(out, Some(t.as_secs().to_string().as_bytes()));
-            bulk(out, Some(t.subsec_micros().to_string().as_bytes()));
-            return Ok(false);
-        }
-    } else if is(verb, b"EXPIRETIME") || is(verb, b"PEXPIRETIME") {
-        if exact(2) {
-            let stamp = db.expiration(unary())?;
-            let value = match stamp {
-                None => -2,
-                Some(None) => -1,
-                Some(Some(at)) => {
-                    let ms = clock()
-                        .sample_at(at)
-                        .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                        .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))?
-                        .as_millis();
-                    i64::try_from(if is(verb, b"EXPIRETIME") {
-                        (ms + 500) / 1000
-                    } else {
-                        ms
-                    })
-                    .map_err(io::Error::other)?
+        b"DEL" | b"UNLINK" | b"GETDEL" => {
+            if exact(2) {
+                if name != b"GETDEL" {
+                    int(out, i64::from(db.delete(unary())?));
+                } else {
+                    db.getdel(unary(), out, |out, value| {
+                        emit(
+                            out,
+                            ReadReply::Value {
+                                bytes: value,
+                                detached: true,
+                            },
+                        )
+                    })?;
                 }
-            };
-            int(out, value);
-            return Ok(false);
+                return Ok(false);
+            }
+            if n > 2 && name != b"GETDEL" {
+                if n - 1 > nazo_state::MAX_WRITE_KEYS {
+                    wide::remove(db, args, out)?;
+                    return Ok(false);
+                }
+                let count = db.remove_many(args.tail(1))?;
+                int(out, count as i64);
+                return Ok(false);
+            }
         }
-    } else if is(verb, b"TTL") || is(verb, b"PTTL") {
-        if exact(2) {
-            let now = db.command_time();
-            let result = match db.expiration(unary())? {
-                None => -2,
-                Some(None) => -1,
-                Some(Some(deadline)) => {
-                    let epoch_ms = |instant| {
-                        clock()
-                            .sample_at(instant)
+        b"EXISTS" | b"TOUCH" => {
+            let _peek = (name == b"EXISTS").then(nazo_state::AccessNoTouch::enter);
+            if exact(2) {
+                out.extend_from_slice(if db.contains_key(unary())? {
+                    b":1\r\n"
+                } else {
+                    b":0\r\n"
+                });
+                return Ok(false);
+            }
+            if n >= 2 {
+                if n - 1 > nazo_state::MAX_READ_KEYS {
+                    wide::read(db, args, out, false, emit)?;
+                } else {
+                    int(out, exists(db, args)?);
+                }
+                return Ok(false);
+            }
+        }
+        b"TIME" => {
+            if exact(1) {
+                let (wall, _) = clock()
+                    .sample_at(db.command_time())
+                    .ok_or_else(|| io::Error::other("invalid server time"))?;
+                let t = wall.duration_since(UNIX_EPOCH).map_err(io::Error::other)?;
+                out.extend_from_slice(b"*2\r\n");
+                bulk(out, Some(t.as_secs().to_string().as_bytes()));
+                bulk(out, Some(t.subsec_micros().to_string().as_bytes()));
+                return Ok(false);
+            }
+        }
+        b"EXPIRETIME" | b"PEXPIRETIME" => {
+            if exact(2) {
+                let stamp = db.expiration(unary())?;
+                let value = match stamp {
+                    None => -2,
+                    Some(None) => -1,
+                    Some(Some(at)) => {
+                        let ms = clock()
+                            .sample_at(at)
                             .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                            .map(|d| d.as_millis())
-                            .ok_or_else(|| io::Error::other("invalid expiry clock"))
-                    };
-                    let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
-                    let units = if is(verb, b"TTL") {
-                        (ms + 500) / 1000
-                    } else {
-                        ms
-                    };
-                    let Ok(value) = i64::try_from(units) else {
-                        error(out, "-ERR TTL exceeds protocol integer range");
-                        return Ok(false);
-                    };
-                    value
-                }
-            };
-            int(out, result);
-            return Ok(false);
-        }
-    } else if is(verb, b"PERSIST") {
-        if exact(2) {
-            int(
-                out,
-                i64::from(db.expire_if(unary(), None, |old| old.is_some())?),
-            );
-            return Ok(false);
-        }
-    } else if is(verb, b"EXPIRE")
-        || is(verb, b"PEXPIRE")
-        || is(verb, b"EXPIREAT")
-        || is(verb, b"PEXPIREAT")
-    {
-        if n >= 3 {
-            let unit: &[u8] = if is(verb, b"EXPIRE") {
-                b"EX"
-            } else if is(verb, b"PEXPIRE") {
-                b"PX"
-            } else if is(verb, b"EXPIREAT") {
-                b"EXAT"
-            } else {
-                b"PXAT"
-            };
-            expire(db, args, out, unit)?;
-            return Ok(false);
-        }
-    } else if is(verb, b"GETEX") {
-        if n >= 2 {
-            getex(db, args, out)?;
-            return Ok(false);
-        }
-    } else if is(verb, b"GETSET") {
-        if exact(3) {
-            let options = SetOptions {
-                get: true,
-                ..SetOptions::default()
-            };
-            store(db, out, unary(), args.at(2), options)?;
-            return Ok(false);
-        }
-    } else if is(verb, b"SETEX") || is(verb, b"PSETEX") {
-        if exact(4) {
-            let unit = if is(verb, b"SETEX") { b"EX" } else { b"PX" };
-            let mut options = SetOptions::default();
-            match options.set_deadline(db.command_time(), unit, args.at(2)) {
-                Ok(()) => store(db, out, unary(), args.at(3), options)?,
-                Err(msg) => expiry_error(out, msg, verb),
+                            .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))?
+                            .as_millis();
+                        i64::try_from(if name == b"EXPIRETIME" {
+                            (ms + 500) / 1000
+                        } else {
+                            ms
+                        })
+                        .map_err(io::Error::other)?
+                    }
+                };
+                int(out, value);
+                return Ok(false);
             }
-            return Ok(false);
         }
-    } else if is(verb, b"INCR") || is(verb, b"DECR") || is(verb, b"INCRBY") || is(verb, b"DECRBY") {
-        let by = is(verb, b"INCRBY") || is(verb, b"DECRBY");
-        if n == if by { 3 } else { 2 } {
-            match if by { number(args.at(2)) } else { Ok(1) } {
-                Ok(i64::MIN) if is(verb, b"DECRBY") => error(out, "-ERR decrement would overflow"),
-                Ok(delta) => counter(
-                    db,
+        b"TTL" | b"PTTL" => {
+            if exact(2) {
+                let now = db.command_time();
+                let result = match db.expiration(unary())? {
+                    None => -2,
+                    Some(None) => -1,
+                    Some(Some(deadline)) => {
+                        let epoch_ms = |instant| {
+                            clock()
+                                .sample_at(instant)
+                                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                                .map(|d| d.as_millis())
+                                .ok_or_else(|| io::Error::other("invalid expiry clock"))
+                        };
+                        let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
+                        let units = if name == b"TTL" {
+                            (ms + 500) / 1000
+                        } else {
+                            ms
+                        };
+                        let Ok(value) = i64::try_from(units) else {
+                            error(out, "-ERR TTL exceeds protocol integer range");
+                            return Ok(false);
+                        };
+                        value
+                    }
+                };
+                int(out, result);
+                return Ok(false);
+            }
+        }
+        b"PERSIST" => {
+            if exact(2) {
+                int(
                     out,
-                    unary(),
-                    delta,
-                    is(verb, b"DECR") || is(verb, b"DECRBY"),
-                )?,
-                Err(msg) => error(out, msg),
-            }
-            return Ok(false);
-        }
-    } else if is(verb, b"SCAN") {
-        crate::commands::scan::run(db, args, out)?;
-        return Ok(false);
-    } else if is(verb, b"MULTI") || is(verb, b"WATCH") || is(verb, b"UNWATCH") {
-        // Unsupported transaction entry must not reinterpret already-pipelined
-        // transaction commands as independent writes. No transaction is started.
-        error(
-            out,
-            "-ERR transactions are not supported; closing connection",
-        );
-        return Ok(true);
-    } else if is(verb, b"CLIENT") {
-        if exact(4)
-            && is(unary(), b"SETINFO")
-            && (is(args.at(2), b"LIB-NAME") || is(args.at(2), b"LIB-VER"))
-        {
-            out.extend_from_slice(OK);
-        } else {
-            error(out, "-ERR unsupported CLIENT subcommand");
-        }
-        return Ok(false);
-    } else if is(verb, b"MGET") {
-        if n >= 2 {
-            if n - 1 > nazo_state::MAX_READ_KEYS {
-                wide::read(db, args, out, true, emit)?;
+                    i64::from(db.expire_if(unary(), None, |old| old.is_some())?),
+                );
                 return Ok(false);
             }
-            let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
-            let keys = &mut keys[..n - 1];
-            for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
-                *slot = key;
-            }
-            let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
-            ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
-            return Ok(false);
         }
-    } else if is(verb, b"MSETEX") || is(verb, b"MSETNX") {
-        multi_set::execute(db, args, out)?;
-        return Ok(false);
-    } else if is(verb, b"MSET") {
-        if n >= 3 && !n.is_multiple_of(2) {
-            if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
-                wide::set(db, args, out)?;
+        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => {
+            if n >= 3 {
+                let unit: &[u8] = if name == b"EXPIRE" {
+                    b"EX"
+                } else if name == b"PEXPIRE" {
+                    b"PX"
+                } else if name == b"EXPIREAT" {
+                    b"EXAT"
+                } else {
+                    b"PXAT"
+                };
+                expire(db, args, out, unit)?;
                 return Ok(false);
             }
-            let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
-            let pairs = &mut pairs[..n / 2];
-            for (i, pair) in pairs.iter_mut().enumerate() {
-                *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+        }
+        b"GETEX" => {
+            if n >= 2 {
+                getex(db, args, out)?;
+                return Ok(false);
             }
-            nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
+        }
+        b"GETSET" => {
+            if exact(3) {
+                let options = SetOptions {
+                    get: true,
+                    ..SetOptions::default()
+                };
+                store(db, out, unary(), args.at(2), options)?;
+                return Ok(false);
+            }
+        }
+        b"SETEX" | b"PSETEX" => {
+            if exact(4) {
+                let unit = if name == b"SETEX" { b"EX" } else { b"PX" };
+                let mut options = SetOptions::default();
+                match options.set_deadline(db.command_time(), unit, args.at(2)) {
+                    Ok(()) => store(db, out, unary(), args.at(3), options)?,
+                    Err(msg) => expiry_error(out, msg, verb),
+                }
+                return Ok(false);
+            }
+        }
+        b"INCR" | b"DECR" | b"INCRBY" | b"DECRBY" => {
+            let by = name == b"INCRBY" || name == b"DECRBY";
+            if n == if by { 3 } else { 2 } {
+                match if by { number(args.at(2)) } else { Ok(1) } {
+                    Ok(i64::MIN) if name == b"DECRBY" => {
+                        error(out, "-ERR decrement would overflow")
+                    }
+                    Ok(delta) => counter(
+                        db,
+                        out,
+                        unary(),
+                        delta,
+                        name == b"DECR" || name == b"DECRBY",
+                    )?,
+                    Err(msg) => error(out, msg),
+                }
+                return Ok(false);
+            }
+        }
+        b"SCAN" => {
+            crate::commands::scan::run(db, args, out)?;
+            return Ok(false);
+        }
+        b"MULTI" | b"WATCH" | b"UNWATCH" => {
+            // Unsupported transaction entry must not reinterpret already-pipelined
+            // transaction commands as independent writes. No transaction is started.
+            error(
+                out,
+                "-ERR transactions are not supported; closing connection",
+            );
+            return Ok(true);
+        }
+        b"CLIENT" => {
+            if exact(4)
+                && is(unary(), b"SETINFO")
+                && (is(args.at(2), b"LIB-NAME") || is(args.at(2), b"LIB-VER"))
+            {
+                out.extend_from_slice(OK);
+            } else {
+                error(out, "-ERR unsupported CLIENT subcommand");
+            }
+            return Ok(false);
+        }
+        b"MGET" => {
+            if n >= 2 {
+                if n - 1 > nazo_state::MAX_READ_KEYS {
+                    wide::read(db, args, out, true, emit)?;
+                    return Ok(false);
+                }
+                let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
+                let keys = &mut keys[..n - 1];
+                for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
+                    *slot = key;
+                }
+                let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
+                ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
+                return Ok(false);
+            }
+        }
+        b"MSETEX" | b"MSETNX" => {
+            multi_set::execute(db, args, out)?;
+            return Ok(false);
+        }
+        b"MSET" => {
+            if n >= 3 && !n.is_multiple_of(2) {
+                if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
+                    wide::set(db, args, out)?;
+                    return Ok(false);
+                }
+                let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
+                let pairs = &mut pairs[..n / 2];
+                for (i, pair) in pairs.iter_mut().enumerate() {
+                    *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+                }
+                nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
+                out.extend_from_slice(OK);
+                return Ok(false);
+            }
+        }
+        b"QUIT" => {
             out.extend_from_slice(OK);
-            return Ok(false);
+            return Ok(true);
         }
-    } else if is(verb, b"QUIT") {
-        out.extend_from_slice(OK);
-        return Ok(true);
-    } else if is(verb, b"NZSYNC") || is(verb, b"NZCHECKPOINT") {
-        if exact(1) {
-            let enabled = if is(verb, b"NZSYNC") {
-                db.barrier()?
-            } else {
-                db.checkpoint()?
-            };
-            if enabled {
-                out.extend_from_slice(b"+OK\r\n");
-            } else {
-                error(out, "-ERR persistence is disabled");
+        b"NZSYNC" | b"NZCHECKPOINT" => {
+            if exact(1) {
+                let enabled = if name == b"NZSYNC" {
+                    db.barrier()?
+                } else {
+                    db.checkpoint()?
+                };
+                if enabled {
+                    out.extend_from_slice(b"+OK\r\n");
+                } else {
+                    error(out, "-ERR persistence is disabled");
+                }
+                return Ok(false);
+            }
+        }
+        b"DUMP" | b"RESTORE" | b"RESTORE-ASKING" => {
+            if !crate::replication::rdb::command(db, args, out)? {
+                crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-    } else {
-        if !crate::replication::rdb::command(db, args, out)?
-            && !crate::diagnostics::command(args, version, out)
-            && !crate::memory_controls::command(db, args, version, out)?
-            && !crate::commands::execute(db, args, out, version)?
-            && !crate::blocking_list::execute_immediate(db, args, version, out)?
-        {
-            crate::resp::unknown_command(out, args);
+        b"SLOWLOG" | b"LATENCY" | b"HOTKEYS" => {
+            if !crate::diagnostics::command(args, version, out) {
+                crate::resp::unknown_command(out, args);
+            }
+            return Ok(false);
         }
-        return Ok(false);
+        b"OBJECT" | b"MEMORY" => {
+            if !crate::memory_controls::command(db, args, version, out)? {
+                crate::resp::unknown_command(out, args);
+            }
+            return Ok(false);
+        }
+        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
+        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
+        | b"BZMOVE" => {
+            if !crate::blocking_list::execute_immediate(db, args, version, out)? {
+                crate::resp::unknown_command(out, args);
+            }
+            return Ok(false);
+        }
+        _ => {
+            if !crate::commands::execute(db, name, args, out, version)? {
+                crate::resp::unknown_command(out, args);
+            }
+            return Ok(false);
+        }
     }
     crate::resp::wrong_arity(out, verb);
     Ok(false)

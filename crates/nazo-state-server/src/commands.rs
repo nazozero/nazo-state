@@ -351,8 +351,11 @@ impl<'a> Aggregate<'a> {
     }
 }
 
+// The engine supplies the already ASCII-folded command word. Keep the original
+// arguments for command-specific parsing and protocol error text.
 pub(crate) fn execute(
     db: &impl Engine,
+    name: &[u8],
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
@@ -361,7 +364,7 @@ pub(crate) fn execute(
         return Ok(true);
     }
     let start = out.len();
-    let result = dispatch(db, args, out, ver);
+    let result = dispatch(db, name, args, out, ver);
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
         error(out, "-ERR reply exceeds service limit");
@@ -591,14 +594,13 @@ pub(super) fn render_xread<B: NativeBackend>(
     Ok(streams != 0)
 }
 
-fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -> io::Result<bool> {
-    let raw = a.at(0);
-    let mut name = [0; 32];
-    let Some(name) = name.get_mut(..raw.len()) else {
-        return Ok(false);
-    };
-    name.copy_from_slice(raw);
-    name.make_ascii_uppercase();
+fn dispatch<E: Engine>(
+    db: &E,
+    name: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
     }
@@ -612,7 +614,7 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
     // family-prefix fallbacks after the exact verbs for unknown family members.
-    match &*name {
+    match name {
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
         | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
         b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
@@ -664,7 +666,7 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
         | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => {
             let handled = sorted::run(&db, name, a, out, v)?;
             if handled
-                && matches!(&*name, b"ZADD" | b"ZINCRBY")
+                && matches!(name, b"ZADD" | b"ZINCRBY")
                 && let Some(key) = a.get(1)
             {
                 adapter.0.list_pushed(key);
@@ -693,14 +695,6 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
         b"COMMAND" => catalog::run(a, out, v),
         b"JSON.MSET" => return json::mset(adapter.0, a, out, v),
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
-        b"DBSIZE" if n == 1 => {
-            let mut keys = 0;
-            adapter.0.visit_live_rows(&mut |_, _| {
-                keys += 1;
-                Ok(())
-            })?;
-            int(out, keys);
-        }
         b"RANDOMKEY" if n == 1 => {
             use std::hash::BuildHasher;
             let random = std::hash::RandomState::new();
@@ -714,7 +708,7 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
             })?;
             item(out, chosen.as_ref().map(|(_, key)| key.as_slice()), v);
         }
-        b"KEYS" | b"DBSIZE" | b"RANDOMKEY" => resp::wrong_arity(out, name),
+        b"KEYS" | b"RANDOMKEY" => resp::wrong_arity(out, name),
         b"APPEND" if n == 3 => int(
             out,
             db.write_range_bounded(key(), None, a.at(2), resp::MAX_BULK)? as i64,
