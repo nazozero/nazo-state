@@ -361,6 +361,16 @@ impl Transaction {
             .iter()
             .any(|command| matches!(command.keys, Keys::HashImport))
             .then(|| fieldsets.clone());
+        let mut cluster_seed = waiters
+            .cluster
+            .as_deref()
+            .filter(|_| {
+                self.commands
+                    .iter()
+                    .any(|command| crate::cluster::changes_slots(command.args()))
+            })
+            .map(|cluster| (cluster, waiters.follower.role_view()));
+        let mut cluster_pending = None;
         let mut persistence_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
@@ -373,6 +383,9 @@ impl Transaction {
             if snapshot_config {
                 persistence_pending =
                     Some(crate::persistence::Pending::begin(&waiters.persistence));
+            }
+            if let Some((cluster, role)) = cluster_seed.take() {
+                cluster_pending = Some(crate::cluster::Pending::begin(cluster, role)?);
             }
             if replies.enabled() {
                 reply.extend_from_slice(resp::numeric_line(
@@ -518,7 +531,11 @@ impl Transaction {
                         self.write_offset,
                         Some(waiters.persistence.clone()),
                         self.aof_sequence,
-                        waiters.follower.active(),
+                        waiters
+                            .cluster
+                            .as_ref()
+                            .and_then(|cluster| cluster.scoped_replica())
+                            .unwrap_or_else(|| waiters.follower.active()),
                         &mut reply,
                     );
                     continue;
@@ -564,7 +581,12 @@ impl Transaction {
                 } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
                     crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
                 } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
-                    if waiters.follower.active() {
+                    if waiters
+                        .cluster
+                        .as_ref()
+                        .is_some_and(|cluster| cluster.scoped_role(&mut reply))
+                    {
+                    } else if waiters.follower.active() {
                         waiters.follower.command(args, &mut reply);
                     } else {
                         waiters.primary.role(&mut reply);
@@ -649,15 +671,35 @@ impl Transaction {
                 pending.prepare(&Staged::new(&[], &mut rows))?;
             }
             let (edits, wakes) = rows.finish();
+            if let Some(pending) = &mut cluster_pending {
+                pending.prepare()?;
+            }
             Ok((edits, (true, wakes)))
         });
-        if let Some(pending) = persistence_pending.take()
+        let mut cluster_published = None;
+        if let Some(pending) = cluster_pending.take()
             && result.is_ok()
         {
-            if let Err(error) = pending.commit(db, waiters, &publications) {
-                subscriptions.rollback();
-                return Err(error);
+            match pending.publish() {
+                Ok(published) => cluster_published = Some(published),
+                Err(error) => {
+                    subscriptions.rollback();
+                    return Err(error);
+                }
             }
+        }
+        if let Some(pending) = persistence_pending.take()
+            && result.is_ok()
+            && let Err(error) = pending.commit(db, waiters, &publications)
+        {
+            subscriptions.rollback();
+            return Err(error);
+        }
+        if let Some(published) = cluster_published
+            && let Err(error) = published.finish()
+        {
+            subscriptions.rollback();
+            return Err(error);
         }
         if let Some(watched) = &watched {
             watched.publish(db, result.is_ok())?;

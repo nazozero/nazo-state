@@ -72,7 +72,80 @@ struct State {
     failover: bool,
     failover_refused: bool,
 }
+/// A cold command view captured before entering an atomic storage scope.
+#[derive(Clone)]
+pub(crate) struct RoleView {
+    upstream: Option<SocketAddr>,
+    connected: bool,
+    replid: String,
+    offset: i64,
+}
+impl RoleView {
+    pub(crate) fn upstream(&self) -> Option<SocketAddr> {
+        self.upstream
+    }
+    pub(crate) fn offset(&self) -> i64 {
+        self.offset
+    }
+    pub(crate) fn configure(&mut self, target: Option<SocketAddr>) {
+        if self.upstream != target {
+            self.upstream = target;
+            self.connected = false;
+            self.replid.clear();
+        }
+    }
+    pub(crate) fn info(&self) -> Option<String> {
+        let addr = self.upstream?;
+        Some(format!(
+            "# Replication\r\nrole:slave\r\nmaster_host:{}\r\nmaster_port:{}\r\nmaster_link_status:{}\r\nmaster_sync_in_progress:0\r\nslave_read_only:1\r\nslave_priority:100\r\nreplica_announced:1\r\nslave_repl_offset:{}\r\nmaster_replid:{}\r\nconnected_slaves:0\r\n",
+            addr.ip(),
+            addr.port(),
+            if self.connected { "up" } else { "down" },
+            self.offset,
+            self.replid
+        ))
+    }
+    pub(crate) fn write(&self, out: &mut Vec<u8>) {
+        if let Some(addr) = self.upstream {
+            out.extend_from_slice(b"*5\r\n");
+            resp::bulk(out, Some(b"slave"));
+            resp::bulk(out, Some(addr.ip().to_string().as_bytes()));
+            resp::int(out, i64::from(addr.port()));
+            resp::bulk(
+                out,
+                Some(if self.connected {
+                    b"connected"
+                } else {
+                    b"connect"
+                }),
+            );
+            resp::int(out, if self.connected { self.offset } else { -1 });
+        } else {
+            out.extend_from_slice(b"*3\r\n");
+            resp::bulk(out, Some(b"master"));
+            resp::int(out, self.offset);
+            out.extend_from_slice(b"*0\r\n");
+        }
+    }
+}
+
 impl Follower {
+    pub(crate) fn role_view(&self) -> RoleView {
+        let state = self.state.lock().unwrap();
+        RoleView {
+            upstream: state.upstream,
+            connected: state.connected,
+            replid: state.replid.clone(),
+            offset: state.offset,
+        }
+    }
+    pub(crate) fn check_target(&self, target: Option<SocketAddr>) -> io::Result<()> {
+        if target.is_some() && self.start.get().is_none() {
+            Err(io::Error::other("replication transport unavailable"))
+        } else {
+            Ok(())
+        }
+    }
     pub(crate) fn request_ack(&self) {
         self.requested_ack.store(true, Ordering::Release);
     }
@@ -184,16 +257,7 @@ impl Follower {
         Ok(())
     }
     pub(crate) fn info(&self) -> Option<String> {
-        let s = self.state.lock().unwrap();
-        let addr = s.upstream?;
-        Some(format!(
-            "# Replication\r\nrole:slave\r\nmaster_host:{}\r\nmaster_port:{}\r\nmaster_link_status:{}\r\nmaster_sync_in_progress:0\r\nslave_read_only:1\r\nslave_priority:100\r\nreplica_announced:1\r\nslave_repl_offset:{}\r\nmaster_replid:{}\r\nconnected_slaves:0\r\n",
-            addr.ip(),
-            addr.port(),
-            if s.connected { "up" } else { "down" },
-            s.offset,
-            s.replid
-        ))
+        self.role_view().info()
     }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>) -> bool {
         let verb = args.at(0);
@@ -202,27 +266,7 @@ impl Follower {
                 resp::wrong_arity(out, b"role");
                 return true;
             }
-            let s = self.state.lock().unwrap();
-            if let Some(addr) = s.upstream {
-                out.extend_from_slice(b"*5\r\n");
-                resp::bulk(out, Some(b"slave"));
-                resp::bulk(out, Some(addr.ip().to_string().as_bytes()));
-                resp::int(out, i64::from(addr.port()));
-                resp::bulk(
-                    out,
-                    Some(if s.connected {
-                        b"connected"
-                    } else {
-                        b"connect"
-                    }),
-                );
-                resp::int(out, s.offset);
-            } else {
-                out.extend_from_slice(b"*3\r\n");
-                resp::bulk(out, Some(b"master"));
-                resp::int(out, s.offset);
-                out.extend_from_slice(b"*0\r\n");
-            }
+            self.role_view().write(out);
             true
         } else if verb.eq_ignore_ascii_case(b"REPLICAOF") || verb.eq_ignore_ascii_case(b"SLAVEOF") {
             if self.coordinating.load(Ordering::Acquire) {

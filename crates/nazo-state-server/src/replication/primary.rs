@@ -555,7 +555,10 @@ impl Primary {
         set_pause(history.offset);
     }
     pub(crate) fn offset(&self) -> i64 {
-        self.state.lock().unwrap().offset
+        // Cluster metadata and deferred bus publications also run inside an
+        // EXEC that owns history. Report its committed prefix, as ROLE and
+        // INFO do, without reacquiring that same history mutex.
+        self.published_offset.load(Ordering::Acquire)
     }
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)

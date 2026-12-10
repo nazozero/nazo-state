@@ -11,7 +11,8 @@ impl Cluster {
         db.command_scope(|read| {
             // EXEC already owns the storage scope. Take cluster control second in
             // both paths, avoiding an inverse order with a standalone TRIMSLOTS.
-            let state = self.state.lock().unwrap();
+            let source = self.state_source();
+            let state = source.lock().unwrap();
             if !crate::replication::replaying() && state.own.master.is_none() {
                 for &(first, last) in ranges {
                     for slot in first..=last {

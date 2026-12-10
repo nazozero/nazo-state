@@ -71,8 +71,10 @@ pub(crate) fn run(
     }
     if section(b"REPLICATION") && shared.sentinel.is_none() {
         let mut replication = shared
-            .follower
-            .info()
+            .cluster
+            .as_ref()
+            .and_then(|cluster| cluster.scoped_replication_info())
+            .or_else(|| shared.follower.info())
             .unwrap_or_else(|| shared.primary.info());
         if replication.contains("master_failover_state:") {
             replication = replication.replace(

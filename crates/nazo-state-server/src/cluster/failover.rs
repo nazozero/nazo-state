@@ -24,7 +24,7 @@ impl Pause {
 }
 impl Cluster {
     pub(crate) fn paused(&self) -> bool {
-        self.state
+        self.state_source()
             .lock()
             .unwrap()
             .paused_until
@@ -38,7 +38,8 @@ impl Cluster {
     }
     pub(super) fn pause_for(&self, replica: &str) {
         self.primary.pause_barrier(|offset| {
-            let mut state = self.state.lock().unwrap();
+            let source = self.state_source();
+            let mut state = source.lock().unwrap();
             if state.own.master.is_none()
                 && state
                     .nodes
@@ -51,7 +52,8 @@ impl Cluster {
         });
     }
     pub(super) fn vote(&self, sender: &str, epoch: u64, force: bool) -> io::Result<bool> {
-        let mut state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let mut state = source.lock().unwrap();
         let eligible = state.own.master.is_none() && state.own.slots.iter().any(|b| *b != 0);
         let failed = state
             .nodes
@@ -68,7 +70,8 @@ impl Cluster {
         Ok(true)
     }
     pub(super) fn voted(&self, sender: &str, epoch: u64) {
-        let mut state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let mut state = source.lock().unwrap();
         let eligible = state
             .nodes
             .get(sender)
@@ -81,7 +84,8 @@ impl Cluster {
         }
     }
     pub(super) fn promote(&self) -> io::Result<()> {
-        let mut state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let mut state = source.lock().unwrap();
         let Some((epoch, _, _)) = state.election.take() else {
             return Ok(());
         };
@@ -103,13 +107,14 @@ impl Cluster {
         state.epoch = state.epoch.max(epoch);
         self.save(&mut state)?;
         drop(state);
-        self.follower.configure(None)?;
+        self.configure_follower(None)?;
         bus::broadcast(self, 1, &[], false)
     }
     pub(super) fn progress(&self) -> io::Result<()> {
         let offset = self.follower.offset();
         let connected = self.follower.connected();
-        let mut state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let mut state = source.lock().unwrap();
         if state
             .manual
             .as_ref()

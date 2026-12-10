@@ -1,6 +1,9 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
 pub(crate) mod failover;
+mod pending;
+#[cfg(test)]
+mod pending_tests;
 #[cfg(test)]
 mod slot_tests;
 mod trim;
@@ -10,9 +13,10 @@ use crate::{
     resp_codec::RespVersion,
 };
 use nazo_state::{Codec, DecimalI64, pubsub::PubSub};
+pub(crate) use pending::Pending;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io::{self, Write},
+    io,
     net::SocketAddr,
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},
@@ -116,6 +120,7 @@ struct Node {
     master: Option<String>,
     failed: bool,
 }
+#[derive(Clone)]
 struct State {
     own: Node,
     internal_secret: [u8; 40],
@@ -134,7 +139,9 @@ struct State {
     reports: BTreeMap<String, BTreeSet<String>>,
     sent: u64,
     received: u64,
+    fenced: bool,
 }
+#[derive(Clone)]
 struct Manual {
     deadline: Instant,
     master_offset: Option<i64>,
@@ -200,10 +207,22 @@ pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
 }
 pub(crate) fn changes_slots(args: Args<'_>) -> bool {
     args.at(0).eq_ignore_ascii_case(b"CLUSTER")
-        && args
-            .get(1)
-            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SETSLOT"))
-        && (4..=5).contains(&args.len())
+        && args.get(1).is_some_and(|sub| {
+            [
+                b"SETSLOT".as_slice(),
+                b"ADDSLOTS",
+                b"ADDSLOTSRANGE",
+                b"DELSLOTS",
+                b"DELSLOTSRANGE",
+                b"REPLICATE",
+                b"FAILOVER",
+                b"MEET",
+                b"SET-CONFIG-EPOCH",
+                b"SAVECONFIG",
+            ]
+            .iter()
+            .any(|name| sub.eq_ignore_ascii_case(name))
+        })
 }
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
@@ -395,8 +414,18 @@ impl State {
             / 2
             + 1
     }
+    fn check_persistence(&self) -> io::Result<()> {
+        if self.fenced {
+            Err(io::Error::other(
+                "cluster configuration publication failed; reopen the server",
+            ))
+        } else {
+            Ok(())
+        }
+    }
     fn healthy(&self, timeout: Duration) -> bool {
-        self.covered() == 16384
+        !self.fenced
+            && self.covered() == 16384
             && self
                 .nodes()
                 .filter(|n| {
@@ -418,7 +447,7 @@ impl State {
 }
 impl Cluster {
     pub(crate) fn internal_secret(&self) -> [u8; 40] {
-        self.state.lock().unwrap().internal_secret
+        self.state_source().lock().unwrap().internal_secret
     }
     pub(crate) fn valid_internal_secret(&self, supplied: &[u8]) -> bool {
         if supplied.len() != 40 {
@@ -431,7 +460,8 @@ impl Cluster {
             == 0
     }
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
-        let state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let state = source.lock().unwrap();
         let shards = std::iter::once(&state.own)
             .chain(state.nodes.values())
             .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
@@ -447,7 +477,8 @@ impl Cluster {
         }
     }
     pub(crate) fn local_slots(&self) -> Vec<u16> {
-        let state = self.state.lock().unwrap();
+        let source = self.state_source();
+        let state = source.lock().unwrap();
         (0..16384).filter(|slot| owns(&state.own, *slot)).collect()
     }
     pub(crate) fn open(
@@ -590,6 +621,7 @@ impl Cluster {
                 reports: BTreeMap::new(),
                 sent: 0,
                 received: 0,
+                fenced: false,
             }),
             file: config.file.clone(),
             timeout: config.timeout,
@@ -605,7 +637,8 @@ impl Cluster {
     }
     pub(crate) fn resume(&self) -> io::Result<()> {
         let target = {
-            let s = self.state.lock().unwrap();
+            let source = self.state_source();
+            let s = source.lock().unwrap();
             s.own
                 .master
                 .as_ref()
@@ -618,6 +651,9 @@ impl Cluster {
         Ok(())
     }
     fn offset(&self) -> i64 {
+        if let Some(offset) = self.scoped_offset() {
+            return offset;
+        }
         if self.follower.active() {
             self.follower.offset()
         } else {
@@ -625,25 +661,16 @@ impl Cluster {
         }
     }
     fn save(&self, state: &mut State) -> io::Result<()> {
+        state.check_persistence()?;
         state.refresh();
-        let nodes=state.nodes().map(|n|serde_json::json!({"id":n.id,"shard_id":n.shard_id,"address":n.address.to_string(),"bus":n.bus,"epoch":n.epoch,"master":n.master,"slots":(0..16384).filter(|s|owns(n,*s)).collect::<Vec<_>>()})).collect::<Vec<_>>();
-        let value = serde_json::json!({"self":state.own.id,"epoch":state.epoch,"voted_epoch":state.voted_epoch,"nodes":nodes});
-        let mut tmp = self.file.clone();
-        tmp.set_extension("tmp");
-        let mut f = std::fs::File::create(&tmp)?;
-        serde_json::to_writer(&mut f, &value).map_err(io::Error::other)?;
-        f.flush()?;
-        f.sync_all()?;
-        drop(f);
-        std::fs::rename(&tmp, &self.file)?;
-        #[cfg(unix)]
-        std::fs::File::open(
-            self.file
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(std::path::Path::new(".")),
-        )?
-        .sync_all()?;
+        if self.defer_save() {
+            return Ok(());
+        }
+        let mut prepared = pending::PreparedConfig::new(&self.file, state)?;
+        if let Err(error) = prepared.publish() {
+            state.fenced |= prepared.renamed;
+            return Err(error);
+        }
         Ok(())
     }
     /// Resolve membership and slots without acquiring keyspace locks. Only
@@ -657,6 +684,28 @@ impl Cluster {
         keys: RouteKeys<'_>,
         out: &mut Vec<u8>,
     ) -> Route {
+        self.route_on(a, asking, readonly, keys, out, &self.state)
+    }
+    pub(crate) fn route_scoped(
+        &self,
+        a: Args<'_>,
+        asking: bool,
+        readonly: bool,
+        keys: RouteKeys<'_>,
+        out: &mut Vec<u8>,
+    ) -> Route {
+        let source = self.state_source();
+        self.route_on(a, asking, readonly, keys, out, &source)
+    }
+    fn route_on(
+        &self,
+        a: Args<'_>,
+        asking: bool,
+        readonly: bool,
+        keys: RouteKeys<'_>,
+        out: &mut Vec<u8>,
+        control: &Mutex<State>,
+    ) -> Route {
         let asking = asking || a.at(0).eq_ignore_ascii_case(b"RESTORE-ASKING");
         let Some(first) = keys.names.first() else {
             return Route::Local;
@@ -669,7 +718,7 @@ impl Cluster {
             );
             return Route::Local;
         }
-        let state = self.state.lock().unwrap();
+        let state = control.lock().unwrap();
         let Some(owner) = state.owner(slot) else {
             resp::error(out, "-CLUSTERDOWN Hash slot not served");
             return Route::Local;
@@ -728,7 +777,7 @@ impl Cluster {
             return Ok(false);
         }
         let sub = a.get(1).unwrap_or_default();
-        if changes_slots(a) {
+        if sub.eq_ignore_ascii_case(b"SETSLOT") && (4..=5).contains(&a.len()) {
             self.set_slot(db, a, out)?;
             return Ok(true);
         }
@@ -739,7 +788,8 @@ impl Cluster {
             return Ok(true);
         }
         let current_offset = self.offset();
-        let mut s = self.state.lock().unwrap();
+        let source = self.state_source();
+        let mut s = source.lock().unwrap();
         s.own.offset = current_offset;
         if sub.eq_ignore_ascii_case(b"MYID") && a.len() == 2 {
             resp::bulk(out, Some(s.own.id.as_bytes()));
@@ -775,7 +825,7 @@ impl Cluster {
                 s.sent,
                 s.received
             );
-            resp::bulk(out, Some(info.as_bytes()));
+            crate::client::text_reply(out, info.as_bytes(), v);
         } else if sub.eq_ignore_ascii_case(b"NODES") && a.len() == 2 {
             let mut text = String::new();
             let slots = s.ranges();
@@ -830,7 +880,7 @@ impl Cluster {
                 }
                 text.push('\n');
             }
-            resp::bulk(out, Some(text.as_bytes()));
+            crate::client::text_reply(out, text.as_bytes(), v);
         } else if sub.eq_ignore_ascii_case(b"SLOTS") && a.len() == 2 {
             let ranges = s.ranges();
             array(out, ranges.len());
@@ -1062,7 +1112,7 @@ impl Cluster {
             s.election = None;
             self.save(&mut s)?;
             drop(s);
-            self.follower.configure(Some(master.address))?;
+            self.configure_follower(Some(master.address))?;
             out.extend_from_slice(resp::OK);
             return Ok(true);
         } else if sub.eq_ignore_ascii_case(b"FAILOVER") && (a.len() == 2 || a.len() == 3) {
@@ -1183,7 +1233,8 @@ impl Cluster {
         // Admission also quiesces already routed commands. Keep storage before
         // cluster control, as EXEC and TRIMSLOTS do, until ownership is saved.
         db.command_scope(|read| {
-            let mut state = self.state.lock().unwrap();
+            let source = self.state_source();
+            let mut state = source.lock().unwrap();
             state.own.offset = offset;
             let kind = a.at(3);
             let node = a.get(4).map(|id| String::from_utf8_lossy(id).into_owned());

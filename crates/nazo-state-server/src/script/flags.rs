@@ -118,7 +118,7 @@ impl Flags {
                 script_slot.set(Some(slot));
             }
         }
-        match cluster.route(
+        match cluster.route_scoped(
             args,
             admission.asking,
             admission.cluster_readonly,

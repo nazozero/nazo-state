@@ -1,4 +1,4 @@
-use super::{Cluster, Node};
+use super::{Cluster, Node, pending::Effect};
 use std::{
     collections::BTreeSet,
     io::{self, Read, Write},
@@ -32,9 +32,10 @@ fn nodeid(b: &[u8]) -> Option<String> {
 fn flags(n: &Node) -> u16 {
     (if n.master.is_some() { 2 } else { 1 }) | if n.failed { 8 } else { 0 }
 }
-fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
+fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> io::Result<Vec<u8>> {
     let offset = cluster.offset();
     let mut s = cluster.state.lock().unwrap();
+    s.check_persistence()?;
     let paused = s.paused_until.is_some_and(|until| until > Instant::now());
     let offset = if paused {
         s.paused_offset.unwrap_or(offset)
@@ -106,7 +107,7 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> Vec<u8> {
             );
         }
     }
-    out
+    Ok(out)
 }
 fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
     let mut first = [0; 8];
@@ -195,6 +196,7 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
     let mut follow = None;
     {
         let mut s = cluster.state.lock().unwrap();
+        s.check_persistence()?;
         let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
         s.received += 1;
         if id == s.own.id {
@@ -383,7 +385,7 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                                             1
                                         },
                                         kind != 5,
-                                    ))?;
+                                    )?)?;
                                 }
                             }
                         })();
@@ -439,7 +441,7 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                                         &cluster,
                                         if meet { 2 } else { 0 },
                                         true,
-                                    ))?;
+                                    )?)?;
                                     meet = false;
                                     let reply = receive(&mut stream)?;
                                     let kind = accept(&cluster, &reply, target)?;
@@ -454,7 +456,7 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                                                 1
                                             },
                                             kind != 5,
-                                        ))?;
+                                        )?)?;
                                     }
                                     drop(cluster);
                                     thread::sleep(Duration::from_millis(200));
@@ -478,6 +480,13 @@ pub(super) fn publish(
     payload: &[u8],
     shard: bool,
 ) -> io::Result<()> {
+    if cluster.defer_effect(|| Effect::Publish {
+        channel: channel.to_vec(),
+        payload: payload.to_vec(),
+        shard,
+    }) {
+        return Ok(());
+    }
     let targets = {
         let s = cluster.state.lock().unwrap();
         s.nodes
@@ -490,7 +499,7 @@ pub(super) fn publish(
             .map(|n| SocketAddr::new(n.address.ip(), n.bus))
             .collect::<Vec<_>>()
     };
-    let mut packet = packet(cluster, if shard { 10 } else { 4 }, false);
+    let mut packet = packet(cluster, if shard { 10 } else { 4 }, false)?;
     packet.extend_from_slice(&(channel.len() as u32).to_be_bytes());
     packet.extend_from_slice(&(payload.len() as u32).to_be_bytes());
     packet.extend_from_slice(channel);
@@ -512,6 +521,13 @@ pub(super) fn broadcast(
     payload: &[u8],
     force: bool,
 ) -> io::Result<()> {
+    if cluster.defer_effect(|| Effect::Broadcast {
+        kind,
+        payload: payload.to_vec(),
+        force,
+    }) {
+        return Ok(());
+    }
     let targets = {
         let s = cluster.state.lock().unwrap();
         s.nodes
@@ -519,7 +535,7 @@ pub(super) fn broadcast(
             .map(|n| SocketAddr::new(n.address.ip(), n.bus))
             .collect::<Vec<_>>()
     };
-    let mut bytes = packet(cluster, kind, false);
+    let mut bytes = packet(cluster, kind, false)?;
     if force {
         bytes[2253] |= 2;
     }
@@ -542,16 +558,19 @@ pub(super) fn broadcast(
 }
 
 pub(super) fn manual_start(cluster: &Cluster, target: SocketAddr) {
+    if cluster.defer_effect(|| Effect::ManualStart(target)) {
+        return;
+    }
     let _ = (|| -> io::Result<()> {
         let mut stream = TcpStream::connect_timeout(&target, Duration::from_millis(100))?;
         stream.set_write_timeout(Some(Duration::from_millis(300)))?;
         stream.set_read_timeout(Some(Duration::from_millis(300)))?;
-        stream.write_all(&packet(cluster, 8, false))?;
+        stream.write_all(&packet(cluster, 8, false)?)?;
         for _ in 0..4 {
             let reply = receive(&mut stream)?;
             let kind = accept(cluster, &reply, target)?;
             if matches!(kind, 0 | 2) {
-                stream.write_all(&packet(cluster, 1, true))?;
+                stream.write_all(&packet(cluster, 1, true)?)?;
             }
             if reply[2253] & 1 != 0 {
                 break;

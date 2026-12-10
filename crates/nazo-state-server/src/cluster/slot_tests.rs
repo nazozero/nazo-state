@@ -40,6 +40,7 @@ fn state() -> State {
         reports: BTreeMap::new(),
         sent: 0,
         received: 0,
+        fenced: false,
     }
 }
 
