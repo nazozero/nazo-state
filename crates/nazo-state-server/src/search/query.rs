@@ -423,7 +423,7 @@ pub(super) fn parse<'a>(
     let Some(at) = expr.windows(2).enumerate().find_map(|(at, s)| {
         (s == b"=>" && expr[at + 2..].trim_ascii_start().starts_with(b"[")).then_some(at)
     }) else {
-        return Ok((parameters(expr, params)?, None, Vec::new()));
+        return Ok((Cow::Borrowed(expr), None, Vec::new()));
     };
     let filter = expr[..at].trim_ascii();
     let filter = filter
@@ -479,7 +479,7 @@ pub(super) fn parse<'a>(
         }
     }
     Ok((
-        parameters(filter, params)?,
+        Cow::Borrowed(filter),
         Some(Knn {
             field,
             blob,
@@ -489,80 +489,6 @@ pub(super) fn parse<'a>(
         }),
         label,
     ))
-}
-
-/// Bind a parameter as one literal token. Escaping keeps spaces and query
-/// operators in parameter values from becoming new parser structure.
-pub(super) fn parameters<'a>(
-    query: &'a [u8],
-    params: &BTreeMap<&[u8], &[u8]>,
-) -> io::Result<Cow<'a, [u8]>> {
-    if !query.contains(&b'$') {
-        return Ok(Cow::Borrowed(query));
-    }
-    let mut out = Vec::new();
-    let mut at = 0;
-    let mut field_range = None;
-    while at < query.len() {
-        if query[at] == b'\\' && at + 1 < query.len() {
-            out.extend_from_slice(&query[at..at + 2]);
-            at += 2;
-            continue;
-        }
-        if query[at] != b'$' {
-            if query[at] == b'[' && at > 0 && query[at - 1] == b':' {
-                field_range = Some(at + 1);
-            } else if query[at] == b']' {
-                field_range = None;
-            }
-            out.push(query[at]);
-            at += 1;
-            continue;
-        }
-        let start = at + 1;
-        at = start;
-        while query
-            .get(at)
-            .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
-        {
-            at += 1;
-        }
-        let name = &query[start..at];
-        if query[at..].trim_ascii_start().starts_with(b":") {
-            out.extend_from_slice(&query[start - 1..at]);
-            continue;
-        }
-        // Geometry has a structured parameter token in the grammar. Preserve
-        // that token and bind its WKT payload after parsing, rather than
-        // turning coordinate punctuation into search expression structure.
-        if field_range.is_some_and(|begin| {
-            let first = query[begin..start - 1]
-                .trim_ascii_start()
-                .split(u8::is_ascii_whitespace)
-                .next()
-                .unwrap_or_default();
-            !first.is_empty()
-                && first.iter().all(u8::is_ascii_alphabetic)
-                && !first.eq_ignore_ascii_case(b"inf")
-                && !first.eq_ignore_ascii_case(b"nan")
-        }) {
-            out.extend_from_slice(&query[start - 1..at]);
-            continue;
-        }
-        let value = params.get(name).ok_or_else(|| {
-            invalid(format!(
-                "SEARCH_PARAM_MISSING No such parameter `{}`",
-                String::from_utf8_lossy(name)
-            ))
-        })?;
-        for &byte in *value {
-            if byte.is_ascii_whitespace() || byte.is_ascii_punctuation() && byte != b'_' {
-                out.push(b'\\');
-            }
-            out.push(byte);
-        }
-    }
-    Ok(Cow::Owned(out))
 }
 
 fn scoped_filter<'a>(filter: Cow<'a, [u8]>, fields: Option<&[&[u8]]>) -> Cow<'a, [u8]> {
@@ -612,6 +538,10 @@ pub(super) fn parameter_dialect(expression: &[u8], dialect: u8) -> io::Result<()
     if dialect != 1 {
         return Ok(());
     }
+    let expression = &expression[..expression
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(expression.len())];
     let mut escaped = false;
     for (offset, &byte) in expression.iter().enumerate() {
         if byte == b'[' && !escaped && offset > 0 && expression[offset - 1] == b':' {

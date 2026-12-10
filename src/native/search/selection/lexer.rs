@@ -124,6 +124,15 @@ fn wildcard_end(raw: &[u8], start: usize) -> Option<usize> {
     None
 }
 
+fn primitive_end(raw: &[u8], start: usize, dialect: u8) -> usize {
+    if dialect >= 2 && raw.get(start) == Some(&b'$') {
+        let end = term_end(raw, start + 1);
+        if end > start + 1 { end } else { start }
+    } else {
+        term_end(raw, start).max(number_end(raw, start, dialect))
+    }
+}
+
 pub(super) fn word_end(raw: &[u8], start: usize, dialect: u8) -> usize {
     if dialect >= 2
         && let Some(end) = wildcard_end(raw, start)
@@ -135,7 +144,7 @@ pub(super) fn word_end(raw: &[u8], start: usize, dialect: u8) -> usize {
         while raw.get(at) == Some(&b'%') {
             at += 1;
         }
-        at = term_end(raw, at).max(number_end(raw, at, dialect));
+        at = primitive_end(raw, at, dialect);
         while raw.get(at) == Some(&b'%') {
             at += 1;
         }
@@ -145,7 +154,7 @@ pub(super) fn word_end(raw: &[u8], start: usize, dialect: u8) -> usize {
         at += 1;
     }
     let body = at;
-    at = term_end(raw, at).max(number_end(raw, at, dialect));
+    at = primitive_end(raw, at, dialect);
     if dialect >= 2
         && let Some(end) = quoted_end(raw, body)
     {

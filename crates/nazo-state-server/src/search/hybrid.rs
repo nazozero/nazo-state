@@ -535,12 +535,11 @@ pub(super) fn execute_profile(
     query_options.scorer =
         nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
             .unwrap_or_default();
-    let text_filter = query::parameters(opt.text, &params)?;
-    let vector_filter = query::parameters(opt.filter, &params)?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let text_report = index.query_with_report(&text_filter, None, query_options)?;
+    let text_report =
+        index.query_with_parameters(opt.text, None, query_options, &[], Some(&params))?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(
             text_report.postings_read,
@@ -554,8 +553,8 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Text query", text.len());
     }
-    let vector_report = index.query_with_report(
-        &vector_filter,
+    let vector_report = index.query_with_parameters(
+        opt.filter,
         Some(Knn {
             field: opt.field,
             blob,
@@ -570,6 +569,8 @@ pub(super) fn execute_profile(
                 .map(|radius| (radius, opt.epsilon.unwrap_or(0.01))),
         }),
         query_options,
+        &[],
+        Some(&params),
     )?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(

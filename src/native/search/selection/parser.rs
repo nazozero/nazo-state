@@ -1,12 +1,15 @@
-use super::{Attributes, Node, Term, TermKind, TermSource, field_error, lexer};
+use super::{
+    Attributes, Node, TagTerm, Term, TermKind, TermSource, field_error, lexer, parameters,
+};
 use crate::native::search::{FieldKind, QueryOptions, SearchIndex, text};
+use parameters::Number;
 use std::io;
 
 pub(super) fn parse<'q>(
     idx: &SearchIndex,
     q: &'q [u8],
     options: QueryOptions,
-    parameters: Option<&crate::native::search::QueryParameters<'_>>,
+    parameters: Option<&crate::native::search::QueryParameters<'q>>,
 ) -> io::Result<Node<'q>> {
     if q.len() > 64 * 1024 {
         return Err(super::invalid("ERR search expression exceeds limit"));
@@ -20,6 +23,8 @@ pub(super) fn parse<'q>(
         operations: 0,
         options,
         parameters,
+        binding_error: None,
+        parameter_terms: false,
     };
     parser.gap();
     if parser.at == q.len() {
@@ -28,7 +33,55 @@ pub(super) fn parse<'q>(
     let root = parser.or(0)?;
     parser.gap();
     if parser.at != q.len() {
-        return Err(parser.syntax(parser.at, &q[parser.at..parser.at + 1]));
+        return Err(parser.syntax(parser.at, &q[parser.last.clone()]));
+    }
+    if let Some(error) = parser.binding_error {
+        return Err(error);
+    }
+    if parser.parameter_terms {
+        fn empty_terms(
+            index: &SearchIndex,
+            node: &Node<'_>,
+            scope: Option<&[usize]>,
+        ) -> io::Result<()> {
+            let supported = |fields: Option<&[usize]>| {
+                index.schema.fields.iter().enumerate().any(|(i, field)| {
+                    fields.is_none_or(|fields| fields.contains(&i))
+                        && matches!(field.kind, FieldKind::Text)
+                        && field.options.index_empty
+                })
+            };
+            let missing = match node {
+                Node::Term(term) => {
+                    term.kind == TermKind::Word && term.raw.is_empty() && !supported(scope)
+                }
+                Node::Tag { field, terms } => {
+                    !index.schema.fields[*field].options.index_empty
+                        && terms.iter().any(|term| {
+                            let term = term.term();
+                            term.kind == TermKind::Word && term.raw.is_empty()
+                        })
+                }
+                Node::Scope(fields, child) => return empty_terms(index, child, Some(fields)),
+                Node::And(children) | Node::Or(children) => {
+                    return children
+                        .iter()
+                        .try_for_each(|node| empty_terms(index, node, scope));
+                }
+                Node::Not(child) | Node::Optional(child) | Node::Attributes(_, child) => {
+                    return empty_terms(index, child, scope);
+                }
+                _ => false,
+            };
+            if missing {
+                Err(super::invalid(
+                    "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
+                ))
+            } else {
+                Ok(())
+            }
+        }
+        empty_terms(idx, &root, None)?;
     }
     fn validate_phonetic(
         node: &Node<'_>,
@@ -84,16 +137,37 @@ pub(super) fn parse<'q>(
     Ok(root)
 }
 
-struct Parser<'i, 'q, 'p, 'v> {
+struct Parser<'i, 'q, 'p> {
     idx: &'i SearchIndex,
     q: &'q [u8],
     at: usize,
     last: std::ops::Range<usize>,
     operations: usize,
     options: QueryOptions,
-    parameters: Option<&'p crate::native::search::QueryParameters<'v>>,
+    parameters: Option<&'p crate::native::search::QueryParameters<'q>>,
+    binding_error: Option<io::Error>,
+    parameter_terms: bool,
 }
-impl<'q> Parser<'_, 'q, '_, '_> {
+impl<'q> Parser<'_, 'q, '_> {
+    // Binding cannot change source grammar. Keep its first failure until all
+    // source tokens have been validated; attributes deliberately bind eagerly.
+    fn bind<T>(&mut self, result: io::Result<T>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
+            Err(error) => {
+                self.binding_error.get_or_insert(error);
+                None
+            }
+        }
+    }
+    fn bind_term(&mut self, term: Term<'q>, tag: bool) -> Option<Term<'q>> {
+        if matches!(term.source, TermSource::Parameter) {
+            self.parameter_terms = true;
+            self.bind(parameters::term(term, self.parameters, tag))
+        } else {
+            Some(term)
+        }
+    }
     fn syntax(&self, offset: usize, near: &[u8]) -> io::Error {
         field_error("Syntax error", offset, near)
     }
@@ -206,17 +280,43 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             self.at += 1;
             self.space();
             let start = self.at;
-            while self
-                .q
-                .get(self.at)
-                .is_some_and(|byte| *byte != b';' && *byte != b'}' && !byte.is_ascii_whitespace())
-            {
-                if self.q[self.at] == b'\\' {
-                    self.at += 1;
+            if self.options.dialect >= 2 {
+                self.at = lexer::word_end(self.q, self.at, self.options.dialect);
+                let next = lexer::skip(self.q, self.at, self.options.dialect);
+                if !matches!(self.q.get(next), Some(b';' | b'}')) {
+                    let end = lexer::word_end(self.q, next, self.options.dialect);
+                    let near = if end > next {
+                        self.q[next..end]
+                            .strip_prefix(b"$")
+                            .unwrap_or(&self.q[next..end])
+                    } else {
+                        self.q[start..self.at]
+                            .strip_prefix(b"$")
+                            .unwrap_or(&self.q[start..self.at])
+                    };
+                    return Err(self.syntax(next, near));
                 }
-                self.at = (self.at + 1).min(self.q.len());
+            } else {
+                while self.q.get(self.at).is_some_and(|byte| {
+                    *byte != b';' && *byte != b'}' && !byte.is_ascii_whitespace()
+                }) {
+                    if self.q[self.at] == b'\\' {
+                        self.at += 1;
+                    }
+                    self.at = (self.at + 1).min(self.q.len());
+                }
             }
-            let value = text::unescape(&self.q[start..self.at]);
+            let raw_value = &self.q[start..self.at];
+            let value = if self.options.dialect >= 2
+                && let Some(parameter) = raw_value.strip_prefix(b"$")
+            {
+                std::borrow::Cow::Borrowed(parameters::string(parameters::get(
+                    self.parameters,
+                    parameter,
+                )?))
+            } else {
+                text::unescape(unquote(raw_value).unwrap_or(raw_value))
+            };
             let invalid = || {
                 io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -345,15 +445,22 @@ impl<'q> Parser<'_, 'q, '_, '_> {
         }
         if term.kind == TermKind::Word
             && !term.verbatim()
+            && !matches!(term.source, TermSource::Parameter)
             && !self.options.no_stopwords
             && self.idx.stopwords.contains(&text::lowercase(&term.value()))
         {
             return Ok(Node::Ignore);
         }
+        if matches!(term.source, TermSource::Parameter) {
+            let at = term.raw.as_ptr().addr() - self.q.as_ptr().addr();
+            self.last = at..at + term.raw.len();
+        }
         Ok(if raw == b"*" {
             Node::All
-        } else {
+        } else if let Some(term) = self.bind_term(term, false) {
             Node::Term(term)
+        } else {
+            Node::Empty
         })
     }
     fn missing(&mut self) -> io::Result<Node<'q>> {
@@ -457,6 +564,13 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             let raw_start = self.at + 1;
             self.at += 1;
             while self.q.get(self.at).is_some_and(|&byte| byte != end) {
+                if tag
+                    && self.options.dialect >= 2
+                    && let Some(close) = lexer::quoted_end(self.q, self.at)
+                {
+                    self.at = close;
+                    continue;
+                }
                 if self.q[self.at] == b'\\' {
                     self.at += 1;
                 }
@@ -479,10 +593,12 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             if fields.len() != 1 {
                 return Err(self.syntax(start, raw_names));
             }
+            let words = if numeric {
+                bracket_words(raw, self.options.dialect)
+            } else {
+                Vec::new()
+            };
             if numeric {
-                let words: Vec<_> = whitespace_words(raw)
-                    .filter(|word| !word.is_empty())
-                    .collect();
                 let predicate_word = words.first().copied().unwrap_or_default();
                 let geometry = !predicate_word.is_empty()
                     && predicate_word.iter().all(u8::is_ascii_alphabetic)
@@ -494,6 +610,13 @@ impl<'q> Parser<'_, 'q, '_, '_> {
                             return Err(self.syntax(raw_start + raw.len(), predicate_word));
                         };
                         let offset = near.as_ptr().addr() - self.q.as_ptr().addr();
+                        if words.len() == 2 && Number::parse(near, self.options.dialect).is_some() {
+                            // TERM + numeric can still start a vector-range
+                            // clause. Its missing blob is discovered by the
+                            // closing bracket, which retains the numeric token
+                            // as the diagnostic's nearest value.
+                            return Err(self.syntax(raw_start + raw.len(), near));
+                        }
                         let remaining = &self.q[offset..raw_start + raw.len()];
                         let near = if matches!(remaining.first(), Some(b'\"' | b'\'')) {
                             let end = remaining[1..]
@@ -534,35 +657,26 @@ impl<'q> Parser<'_, 'q, '_, '_> {
                     else {
                         return Err(field_error("Expected a GEOSHAPE field", start, raw_names));
                     };
-                    let name = &parameter[1..];
-                    let wkt = self
-                        .parameters
-                        .and_then(|parameters| parameters.get(name))
-                        .ok_or_else(|| {
-                            super::invalid(format!(
-                                "SEARCH_PARAM_MISSING No such parameter `{}`",
-                                String::from_utf8_lossy(name)
-                            ))
-                        })?;
-                    let shape = crate::native::search::geometry::Shape::parse(wkt, coordinates)
-                        .map_err(|message| {
-                            super::invalid(format!(
-                                "SEARCH_VALUE_BAD Error querying geoshape index: {message}"
-                            ))
-                        })?;
-                    return Ok(Node::GeoShape {
-                        field,
-                        predicate,
-                        wkt: wkt.to_vec(),
-                        shape,
-                    });
+                    let bound = (|| {
+                        let wkt =
+                            parameters::string(parameters::get(self.parameters, &parameter[1..])?);
+                        let shape = crate::native::search::geometry::Shape::parse(wkt, coordinates)
+                            .map_err(|message| {
+                                super::invalid(format!(
+                                    "SEARCH_VALUE_BAD Error querying geoshape index: {message}"
+                                ))
+                            })?;
+                        Ok(Node::GeoShape {
+                            field,
+                            predicate,
+                            wkt: wkt.to_vec(),
+                            shape,
+                        })
+                    })();
+                    return Ok(self.bind(bound).unwrap_or(Node::Empty));
                 }
             }
-            let geo = numeric
-                && whitespace_words(raw)
-                    .filter(|word| !word.is_empty())
-                    .count()
-                    == 4;
+            let geo = numeric && words.len() == 4;
             if self.options.dialect >= 2
                 && !(if numeric {
                     if geo {
@@ -587,80 +701,90 @@ impl<'q> Parser<'_, 'q, '_, '_> {
                 ));
             }
             if geo {
-                let words: Vec<_> = whitespace_words(raw)
-                    .filter(|word| !word.is_empty())
-                    .collect();
-                let number = |raw: &[u8]| {
-                    std::str::from_utf8(&text::unescape(raw))
-                        .ok()
-                        .and_then(|value| value.parse::<f64>().ok())
-                };
-                let invalid_coordinate = |word: &[u8]| {
-                    if self.options.dialect >= 2 {
-                        self.syntax(words[2].as_ptr().addr() - self.q.as_ptr().addr(), words[2])
-                    } else {
-                        self.syntax(word.as_ptr().addr() - self.q.as_ptr().addr(), word)
-                    }
-                };
-                let longitude = number(words[0]).ok_or_else(|| invalid_coordinate(words[0]))?;
-                let latitude = number(words[1]).ok_or_else(|| invalid_coordinate(words[1]))?;
-                if !(-180. ..=180.).contains(&longitude) || !(-90. ..=90.).contains(&latitude) {
-                    return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter lat/lon"));
+                let mut coordinates = Vec::with_capacity(3);
+                for (i, raw) in words[..3].iter().enumerate() {
+                    coordinates.push(Number::parse(raw, self.options.dialect).ok_or_else(
+                        || {
+                            let near = if self.options.dialect >= 2 && i == 0 {
+                                words[2]
+                            } else {
+                                raw
+                            };
+                            self.syntax(near.as_ptr().addr() - self.q.as_ptr().addr(), near)
+                        },
+                    )?);
                 }
-                let radius = number(words[2])
-                    .filter(|radius| *radius > 0.)
-                    .ok_or_else(|| super::invalid("SEARCH_SYNTAX Invalid GeoFilter radius"))?;
-                let unit = if words[3].eq_ignore_ascii_case(b"m") {
-                    "m"
-                } else if words[3].eq_ignore_ascii_case(b"km") {
-                    "km"
-                } else if words[3].eq_ignore_ascii_case(b"ft") {
-                    "ft"
-                } else if words[3].eq_ignore_ascii_case(b"mi") {
-                    "mi"
-                } else {
-                    return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter unit"));
-                };
-                return Ok(
-                    if matches!(self.idx.schema.fields[field].kind, FieldKind::Geo) {
-                        Node::Geo {
-                            field,
-                            center: crate::native::GeoPoint {
-                                longitude,
-                                latitude,
-                            },
-                            radius,
-                            unit,
-                        }
+                let bound = (|| {
+                    let longitude = coordinates[0].resolve(self.parameters)?;
+                    let latitude = coordinates[1].resolve(self.parameters)?;
+                    let radius = coordinates[2].resolve(self.parameters)?;
+                    if longitude < -180. || longitude > 180. || latitude < -90. || latitude > 90. {
+                        return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter lat/lon"));
+                    }
+                    if radius <= 0. {
+                        return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter radius"));
+                    }
+                    let unit = if let Some(name) = words[3].strip_prefix(b"$") {
+                        parameters::string(parameters::get(self.parameters, name)?)
                     } else {
-                        Node::Empty
-                    },
-                );
+                        words[3]
+                    };
+                    let unit = if unit.eq_ignore_ascii_case(b"m") {
+                        "m"
+                    } else if unit.eq_ignore_ascii_case(b"km") {
+                        "km"
+                    } else if unit.eq_ignore_ascii_case(b"ft") {
+                        "ft"
+                    } else if unit.eq_ignore_ascii_case(b"mi") {
+                        "mi"
+                    } else {
+                        return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter unit"));
+                    };
+                    Ok(
+                        if matches!(self.idx.schema.fields[field].kind, FieldKind::Geo) {
+                            Node::Geo {
+                                field,
+                                center: crate::native::GeoPoint {
+                                    longitude,
+                                    latitude,
+                                },
+                                radius,
+                                unit,
+                            }
+                        } else {
+                            Node::Empty
+                        },
+                    )
+                })();
+                return Ok(self.bind(bound).unwrap_or(Node::Empty));
             }
             if numeric && !matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric) {
                 return Ok(Node::Empty);
             }
             return if numeric {
-                let mut words = whitespace_words(raw).filter(|word| !word.is_empty());
-                let lo = bound(words.next().ok_or_else(|| self.syntax(raw_start, raw))?)?;
-                let hi = bound(words.next().ok_or_else(|| self.syntax(raw_start, raw))?)?;
-                if words.next().is_some() {
+                if words.len() != 2 {
                     return Err(self.syntax(raw_start, raw));
                 }
-                Ok(Node::Numeric { field, lo, hi })
-            } else {
-                let terms = split(raw, b'|')
-                    .map(|raw| {
-                        let raw = raw.trim_ascii();
-                        let mut term = term(
-                            if raw == b"\"\"" { b"" } else { raw },
-                            raw_start,
-                            self.options.dialect,
-                        )?;
-                        term.source = TermSource::Tag;
-                        Ok(term)
+                let parse = |raw: &'q [u8]| {
+                    let stripped = raw.strip_prefix(b"(").unwrap_or(raw);
+                    Number::parse(stripped, self.options.dialect)
+                        .map(|number| (number, stripped.len() == raw.len()))
+                        .ok_or_else(|| {
+                            self.syntax(raw.as_ptr().addr() - self.q.as_ptr().addr(), raw)
+                        })
+                };
+                let (lo, include_lo) = parse(words[0])?;
+                let (hi, include_hi) = parse(words[1])?;
+                let bound = (|| {
+                    Ok(Node::Numeric {
+                        field,
+                        lo: (lo.range(self.parameters, true)?, include_lo),
+                        hi: (hi.range(self.parameters, false)?, include_hi),
                     })
-                    .collect::<io::Result<Vec<_>>>()?;
+                })();
+                Ok(self.bind(bound).unwrap_or(Node::Empty))
+            } else {
+                let terms = self.tag_terms(raw, raw_start)?;
                 Ok(Node::Tag { field, terms })
             };
         }
@@ -695,6 +819,82 @@ impl<'q> Parser<'_, 'q, '_, '_> {
         } else {
             Node::Scope(fields, Box::new(node))
         })
+    }
+    fn tag_terms(&mut self, raw: &'q [u8], offset: usize) -> io::Result<Vec<TagTerm<'q>>> {
+        if self.options.dialect == 1 {
+            return split(raw, b'|')
+                .map(|raw| {
+                    let raw = raw.trim_ascii();
+                    let mut term = term(if raw == b"\"\"" { b"" } else { raw }, offset, 1)?;
+                    term.source = TermSource::Tag;
+                    Ok(TagTerm::Single(term))
+                })
+                .collect();
+        }
+        let mut groups = Vec::new();
+        let mut parts: Vec<Term<'q>> = Vec::new();
+        let mut at = 0;
+        let mut last = raw;
+        loop {
+            at = lexer::skip(raw, at, self.options.dialect);
+            if at == raw.len() || raw.get(at) == Some(&b'|') {
+                if parts.is_empty() {
+                    return Err(self.syntax(offset + at, last));
+                }
+                groups.push(std::mem::take(&mut parts));
+                if at == raw.len() {
+                    break;
+                }
+                at += 1;
+                continue;
+            }
+            let end = lexer::word_end(raw, at, self.options.dialect);
+            if end == at {
+                return Err(self.syntax(offset + at, last));
+            }
+            let token = &raw[at..end];
+            let parsed = if let Some(quoted) = unquote(token) {
+                Term {
+                    raw: quoted,
+                    kind: TermKind::Word,
+                    source: TermSource::Query,
+                }
+            } else {
+                term(token, offset + at, self.options.dialect)?
+            };
+            if matches!(parsed.kind, TermKind::Fuzzy(_) | TermKind::Never)
+                || !parts.is_empty()
+                    && (parsed.kind != TermKind::Word || parts[0].kind != TermKind::Word)
+            {
+                return Err(self.syntax(offset + at, parsed.raw));
+            }
+            last = parsed.raw;
+            parts.push(parsed);
+            at = end;
+        }
+        let mut terms = Vec::with_capacity(groups.len());
+        for parts in groups {
+            let bound: Option<Vec<_>> = parts
+                .into_iter()
+                .map(|term| self.bind_term(term, true))
+                .collect();
+            let Some(mut parts) = bound else {
+                continue;
+            };
+            if parts.len() == 1 {
+                terms.push(TagTerm::Single(parts.pop().unwrap()));
+            } else {
+                let mut joined = Vec::new();
+                for (i, part) in parts.into_iter().enumerate() {
+                    if i != 0 {
+                        joined.push(b' ');
+                    }
+                    joined.extend_from_slice(&part.value());
+                }
+                terms.push(TagTerm::Joined(joined));
+            }
+        }
+        Ok(terms)
     }
     fn phrase(&mut self) -> io::Result<Node<'q>> {
         let start = self.at;
@@ -793,13 +993,12 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             at += 1;
         }
         let value_start = at;
-        while self
-            .q
-            .get(at)
-            .is_some_and(|c| !c.is_ascii_whitespace() && !b"|)(".contains(c))
-        {
-            at += 1;
-        }
+        let parameter = at + usize::from(matches!(self.q.get(at), Some(b'+' | b'-')));
+        at = if self.q.get(parameter) == Some(&b'$') {
+            lexer::term_end(self.q, parameter + 1)
+        } else {
+            lexer::number_end(self.q, at, self.options.dialect)
+        };
         let value = &self.q[value_start..at];
         if value.is_empty() {
             return Err(self.syntax(
@@ -816,10 +1015,7 @@ impl<'q> Parser<'_, 'q, '_, '_> {
         {
             return Err(self.syntax(value_start, value));
         }
-        let number = std::str::from_utf8(value)
-            .ok()
-            .and_then(|s| s.parse::<f64>().ok())
-            .filter(|n| !n.is_nan())
+        let number = Number::parse(value, self.options.dialect)
             .ok_or_else(|| self.syntax(value_start, value))?;
         let field = self
             .idx
@@ -831,6 +1027,11 @@ impl<'q> Parser<'_, 'q, '_, '_> {
         if !matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric) {
             return Err(field_error("Expected a NUMERIC field", start, name));
         }
+        self.at = at;
+        self.last = value_start..at;
+        let Some(number) = self.bind(number.resolve(self.parameters)) else {
+            return Ok(Some(Node::Empty));
+        };
         let (lo, hi) = match operator {
             b"<" => ((f64::NEG_INFINITY, true), (number, false)),
             b"<=" => ((f64::NEG_INFINITY, true), (number, true)),
@@ -838,7 +1039,6 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             b">=" => ((number, true), (f64::INFINITY, true)),
             _ => ((number, true), (number, true)),
         };
-        self.at = at;
         let node = Node::Numeric { field, lo, hi };
         Ok(Some(if operator == b"!=" {
             Node::Not(Box::new(node))
@@ -846,16 +1046,6 @@ impl<'q> Parser<'_, 'q, '_, '_> {
             node
         }))
     }
-}
-fn bound(raw: &[u8]) -> io::Result<(f64, bool)> {
-    let stripped = raw.strip_prefix(b"(").unwrap_or(raw);
-    let raw_number = text::unescape(stripped);
-    let value = std::str::from_utf8(&raw_number)
-        .ok()
-        .and_then(|s| s.parse::<f64>().ok())
-        .filter(|n| !n.is_nan())
-        .ok_or_else(|| super::invalid("ERR invalid numeric range"))?;
-    Ok((value, stripped.len() == raw.len()))
 }
 pub(super) fn split(raw: &[u8], separator: u8) -> impl Iterator<Item = &[u8]> {
     let mut escaped = false;
@@ -865,17 +1055,39 @@ pub(super) fn split(raw: &[u8], separator: u8) -> impl Iterator<Item = &[u8]> {
         split
     })
 }
-fn term(raw: &[u8], offset: usize, dialect: u8) -> io::Result<Term<'_>> {
+fn term<'q>(raw: &'q [u8], offset: usize, dialect: u8) -> io::Result<Term<'q>> {
+    let make = |raw: &'q [u8], kind: TermKind, quoted: bool| {
+        if dialect >= 2
+            && !quoted
+            && let Some(name) = raw.strip_prefix(b"$")
+        {
+            Term {
+                raw: name,
+                kind,
+                source: TermSource::Parameter,
+            }
+        } else {
+            Term {
+                raw,
+                kind,
+                source: if kind == TermKind::Glob {
+                    TermSource::Wildcard
+                } else {
+                    TermSource::Query
+                },
+            }
+        }
+    };
     if let Some(pattern) = raw.strip_prefix(b"w").and_then(unquote) {
-        return Ok(Term {
-            raw: pattern,
-            kind: if dialect >= 2 {
+        return Ok(make(
+            pattern,
+            if dialect >= 2 {
                 TermKind::Glob
             } else {
                 TermKind::Never
             },
-            source: TermSource::Query,
-        });
+            false,
+        ));
     }
     let fuzzy = raw.iter().take_while(|&&byte| byte == b'%').count();
     if fuzzy > 0 {
@@ -885,11 +1097,11 @@ fn term(raw: &[u8], offset: usize, dialect: u8) -> io::Result<Term<'_>> {
         if raw.len() <= fuzzy * 2 || !raw.ends_with(&raw[..fuzzy]) {
             return Err(field_error("Syntax error", offset, raw));
         }
-        return Ok(Term {
-            raw: &raw[fuzzy..raw.len() - fuzzy],
-            kind: TermKind::Fuzzy(fuzzy as u8),
-            source: TermSource::Query,
-        });
+        return Ok(make(
+            &raw[fuzzy..raw.len() - fuzzy],
+            TermKind::Fuzzy(fuzzy as u8),
+            false,
+        ));
     }
     let leading = raw.first() == Some(&b'*');
     let trailing = raw.last() == Some(&b'*')
@@ -904,26 +1116,51 @@ fn term(raw: &[u8], offset: usize, dialect: u8) -> io::Result<Term<'_>> {
         let start = usize::from(leading);
         let end = raw.len().saturating_sub(usize::from(trailing));
         let raw = raw.get(start..end).unwrap_or_default();
-        return Ok(Term {
-            raw: if dialect >= 2 {
-                unquote(raw).unwrap_or(raw)
-            } else {
-                raw
-            },
-            kind: TermKind::Affix { leading, trailing },
-            source: TermSource::Query,
-        });
+        let quoted = (dialect >= 2).then(|| unquote(raw)).flatten();
+        return Ok(make(
+            quoted.unwrap_or(raw),
+            TermKind::Affix { leading, trailing },
+            quoted.is_some(),
+        ));
     }
-    Ok(Term {
-        raw,
-        kind: TermKind::Word,
-        source: TermSource::Query,
-    })
+    Ok(make(raw, TermKind::Word, false))
 }
 
 fn unquote(raw: &[u8]) -> Option<&[u8]> {
     (raw.len() >= 2 && matches!(raw.first(), Some(b'\'' | b'"')) && raw.first() == raw.last())
         .then(|| &raw[1..raw.len() - 1])
+}
+
+// Bracket grammar consumes numeric/parameter primitives rather than whitespace
+// words. In particular, adjacent placeholders remain separate inputs. Prefix
+// '(' and a standalone minus belong to the following numeric primitive.
+fn bracket_words(raw: &[u8], dialect: u8) -> Vec<&[u8]> {
+    if dialect == 1 {
+        return whitespace_words(raw).collect();
+    }
+    let mut words = Vec::new();
+    let mut at = 0;
+    while at < raw.len() {
+        at = lexer::skip(raw, at, dialect);
+        if at == raw.len() {
+            break;
+        }
+        let start = at;
+        if raw[at] == b'(' {
+            at = lexer::skip(raw, at + 1, dialect);
+        }
+        if raw.get(at) == Some(&b'-') && lexer::number_end(raw, at, dialect) == at {
+            at = lexer::skip(raw, at + 1, dialect);
+        }
+        let end = lexer::word_end(raw, at, dialect);
+        at = if end > at {
+            end
+        } else {
+            (at + 1).min(raw.len())
+        };
+        words.push(&raw[start..at]);
+    }
+    words
 }
 
 fn whitespace_words(raw: &[u8]) -> impl Iterator<Item = &[u8]> {

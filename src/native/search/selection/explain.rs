@@ -11,6 +11,18 @@ pub(super) fn render(index: &SearchIndex, root: &Node<'_>, options: QueryOptions
 fn display(raw: &[u8]) -> String {
     String::from_utf8_lossy(raw).into_owned()
 }
+fn number(value: f64) -> String {
+    if value.is_nan() {
+        if value.is_sign_negative() {
+            "-nan"
+        } else {
+            "nan"
+        }
+        .into()
+    } else {
+        format!("{value:.6}")
+    }
+}
 fn prefix(index: &SearchIndex, scope: Option<&[usize]>) -> String {
     scope.map_or_else(String::new, |fields| {
         format!(
@@ -40,14 +52,15 @@ fn term(
     exact: bool,
     depth: usize,
     weight: Option<f64>,
+    case_sensitive: bool,
 ) {
     let exact = exact || term.verbatim();
     let prefix = prefix(index, scope);
-    if term.raw.is_empty() {
+    if term.kind == TermKind::Word && term.raw.is_empty() {
         line(out, depth, &format!("{prefix}\"\""));
         return;
     }
-    let word = term.normalized(false);
+    let word = term.normalized(case_sensitive);
     let displayed = display(&word);
     let weight = weight
         .filter(|weight| *weight != 1.)
@@ -205,13 +218,25 @@ fn node(
             ),
         ),
         Node::All => line(out, depth, "<WILDCARD>"),
-        Node::Term(value) => term(out, index, *value, options, scope, false, depth, None),
+        Node::Term(value) => term(
+            out, index, *value, options, scope, false, depth, None, false,
+        ),
         Node::Exact(value) if options.dialect == 1 => {
-            term(out, index, *value, options, scope, true, depth, None)
+            term(out, index, *value, options, scope, true, depth, None, false)
         }
         Node::Exact(value) => {
             line(out, depth, &format!("{scoped}EXACT {{"));
-            term(out, index, *value, options, scope, true, depth + 1, None);
+            term(
+                out,
+                index,
+                *value,
+                options,
+                scope,
+                true,
+                depth + 1,
+                None,
+                false,
+            );
             line(out, depth, "}");
         }
         Node::Attributes(attributes, child) => {
@@ -220,7 +245,17 @@ fn node(
         Node::Phrase(terms) => {
             line(out, depth, &format!("{scoped}EXACT {{"));
             for value in terms {
-                term(out, index, *value, options, scope, true, depth + 1, None);
+                term(
+                    out,
+                    index,
+                    *value,
+                    options,
+                    scope,
+                    true,
+                    depth + 1,
+                    None,
+                    false,
+                );
             }
             line(out, depth, "}");
         }
@@ -236,12 +271,12 @@ fn node(
             let mut text = String::new();
             write!(
                 text,
-                "NUMERIC {{{:.6} {} @{} {} {:.6}}}",
-                lo.0,
+                "NUMERIC {{{} {} @{} {} {}}}",
+                number(lo.0),
                 if lo.1 { "<=" } else { "<" },
                 display(&index.schema.fields[*field].name),
                 if hi.1 { "<=" } else { "<" },
-                hi.0
+                number(hi.0)
             )
             .unwrap();
             line(out, depth, &text);
@@ -256,11 +291,11 @@ fn node(
                 out,
                 depth,
                 &format!(
-                    "GEO {}:{{{:.6},{:.6} --> {:.6} {unit}}}",
+                    "GEO {}:{{{},{} --> {} {unit}}}",
                     display(&index.schema.fields[*field].name),
-                    center.longitude,
-                    center.latitude,
-                    radius
+                    number(center.longitude),
+                    number(center.latitude),
+                    number(*radius)
                 ),
             );
         }
@@ -278,7 +313,17 @@ fn node(
                 &format!("TAG:@{} {{", display(&index.schema.fields[*field].name)),
             );
             for value in terms {
-                term(out, index, *value, options, None, true, depth + 1, None);
+                term(
+                    out,
+                    index,
+                    value.term(),
+                    options,
+                    None,
+                    true,
+                    depth + 1,
+                    None,
+                    index.schema.fields[*field].options.case_sensitive,
+                );
             }
             line(out, depth, "}");
         }
@@ -359,6 +404,7 @@ fn attributed(
                 matches!(child, Node::Exact(_)),
                 depth,
                 attributes.weight,
+                false,
             );
             return;
         }

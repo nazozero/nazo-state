@@ -24,13 +24,22 @@ fn index_with_options(
     options: FieldOptions,
     synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
 ) -> SearchIndex {
+    index_with_settings(texts, options, synonyms, Vec::new())
+}
+
+fn index_with_settings(
+    texts: &[&[u8]],
+    options: FieldOptions,
+    synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
+    stopwords: Vec<Vec<u8>>,
+) -> SearchIndex {
     let store = ByteStore::new(1);
     let schema = Schema {
         options: Default::default(),
         identity: b"lexer".to_vec(),
         incarnation: 1,
         language: "english".into(),
-        stopwords: Vec::new(),
+        stopwords,
         models: BTreeMap::new(),
         synonyms,
         source: DocumentKind::Hash,
@@ -312,5 +321,208 @@ fn query_patterns_enumerate_literal_and_expanded_dictionary_words() {
         assert_eq!(hits(&synonyms, b"@t:*grp", dialect), [0, 1, 2, 3]);
         assert_eq!(hits(&synonyms, br"@t:\~g*", dialect), [0, 1, 3]);
         assert_eq!(hits(&synonyms, br"@t:\+\@g*", dialect), [2]);
+    }
+}
+
+#[test]
+fn parameters_preserve_term_boundaries_literals_and_stopword_admission() {
+    let index = index_with_settings(
+        &[
+            b"hello world",
+            b"helloworld",
+            br"hello\ world",
+            br"hello\|world",
+            br"hello\\world",
+            b"world",
+            b"hello",
+            b"",
+            br"\$p",
+            br"he\*o",
+            b"hello the world",
+        ],
+        FieldOptions {
+            nostem: true,
+            index_empty: true,
+            ..Default::default()
+        },
+        Vec::new(),
+        vec![b"the".to_vec()],
+    );
+    for dialect in 2..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        let run = |query: &[u8], pairs: &[(&[u8], &[u8])]| {
+            let params = pairs.iter().copied().collect();
+            index
+                .query_with_parameters(query, None, options, &[], Some(&params))
+                .unwrap()
+                .matches
+                .into_iter()
+                .map(|hit| {
+                    hit.name[2..]
+                        .iter()
+                        .fold(0usize, |n, d| n * 10 + usize::from(d - b'0'))
+                })
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(run(b"hello$p", &[(b"p", b"world")]), [0, 10]);
+        assert_eq!(run(b"$a$b", &[(b"a", b"hello"), (b"b", b"world")]), [0, 10]);
+        for (value, expected) in [
+            (b"hello world".as_slice(), 2),
+            (b"hello|world", 3),
+            (br"hello\world", 4),
+            (b"", 7),
+            (b"he*o", 9),
+        ] {
+            assert_eq!(run(b"@t:$p", &[(b"p", value)]), [expected]);
+        }
+        assert_eq!(run(b"\"$p\"", &[(b"p", b"world")]), [8]);
+        assert_eq!(run(br#"@t:*"$p"*"#, &[(b"p", b"world")]), [8]);
+        assert_eq!(run(b"@t:$p*", &[(b"p", b"he*o")]), [9]);
+        assert_eq!(run(b"w\"$p\"", &[(b"p", b"he*o")]), [0, 6, 9, 10]);
+        assert!(run(b"hello $p", &[(b"p", b"the")]).is_empty());
+        assert_eq!(run(b"hello the", &[]), [0, 6, 10]);
+    }
+}
+
+#[test]
+fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
+    let mut schema = index(&[]).schema.clone();
+    for (name, kind) in [
+        (b"n".as_slice(), FieldKind::Numeric),
+        (b"g", FieldKind::Geo),
+        (b"tag", FieldKind::Tag(b',')),
+        (
+            b"shape",
+            FieldKind::GeoShape(crate::native::search::Coordinates::Flat),
+        ),
+    ] {
+        let index_empty = matches!(kind, FieldKind::Tag(_));
+        schema.fields.push(Field {
+            source: name.to_vec(),
+            name: name.to_vec(),
+            kind,
+            options: FieldOptions {
+                index_empty,
+                ..Default::default()
+            },
+        });
+    }
+    let index = SearchIndex::new(schema).unwrap();
+    for dialect in 2..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        let params = BTreeMap::from([
+            (b"a".as_slice(), b"hello".as_slice()),
+            (b"b", b"world"),
+            (b"p", b"hello|world"),
+            (b"lo", b"2"),
+            (b"hi", b"5"),
+            (b"lon", b"0"),
+            (b"lat", b"0"),
+            (b"radius", b"10"),
+            (b"unit", b"km"),
+            (b"shape", b"POINT(0 0)"),
+        ]);
+        let explain =
+            |query: &[u8]| index.explain_with_parameters(query, options, &[], Some(&params));
+        assert_eq!(
+            explain(b"@tag:{$a$b|$p}").unwrap(),
+            "TAG:@tag {\n  hello world\n  hello|world\n}\n"
+        );
+        assert_eq!(explain(b"@tag:{\"$p\"}").unwrap(), "TAG:@tag {\n  $p\n}\n");
+        assert_eq!(
+            explain(b"@n:[($lo $hi]").unwrap(),
+            "NUMERIC {2.000000 < @n <= 5.000000}\n"
+        );
+        assert_eq!(
+            explain(b"@n:[$lo$hi]").unwrap(),
+            "NUMERIC {2.000000 <= @n <= 5.000000}\n"
+        );
+        assert_eq!(
+            explain(b"@n:[- $lo($hi]").unwrap(),
+            "NUMERIC {-2.000000 <= @n < 5.000000}\n"
+        );
+        assert_eq!(
+            explain(b"@n>=-$lo").unwrap(),
+            "NUMERIC {-2.000000 <= @n <= inf}\n"
+        );
+        assert_eq!(
+            explain(b"@g:[$lon$lat $radius$unit]").unwrap(),
+            "GEO g:{0.000000,0.000000 --> 10.000000 km}\n"
+        );
+        assert_eq!(
+            explain(b"@shape:[WITHIN $shape]").unwrap(),
+            "GEOSHAPE{2 POINT(0 0)}\n"
+        );
+        for (query, expected) in [
+            (
+                b"$missing @absent:word".as_slice(),
+                "SEARCH_SYNTAX Unknown field at offset 9 near absent",
+            ),
+            (
+                b"$missing )",
+                "SEARCH_SYNTAX Syntax error at offset 9 near missing",
+            ),
+            (
+                b"$missing @n:[bad 5]",
+                "SEARCH_SYNTAX Syntax error at offset 18 near 5",
+            ),
+            (
+                b"$missing @n:[bad 125]",
+                "SEARCH_SYNTAX Syntax error at offset 20 near 125",
+            ),
+            (
+                b"@shape:[WITHIN -1.5 ]",
+                "SEARCH_SYNTAX Syntax error at offset 20 near -1.5",
+            ),
+            (
+                b"@shape:[WITHIN NaN]",
+                "SEARCH_SYNTAX Syntax error at offset 15 near NaN",
+            ),
+            (
+                b"@shape:[WITHIN \"5\"]",
+                "SEARCH_SYNTAX Syntax error at offset 15 near 5",
+            ),
+            (
+                b"$missing @n:[$a bad]",
+                "SEARCH_SYNTAX Syntax error at offset 16 near bad",
+            ),
+            (
+                b"$missing @g:[$a bad 10 km]",
+                "SEARCH_SYNTAX Syntax error at offset 16 near bad",
+            ),
+            (
+                b"$missing=>{$weight:$other}",
+                "SEARCH_PARAM_NOT_FOUND Parameter not found `other`",
+            ),
+            (
+                b"hello=>{$weight:$lo$hi}",
+                "SEARCH_SYNTAX Syntax error at offset 19 near hi",
+            ),
+            (
+                b"@n:[$missing 5] @absent:word",
+                "SEARCH_SYNTAX Unknown field at offset 16 near absent",
+            ),
+            (
+                b"@shape:[WITHIN $missing] @absent:word",
+                "SEARCH_SYNTAX Unknown field at offset 25 near absent",
+            ),
+        ] {
+            assert_eq!(explain(query).err().unwrap().to_string(), expected);
+        }
+        let nan = BTreeMap::from([(b"lo".as_slice(), b"NaN".as_slice())]);
+        assert_eq!(
+            index
+                .explain_with_parameters(b"@n:[-$lo 5]", options, &[], Some(&nan))
+                .unwrap(),
+            "NUMERIC {-nan <= @n <= 5.000000}\n"
+        );
     }
 }

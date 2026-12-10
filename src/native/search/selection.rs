@@ -8,6 +8,7 @@ use std::{
 };
 mod explain;
 mod lexer;
+mod parameters;
 mod parser;
 mod pattern;
 mod positional;
@@ -74,27 +75,55 @@ enum TermSource {
     Tag,
     Literal,
     Numeric,
+    Parameter,
+    ParameterNumber,
+    Wildcard,
 }
 impl<'q> Term<'q> {
     fn value(self) -> std::borrow::Cow<'q, [u8]> {
         match self.source {
             TermSource::Query => lexer::unescape(self.raw),
-            TermSource::Tag => text::unescape(self.raw),
-            TermSource::Literal | TermSource::Numeric => std::borrow::Cow::Borrowed(self.raw),
+            TermSource::Tag | TermSource::Wildcard => text::unescape(self.raw),
+            TermSource::Literal | TermSource::Numeric | TermSource::ParameterNumber => {
+                std::borrow::Cow::Borrowed(self.raw)
+            }
+            TermSource::Parameter => unreachable!("parameters are bound while parsing"),
         }
     }
     fn verbatim(self) -> bool {
-        matches!(self.source, TermSource::Numeric)
+        matches!(
+            self.source,
+            TermSource::Numeric | TermSource::ParameterNumber
+        )
     }
     fn normalized(self, case_sensitive: bool) -> Vec<u8> {
         let value = self.value();
-        if case_sensitive || self.verbatim() {
+        if case_sensitive || matches!(self.source, TermSource::Numeric) {
             value.into_owned()
         } else {
             text::lowercase(&value)
         }
     }
 }
+// Only a TAG word list needs owned concatenation. Ordinary query terms and
+// individual parameter values keep the same small borrowed representation.
+enum TagTerm<'q> {
+    Single(Term<'q>),
+    Joined(Vec<u8>),
+}
+impl TagTerm<'_> {
+    fn term(&self) -> Term<'_> {
+        match self {
+            Self::Single(term) => *term,
+            Self::Joined(raw) => Term {
+                raw,
+                kind: TermKind::Word,
+                source: TermSource::Literal,
+            },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 struct Attributes {
     weight: Option<f64>,
@@ -131,7 +160,7 @@ enum Node<'q> {
     },
     Tag {
         field: usize,
-        terms: Vec<Term<'q>>,
+        terms: Vec<TagTerm<'q>>,
     },
     And(Vec<Node<'q>>),
     Or(Vec<Node<'q>>),
@@ -364,7 +393,7 @@ impl SearchIndex {
         query: &'q [u8],
         options: QueryOptions,
         filters: &[QueryFilter<'_>],
-        parameters: Option<&super::QueryParameters<'_>>,
+        parameters: Option<&super::QueryParameters<'q>>,
     ) -> io::Result<Node<'q>> {
         let root = parser::parse(self, query, options, parameters)?;
         if filters.is_empty() {
@@ -481,6 +510,9 @@ impl SearchIndex {
         hi: (f64, bool),
         options: QueryOptions,
     ) -> io::Result<Names<'_>> {
+        if lo.0.is_nan() || hi.0.is_nan() {
+            return Ok(Names::new());
+        }
         let (lo, inclo) = (numeric_key(lo.0), lo.1);
         let (hi, inchi) = (numeric_key(hi.0), hi.1);
         if lo > hi || lo == hi && !(inclo && inchi) {
@@ -723,8 +755,10 @@ impl<'i> Evaluation<'i> {
                 Selection::Rows(rows)
             }
             Node::Tag { field, terms } => {
-                if terms.iter().any(|term| term.raw.is_empty())
-                    && !self.index.schema.fields[*field].options.index_empty
+                if terms.iter().any(|term| {
+                    let term = term.term();
+                    term.kind == TermKind::Word && term.raw.is_empty()
+                }) && !self.index.schema.fields[*field].options.index_empty
                 {
                     return Err(invalid(
                         "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
@@ -732,7 +766,7 @@ impl<'i> Evaluation<'i> {
                 }
                 let mut names = Names::new();
                 for term in terms {
-                    names.extend(self.term(*term, None, true, Some(*field))?);
+                    names.extend(self.term(term.term(), None, true, Some(*field))?);
                 }
                 Selection::Rows(names)
             }
