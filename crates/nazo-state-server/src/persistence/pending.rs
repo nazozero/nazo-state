@@ -34,6 +34,9 @@ pub(super) fn enabled(owner: &Persistence) -> Option<bool> {
 pub(super) fn snapshot_needed(owner: &Persistence) -> bool {
     with_view(owner, View::snapshot_needed).unwrap_or(false)
 }
+pub(super) fn stopped(owner: &Persistence) -> bool {
+    with_view(owner, |view| view.stopped).unwrap_or(false)
+}
 pub(super) fn rewrite_status(owner: &Persistence) -> Option<(bool, bool)> {
     with_view(owner, |view| {
         if view.snapshot_needed() {

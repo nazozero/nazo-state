@@ -3,6 +3,8 @@
 //! The native store keeps its own durability contract. The optional Redis AOF
 //! is a separate recovery stream because Lua can select AOF and replica effects
 //! independently, including different histories for the same key.
+#[cfg(test)]
+mod backup_info_tests;
 mod journal;
 mod modules;
 mod pending;
@@ -1122,25 +1124,40 @@ impl Persistence {
     }
 
     pub(crate) fn info(&self) -> String {
-        let enabled = self.enabled();
+        use std::fmt::Write as _;
+        let configured = self.enabled();
         let state = self.state.lock().unwrap();
+        // BACKUP owns a temporary recording stream without changing CONFIG or
+        // WAITAOF eligibility. A queued stop has already ended that logical
+        // stream even though its file stays private until the native commit.
+        let running = configured
+            || !pending::stopped(self)
+                && matches!(state.backup.phase, "snapshotting" | "incrementing");
         let (rewrite, scheduled) = pending::rewrite_status(self).unwrap_or((
             matches!(state.job, Some(Job::Rewrite | Job::Backup)),
             state.scheduled_rewrite,
         ));
-        format!(
-            "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:{}\r\naof_enabled:{}\r\naof_rewrite_in_progress:{}\r\naof_rewrite_scheduled:{}\r\naof_last_bgrewrite_status:{}\r\naof_last_write_status:{}\r\naof_current_size:{}\r\n",
+        let mut info = format!(
+            "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:{}\r\naof_enabled:{}\r\naof_rewrite_in_progress:{}\r\naof_rewrite_scheduled:{}\r\naof_last_bgrewrite_status:{}\r\naof_last_write_status:{}\r\n",
             u8::from(state.job == Some(Job::Save)),
             state.last_save,
             if state.last_save_ok { "ok" } else { "err" },
             u8::from(state.scheduled_save),
-            u8::from(enabled),
+            u8::from(running),
             u8::from(rewrite),
             u8::from(scheduled),
             if state.last_rewrite_ok { "ok" } else { "err" },
             if state.error.is_none() { "ok" } else { "err" },
-            state.aof.as_ref().map_or(0, |a| a.size)
-        )
+        );
+        if configured {
+            write!(
+                info,
+                "aof_current_size:{}\r\n",
+                state.aof.as_ref().map_or(0, |a| a.size)
+            )
+            .unwrap();
+        }
+        info
     }
 
     pub(crate) fn shutdown(
