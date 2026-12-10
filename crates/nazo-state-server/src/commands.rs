@@ -608,107 +608,90 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
     let key = || a.at(1);
     let tail = || a.tail(2).collect::<Vec<_>>();
     let resp3 = v == RespVersion::Resp3;
-    if [b"BF.".as_slice(), b"CF.", b"CMS.", b"TOPK.", b"TDIGEST."]
-        .iter()
-        .any(|prefix| name.starts_with(prefix))
-    {
-        return probabilistic::execute(adapter.0, name, a, out, v);
-    }
-    if name.starts_with(b"FT.SUG") {
-        return suggest::run(&db, name, a, out, v);
-    }
-    if name.starts_with(b"TS.") {
-        return timeseries::execute(adapter.0, name, a, out, v);
-    }
-    if name.starts_with(b"TIMESERIES.")
-        && let Some(coordinator) = adapter.0.time_series_cluster()
-    {
-        let blocked = if adapter.0.script_mode() {
-            Some("-ERR Blocking module command called from Lua script")
-        } else if E::STAGED {
-            Some("-ERR Blocking module command called from transaction")
-        } else {
-            None
-        };
-        if coordinator.command(a, out, blocked) {
-            return Ok(true);
-        }
-    }
-    if name == b"BLESS" {
-        bless::run(adapter.0, a, out)?;
-        return Ok(true);
-    }
-    if name == b"MIGRATE" {
-        migrate::run(adapter.0, a, out)?;
-        return Ok(true);
-    }
-    if name == b"TRIMSLOTS" {
-        migrate::trim(adapter.0, a, out)?;
-        return Ok(true);
-    }
-    if name == b"COMMAND" {
-        catalog::run(a, out, v);
-        return Ok(true);
-    }
-    if name == b"JSON.MSET" {
-        return json::mset(adapter.0, a, out, v);
-    }
-    if name.starts_with(b"JSON.") {
-        return json::execute(&db, name, a, out, v);
-    }
-    if iterate::run(&db, name, a, out, v)? {
-        return Ok(true);
-    }
-    if strings::run(adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if sort::run(adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if array::run(&db, name, a, out, v)? {
-        return Ok(true);
-    }
-    if hfield::run(&db, name, a, out, v)? {
-        return Ok(true);
-    }
-    if smember::run(&db, name, a, out)? {
-        return Ok(true);
-    }
-    if bitmap::run(&db, adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if geo::run(adapter.0, name, a, out, v)? {
-        if name == b"GEOADD"
-            && let Some(key) = a.get(1)
-        {
-            adapter.0.list_pushed(key);
-        }
-        return Ok(true);
-    }
-    if hll::run(adapter.0, name, a, out)? {
-        return Ok(true);
-    }
-    if sorted::run(&db, name, a, out, v)? {
-        if matches!(&*name, b"ZADD" | b"ZINCRBY")
-            && let Some(key) = a.get(1)
-        {
-            adapter.0.list_pushed(key);
-        }
-        return Ok(true);
-    }
-    if multi_sorted::run(adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if sorted_transfer::run(adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if sets::run(adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
-    if collections::run(&db, adapter.0, name, a, out, v)? {
-        return Ok(true);
-    }
+    // Route each owned verb once. A command in the native match below must not
+    // visit unrelated module handlers before reaching its operation. Keep the
+    // count form of LPOP/RPOP separate from their scalar forms, and retain the
+    // family-prefix fallbacks after the exact verbs for unknown family members.
     match &*name {
+        b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
+        | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
+        b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
+            return strings::run(adapter.0, name, a, out, v);
+        }
+        b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v),
+        b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"
+        | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" | b"ARSET" | b"ARMSET" | b"ARDELRANGE"
+        | b"ARSCAN" | b"ARRING" | b"AROP" | b"ARGREP" | b"ARINFO" => {
+            return array::run(&db, name, a, out, v);
+        }
+        b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" | b"HTTL"
+        | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX" | b"HGETDEL" => {
+            return hfield::run(&db, name, a, out, v);
+        }
+        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" | b"STTL" | b"SPTTL"
+        | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" | b"SADDEX" => {
+            return smember::run(&db, name, a, out);
+        }
+        b"BITCONVERT" | b"BITRANGEINTARRAY" | b"BITFIELD" | b"BITFIELD_RO" | b"BITCOUNT"
+        | b"BITPOS" | b"BITOP" | b"BITROAROP" => {
+            return bitmap::run(&db, adapter.0, name, a, out, v);
+        }
+        b"GEOADD"
+        | b"GEOPOS"
+        | b"GEOHASH"
+        | b"GEODIST"
+        | b"GEOSEARCH"
+        | b"GEOSEARCHSTORE"
+        | b"GEORADIUS"
+        | b"GEORADIUS_RO"
+        | b"GEORADIUSBYMEMBER"
+        | b"GEORADIUSBYMEMBER_RO" => {
+            let handled = geo::run(adapter.0, name, a, out, v)?;
+            if handled
+                && name == b"GEOADD"
+                && let Some(key) = a.get(1)
+            {
+                adapter.0.list_pushed(key);
+            }
+            return Ok(handled);
+        }
+        b"PFSELFTEST" | b"PFDEBUG" | b"PFADD" | b"PFCOUNT" | b"PFMERGE" => {
+            return hll::run(adapter.0, name, a, out);
+        }
+        b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
+        | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
+        | b"ZREMRANGEBYRANK" | b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE"
+        | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => {
+            let handled = sorted::run(&db, name, a, out, v)?;
+            if handled
+                && matches!(&*name, b"ZADD" | b"ZINCRBY")
+                && let Some(key) = a.get(1)
+            {
+                adapter.0.list_pushed(key);
+            }
+            return Ok(handled);
+        }
+        b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE"
+        | b"ZINTERCARD" => return multi_sorted::run(adapter.0, name, a, out, v),
+        b"ZRANGESTORE" | b"ZMOVE" | b"ZMPOP" | b"ZMOVEMEMBER" => {
+            return sorted_transfer::run(adapter.0, name, a, out, v);
+        }
+        b"SMISMEMBER" | b"SMOVE" | b"SUNION" | b"SINTER" | b"SDIFF" | b"SUNIONSTORE"
+        | b"SINTERSTORE" | b"SDIFFSTORE" | b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" => {
+            return sets::run(adapter.0, name, a, out, v);
+        }
+        b"HMGET" | b"HKEYS" | b"HVALS" | b"HSTRLEN" | b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT"
+        | b"LPUSHX" | b"RPUSHX" | b"LSET" | b"LTRIM" | b"LREM" | b"LINSERT" | b"LPOS" => {
+            return collections::run(&db, adapter.0, name, a, out, v);
+        }
+        b"LPOP" | b"RPOP" if n == 3 => {
+            return collections::run(&db, adapter.0, name, a, out, v);
+        }
+        b"BLESS" => bless::run(adapter.0, a, out)?,
+        b"MIGRATE" => migrate::run(adapter.0, a, out)?,
+        b"TRIMSLOTS" => migrate::trim(adapter.0, a, out)?,
+        b"COMMAND" => catalog::run(a, out, v),
+        b"JSON.MSET" => return json::mset(adapter.0, a, out, v),
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
         b"DBSIZE" if n == 1 => {
             let mut keys = 0;
@@ -816,39 +799,12 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
             let n = db.visit_smembers(key(), |val| reply.bytes(val))?;
             reply.finish(n)?;
         }
-        b"ZADD" if n >= 4 && n.is_multiple_of(2) => {
-            let mut pairs = Vec::with_capacity((n - 2) / 2);
-            for i in (2..n).step_by(2) {
-                pairs.push((score(a.at(i))?, a.at(i + 1)));
-            }
-            int(out, db.zadd_multiple(key(), &pairs)? as i64)
-        }
         b"ZSCORE" if n == 3 => match db.zscore(key(), a.at(2))? {
             Some(s) => float(out, s, v),
             None => item(out, None, v),
         },
         b"ZCARD" if n == 2 => int(out, db.zcard(key())? as i64),
         b"ZREM" if n >= 3 => int(out, db.zrem(key(), &tail())? as i64),
-        b"ZRANGE" if n == 4 || n == 5 && a.at(4).eq_ignore_ascii_case(b"WITHSCORES") => {
-            let scores = n == 5;
-            let mut reply = Aggregate::new(out, b'*');
-            let count = db.visit_zrange(
-                key(),
-                integer(a.at(2))?,
-                integer(a.at(3))?,
-                |member, score| {
-                    if scores && resp3 {
-                        reply.header(2)?;
-                    }
-                    reply.bytes(member)?;
-                    if scores {
-                        reply.score(score, v)?;
-                    }
-                    Ok(())
-                },
-            )?;
-            reply.finish(if scores && !resp3 { 2 * count } else { count })?;
-        }
         b"XADD" | b"XTRIM" => {
             use nazo_state::native::{StreamDeletePolicy, StreamThreshold, StreamTrim};
             let adding = name == b"XADD";
@@ -1108,12 +1064,35 @@ fn dispatch<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) -
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
             vector::execute(&db, name, a, out, v)?
         }
-        b"BITCOUNT" if n == 2 => int(out, db.bitcount(key())? as i64),
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
         | b"RPUSH" | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"LRANGE" | b"SADD" | b"SREM"
-        | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZADD" | b"ZSCORE" | b"ZCARD" | b"ZREM"
-        | b"ZRANGE" | b"XLEN" | b"GETBIT" | b"SETBIT" | b"BITCOUNT" => resp::wrong_arity(out, name),
+        | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZSCORE" | b"ZCARD" | b"ZREM" | b"XLEN"
+        | b"GETBIT" | b"SETBIT" => resp::wrong_arity(out, name),
+        name if [b"BF.".as_slice(), b"CF.", b"CMS.", b"TOPK.", b"TDIGEST."]
+            .iter()
+            .any(|prefix| name.starts_with(prefix)) =>
+        {
+            return probabilistic::execute(adapter.0, name, a, out, v);
+        }
+        name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v),
+        name if name.starts_with(b"TS.") => {
+            return timeseries::execute(adapter.0, name, a, out, v);
+        }
+        name if name.starts_with(b"TIMESERIES.") => {
+            let Some(coordinator) = adapter.0.time_series_cluster() else {
+                return Ok(false);
+            };
+            let blocked = if adapter.0.script_mode() {
+                Some("-ERR Blocking module command called from Lua script")
+            } else if E::STAGED {
+                Some("-ERR Blocking module command called from transaction")
+            } else {
+                None
+            };
+            return Ok(coordinator.command(a, out, blocked));
+        }
+        name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
     }
     Ok(true)
