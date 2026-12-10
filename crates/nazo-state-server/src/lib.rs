@@ -32,6 +32,7 @@ pub mod resp_codec;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
 mod search;
+mod search_cluster;
 mod sentinel;
 mod session;
 mod shutdown;
@@ -749,6 +750,7 @@ impl Connection {
                 );
                 let replication = &delivery.waiters.primary;
                 let mut history = if _admission.during_script()
+                    || crate::search_cluster::unlocked(waiters, args)
                     || crate::persistence::unlocked(args)
                     || crate::replication::is_wait(args.at(0))
                     || [
@@ -936,7 +938,7 @@ impl Connection {
                     || self.tx.get(response_start..) == Some(b"+QUEUED\r\n")
                     || matches!(
                         self.session.wait.as_deref(),
-                        Some(session::Blocked::Timeseries(_))
+                        Some(session::Blocked::Timeseries(_) | session::Blocked::Search(_))
                     )
                 {
                     observation.cancel();

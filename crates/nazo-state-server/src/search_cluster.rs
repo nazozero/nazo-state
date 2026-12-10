@@ -1,0 +1,525 @@
+//! Bounded server-side Search coordination. Every shard uses its ordinary
+//! native catalog commit; a failed fan-out does not roll back committed shards.
+mod transport;
+pub(crate) use crate::timeseries_cluster::{Shard, Topology};
+use crate::{
+    acl::Auth,
+    client::Record,
+    engine::Engine,
+    resp::{self, Args},
+    resp_codec::{self, Frame, RespVersion},
+    session::Waiters,
+};
+use std::{
+    io,
+    sync::{
+        Arc, Mutex, OnceLock, Weak,
+        atomic::{AtomicUsize, Ordering},
+        mpsc::{self, SyncSender},
+    },
+    time::{Duration, Instant},
+};
+
+const LOCAL: &[u8] = b"_FT._LOCAL";
+const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
+const DEADLINE: Duration = Duration::from_secs(5);
+const TIMEOUT: &str = "-SEARCH_TIMEOUT Timeout limit was reached";
+const PERMISSION: &str = "-NOPERM User does not have the required permissions to query the index";
+
+pub(crate) fn catalog_command(name: &[u8]) -> bool {
+    if !name
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
+    {
+        return false;
+    }
+    [
+        b"FT.CREATE".as_slice(),
+        b"FT.ALTER",
+        b"FT.DROPINDEX",
+        b"FT.DROP",
+        b"FT.ALIASADD",
+        b"FT.ALIASUPDATE",
+        b"FT.ALIASDEL",
+        b"FT.SYNUPDATE",
+    ]
+    .iter()
+    .any(|command| name.eq_ignore_ascii_case(command))
+}
+
+/// Only the authenticated Session consumes this envelope. Scripts and replay
+/// continue to use their existing local command entry points.
+pub(crate) fn local_args(args: Args<'_>) -> Option<Args<'_>> {
+    (args.at(0).eq_ignore_ascii_case(LOCAL) && args.len() >= 3 && catalog_command(args.at(2)))
+        .then(|| args.skip(2))
+}
+
+pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
+    (catalog_command(name) || name.eq_ignore_ascii_case(b"FT.SEARCH")).then(|| {
+        format!(
+            "-Cannot perform `{}`: Cannot block",
+            String::from_utf8_lossy(name).to_ascii_uppercase()
+        )
+    })
+}
+
+/// Neither an outgoing fan-out nor the internal local handler inherits the
+/// reactor's history guard. The latter captures its own short local commit.
+pub(crate) fn unlocked(waiters: &Waiters, args: Args<'_>) -> bool {
+    args.at(0).eq_ignore_ascii_case(LOCAL)
+        || catalog_command(args.at(0)) && waiters.search_cluster.distributed()
+}
+
+#[derive(Default)]
+pub(crate) struct Budget(usize);
+impl Budget {
+    pub(crate) fn charge(&mut self, size: usize) -> io::Result<()> {
+        self.0 = self
+            .0
+            .checked_add(size)
+            .filter(|&n| n <= 2 * resp::MAX_FRAME)
+            .ok_or_else(|| io::Error::other("Search shard replies exceed service limit"))?;
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Outcome {
+    pub(crate) reply: Vec<u8>,
+    pub(crate) offset: Option<i64>,
+}
+impl Outcome {
+    fn error(message: &str) -> Self {
+        let mut reply = Vec::new();
+        resp::error(&mut reply, message);
+        Self {
+            reply,
+            offset: None,
+        }
+    }
+    fn encode(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(b"*2\r\n");
+        resp::bulk(out, Some(&self.reply));
+        if let Some(offset) = self.offset {
+            resp::int(out, offset);
+        } else {
+            out.extend_from_slice(resp::NIL);
+        }
+    }
+    fn decode(raw: &[u8]) -> io::Result<Self> {
+        let mut decoder = resp_codec::Decoder::default();
+        let Some((frame, length)) = decoder
+            .decode(raw, RespVersion::Resp2, transport::limits())
+            .map_err(io::Error::other)?
+        else {
+            return Err(io::Error::other("invalid Search shard reply"));
+        };
+        if length != raw.len() {
+            return Err(io::Error::other("invalid Search shard reply"));
+        }
+        if matches!(frame, Frame::Error(_)) {
+            return Ok(Self {
+                reply: raw.to_vec(),
+                offset: None,
+            });
+        }
+        let Frame::Array(mut items) = frame else {
+            return Err(io::Error::other("invalid Search shard reply"));
+        };
+        if items.len() != 2 {
+            return Err(io::Error::other("invalid Search shard reply"));
+        }
+        let offset = match items.pop().unwrap() {
+            Frame::NullBulk => None,
+            Frame::Integer(offset) => Some(offset),
+            _ => return Err(io::Error::other("invalid Search shard offset")),
+        };
+        let Frame::Bulk(reply) = items.pop().unwrap() else {
+            return Err(io::Error::other("invalid Search shard command reply"));
+        };
+        Ok(Self {
+            reply: reply.to_vec(),
+            offset,
+        })
+    }
+}
+
+type Execute = dyn Fn(Task) + Send + Sync;
+
+/// A local commit can precede a remote timeout. Retain its exact history
+/// position independently of the complete fan-out reply for the caller's WAIT.
+#[derive(Default)]
+pub(crate) struct Progress {
+    reply: Option<Outcome>,
+    own_offset: Option<i64>,
+}
+impl Progress {
+    pub(crate) fn record_offset(&mut self, offset: Option<i64>) {
+        if offset.is_some() {
+            self.own_offset = offset;
+        }
+    }
+    fn complete(&mut self, result: Outcome) {
+        self.record_offset(result.offset);
+        self.reply = Some(result);
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Coordinator {
+    cluster: OnceLock<Weak<crate::cluster::Cluster>>,
+    execute: OnceLock<Arc<Execute>>,
+    queue: Mutex<Option<SyncSender<Task>>>,
+    bytes: Arc<AtomicUsize>,
+}
+struct Reservation {
+    bytes: Arc<AtomicUsize>,
+    size: usize,
+}
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
+    }
+}
+struct Task {
+    data: Vec<u8>,
+    spans: Vec<(usize, usize)>,
+    auth: Auth,
+    client: Weak<Record>,
+    reply: Arc<Mutex<Progress>>,
+    deadline: Instant,
+    _reservation: Reservation,
+}
+pub(crate) struct Pending {
+    reply: Arc<Mutex<Progress>>,
+    deadline: Instant,
+}
+impl Pending {
+    pub(crate) fn deadline(&self) -> Instant {
+        self.deadline
+    }
+    pub(crate) fn offset(&self) -> Option<i64> {
+        self.reply.lock().unwrap().own_offset
+    }
+    pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
+        if let Some(result) = self.reply.lock().unwrap().reply.take() {
+            out.extend_from_slice(&result.reply);
+            true
+        } else if Instant::now() >= self.deadline {
+            resp::error(out, TIMEOUT);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+impl Coordinator {
+    pub(crate) fn topology(&self) -> Topology {
+        self.cluster.get().and_then(Weak::upgrade).map_or_else(
+            || Topology {
+                own: String::new(),
+                shards: Vec::new(),
+            },
+            |cluster| cluster.timeseries_topology(),
+        )
+    }
+    pub(crate) fn distributed(&self) -> bool {
+        self.cluster
+            .get()
+            .and_then(Weak::upgrade)
+            .is_some_and(|cluster| cluster.has_multiple_shards())
+    }
+
+    /// Shared authenticated, bounded transport for directory and query RPCs.
+    /// Caller names carry context; Redis authorizes at the coordinating node,
+    /// not against independently configured users on each remote shard.
+    pub(crate) fn call(
+        &self,
+        shard: &Shard,
+        command: &[&[u8]],
+        deadline: Instant,
+    ) -> io::Result<Vec<u8>> {
+        let cluster = self
+            .cluster
+            .get()
+            .and_then(Weak::upgrade)
+            .ok_or_else(|| io::Error::other("Search cluster is unavailable"))?;
+        transport::request(shard.address, &cluster.internal_secret(), command, deadline)
+    }
+
+    pub(crate) fn dispatch(
+        &self,
+        args: Args<'_>,
+        auth: Auth,
+        client: &Arc<Record>,
+    ) -> io::Result<Option<Pending>> {
+        if !catalog_command(args.at(0)) || !self.distributed() {
+            return Ok(None);
+        }
+        let Some(execute) = self.execute.get() else {
+            return Ok(None);
+        };
+        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
+        let reserved = args
+            .len()
+            .checked_mul(std::mem::size_of::<(usize, usize)>())
+            .and_then(|spans| size.checked_add(spans))
+            .filter(|&n| n <= MAX_PENDING_BYTES)
+            .ok_or_else(|| io::Error::other("Search command queue is full"))?;
+        self.bytes
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current
+                    .checked_add(reserved)
+                    .filter(|&n| n <= MAX_PENDING_BYTES)
+            })
+            .map_err(|_| io::Error::other("Search command queue is full"))?;
+        let reservation = Reservation {
+            bytes: self.bytes.clone(),
+            size: reserved,
+        };
+        let mut data = Vec::with_capacity(size);
+        let spans = args
+            .tail(0)
+            .map(|part| {
+                let start = data.len();
+                data.extend_from_slice(part);
+                (start, data.len())
+            })
+            .collect();
+        let reply = Arc::new(Mutex::new(Progress::default()));
+        let deadline = Instant::now() + DEADLINE;
+        let task = Task {
+            data,
+            spans,
+            auth,
+            client: Arc::downgrade(client),
+            reply: reply.clone(),
+            deadline,
+            _reservation: reservation,
+        };
+        let mut queue = self.queue.lock().unwrap();
+        if queue.is_none() {
+            let (send, receive) = mpsc::sync_channel::<Task>(64);
+            let receive = Arc::new(Mutex::new(receive));
+            for index in 0..4 {
+                let receive = receive.clone();
+                let execute = execute.clone();
+                std::thread::Builder::new()
+                    .name(format!("nazo-search-catalog-{index}"))
+                    .spawn(move || {
+                        loop {
+                            let Ok(task) = receive.lock().unwrap().recv() else {
+                                break;
+                            };
+                            let reply = task.reply.clone();
+                            let client = task.client.clone();
+                            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                execute(task)
+                            }))
+                            .is_err()
+                            {
+                                reply
+                                    .lock()
+                                    .unwrap()
+                                    .complete(Outcome::error("-ERR Search worker failed"));
+                                if let Some(client) = client.upgrade() {
+                                    client.wake();
+                                }
+                            }
+                        }
+                    })?;
+            }
+            *queue = Some(send);
+        }
+        queue
+            .as_ref()
+            .unwrap()
+            .try_send(task)
+            .map_err(|_| io::Error::other("Search command queue is full"))?;
+        Ok(Some(Pending { reply, deadline }))
+    }
+
+    fn catalog(
+        &self,
+        args: Args<'_>,
+        caller: &[u8],
+        deadline: Instant,
+        progress: &Mutex<Progress>,
+    ) -> Outcome {
+        let topology = self.topology();
+        if topology.shards.is_empty() {
+            return Outcome::error("-SEARCH_SLOTS_UNAVAIL Search cluster has no serving shards");
+        }
+        let mut command = vec![LOCAL, caller];
+        command.extend(args.tail(0));
+        let mut result = Outcome {
+            reply: resp::OK.to_vec(),
+            offset: None,
+        };
+        let mut failed = false;
+        let mut budget = Budget::default();
+        // The own shard also enters through its normal Session admission. No
+        // reactor activity cell or history guard is shared with this worker.
+        for batch in topology.shards.chunks(4) {
+            let received = std::thread::scope(|scope| {
+                let workers = batch
+                    .iter()
+                    .map(|shard| {
+                        let command = &command;
+                        let own = shard.id == topology.own;
+                        scope.spawn(move || {
+                            let raw = self.call(shard, command, deadline)?;
+                            let reply = Outcome::decode(&raw)?;
+                            if own {
+                                progress.lock().unwrap().record_offset(reply.offset);
+                            }
+                            Ok((raw.len(), reply))
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                workers
+                    .into_iter()
+                    .map(|worker| {
+                        worker
+                            .join()
+                            .unwrap_or_else(|_| Err(io::Error::other("Search shard worker failed")))
+                    })
+                    .collect::<Vec<_>>()
+            });
+            for (shard, response) in batch.iter().zip(received) {
+                let response = response.and_then(|(size, reply)| {
+                    budget.charge(size)?;
+                    Ok(reply)
+                });
+                match response {
+                    Ok(reply) => {
+                        if shard.id == topology.own {
+                            result.offset = reply.offset;
+                        }
+                        if reply.reply.first() == Some(&b'-') && !failed {
+                            result.reply = reply.reply;
+                            failed = true;
+                        }
+                    }
+                    Err(error) if !failed => {
+                        result.reply = if matches!(
+                            error.kind(),
+                            io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                        ) {
+                            Outcome::error(TIMEOUT).reply
+                        } else {
+                            Outcome::error(&format!("-ERR Search shard request failed: {error}"))
+                                .reply
+                        };
+                        failed = true;
+                    }
+                    Err(_) => {}
+                }
+            }
+        }
+        if !failed && self.topology() != topology {
+            result.reply =
+                Outcome::error("-SEARCH_SLOTS_UNAVAIL Search cluster topology changed").reply;
+        }
+        result
+    }
+}
+
+/// This is the only path for an incoming directory RPC. The outer Session
+/// already owns normal command admission; its history exclusion is explicit.
+pub(crate) fn local(
+    db: &impl Engine,
+    database: u64,
+    args: Args<'_>,
+    waiters: &Waiters,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    if waiters.follower.active() {
+        Outcome::error("-READONLY You can't write against a read only replica.").encode(out);
+        return Ok(());
+    }
+    let primary = &waiters.primary;
+    let mut history = primary.lock_if_active();
+    if let Some(history) = history.as_mut() {
+        primary.preflight(history, db);
+    }
+    let before = history.as_ref().map(|state| state.offset());
+    let mut result = Outcome::default();
+    let execution = crate::search::run(
+        db,
+        nazo_state::DatabaseId(database),
+        args,
+        RespVersion::Resp2,
+        &waiters.search,
+        &mut result.reply,
+        primary,
+    );
+    if let Some(history) = history.as_mut() {
+        let after = primary.capture(history, db);
+        if before != Some(after) {
+            result.offset = Some(after);
+        }
+    }
+    drop(history);
+    execution?;
+    result.encode(out);
+    Ok(())
+}
+
+pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+    db: &Arc<E>,
+    shared: &Arc<Waiters>,
+) -> io::Result<()> {
+    let Some(cluster) = &shared.cluster else {
+        return Ok(());
+    };
+    let _ = shared.search_cluster.cluster.set(Arc::downgrade(cluster));
+    let db = Arc::downgrade(db);
+    let waiters = Arc::downgrade(shared);
+    shared
+        .search_cluster
+        .execute
+        .set(Arc::new(move |mut task| {
+            let (Some(db), Some(shared), Some(client)) =
+                (db.upgrade(), waiters.upgrade(), task.client.upgrade())
+            else {
+                return;
+            };
+            if client.closed.load(Ordering::Acquire) {
+                return;
+            }
+            let args = Args::from_spans(&task.data, &task.spans);
+            let _authority = task.auth.enter();
+            let _clock = crate::command_clock::CommandClock::enter();
+            let _diagnostics = crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+            let observation = crate::diagnostics::Probe::start(args).location(0, false);
+            let mut denied = Vec::new();
+            let result = if Instant::now() >= task.deadline {
+                Outcome::error(TIMEOUT)
+            } else if !task.auth.authorize(&shared.acl, args, &mut denied) {
+                Outcome {
+                    reply: denied,
+                    offset: None,
+                }
+            } else {
+                match shared.search.authorize(&*db, args) {
+                    Ok(true) => shared.search_cluster.catalog(
+                        args,
+                        task.auth.name(),
+                        task.deadline,
+                        &task.reply,
+                    ),
+                    Ok(false) => Outcome::error(PERMISSION),
+                    Err(error) => Outcome::error(&format!("-ERR {error}")),
+                }
+            };
+            observation.finish(args, &result.reply, 0);
+            task.reply.lock().unwrap().complete(result);
+            client.wake();
+        }))
+        .map_err(|_| io::Error::other("Search coordinator already bound"))
+}
+
+#[cfg(test)]
+mod tests;

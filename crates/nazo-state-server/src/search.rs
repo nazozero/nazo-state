@@ -41,6 +41,16 @@ pub(super) struct Catalog {
     pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {
+    /// Read-only admission for a distributed command, before any shard is
+    /// contacted. Remote internal execution trusts this originating check.
+    pub(crate) fn authorize(&self, db: &impl Engine, args: Args<'_>) -> io::Result<bool> {
+        if args.at(0).eq_ignore_ascii_case(b"FT.CREATE") {
+            return Ok(true);
+        }
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.reload(db)?;
+        Ok(permitted(&state, args))
+    }
     pub(super) fn sweep(
         &self,
         db: &impl Engine,
@@ -62,12 +72,13 @@ impl Catalog {
     /// Acquire before the storage scope. Ordinary FT commands take these locks
     /// in the same order, so Lua/EXEC never wait for a catalog while holding a
     /// keyspace lock that an ordinary query needs.
-    pub(super) fn scope(&self) -> Scope<'_> {
+    pub(super) fn scope(&self, distributed: bool) -> Scope<'_> {
         Scope {
             state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
             cursors: &self.cursors,
             settings: &self.settings,
             used: Cell::new(false),
+            distributed,
         }
     }
 
@@ -82,6 +93,7 @@ pub(super) struct Scope<'a> {
     cursors: &'a Mutex<cursor::Cursors>,
     settings: &'a Mutex<config::Settings>,
     used: Cell<bool>,
+    distributed: bool,
 }
 
 impl Scope<'_> {
@@ -120,6 +132,12 @@ impl Scope<'_> {
     ) -> io::Result<bool> {
         if !is_command(a.at(0)) {
             return Ok(false);
+        }
+        if self.distributed
+            && let Some(message) = crate::search_cluster::blocked_context(a.at(0))
+        {
+            resp::error(out, &message);
+            return Ok(true);
         }
         self.used.set(true);
         run_in(
@@ -206,6 +224,31 @@ fn missing(name: &[u8]) -> io::Error {
         String::from_utf8_lossy(name)
     ))
 }
+fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
+    let verb = legacy::canonical(args.at(0));
+    if verb.eq_ignore_ascii_case(b"FT.CREATE")
+        || !(crate::search_cluster::catalog_command(verb)
+            || [
+                b"FT.SEARCH".as_slice(),
+                b"FT.AGGREGATE",
+                b"FT.PROFILE",
+                b"FT.HYBRID",
+            ]
+            .iter()
+            .any(|name| verb.eq_ignore_ascii_case(name)))
+    {
+        return true;
+    }
+    let name = if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
+        || verb.eq_ignore_ascii_case(b"FT.ALIASUPDATE")
+    {
+        args.get(2)
+    } else {
+        args.get(1)
+    };
+    name.and_then(|name| state.indices.get(state.resolve(name)))
+        .is_none_or(|index| crate::acl::current_prefixes_allowed(&index.schema().prefixes, 1))
+}
 #[allow(clippy::too_many_arguments)]
 fn execute<E: Engine>(
     db: &E,
@@ -246,6 +289,11 @@ fn execute<E: Engine>(
         return Ok(());
     }
     state.reload(db)?;
+    if !permitted(state, a) {
+        return Err(invalid(
+            "NOPERM User does not have the required permissions to query the index",
+        ));
+    }
     if !E::STAGED && db.lazy_expiry_enabled() {
         state.expire(db, primary)?;
     }

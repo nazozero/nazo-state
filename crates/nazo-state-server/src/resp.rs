@@ -213,6 +213,12 @@ impl<'a> Args<'a> {
     pub fn len(self) -> usize {
         self.spans.len()
     }
+    pub(crate) fn skip(self, count: usize) -> Self {
+        Self {
+            bytes: self.bytes,
+            spans: &self.spans[count..],
+        }
+    }
     pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
         self.spans[start..]
             .iter()

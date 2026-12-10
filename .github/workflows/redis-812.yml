@@ -236,6 +236,17 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools/redis_compat -p test_search_vector_nonfinite_order.py
           python3 -B tools/redis_compat/search_vector_nonfinite_order.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --scope finite --output receipts/vector-finite-controls.jsonl
+      - name: Check Search catalog propagation and native recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-catalog-reference.json --output receipts/search-catalog.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --replication-only --reference-cache receipts/search-catalog-replication-reference.json --output receipts/search-catalog-replication.jsonl
+      - name: Check Search timeout retains the local replication position
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --output receipts/search-catalog-timeout-reference.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/search-catalog-timeout-memory.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --mode sync-group --protocol 3 --output receipts/search-catalog-timeout-sync.jsonl
       - name: Check ordered geometry indexing failures
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl

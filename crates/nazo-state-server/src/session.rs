@@ -47,6 +47,7 @@ pub(super) struct Waiters {
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     pub(super) failover: Arc<crate::replication::failover::Failover>,
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
+    pub(super) search_cluster: Arc<crate::search_cluster::Coordinator>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
@@ -74,6 +75,7 @@ pub(super) enum Blocked {
     Replicas(crate::replication::Wait),
     Shutdown(crate::shutdown::Wait),
     Timeseries(crate::timeseries_cluster::Pending),
+    Search(crate::search_cluster::Pending),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
 }
@@ -102,6 +104,7 @@ impl Blocked {
             Self::ClientPause(pause) => pause.deadline(),
             Self::ScriptRoute(_) | Self::Shutdown(_) => None,
             Self::Timeseries(wait) => Some(wait.deadline()),
+            Self::Search(wait) => Some(wait.deadline()),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
             Self::Stream(w) => w.deadline(),
@@ -121,6 +124,7 @@ impl Blocked {
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
             Self::Timeseries(w) => Ok(w.poll(out)),
+            Self::Search(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
         }
@@ -521,6 +525,11 @@ impl Session {
             wait.poll(db, self.version, out)?
         };
         if ready {
+            if let Blocked::Search(wait) = &**wait
+                && let Some(offset) = wait.offset()
+            {
+                self.write_offset = offset;
+            }
             self.wait_pause = None;
             self.record.waiting.store(false, Ordering::Release);
             self.record.postponed.store(false, Ordering::Release);
@@ -710,6 +719,11 @@ impl Session {
         self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
     }
     pub(super) fn may_write(&self, args: Args<'_>) -> bool {
+        let args = if self.auth.internal() {
+            crate::search_cluster::local_args(args).unwrap_or(args)
+        } else {
+            args
+        };
         if let Some(transaction) = &self.transaction {
             args.at(0).eq_ignore_ascii_case(b"EXEC") && transaction.writes()
         } else {
@@ -717,6 +731,11 @@ impl Session {
         }
     }
     pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
+        let args = if self.auth.internal() {
+            crate::search_cluster::local_args(args).unwrap_or(args)
+        } else {
+            args
+        };
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && args.len() == 1 {
             self.transaction.as_ref().is_some_and(|tx| tx.deny_oom())
         } else {
@@ -767,6 +786,11 @@ impl Session {
         &self,
         args: Args<'_>,
     ) -> Option<crate::client::pause::Classification> {
+        let args = if self.auth.internal() {
+            crate::search_cluster::local_args(args).unwrap_or(args)
+        } else {
+            args
+        };
         let (name, row) = crate::commands::acl_metadata(args)?;
         let arity = row[1].as_i64()?;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
@@ -1041,6 +1065,35 @@ impl Session {
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<bool> {
+        if a.at(0).eq_ignore_ascii_case(b"_FT._LOCAL") {
+            if !self.auth.internal() {
+                resp::unknown_command(out, a);
+            } else if let Some(args) = crate::search_cluster::local_args(a) {
+                crate::search_cluster::local(db, self.db, args, delivery.waiters, out)?;
+            } else {
+                resp::error(out, "-ERR invalid Search shard command");
+            }
+            return Ok(true);
+        }
+        if crate::search_cluster::catalog_command(a.at(0)) {
+            match delivery
+                .waiters
+                .search_cluster
+                .dispatch(a, self.auth.clone(), &self.record)
+            {
+                Ok(Some(wait)) => {
+                    delivery.deadlines.insert((wait.deadline(), slot));
+                    self.wait = Some(Box::new(Blocked::Search(wait)));
+                    self.register_wait(a, delivery, slot)?;
+                    return Ok(true);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    resp::error(out, &format!("-ERR {error}"));
+                    return Ok(true);
+                }
+            }
+        }
         if a.at(0).eq_ignore_ascii_case(b"SHUTDOWN") {
             if let Some(wait) = delivery
                 .waiters

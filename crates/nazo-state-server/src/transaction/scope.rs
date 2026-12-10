@@ -347,7 +347,7 @@ impl Transaction {
                 matches!(command.keys, Keys::Script)
                     || crate::search::is_command(command.args().at(0))
             })
-            .then(|| waiters.search.scope());
+            .then(|| waiters.search.scope(waiters.search_cluster.distributed()));
         let watched = self
             .runs_script()
             .then(|| crate::script::watch::Guard::new(&waiters.scripts, db))

@@ -459,6 +459,15 @@ impl Cluster {
             .fold(0, |difference, (left, right)| difference | (left ^ right))
             == 0
     }
+    pub(crate) fn has_multiple_shards(&self) -> bool {
+        let source = self.state_source();
+        let state = source.lock().unwrap();
+        std::iter::once(&state.own)
+            .chain(state.nodes.values())
+            .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
+            .nth(1)
+            .is_some()
+    }
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
         let source = self.state_source();
         let state = source.lock().unwrap();

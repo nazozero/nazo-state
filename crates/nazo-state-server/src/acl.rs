@@ -361,6 +361,9 @@ impl Auth {
     pub(crate) fn authenticated(&self) -> bool {
         self.authenticated
     }
+    pub(crate) fn internal(&self) -> bool {
+        self.internal
+    }
     pub(crate) fn unrestricted(&self) -> bool {
         self.internal
             || self.authenticated
@@ -422,6 +425,36 @@ pub(crate) fn current_key_allowed(args: Args<'_>, key: &[u8], access: u8) -> boo
         current.borrow().as_ref().is_none_or(|user| {
             !user.deleted.load(Ordering::Acquire)
                 && user.settings.read().unwrap().key_allowed(args, key, access)
+        })
+    })
+}
+/// Search operates on an index's complete prefix domain. A matching literal
+/// key grant is insufficient: the grant must also admit every suffix.
+pub(crate) fn current_prefixes_allowed(prefixes: &[Vec<u8>], access: u8) -> bool {
+    CURRENT.with(|current| {
+        current.borrow().as_ref().is_none_or(|user| {
+            if user.deleted.load(Ordering::Acquire) {
+                return false;
+            }
+            let settings = user.settings.read().unwrap();
+            prefixes.iter().all(|prefix| {
+                std::iter::once(&settings.root)
+                    .chain(&settings.selectors)
+                    .any(|selector| {
+                        selector.keys.iter().any(|(granted, pattern)| {
+                            granted & access == access
+                                && pattern.last() == Some(&b'*')
+                                && pattern[..pattern.len() - 1]
+                                    .iter()
+                                    .rev()
+                                    .take_while(|&&byte| byte == b'\\')
+                                    .count()
+                                    % 2
+                                    == 0
+                                && commands::scan::binary_matches(pattern, prefix)
+                        })
+                    })
+            })
         })
     })
 }

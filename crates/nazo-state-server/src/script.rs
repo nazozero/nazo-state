@@ -728,7 +728,7 @@ pub(super) fn run<E: Engine>(
     let admission = Admission::capture(waiters);
     let mut reply = Vec::new();
     let publications = crate::pubsub::Pending::new(waiters);
-    let search = waiters.search.scope();
+    let search = waiters.search.scope(waiters.search_cluster.distributed());
     let watched = watch::Guard::new(&waiters.scripts, db)?;
     let _tracking = crate::client::tracking::atomic();
     let _capture = nazo_state::AccessSnapshot::enter();

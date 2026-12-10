@@ -56,6 +56,27 @@ encoding, tree layout, allocator accounting or unspecified ordering. Stable
 semantic differences remain visible; reference nondeterminism is recorded rather
 than hidden by sorting replies or discarding candidates.
 
+## Cluster Search catalog
+
+`FT.CREATE`, `FT.ALTER`, `FT.DROPINDEX`/`FT.DROP`, aliases and synonyms propagate
+to the serving primaries through authenticated server requests. Each shard uses
+the ordinary native catalog and WAL. A partial failure can leave successful
+shards committed, matching the observed reference behavior; this is not a new
+cross-shard transaction or a shared physical index. Admission checks command
+permission and the complete index prefix domain at the originating node.
+
+The [catalog fixture](../tools/redis_compat/search_cluster_catalog.py) covers
+three primaries, RESP2/3, Memory/Write/Sync groups, independent native WAL reopen,
+and a real Redis replica with `WAIT` on the original connection. The
+[timeout fixture](../tools/redis_compat/search_cluster_catalog_timeout.py)
+keeps that connection's known local commit position even when a remote shard
+has not completed. Nazo-State bounds coordination by a five-second service
+deadline; the tested Redis reference instead waits for the delayed shard.
+That completion difference is explicit. A timeout does not roll back an
+already committed shard. These checks establish catalog propagation and
+replication ownership; they do not establish global query, aggregation or
+cursor behavior.
+
 ## Spatial and non-finite vector observations
 
 The recorded GEOSHAPE checks cover [438 RDB/replication observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572331649)

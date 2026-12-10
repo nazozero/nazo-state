@@ -265,7 +265,9 @@ impl Selector {
             }
         }
         if !allowed {
-            return Err(Denied::Command(name.as_bytes().to_vec()));
+            return Err(Denied::Command(
+                row[0].as_str().unwrap().as_bytes().to_vec(),
+            ));
         }
         if let Ok(keys) = commands::key_arguments(args, 0) {
             for (key, flags) in keys {
