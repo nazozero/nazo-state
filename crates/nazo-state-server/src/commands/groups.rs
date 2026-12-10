@@ -117,10 +117,15 @@ pub(super) fn execute(
             info_help(
                 out,
                 &[
+                    b"XINFO <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
                     b"CONSUMERS <key> <groupname>",
+                    b"    Show consumers of <groupname>.",
                     b"GROUPS <key>",
-                    b"STREAM <key> [FULL [COUNT <count>]]",
+                    b"    Show the stream consumer groups.",
+                    b"STREAM <key> [FULL [COUNT <count>]",
+                    b"    Show information about the stream.",
                     b"HELP",
+                    b"    Print this help.",
                 ],
             )?;
         }
@@ -128,12 +133,23 @@ pub(super) fn execute(
             info_help(
                 out,
                 &[
-                    b"CREATE <key> <groupname> <id | $> [MKSTREAM] [ENTRIESREAD <count>]",
-                    b"SETID <key> <groupname> <id | $> [ENTRIESREAD <count>]",
+                    b"XGROUP <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+                    b"CREATE <key> <groupname> <id|$> [option]",
+                    b"    Create a new consumer group. Options are:",
+                    b"    * MKSTREAM",
+                    b"      Create the empty stream if it does not exist.",
+                    b"    * ENTRIESREAD entries_read",
+                    b"      Set the group's entries_read counter (internal use).",
+                    b"CREATECONSUMER <key> <groupname> <consumer>",
+                    b"    Create a new consumer in the specified group.",
+                    b"DELCONSUMER <key> <groupname> <consumer>",
+                    b"    Remove the specified consumer.",
                     b"DESTROY <key> <groupname>",
-                    b"CREATECONSUMER <key> <groupname> <consumername>",
-                    b"DELCONSUMER <key> <groupname> <consumername>",
+                    b"    Remove the specified group.",
+                    b"SETID <key> <groupname> <id|$> [ENTRIESREAD entries_read]",
+                    b"    Set the current group ID and entries_read counter.",
                     b"HELP",
+                    b"    Print this help.",
                 ],
             )?;
         }

@@ -863,22 +863,41 @@ impl Acl {
             }
             b"help" => {
                 let help = [
+                    "ACL <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
                     "CAT [<category>]",
+                    "    List all commands that belong to <category>, or all command categories",
+                    "    when no category is specified.",
                     "DELUSER <username> [<username> ...]",
+                    "    Delete a list of users.",
                     "DRYRUN <username> <command> [<arg> ...]",
-                    "GENPASS [<bits>]",
+                    "    Returns whether the user can execute the given command without executing the command.",
                     "GETUSER <username>",
+                    "    Get the user's details.",
+                    "GENPASS [<bits>]",
+                    "    Generate a secure 256-bit user password. The optional `bits` argument can",
+                    "    be used to specify a different size.",
                     "LIST",
+                    "    Show users details in config file format.",
                     "LOAD",
+                    "    Reload users from the ACL file.",
                     "LOG [<count> | RESET]",
+                    "    Show the ACL log entries.",
                     "SAVE",
-                    "SETUSER <username> [<rule> ...]",
+                    "    Save the current config to the ACL file.",
+                    "SETUSER <username> <attribute> [<attribute> ...]",
+                    "    Create or modify a user with the specified attributes.",
                     "USERS",
+                    "    List all the registered usernames.",
                     "WHOAMI",
+                    "    Return the current connection username.",
+                    "HELP",
+                    "    Print this help.",
                 ];
                 array(out, help.len());
                 for line in help {
-                    bulk(out, line.as_bytes());
+                    out.push(b'+');
+                    out.extend_from_slice(line.as_bytes());
+                    out.extend_from_slice(b"\r\n");
                 }
             }
             _ => unreachable!(),
