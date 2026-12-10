@@ -749,24 +749,21 @@ impl Connection {
                     record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
                 );
                 let replication = &delivery.waiters.primary;
-                let mut history = if _admission.during_script()
-                    || crate::search_cluster::unlocked(waiters, args)
-                    || crate::persistence::unlocked(args)
-                    || crate::replication::is_wait(args.at(0))
-                    || [
-                        b"ROLE".as_slice(),
-                        b"INFO",
-                        b"REPLICAOF",
-                        b"SLAVEOF",
-                        b"CLUSTER",
-                    ]
-                    .iter()
-                    .any(|s| s.eq_ignore_ascii_case(args.at(0)))
-                {
-                    None
-                } else {
-                    replication.lock_if_active()
-                };
+                let mut history = replication.lock_if_active_unless(|| {
+                    _admission.during_script()
+                        || crate::search_cluster::unlocked(waiters, args)
+                        || crate::persistence::unlocked(args)
+                        || crate::replication::is_wait(args.at(0))
+                        || [
+                            b"ROLE".as_slice(),
+                            b"INFO",
+                            b"REPLICAOF",
+                            b"SLAVEOF",
+                            b"CLUSTER",
+                        ]
+                        .iter()
+                        .any(|s| s.eq_ignore_ascii_case(args.at(0)))
+                });
                 if let Some(history) = history.as_mut() {
                     replication.preflight(history, db);
                 }

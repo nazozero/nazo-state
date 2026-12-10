@@ -507,6 +507,18 @@ impl Primary {
     pub(crate) fn lock_if_active(&self) -> Option<MutexGuard<'_, State>> {
         self.active().then(|| self.state.lock().unwrap())
     }
+    /// Classify history exclusions only after replication is enabled. The
+    /// predicate must run before taking history: controls remain reachable
+    /// while another command, including a busy script, owns that guard.
+    pub(crate) fn lock_if_active_unless(
+        &self,
+        excluded: impl FnOnce() -> bool,
+    ) -> Option<MutexGuard<'_, State>> {
+        if !self.active() || excluded() {
+            return None;
+        }
+        Some(self.state.lock().unwrap())
+    }
     pub(crate) fn preflight(&self, state: &mut State, db: &impl Engine) {
         if !self.dirty.lock().unwrap().is_empty() {
             self.capture(state, db);
@@ -927,6 +939,60 @@ fn atomic<E: Engine>(_: &E) -> bool {
 #[cfg(test)]
 mod effect_tests {
     use super::*;
+
+    #[test]
+    fn an_inactive_command_is_observed_after_first_replication_enable() {
+        let primary = Arc::new(Primary::default());
+        let db = crate::engine::Memory::new(1);
+        assert!(
+            primary
+                .lock_if_active_unless(|| panic!("inactive history classified a command"))
+                .is_none()
+        );
+
+        // Activation can fall between the command's admission and publication.
+        // Observer registration precedes active, so this write remains visible
+        // even though the command did not obtain a history guard.
+        primary.enable(&db).unwrap();
+        Engine::put(
+            &db,
+            b"late",
+            &nazo_state::native::encode_string(b"published"),
+            None,
+        )
+        .unwrap();
+        assert!(
+            primary
+                .dirty
+                .lock()
+                .unwrap()
+                .contains_key(b"late".as_slice())
+        );
+        let mut history = primary.lock_if_active_unless(|| false).unwrap();
+        let offset = primary.capture(&mut history, &db);
+        assert!(offset > 0);
+        assert!(!history.backlog.is_empty());
+        assert!(primary.dirty.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn excluded_commands_remain_reachable_while_history_is_owned() {
+        let primary = Arc::new(Primary::default());
+        primary.active.store(true, Ordering::Release);
+        let history = primary.lock_if_active().unwrap();
+        let other = primary.clone();
+        let (send, receive) = std::sync::mpsc::channel();
+        let command = thread::spawn(move || {
+            let excluded = other.lock_if_active_unless(|| true).is_none();
+            let _ = send.send(excluded);
+        });
+        let reachable = receive.recv_timeout(Duration::from_secs(5));
+        // Release before joining even on failure, so a regression reports a
+        // failed assertion instead of leaving the test process deadlocked.
+        drop(history);
+        command.join().unwrap();
+        assert!(reachable.expect("excluded command waited for history"));
+    }
 
     #[test]
     fn ordered_commands_preserve_history_without_a_dataset_snapshot() {
