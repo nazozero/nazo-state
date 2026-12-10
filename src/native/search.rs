@@ -383,6 +383,99 @@ impl Precision {
     }
 }
 
+impl VectorField {
+    fn json_vectors(
+        self,
+        field: usize,
+        values: &[Value],
+        bytes: &mut usize,
+    ) -> io::Result<Vec<f64>> {
+        let mut coordinates = Vec::new();
+        // Redis distinguishes one JSONPath result from several. In the latter
+        // case a malformed vector fails the document even after a valid one.
+        // Some shape errors increment FT.INFO without a specific error code.
+        let shape_error = || statistics::rejected(field, "Success (not an error)");
+        for value in values.iter().filter(|value| !value.is_null()) {
+            let Some(array) = value.as_array() else {
+                return Err(if values.len() == 1 {
+                    statistics::json_type(field, value)
+                } else {
+                    shape_error()
+                });
+            };
+            if values.len() == 1 {
+                let Some(first) = array.first() else {
+                    return Err(statistics::rejected(
+                        field,
+                        "SEARCH_VALUE_BAD Empty array for vector field on JSON document",
+                    ));
+                };
+                if !first.is_number() {
+                    return Err(shape_error());
+                }
+            }
+            if array.len() != self.dim {
+                return Err(if values.len() == 1 {
+                    statistics::rejected(
+                        field,
+                        format!(
+                            "SEARCH_VECTOR_LEN_BAD Invalid vector length. Expected {}, got {}",
+                            self.dim,
+                            array.len()
+                        ),
+                    )
+                } else {
+                    shape_error()
+                });
+            }
+            charge(bytes, 128 + self.dim * 12 + self.m * 16)?;
+            coordinates.reserve(array.len());
+            for (position, value) in array.iter().enumerate() {
+                coordinates.push(self.precision.json_value(value).ok_or_else(|| {
+                    statistics::rejected(
+                        field,
+                        format!("SEARCH_GENERIC Invalid vector element at index {position}"),
+                    )
+                })?);
+            }
+        }
+        Ok(coordinates)
+    }
+}
+
+#[test]
+fn json_vector_path_validates_and_charges_every_non_null_row() {
+    let v = VectorField {
+        algorithm: Algorithm::Flat,
+        metric: Metric::L2,
+        precision: Precision::Float32,
+        dim: 2,
+        m: 16,
+        ef_build: 200,
+        ef_search: 10,
+        training: None,
+    };
+    let one = serde_json::json!([1, 0]);
+    let mut cost = 0;
+    v.json_vectors(0, std::slice::from_ref(&one), &mut cost)
+        .unwrap();
+    let rows = [Value::Null, one.clone(), serde_json::json!([2, 0])];
+    let mut used = 0;
+    assert_eq!(
+        v.json_vectors(0, &rows, &mut used).unwrap(),
+        [1., 0., 2., 0.]
+    );
+    assert_eq!(used, cost * 2);
+    let mut almost_full = INDEX_BUDGET - cost;
+    assert!(v.json_vectors(0, &rows, &mut almost_full).is_err());
+    assert_eq!(
+        v.json_vectors(0, &[one, serde_json::json!([2, "x"])], &mut 0)
+            .unwrap_err()
+            .to_string(),
+        "SEARCH_GENERIC Invalid vector element at index 1"
+    );
+}
+
 impl Metric {
     fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
         if precision != Precision::Float64 {
@@ -438,6 +531,7 @@ struct Document {
     load_failed: std::sync::atomic::AtomicBool,
     fields: Vec<(Vec<u8>, Vec<u8>)>,
     terms: Vec<(usize, Vec<u8>)>,
+    // Dimension-sized rows, one per non-null JSONPath match (one for HASH).
     vectors: BTreeMap<usize, Arc<[f64]>>,
     numbers: BTreeMap<usize, smallvec::SmallVec<[f64; 1]>>,
     order: u64,
@@ -1326,44 +1420,10 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
-                    if first.is_null() {
-                        continue;
+                    let coordinates = v.json_vectors(i, &values, &mut doc.bytes)?;
+                    if !coordinates.is_empty() {
+                        doc.vectors.insert(i, coordinates.into());
                     }
-                    let Some(array) = first.as_array() else {
-                        return Err(statistics::json_type(i, first));
-                    };
-                    if array.is_empty() {
-                        return Err(statistics::rejected(
-                            i,
-                            "SEARCH_VALUE_BAD Empty array for vector field on JSON document",
-                        ));
-                    }
-                    if array.len() != v.dim {
-                        return Err(statistics::rejected(
-                            i,
-                            format!(
-                                "SEARCH_VECTOR_LEN_BAD Invalid vector length. Expected {}, got {}",
-                                v.dim,
-                                array.len()
-                            ),
-                        ));
-                    }
-                    charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
-                    let vector = array
-                        .iter()
-                        .enumerate()
-                        .map(|(position, value)| {
-                            v.precision.json_value(value).ok_or_else(|| {
-                                statistics::rejected(
-                                    i,
-                                    format!(
-                                        "SEARCH_GENERIC Invalid vector element at index {position}"
-                                    ),
-                                )
-                            })
-                        })
-                        .collect::<io::Result<Vec<_>>>()?;
-                    doc.vectors.insert(i, vector.into());
                     continue;
                 }
                 if matches!(field.kind, FieldKind::GeoShape(_)) {
@@ -2253,13 +2313,6 @@ impl SearchIndex {
                 .precision
                 .decode(knn.blob, v.dim)
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
-            let exact = |key: &[u8]| {
-                self.data
-                    .docs
-                    .get(key)
-                    .and_then(|d| d.vectors.get(&i))
-                    .map(|coords| v.metric.distance(v.precision, &q, coords))
-            };
             let mut candidates = Vec::new();
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
                 let size = graph.len();
@@ -2288,15 +2341,28 @@ impl SearchIndex {
                     limit = limit.saturating_mul(2).min(size);
                 }
             } else if v.algorithm == Algorithm::Flat {
-                for (ordinal, name) in self.data.docs.keys().enumerate() {
+                for (ordinal, (name, document)) in self.data.docs.iter().enumerate() {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;
                     }
-                    if include(name)
-                        && let Some(distance) = exact(name)
-                    {
-                        candidates.push((name.clone(), distance));
+                    if !include(name) {
+                        continue;
                     }
+                    let Some(coordinates) = document.vectors.get(&i) else {
+                        continue;
+                    };
+                    let mut rows = coordinates.chunks_exact(v.dim);
+                    let mut distance = v.metric.distance(v.precision, &q, rows.next().unwrap());
+                    for (index, row) in rows.enumerate() {
+                        if index & 255 == 0 {
+                            options.check_deadline()?;
+                        }
+                        let next = v.metric.distance(v.precision, &q, row);
+                        if next.total_cmp(&distance).is_lt() {
+                            distance = next;
+                        }
+                    }
+                    candidates.push((name.clone(), distance));
                 }
             }
             let mut scored = candidates

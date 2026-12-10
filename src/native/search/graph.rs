@@ -5,6 +5,7 @@ use super::{
     Algorithm, VectorField,
     quantized::{Calibration, Point},
 };
+use smallvec::SmallVec;
 use std::{
     cmp::{Ordering, Reverse},
     collections::{BTreeMap, BTreeSet, BinaryHeap, HashSet},
@@ -12,8 +13,10 @@ use std::{
     sync::Arc,
 };
 
+type PointIds = SmallVec<[usize; 1]>;
+
 struct Node {
-    name: Vec<u8>,
+    name: Arc<[u8]>,
     sequence: u64,
     coordinates: Point,
     links: Vec<Vec<usize>>,
@@ -49,7 +52,7 @@ pub(super) struct Graph {
     nodes: Vec<Option<Node>>,
     active: BTreeSet<usize>,
     vacant: Vec<usize>,
-    names: BTreeMap<Vec<u8>, usize>,
+    names: BTreeMap<Arc<[u8]>, PointIds>,
     entry: Option<usize>,
     calibration: Option<Calibration>,
     insertions: u64,
@@ -84,16 +87,24 @@ impl Graph {
             + self.active.len() * size_of::<usize>()
             + self
                 .names
-                .keys()
-                .map(|key| size_of::<(Vec<u8>, usize)>() + key.capacity())
+                .iter()
+                .map(|(key, ids)| {
+                    size_of::<(Arc<[u8]>, PointIds)>()
+                        + key.len()
+                        + 2 * size_of::<usize>()
+                        + if ids.spilled() {
+                            ids.capacity() * size_of::<usize>()
+                        } else {
+                            0
+                        }
+                })
                 .sum::<usize>()
             + self
                 .nodes
                 .iter()
                 .flatten()
                 .map(|node| {
-                    node.name.capacity()
-                        + node.coordinates.memory_bytes()
+                    node.coordinates.memory_bytes()
                         + node.links.capacity() * size_of::<Vec<usize>>()
                         + node
                             .links
@@ -229,10 +240,20 @@ impl Graph {
             self.closest(&q, entry, 0, window.max(limit).max(1), options.deadline)
         };
         options.check_deadline()?;
+        // A point belongs to one document. The first point in distance order
+        // is that document's best match. The caller grows the point window
+        // until enough distinct matching documents survive the filter.
+        if self.active.len() != self.names.len() {
+            // Every point of a document shares one Arc. Avoid hashing a long
+            // document name once per point during the nearest-neighbor scan.
+            let mut seen = HashSet::new();
+            found.retain(|p| seen.insert(Arc::as_ptr(&self.node(p.id).name)));
+            options.check_deadline()?;
+        }
         found.truncate(limit);
         Ok(found
             .into_iter()
-            .map(|p| (self.node(p.id).name.clone(), p.distance))
+            .map(|p| (self.node(p.id).name.to_vec(), p.distance))
             .collect())
     }
     fn prune(
@@ -277,27 +298,52 @@ impl Graph {
         }
         selected
     }
-    fn level(&self, name: &[u8]) -> usize {
+    fn level(&self, name: &[u8], ordinal: usize) -> usize {
         if self.field.algorithm != Algorithm::Hnsw {
             return 0;
         }
         use std::hash::{DefaultHasher, Hash, Hasher};
         let mut h = DefaultHasher::new();
         name.hash(&mut h);
+        if ordinal != 0 {
+            ordinal.hash(&mut h);
+        }
         ((h.finish().trailing_zeros() / self.field.m.ilog2().max(1)) as usize).min(24)
     }
     pub fn set_sequence(&mut self, name: &[u8], sequence: u64) {
-        if let Some(&id) = self.names.get(name) {
-            self.nodes[id].as_mut().unwrap().sequence = sequence;
+        if let Some(ids) = self.names.get(name) {
+            for &id in ids {
+                self.nodes[id].as_mut().unwrap().sequence = sequence;
+            }
         }
     }
     pub fn add(&mut self, name: &[u8], coordinates: Arc<[f64]>, sequence: u64) {
+        let name = Arc::<[u8]>::from(name);
+        let mut ids = PointIds::new();
+        let dim = self.field.dim;
+        if coordinates.len() == dim {
+            ids.push(self.add_point(Arc::clone(&name), coordinates, sequence, 0));
+        } else {
+            debug_assert!(!coordinates.is_empty() && coordinates.len().is_multiple_of(dim));
+            for (i, row) in coordinates.chunks_exact(dim).enumerate() {
+                ids.push(self.add_point(Arc::clone(&name), Arc::from(row), sequence, i));
+            }
+        }
+        self.names.insert(name, ids);
+    }
+    fn add_point(
+        &mut self,
+        name: Arc<[u8]>,
+        coordinates: Arc<[f64]>,
+        sequence: u64,
+        ordinal: usize,
+    ) -> usize {
         self.insertions = self.insertions.saturating_add(1);
         let mut point = Point::new(self.field, coordinates);
         if let Some(c) = &self.calibration {
             point.compress(c);
         }
-        let level = self.level(name);
+        let level = self.level(&name, ordinal);
         let mut proposal = vec![Vec::new(); level + 1];
         if let Some(entry) = self.entry {
             let top = level.min(self.node(entry).links.len() - 1);
@@ -310,7 +356,7 @@ impl Graph {
         }
         let id = self.vacant.pop().unwrap_or(self.nodes.len());
         let node = Some(Node {
-            name: name.to_vec(),
+            name,
             sequence,
             coordinates: point,
             links: vec![Vec::new(); level + 1],
@@ -321,7 +367,6 @@ impl Graph {
             self.nodes[id] = node;
         }
         self.active.insert(id);
-        self.names.insert(name.to_vec(), id);
         for (l, proposed) in proposal.into_iter().enumerate() {
             let links = self.prune(id, l, proposed);
             for &other in &links {
@@ -348,33 +393,52 @@ impl Graph {
             }
             self.calibration = Some(calibration);
         }
+        id
     }
     pub fn remove(&mut self, name: &[u8]) {
-        let Some(id) = self.names.remove(name) else {
+        let Some((owner, ids)) = self.names.remove_entry(name) else {
             return;
         };
-        let removed = self.nodes[id].take().unwrap();
-        self.vacant.push(id);
-        self.active.remove(&id);
+        for id in &ids {
+            self.active.remove(id);
+        }
+        // Repair incoming edges once per document. Keep removed points alive
+        // while finding their surviving neighbors, then recycle every slot.
+        let levels = ids.iter().map(|&i| self.node(i).links.len()).max().unwrap();
         for &other in &self.active {
-            let top = removed.links.len().min(self.node(other).links.len());
-            for (l, removed_neighbors) in removed.links.iter().take(top).enumerate() {
-                if !self.node(other).links[l].contains(&id) {
+            let top = levels.min(self.node(other).links.len());
+            for l in 0..top {
+                let old = &self.node(other).links[l];
+                let removed = |&id: &usize| {
+                    if ids.len() == 1 {
+                        id == ids[0]
+                    } else {
+                        Arc::ptr_eq(&self.node(id).name, &owner)
+                    }
+                };
+                if !old.iter().any(removed) {
                     continue;
                 }
+                let replacements = old
+                    .iter()
+                    .filter(|id| removed(id))
+                    .flat_map(|&id| self.node(id).links[l].iter());
                 let links = self.prune(
                     other,
                     l,
-                    self.node(other).links[l]
-                        .iter()
+                    old.iter()
+                        .chain(replacements)
                         .copied()
-                        .filter(|n| *n != id)
-                        .chain(removed_neighbors.iter().copied()),
+                        .filter(|id| !removed(id)),
                 );
                 self.nodes[other].as_mut().unwrap().links[l] = links;
             }
         }
-        if self.entry == Some(id) {
+        for id in ids {
+            self.nodes[id] = None;
+            self.vacant.push(id);
+        }
+        if self.entry.is_some_and(|id| self.nodes[id].is_none()) {
             self.entry = self
                 .active
                 .iter()
@@ -388,6 +452,48 @@ impl Graph {
 mod tests {
     use super::*;
     use crate::native::search::{Metric, Precision};
+
+    #[test]
+    fn multivector_document_is_ranked_once_and_all_points_are_recycled() {
+        for algorithm in [Algorithm::Hnsw, Algorithm::Vamana] {
+            let field = VectorField {
+                algorithm,
+                metric: Metric::L2,
+                precision: Precision::Float32,
+                dim: 2,
+                m: 8,
+                ef_build: 32,
+                ef_search: 10,
+                training: None,
+            };
+            let mut graph = Graph::new(field, None);
+            let query = [0., 0.];
+            graph.add(b"older", Arc::from([3., 0.]), 1);
+            graph.add(b"multi", Arc::from([9., 0., 1., 0., 1., 0., 2., 0.]), 2);
+            graph.add(b"tied", Arc::from([1., 0.]), 3);
+            assert_eq!(
+                graph.nearest(&query, 3, 10),
+                vec![
+                    (b"multi".to_vec(), 1.),
+                    (b"tied".to_vec(), 1.),
+                    (b"older".to_vec(), 9.)
+                ]
+            );
+            graph.set_sequence(b"multi", 4);
+            assert_eq!(graph.nearest(&query, 1, 10)[0].0, b"tied");
+            graph.remove(b"multi");
+            assert_eq!(graph.len(), 2);
+            assert_eq!(graph.nearest(&query, 3, 10).len(), 2);
+            graph.add(b"multi", Arc::from([7., 0., 4., 0.]), 5);
+            assert_eq!(graph.nodes.len(), 6);
+            assert_eq!(graph.nearest(&query, 3, 10)[2], (b"multi".to_vec(), 16.));
+            for name in [b"tied".as_slice(), b"older", b"multi"] {
+                graph.remove(name);
+            }
+            assert_eq!(graph.len(), 0);
+            assert!(graph.nearest(&query, 3, 10).is_empty());
+        }
+    }
 
     #[test]
     fn hnsw_preserves_float64_distances_and_logical_tie_order() {
