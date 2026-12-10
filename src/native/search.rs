@@ -15,6 +15,8 @@ mod selection;
 mod statistics;
 #[cfg(test)]
 mod token_origin_tests;
+#[cfg(test)]
+mod vector_score_tests;
 pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
 mod presentation;
@@ -2212,12 +2214,22 @@ impl SearchIndex {
     ) -> io::Result<QueryResults<'a>> {
         self.observe_query(options.dialect);
         let plan = self.filter(filter, options, filters, parameters)?;
+        // The wildcard in a pure vector query selects candidates, but is not
+        // a text token. A real text filter retains its own scoring tree.
+        let vector_only =
+            knn.is_some() && matches!(plan.scoring.as_slice(), [selection::ScorePart::Virtual]);
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
         let rank = |doc: &Document| {
             if !plan.rank_by_score && !options.scores_requested && !options.explain_scores {
                 Ok((0., None))
             } else {
-                self.score(doc, &plan.scoring, options.scorer, options.explain_scores)
+                self.score(
+                    doc,
+                    &plan.scoring,
+                    options.scorer,
+                    options.explain_scores,
+                    vector_only,
+                )
             }
         };
         let mut matches = Vec::new();

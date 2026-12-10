@@ -294,21 +294,23 @@ impl Evaluation<'_> {
     fn part(&self, part: &ScorePart) -> Option<Part> {
         self.weighted(part, 1.)
     }
+    fn zero_frequency(&self, weight: f64) -> Part {
+        Part {
+            score: 0.,
+            explanation: self.explain.then(|| ScoreExplanation {
+                description: match self.scorer {
+                    Scorer::Bm25Std => "Irrelevant token -> score is 0".into(),
+                    Scorer::Bm25 => "Frequency 0 -> value 0".into(),
+                    Scorer::DisMax => format!("DISMAX 0.00 = Weight {weight:.2} * Frequency 0"),
+                    _ => format!("(TFIDF 0.00 = Weight {weight:.2} * Frequency 0)"),
+                },
+                children: Vec::new(),
+            }),
+        }
+    }
     fn weighted(&self, part: &ScorePart, factor: f64) -> Option<Part> {
         if matches!(part, ScorePart::Geometry { .. }) {
-            return Some(Part {
-                score: 0.,
-                explanation: self.explain.then(|| ScoreExplanation {
-                    description: match self.scorer {
-                        Scorer::Bm25Std => "Irrelevant token -> score is 0",
-                        Scorer::Bm25 => "Frequency 0 -> value 0",
-                        Scorer::DisMax => "DISMAX 0.00 = Weight 0.00 * Frequency 0",
-                        _ => "(TFIDF 0.00 = Weight 0.00 * Frequency 0)",
-                    }
-                    .into(),
-                    children: Vec::new(),
-                }),
-            });
+            return Some(self.zero_frequency(0.));
         }
         if matches!(part, ScorePart::Predicate { .. }) && self.scorer == Scorer::Bm25Std {
             return Some(Part {
@@ -395,6 +397,7 @@ impl SearchIndex {
         terms: &ScoreTerms,
         scorer: Scorer,
         explain: bool,
+        vector_only: bool,
     ) -> io::Result<(f64, Option<ScoreExplanation>)> {
         if scorer == Scorer::DocScore {
             let score = doc.docscore();
@@ -417,6 +420,7 @@ impl SearchIndex {
             explain,
         };
         let raw = match terms.as_slice() {
+            _ if vector_only => Some(evaluation.zero_frequency(1.)),
             [part] => evaluation.part(part),
             _ => evaluation.aggregate(terms, false, false, 1.),
         }
