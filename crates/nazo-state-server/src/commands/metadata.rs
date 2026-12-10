@@ -84,7 +84,7 @@ pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Meta
         return None;
     }
     find(
-        name.lookup.bytes().chain([b'|']).chain(sub.iter().copied()),
+        name.lookup.bytes().chain(*b"|").chain(sub.iter().copied()),
         name.lookup.len().checked_add(1)?.checked_add(sub.len())?,
     )
 }
