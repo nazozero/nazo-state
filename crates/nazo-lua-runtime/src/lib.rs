@@ -2608,8 +2608,13 @@ impl Function {
         let result = lua.with_saved_stack(|state| {
             let function_raw = self.root.raw_for_lua(&lua, state)?;
             let saved_top = state.top_idx();
-            state.push(function_raw);
             let nargs = args.len();
+            // Growing only the backing Vec with push leaves stack_last
+            // unchanged. A later frame allocation would initialize those
+            // already-written arguments to Nil. Reserve the logical stack
+            // first, including the function and optional traceback handler.
+            reserve_stack(state, nargs.saturating_add(2))?;
+            state.push(function_raw);
             for arg in args {
                 state.push(arg.to_raw_for_lua(&lua, state)?);
             }
@@ -4141,12 +4146,19 @@ fn callback_userdata_args(state: &mut LuaState, lua: &Lua) -> Result<(AnyUserDat
     Ok((userdata, args))
 }
 
+fn reserve_stack(state: &mut LuaState, slots: usize) -> std::result::Result<(), LuaError> {
+    let slots = i32::try_from(slots)
+        .map_err(|_| LuaError::runtime(format_args!("stack overflow")))?;
+    state.check_stack(slots)
+}
+
 fn push_callback_returns(
     state: &mut LuaState,
     lua: &Lua,
     returns: Vec<Value>,
 ) -> std::result::Result<usize, LuaError> {
     let returns = BudgetBuffer::from_vec(returns);
+    reserve_stack(state, returns.len())?;
     let mut count = 0usize;
     for value in returns {
         let raw = value.to_raw_for_lua(lua, state)?;
@@ -4772,6 +4784,7 @@ fn protected_call_with_handler(
         None => lua_vm::api::pcall_k(state, nargs, nresults, 0, 0, None),
         Some(handler) => {
             let base = lua_vm::api::get_top(state) - nargs;
+            state.check_stack(1)?;
             state.push(handler);
             state.insert(base)?;
             let r = lua_vm::api::pcall_k(state, nargs, nresults, base, 0, None);
@@ -5225,6 +5238,48 @@ mod tests {
         assert_eq!(lua.with_state(|state| state.top_idx()), saved_top);
         sandbox.reset();
         assert_eq!(lua.load("return 42").eval::<i64>().unwrap(), 42);
+    }
+
+    #[test]
+    fn bridge_reserves_host_argument_stack_before_dispatch() {
+        for tracebacks in [false, true] {
+            let lua = Lua::new_versioned(LuaVersion::V51);
+            lua.set_capture_tracebacks(tracebacks);
+            let callback = lua.create_function(|_, values: Variadic<i64>| {
+                assert!(values.iter().copied().eq(0..values.len() as i64));
+                Ok(values.len())
+            }).unwrap();
+            let echo = lua.load("return ...").into_function().unwrap();
+            for count in [39, 97, 257, 61, 1025, 193, 513, 23] {
+                lua.gc_collect();
+                let values = || Variadic::from((0..count).collect::<Vec<i64>>());
+                assert_eq!(callback.call::<_, usize>(values()).unwrap(), count as usize);
+                let returned = echo.call::<_, Variadic<i64>>(values()).unwrap();
+                assert!(returned.iter().copied().eq(0..count));
+            }
+        }
+    }
+
+    #[test]
+    fn bridge_reserves_callback_result_stack_before_next_lua_call() {
+        for tracebacks in [false, true] {
+            let lua = Lua::new_versioned(LuaVersion::V51);
+            lua.set_capture_tracebacks(tracebacks);
+            lua.globals().set("many", lua.create_function(|_, count: i64| {
+                Ok(Variadic::from((0..count).collect::<Vec<i64>>()))
+            }).unwrap()).unwrap();
+            lua.globals().set("check", lua.create_function(|_, values: Variadic<i64>| {
+                assert!(values.iter().copied().eq(0..values.len() as i64));
+                Ok(values.len())
+            }).unwrap()).unwrap();
+            // Lua sends the host's multivalue return directly to another
+            // callback, whose frame setup may grow the logical stack.
+            let check = lua.load("return check(many(...))").into_function().unwrap();
+            for count in [39, 97, 257, 61, 1025, 193, 513, 23] {
+                lua.gc_collect();
+                assert_eq!(check.call::<_, usize>(count).unwrap(), count as usize);
+            }
+        }
     }
 
     fn external_root_count(lua: &Lua) -> usize {

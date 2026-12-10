@@ -11,6 +11,24 @@ from streams import server
 from wire import Connection
 
 
+def variadic_cases(version):
+    # Cross several stack-growth intervals in both directions, then repeat an
+    # earlier size on the same cached script. Inspect every stored argument.
+    for operation in ("call", "pcall"):
+        source = (
+            "redis.call('DEL',KEYS[1]);"
+            f"local a=redis.{operation}('RPUSH',KEYS[1],unpack(ARGV));"
+            f"local b=redis.{operation}('RPUSH',KEYS[1],unpack(ARGV));"
+            "local values=redis.call('LRANGE',KEYS[1],0,-1);"
+            "redis.call('DEL',KEYS[1]);return {a,b,values}"
+        )
+        for count in (17, 97, 257, 65, 769, 193, 1537, 97):
+            yield f'Lua variadic {operation} {count}', [
+                'EVAL', source, 1, f'lua:variadic:{version}',
+                *(f'argument:{index:04}' for index in range(count)),
+            ]
+
+
 def cases(version, extended=True):
     scripts = [
         "return {type(bit),type(struct),type(cmsgpack),type(cjson),type(os.clock),type(coroutine),_VERSION}",
@@ -68,6 +86,7 @@ def cases(version, extended=True):
     yield 'Lua FUNCTION data libraries', ['FCALL_RO',function,0,'first']
     yield 'Lua FUNCTION data libraries', ['FCALL_RO',function,0,'second']
     yield 'Lua FUNCTION data libraries', ['FUNCTION','DELETE',name]
+    yield from variadic_cases(version)
     if extended:
         from lua_data_cases import cases as data_cases
         yield from data_cases(version)

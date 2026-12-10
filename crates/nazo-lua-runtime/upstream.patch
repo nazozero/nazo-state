@@ -435,7 +435,7 @@
      }
  
      /// A lazy iterator over this table's key/value pairs, yielding one pair at
-@@ -2466,33 +2597,34 @@
+@@ -2466,33 +2597,39 @@
          R: FromLuaMulti,
      {
          let lua = self.root.lua.clone();
@@ -456,10 +456,15 @@
 +        let result = lua.with_saved_stack(|state| {
              let function_raw = self.root.raw_for_lua(&lua, state)?;
              let saved_top = state.top_idx();
++            let nargs = args.len();
++            // Growing only the backing Vec with push leaves stack_last
++            // unchanged. A later frame allocation would initialize those
++            // already-written arguments to Nil. Reserve the logical stack
++            // first, including the function and optional traceback handler.
++            reserve_stack(state, nargs.saturating_add(2))?;
              state.push(function_raw);
 -            for arg in &arg_raws {
 -                state.push(*arg);
-+            let nargs = args.len();
 +            for arg in args {
 +                state.push(arg.to_raw_for_lua(&lua, state)?);
              }
@@ -484,7 +489,7 @@
                      Ok(results)
                  }
                  Err(err) => {
-@@ -2502,15 +2634,11 @@
+@@ -2502,15 +2639,11 @@
                  }
              }
          });
@@ -502,7 +507,7 @@
      }
  }
  
-@@ -2528,7 +2656,16 @@
+@@ -2528,7 +2661,16 @@
      }
  
      pub fn as_bytes(&self) -> Result<Vec<u8>> {
@@ -520,7 +525,7 @@
      }
  
      pub fn to_str(&self) -> Result<String> {
-@@ -2793,24 +2930,24 @@
+@@ -2793,24 +2935,24 @@
  /// `create_function(|_, args: Variadic<Value>| ...)` receives all Lua
  /// arguments, and returning `Variadic<T>` pushes all contained values.
  #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -551,7 +556,7 @@
  
      fn deref(&self) -> &Self::Target {
          &self.0
-@@ -2825,29 +2962,33 @@
+@@ -2825,29 +2967,33 @@
  
  impl<T> From<Vec<T>> for Variadic<T> {
      fn from(value: Vec<T>) -> Self {
@@ -589,7 +594,7 @@
  }
  
  pub trait UserData: 'static {
-@@ -3690,7 +3831,8 @@
+@@ -3690,7 +3836,8 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -599,7 +604,7 @@
      }
  }
  
-@@ -3719,7 +3861,9 @@
+@@ -3719,7 +3866,9 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -610,7 +615,7 @@
      }
  }
  
-@@ -3729,7 +3873,10 @@
+@@ -3729,7 +3878,10 @@
      B: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -622,7 +627,7 @@
      }
  }
  
-@@ -3739,9 +3886,11 @@
+@@ -3739,9 +3891,11 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -637,7 +642,7 @@
      }
  }
  
-@@ -3752,11 +3901,11 @@
+@@ -3752,11 +3906,11 @@
      C: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -654,7 +659,7 @@
      }
  }
  
-@@ -3767,9 +3916,11 @@
+@@ -3767,9 +3921,11 @@
      T: IntoLua,
  {
      fn into_lua_multi(self, lua: &Lua) -> Result<Vec<Value>> {
@@ -669,7 +674,7 @@
      }
  }
  
-@@ -3962,10 +4113,15 @@
+@@ -3962,10 +4118,15 @@
      Ok(state)
  }
  
@@ -687,7 +692,7 @@
      for i in 0..nargs {
          let raw = state.get_at(func_idx + 1 + i as i32);
          args.push(Value::from_raw_in_state(lua, state, raw)?);
-@@ -3973,7 +4129,7 @@
+@@ -3973,7 +4134,7 @@
      Ok(args)
  }
  
@@ -696,15 +701,27 @@
      let mut args = callback_args(state, lua)?;
      if args.is_empty() {
          return Err(LuaError::runtime(format_args!(
-@@ -3990,6 +4146,7 @@
+@@ -3985,11 +4146,19 @@
+     Ok((userdata, args))
+ }
+
++fn reserve_stack(state: &mut LuaState, slots: usize) -> std::result::Result<(), LuaError> {
++    let slots = i32::try_from(slots)
++        .map_err(|_| LuaError::runtime(format_args!("stack overflow")))?;
++    state.check_stack(slots)
++}
++
+ fn push_callback_returns(
+     state: &mut LuaState,
      lua: &Lua,
      returns: Vec<Value>,
  ) -> std::result::Result<usize, LuaError> {
 +    let returns = BudgetBuffer::from_vec(returns);
++    reserve_stack(state, returns.len())?;
      let mut count = 0usize;
      for value in returns {
          let raw = value.to_raw_for_lua(lua, state)?;
-@@ -4077,13 +4234,15 @@
+@@ -4077,13 +4246,15 @@
          R: FromLuaMulti,
      {
          let lua = self.root.lua.clone();
@@ -726,7 +743,7 @@
          let ok = match returns.first() {
              Some(Value::Boolean(ok)) => *ok,
              _ => {
-@@ -4094,7 +4253,7 @@
+@@ -4094,7 +4265,7 @@
          };
          returns.remove(0);
          if ok {
@@ -735,7 +752,15 @@
          } else {
              let err_val = returns.into_iter().next().unwrap_or(Value::Nil);
              let captured: Result<Error> = lua.with_state(|state| {
-@@ -4760,6 +4919,14 @@
+@@ -4613,6 +4784,7 @@
+         None => lua_vm::api::pcall_k(state, nargs, nresults, 0, 0, None),
+         Some(handler) => {
+             let base = lua_vm::api::get_top(state) - nargs;
++            state.check_stack(1)?;
+             state.push(handler);
+             state.insert(base)?;
+             let r = lua_vm::api::pcall_k(state, nargs, nresults, base, 0, None);
+@@ -4760,6 +4932,14 @@
  /// wraps the result through [`Lua::capture_error_in_state`] to pin it (issue
  /// #189); the lower-level [`LuaRuntime::exec`], which owns its state and has no
  /// external-root drop-cleanup machinery, surfaces the unrooted error verbatim.
@@ -750,7 +775,7 @@
  fn exec_state(
      state: &mut LuaState,
      source: &[u8],
-@@ -4770,7 +4937,7 @@
+@@ -4770,7 +4950,7 @@
      let status = load_buffer(state, source, name)?;
      if status != 0 {
          let err = state.pop();
@@ -759,7 +784,7 @@
      }
      install_chunk_env(state, env);
      protected_call_with_handler(state, 0, 0, handler_raw)
-@@ -4808,6 +4975,7 @@
+@@ -4808,6 +4988,7 @@
      // Build-then-wrap the proto: `GcRef` exposes only `Deref`, so the proto is
      // populated as a `Box<LuaProto>` and wrapped afterwards.
      let proto_ref = GcRef::new(*proto);
@@ -767,7 +792,7 @@
      proto_ref.account_buffer(proto_ref.buffer_bytes() as isize);
      // Route the closure through the canonical constructor: it fires
      // `mark_gc_check_needed` (so a text-chunk load registers its allocations
-@@ -5002,6 +5170,63 @@
+@@ -5002,6 +5183,105 @@
      use super::*;
      use std::cell::Cell;
  
@@ -828,10 +853,52 @@
 +        assert_eq!(lua.load("return 42").eval::<i64>().unwrap(), 42);
 +    }
 +
++    #[test]
++    fn bridge_reserves_host_argument_stack_before_dispatch() {
++        for tracebacks in [false, true] {
++            let lua = Lua::new_versioned(LuaVersion::V51);
++            lua.set_capture_tracebacks(tracebacks);
++            let callback = lua.create_function(|_, values: Variadic<i64>| {
++                assert!(values.iter().copied().eq(0..values.len() as i64));
++                Ok(values.len())
++            }).unwrap();
++            let echo = lua.load("return ...").into_function().unwrap();
++            for count in [39, 97, 257, 61, 1025, 193, 513, 23] {
++                lua.gc_collect();
++                let values = || Variadic::from((0..count).collect::<Vec<i64>>());
++                assert_eq!(callback.call::<_, usize>(values()).unwrap(), count as usize);
++                let returned = echo.call::<_, Variadic<i64>>(values()).unwrap();
++                assert!(returned.iter().copied().eq(0..count));
++            }
++        }
++    }
++
++    #[test]
++    fn bridge_reserves_callback_result_stack_before_next_lua_call() {
++        for tracebacks in [false, true] {
++            let lua = Lua::new_versioned(LuaVersion::V51);
++            lua.set_capture_tracebacks(tracebacks);
++            lua.globals().set("many", lua.create_function(|_, count: i64| {
++                Ok(Variadic::from((0..count).collect::<Vec<i64>>()))
++            }).unwrap()).unwrap();
++            lua.globals().set("check", lua.create_function(|_, values: Variadic<i64>| {
++                assert!(values.iter().copied().eq(0..values.len() as i64));
++                Ok(values.len())
++            }).unwrap()).unwrap();
++            // Lua sends the host's multivalue return directly to another
++            // callback, whose frame setup may grow the logical stack.
++            let check = lua.load("return check(many(...))").into_function().unwrap();
++            for count in [39, 97, 257, 61, 1025, 193, 513, 23] {
++                lua.gc_collect();
++                assert_eq!(check.call::<_, usize>(count).unwrap(), count as usize);
++            }
++        }
++    }
++
      fn external_root_count(lua: &Lua) -> usize {
          lua.with_state(|state| state.global().external_roots.len())
      }
-@@ -7127,21 +7352,21 @@
+@@ -7127,21 +7407,21 @@
      #[test]
      fn scope_fn_cell_dispatches_and_invalidates() {
          let counter = Cell::new(0i64);

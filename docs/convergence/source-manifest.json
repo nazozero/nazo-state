@@ -266,24 +266,24 @@
       "sha256": "39147ae9d7980f203f5515fb1730086e318616cb6280cda0be7b0da7d6f95812"
     },
     "crates/nazo-lua-runtime/README.md": {
-      "bytes": 1171,
-      "sha256": "1d972b344b5cac5a344645f8f269cf0cb0cf5abc77b121d523ab02556be24fa2"
+      "bytes": 1392,
+      "sha256": "7f3bbbbfa21d4d8945ab67d7f2764c510cb018d003a35cc84c11b7d862b5e30d"
     },
     "crates/nazo-lua-runtime/src/async_impl.rs": {
       "bytes": 11976,
       "sha256": "66ded97b3dc49d0f73fbb6321a105e295cde5c30ea20cfd24e0ca15fbbf351b2"
     },
     "crates/nazo-lua-runtime/src/lib.rs": {
-      "bytes": 276392,
-      "sha256": "8c89e3d0f9fff2b03c1332316b24893ee309ed8555c440fb016b8019ff817830"
+      "bytes": 279111,
+      "sha256": "1231426e59f9b8313dc6ecdcfb59abebfa30a80fbdab55ef74070a3a5e090d52"
     },
     "crates/nazo-lua-runtime/src/serde_impl.rs": {
       "bytes": 35212,
       "sha256": "3a245eab2842541d93f11c15d9ffcccc2f768cd6945f2af7cba962412d435c39"
     },
     "crates/nazo-lua-runtime/upstream.patch": {
-      "bytes": 34709,
-      "sha256": "7256a6ceeca16107016275094de2b3194b2c8eab7df77bc12a8ef70f584fd363"
+      "bytes": 37906,
+      "sha256": "e24bb22782e01654d405b6f154e6353594bd76c508edbc3306d3ac769dfd81ee"
     },
     "crates/nazo-lua-stdlib/Cargo.toml": {
       "bytes": 2097,
@@ -8578,8 +8578,8 @@
       "sha256": "6d4473133070ddfe3532320043bbca17d0f8d43fc76ed5659771fe53245348ef"
     },
     "tools/redis_compat/lua_libraries.py": {
-      "bytes": 6464,
-      "sha256": "96dcab0d3089675546db25d04dbd47cccba003489a7471ae937f2566aa487bce"
+      "bytes": 7327,
+      "sha256": "072b1a92b856d144ce5ec9388ce13d635a2d988934f675558ca961370b341ece"
     },
     "tools/redis_compat/lua_random.py": {
       "bytes": 4110,
