@@ -21,6 +21,10 @@ pub(crate) static INITIAL_SERVE_STALE: OnceLock<bool> = OnceLock::new();
 pub(crate) const STALE_ERROR: &str =
     "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
 
+#[cfg(test)]
+#[path = "follower_tests.rs"]
+mod tests;
+
 pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
         return true;
@@ -42,6 +46,9 @@ pub(crate) struct Follower {
     serve_stale: AtomicBool,
     coordinating: AtomicBool,
     requested_ack: AtomicBool,
+    // Serialize incoming commits with role changes without holding metadata
+    // across storage work. Incoming writers acquire primary history first.
+    apply: Mutex<()>,
     state: Mutex<State>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
@@ -53,6 +60,7 @@ impl Default for Follower {
             serve_stale: AtomicBool::new(*INITIAL_SERVE_STALE.get().unwrap_or(&true)),
             coordinating: AtomicBool::new(false),
             requested_ack: AtomicBool::new(false),
+            apply: Mutex::new(()),
             state: Mutex::default(),
             start: OnceLock::new(),
             set_role: OnceLock::new(),
@@ -199,6 +207,7 @@ impl Follower {
         resume: Option<(String, i64)>,
         expected: Option<&[u8]>,
     ) -> io::Result<()> {
+        let _apply = self.apply.lock().unwrap();
         let mut state = self.state.lock().unwrap();
         if let Some(expected) = expected {
             if state.upstream.is_none() {
@@ -226,7 +235,15 @@ impl Follower {
         if let Some(s) = state.socket.take() {
             let _ = s.shutdown(Shutdown::Both);
         }
-        state.epoch = state.epoch.wrapping_add(1);
+        let epoch = state.epoch.wrapping_add(1);
+        drop(state);
+        // Expiry role changes can wait for storage. Keep role metadata readable
+        // by an EXEC that already owns storage, even when history is inactive.
+        if let Some(set_role) = self.set_role.get() {
+            set_role(target.is_some());
+        }
+        let mut state = self.state.lock().unwrap();
+        state.epoch = epoch;
         state.upstream = target;
         state.connected = false;
         state.replid.clear();
@@ -236,17 +253,15 @@ impl Follower {
             state.replid = id;
             state.offset = offset;
         }
-        if let Some(set_role) = self.set_role.get() {
-            set_role(target.is_some());
-        }
         self.active.store(target.is_some(), Ordering::Release);
+        drop(state);
         if let Some(addr) = target {
             let start = self
                 .start
                 .get()
                 .ok_or_else(|| io::Error::other("replication transport unavailable"))?;
-            if let Err(e) = start(state.epoch, addr) {
-                state.upstream = None;
+            if let Err(e) = start(epoch, addr) {
+                self.state.lock().unwrap().upstream = None;
                 self.active.store(false, Ordering::Release);
                 if let Some(set_role) = self.set_role.get() {
                     set_role(false);
@@ -513,11 +528,11 @@ fn receive(
             .ok_or_else(|| io::Error::other("unsupported full sync framing or RDB size"))?;
         let mut snapshot = vec![0; n];
         r.read_exact(&mut snapshot)?;
-        let mut s = shared.follower.state.lock().unwrap();
-        if s.epoch != epoch {
+        let mut history = shared.primary.lock_if_active();
+        let _apply = shared.follower.apply.lock().unwrap();
+        if shared.follower.state.lock().unwrap().epoch != epoch {
             return Ok(());
         }
-        let mut history = shared.primary.lock_if_active();
         selected = super::rdb::install(db, &snapshot, shared.databases, || {
             shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
@@ -528,6 +543,7 @@ fn receive(
         if let Some(state) = history.as_mut() {
             shared.primary.capture(state, db);
         }
+        let mut s = shared.follower.state.lock().unwrap();
         s.replid = id.to_owned();
         s.offset = offset;
         s.db = selected;
@@ -641,17 +657,21 @@ fn receive(
                 .iter()
                 .any(|word| verb.eq_ignore_ascii_case(word))
                 .then(|| crate::diagnostics::Probe::start(a));
-            let mut s = shared.follower.state.lock().unwrap();
-            if s.epoch != epoch {
+            let get_ack = verb.eq_ignore_ascii_case(b"REPLCONF")
+                && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"));
+            // GETACK remains reachable while a script owns history. Applying
+            // data follows the same history -> role boundary as full sync.
+            let mut history = (!get_ack)
+                .then(|| shared.primary.lock_if_active())
+                .flatten();
+            let _apply = (!get_ack).then(|| shared.follower.apply.lock().unwrap());
+            if shared.follower.state.lock().unwrap().epoch != epoch {
                 return Ok(());
             }
-            if verb.eq_ignore_ascii_case(b"REPLCONF")
-                && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"))
-            {
+            if get_ack {
                 acknowledge = true;
             } else {
                 let mut out = Vec::new();
-                let mut history = shared.primary.lock_if_active();
                 if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0) {
                     done?;
                 } else if !verb.eq_ignore_ascii_case(b"SELECT")
@@ -713,9 +733,14 @@ fn receive(
                 .checked_add(i64::try_from(end).map_err(io::Error::other)?)
                 .ok_or_else(|| io::Error::other("offset overflow"))?;
             if !in_multi {
+                shared.persistence.health()?;
+                let mut s = shared.follower.state.lock().unwrap();
+                // A GETACK does not own apply and can race a role change.
+                if s.epoch != epoch {
+                    return Ok(());
+                }
                 s.offset = offset;
                 s.db = session.db;
-                shared.persistence.health()?;
                 shared.persistence.upstream(offset);
             }
             buf.drain(..end);
