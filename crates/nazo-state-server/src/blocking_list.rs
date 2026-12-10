@@ -169,6 +169,28 @@ pub(super) fn is_immediate_move(word: &[u8]) -> bool {
         .any(|name| word.eq_ignore_ascii_case(name))
 }
 
+/// Lua and other atomic callers execute the same operation without parking.
+/// Their enclosing command dispatcher owns diagnostics and replication effects.
+pub(super) fn execute_immediate(
+    db: &impl Engine,
+    args: Args<'_>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    if !is_command(args.at(0)) {
+        return Ok(false);
+    }
+    if !valid_arity(args) {
+        resp::wrong_arity(out, args.at(0));
+    } else {
+        match Operation::parse(args) {
+            Ok(operation) => operation.apply_engine(db, args, version, out)?,
+            Err(error) => resp::error(out, error),
+        }
+    }
+    Ok(true)
+}
+
 pub(super) fn valid_arity(args: Args<'_>) -> bool {
     let word = args.at(0);
     let fixed = if word.eq_ignore_ascii_case(b"LMOVE") {
@@ -449,8 +471,10 @@ impl Operation {
         let mut keys: Vec<_> = self.declare(args).collect();
         keys.sort_unstable();
         keys.dedup();
+        let capture = nazo_state::AccessNoTouch::enter();
         let result = database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
+                drop(capture);
                 let mut rows = AtomicRows::new(original, Instant::now());
                 let hit = self.action.apply(
                     &keys,
@@ -569,10 +593,24 @@ impl Operation {
         let effects =
             crate::replication::effects::Command::begin(db, db.replication_database(), args);
         let reply_start = out.len();
+        self.apply_engine(db, args, version, out)?;
+        effects.finish(db, db.replication_database(), args, &out[reply_start..]);
+        Ok(())
+    }
+
+    fn apply_engine(
+        &self,
+        db: &impl Engine,
+        args: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
         let mut keys = self.declare(args).collect::<Vec<_>>();
         keys.sort_unstable();
         keys.dedup();
+        let capture = nazo_state::AccessNoTouch::enter();
         let result = db.commit_commands(&keys, |original| {
+            drop(capture);
             let mut rows = AtomicRows::new(original, db.command_time());
             let hit = self.action.apply(
                 &keys,
@@ -595,7 +633,6 @@ impl Operation {
             Ok(None) => self.action.immediate_empty(version, out),
             Err(error) => list_error(error, out)?,
         }
-        effects.finish(db, db.replication_database(), args, &out[reply_start..]);
         Ok(())
     }
 }
@@ -705,6 +742,9 @@ impl Block {
             });
             return Ok(true);
         }
+        // Readiness subscriptions and declared-key capture are bookkeeping,
+        // not additional client observations of the source keys.
+        let capture = nazo_state::AccessNoTouch::enter();
         self.arm(db, now)?;
         let mut eligible = Vec::new();
         {
@@ -740,6 +780,7 @@ impl Block {
         keys.dedup();
         let result = self.database.with_keys(&keys, |physical| {
             db.commit_commands(physical, |original| {
+                drop(capture);
                 let mut rows = AtomicRows::new(original, Instant::now());
                 let hit = self.action.apply(
                     &keys,

@@ -1628,6 +1628,7 @@ fn execute_inner<E: Engine>(
             && !crate::diagnostics::command(args, version, out)
             && !crate::memory_controls::command(db, args, version, out)?
             && !crate::commands::execute(db, args, out, version)?
+            && !crate::blocking_list::execute_immediate(db, args, version, out)?
         {
             crate::resp::unknown_command(out, args);
         }

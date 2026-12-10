@@ -113,14 +113,12 @@ pub(super) trait Rows {
         index: usize,
         memory: Option<&dyn nazo_state::MemoryIntrospection>,
     ) -> io::Result<()> {
-        if nazo_state::AccessNoTouch::is_active()
-            || memory.is_none_or(|memory| {
-                matches!(
-                    memory.access_config().mode,
-                    nazo_state::AccessMode::Disabled | nazo_state::AccessMode::Lrm
-                )
-            })
-        {
+        if memory.is_none_or(|memory| {
+            matches!(
+                memory.access_config().mode,
+                nazo_state::AccessMode::Disabled | nazo_state::AccessMode::Lrm
+            )
+        }) {
             return Ok(());
         }
         let word = self
@@ -336,7 +334,11 @@ impl<'a, B: Rows> Staged<'a, B> {
         Ok(index)
     }
     fn track_access(&self, rows: &mut B, index: usize) -> io::Result<()> {
-        rows.track_access(index, self.memory)
+        if nazo_state::AccessNoTouch::is_active() {
+            Ok(())
+        } else {
+            rows.track_access(index, self.memory)
+        }
     }
     fn access_index(&self, key: &[u8]) -> io::Result<usize> {
         let index = self.index(key)?;
@@ -787,9 +789,15 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         let indexes = keys
             .iter()
-            .map(|key| self.access_index(key))
+            .map(|key| self.index(key))
             .collect::<io::Result<Vec<_>>>()?;
         let (edits, result) = {
+            {
+                let mut rows = self.batch.borrow_mut();
+                for &index in &indexes {
+                    rows.track_access(index, self.memory)?;
+                }
+            }
             let batch = self.batch.borrow();
             let originals: Vec<_> = indexes
                 .iter()
