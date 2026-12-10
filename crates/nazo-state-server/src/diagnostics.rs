@@ -11,7 +11,7 @@ use crate::{
 };
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, BTreeSet, VecDeque},
+    collections::{BTreeMap, VecDeque},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::Relaxed},
@@ -26,7 +26,6 @@ thread_local! {
     static STRIPE: usize = NEXT_STRIPE.fetch_add(1, Relaxed) % STRIPES;
     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
     static ACTIVE: Cell<Option<Active>> = const { Cell::new(None) };
-    static LOOKUP: RefCell<Lookup> = RefCell::new(Lookup::default());
 }
 struct Context {
     record: Arc<Record>,
@@ -285,75 +284,13 @@ pub(crate) fn redacted(args: Args<'_>, i: usize) -> bool {
     false
 }
 
-#[derive(Default)]
-struct Lookup {
-    verb: Vec<u8>,
-    sub: Vec<u8>,
-    family: bool,
-    has_sub: bool,
-    index: Option<usize>,
-}
-struct CommandName {
-    lookup: &'static str,
-    display: &'static str,
-    family: bool,
-    skip_slowlog: bool,
-}
-fn names() -> &'static Vec<CommandName> {
-    static NAMES: OnceLock<Vec<CommandName>> = OnceLock::new();
-    NAMES.get_or_init(|| {
-        let catalog = crate::commands::acl_commands();
-        let families = catalog
-            .keys()
-            .filter_map(|name| name.split_once('|').map(|(parent, _)| parent))
-            .collect::<BTreeSet<_>>();
-        catalog
-            .iter()
-            .map(|(name, row)| CommandName {
-                lookup: name,
-                display: row[0].as_str().unwrap(),
-                family: name.contains('|') || families.contains(name.as_str()),
-                skip_slowlog: row[2]
-                    .as_array()
-                    .is_some_and(|v| v.iter().any(|f| f == "skip_slowlog")),
-            })
-            .collect()
-    })
-}
+use crate::commands::metadata::names;
+
 fn command_index(args: Args<'_>) -> Option<usize> {
-    LOOKUP.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if cache.verb.eq_ignore_ascii_case(args.at(0))
-            && (!cache.family
-                || cache.has_sub == (args.len() > 1)
-                    && cache
-                        .sub
-                        .eq_ignore_ascii_case(args.get(1).unwrap_or_default()))
-        {
-            return cache.index;
-        }
-        let (name, _) = crate::commands::acl_metadata(args)?;
-        let index = names()
-            .binary_search_by_key(&name.as_str(), |name| name.lookup)
-            .ok()?;
-        let family = names()[index].family;
-        // An unknown subcommand has no command identity. A bare parent still
-        // has one, including its arity rejection or COMMAND's valid no-arg form.
-        let index = (!family || name.contains('|') || args.len() == 1).then_some(index);
-        // Unknown arbitrarily long command names do not grow observation state.
-        if args.at(0).len() <= 128 && args.get(1).is_none_or(|v| v.len() <= 128) {
-            cache.verb.clear();
-            cache.verb.extend_from_slice(args.at(0));
-            cache.family = family;
-            cache.has_sub = family && args.len() > 1;
-            cache.sub.clear();
-            if cache.family {
-                cache.sub.extend_from_slice(args.get(1).unwrap_or_default());
-            }
-            cache.index = index;
-        }
-        index
-    })
+    let (index, metadata) = crate::commands::metadata::resolve(args)?;
+    // A bare parent is observable, including its arity rejection. An unknown
+    // subcommand is not a separately registered command identity.
+    (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
 }
 struct Counter {
     calls: AtomicU64,
@@ -586,8 +523,8 @@ impl Stats {
         reply_errors: u64,
     ) {
         if reply.first() == Some(&b'-')
-            && crate::commands::acl_metadata(args).is_some_and(|(_, row)| {
-                let arity = row[1].as_i64().unwrap_or(0);
+            && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
+                let arity = metadata.arity;
                 arity > 0 && args.len() != arity as usize
                     || arity < 0 && args.len() < arity.unsigned_abs() as usize
             })
@@ -1150,9 +1087,10 @@ pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::wrong_arity(out, a.at(0));
         return false;
     }
-    let Some((name, row)) = crate::commands::acl_metadata(a) else {
+    let Some((_, metadata)) = crate::commands::metadata::resolve(a) else {
         return true;
     };
+    let name = metadata.lookup;
     if !name.contains('|') {
         resp::error(
             out,
@@ -1164,7 +1102,7 @@ pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         );
         return false;
     }
-    let arity = row[1].as_i64().unwrap();
+    let arity = metadata.arity;
     if (arity > 0 && a.len() != arity as usize)
         || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
     {

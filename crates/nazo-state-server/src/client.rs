@@ -305,8 +305,8 @@ impl Record {
                 return;
             }
         }
-        if let Some((name, _)) = crate::commands::acl_metadata(args) {
-            self.fields.lock().unwrap().command = name.as_str();
+        if let Some((_, metadata)) = crate::commands::metadata::resolve(args) {
+            self.fields.lock().unwrap().command = metadata.lookup;
             self.last_command.store(1 << 63, Ordering::Release);
         }
     }

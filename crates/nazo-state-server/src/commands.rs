@@ -29,6 +29,7 @@ mod iterate;
 mod json;
 mod json_edit;
 mod json_get;
+pub(crate) mod metadata;
 pub(crate) mod migrate;
 mod multi_sorted;
 mod probabilistic;

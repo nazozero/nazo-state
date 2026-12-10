@@ -322,19 +322,14 @@ impl Auth {
         if self.unrestricted() {
             return true;
         }
-        let Some((_, row)) = commands::acl_metadata(args) else {
+        let Some((_, metadata)) = commands::metadata::resolve(args) else {
             return true;
         };
-        let arity = row[1].as_i64().unwrap();
+        let arity = metadata.arity;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
             return true;
         }
-        if row[2]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|flag| flag == "no_auth")
-        {
+        if metadata.no_auth {
             return true;
         }
         let user = self.user.as_ref().unwrap();

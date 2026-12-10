@@ -1,5 +1,5 @@
-//! Introspection of commands registered by the standalone service. Metadata is
-//! decoded once, on the first introspection request, outside normal dispatch.
+//! Complete command introspection and key specifications. Normal observation
+//! and admission use the generated compact metadata without decoding this JSON.
 use super::{Args, RespVersion, count, int, item, resp};
 use serde_json::Value;
 use std::{collections::BTreeMap, sync::OnceLock};
@@ -241,17 +241,13 @@ fn emit_info(name: &str, row: &[Value], out: &mut Vec<u8>, v: RespVersion) {
     }
 }
 fn named(raw: &[u8]) -> Option<(&'static String, &'static Vec<Value>)> {
-    let name = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
-    catalog().get_key_value(&name)
+    let (_, metadata) = super::metadata::named(raw)?;
+    catalog().get_key_value(metadata.lookup)
 }
 
 pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static String, &'static Vec<Value>)> {
-    let (name, row) = named(a.at(0))?;
-    let child = a
-        .get(1)
-        .and_then(|sub| std::str::from_utf8(sub).ok())
-        .and_then(|sub| catalog().get_key_value(&format!("{name}|{}", sub.to_ascii_lowercase())));
-    Some(child.unwrap_or((name, row)))
+    let (_, metadata) = super::metadata::resolve(a)?;
+    catalog().get_key_value(metadata.lookup)
 }
 pub(crate) fn acl_commands() -> &'static BTreeMap<String, Vec<Value>> {
     catalog()
@@ -368,14 +364,13 @@ pub(crate) fn key_arguments(
     a: Args<'_>,
     base: usize,
 ) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
-    let (mut name, mut row) = named(a.at(base)).ok_or("-ERR Invalid command specified")?;
-    if let Some(next) = a.get(base + 1).and_then(|b| std::str::from_utf8(b).ok())
-        && let Some((sub, data)) =
-            catalog().get_key_value(&format!("{name}|{}", next.to_ascii_lowercase()))
-    {
-        name = sub;
-        row = data;
-    }
+    let (_, metadata) =
+        super::metadata::named(a.at(base)).ok_or("-ERR Invalid command specified")?;
+    let metadata = a
+        .get(base + 1)
+        .and_then(|sub| super::metadata::child(metadata, sub))
+        .map_or(metadata, |(_, metadata)| metadata);
+    let (name, row) = catalog().get_key_value(metadata.lookup).unwrap();
     let specs = row[8].as_array().unwrap();
     if specs.is_empty() {
         return Err("-ERR The command has no key arguments");
@@ -466,55 +461,43 @@ pub(crate) fn key_arguments(
 
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     let verb = a.at(0);
-    let metadata = if verb.eq_ignore_ascii_case(b"FUNCTION")
-        || verb.eq_ignore_ascii_case(b"HIMPORT")
-        || verb.eq_ignore_ascii_case(b"BLESS")
-    {
-        a.get(1).and_then(|sub| {
-            let mut name = verb.to_vec();
-            name.push(b'|');
-            name.extend_from_slice(sub);
-            named(&name)
-        })
-    } else {
-        named(verb)
-    };
+    let metadata = super::metadata::named(verb).and_then(|(_, metadata)| {
+        if verb.eq_ignore_ascii_case(b"FUNCTION")
+            || verb.eq_ignore_ascii_case(b"HIMPORT")
+            || verb.eq_ignore_ascii_case(b"BLESS")
+        {
+            a.get(1)
+                .and_then(|sub| super::metadata::child(metadata, sub))
+                .map(|(_, metadata)| metadata)
+        } else {
+            Some(metadata)
+        }
+    });
     verb.eq_ignore_ascii_case(b"RESTORE")
         || verb.eq_ignore_ascii_case(b"EVAL")
         || verb.eq_ignore_ascii_case(b"EVALSHA")
         || verb.eq_ignore_ascii_case(b"FCALL")
-        || metadata.is_some_and(|(_, row)| {
-            row[2]
-                .as_array()
-                .is_some_and(|flags| flags.iter().any(|v| v == "write" || v == "may_replicate"))
-        })
+        || metadata.is_some_and(|metadata| metadata.writes)
 }
 
 pub(crate) fn script_access(a: Args<'_>, readonly: bool) -> Result<bool, &'static str> {
-    let (name, mut row) = named(a.at(0)).ok_or("-ERR Unknown Redis command called from script")?;
-    let prefix = format!("{name}|");
-    if catalog()
-        .range(prefix.clone()..)
-        .next()
-        .is_some_and(|(key, _)| key.starts_with(&prefix))
-    {
+    let (_, metadata) =
+        super::metadata::named(a.at(0)).ok_or("-ERR Unknown Redis command called from script")?;
+    let name = metadata.lookup;
+    let metadata = if metadata.family {
         let subcommand = a
             .get(1)
             .ok_or("-ERR Wrong number of args calling Redis command from script")?;
-        let mut qualified = prefix.into_bytes();
-        qualified.extend_from_slice(subcommand);
-        row = named(&qualified)
+        super::metadata::child(metadata, subcommand)
             .ok_or("-ERR Unknown Redis command called from script")?
-            .1;
-    }
-    let flags = row[2].as_array().expect("command flags");
-    if flags.iter().any(|flag| flag == "noscript") {
+            .1
+    } else {
+        metadata
+    };
+    if metadata.no_script {
         return Err("-ERR This Redis command is not allowed from script");
     }
-    let write = flags
-        .iter()
-        .any(|flag| flag == "write" || flag == "may_replicate")
-        || matches!(name.as_str(), "pfcount" | "publish" | "spublish");
+    let write = metadata.writes || matches!(name, "pfcount" | "publish" | "spublish");
     if readonly && write {
         return Err("-ERR Write commands are not allowed from read-only scripts.");
     }

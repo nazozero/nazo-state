@@ -600,7 +600,7 @@ impl Session {
         out: &mut Vec<u8>,
     ) -> bool {
         self.record.note_command(args);
-        if crate::sentinel::enabled() && crate::commands::acl_metadata(args).is_none() {
+        if crate::sentinel::enabled() && crate::commands::metadata::resolve(args).is_none() {
             resp::unknown_command(out, args);
             return false;
         }
@@ -791,31 +791,21 @@ impl Session {
         } else {
             args
         };
-        let (name, row) = crate::commands::acl_metadata(args)?;
-        let arity = row[1].as_i64()?;
+        let (_, metadata) = crate::commands::metadata::resolve(args)?;
+        let arity = metadata.arity;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
             return None;
         }
-        if !name.contains('|') {
-            let prefix = format!("{name}|");
-            if crate::commands::acl_commands()
-                .range(prefix.clone()..)
-                .next()
-                .is_some_and(|(key, _)| key.starts_with(&prefix))
-            {
-                return None;
-            }
+        if metadata.family && !metadata.lookup.contains('|') {
+            return None;
         }
-        let flags = row[2].as_array()?;
         Some(crate::client::pause::Classification {
             writes: if args.at(0).eq_ignore_ascii_case(b"EXEC") {
                 self.transaction.as_ref().is_some_and(|tx| tx.writes())
             } else {
-                flags
-                    .iter()
-                    .any(|flag| flag == "write" || flag == "may_replicate")
+                metadata.writes
             },
-            allow_busy: flags.iter().any(|flag| flag == "allow_busy"),
+            allow_busy: metadata.allow_busy,
         })
     }
     pub(super) fn reject_busy(&mut self, args: Args<'_>, message: &str, out: &mut Vec<u8>) {
