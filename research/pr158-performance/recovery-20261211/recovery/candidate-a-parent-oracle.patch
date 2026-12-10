@@ -1,0 +1,325 @@
+diff --git a/crates/nazo-state-server/src/replication/effects.rs b/crates/nazo-state-server/src/replication/effects.rs
+index b165b1a..2e705f6 100644
+--- a/crates/nazo-state-server/src/replication/effects.rs
++++ b/crates/nazo-state-server/src/replication/effects.rs
+@@ -10,6 +10,10 @@ use std::{
+     time::UNIX_EPOCH,
+ };
+ 
++#[cfg(test)]
++#[path = "effects_tests.rs"]
++mod tests;
++
+ #[derive(Default)]
+ struct Context {
+     owner: u64,
+diff --git a/crates/nazo-state-server/src/replication/effects_tests.rs b/crates/nazo-state-server/src/replication/effects_tests.rs
+new file mode 100644
+index 0000000..bfb9c84
+--- /dev/null
++++ b/crates/nazo-state-server/src/replication/effects_tests.rs
+@@ -0,0 +1,304 @@
++use super::*;
++use nazo_state::{Change, EntryRef};
++use std::panic::{AssertUnwindSafe, catch_unwind};
++use std::time::Instant;
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++struct Snapshot {
++    owner: u64,
++    keys: Option<BTreeSet<Vec<u8>>>,
++    replacement: Option<(u8, Vec<u8>)>,
++}
++
++fn snapshot() -> Snapshot {
++    CURRENT.with_borrow(|current| Snapshot {
++        owner: current.owner,
++        keys: current.keys.clone(),
++        replacement: current
++            .replacement
++            .as_ref()
++            .map(|replacement| match replacement {
++                Replacement::Command(frame) => (0, frame.clone()),
++                Replacement::ForcedCommand(frame) => (1, frame.clone()),
++                Replacement::DropIndex(index) => (2, index.clone()),
++            }),
++    })
++}
++
++struct IsolatedContext(Context);
++impl IsolatedContext {
++    fn new() -> Self {
++        Self(CURRENT.with_borrow_mut(std::mem::take))
++    }
++}
++impl Drop for IsolatedContext {
++    fn drop(&mut self) {
++        CURRENT.with_borrow_mut(|current| *current = std::mem::take(&mut self.0));
++    }
++}
++
++#[derive(Debug, PartialEq, Eq)]
++enum Event {
++    Effect {
++        frame: Vec<u8>,
++        keys: Vec<Vec<u8>>,
++        owner: u64,
++        context: Snapshot,
++    },
++    Failed(Snapshot),
++}
++
++#[derive(Default)]
++struct Probe {
++    forbidden: Cell<bool>,
++    entry_error: Cell<bool>,
++    effect_panic: Cell<bool>,
++    entries: RefCell<Vec<Vec<u8>>>,
++    events: RefCell<Vec<Event>>,
++}
++
++impl Engine for Probe {
++    fn replication_active(&self) -> bool {
++        assert!(!self.forbidden.get(), "inactive scope queried engine metadata");
++        true
++    }
++    fn replication_entry<R>(
++        &self,
++        physical: &[u8],
++        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
++    ) -> io::Result<R> {
++        assert!(!self.forbidden.get(), "inactive scope read engine metadata");
++        self.entries.borrow_mut().push(physical.to_vec());
++        if self.entry_error.get() {
++            Err(io::Error::other("injected metadata error"))
++        } else {
++            Ok(read(None))
++        }
++    }
++    fn replicate_effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
++        assert!(!self.forbidden.get(), "inactive scope published an effect");
++        self.events.borrow_mut().push(Event::Effect {
++            frame,
++            keys,
++            owner,
++            context: snapshot(),
++        });
++        assert!(!self.effect_panic.get(), "injected publication panic");
++    }
++    fn replication_failed(&self) {
++        assert!(!self.forbidden.get(), "inactive scope failed replication");
++        self.events.borrow_mut().push(Event::Failed(snapshot()));
++    }
++    fn get<R>(&self, _: &[u8], _: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
++        panic!("unexpected storage read");
++    }
++    fn update<R>(
++        &self,
++        _: &[u8],
++        _: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
++    ) -> io::Result<R> {
++        panic!("unexpected storage update");
++    }
++    fn put(&self, _: &[u8], _: &[u8], _: Option<Instant>) -> io::Result<()> {
++        panic!("unexpected storage put");
++    }
++    fn delete(&self, _: &[u8]) -> io::Result<bool> {
++        panic!("unexpected storage delete");
++    }
++    fn replace_many(&self, _: &[(&[u8], &[u8])]) -> io::Result<()> {
++        panic!("unexpected storage replacement");
++    }
++    fn remove_many<'a>(&self, _: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
++        panic!("unexpected storage removal");
++    }
++    fn expire(&self, _: &[u8], _: Option<Instant>) -> io::Result<bool> {
++        panic!("unexpected storage expiry");
++    }
++    fn expire_if(
++        &self,
++        _: &[u8],
++        _: Option<Instant>,
++        _: impl FnOnce(Option<Instant>) -> bool,
++    ) -> io::Result<bool> {
++        panic!("unexpected conditional storage expiry");
++    }
++    fn sweep(&self) -> io::Result<()> {
++        panic!("unexpected storage sweep");
++    }
++    fn read_many_dyn<R>(
++        &self,
++        _: &[&[u8]],
++        _: impl FnOnce(&[Option<&[u8]>]) -> R,
++    ) -> io::Result<R> {
++        panic!("unexpected storage read batch");
++    }
++}
++
++fn outer_args() -> Args<'static> {
++    Args::from_spans(b"SEToutervalue", &[(0, 3), (3, 8), (8, 13)])
++}
++
++fn inner_args() -> Args<'static> {
++    Args::from_spans(b"SETinnervalue", &[(0, 3), (3, 8), (8, 13)])
++}
++
++const OUTER_FRAME: &[u8] =
++    b"*2\r\n$6\r\nSELECT\r\n$1\r\n0\r\n*3\r\n$3\r\nSET\r\n$5\r\nouter\r\n$5\r\nvalue\r\n";
++const INNER_FRAME: &[u8] =
++    b"*2\r\n$6\r\nSELECT\r\n$1\r\n0\r\n*3\r\n$3\r\nSET\r\n$5\r\ninner\r\n$5\r\nvalue\r\n";
++
++#[test]
++fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls() {
++    let _context = IsolatedContext::new();
++    let _propagation = Propagation::enter(3);
++    let baseline = snapshot();
++    let db = Probe::default();
++    let mut outer = Command::begin_enabled(&db, 0, outer_args(), true);
++    let token = owner();
++    assert_ne!(token, 0);
++    outer.observe(&db, b"outer");
++    assert_eq!(written(b"outer"), token);
++    canonical(&[b"SET", b"outer", b"value"]);
++    let before = snapshot();
++    let entry_count = db.entries.borrow().len();
++    db.forbidden.set(true);
++
++    // A live mutable TLS borrow detects even a read of the active collector.
++    // The inactive scope must not touch it on construction, observation, finish
++    // or drop, and the strict engine rejects metadata work as well.
++    CURRENT.with_borrow_mut(|_| {
++        let mut inactive = Command::begin_enabled(&db, 0, inner_args(), false);
++        inactive.observe(&db, b"inner");
++        inactive.finish(&db, 0, inner_args(), b"+OK\r\n");
++        drop(Command::begin_enabled(&db, 0, inner_args(), false));
++    });
++    assert_eq!(snapshot(), before);
++
++    let failed: io::Result<()> = (|| {
++        let _inactive = Command::begin_enabled(&db, 0, inner_args(), false);
++        Err(io::Error::other("injected command error"))
++    })();
++    assert!(failed.is_err());
++    assert_eq!(snapshot(), before);
++    assert!(catch_unwind(AssertUnwindSafe(|| {
++        let _inactive = Command::begin_enabled(&db, 0, inner_args(), false);
++        panic!("injected command panic");
++    }))
++    .is_err());
++    assert_eq!(snapshot(), before);
++    assert_eq!(db.entries.borrow().len(), entry_count);
++    assert!(db.events.borrow().is_empty());
++
++    db.forbidden.set(false);
++    assert_eq!(written(b"after"), token);
++    outer.finish(&db, 0, outer_args(), b"+OK\r\n");
++    let mut during_publication = baseline.clone();
++    during_publication.owner = token;
++    assert_eq!(
++        *db.events.borrow(),
++        vec![Event::Effect {
++            frame: OUTER_FRAME.to_vec(),
++            keys: vec![b"after".to_vec(), b"outer".to_vec()],
++            owner: token,
++            context: during_publication,
++        }]
++    );
++    assert_eq!(snapshot(), baseline);
++}
++
++#[test]
++fn active_effect_scopes_restore_context_before_publication_and_after_all_exits() {
++    let _context = IsolatedContext::new();
++    let _propagation = Propagation::enter(3);
++    // Seed an enclosing collector separately from its owner. Each command
++    // must acquire and release its own owner while restoring this collector.
++    CURRENT.with_borrow_mut(|current| {
++        current.keys = Some(BTreeSet::from([b"saved".to_vec()]));
++        current.replacement = Some(Replacement::ForcedCommand(b"saved frame".to_vec()));
++    });
++    let saved = snapshot();
++    assert_eq!(saved.owner, 0);
++
++    #[derive(Clone, Copy, Debug)]
++    enum Exit {
++        Drop,
++        Error,
++        Unwind,
++        EmptyFinish,
++        ScriptFinish,
++        EncodingError,
++        PublicationPanic,
++        Finish,
++    }
++    for exit in [
++        Exit::Drop,
++        Exit::Error,
++        Exit::Unwind,
++        Exit::EmptyFinish,
++        Exit::ScriptFinish,
++        Exit::EncodingError,
++        Exit::PublicationPanic,
++        Exit::Finish,
++    ] {
++        let db = Probe::default();
++        let args = if matches!(exit, Exit::ScriptFinish) {
++            Args::from_spans(b"EVALreturn 00", &[(0, 4), (4, 12), (12, 13)])
++        } else {
++            inner_args()
++        };
++        let command = Command::begin_enabled(&db, 0, args, true);
++        let token = owner();
++        assert_ne!(token, 0);
++        if !matches!(exit, Exit::EmptyFinish) {
++            assert_eq!(written(b"inner"), token);
++            if !matches!(exit, Exit::EncodingError) {
++                canonical(&[b"SET", b"inner", b"value"]);
++            }
++        }
++        match exit {
++            Exit::Drop => drop(command),
++            Exit::Error => {
++                let failed: io::Result<()> = (|| {
++                    let _command = command;
++                    Err(io::Error::other("injected command error"))
++                })();
++                assert!(failed.is_err());
++            }
++            Exit::Unwind => {
++                assert!(catch_unwind(AssertUnwindSafe(|| {
++                    let _command = command;
++                    panic!("injected command panic");
++                }))
++                .is_err());
++            }
++            Exit::EmptyFinish | Exit::ScriptFinish | Exit::Finish => {
++                command.finish(&db, 0, args, b"+OK\r\n");
++            }
++            Exit::EncodingError => {
++                db.entry_error.set(true);
++                command.finish(&db, 0, args, b"-ERR injected command error\r\n");
++            }
++            Exit::PublicationPanic => {
++                db.effect_panic.set(true);
++                assert!(catch_unwind(AssertUnwindSafe(|| {
++                    command.finish(&db, 0, args, b"+OK\r\n");
++                }))
++                .is_err());
++            }
++        }
++        assert_eq!(snapshot(), saved, "context after {exit:?}");
++        let mut during_publication = saved.clone();
++        during_publication.owner = token;
++        let expected = match exit {
++            Exit::EncodingError => vec![Event::Failed(during_publication)],
++            Exit::PublicationPanic | Exit::Finish => vec![Event::Effect {
++                frame: INNER_FRAME.to_vec(),
++                keys: vec![b"inner".to_vec()],
++                owner: token,
++                context: during_publication,
++            }],
++            _ => Vec::new(),
++        };
++        assert_eq!(*db.events.borrow(), expected, "publication after {exit:?}");
++    }
++}

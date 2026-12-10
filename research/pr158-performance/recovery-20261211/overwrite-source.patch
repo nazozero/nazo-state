@@ -1,0 +1,28 @@
+From 7a5cfaae57b1e131ec731a1e55354f476f7a779c Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Fri, 11 Dec 2026 08:27:59 +0900
+Subject: [PATCH] Skip unchanged permanent deadline assignment after exact
+ overwrite
+
+Reconstructed candidate from the recorded mechanism: after copying an equal-length permanent value, return the existing exact-usage proof without assigning the already permanent deadline again. Protection handling remains before this branch, and caller access observations and publication remain unchanged. This candidate awaits current correctness and performance validation; historical summary results are not new evidence.
+---
+ src/byte_memory/table/compact.rs | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+index 71e1ffc..5a14fe7 100644
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -524,6 +524,9 @@ impl<B: Body> Bank<B> {
+             // Reusing the complete existing extent preserves both the payload
+             // count and the allocation, including wide rows with inline data.
+             row.body.value_mut().copy_from_slice(value);
++            if same_usage {
++                return Some(true);
++            }
+         } else {
+             let before = row.body.footprint();
+             row.body.overwrite(value);
+-- 
+2.56.1
+

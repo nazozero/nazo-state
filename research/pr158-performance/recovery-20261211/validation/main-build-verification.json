@@ -1,0 +1,214 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "name": "complete",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "exact_source",
+      "passed": true,
+      "details": {
+        "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+        "head_tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "dirty": false,
+        "untracked": {}
+      }
+    },
+    {
+      "name": "original_ci_profile",
+      "passed": true,
+      "details": {
+        "debug": 1,
+        "lto": "thin",
+        "codegen-units": 1
+      }
+    },
+    {
+      "name": "rust_toolchain",
+      "passed": true,
+      "details": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+    },
+    {
+      "name": "no_wrapper",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "driver_source",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "surfaces",
+      "passed": true,
+      "details": [
+        "native",
+        "tcp",
+        "tcp4"
+      ]
+    },
+    {
+      "name": "exact_binaries",
+      "passed": true,
+      "details": [
+        "native-driver",
+        "wire-driver",
+        "server"
+      ]
+    },
+    {
+      "name": "hash_native-driver",
+      "passed": true,
+      "details": "32fab2bb21b13420a7f1e34cfc6d625c23f8cd88e7158dc2e494adbc462005a0"
+    },
+    {
+      "name": "hash_wire-driver",
+      "passed": true,
+      "details": "8bf1ec8396ac10f8e05e377829fd96fb9f57496554ace57a61c98226b7d2d8d9"
+    },
+    {
+      "name": "hash_server",
+      "passed": true,
+      "details": "eaf814a65fc1e07415e3837e5ceb494e9cf9f7da98f09bbac2dcc2db15a37e1c"
+    },
+    {
+      "name": "native_core_freshness",
+      "passed": true,
+      "details": [
+        {
+          "name": "nazo_state",
+          "fresh": false,
+          "features": [
+            "default",
+            "fixed-clock",
+            "persistence"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nio_freshness",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "server_freshness",
+      "passed": true,
+      "details": [
+        {
+          "name": "nazo_state_server",
+          "kind": [
+            "lib"
+          ],
+          "fresh": false
+        },
+        {
+          "name": "nazo-state-server",
+          "kind": [
+            "bin"
+          ],
+          "fresh": false
+        }
+      ]
+    },
+    {
+      "name": "native_core_profile",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "nio_profile",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "server_profile",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "actual_core_argv",
+      "passed": true,
+      "details": [
+        [
+          "opt-level=3",
+          "linker-plugin-lto",
+          "codegen-units=1",
+          "debuginfo=1",
+          "metadata=1509c11ea951fb51",
+          "extra-filename=-238f4f72e65df1e6"
+        ]
+      ]
+    },
+    {
+      "name": "actual_server_argv",
+      "passed": true,
+      "details": [
+        [
+          "opt-level=3",
+          "linker-plugin-lto",
+          "codegen-units=128",
+          "debuginfo=1",
+          "metadata=c2b7ef8262a5df27",
+          "extra-filename=-ec2084e1ba355518"
+        ],
+        [
+          "opt-level=3",
+          "lto=thin",
+          "codegen-units=128",
+          "debuginfo=1",
+          "metadata=3b56d4a750ad229e"
+        ]
+      ]
+    },
+    {
+      "name": "actual_native-driver_argv",
+      "passed": true,
+      "details": [
+        [
+          "opt-level=3",
+          "codegen-units=1",
+          "lto=thin",
+          "debuginfo=1"
+        ]
+      ]
+    },
+    {
+      "name": "actual_wire-driver_argv",
+      "passed": true,
+      "details": [
+        [
+          "opt-level=3",
+          "codegen-units=1",
+          "lto=thin",
+          "debuginfo=1"
+        ]
+      ]
+    },
+    {
+      "name": "source_still_clean",
+      "passed": true,
+      "details": null
+    }
+  ],
+  "manifest_sha256": "7839127418f7d75756dd82a99572a0729592c7811318868f7c3e4739776cc514",
+  "binaries": {
+    "native-driver": {
+      "path": "/workspace/scratch/9b095fa4a08b/validation/main-ci/native-driver",
+      "sha256": "32fab2bb21b13420a7f1e34cfc6d625c23f8cd88e7158dc2e494adbc462005a0"
+    },
+    "wire-driver": {
+      "path": "/workspace/scratch/9b095fa4a08b/validation/main-ci/wire-driver",
+      "sha256": "8bf1ec8396ac10f8e05e377829fd96fb9f57496554ace57a61c98226b7d2d8d9"
+    },
+    "server": {
+      "path": "/workspace/scratch/9b095fa4a08b/validation/main-ci/server",
+      "sha256": "eaf814a65fc1e07415e3837e5ceb494e9cf9f7da98f09bbac2dcc2db15a37e1c"
+    }
+  },
+  "runtime_tests_or_benchmarks_executed": false,
+  "note": "Server reuses the same-source Native core artifact where Cargo reports fresh=true; initial native core and nio plus server lib/bin were actually rebuilt."
+}

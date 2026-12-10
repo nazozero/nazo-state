@@ -1,0 +1,443 @@
+{
+  "head": "bc757d4a46e3b15c71dc32c9a543515e5e43b6fa",
+  "run_id": 48605246961,
+  "release_job_id": 149362483638,
+  "configured_timeout_minutes": 60,
+  "run_summary": {
+    "content": "{\"id\":48605246961,\"name\":\"Engine and inline service correctness\",\"node_id\":\"WFR_kwLOV_PAnM8AAAALURk18Q\",\"head_branch\":\"feat/redis-capability-modules\",\"head_sha\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"path\":\".github/workflows/ci.yml\",\"display_title\":\"模块化补齐 Redis 命令与向量搜索\",\"run_number\":1505,\"event\":\"pull_request\",\"status\":\"completed\",\"conclusion\":\"cancelled\",\"workflow_id\":433746654,\"check_suite_id\":131397307699,\"check_suite_node_id\":\"CS_kwDOV_PAnM8AAAAel-PNMw\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961\",\"html_url\":\"https://github.com/nazozero/nazo-state/actions/runs/48605246961\",\"pull_requests\":[{\"url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls/158\",\"id\":5716810058,\"number\":158,\"head\":{\"ref\":\"feat/redis-capability-modules\",\"sha\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"repo\":{\"id\":1475592348,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"name\":\"nazo-state\"}},\"base\":{\"ref\":\"main\",\"sha\":\"6b95449d493b72690265a5ec23ec0c7dcad1bf8e\",\"repo\":{\"id\":1475592348,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"name\":\"nazo-state\"}}}],\"created_at\":\"2026-12-10T17:31:42Z\",\"updated_at\":\"2026-12-10T18:32:21Z\",\"actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-10T17:31:42Z\",\"triggering_actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/jobs\",\"logs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/logs\",\"check_suite_url\":\"https://api.github.com/repos/nazozero/nazo-state/check-suites/131397307699\",\"artifacts_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/artifacts\",\"cancel_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/cancel\",\"rerun_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/workflows/433746654\",\"head_commit\":{\"id\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"tree_id\":\"745536c6d9003b8c6e80d6926587c17d93b26651\",\"message\":\"Freeze the unchanged release validation gates with their corrected budget\",\"timestamp\":\"2026-12-10T17:30:35Z\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"}},\"repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"},\"head_repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"}}",
+    "title": "48605246961",
+    "modified_date": null,
+    "url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961",
+    "display_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961",
+    "display_title": "48605246961",
+    "structuredContent": {
+      "title": "48605246961",
+      "content": "{\"id\":48605246961,\"name\":\"Engine and inline service correctness\",\"node_id\":\"WFR_kwLOV_PAnM8AAAALURk18Q\",\"head_branch\":\"feat/redis-capability-modules\",\"head_sha\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"path\":\".github/workflows/ci.yml\",\"display_title\":\"模块化补齐 Redis 命令与向量搜索\",\"run_number\":1505,\"event\":\"pull_request\",\"status\":\"completed\",\"conclusion\":\"cancelled\",\"workflow_id\":433746654,\"check_suite_id\":131397307699,\"check_suite_node_id\":\"CS_kwDOV_PAnM8AAAAel-PNMw\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961\",\"html_url\":\"https://github.com/nazozero/nazo-state/actions/runs/48605246961\",\"pull_requests\":[{\"url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls/158\",\"id\":5716810058,\"number\":158,\"head\":{\"ref\":\"feat/redis-capability-modules\",\"sha\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"repo\":{\"id\":1475592348,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"name\":\"nazo-state\"}},\"base\":{\"ref\":\"main\",\"sha\":\"6b95449d493b72690265a5ec23ec0c7dcad1bf8e\",\"repo\":{\"id\":1475592348,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"name\":\"nazo-state\"}}}],\"created_at\":\"2026-12-10T17:31:42Z\",\"updated_at\":\"2026-12-10T18:32:21Z\",\"actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-10T17:31:42Z\",\"triggering_actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/jobs\",\"logs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/logs\",\"check_suite_url\":\"https://api.github.com/repos/nazozero/nazo-state/check-suites/131397307699\",\"artifacts_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/artifacts\",\"cancel_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/cancel\",\"rerun_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/workflows/433746654\",\"head_commit\":{\"id\":\"bc757d4a46e3b15c71dc32c9a543515e5e43b6fa\",\"tree_id\":\"745536c6d9003b8c6e80d6926587c17d93b26651\",\"message\":\"Freeze the unchanged release validation gates with their corrected budget\",\"timestamp\":\"2026-12-10T17:30:35Z\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"}},\"repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"},\"head_repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"}}",
+      "display_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48605246961"
+    }
+  },
+  "release_job": {
+    "id": 149362483638,
+    "name": "release-correctness",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "run_id": 48605246961,
+    "logs_url": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Run dtolnay/rust-toolchain@stable",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Run Swatinem/rust-cache@v2",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Check frozen source identity",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Release correctness with resource observations",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "number": 6
+      },
+      {
+        "name": "Run cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 7
+      },
+      {
+        "name": "Verify Linux admission under injected syscall failures",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 8
+      },
+      {
+        "name": "Verify grouped WAL failure prefixes and publication timing",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 9
+      },
+      {
+        "name": "Verify Write prefix faults and service contracts",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 10
+      },
+      {
+        "name": "Verify directory-sync failure and retry",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 11
+      },
+      {
+        "name": "Verify bounded durable batches under WAL faults",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 12
+      },
+      {
+        "name": "Retain correctness receipt",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      },
+      {
+        "name": "Post Run Swatinem/rust-cache@v2",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 25
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 26
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 27
+      }
+    ]
+  },
+  "observation_count": 240,
+  "first_observation": {
+    "phase": "running",
+    "utc": "2026-12-10T17:32:26.372048+00:00",
+    "processes": [
+      {
+        "pid": "2231",
+        "ppid": "2180",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "100296",
+        "vsz_kib": "274351512",
+        "elapsed": "00:23",
+        "command": "Runner.Listener",
+        "status": "State:\tS (sleeping)\nVmPeak:\t274417068 kB\nVmHWM:\t  100296 kB\nVmRSS:\t  100296 kB\nThreads:\t16"
+      },
+      {
+        "pid": "2256",
+        "ppid": "2231",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "150232",
+        "vsz_kib": "274762040",
+        "elapsed": "00:22",
+        "command": "Runner.Worker",
+        "status": "State:\tS (sleeping)\nVmPeak:\t274762048 kB\nVmHWM:\t  150232 kB\nVmRSS:\t  150232 kB\nThreads:\t22"
+      },
+      {
+        "pid": "2655",
+        "ppid": "2256",
+        "pgid": "2180",
+        "state": "S",
+        "rss_kib": "3484",
+        "vsz_kib": "7964",
+        "elapsed": "00:00",
+        "command": "bash",
+        "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3484 kB\nVmRSS:\t    3484 kB\nThreads:\t1"
+      },
+      {
+        "pid": "2656",
+        "ppid": "2655",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "13084",
+        "vsz_kib": "103852",
+        "elapsed": "00:00",
+        "command": "python3",
+        "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13228 kB\nVmRSS:\t   13228 kB\nThreads:\t2"
+      },
+      {
+        "pid": "2657",
+        "ppid": "2656",
+        "pgid": "2180",
+        "state": "R",
+        "rss_kib": "11856",
+        "vsz_kib": "33240",
+        "elapsed": "00:00",
+        "command": "cargo",
+        "status": "State:\tR (running)\nVmPeak:\t   33240 kB\nVmHWM:\t   14584 kB\nVmRSS:\t   14584 kB\nThreads:\t1"
+      }
+    ],
+    "cgroup_membership": "0::/system.slice/hosted-compute-agent.service",
+    "memory": {
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "2182500352",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "2597801984",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"
+    },
+    "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63964717056 91012177920  42% /"
+  },
+  "last_observation": {
+    "phase": "running",
+    "utc": "2026-12-10T18:32:14.163987+00:00",
+    "processes": [
+      {
+        "pid": "1",
+        "ppid": "0",
+        "pgid": "1",
+        "state": "Ss",
+        "rss_kib": "17000",
+        "vsz_kib": "25684",
+        "elapsed": "01:00:25",
+        "command": "systemd",
+        "status": "State:\tS (sleeping)\nVmPeak:\t   29208 kB\nVmHWM:\t   17000 kB\nVmRSS:\t   17000 kB\nThreads:\t1"
+      },
+      {
+        "pid": "2231",
+        "ppid": "2180",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "120240",
+        "vsz_kib": "274351780",
+        "elapsed": "01:00:11",
+        "command": "Runner.Listener",
+        "status": "State:\tS (sleeping)\nVmPeak:\t274417068 kB\nVmHWM:\t  120240 kB\nVmRSS:\t  120240 kB\nThreads:\t15"
+      },
+      {
+        "pid": "2256",
+        "ppid": "2231",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "154488",
+        "vsz_kib": "274696412",
+        "elapsed": "01:00:09",
+        "command": "Runner.Worker",
+        "status": "State:\tS (sleeping)\nVmPeak:\t274762048 kB\nVmHWM:\t  154504 kB\nVmRSS:\t  154488 kB\nThreads:\t18"
+      },
+      {
+        "pid": "2656",
+        "ppid": "1",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "13812",
+        "vsz_kib": "103852",
+        "elapsed": "59:47",
+        "command": "python3",
+        "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13812 kB\nVmRSS:\t   13812 kB\nThreads:\t2"
+      },
+      {
+        "pid": "2657",
+        "ppid": "2656",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "52436",
+        "vsz_kib": "496724",
+        "elapsed": "59:47",
+        "command": "cargo",
+        "status": "State:\tS (sleeping)\nVmPeak:\t  560196 kB\nVmHWM:\t   52436 kB\nVmRSS:\t   52436 kB\nThreads:\t5"
+      },
+      {
+        "pid": "8056",
+        "ppid": "2657",
+        "pgid": "2180",
+        "state": "Sl",
+        "rss_kib": "1502076",
+        "vsz_kib": "2800796",
+        "elapsed": "00:14",
+        "command": "rustc",
+        "status": "State:\tS (sleeping)\nVmPeak:\t 2890972 kB\nVmHWM:\t 2136260 kB\nVmRSS:\t 1502532 kB\nThreads:\t5"
+      }
+    ],
+    "cgroup_membership": "0::/system.slice/hosted-compute-agent.service",
+    "memory": {
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "7492739072",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "9345273856",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0",
+      "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"
+    },
+    "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 67689410560 87287484416  44% /"
+  },
+  "rustc_processes": [
+    {
+      "pid": "2693",
+      "first_utc": "2026-12-10T17:32:41.384778+00:00",
+      "last_utc": "2026-12-10T17:33:26.418605+00:00",
+      "observations": 4,
+      "max_rss_kib": 2250840,
+      "last_elapsed": "00:59"
+    },
+    {
+      "pid": "2778",
+      "first_utc": "2026-12-10T17:33:41.430603+00:00",
+      "last_utc": "2026-12-10T17:33:41.430603+00:00",
+      "observations": 1,
+      "max_rss_kib": 316324,
+      "last_elapsed": "00:01"
+    },
+    {
+      "pid": "2870",
+      "first_utc": "2026-12-10T17:33:56.442516+00:00",
+      "last_utc": "2026-12-10T17:39:41.720168+00:00",
+      "observations": 24,
+      "max_rss_kib": 4015184,
+      "last_elapsed": "05:55"
+    },
+    {
+      "pid": "3239",
+      "first_utc": "2026-12-10T17:39:56.731959+00:00",
+      "last_utc": "2026-12-10T17:39:56.731959+00:00",
+      "observations": 1,
+      "max_rss_kib": 603152,
+      "last_elapsed": "00:03"
+    },
+    {
+      "pid": "3377",
+      "first_utc": "2026-12-10T17:40:11.743452+00:00",
+      "last_utc": "2026-12-10T17:40:11.743452+00:00",
+      "observations": 1,
+      "max_rss_kib": 340884,
+      "last_elapsed": "00:06"
+    },
+    {
+      "pid": "3518",
+      "first_utc": "2026-12-10T17:40:26.755474+00:00",
+      "last_utc": "2026-12-10T17:40:26.755474+00:00",
+      "observations": 1,
+      "max_rss_kib": 659420,
+      "last_elapsed": "00:05"
+    },
+    {
+      "pid": "3656",
+      "first_utc": "2026-12-10T17:40:41.767866+00:00",
+      "last_utc": "2026-12-10T17:46:42.048195+00:00",
+      "observations": 25,
+      "max_rss_kib": 2460172,
+      "last_elapsed": "06:00"
+    },
+    {
+      "pid": "4257",
+      "first_utc": "2026-12-10T17:46:57.058510+00:00",
+      "last_utc": "2026-12-10T17:52:57.336971+00:00",
+      "observations": 25,
+      "max_rss_kib": 2494832,
+      "last_elapsed": "06:00"
+    },
+    {
+      "pid": "4753",
+      "first_utc": "2026-12-10T17:53:12.348521+00:00",
+      "last_utc": "2026-12-10T17:58:57.622951+00:00",
+      "observations": 24,
+      "max_rss_kib": 2437548,
+      "last_elapsed": "05:57"
+    },
+    {
+      "pid": "5306",
+      "first_utc": "2026-12-10T17:59:12.635192+00:00",
+      "last_utc": "2026-12-10T17:59:12.635192+00:00",
+      "observations": 1,
+      "max_rss_kib": 166720,
+      "last_elapsed": "00:04"
+    },
+    {
+      "pid": "5408",
+      "first_utc": "2026-12-10T17:59:27.647106+00:00",
+      "last_utc": "2026-12-10T17:59:42.658207+00:00",
+      "observations": 2,
+      "max_rss_kib": 1390188,
+      "last_elapsed": "00:29"
+    },
+    {
+      "pid": "5699",
+      "first_utc": "2026-12-10T17:59:57.668803+00:00",
+      "last_utc": "2026-12-10T18:05:42.934703+00:00",
+      "observations": 24,
+      "max_rss_kib": 2474444,
+      "last_elapsed": "05:58"
+    },
+    {
+      "pid": "6154",
+      "first_utc": "2026-12-10T18:05:57.946402+00:00",
+      "last_utc": "2026-12-10T18:11:43.212530+00:00",
+      "observations": 24,
+      "max_rss_kib": 2431220,
+      "last_elapsed": "05:56"
+    },
+    {
+      "pid": "6677",
+      "first_utc": "2026-12-10T18:11:58.226192+00:00",
+      "last_utc": "2026-12-10T18:17:58.497579+00:00",
+      "observations": 25,
+      "max_rss_kib": 2562500,
+      "last_elapsed": "06:10"
+    },
+    {
+      "pid": "7223",
+      "first_utc": "2026-12-10T18:18:13.509584+00:00",
+      "last_utc": "2026-12-10T18:23:58.785886+00:00",
+      "observations": 24,
+      "max_rss_kib": 2744796,
+      "last_elapsed": "05:51"
+    },
+    {
+      "pid": "7657",
+      "first_utc": "2026-12-10T18:24:13.797770+00:00",
+      "last_utc": "2026-12-10T18:31:59.152476+00:00",
+      "observations": 32,
+      "max_rss_kib": 2992352,
+      "last_elapsed": "07:50"
+    },
+    {
+      "pid": "8056",
+      "first_utc": "2026-12-10T18:32:14.163987+00:00",
+      "last_utc": "2026-12-10T18:32:14.163987+00:00",
+      "observations": 1,
+      "max_rss_kib": 1502076,
+      "last_elapsed": "00:14"
+    }
+  ],
+  "errors": [
+    "2026-12-10T18:32:16.5283199Z ##[error]The operation was canceled."
+  ],
+  "compilation": [
+    "2026-12-10T17:32:26.7657670Z    Compiling nazo-shard-journal v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal)",
+    "2026-12-10T17:32:27.3560530Z    Compiling nazo-linux-io v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io)",
+    "2026-12-10T17:32:27.4144988Z    Compiling nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)",
+    "2026-12-10T17:33:27.9001474Z    Compiling lua-gc v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-gc)",
+    "2026-12-10T17:33:28.6832901Z    Compiling lua-types v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-types)",
+    "2026-12-10T17:33:29.3680921Z    Compiling lua-vm v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-vm)",
+    "2026-12-10T17:33:35.7734664Z    Compiling lua-lex v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-lexer)",
+    "2026-12-10T17:33:36.1775906Z    Compiling lua-code v0.7.6",
+    "2026-12-10T17:33:36.2213518Z    Compiling lua-parse v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-parser)",
+    "2026-12-10T17:33:37.4832453Z    Compiling lua-stdlib v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-stdlib)",
+    "2026-12-10T17:33:40.2520258Z    Compiling omnilua v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-runtime)",
+    "2026-12-10T17:33:42.6410161Z    Compiling nazo-lua-libraries v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries)",
+    "2026-12-10T17:33:45.1221984Z    Compiling nazo-state-server v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server)",
+    "2026-12-10T17:33:45.3239856Z    Compiling nazo-regex v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-regex)",
+    "2026-12-10T17:39:53.6601130Z    Compiling nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)"
+  ],
+  "tests_summary_count": 0,
+  "release_finish_count": 0,
+  "oom_seen": false,
+  "evidence_boundary": "Cancelled during the cargo test --release build/compilation phase. No passing release test suite or later fault gates inferred. Exact cancellation cause not explicitly named in raw log; approximately 60 minutes and workflow timeout support timeout inference."
+}

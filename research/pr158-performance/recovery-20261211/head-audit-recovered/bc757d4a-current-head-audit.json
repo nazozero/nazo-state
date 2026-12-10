@@ -1,0 +1,976 @@
+{
+  "head": "bc757d4a46e3b15c71dc32c9a543515e5e43b6fa",
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "branch": "feat/redis-capability-modules",
+  "pr_state": "open",
+  "draft": true,
+  "merged": false,
+  "pr_updated_at": "2026-12-10T17:31:34Z",
+  "query_basis": "Fresh GitHub connector reads on resumed turn; no inherited raw benchmark data used.",
+  "ci": {
+    "redis": {
+      "run_id": 48605247034,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149362488515,
+          "name": "compare",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48605247034,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Install pinned reference distribution and clients",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Build exact PR source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Audit pure Rust product dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Exercise clients and application scripts",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Check ACL authentication and live permissions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Check live connection controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Check command family counters and registered names",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Check release-reference floating-point conversion",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Check reply suppression across execution paths",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Check PubSub patterns, transactions and Lua publication",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Check replication ACK ownership and paused propagation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            },
+            {
+              "name": "Check native persistence authority and explicit AOF boundary",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18
+            },
+            {
+              "name": "Check replica feedback and blocked waits during Lua",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            },
+            {
+              "name": "Check FUNCTION replication in both directions and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Check FUNCTION registration replacement semantics",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Check array and count-min RDB interoperability and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Check native bitmap representations and command semantics",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Check bitmap RDB and replication representations",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Check typed JSON formats, observers and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            },
+            {
+              "name": "Check JSON RDB interoperability in both directions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Check passive expiration publication across business scopes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 27
+            },
+            {
+              "name": "Check indexed source expiration across business scopes",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 28
+            },
+            {
+              "name": "Check client pause and expiry admission",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 29
+            },
+            {
+              "name": "Check geographic queries and atomic destinations",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 30
+            },
+            {
+              "name": "Check explicit debug command enablement",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 31
+            },
+            {
+              "name": "Check Rust Lua libraries and protected environments",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 32
+            },
+            {
+              "name": "Check pure Rust byte expressions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 33
+            },
+            {
+              "name": "Check search document ordering",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 34
+            },
+            {
+              "name": "Check search cursor pages",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 35
+            },
+            {
+              "name": "Check search database flush",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 36
+            },
+            {
+              "name": "Check search metadata during collection sorting",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 37
+            },
+            {
+              "name": "Check suggestion ranking, WATCH and persistence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 38
+            },
+            {
+              "name": "Check stream replies and WAL recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 39
+            },
+            {
+              "name": "Check database exchange, restore variants and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 40
+            },
+            {
+              "name": "Check stream RDB interoperability and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 41
+            },
+            {
+              "name": "Check stream producer expiry and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 42
+            },
+            {
+              "name": "Check stream capacity and blocked clients",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 43
+            },
+            {
+              "name": "Check time-series replies and restart",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 44
+            },
+            {
+              "name": "Check probabilistic types and binary cross-load",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 45
+            },
+            {
+              "name": "Check probabilistic RDB, replication and durable recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 46
+            },
+            {
+              "name": "Check ordered Search replication effects",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 47
+            },
+            {
+              "name": "Check Search cursor loading across mutations",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 48
+            },
+            {
+              "name": "Check hash field expiration and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 49
+            },
+            {
+              "name": "Check set member expiration and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 50
+            },
+            {
+              "name": "Check hash and set snapshot interoperability",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 51
+            },
+            {
+              "name": "Check prepared hashes and session lifetime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 52
+            },
+            {
+              "name": "Check blocked collections and readiness handoff",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 53
+            },
+            {
+              "name": "Check bidirectional replication and Sentinel promotion",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 54
+            },
+            {
+              "name": "Exercise real cluster, replication, failover and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 55
+            },
+            {
+              "name": "Check mixed Cluster and client failover",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 56
+            },
+            {
+              "name": "Check comparator negative controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 57
+            },
+            {
+              "name": "Check ordered list access metadata and recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 58
+            },
+            {
+              "name": "Check list lookup expiration and large key sets",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 59
+            },
+            {
+              "name": "Check CONFIG visibility inside transactions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 60
+            },
+            {
+              "name": "Check query lexer and dictionary token semantics",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 61
+            },
+            {
+              "name": "Check original and generated text token weights",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 62
+            },
+            {
+              "name": "Check query expansion and score explanation order",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 63
+            },
+            {
+              "name": "Check vector filter scores and explanations",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 64
+            },
+            {
+              "name": "Check typed search parameter binding",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 65
+            },
+            {
+              "name": "Check text field scope and Boolean query binding",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 66
+            },
+            {
+              "name": "Check JSON multi-vector ranking and index revisions",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 67
+            },
+            {
+              "name": "Check vector evidence classification and finite controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 68
+            },
+            {
+              "name": "Check Search catalog propagation and native recovery",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 69
+            },
+            {
+              "name": "Check global Search results across three primaries and query boundaries",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 70
+            },
+            {
+              "name": "Check Search timeout retains the local replication position",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 71
+            },
+            {
+              "name": "Check ordered geometry indexing failures",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 72
+            },
+            {
+              "name": "Check geometry schema RDB and replication",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 73
+            },
+            {
+              "name": "Check traditional slot handoffs and epoch convergence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 74
+            },
+            {
+              "name": "Compare complete catalog and individual protocol observations",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 75
+            },
+            {
+              "name": "Preserve exact-SHA results including mismatches",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 76
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 149
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 150
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 151
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 152
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 153
+            }
+          ]
+        }
+      ]
+    },
+    "engine": {
+      "run_id": 48605246961,
+      "conclusion": "cancelled",
+      "jobs": [
+        {
+          "id": 149362483638,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "run_id": 48605246961,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check frozen source identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Release correctness with resource observations",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "number": 6
+            },
+            {
+              "name": "Run cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 7
+            },
+            {
+              "name": "Verify Linux admission under injected syscall failures",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 8
+            },
+            {
+              "name": "Verify grouped WAL failure prefixes and publication timing",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 9
+            },
+            {
+              "name": "Verify Write prefix faults and service contracts",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 10
+            },
+            {
+              "name": "Verify directory-sync failure and retry",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 11
+            },
+            {
+              "name": "Verify bounded durable batches under WAL faults",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 12
+            },
+            {
+              "name": "Retain correctness receipt",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 27
+            }
+          ]
+        },
+        {
+          "id": 149362484082,
+          "name": "native-service (windows-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48605246961,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run cargo test -p nazo-state-server --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run cargo test -p nazo-state --features fixed-clock --lib --tests --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Diagnose rejected Windows archives",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 7
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        },
+        {
+          "id": 149362484218,
+          "name": "native-service (macos-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48605246961,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run cargo test -p nazo-state-server --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run cargo test -p nazo-state --features fixed-clock --lib --tests --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Diagnose rejected Windows archives",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 7
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            }
+          ]
+        },
+        {
+          "id": 149362484284,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48605246961,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check frozen source identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Audit pure Rust product dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run cargo +1.100.0 fmt --all -- --check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Check acceptance tools",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Retain dependency audit",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 27
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "release": {
+    "configured_timeout_minutes": 60,
+    "started_at": "2026-12-10T17:32:03Z",
+    "completed_at": "2026-12-10T18:32:20Z",
+    "job_duration_seconds": 3617,
+    "observation_count": 240,
+    "rustc_process_count": 17,
+    "tests_summary_count": 0,
+    "release_finish_count": 0,
+    "oom_seen": false,
+    "last_observation": {
+      "phase": "running",
+      "utc": "2026-12-10T18:32:14.163987+00:00",
+      "processes": [
+        {
+          "pid": "1",
+          "ppid": "0",
+          "pgid": "1",
+          "state": "Ss",
+          "rss_kib": "17000",
+          "vsz_kib": "25684",
+          "elapsed": "01:00:25",
+          "command": "systemd",
+          "status": "State:\tS (sleeping)\nVmPeak:\t   29208 kB\nVmHWM:\t   17000 kB\nVmRSS:\t   17000 kB\nThreads:\t1"
+        },
+        {
+          "pid": "2231",
+          "ppid": "2180",
+          "pgid": "2180",
+          "state": "Sl",
+          "rss_kib": "120240",
+          "vsz_kib": "274351780",
+          "elapsed": "01:00:11",
+          "command": "Runner.Listener",
+          "status": "State:\tS (sleeping)\nVmPeak:\t274417068 kB\nVmHWM:\t  120240 kB\nVmRSS:\t  120240 kB\nThreads:\t15"
+        },
+        {
+          "pid": "2256",
+          "ppid": "2231",
+          "pgid": "2180",
+          "state": "Sl",
+          "rss_kib": "154488",
+          "vsz_kib": "274696412",
+          "elapsed": "01:00:09",
+          "command": "Runner.Worker",
+          "status": "State:\tS (sleeping)\nVmPeak:\t274762048 kB\nVmHWM:\t  154504 kB\nVmRSS:\t  154488 kB\nThreads:\t18"
+        },
+        {
+          "pid": "2656",
+          "ppid": "1",
+          "pgid": "2180",
+          "state": "Sl",
+          "rss_kib": "13812",
+          "vsz_kib": "103852",
+          "elapsed": "59:47",
+          "command": "python3",
+          "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13812 kB\nVmRSS:\t   13812 kB\nThreads:\t2"
+        },
+        {
+          "pid": "2657",
+          "ppid": "2656",
+          "pgid": "2180",
+          "state": "Sl",
+          "rss_kib": "52436",
+          "vsz_kib": "496724",
+          "elapsed": "59:47",
+          "command": "cargo",
+          "status": "State:\tS (sleeping)\nVmPeak:\t  560196 kB\nVmHWM:\t   52436 kB\nVmRSS:\t   52436 kB\nThreads:\t5"
+        },
+        {
+          "pid": "8056",
+          "ppid": "2657",
+          "pgid": "2180",
+          "state": "Sl",
+          "rss_kib": "1502076",
+          "vsz_kib": "2800796",
+          "elapsed": "00:14",
+          "command": "rustc",
+          "status": "State:\tS (sleeping)\nVmPeak:\t 2890972 kB\nVmHWM:\t 2136260 kB\nVmRSS:\t 1502532 kB\nThreads:\t5"
+        }
+      ],
+      "cgroup_membership": "0::/system.slice/hosted-compute-agent.service",
+      "memory": {
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "7492739072",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "9345273856",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0",
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"
+      },
+      "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 67689410560 87287484416  44% /"
+    },
+    "evidence_boundary": "Cancelled during the cargo test --release build/compilation phase. No passing release test suite or later fault gates inferred. Exact cancellation cause not explicitly named in raw log; approximately 60 minutes and workflow timeout support timeout inference."
+  },
+  "redis_log_status": "Two fetch_workflow_job_logs attempts returned Transport closed; no new aggregate compatibility case counts inferred from workflow success.",
+  "sources": {
+    "pr": "https://github.com/nazozero/nazo-state/pull/158",
+    "engine_run": "https://github.com/nazozero/nazo-state/actions/runs/48605246961",
+    "release_job": "https://github.com/nazozero/nazo-state/actions/runs/48605246961/job/149362483638",
+    "redis_run": "https://github.com/nazozero/nazo-state/actions/runs/48605247034",
+    "ci_source": "https://github.com/nazozero/nazo-state/blob/bc757d4a46e3b15c71dc32c9a543515e5e43b6fa/.github/workflows/ci.yml"
+  },
+  "safety": "Read-only GitHub queries. No refs, source files, PR descriptions/comments, workflows or repository settings were changed."
+}
