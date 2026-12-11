@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 17169,
-      "sha256": "f2ebd761a76ab8341957309ce106f87cd7d56cc4978268918b5c7f4d47f5383e"
+      "bytes": 15192,
+      "sha256": "1898a4748db913a5d850634ed30d57c24fcd1c90afe4ae3ede04b91e8f575fe7"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -1346,8 +1346,8 @@
       "sha256": "763b1c8862f7f025b647c7d6de94da3afb366331743aebf12eeb61f94cb9e285"
     },
     "crates/nazo-state-server/src/search_cluster/tests.rs": {
-      "bytes": 13715,
-      "sha256": "4ade02e082801eafcffcdeeff468a61ae5b400585887e2a9c51801ea594628fe"
+      "bytes": 14039,
+      "sha256": "6fe9e1c134bf320e9ad87ac719985ccdb1ec7803f56f64acb0e6bc3858aadb3f"
     },
     "crates/nazo-state-server/src/search_cluster/transport.rs": {
       "bytes": 3235,
@@ -10672,6 +10672,10 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_a_capabilities/replication-union.json": {
+      "bytes": 3447,
+      "sha256": "4030df4a2705a391b6fcf1b3ecbf381836ba62c3b96a13db4b27f306577072f3"
     },
     "tools/research/pr158_session_f_capabilities/README.md": {
       "bytes": 11351,

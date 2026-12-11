@@ -17,10 +17,19 @@ fn standalone_search_keeps_native_catalog_without_cluster_services() {
     let runtime = EmbeddedCommands::memory(&store);
     let mut client = runtime.connect(RespVersion::Resp2);
     for command in [b"SEARCH.CLUSTERINFO".as_slice(), b"SEARCH.CLUSTERREFRESH"] {
+        #[cfg(feature = "cluster")]
         assert_eq!(
             ask(&mut client, &[command]),
             b"-ERR This instance has cluster support disabled\r\n"
         );
+        #[cfg(not(feature = "cluster"))]
+        {
+            assert!(ask(&mut client, &[command]).starts_with(b"-ERR unknown command"));
+            assert_eq!(
+                ask(&mut client, &[b"COMMAND", b"INFO", command]),
+                b"*1\r\n$-1\r\n"
+            );
+        }
     }
     let create = [
         b"FT.CREATE".as_slice(),

@@ -187,22 +187,9 @@ jobs:
           if-no-files-found: warn
 
   replication-feature-union:
-    name: Replication feature union ${{ matrix.case }}
+    name: Replication feature union and strict API absence
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - case: core-off
-            features: ''
-          - case: core-on
-            features: core-replication
-    env:
-      CARGO_BUILD_JOBS: '2'
-      CARGO_INCREMENTAL: '0'
-      RUSTFLAGS: '-Dwarnings'
-      UNION_FEATURES: ${{ matrix.features }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -213,61 +200,27 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          key: replication-union-${{ matrix.case }}
-          workspaces: tests/fixtures/replication_feature_union
+          key: replication-union
+          workspaces: |
+            . -> ${{ runner.temp }}/replication-union-target
+            tests/fixtures/replication_feature_union -> ${{ runner.temp }}/replication-union-target
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Run the isolated fixture with every service capability absent
-        shell: bash
+      - name: Run positive fixture before the exact missing-API negative control
         run: |
-          set -o pipefail
-          mkdir -p target/replication-union
-          options=(--no-default-features)
-          if [[ -n "$UNION_FEATURES" ]]; then
-            options+=(--features "$UNION_FEATURES")
-          fi
-          cargo +1.100.0 test --manifest-path tests/fixtures/replication_feature_union/Cargo.toml "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/replication-union/fixture.log
-      - name: Verify the core feature cannot enable a service owner
-        shell: bash
-        run: |
-          python3 - <<'PYCODE'
-          import json
-          import os
-          from pathlib import Path
-
-          observed = {}
-          compiled = set()
-          for line in Path("target/replication-union/fixture.log").read_text().splitlines():
-              try:
-                  item = json.loads(line)
-              except json.JSONDecodeError:
-                  continue
-              target = item.get("target", {})
-              if item.get("reason") != "compiler-artifact":
-                  continue
-              name = target.get("name")
-              compiled.add(name)
-              if name in ("nazo_state", "nazo_state_server", "nazo_replication_feature_union") and "lib" in target.get("kind", []):
-                  features = sorted(item["features"])
-                  assert name not in observed or observed[name] == features, (observed, item)
-                  observed[name] = features
-          core = {"fixed-clock", "key-watch", "persistence"}
-          fixture = set(filter(None, os.environ["UNION_FEATURES"].split(",")))
-          if "core-replication" in fixture:
-              core.add("replication")
-          expected = {"nazo_state": sorted(core), "nazo_state_server": [], "nazo_replication_feature_union": sorted(fixture)}
-          receipt = {"expected": expected, "observed": observed, "compiled_targets": sorted(compiled)}
-          Path("target/replication-union/features.json").write_text(json.dumps(receipt, indent=2) + "\n")
-          print(json.dumps(receipt, sort_keys=True))
-          assert observed == expected, receipt
-          assert compiled.isdisjoint({"omnilua", "nazo_lua_libraries"}), receipt
-          PYCODE
+          python3 tools/research/pr158_session_f_capabilities/run_capability_ci.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --expected-sha "$GITHUB_SHA" \
+            --matrix tools/research/pr158_session_a_capabilities/replication-union.json \
+            --output "$RUNNER_TEMP/replication-union-evidence" \
+            --target "$RUNNER_TEMP/replication-union-target" \
+            --require-e-features --jobs 2 --deadline-seconds 1500 --execute
       - name: Retain feature-union test and compiler evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: replication-union-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/replication-union/
+          name: replication-union-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replication-union-evidence/
           if-no-files-found: warn
 
   optimized-correctness:
