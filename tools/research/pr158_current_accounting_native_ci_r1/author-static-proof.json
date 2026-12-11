@@ -1,0 +1,181 @@
+{
+  "ack_required_each_gate": [
+    "commit::tests::concurrent_acknowledgements_survive_process_kill",
+    "journal::tests::acknowledged_frames_survive_process_kill",
+    "durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline"
+  ],
+  "actual_compiles": 0,
+  "actual_tests": 0,
+  "actual_workloads": 0,
+  "allowed_plan_metadata_delta": [
+    "accounting_layout_evidence",
+    "common_oracle_configuration",
+    "later_head_notice",
+    "schema",
+    "source_base",
+    "source_boundary_notice"
+  ],
+  "base_receipt_sha256": "29087071c414078989cef1cb9b0cd61a9b686e0a314cbe690fdd79cdd2e5f8e6",
+  "ci_main_only_schema_label_changed": true,
+  "ci_new_function": "read_layout",
+  "ci_other_changed_function": "verify_gates",
+  "ci_unchanged_functions": [
+    "sha",
+    "identity",
+    "read",
+    "git",
+    "check_source",
+    "archive_gate_copies",
+    "alias_manifest"
+  ],
+  "common_actual_required_each_gate": [
+    "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+    "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata"
+  ],
+  "common_source_sha256": "80c5c9e029e78ede911e0120defb2ce3c3ff6d54a267d7847bc7e5e772a5e076",
+  "gate_helper_only_added_show_output_and_exact_argv_receipt": true,
+  "helper_relative_workflow_in_runtime_pins": true,
+  "normal_builder_only_label_changed": true,
+  "remote_identity_limit": "Public candidate commit identity is supplied by root publication receipt; only local content trees are verified here. Actual CI enforces public HEAD/tree/direct ancestry.",
+  "runtime_pin_count": 14,
+  "schema": "current-accounting-native-ci-author-static-proof-v1",
+  "scope": "source/AST/Git identity only; no runtime helper import or execution, compiler, product, test suite, or workload",
+  "source_roles": {
+    "candidate": {
+      "critical_files_verified": 18,
+      "expected_remote_head": "e32425ff21861f15e52e27756a25d2279f1d3491",
+      "local_content_revision": "5dc9bef8ec10e040da5c58fe7bfc37ef97d256f5",
+      "tree": "8a7d695af205166e6ee2539a085d717a4abcbd52"
+    },
+    "parent": {
+      "critical_files_verified": 18,
+      "expected_remote_head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "local_content_revision": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791"
+    }
+  },
+  "syntax": "all Python sources parsed without import/execution",
+  "total_cells": 324,
+  "unchanged_actual_feature_arrays": {
+    "default": [
+      "default",
+      "fixed-clock",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "timeseries",
+      "vector"
+    ],
+    "full": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "unchanged_members": {
+    "analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    }
+  },
+  "unchanged_order_proof": [
+    {
+      "cells": 81,
+      "id": "default-ordinary-memory",
+      "order_sha256": "901fedb58dc0518d18044f3f67f5c09adcf4dfaca3223fa8369dd777b523c9b3"
+    },
+    {
+      "cells": 81,
+      "id": "full-ordinary-memory",
+      "order_sha256": "901fedb58dc0518d18044f3f67f5c09adcf4dfaca3223fa8369dd777b523c9b3"
+    },
+    {
+      "cells": 18,
+      "id": "full-none",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-lru",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-lfu",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-lrm",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-watch_other",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-observer",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_match",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_other",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_other_query",
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    }
+  ],
+  "workflow_only_identity_and_paths_changed": true
+}

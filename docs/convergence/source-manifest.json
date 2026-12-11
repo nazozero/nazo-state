@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15283,
+      "sha256": "0528e49b1bce96b3950739552b15a56d72e3b83db47077231a6830fe57cae278"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-current-accounting-native-ci-r1.yml": {
+      "bytes": 2153,
+      "sha256": "e43f19bac7bc2166ab8521d5f4fb4fd59fb9cf7e2f2924e6a025a4f331bd9282"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,106 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/README.md": {
+      "bytes": 10095,
+      "sha256": "d11d08d05c203d6283165abaf7b5f06a082293aecb77ae72f00609efb1beb0b0"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/author-static-check-attempt1.json": {
+      "bytes": 7131,
+      "sha256": "c22e183d7f46f4e0bcdbaa7f95a3e55989556490737be74fdb6a3b29e043c7bb"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/author-static-proof.json": {
+      "bytes": 6340,
+      "sha256": "77e2383ec842354ada2b39c105a03615d87e2ff358bdd9012d5c793e6da8e4fe"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/build.py": {
+      "bytes": 10455,
+      "sha256": "096b100c9dd9b4e670942d2b5a84421946756d216a6e13fb4e962429079c4a29"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/ci.py": {
+      "bytes": 21835,
+      "sha256": "849fa706f8a6c37b9199e3d15f4fc86ab6f0c2b923b0065685d035070a4f2818"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/code-delta.patch": {
+      "bytes": 9281,
+      "sha256": "c8738f724f735b6110037c858ebe3db947fad05ddc63542cf27ed589406e2946"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/metadata-delta.patch": {
+      "bytes": 36235,
+      "sha256": "1324b7552693171fc1148106b0128c1317d46fe7a2020d77078a7aeb557e4699"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/native-pair-gates.py": {
+      "bytes": 4284,
+      "sha256": "14edcadab59795f77e372e240cd9e8def95fc000d3db2087083998d0b6a2d20f"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/plan.json": {
+      "bytes": 9775,
+      "sha256": "f9b6ced9e9b7d7c57ceb3faf5d229f36c898367bad87896a5876e0816203aad3"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/pr158-current-accounting-native-ci-r1.yml": {
+      "bytes": 2153,
+      "sha256": "e43f19bac7bc2166ab8521d5f4fb4fd59fb9cf7e2f2924e6a025a4f331bd9282"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/root-peer.json": {
+      "bytes": 5063,
+      "sha256": "3366633394939e5bd47576a92a1bb39050aab60d2c87dbef24389181db83924d"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/source-contract.json": {
+      "bytes": 6991,
+      "sha256": "5b8791bd5700a3a0c4df5ae21e0395f07b55ba3595ec1b8a5215c19c1191a289"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/source-pins.json": {
+      "bytes": 1264,
+      "sha256": "7cc288ebf81c5dea7b375c035dea91a42c57f093acd076ab61d87676acb30a8f"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/source-receipt.json": {
+      "bytes": 6596,
+      "sha256": "b4c180e13d7c50f38b6793c199e21cf12f037d403eeca3d82dad9466014f29c7"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/verify-preparation.py": {
+      "bytes": 10926,
+      "sha256": "1e649e2f3d487c1e5315f30da30801b2ff5bcb1bed5606f58449d6ec3aa63b4c"
+    },
+    "tools/research/pr158_current_accounting_native_ci_r1/workflow-delta.patch": {
+      "bytes": 2009,
+      "sha256": "f60cfd6e50ac3234fe5bcfe9d4da356d9e80ca2431549671dd073abc840e7874"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

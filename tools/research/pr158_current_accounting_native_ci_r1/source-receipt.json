@@ -1,0 +1,153 @@
+{
+  "ack_actual_required_per_gate": 3,
+  "actual_compiles_during_preparation": 0,
+  "actual_tests_during_preparation": 0,
+  "actual_workloads_during_preparation": 0,
+  "common_actual_required_per_gate": 6,
+  "common_cfg_scope": "Both default+fixed-clock and all enable persistence. All six must be listed and actually ok; no absent/off-feature pass credit. The seven Zero oracles are not the common requirement.",
+  "correctness_gate_count": 4,
+  "critical_scope": "Standalone Native normal full feature array matches d349 service Native first-party union; not an actual service build or proof of transitive service dependency closure.",
+  "derived_from": {
+    "corrected_helper_publication": "1dc62300c504b157e7f0d74f23d38e24f5cb9207",
+    "directory": "recovery/current-zero-native-ci-r1",
+    "receipt_sha256": "29087071c414078989cef1cb9b0cd61a9b686e0a314cbe690fdd79cdd2e5f8e6"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 10095,
+      "sha256": "d11d08d05c203d6283165abaf7b5f06a082293aecb77ae72f00609efb1beb0b0"
+    },
+    "analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "author-static-check-attempt1.json": {
+      "bytes": 7131,
+      "sha256": "c22e183d7f46f4e0bcdbaa7f95a3e55989556490737be74fdb6a3b29e043c7bb"
+    },
+    "author-static-proof.json": {
+      "bytes": 6340,
+      "sha256": "77e2383ec842354ada2b39c105a03615d87e2ff358bdd9012d5c793e6da8e4fe"
+    },
+    "build.py": {
+      "bytes": 10455,
+      "sha256": "096b100c9dd9b4e670942d2b5a84421946756d216a6e13fb4e962429079c4a29"
+    },
+    "ci.py": {
+      "bytes": 21835,
+      "sha256": "849fa706f8a6c37b9199e3d15f4fc86ab6f0c2b923b0065685d035070a4f2818"
+    },
+    "code-delta.patch": {
+      "bytes": 9281,
+      "sha256": "c8738f724f735b6110037c858ebe3db947fad05ddc63542cf27ed589406e2946"
+    },
+    "controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "metadata-delta.patch": {
+      "bytes": 36235,
+      "sha256": "1324b7552693171fc1148106b0128c1317d46fe7a2020d77078a7aeb557e4699"
+    },
+    "native-pair-gates.py": {
+      "bytes": 4284,
+      "sha256": "14edcadab59795f77e372e240cd9e8def95fc000d3db2087083998d0b6a2d20f"
+    },
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "plan.json": {
+      "bytes": 9775,
+      "sha256": "f9b6ced9e9b7d7c57ceb3faf5d229f36c898367bad87896a5876e0816203aad3"
+    },
+    "pr158-current-accounting-native-ci-r1.yml": {
+      "bytes": 2153,
+      "sha256": "e43f19bac7bc2166ab8521d5f4fb4fd59fb9cf7e2f2924e6a025a4f331bd9282"
+    },
+    "restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    },
+    "source-contract.json": {
+      "bytes": 6991,
+      "sha256": "5b8791bd5700a3a0c4df5ae21e0395f07b55ba3595ec1b8a5215c19c1191a289"
+    },
+    "source-pins.json": {
+      "bytes": 1264,
+      "sha256": "7cc288ebf81c5dea7b375c035dea91a42c57f093acd076ab61d87676acb30a8f"
+    },
+    "verify-preparation.py": {
+      "bytes": 10926,
+      "sha256": "1e649e2f3d487c1e5315f30da30801b2ff5bcb1bed5606f58449d6ec3aa63b4c"
+    },
+    "workflow-delta.patch": {
+      "bytes": 2009,
+      "sha256": "f60cfd6e50ac3234fe5bcfe9d4da356d9e80ca2431549671dd073abc840e7874"
+    }
+  },
+  "independent_helper_peer": "pending at freeze",
+  "initial_cells": {
+    "active_controls": 162,
+    "ordinary": 162,
+    "total": 324
+  },
+  "latest_head_notice": "This independent experiment is pinned to d349 and its accounting port; later PR changes are not claimed validated.",
+  "layout_evidence": "Same complete unfiltered suite with recorded --show-output; strict named test stdout-block extraction and original owner/shard bounds; no added or repeated test execution.",
+  "no_old_results_reused": true,
+  "normal_build_count": 4,
+  "normal_build_profile": "actual fresh standalone Native/LinuxIO normal O3 ThinLTO debug1 CGU1; default and explicit no-default full unions kept separate",
+  "original_product_mechanism": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+  "performance_accepted": false,
+  "publication_location": "tools/research/pr158_current_accounting_native_ci_r1",
+  "research_branch": "research/pr158-current-accounting-native-ci-r1",
+  "root_only_execution": true,
+  "runtime_helpers_executed_during_preparation": false,
+  "runtime_pin_count": 14,
+  "schema": "pr158-current-accounting-native-ci-source-r1",
+  "source_base": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "source_contract_files_per_role": 18,
+  "source_pair": {
+    "candidate": {
+      "head": "e32425ff21861f15e52e27756a25d2279f1d3491",
+      "local_content_revision": "5dc9bef8ec10e040da5c58fe7bfc37ef97d256f5",
+      "tree": "8a7d695af205166e6ee2539a085d717a4abcbd52"
+    },
+    "parent": {
+      "head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "local_content_revision": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791"
+    }
+  },
+  "state": "source-only-frozen",
+  "static_check": {
+    "all_python_parsed_without_import": true,
+    "proof_sha256": "77e2383ec842354ada2b39c105a03615d87e2ff358bdd9012d5c793e6da8e4fe",
+    "returncode": 0,
+    "scope": "source/AST/Git identity only; no runtime helper import or execution, compiler, product, test suite, or workload",
+    "source_trees_and_critical_files_checked": true
+  },
+  "unchanged_measurement_scope": "Original workloads, 9 contexts, queue8192, order/seed, timing, metrics, drivers, runners, analyzer, and owned process supervision retained.",
+  "workflow_dual_publication_required": "Publish identical workflow bytes beside ci.py because source-pins requires this member, and under .github/workflows for execution.",
+  "workflow_name": "pr158-current-accounting-native-ci-r1.yml"
+}

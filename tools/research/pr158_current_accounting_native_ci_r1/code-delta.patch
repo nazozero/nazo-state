@@ -1,0 +1,111 @@
+--- current-zero/build.py
++++ current-accounting/build.py
+@@ -60,7 +60,7 @@
+             env.pop(key)
+     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='1', CARGO_INCREMENTAL='0')
+     rustc, cargo = 'rustc', 'cargo'
+-    manifest = dict(builder_kind='pr158-current-zero-native-normal-ci-r1', complete=False, source=before,
++    manifest = dict(builder_kind='pr158-current-accounting-native-normal-ci-r1', complete=False, source=before,
+         repository=str(repo), profile='ci-release', checked_in_release_profile=profile,
+         service_codegen_units=128, native_only=True, available_surfaces=['native'], wrapper_sha256=sha(__file__),
+         native_feature_contract=args.features,
+--- current-zero/ci.py
++++ current-accounting/ci.py
+@@ -22,7 +22,13 @@
+ HERE = Path(__file__).resolve().parent
+ EXPECTED_ALL = ['default', 'fixed-clock', 'json', 'key-watch', 'persistence', 'postcard-codec',
+                 'probabilistic', 'replication', 'search', 'sharded-bytes', 'timeseries', 'vector']
+-COMMON = ['byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage', 'byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs', 'byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners', 'byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement', 'native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections', 'native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route', 'native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership']
++COMMON = ['byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits',
++          'byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection',
++          'byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout',
++          'byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim',
++          'byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch',
++          'byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata']
++LAYOUT = 'byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout'
+ ACK = ['commit::tests::concurrent_acknowledgements_survive_process_kill',
+        'journal::tests::acknowledged_frames_survive_process_kill',
+        'durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline']
+@@ -54,6 +60,23 @@
+     for name, expected in contract['files'].items():
+         require((repo / name).stat().st_size == expected['bytes'] and sha(repo / name) == expected['sha256'],
+                 'source content differs: ' + name)
++
++
++def read_layout(log):
++    blocks = re.findall(r'^---- ' + re.escape(LAYOUT) + r' stdout ----\n(.*?)'
++                        r'(?=^---- \S+ stdout ----\n|^successes:\n|^failures:\n|^test result:|\Z)',
++                        log, re.M | re.S)
++    require(len(blocks) == 1, 'expected one successful layout-test stdout block')
++    rows = re.findall(r'^ACCOUNTING_LAYOUT (.+)$', blocks[0], re.M)
++    require(len(rows) == 1, 'expected one layout observation in its own test stdout')
++    layout = json.loads(rows[0])
++    expected = {'table_lock', 'previous_table_lock', 'table_lock_align', 'shard', 'previous_shard',
++                'shard_align', 'store', 'store_align', 'one_shard_owned', 'many_shards_owned'}
++    require(set(layout) == expected and all(type(value) is int and value > 0 for value in layout.values()),
++            'layout observation fields or values differ')
++    require(layout['table_lock'] <= layout['previous_table_lock']
++            and layout['shard'] <= layout['previous_shard'], 'accounting owner/shard layout grew')
++    return layout
+ 
+ 
+ def verify_gates(directory, sources):
+@@ -81,25 +104,29 @@
+                 and artifacts[0]['features'] == stage['actual_features'], 'test artifact is not the captured fresh product')
+         binary = Path(stage['executable'])
+         require(binary.stat().st_size == stage['binary_bytes'] and sha(binary) == stage['binary_sha256'], 'gate ELF differs')
++        require(stage.get('test_command') == [str(binary.resolve()), '--test-threads=1', '--show-output'],
++                'complete gate invocation or successful-stdout capture differs')
+         names = {line.removesuffix(': test') for line in (cell / 'list.txt').read_text().splitlines() if line.endswith(': test')}
+-        statuses = re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)(?:,.*)?$', (cell / 'tests.log').read_text(), re.M)
++        log = (cell / 'tests.log').read_text()
++        statuses = re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)(?:,.*)?$', log, re.M)
+         require(len(statuses) == len(names) and {n for n,_ in statuses} == names, 'gate actual roster differs')
+         actual = dict(statuses)
+-        expected_common = COMMON if label == 'all' else []
++        expected_common = COMMON
+         require(all(actual.get(name) == 'ok' for name in expected_common + ACK)
+-                and (label == 'all' or all(name not in actual for name in COMMON))
+                 and {name for name,value in actual.items() if value == 'ignored'} == IGNORED
+                 and all(value in ('ok','ignored') for value in actual.values()), 'common/ACK/ignored gate outcome differs')
+-        summary = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;', (cell / 'tests.log').read_text())
++        summary = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;', log)
+         require(len(summary) == 1 and tuple(map(int,summary[0]))
+                 == (sum(v == 'ok' for v in actual.values()),0,len(IGNORED),0,0), 'gate summary differs')
++        layout = read_layout(log)
+         outputs.append(dict(role=role, features=label, passed=sum(v == 'ok' for v in actual.values()),
+                             ignored=len(IGNORED), failures=0, filtered=0,
+                             binary=identity(binary), actual_features=stage['actual_features'],
+                             common_expected=len(expected_common),
+                             common_passed=sum(actual.get(name) == 'ok' for name in COMMON),
+-                            common_not_compiled=COMMON if label == 'default-fixed' else [],
+-                            common_scope='all seven require Search; default is an explicit absence check',
++                            common_not_compiled=[],
++                            common_scope='all six are required; both selected gates enable persistence for the restore oracle',
++                            accounting_layout=layout,
+                             ack_all_pass=True))
+     for label in ('default-fixed','all'):
+         require((directory / ('parent-' + label) / 'list.txt').read_bytes()
+@@ -153,7 +180,7 @@
+     args = parser.parse_args()
+     source, private, public = (p.resolve() for p in (args.source,args.private,args.output))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-current-zero-native-ci-research-r1', complete=False, performance_accepted=False,
++    execution = dict(schema='pr158-current-accounting-native-ci-research-r1', complete=False, performance_accepted=False,
+         stages=[], started_unix=time.time(), github={k:os.environ.get(k) for k in
+             ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_OS','RUNNER_ARCH')},
+         archive_policy='receipt-only-until-owned-stages-quiescent')
+--- current-zero/native-pair-gates.py
++++ current-accounting/native-pair-gates.py
+@@ -30,8 +30,10 @@
+    product=products[0];binary=output/'native-lib-tests';shutil.copy2(product['executable'],binary)
+    stage.update(executable=str(binary.resolve()),binary_sha256=sha(binary),binary_bytes=binary.stat().st_size,actual_features=product['features'],profile=product['profile'],state='testing');save()
+    with (output/'list.txt').open('w') as log:subprocess.run([str(binary.resolve()),'--list'],cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
++   test_command=[str(binary.resolve()),'--test-threads=1','--show-output']
++   stage['test_command']=test_command;save()
+    started=time.monotonic()
+-   with (output/'tests.log').open('w') as log: result=subprocess.run([str(binary.resolve()),'--test-threads=1'],cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT)
++   with (output/'tests.log').open('w') as log: result=subprocess.run(test_command,cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT)
+    stage.update(test_exit_code=result.returncode,test_elapsed_seconds=time.monotonic()-started,test_log_sha256=sha(output/'tests.log'),state='finished');save();result.check_returncode()
+    assert stage['binary_sha256']==sha(binary)
+    assert not git(repo,'status','--porcelain') and git(repo,'rev-parse','HEAD')==r['roles'][label]['head']

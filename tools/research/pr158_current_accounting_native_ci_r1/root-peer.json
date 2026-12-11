@@ -1,0 +1,150 @@
+{
+  "accepted_for_research_execution": true,
+  "actual_ack_required": [
+    "commit::tests::concurrent_acknowledgements_survive_process_kill",
+    "journal::tests::acknowledged_frames_survive_process_kill",
+    "durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline"
+  ],
+  "actual_common_required": [
+    "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+    "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata"
+  ],
+  "actual_layout_results": "pending real four gates",
+  "byte_identical_workload_and_supervision_members": [
+    "analyze.py",
+    "owned.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/summary.py",
+    "controls/driver.rs",
+    "controls/run.py",
+    "controls/summary.py",
+    "restored-inputs.json"
+  ],
+  "ci_main_only_schema_label_changed": true,
+  "layout_parser_checks": [
+    "valid named block",
+    "missing",
+    "unscoped",
+    "duplicate_block",
+    "wrong_scalar",
+    "growth",
+    "neighbor_spoof"
+  ],
+  "normal_builds": [
+    {
+      "driver_kinds": [
+        "ordinary"
+      ],
+      "features": "default",
+      "role": "parent"
+    },
+    {
+      "driver_kinds": [
+        "ordinary"
+      ],
+      "features": "default",
+      "role": "candidate"
+    },
+    {
+      "driver_kinds": [
+        "ordinary",
+        "controls"
+      ],
+      "features": "full",
+      "role": "parent"
+    },
+    {
+      "driver_kinds": [
+        "ordinary",
+        "controls"
+      ],
+      "features": "full",
+      "role": "candidate"
+    }
+  ],
+  "orders": [
+    {
+      "cells": 81,
+      "id": "default-ordinary-memory",
+      "sha256": "a7a731602d7f65aa7fdc06e10d60033e72372046670f2c965bb536a7085be299"
+    },
+    {
+      "cells": 81,
+      "id": "full-ordinary-memory",
+      "sha256": "a7a731602d7f65aa7fdc06e10d60033e72372046670f2c965bb536a7085be299"
+    },
+    {
+      "cells": 18,
+      "id": "full-none",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-lru",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-lfu",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-lrm",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-watch_other",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-observer",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_match",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_other",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    },
+    {
+      "cells": 18,
+      "id": "full-search_other_query",
+      "sha256": "25543a4f1d5327ff95cda5ea96a1fc44c7dbbc5a6fd9c6558d91d01d95a4258c"
+    }
+  ],
+  "product_performance_accepted": false,
+  "profile_scope": "Standalone Native O3 ThinLTO debug1 CGU1; service not built and unused CGU128 metadata is not a service validation claim.",
+  "publication_base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "runtime_pins": 14,
+  "schema": "pr158-current-accounting-native-ci-root-source-review-r1",
+  "scope": "Independent source review and isolated layout parser checks only; zero product compilation/tests/workloads. Root read code delta, complete CI, gate helper, workflow, README and actual contracts.",
+  "source_receipt_sha256": "b4c180e13d7c50f38b6793c199e21cf12f037d403eeca3d82dad9466014f29c7",
+  "source_roles": {
+    "candidate": {
+      "critical_files": 18,
+      "local_content_revision": "5dc9bef8ec10e040da5c58fe7bfc37ef97d256f5",
+      "public_head": "e32425ff21861f15e52e27756a25d2279f1d3491",
+      "tree": "8a7d695af205166e6ee2539a085d717a4abcbd52"
+    },
+    "parent": {
+      "critical_files": 18,
+      "local_content_revision": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "public_head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+      "tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791"
+    }
+  },
+  "verified_frozen_members": 23,
+  "workflow_policy": "Only this new artifact/research helper branch will be excluded from duplicate general Engine CI; exact product sources and PR retain all original gates."
+}
