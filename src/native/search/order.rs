@@ -15,12 +15,11 @@ use std::{
     },
 };
 
-pub const CATALOG: &[u8] = b"\xffFT";
-const DOCUMENT: &[u8] = b"\xffFD";
-const COUNTER: &[u8] = b"\xffFC";
-const FORMAT: &[u8] = b"FO\x02";
-const LEGACY_FORMAT: &[u8] = b"FO\x01";
-
+pub use crate::native::search_format::CATALOG;
+#[cfg(test)]
+use crate::native::search_format::LEGACY_FORMAT;
+pub(super) use crate::native::search_format::logical_key;
+use crate::native::search_format::{COUNTER, DOCUMENT, FORMAT, RecordView, decode};
 #[derive(Debug)]
 pub(crate) struct IndexedMutation;
 impl std::fmt::Display for IndexedMutation {
@@ -370,15 +369,6 @@ fn document_buckets(index: &[u8], source: &[u8]) -> impl Iterator<Item = [u8; 8]
     std::iter::once(bucket(DOCUMENT, index, source)).chain(legacy_document_bucket(index, source))
 }
 
-/// Decode the user namespace without admitting reserved metadata keys.
-pub(super) fn logical_key(physical: &[u8]) -> Option<&[u8]> {
-    if physical.first() == Some(&0xff) {
-        physical.get(9..)
-    } else {
-        Some(physical)
-    }
-}
-
 #[derive(Clone)]
 struct Record {
     index: Vec<u8>,
@@ -387,75 +377,6 @@ struct Record {
     display: Vec<u8>,
     projection: Vec<u8>,
     sequence: u64,
-}
-
-pub(super) struct RecordView<'a> {
-    pub source: std::borrow::Cow<'a, [u8]>,
-    pub display: &'a [u8],
-    pub projection: &'a [u8],
-    pub sequence: u64,
-}
-
-fn decode(
-    raw: &[u8],
-    mut emit: impl FnMut(&[u8], RecordView<'_>) -> io::Result<()>,
-) -> io::Result<()> {
-    let (mut raw, legacy) = if let Some(raw) = raw.strip_prefix(FORMAT) {
-        (raw, false)
-    } else if let Some(raw) = raw.strip_prefix(LEGACY_FORMAT) {
-        (raw, true)
-    } else {
-        return Err(corrupt());
-    };
-    while !raw.is_empty() {
-        let header_size = if legacy { 16 } else { 24 };
-        let head = raw.get(..header_size).ok_or_else(corrupt)?;
-        let index_len = u32::from_le_bytes(head[..4].try_into().unwrap()) as usize;
-        let source_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
-        let display_len = if legacy {
-            0
-        } else {
-            u32::from_le_bytes(head[8..12].try_into().unwrap()) as usize
-        };
-        let projection_len = if legacy {
-            0
-        } else {
-            u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize
-        };
-        let sequence = u64::from_le_bytes(head[header_size - 8..].try_into().unwrap());
-        let total = index_len
-            .checked_add(source_len)
-            .and_then(|n| n.checked_add(display_len))
-            .and_then(|n| n.checked_add(projection_len))
-            .ok_or_else(corrupt)?;
-        let identity = raw
-            .get(header_size..header_size.checked_add(total).ok_or_else(corrupt)?)
-            .ok_or_else(corrupt)?;
-        let index = &identity[..index_len];
-        let source = &identity[index_len..index_len + source_len];
-        let display = if legacy {
-            source
-        } else {
-            &identity[index_len + source_len..index_len + source_len + display_len]
-        };
-        let projection = &identity[index_len + source_len + display_len..];
-        let source = if legacy && source.first() == Some(&0xff) {
-            std::borrow::Cow::Owned(DatabaseId(0).with_key(source, <[u8]>::to_vec))
-        } else {
-            std::borrow::Cow::Borrowed(source)
-        };
-        emit(
-            index,
-            RecordView {
-                source,
-                display,
-                projection,
-                sequence,
-            },
-        )?;
-        raw = &raw[header_size + total..];
-    }
-    Ok(())
 }
 
 fn records(raw: Option<&[u8]>) -> io::Result<Vec<Record>> {

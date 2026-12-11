@@ -1,5 +1,6 @@
 //! Document admission rules are compiled with the schema and shared by native
 //! writes, atomic scopes and recovery. Ordinary indexes carry no expression.
+use super::IndexOptions;
 use super::expression::{Expr, Value};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::{borrow::Cow, io, sync::Arc};
@@ -75,43 +76,6 @@ pub(super) fn json_value(value: &serde_json::Value) -> Value<'_> {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-pub struct IndexOptions {
-    /// Preserve the configured f64 score exactly, including NaN. Indexed
-    /// documents independently retain the reference's f32 score precision.
-    pub default_score: u64,
-    pub filter: Option<Filter>,
-    pub language_field: Option<Vec<u8>>,
-    pub score_field: Option<Vec<u8>>,
-    pub payload_field: Option<Vec<u8>>,
-    pub temporary_seconds: Option<i64>,
-    pub no_offsets: bool,
-    pub no_fields: bool,
-    pub no_frequencies: bool,
-    pub no_highlight: bool,
-    pub max_text_fields: bool,
-    pub skip_initial_scan: bool,
-    pub custom_stopwords: bool,
-}
-impl Default for IndexOptions {
-    fn default() -> Self {
-        Self {
-            default_score: 1f64.to_bits(),
-            filter: None,
-            language_field: None,
-            score_field: None,
-            payload_field: None,
-            temporary_seconds: None,
-            no_offsets: false,
-            no_fields: false,
-            no_frequencies: false,
-            no_highlight: false,
-            max_text_fields: false,
-            skip_initial_scan: false,
-            custom_stopwords: false,
-        }
-    }
-}
 impl IndexOptions {
     pub fn score(&self) -> f64 {
         f64::from_bits(self.default_score)

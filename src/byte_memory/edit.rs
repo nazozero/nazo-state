@@ -83,6 +83,8 @@ impl ByteStore {
         }
         table.modified(bucket);
         patch.apply_validated(table.value_mut(bucket));
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         table.touch(key);
         #[cfg(feature = "search")]
         self.note_search_catalog(key, Some(table.physical_entry(bucket).value));

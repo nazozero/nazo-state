@@ -46,6 +46,8 @@ impl ByteStore {
         {
             table.touch(key);
             retired = table.remove(bucket);
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
             read(None)
         } else {
             read(located.and_then(|(_, entry)| entry))
@@ -237,6 +239,8 @@ impl ByteStore {
                 let key = keys[index];
                 if let Some((bucket, None)) = table.locate(hash, key, clock::fixed(&at)) {
                     table.touch(key);
+                    #[cfg(not(feature = "search"))]
+                    self.note_admission(key);
                     if let Some(value) = table.remove(bucket) {
                         retired.push(value);
                     }

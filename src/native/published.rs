@@ -9,6 +9,21 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    #[cfg(not(feature = "search"))]
+    fn native_admission_cache(&self) -> Option<&super::admission::Cache> {
+        Some(self.admission_cache())
+    }
+    #[cfg(not(feature = "search"))]
+    fn native_admission_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.admission_transaction_scope_with_publish(run, published)
+    }
+
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         Some(self)
     }
@@ -22,6 +37,50 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         self.stream_config()
     }
     fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(not(feature = "search"))]
+        {
+            super::admission::transaction(self, keys, edit)
+        }
+        #[cfg(feature = "search")]
+        {
+            #[cfg(feature = "search")]
+            if keys.len() > MAX_WRITE_KEYS {
+                return self.search_transaction_scope(|read| {
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let (changes, result) = edit(&entries)?;
+                    crate::TransactionEdit::validate(&changes, &entries)?;
+                    let changes = keys
+                        .iter()
+                        .zip(changes)
+                        .filter_map(|(key, change)| {
+                            super::note_subexpiry_edit(self, key, &change);
+                            (!matches!(change, crate::TransactionEdit::Value(Change::Keep)))
+                                .then(|| (key.to_vec(), change))
+                        })
+                        .collect();
+                    Ok((changes, result))
+                });
+            }
+            self.ordered_batch(keys, |batch| {
+                if keys.len() == 1 {
+                    batch.reclaim_expired(0)?;
+                }
+                let entries: Vec<_> = (0..keys.len()).map(|i| batch.entry(i)).collect();
+                let (changes, result) = edit(&entries)?;
+                crate::TransactionEdit::validate(&changes, &entries)?;
+                drop(entries);
+                apply_edits(self, batch, keys, changes, 0)?;
+                Ok(result)
+            })
+        }
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn native_unindexed_transaction<R>(
         &self,
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
@@ -45,18 +104,57 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             });
         }
         self.ordered_batch(keys, |batch| {
-            if keys.len() == 1 {
-                batch.reclaim_expired(0)?;
-            }
             let entries: Vec<_> = (0..keys.len()).map(|i| batch.entry(i)).collect();
             let (changes, result) = edit(&entries)?;
             crate::TransactionEdit::validate(&changes, &entries)?;
             drop(entries);
+            if keys.len() == 1 {
+                batch.reclaim_expired(0)?;
+            }
             apply_edits(self, batch, keys, changes, 0)?;
             Ok(result)
         })
     }
     fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(not(feature = "search"))]
+        {
+            super::admission::transaction_lookup(self, keys, edit)
+        }
+        #[cfg(feature = "search")]
+        {
+            let lazy_expiry = self.native_lazy_expiry_enabled();
+            self.ordered_batch(keys, |batch| {
+                let mut expired = 0u64;
+                let entries: Vec<_> = (0..keys.len())
+                    .map(|index| {
+                        let (entry, due) = batch.observed_entry(index);
+                        if due && lazy_expiry {
+                            expired |= 1 << index;
+                        }
+                        entry
+                    })
+                    .collect();
+                let (changes, result) = edit(&entries, &|index| {
+                    1u64.checked_shl(index as u32)
+                        .is_some_and(|mask| expired & mask != 0)
+                })?;
+                crate::TransactionEdit::validate(&changes, &entries)?;
+                drop(entries);
+                apply_edits(self, batch, keys, changes, expired)?;
+                Ok(result)
+            })
+        }
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn native_unindexed_transaction_lookup<R>(
         &self,
         keys: &[&[u8]],
         edit: impl FnOnce(
@@ -166,6 +264,10 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
     ) -> io::Result<bool> {
+        #[cfg(not(feature = "search"))]
+        if super::admission::metadata(key) {
+            return super::admission::expire_metadata(self, key, at, accept);
+        }
         self.ordered_batch(&[key], |batch| {
             batch.reclaim_expired(0)?;
             let entry = batch.entry(0);
@@ -206,9 +308,32 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         _intent: super::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
+        #[cfg(not(feature = "search"))]
+        {
+            super::admission::byte_edit(self, key, _intent, prepare)
+        }
+        #[cfg(feature = "search")]
+        {
+            self.ordered_batch(&[key], |batch| {
+                batch.reclaim_expired(0)?;
+                let (edit, result) = prepare(batch.entry(0))?;
+                batch.edit_bytes(0, edit)?;
+                batch.finish_command()?;
+                Ok(result)
+            })
+        }
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn native_unindexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        _intent: super::WriteIntent<'_>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
         self.ordered_batch(&[key], |batch| {
-            batch.reclaim_expired(0)?;
             let (edit, result) = prepare(batch.entry(0))?;
+            batch.reclaim_expired(0)?;
             batch.edit_bytes(0, edit)?;
             batch.finish_command()?;
             Ok(result)
@@ -219,20 +344,48 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         key: &[u8],
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
+        #[cfg(not(feature = "search"))]
+        {
+            super::admission::update(self, key, edit)
+        }
+        #[cfg(feature = "search")]
+        {
+            self.ordered_batch(&[key], |batch| {
+                batch.reclaim_expired(0)?;
+                let (change, result) = edit(batch.entry(0));
+                if let Change::Put { value, .. } = &change
+                    && super::has_subexpiry(value)
+                {
+                    self.native_note_subexpiry(key);
+                }
+                batch.set(0, change)?;
+                batch.finish_command()?;
+                Ok(result)
+            })
+        }
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn native_unindexed_update<R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
         self.ordered_batch(&[key], |batch| {
-            batch.reclaim_expired(0)?;
-            let (change, result) = edit(batch.entry(0));
-            if let Change::Put { value, .. } = &change
-                && super::has_subexpiry(value)
-            {
-                self.native_note_subexpiry(key);
-            }
+            let (entry, expired) = batch.observed_entry(0);
+            let (change, result) = edit(entry, expired);
             batch.set(0, change)?;
             batch.finish_command()?;
             Ok(result)
         })
     }
     fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
+        #[cfg(not(feature = "search"))]
+        if super::admission::metadata(key) {
+            return super::admission::expire_metadata(self, key, at, |row| {
+                Ok(row.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
+            });
+        }
         self.ordered_batch(&[key], |batch| {
             batch.reclaim_expired(0)?;
             let accepted = batch
@@ -264,7 +417,20 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             {
                 return Ok(false);
             }
+            #[cfg(not(feature = "search"))]
+            {
+                let Some(admission) = self.admission_cache().admission() else {
+                    return Ok(false);
+                };
+                for (i, (key, value)) in final_values.iter().enumerate() {
+                    admission.put(key, batch.entry(i).map(|row| row.value), value)?;
+                }
+            }
             for (i, value) in final_values.values().enumerate() {
+                #[cfg(not(feature = "search"))]
+                if super::has_subexpiry(value) {
+                    self.native_note_subexpiry(keys[i]);
+                }
                 batch.set(i, Change::set(value.to_vec()))?;
             }
             batch.finish_command().map(|()| true)
@@ -274,7 +440,9 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             return super::search::order::replace_many(self, pairs);
         }
         #[cfg(not(feature = "search"))]
-        let _ = direct;
+        if !direct {
+            return super::admission::replace_many(self, pairs);
+        }
         Ok(())
     }
 }

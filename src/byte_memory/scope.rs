@@ -103,6 +103,35 @@ impl TransactionRead for Locked<'_> {
 }
 
 impl ByteStore {
+    /// Refresh reduced capability ownership and retain all guards while the
+    /// original single-shard commit kernel runs. Used only for a dirty queued
+    /// Sync group; its accepted frames still share the original WAL barrier.
+    #[cfg(all(feature = "persistence", not(feature = "search"), target_os = "linux"))]
+    pub(crate) fn with_admission_guard<P, R>(
+        &self,
+        shard: usize,
+        prepare: impl FnOnce(&dyn TransactionRead) -> P,
+        run: impl FnOnce(super::TableWrite<'_>, P) -> R,
+    ) -> R {
+        let mut tables: Vec<_> = self.shards.iter().map(|s| Some(s.table.write())).collect();
+        let views: Vec<_> = tables
+            .iter()
+            .map(|table| &**table.as_ref().unwrap())
+            .collect();
+        let read = Locked {
+            store: self,
+            tables: &views,
+            at: Instant::now(),
+            physical: false,
+        };
+        self.admission.refresh(&read);
+        let prepared = prepare(&read);
+        drop(read);
+        drop(views);
+        let selected = tables[shard].take().unwrap();
+        run(selected, prepared)
+    }
+
     /// Run one callback with a consistent, borrowed view of every key.
     ///
     /// This operation takes all shard guards in storage order. Prefer

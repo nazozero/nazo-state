@@ -7,11 +7,11 @@ mod bounds;
 mod winding;
 #[path = "geometry/wkt.rs"]
 mod wkt;
+use super::Coordinates;
 use bounds::Bounds;
 use geo::{Area, Coord, LineString, Point, Polygon, Relate, Validation};
 use geographiclib_rs::{DirectGeodesic, Geodesic, InverseGeodesic, PolygonArea, Winding};
 use rstar::{AABB, Envelope, RTree, RTreeNode, RTreeObject, SelectionFunction};
-use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use std::{collections::BTreeSet, mem::size_of, sync::Arc};
 type P = Coord<f64>;
@@ -22,12 +22,6 @@ enum Kind {
     Polygon(Polygon<f64>),
 }
 
-#[derive(Clone, Copy, Default, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub enum Coordinates {
-    Flat,
-    #[default]
-    Spherical,
-}
 impl Coordinates {
     pub fn name(self) -> &'static [u8] {
         match self {

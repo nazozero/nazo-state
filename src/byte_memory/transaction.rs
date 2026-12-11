@@ -683,6 +683,11 @@ impl ByteStore {
         bucket: Option<Bucket>,
         change: RowChange<W>,
     ) -> Option<Vec<u8>> {
+        #[cfg(not(feature = "search"))]
+        if !matches!(&change, RowChange::Value(Change::Keep) | RowChange::Touch) {
+            self.note_admission(key);
+        }
+
         #[cfg(feature = "search")]
         match &change {
             RowChange::Value(Change::Delete) => self.note_search_catalog(key, None),
@@ -974,6 +979,8 @@ impl ByteStore {
         let no_evict = located.and_then(|(_, e)| e).is_some_and(|row| row.no_evict);
         let pos = located.map(|(b, _)| b);
         commit(&change, no_evict)?;
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let old = match change {
             Change::Keep => return Ok(None),
             Change::Delete => match pos {
@@ -1004,6 +1011,8 @@ impl ByteStore {
         key: &[u8],
         value: &[u8],
     ) -> Option<Vec<u8>> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         table.upsert(&self.hash, h, key, value, None)
     }
 
@@ -1016,6 +1025,8 @@ impl ByteStore {
         value: Vec<u8>,
         bucket: Option<super::table::Bucket>,
     ) -> Option<Vec<u8>> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         table.exchange_at(&self.hash, h, bucket, key, value, None)
     }
 }

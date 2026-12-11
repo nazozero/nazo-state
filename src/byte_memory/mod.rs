@@ -102,6 +102,8 @@ pub struct ByteStore {
     pub(crate) stream_settings: crate::native::StreamSettings,
     #[cfg(feature = "search")]
     search: crate::native::search::order::Cache,
+    #[cfg(not(feature = "search"))]
+    admission: crate::native::admission::Cache,
     shards: Box<[Shard]>,
     hash: RandomState,
     origin: Instant,
@@ -149,6 +151,8 @@ impl ByteStore {
             reclaim_pending: AtomicBool::new(false),
             #[cfg(feature = "search")]
             search: Default::default(),
+            #[cfg(not(feature = "search"))]
+            admission: Default::default(),
             shards: (0..n)
                 .map(|_| Shard {
                     table: TableLock::new(totals.clone()),
@@ -248,6 +252,14 @@ impl ByteStore {
     }
 }
 impl ByteStore {
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn admission_cache(&self) -> &crate::native::admission::Cache {
+        &self.admission
+    }
+    #[cfg(not(feature = "search"))]
+    fn note_admission(&self, key: &[u8]) {
+        self.admission.note(key);
+    }
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {
         &self.search
@@ -315,13 +327,22 @@ impl ByteStore {
         let table = &self.shards[self.shard_id(h)].table;
         let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
             let owned = into_owned(value);
-            table.write().exchange_heap(&self.hash, h, key, owned)
+            let mut guard = table.write();
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
+            guard.exchange_heap(&self.hash, h, key, owned)
         } else if key.len() > table::SHORT_KEY && can_pack(&value) {
             // Reuse an owned payload when the key fits exactly or needs only bounded growth.
             let packed = table::Packed::from_value(key, into_owned(value));
-            table.write().exchange_packed(&self.hash, h, key, packed)
+            let mut guard = table.write();
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
+            guard.exchange_packed(&self.hash, h, key, packed)
         } else {
-            table.write().exchange(&self.hash, h, key, value.as_ref())
+            let mut guard = table.write();
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
+            guard.exchange(&self.hash, h, key, value.as_ref())
         };
         if live {
             detached_value(key.len(), old)
@@ -334,10 +355,12 @@ impl ByteStore {
     #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
-        let (changed, retired) = self.shards[self.shard_id(h)]
-            .table
-            .write()
-            .replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
+        let (changed, retired) = {
+            let mut table = self.shards[self.shard_id(h)].table.write();
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
+            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled())
+        };
         drop(retired);
         changed
     }
@@ -433,6 +456,8 @@ impl ByteStore {
     ) -> Result<Option<Vec<u8>>, E> {
         let h = self.hash.hash_bytes(key);
         let mut table = self.shards[self.shard_id(h)].table.write();
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(None);
         };
@@ -466,6 +491,8 @@ impl ByteStore {
         let retired = {
             let mut t = s.table.write();
             let old = t.upsert(&self.hash, h, key, val, at);
+            #[cfg(not(feature = "search"))]
+            self.note_admission(key);
             #[cfg(feature = "search")]
             self.note_search_catalog(key, Some(val));
             self.note(s, key, at);
@@ -473,9 +500,82 @@ impl ByteStore {
         };
         drop(retired);
     }
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn try_native_put(&self, key: &[u8], value: &[u8]) -> io::Result<bool> {
+        let subexpiry = crate::native::has_subexpiry(value);
+        let (hash, shard) = self.write_route(key);
+        let mut table = self.shards[shard].table.write();
+        let Some(admission) = self.admission.admission() else {
+            return Ok(false);
+        };
+        if !admission.empty() || crate::native::admission::metadata(key) {
+            admission.put(key, table.read(hash, key), value)?;
+        }
+        if subexpiry {
+            self.note_subexpiry(key);
+        }
+        let retired = table.upsert(&self.hash, hash, key, value, None);
+        drop(table);
+        drop(retired);
+        Ok(true)
+    }
+
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn try_native_replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<bool> {
+        if let [(key, value)] = entries {
+            return self.try_native_put(key, value);
+        }
+        if entries.len() > MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        const { assert!(MAX_WRITE_KEYS <= u64::BITS as usize) };
+        let subexpiry = entries
+            .iter()
+            .enumerate()
+            .fold(0u64, |mask, (i, (key, value))| {
+                if crate::native::has_subexpiry(value)
+                    && !entries[i + 1..].iter().any(|(later, _)| later == key)
+                {
+                    mask | (1 << i)
+                } else {
+                    mask
+                }
+            });
+        let direct = self.edit_keys(
+            entries.len(),
+            |i| entries[i].0,
+            || {
+                if !self.admission.empty()
+                    || entries
+                        .iter()
+                        .any(|(key, _)| crate::native::admission::metadata(key))
+                {
+                    return Err(io::ErrorKind::WouldBlock.into());
+                }
+                let mut pending = subexpiry;
+                while pending != 0 {
+                    self.note_subexpiry(entries[pending.trailing_zeros() as usize].0);
+                    pending &= pending - 1;
+                }
+                Ok(())
+            },
+            |(), i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
+        );
+        match direct {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
     /// Replay a validated operation while the opener still owns every shard exclusively.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         #[cfg(feature = "search")]
         self.note_search_catalog(key, value);
         let (hash, shard) = self.write_route(key);
@@ -494,6 +594,8 @@ impl ByteStore {
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
         let bucket = table.find(hash, key).ok_or_else(|| {
@@ -509,6 +611,8 @@ impl ByteStore {
         at: Instant,
         mono: Instant,
     ) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
         let mut table = self.shards[shard].table.get_mut();
@@ -533,6 +637,8 @@ impl ByteStore {
         deadline: Option<Option<Instant>>,
         mono: Instant,
     ) -> io::Result<bool> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
         let Some((bucket, Some(entry))) = table.locate(hash, key, clock::fixed(&mono)) else {
@@ -564,6 +670,8 @@ impl ByteStore {
         expires_at: Option<Instant>,
         mono: Instant,
     ) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
         let (bucket, Some(entry)) =
@@ -607,6 +715,8 @@ impl ByteStore {
         expires_at: Option<Instant>,
         mono: Instant,
     ) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
         let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
@@ -744,6 +854,8 @@ impl ByteStore {
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
         let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         #[cfg(feature = "search")]
         if key == crate::native::search::order::CATALOG {
             self.note_search_catalog(key, t.read(h, key));
@@ -799,6 +911,8 @@ impl ByteStore {
         commit(staged.value, expires_at, no_evict)?;
         staged.previous = None;
         drop(staged);
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         table.modified(bucket);
         table.touch(key);
         Ok(true)
@@ -807,6 +921,8 @@ impl ByteStore {
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let h = self.hash.hash_bytes(key);
         let mut table = self.shards[self.shard_id(h)].table.write();
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(false);
         };
@@ -830,6 +946,8 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
         let mut table = shard.table.write();
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
             return f(None).map(|(_, r)| r);
         };
@@ -881,6 +999,8 @@ impl ByteStore {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
         let mut t = shard.table.write();
+        #[cfg(not(feature = "search"))]
+        self.note_admission(key);
         if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
@@ -952,7 +1072,11 @@ impl ByteStore {
                 )?;
                 Ok(())
             },
-            |(), i, table, hash| table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None),
+            |(), i, table, hash| {
+                #[cfg(not(feature = "search"))]
+                self.note_admission(entries[i].0);
+                table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None)
+            },
         );
         #[cfg(feature = "search")]
         if result
@@ -1112,6 +1236,8 @@ impl ByteStore {
             },
             |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
+                #[cfg(not(feature = "search"))]
+                self.note_admission(keys[i].as_ref());
                 if table.entry(bucket, clock::cached(now)).is_some() {
                     count += 1;
                     table.touch(keys[i].as_ref());
@@ -1231,7 +1357,12 @@ impl ByteStore {
                         );
                     }
                 }
-                stats.removed += before - t.len();
+                let removed = before - t.len();
+                #[cfg(not(feature = "search"))]
+                if removed != 0 {
+                    self.admission.note_removals();
+                }
+                stats.removed += removed;
             }
             // A busy long-key table must not postpone short-key reclamation.
             if reclaim_short && t.reclaim_idle_deadlines() {

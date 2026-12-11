@@ -83,6 +83,25 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.failed.load(Ordering::Acquire)
     }
 
+    #[cfg(all(test, target_os = "linux", not(feature = "search")))]
+    pub(crate) fn test_sync_count(&self) -> usize {
+        self.state
+            .lock()
+            .journal
+            .as_ref()
+            .expect("no writer is active at observation")
+            .sync_count()
+    }
+    #[cfg(all(test, target_os = "linux", not(feature = "search")))]
+    pub(crate) fn test_fail_writes(&self) {
+        self.state
+            .lock()
+            .journal
+            .as_mut()
+            .expect("no writer is active while installing fault")
+            .fail_writes();
+    }
+
     pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;

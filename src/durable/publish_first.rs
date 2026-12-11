@@ -65,6 +65,21 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
 }
 
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn admission_cache(&self) -> &crate::native::admission::Cache {
+        self.0.admission_cache()
+    }
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn admission_transaction_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.0.transaction_scope_with_publish(run, published)
+    }
+
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {
         self.0.search_cache()

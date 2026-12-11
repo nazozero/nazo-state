@@ -4,12 +4,20 @@ use super::*;
 use parking_lot::{Condvar, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
+#[cfg(all(test, not(feature = "search")))]
+mod admission_tests;
 type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
 struct Put {
     // Borrowed ordinary puts already own their serialized frame. Only the
     // last row in an overlapping group needs an allocation for publication.
     owned: Option<(Vec<u8>, Vec<u8>)>,
     frame: Vec<u8>,
+    #[cfg(not(feature = "search"))]
+    native: bool,
+    #[cfg(not(feature = "search"))]
+    metadata: bool,
+    #[cfg(not(feature = "search"))]
+    subexpiry: bool,
 }
 impl Put {
     fn fields(&self) -> io::Result<(&[u8], &[u8])> {
@@ -137,6 +145,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: &[u8],
         value: &[u8],
         mut frame: Vec<u8>,
+        #[cfg(not(feature = "search"))] native_request: bool,
+        #[cfg(not(feature = "search"))] subexpiry: bool,
     ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
@@ -155,7 +165,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let lane = slot.get_or_init(|| Box::new(Lane::new()));
             let preparing = self.reserve_put(lane)?;
             return self
-                .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
+                .contended_put(preparing, (hash, id), || {
+                    Ok(Put {
+                        owned: None,
+                        frame,
+                        #[cfg(not(feature = "search"))]
+                        native: native_request,
+                        #[cfg(not(feature = "search"))]
+                        metadata: crate::native::admission::metadata(key),
+                        #[cfg(not(feature = "search"))]
+                        subexpiry,
+                    })
+                })
                 .map(drop);
         }
         // A full coordinator never delays admission to an unrelated shard.
@@ -166,6 +187,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return crate::native::search::order::borrowed_update(self, key, |_| {
                 (Change::set(value), ())
             });
+        }
+        #[cfg(not(feature = "search"))]
+        if native_request {
+            let Some(admission) = self.admission_cache().admission() else {
+                drop(table);
+                return crate::native::admission::update(self, key, |_| {
+                    (Change::set(value.to_vec()), ())
+                });
+            };
+            admission.put(key, table.read_at(hash, key, Instant::now), value)?;
+            if subexpiry {
+                self.native_expiry_note(key);
+            }
         }
         let protected = table.protected_at(hash, key, Instant::now());
         set_put_frame_metadata(&mut frame, protected);
@@ -204,9 +238,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return self.contended_put(preparing, (hash, id), || {
                 self.times()?;
                 let frame = encode_put(&key, &value, Vec::new(), 0)?;
+                #[cfg(not(feature = "search"))]
+                let metadata = crate::native::admission::metadata(&key);
                 Ok(Put {
                     owned: Some((key, value)),
                     frame,
+                    #[cfg(not(feature = "search"))]
+                    native: false,
+                    #[cfg(not(feature = "search"))]
+                    metadata,
+                    #[cfg(not(feature = "search"))]
+                    subexpiry: false,
                 })
             });
         };
@@ -268,6 +310,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             put,
             reply: reply.clone(),
         });
+        #[cfg(all(test, not(feature = "search")))]
+        {
+            drop(q);
+            crate::native::admission_test_hook::run(
+                crate::native::admission_test_hook::Point::Queued,
+            );
+            q = lane.queue.lock();
+        }
+
         loop {
             let done = reply.lock().take();
             if let Some(res) = done {
@@ -334,6 +385,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         mut first: Put,
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
+        #[cfg(not(feature = "search"))]
+        if std::iter::once(&first)
+            .chain(others.iter().map(|w| &w.put))
+            .any(|put| put.native)
+            && (!self.admission_cache().empty()
+                || std::iter::once(&first)
+                    .chain(others.iter().map(|w| &w.put))
+                    .any(|put| put.metadata))
+        {
+            return self.commit_reduced_overlapping(lane, locked, first, others);
+        }
         let (hash, mut table) = locked;
         #[cfg(feature = "search")]
         if self.search_cache().generation() != 0
@@ -356,10 +418,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             entries: others,
             armed: true,
         };
+        #[cfg(all(test, not(feature = "search")))]
+        crate::native::admission_test_hook::run(
+            crate::native::admission_test_hook::Point::BeforeAppend,
+        );
         let others = &mut followers.entries;
         let now = Instant::now();
         for put in std::iter::once(&mut first).chain(others.iter_mut().map(|w| &mut w.put)) {
             let (key, _) = put.fields()?;
+            #[cfg(not(feature = "search"))]
+            if put.subexpiry {
+                self.native_expiry_note(key);
+            }
             let (hash, _) = self.inner.write_route(key);
             let protected = table.protected_at(hash, key, now);
             set_put_frame_metadata(&mut put.frame, protected);
@@ -476,6 +546,91 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 None
             },
         ))
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn commit_reduced_overlapping(
+        &self,
+        lane: &Lane,
+        locked: (u64, crate::byte_memory::TableWrite<'_>),
+        first: Put,
+        others: Vec<Waiting>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        let followers = Followers {
+            lane,
+            journal: &self.journal,
+            entries: others,
+            armed: true,
+        };
+        let (hash, table) = locked;
+        let (key, _) = first.fields()?;
+        let (_, shard) = self.inner.write_route(key);
+        drop(table);
+        self.inner.with_admission_guard(
+            shard,
+            |read| {
+                let requests = std::iter::once(&first)
+                    .chain(followers.entries.iter().map(|w| &w.put))
+                    .map(|put| put.fields().map(|(key, value)| (key, value, put.native)))
+                    .collect::<io::Result<Vec<_>>>()?;
+                let decisions =
+                    crate::native::admission::plan_puts(self.admission_cache(), read, &requests);
+                drop(requests);
+                Ok::<_, io::Error>((first, followers, decisions))
+            },
+            |table, prepared| {
+                let (mut first, mut followers, decisions) = prepared?;
+                let mut decisions = decisions.into_iter();
+                let first_error = decisions.next().unwrap();
+                let mut admitted = Vec::with_capacity(followers.entries.len());
+                for (waiter, error) in followers.entries.iter_mut().zip(decisions.as_slice()) {
+                    if error.is_none() {
+                        let mut put = std::mem::replace(
+                            &mut waiter.put,
+                            Put {
+                                owned: None,
+                                frame: Vec::new(),
+                                native: false,
+                                metadata: false,
+                                subexpiry: false,
+                            },
+                        );
+                        // The original frames and accepted subgroup retain one WAL
+                        // barrier. A flag only prevents re-entering admission.
+                        put.native = false;
+                        admitted.push(Waiting {
+                            put,
+                            reply: waiter.reply.clone(),
+                        });
+                    }
+                }
+                let result = if let Some(error) = first_error {
+                    if !admitted.is_empty() {
+                        let promoted = admitted.remove(0);
+                        let (key, _) = promoted.put.fields()?;
+                        let (hash, _) = self.inner.write_route(key);
+                        let result =
+                            self.commit_overlapping(lane, (hash, table), promoted.put, admitted);
+                        *promoted.reply.lock() = Some(result);
+                    } else {
+                        drop(table);
+                    }
+                    self.healthy().and_then(|()| Err(error))
+                } else {
+                    first.native = false;
+                    self.commit_overlapping(lane, (hash, table), first, admitted)
+                };
+                // A refusal can depend on an earlier raw import. Do not expose it
+                // until every accepted predecessor has reached its WAL boundary.
+                for (waiter, error) in followers.entries.iter().zip(decisions) {
+                    if let Some(error) = error {
+                        *waiter.reply.lock() = Some(Err(error));
+                    }
+                }
+                followers.armed = false;
+                result
+            },
+        )
     }
 
     #[cfg(feature = "search")]

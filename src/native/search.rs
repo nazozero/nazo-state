@@ -2,14 +2,15 @@
 pub mod expression;
 mod geometry;
 mod graph;
-pub use geometry::Coordinates;
+pub use super::search_format::Coordinates;
 pub mod order;
 mod positions;
 mod projection;
 mod schema;
-pub use schema::{Filter, IndexOptions};
+pub use schema::Filter;
+pub type IndexOptions = super::search_format::IndexOptions<Filter>;
 mod quantized;
-pub use quantized::Calibration;
+pub use super::search_format::Calibration;
 mod scoring;
 mod selection;
 mod statistics;
@@ -191,7 +192,6 @@ impl ShardStamp {
 
 use super::{DocumentPath, invalid, json};
 use crate::DatabaseId;
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -199,114 +199,10 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub enum DocumentKind {
-    Hash,
-    Json,
-}
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub enum Metric {
-    Cosine,
-    L2,
-    Ip,
-}
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub enum Algorithm {
-    Flat,
-    Hnsw,
-    Vamana,
-}
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub enum Precision {
-    Float32,
-    Float64,
-    Float16,
-    BFloat16,
-    Int8,
-    Uint8,
-}
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
-pub struct VectorField {
-    pub algorithm: Algorithm,
-    pub metric: Metric,
-    pub precision: Precision,
-    pub dim: usize,
-    pub m: usize,
-    pub ef_build: usize,
-    pub ef_search: usize,
-    pub training: Option<usize>,
-}
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-pub enum FieldKind {
-    Text,
-    Tag(u8),
-    Numeric,
-    Geo,
-    GeoShape(Coordinates),
-    Vector(VectorField),
-}
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-pub struct FieldOptions {
-    #[serde(default)]
-    pub has_alias: bool,
-    #[serde(default)]
-    pub undefined_order: bool,
-    #[serde(default)]
-    pub phonetic: bool,
-    #[serde(default)]
-    pub index_empty: bool,
-    #[serde(default)]
-    pub index_missing: bool,
-    pub sortable: bool,
-    pub unnormalized: bool,
-    pub nostem: bool,
-    pub noindex: bool,
-    pub case_sensitive: bool,
-    pub weight: f64,
-}
-impl Default for FieldOptions {
-    fn default() -> Self {
-        Self {
-            has_alias: false,
-            undefined_order: false,
-            phonetic: false,
-            index_empty: false,
-            index_missing: false,
-            sortable: false,
-            unnormalized: false,
-            nostem: false,
-            noindex: false,
-            case_sensitive: false,
-            weight: 1.,
-        }
-    }
-}
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-pub struct Field {
-    pub options: FieldOptions,
-    pub source: Vec<u8>,
-    pub name: Vec<u8>,
-    pub kind: FieldKind,
-}
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-pub struct Schema {
-    #[serde(default)]
-    pub options: IndexOptions,
-    #[serde(default)]
-    pub identity: Vec<u8>,
-    /// A new identifier for each CREATE, retained by live schema edits.
-    #[serde(default)]
-    pub incarnation: u64,
-    pub language: String,
-    pub stopwords: Vec<Vec<u8>>,
-    #[serde(default)]
-    pub models: BTreeMap<usize, Calibration>,
-    #[serde(default)]
-    pub synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
-    pub source: DocumentKind,
-    pub prefixes: Vec<Vec<u8>>,
-    pub fields: Vec<Field>,
-}
+pub use super::search_format::{
+    Algorithm, DocumentKind, Field, FieldKind, FieldOptions, Metric, Precision, VectorField,
+};
+pub type Schema = super::search_format::Schema<Filter>;
 
 impl Precision {
     fn norm_f32(self, coordinates: impl Iterator<Item = f32>) -> f32 {

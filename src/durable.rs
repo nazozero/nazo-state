@@ -360,6 +360,11 @@ impl PersistentStore<true> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn admission_cache(&self) -> &crate::native::admission::Cache {
+        self.inner.admission_cache()
+    }
+
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {
         self.inner.search_cache()
@@ -817,21 +822,58 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 )
             });
         }
+        self.put_permanent(
+            key,
+            value,
+            #[cfg(not(feature = "search"))]
+            false,
+        )
+    }
+
+    pub(crate) fn put_permanent(
+        &self,
+        key: &[u8],
+        value: &[u8],
+        #[cfg(not(feature = "search"))] native: bool,
+    ) -> io::Result<()> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
         // exact frame outside the shard lock; append and publish under that lock.
         self.healthy()?;
         let mut frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
+        #[cfg(not(feature = "search"))]
+        let subexpiry = native && crate::native::has_subexpiry(value);
         #[cfg(target_os = "linux")]
         if SYNC
             && !self.put_lanes.is_empty()
             && let Committer::Original(original) = &self.journal
         {
-            return self.original_put(original, key, value, frame);
+            return self.original_put(
+                original,
+                key,
+                value,
+                frame,
+                #[cfg(not(feature = "search"))]
+                native,
+                #[cfg(not(feature = "search"))]
+                subexpiry,
+            );
         }
         let direct = self.inner.update_borrowed(key, |entry| {
             #[cfg(feature = "search")]
             if self.search_cache().matches(key) {
                 return (Change::Keep, Ok(false));
+            }
+            #[cfg(not(feature = "search"))]
+            if native {
+                let Some(admission) = self.admission_cache().admission() else {
+                    return (Change::Keep, Ok(false));
+                };
+                if let Err(error) = admission.put(key, entry.map(|row| row.value), value) {
+                    return (Change::Keep, Err(error));
+                }
+                if subexpiry {
+                    self.native_expiry_note(key);
+                }
             }
             set_put_frame_metadata(&mut frame, entry.is_some_and(|row| row.no_evict));
             match self.journal.append(frame) {
@@ -846,7 +888,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             });
         }
         #[cfg(not(feature = "search"))]
-        let _ = direct;
+        if !direct {
+            return crate::native::admission::update(self, key, |_| {
+                (Change::set(value.to_vec()), ())
+            });
+        }
         self.healthy()
     }
     pub fn update_borrowed<'a, R>(
@@ -1443,7 +1489,25 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
-    pub fn replace_many_owned(&self, mut entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    pub fn replace_many_owned(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        self.replace_many_owned_with_contract(
+            entries,
+            #[cfg(not(feature = "search"))]
+            false,
+        )
+    }
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn replace_native_many_owned(
+        &self,
+        entries: Vec<(Vec<u8>, Vec<u8>)>,
+    ) -> io::Result<()> {
+        self.replace_many_owned_with_contract(entries, true)
+    }
+    fn replace_many_owned_with_contract(
+        &self,
+        mut entries: Vec<(Vec<u8>, Vec<u8>)>,
+        #[cfg(not(feature = "search"))] native: bool,
+    ) -> io::Result<()> {
         self.healthy()?;
         if entries.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -1460,10 +1524,38 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         entries.dedup_by(|left, right| left.0 == right.0);
         let (keys, mut values): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        #[cfg(not(feature = "search"))]
+        let subexpiry = if native {
+            const { assert!(crate::MAX_WRITE_KEYS <= u64::BITS as usize) };
+            values.iter().enumerate().fold(0u64, |mask, (i, value)| {
+                mask | (u64::from(crate::native::has_subexpiry(value)) << i)
+            })
+        } else {
+            0
+        };
+        #[cfg(not(feature = "search"))]
+        let mut retry = false;
+
         let result = self
             .inner
             .replace_owned_after(&keys, &mut values, |values, rows| {
                 self.healthy()?;
+                #[cfg(not(feature = "search"))]
+                if native {
+                    let Some(admission) = self.admission_cache().admission() else {
+                        retry = true;
+                        return Err(io::ErrorKind::WouldBlock.into());
+                    };
+                    for ((key, value), row) in keys.iter().zip(values).zip(rows) {
+                        admission.put(key, row.map(|row| row.value), value)?;
+                    }
+                    let mut pending = subexpiry;
+                    while pending != 0 {
+                        self.native_expiry_note(&keys[pending.trailing_zeros() as usize]);
+                        pending &= pending - 1;
+                    }
+                }
+
                 if let [value] = values {
                     return self.append(&[WalOp::Put {
                         key: Bytes(&keys[0]),
@@ -1511,6 +1603,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .map(|(key, value)| (key.as_slice(), value.as_slice()))
                 .collect();
             return crate::native::search::order::replace_many(self, &pairs);
+        }
+        #[cfg(not(feature = "search"))]
+        if retry {
+            let pairs: Vec<_> = keys
+                .iter()
+                .zip(&values)
+                .map(|(key, value)| (key.as_slice(), value.as_slice()))
+                .collect();
+            return crate::native::admission::replace_many(self, &pairs);
         }
         result?;
         self.healthy()
