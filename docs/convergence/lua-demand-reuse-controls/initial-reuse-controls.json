@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "product_executed": false,
+  "source_profile_or_protocol_changed": false,
+  "source_sha256": {
+    "tools/redis_compat/lua_demand_fetch_origin.py": "ea3eaeb6c79ec3d712d12008db87e3e4ad87ed9813a3287b2631aee2714bc9df",
+    "tools/redis_compat/lua_demand_panel.py": "d8bf5b004c6c6797bf5e515fc26853be0ba3bde786e3bff5ea90f1ed9003b7d2",
+    "tools/redis_compat/lua_demand_reuse_ci.py": "319964ea252574230a7f6785920603e9974a74ead4838af6a819155c7ca4d781",
+    "tools/redis_compat/lua_demand_smoke.py": "3bc4e779c549fb55247feae34456f9fb477acb64ff54e166174c9dac439d7558",
+    "tools/redis_compat/test_lua_demand_reuse.py": "8eb426d74880855f6eb41c80530167a2f2a20ccf03df6888f3319dcf8ef7bd47"
+  },
+  "source_unchanged": true,
+  "wall_seconds": 0.3059698799988837
+}

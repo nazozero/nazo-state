@@ -14,7 +14,7 @@ import subprocess
 import time
 
 from lua_cache_panel import child_cpu, encode, execute, remaining, write
-from lua_demand_analyze import load_protocol, plan, validate_result
+from lua_demand_analyze import load_protocol, plan, smoke_plan, validate_result
 from lua_evalsha_ci import read_ready_line
 from lua_research import digest, host_counters
 
@@ -130,7 +130,7 @@ def main():
         parser.add_argument('--' + key, type=Path, required=True)
     for key in ('server-cpus', 'driver-cpus'):
         parser.add_argument('--' + key, required=True)
-    parser.add_argument('--comparison', choices=('AA', 'AB'), required=True)
+    parser.add_argument('--comparison', choices=('AA', 'AB', 'SMOKE'), required=True)
     parser.add_argument('--global-deadline-ns', type=int, required=True)
     args = parser.parse_args()
     p = load_protocol(args.protocol)
@@ -143,8 +143,10 @@ def main():
         'identities': identities, 'host_before': host_counters(),
         'memory_scope': 'whole driver/server RSS/PSS, retained observation buffers disclosed; no GC/trim',
         'cpu_scope': 'outer waited-child family and inner unique-process phases are alternate ledgers, never added'}
+    if args.comparison == 'SMOKE':
+        metadata['scope'] = 'contract-only-no-adoption'
     write(args.output / 'metadata.json', metadata)
-    schedule = plan(p, args.comparison)
+    schedule = smoke_plan(p) if args.comparison == 'SMOKE' else plan(p, args.comparison)
     write(args.output / 'plan.json', schedule)
     with (args.output / 'runs.jsonl').open('w') as rows:
         for cell in schedule:
@@ -222,8 +224,11 @@ def main():
                     'global_deadline_ns': args.global_deadline_ns, 'no_retry': True})
                 raise failed
     identities_for(args, p)
-    write(args.output / 'complete.json', {'status': 'complete', 'cells': len(schedule),
-        'finished_ns': time.monotonic_ns(), 'host_after': host_counters(), 'no_retry': True})
+    complete = {'status': 'complete', 'cells': len(schedule),
+        'finished_ns': time.monotonic_ns(), 'host_after': host_counters(), 'no_retry': True}
+    if args.comparison == 'SMOKE':
+        complete.update(scope='contract-only-no-adoption', no_adoption=True)
+    write(args.output / 'complete.json', complete)
     return 0
 
 

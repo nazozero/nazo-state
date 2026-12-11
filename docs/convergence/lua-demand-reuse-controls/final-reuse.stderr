@@ -1,0 +1,31 @@
+test_aa_process_failure_does_not_continue_to_ab (__main__.ReuseControls.test_aa_process_failure_does_not_continue_to_ab) ... ok
+test_compiled_gate_rejects_boundary_mutations (__main__.ReuseControls.test_compiled_gate_rejects_boundary_mutations) ... ok
+test_compiled_gate_rejects_wrong_archive_or_tool_proof (__main__.ReuseControls.test_compiled_gate_rejects_wrong_archive_or_tool_proof) ... ok
+test_copy_stream_rejects_non_elf_and_oversize (__main__.ReuseControls.test_copy_stream_rejects_non_elf_and_oversize) ... ok
+test_download_byte_identity_rejects_wrong_length_or_hash (__main__.ReuseControls.test_download_byte_identity_rejects_wrong_length_or_hash) ... ok
+test_exact_compiled_gate_accepts_no_new_execution_claim (__main__.ReuseControls.test_exact_compiled_gate_accepts_no_new_execution_claim) ... ok
+test_failed_aa_gate_is_inconclusive_without_ab (__main__.ReuseControls.test_failed_aa_gate_is_inconclusive_without_ab) ... ok
+test_frozen_failed_download_identity_is_accepted (__main__.ReuseControls.test_frozen_failed_download_identity_is_accepted) ... ok
+test_full_transition_is_smoke_then_fresh_aa_then_ab (__main__.ReuseControls.test_full_transition_is_smoke_then_fresh_aa_then_ab) ... ok
+test_gate_source_bytes_are_bound (__main__.ReuseControls.test_gate_source_bytes_are_bound) ... ok
+test_gate_source_freeze_is_mandatory (__main__.ReuseControls.test_gate_source_freeze_is_mandatory) ... ok
+test_origin_cannot_overwrite_gate_output (__main__.ReuseControls.test_origin_cannot_overwrite_gate_output) ... ok
+test_origin_rejects_traversal (__main__.ReuseControls.test_origin_rejects_traversal) ... ok
+test_origin_small_file_bound_is_enforced (__main__.ReuseControls.test_origin_small_file_bound_is_enforced) ... ok
+test_original_job_preflight_is_retained_outside_original_performance_root (__main__.ReuseControls.test_original_job_preflight_is_retained_outside_original_performance_root) ... ok
+test_raw_origin_excludes_all_fourteen_compiled_bodies (__main__.ReuseControls.test_raw_origin_excludes_all_fourteen_compiled_bodies) ... ok
+test_recorded_elf_hash_cannot_replace_original_build_hash (__main__.ReuseControls.test_recorded_elf_hash_cannot_replace_original_build_hash) ... ok
+test_relocated_elf_changes_only_paths_and_keeps_origin_bytes (__main__.ReuseControls.test_relocated_elf_changes_only_paths_and_keeps_origin_bytes) ... ok
+test_seven_rust_inputs_come_from_original_native_git_object (__main__.ReuseControls.test_seven_rust_inputs_come_from_original_native_git_object) ... ok
+test_sidecar_hash_cannot_be_bypassed_by_valid_receipt (__main__.ReuseControls.test_sidecar_hash_cannot_be_bypassed_by_valid_receipt) ... ok
+test_sidecar_rejects_missing_body_validation (__main__.ReuseControls.test_sidecar_rejects_missing_body_validation) ... ok
+test_smoke_analysis_failure_prevents_aa (__main__.ReuseControls.test_smoke_analysis_failure_prevents_aa) ... ok
+test_smoke_and_measurement_plans_cannot_be_interchanged (__main__.ReuseControls.test_smoke_and_measurement_plans_cannot_be_interchanged) ... ok
+test_smoke_panel_failure_prevents_aa_and_has_no_retry (__main__.ReuseControls.test_smoke_panel_failure_prevents_aa_and_has_no_retry) ... ok
+test_truncated_or_relabelled_smoke_cannot_admit_aa (__main__.ReuseControls.test_truncated_or_relabelled_smoke_cannot_admit_aa) ... ok
+test_wrong_executable_body_rejected_before_chmod (__main__.ReuseControls.test_wrong_executable_body_rejected_before_chmod) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.053s
+
+OK

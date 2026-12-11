@@ -27,6 +27,27 @@ PLAN_FIELDS = ('cell', 'comparison', *CASE_FIELDS, 'block', 'rep', 'pair_index',
 KINDS = {'ping', 'set', 'get', 'eval', 'fcall', 'function_load', 'function_list', 'info'}
 TAIL_FLOOR = 10000
 NS = 1_000_000_000
+REUSE_ORIGIN = {
+    'study_commit': '7e98d1d499cf23cafb4a4dce5ac444403b744f27',
+    'run_id': 48839008374, 'artifact_id': 16555642139,
+    'archive_bytes': 545493354,
+    'archive_sha256': '97b70c83dc6267452716157bbf935b303e826b9f10c95d99dbb2953f2929c365',
+    'manifest': {'path': 'origin/manifest.json', 'bytes': 1303949,
+                 'sha256': '882b2168fb53caf93a1bccc842fcae7c1bf6e4f25ac8a257a5b467ede8884a9c'},
+    'metadata': {'path': 'origin/demand-aa/metadata.json', 'bytes': 1049199,
+                 'sha256': '369ba9f10c905879075685399d2aa24f2fb34c2819f29dd987871e9344673606'},
+    'protocol_raw_sha256': 'b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719',
+    'protocol_bytes': 14342,
+}
+# Its receipt contains a real execution time, so that receipt is bound by its
+# retained bytes; these reviewed immutable auditor sources are the fixed input.
+# This freezes executable audit code, not a claim that its real gate has run.
+REUSE_GATE_SOURCES = {
+    'demand_compiled_gate.py': {'bytes': 44842,
+        'sha256': 'c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d'},
+    'demand_source.py': {'bytes': 8353,
+        'sha256': 'a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523'},
+}
 
 
 def require(condition, message):
@@ -1207,6 +1228,174 @@ def ledger_continuity(previous, current):
             'collector CPU clock reset or reversed inside one panel')
 
 
+def retained_json(root, reference, expected_path):
+    """Read one exact retained object without accepting an alternate locator."""
+    require(set(reference) == {'path', 'bytes', 'sha256'} and reference['path'] == expected_path,
+            'retained reuse object path/shape differs: ' + expected_path)
+    relative = Path(expected_path)
+    require(not relative.is_absolute() and '..' not in relative.parts, 'invalid retained reuse path')
+    candidate = Path(root) / relative
+    resolved = candidate.resolve()
+    require(not candidate.is_symlink() and resolved.is_relative_to(Path(root).resolve()) and resolved.is_file(),
+            'retained reuse object escapes evidence: ' + expected_path)
+    require(resolved.stat().st_size == integer(reference['bytes'], 'retained reuse bytes', 1)
+            and file_digest(resolved) == sha(reference['sha256']), 'retained reuse object bytes differ: ' + expected_path)
+    return read_json(resolved)
+
+
+def reuse_source_gate(root, origin, original, manifest, names, p, verified_ns):
+    """Bind the new-host gate to immutable original bytes and auditor sources."""
+    receipt = retained_json(root, origin['source_audit'], 'origin/source-audit.json')
+    require(isinstance(REUSE_GATE_SOURCES, dict)
+            and set(REUSE_GATE_SOURCES) == {'demand_compiled_gate.py', 'demand_source.py'},
+            'independent compiled-input auditor sources are not frozen')
+    require(receipt['schema'] == 'pr158.independent-demand-compiled-input-gate.v1'
+            and receipt['status'] == 'verified-compiled-inputs' and receipt['findings'] == [],
+            'original compiled-input gate did not verify its exact inputs')
+    for key, expected in (('source_run', REUSE_ORIGIN['run_id']), ('source_head', REUSE_ORIGIN['study_commit']),
+                          ('source_artifact_id', REUSE_ORIGIN['artifact_id']), ('source_conclusion', 'failure')):
+        require(receipt[key] == expected, 'compiled-input gate origin differs: ' + key)
+    require(integer(receipt['accepted_measurement_cells'], 'old accepted cells') == 0
+            and receipt['candidate_AB_executed'] is False, 'old partial measurements were promoted or reused')
+    require(all(receipt[key] is False for key in (
+        'product_executed_by_gate', 'private_tests_reexecuted', 'public_tests_reexecuted')),
+        'compiled-input gate scope incorrectly claims product execution')
+    archive = receipt['archive']
+    require(archive['bytes'] == REUSE_ORIGIN['archive_bytes']
+            and archive['sha256'] == REUSE_ORIGIN['archive_sha256']
+            and archive['independently_rehashed_by_this_gate'] is True, 'original full archive was not actually rehashed')
+    require(receipt['original_manifest'] == {key: REUSE_ORIGIN['manifest'][key] for key in ('bytes', 'sha256')},
+            'compiled-input gate refers to another original manifest')
+    require(receipt['protocol']['sha256'] == REUSE_ORIGIN['protocol_raw_sha256']
+            and receipt['protocol']['canonical_sha256'] == PROTOCOL_SHA256
+            and receipt['protocol']['bytes'] == REUSE_ORIGIN['protocol_bytes'],
+            'compiled-input gate used another frozen protocol')
+    require(receipt['tool_sources'] == REUSE_GATE_SOURCES, 'compiled-input gate auditor sources differ')
+    for name, expected in REUSE_GATE_SOURCES.items():
+        path = Path(root) / 'common' / name
+        require(manifest['common_files'].get(name) == expected['sha256'] and path.is_file()
+                and path.stat().st_size == expected['bytes'] and file_digest(path) == expected['sha256'],
+                'retained independent auditor bytes differ: ' + name)
+    for key, count in (('actual_ELF_bodies_verified', 4), ('actual_runtime_rlib_bodies_verified', 10),
+                       ('actual_public_exacts_verified', 4)):
+        require(integer(receipt[key], key) == count, 'compiled-input gate coverage differs: ' + key)
+    compiled = retained_json(root, origin['compiled_identities'], 'origin/compiled-identities.json')
+    require(receipt['compiled_identities'] == {key: origin['compiled_identities'][key] for key in ('bytes', 'sha256')}
+            and set(compiled) == {'parent', 'candidate'}, 'compiled-input identity sidecar differs')
+    for role, identity in compiled.items():
+        old = original['builds'][role]
+        require(identity['commit'] == old['commit'] and identity['tree'] == old['tree'],
+                'compiled-input gate source differs: ' + role)
+        for field, originals, kind, location in (
+                ('executables', old['executables'], 'elf', ''),
+                ('runtime_bodies', old['runtime_libraries'], 'rlib', 'runtime-libraries/')):
+            bodies = identity[field]
+            require(set(bodies) == set(originals), 'compiled-input body inventory differs: ' + role)
+            for name, item in bodies.items():
+                expected_member = 'demand-performance-evidence/' + role + '/' + location + name + ('.rlib' if kind == 'rlib' else '')
+                require(item['member'] == expected_member and item['kind'] == kind
+                        and item['magic_checked'] is True and item['body_rehashed'] is True
+                        and all(item[key] == originals[name][key] for key in ('bytes', 'sha256')),
+                        'compiled-input body identity differs: ' + role + '/' + name)
+        public = identity['public_exacts']
+        require(len(public) == 2 and {item['target'] for item in public} == set(p['common_oracles']),
+                'compiled-input public exact inventory differs')
+        old_public = {item['target']: item for item in old['public_oracles']['executed']}
+        for item in public:
+            require(item['exact'] == p['common_oracles'][item['target']]
+                    and integer(item['passed'], 'original public passes') == 1
+                    and integer(item['failed'], 'original public failures') == 0
+                    and item['stdout_sha256'] == old_public[item['target']]['stdout_sha256']
+                    and item['test_ELF_body_available'] is False,
+                    'compiled-input public exact result/body scope differs')
+            sha(item['listing_sha256'], 'original public list SHA256')
+    command = names['origin-compiled-gate']
+    start = integer(command['started_ns'], 'new-host compiled gate start', manifest['started_ns'])
+    finish = integer(command['finished_ns'], 'new-host compiled gate finish', start)
+    require(command.get('exit_code') == 0 and 'error' not in command and finish <= verified_ns,
+            'new-host compiled gate failed or followed reuse verification')
+    argv = command['command']
+    require(isinstance(argv, list) and len(argv) == 8
+            and Path(argv[1]).parts[-2:] == ('common', 'demand_compiled_gate.py'),
+            'new-host compiled gate executed another auditor')
+    flags = dict(zip(argv[2::2], argv[3::2]))
+    require(set(flags) == {'--archive', '--repository', '--output'}
+            and len(flags) == 3, 'new-host compiled gate omitted the full archive/native repository')
+    for stream in ('stdout', 'stderr'):
+        path = Path(root) / ('origin-compiled-gate.' + stream)
+        item = command[stream]
+        require(path.is_file() and path.stat().st_size == integer(item['bytes'], 'gate log bytes')
+                and file_digest(path) == sha(item['sha256']), 'new-host compiled gate command log differs')
+    return receipt
+
+
+def reuse_envelope(folder, meta, manifest, names, p):
+    """Keep old build clocks in their host; only new verification gates this host."""
+    root = Path(folder).parent
+    reuse = manifest['artifact_reuse']
+    require(reuse['schema'] == 'pr158.lua-demand-artifact-reuse.v1', 'artifact reuse schema differs')
+    origin = reuse['origin']
+    for key in ('study_commit', 'run_id', 'artifact_id', 'archive_sha256'):
+        require(origin[key] == REUSE_ORIGIN[key], 'artifact reuse origin differs: ' + key)
+    require(origin['manifest'] == REUSE_ORIGIN['manifest'] and origin['metadata'] == REUSE_ORIGIN['metadata'],
+            'artifact reuse original manifest/metadata anchors differ')
+    original = retained_json(root, origin['manifest'], 'origin/manifest.json')
+    old_meta = retained_json(root, origin['metadata'], 'origin/demand-aa/metadata.json')
+    require('artifact_reuse' not in original, 'recursive artifact reuse is forbidden')
+    require(original['status'] == 'partial' and original['demand_ab_started'] is False
+            and old_meta['comparison'] == 'AA', 'original failed-run boundary differs')
+    origin_folder = root / 'origin/demand-aa'
+    # These checks use the original host's metadata and never read its partial
+    # rows or completion marker. They cannot accept old performance samples.
+    identities(old_meta, p)
+    execution_envelope(origin_folder, old_meta, p)
+    original_names = {item['name']: item for item in original['commands']}
+    paired_meta = {**old_meta, 'comparison': 'AB', 'identities': {
+        'parent': original['builds']['parent'], 'peer': original['builds']['candidate']}}
+    identities(paired_meta, p)
+    validate_build_binding(origin_folder, paired_meta, original, original_names)
+    require(manifest['source_proof'] == original['source_proof'], 'reused source provenance was rewritten')
+    verified = integer(reuse['verified_ns'], 'new-host artifact verification', manifest['started_ns'])
+    require(verified <= meta['started_ns'] <= manifest['global_deadline_ns'],
+            'new-host artifact verification followed observation start')
+    reuse_source_gate(root, origin, original, manifest, names, p, verified)
+    require(set(manifest['builds']) == set(reuse['executables']) == {'parent', 'candidate'},
+            'reused executable role inventory differs')
+    for role, current in manifest['builds'].items():
+        old = original['builds'][role]
+        require({key: value for key, value in current.items() if key != 'executables'}
+                == {key: value for key, value in old.items() if key != 'executables'},
+                'reused build provenance changed beyond executable paths: ' + role)
+        require(set(current['executables']) == set(reuse['executables'][role]) == {'driver', 'server'},
+                'reused executable kind inventory differs')
+        for kind, item in current['executables'].items():
+            prior = old['executables'][kind]
+            mapped = reuse['executables'][role][kind]
+            require(set(item) == set(prior) == {'path', 'bytes', 'sha256'}
+                    and all(item[key] == prior[key] for key in ('bytes', 'sha256'))
+                    and mapped == {'origin_path': prior['path'], 'new_path': item['path'],
+                                   'bytes': item['bytes'], 'sha256': item['sha256']},
+                    'reused executable identity/path mapping differs: ' + role + '/' + kind)
+        for name, fingerprint in current['common_driver_sources'].items():
+            path = (root / 'common' / name).resolve()
+            require(manifest['common_files'].get(name) == fingerprint
+                    and path.is_relative_to((root / 'common').resolve()) and path.is_file()
+                    and file_digest(path) == fingerprint, 'reused driver source is not the original ELF input')
+    for role, value in meta['identities'].items():
+        source = 'parent' if role == 'parent' or meta['comparison'] == 'AA' else 'candidate'
+        require(value == manifest['builds'][source], 'panel identity differs from reused original build')
+    forbidden = {role + '/' + suffix for role in ('parent', 'candidate') for suffix in (
+        'source-manifest-before', 'cargo-build', 'link-driver', 'public-oracle-build', 'public-lua_runtime-list',
+        'public-lua_runtime', 'public-tcp-list', 'public-tcp', 'source-manifest-after')}
+    require(not forbidden.intersection(names), 'reuse run falsely claims new product builds/public executions')
+    bindings = {'reuse_origin_manifest_sha256': origin['manifest']['sha256'],
+                'reuse_source_audit_sha256': origin['source_audit']['sha256'],
+                'reuse_compiled_identities_sha256': origin['compiled_identities']['sha256']}
+    if meta['comparison'] != 'SMOKE':
+        bindings['reuse_smoke_analysis_sha256'] = validate_completed_smoke(root, meta, manifest, names, p)
+    return bindings
+
+
 def execution_envelope(folder, meta, p):
     manifest = read_json(folder.parent / 'manifest.json')
     require(manifest['protocol'] == p, 'coordinator used another protocol')
@@ -1255,24 +1444,153 @@ def execution_envelope(folder, meta, p):
     for command in manifest['commands']:
         require(command['name'] not in names, 'coordinator retried a named command')
         names[command['name']] = command
-    for role in ('parent', 'candidate'):
-        for suffix in ('source-manifest-before', 'cargo-build', 'link-driver', 'public-oracle-build',
-                       'public-lua_runtime-list', 'public-lua_runtime', 'public-tcp-list', 'public-tcp',
-                       'source-manifest-after'):
-            command = names[role + '/' + suffix]
-            require(command.get('exit_code') == 0 and 'error' not in command
-                    and integer(command['finished_ns'], 'prerequisite finish') <= meta['started_ns'],
-                    'build/common oracle overlapped or followed measurements')
-    validate_build_binding(folder, meta, manifest, names)
+    reuse = {}
+    if 'artifact_reuse' in manifest:
+        reuse = reuse_envelope(folder, meta, manifest, names, p)
+    else:
+        for role in ('parent', 'candidate'):
+            for suffix in ('source-manifest-before', 'cargo-build', 'link-driver', 'public-oracle-build',
+                           'public-lua_runtime-list', 'public-lua_runtime', 'public-tcp-list', 'public-tcp',
+                           'source-manifest-after'):
+                command = names[role + '/' + suffix]
+                require(command.get('exit_code') == 0 and 'error' not in command
+                        and integer(command['finished_ns'], 'prerequisite finish') <= meta['started_ns'],
+                        'build/common oracle overlapped or followed measurements')
+        validate_build_binding(folder, meta, manifest, names)
     if meta['comparison'] == 'AB':
         require(manifest['demand_ab_started'] is True and manifest['aa_gate']['ab_allowed'] is True,
                 'AB was released without all AA gates')
         finished = names['demand-aa-analysis']['finished_ns']
         require(names['demand-aa-analysis'].get('exit_code') == 0 and finished <= meta['started_ns'],
                 'AB started before independent all-family AA analysis')
-    return {'started_ns': start, 'deadline_ns': deadline, 'private_gate_sha256': gate['sha256'],
+    return {**reuse, 'started_ns': start, 'deadline_ns': deadline, 'private_gate_sha256': gate['sha256'],
             'private_audit_sha256': independent['sha256'], 'cpu_topology_sha256': file_digest(topology_path),
             'server_cpus': manifest['server_cpus'], 'driver_cpus': manifest['driver_cpus']}
+
+
+def smoke_plan(p):
+    """One contract-only pass; it never supplies an AA or AB observation."""
+    rows = []
+    for index, case in enumerate(cases(p)):
+        roles = ('parent', 'peer') if index % 2 == 0 else ('peer', 'parent')
+        for order, role in enumerate(roles):
+            rows.append({'cell': len(rows), 'comparison': 'SMOKE', **case,
+                         'block': 0, 'rep': 0, 'pair_index': 0, 'order': order, 'role': role})
+    return rows
+
+
+def audit_smoke(folder, p):
+    """Re-read all actual contract reports with full unchanged sample floors."""
+    folder = Path(folder)
+    meta = read_json(folder / 'metadata.json')
+    require(meta['schema'] == p['panel_schema'] and meta['protocol'] == p
+            and meta['comparison'] == 'SMOKE' and meta['scope'] == 'contract-only-no-adoption',
+            'contract smoke identity/scope differs')
+    identities(meta, p)
+    manifest = read_json(folder.parent / 'manifest.json')
+    require('artifact_reuse' in manifest, 'contract smoke is only declared for exact artifact reuse')
+    envelope = execution_envelope(folder, meta, p)
+    expected = smoke_plan(p)
+    require(len(expected) == 108, 'contract smoke inventory differs')
+    errors, observations = [], []
+    started = integer(meta['started_ns'], 'contract smoke start', envelope['started_ns'])
+    require(started < envelope['deadline_ns'], 'contract smoke started after global budget')
+    if read_json(folder / 'plan.json') != expected:
+        errors.append('contract smoke plan/order differs')
+    if (folder / 'partial.json').exists():
+        errors.append('partial contract smoke cannot be accepted or resumed')
+    previous_end, previous_ledger = started, None
+    source = folder / 'runs.jsonl'
+    if source.exists():
+        with source.open() as stream:
+            for index, line in enumerate(stream):
+                try:
+                    row = loads(line)
+                    require(index < len(expected) and all(row[key] == value for key, value in expected[index].items()),
+                            'contract smoke row identity/order differs')
+                    for key in ('cell', 'block', 'rep', 'pair_index', 'order'):
+                        integer(row[key], 'contract planned ' + key)
+                    require(row['cell_lifecycle']['start_ns'] >= previous_end
+                            and row['cell_lifecycle']['end_ns'] <= envelope['deadline_ns'],
+                            'contract smoke cell overlaps or escapes global budget')
+                    report, path = referenced_report(folder, row['driver_report'], f'cell-{index:04d}/driver.stdout')
+                    reopened = None
+                    if row['reopen'] is not None:
+                        reopened, reopened_path = referenced_report(folder, row['reopen']['driver_report'],
+                                                                     f'cell-{index:04d}/reopen-driver/driver.stdout')
+                        command_receipt(reopened_path, row['reopen']['driver_report'], reopened, row,
+                                        meta['identities'][row['role']], True, envelope['driver_cpus'])
+                    command_receipt(path, row['driver_report'], report, row, meta['identities'][row['role']],
+                                    cpus=envelope['server_cpus'] if row['path'] == 'embedded' else envelope['driver_cpus'])
+                    if row['path'] == 'tcp':
+                        server_command(row['server'], row, meta['identities'][row['role']], envelope['server_cpus'])
+                        if row['reopen'] is not None:
+                            server_command(row['reopen']['server'], row, meta['identities'][row['role']], envelope['server_cpus'])
+                            require(row['server']['command'][-2] == row['reopen']['server']['command'][-2],
+                                    'contract smoke reopen changed its storage directory')
+                    value = validate_result(row, report, p, reopened)
+                    ledger_continuity(previous_ledger, row['cell_lifecycle'])
+                    previous_ledger = row['cell_lifecycle']
+                    previous_end = row['cell_lifecycle']['end_ns']
+                    observations.append({'cell': index, 'valid': True})
+                    # No metrics, ratios or quality gates are exported from this
+                    # contract pass. Full raw observations remain in their files.
+                    del value, report, reopened
+                except (OSError, ValueError, KeyError, TypeError, OverflowError, StopIteration) as error:
+                    errors.append(f'contract cell {index}: {error}')
+                    observations.append({'cell': index, 'valid': False, 'error': repr(error)})
+    if len(observations) != len(expected):
+        errors.append(f'expected {len(expected)} contract rows, observed {len(observations)}')
+    try:
+        complete = read_json(folder / 'complete.json')
+        require(complete['status'] == 'complete' and complete['cells'] == len(expected)
+                and complete['no_retry'] is True and complete['scope'] == 'contract-only-no-adoption',
+                'contract smoke completion receipt differs')
+        finished = integer(complete['finished_ns'], 'contract smoke finish', previous_end)
+        require(finished <= envelope['deadline_ns'], 'contract smoke exceeded global budget')
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        finished = None
+        errors.append('contract completion: ' + repr(error))
+    return {'schema': 'pr158.lua-demand-smoke-analysis.v1', 'valid': not errors,
+            'comparison': 'SMOKE', 'scope': 'contract-only-no-adoption', 'no_adoption': True,
+            'cells': len(observations), 'expected_cells': len(expected), 'errors': errors,
+            'started_ns': started, 'finished_ns': finished, 'observations': observations,
+            'runs_sha256': file_digest(source) if source.is_file() else None,
+            'protocol_canonical_sha256': PROTOCOL_SHA256,
+            'binary_sha256': {role: {kind: item['sha256'] for kind, item in identity['executables'].items()}
+                              for role, identity in meta['identities'].items()},
+            'global_deadline_ns': envelope['deadline_ns'],
+            'private_gate_sha256': envelope['private_gate_sha256'],
+            'private_audit_sha256': envelope['private_audit_sha256'],
+            'cpu_topology_sha256': envelope['cpu_topology_sha256'],
+            'artifact_reuse': {key: value for key, value in envelope.items() if key.startswith('reuse_')}}
+
+
+def validate_completed_smoke(root, meta, manifest, names, p):
+    """A stored success flag never replaces revalidation of the 108 raw cells."""
+    result = audit_smoke(Path(root) / 'demand-smoke', p)
+    require(result['valid'] is True and result['cells'] == 108 and result['no_adoption'] is True,
+            'complete contract smoke did not pass before performance observations')
+    saved_path = Path(root) / 'demand-smoke-analysis.json'
+    declared = manifest['smoke_gate']
+    require(declared['status'] == 'passed' and declared['cells'] == 108
+            and declared['scope'] == 'contract-only-no-adoption' and declared['no_adoption'] is True,
+            'contract smoke declaration changes its scope')
+    saved = retained_json(root, declared['analysis'], 'demand-smoke-analysis.json')
+    require(saved == result, 'retained smoke analysis differs from fresh raw reconstruction')
+    panel, command = names['demand-smoke-panel'], names['demand-smoke-analysis']
+    require(panel.get('exit_code') == command.get('exit_code') == 0
+            and 'error' not in panel and 'error' not in command, 'contract smoke commands did not complete')
+    require(integer(panel['started_ns'], 'smoke command start', manifest['started_ns']) <= result['started_ns']
+            <= result['finished_ns'] <= integer(panel['finished_ns'], 'smoke command finish')
+            <= integer(command['started_ns'], 'smoke analysis start')
+            <= integer(command['finished_ns'], 'smoke analysis finish') <= meta['started_ns'],
+            'smoke verification overlapped or followed performance observations')
+    for entry, filename in ((panel, 'lua_demand_panel.py'), (command, 'lua_demand_smoke.py')):
+        argv = entry['command']
+        require(isinstance(argv, list) and len(argv) >= 2
+                and Path(argv[1]).parts[-2:] == ('common', filename), 'contract smoke executed another tool')
+    return file_digest(saved_path)
 
 
 def _audit_panel(folder, p, derived_output=None):
@@ -1363,6 +1681,7 @@ def _audit_panel(folder, p, derived_output=None):
             'private_gate_sha256': envelope['private_gate_sha256'],
             'private_audit_sha256': envelope['private_audit_sha256'],
             'cpu_topology_sha256': envelope['cpu_topology_sha256'],
+            'artifact_reuse': {key: value for key, value in envelope.items() if key.startswith('reuse_')},
             'binary_sha256': {role: {name: item['sha256'] for name, item in identity['executables'].items()}
                               for role, identity in meta['identities'].items()},
             'cases': summaries, 'observations': observations,
@@ -1405,6 +1724,8 @@ def comparison(panels):
                 and panels[0]['private_audit_sha256'] == panels[1]['private_audit_sha256']
                 and panels[0]['cpu_topology_sha256'] == panels[1]['cpu_topology_sha256'],
                 'panels do not share the same experiment/gate')
+        require(panels[0].get('artifact_reuse') == panels[1].get('artifact_reuse'),
+                'panels do not share the same reused artifacts/contract smoke')
     return True
 
 
