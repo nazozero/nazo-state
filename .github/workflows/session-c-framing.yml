@@ -1,0 +1,70 @@
+name: Session C framing TCP study
+
+on:
+  push:
+    branches:
+      - research/pr158-c-framing-study-20261211
+    paths:
+      - .github/workflows/session-c-framing.yml
+      - research/pr158-session-c-framing-20261211/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-c-framing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  framing:
+    name: framing-isolated
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: never
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the exact compiler
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Validate inherited measurement and declared geometry
+        run: >-
+          python3 research/pr158-session-c-framing-20261211/validate_plan.py
+          --output "$RUNNER_TEMP/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}-static"
+      - name: Run frozen full-feature framing pairs
+        run: >-
+          python3 research/pr158-session-c-framing-20261211/ci_study.py
+          --study "framing"
+          --topology "isolated"
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Preserve raw receipts and all failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          compression-level: 6
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/result.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/declaration.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/fixture-prerequisite.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/harness-manifest.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/harness/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/configs/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/commands/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/correctness/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/runs/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/perf-storage/**
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/builds/*/*.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/builds/*/*.jsonl
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/builds/*/*.log
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/wire-build/*.json
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/wire-build/*.rs
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}/wire-build/*.log
+            ${{ runner.temp }}/pr158-session-c-framing-isolated-${{ github.run_id }}-${{ github.run_attempt }}-static/**

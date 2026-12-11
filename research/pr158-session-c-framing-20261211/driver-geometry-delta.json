@@ -1,0 +1,23 @@
+{
+  "schema": "framing-repeated-key-geometry-delta-v1",
+  "declared_max_width": 512,
+  "physical_distinct_key_count": 64,
+  "files": {
+    "runtime/driver.rs": {
+      "source_commit": "d87c9117633b9a8caf272d63bcb3dc1c6cd21665",
+      "old_sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75",
+      "new_sha256": "1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec",
+      "old_copy": "inherited-d87/runtime/driver.rs",
+      "change": "preparation guard only; no workload construction, protocol comparison, measurement loop or per-op changes",
+      "diff": "--- d87/runtime/driver.rs\n+++ framing/runtime/driver.rs\n@@ -100,7 +100,7 @@\n     let width = mget_keys();\n     let value = setting(\"VALUE_BYTES\", 32);\n     let resident = setting(\"RESIDENT_KEYS\", n);\n-    if n == 0 || q == 0 || width == 0 || value == 0 || width > n\n+    if n == 0 || q == 0 || width == 0 || value == 0 || width > 512\n         || !n.is_multiple_of(q) || resident < n\n     {\n         return Err(io::Error::other(\"invalid MGET keys, pipeline, value or resident-key geometry\"));\n@@ -548,7 +548,7 @@\n         let n = key_count();\n         let q = pipeline();\n         let width = mget_keys();\n-        assert!(width > 0 && width <= n, \"MGET_KEYS must be in 1..=KEYS\");\n+        assert!(width > 0 && width <= 512, \"MGET_KEYS must be in 1..=512\");\n         assert!(q > 0 && n.is_multiple_of(q), \"KEYS must be a multiple of PIPELINE\");\n         for start in (0..n).step_by(q) {\n             let mut initial = Batch::default();\n@@ -674,7 +674,7 @@\n     } else if scenario == \"mget\" {\n         let n = key_count();\n         let width = mget_keys();\n-        assert!(width > 0 && width <= n, \"MGET_KEYS must be in 1..=KEYS\");\n+        assert!(width > 0 && width <= 512, \"MGET_KEYS must be in 1..=512\");\n         for i in 0..n {\n             b.add(Op::Get(key(i), mget_value(i)));\n         }\n"
+    },
+    "runtime/run.py": {
+      "source_commit": "d87c9117633b9a8caf272d63bcb3dc1c6cd21665",
+      "old_sha256": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1",
+      "new_sha256": "254806cd0dc8983f043847f3413edcc47a93e5394c0c1ce340f272b05346b576",
+      "old_copy": "inherited-d87/runtime/run.py",
+      "change": "preparation guard only; no workload construction, protocol comparison, measurement loop or per-op changes",
+      "diff": "--- d87/runtime/run.py\n+++ framing/runtime/run.py\n@@ -48,7 +48,7 @@\n def mget_memory_bound(n, q, width, value, resident, key_min, owner_bytes):\n     \"\"\"Mirror driver.rs before allocating any setup/work/expected data.\"\"\"\n     memory_add(n, q, width, value, resident, key_min, owner_bytes)\n-    if min(n, q, width, value) <= 0 or width > n or n % q or resident < n:\n+    if min(n, q, width, value) <= 0 or width > 512 or n % q or resident < n:\n         raise ValueError('invalid MGET keys, pipeline, value or resident-key geometry')\n     key_bytes = max(key_min, memory_add(owner_bytes, 1, max(7, len(str(resident-1)))))\n     reply = memory_add(value, len(str(value)), 5)\n@@ -582,8 +582,8 @@\n     for key in ('blocks','ms','max_ms','timeout','min_batches','max_batches','max_wal_mib','max_driver_mib','keys','tcp4_keys','value_bytes','tcp4_value_bytes','pipeline','mget_keys'):\n         if getattr(a,key) <= 0:\n             p.error(key+' must be positive')\n-    if 'mget' in a.workloads and any(a.mget_keys > (a.tcp4_keys if s == 'tcp4' else a.keys) for s in a.surfaces):\n-        p.error('MGET key count must fit the active keys in each selected TCP surface')\n+    if 'mget' in a.workloads and a.mget_keys > 512:\n+        p.error('MGET key count must not exceed the declared 512-entry framing panel bound')\n     if a.keys % a.pipeline or a.tcp4_keys % a.pipeline or a.max_ms < a.ms:\n         p.error('KEYS must be divisible by pipeline, max-ms must cover ms')\n     if a.resident_keys and a.modes != ['memory']:\n"
+    }
+  }
+}

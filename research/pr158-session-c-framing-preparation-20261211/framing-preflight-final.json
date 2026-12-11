@@ -1,0 +1,72 @@
+{
+  "schema": "session-c-framing-independent-preflight-review-v1",
+  "scope": "read-only source review plus pure Python arithmetic/static checks; no build, server, benchmark, or GitHub write",
+  "status": "no_remaining_preflight_blocker",
+  "source_sha256": {
+    "plans.py": "d893ee3290ccfe4fa5fea192ec61e5829a89614f18e95061fcd07dc2319016f7",
+    "ci_study.py": "1256219d92d1f717a7e76fa004fa1d0d90e862b593940158a03f30566e542800",
+    "ci_panel.py": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19",
+    "validate_plan.py": "933d91968166001dcabf26375d59d7404e495418d8e59d3ed5409cc937d0e904",
+    "README.md": "72a44d91547935c9f85589bb277686aa26a2f623f3421448ea1d9ce5724853b9",
+    "runtime/driver.rs": "1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec",
+    "runtime/run.py": "254806cd0dc8983f043847f3413edcc47a93e5394c0c1ce340f272b05346b576",
+    "correctness/framing_wire_cases.py": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0",
+    ".github/workflows/session-c-framing.yml": "b1b158644ebe202f1b2feee35ef53fc9f848e2f49d8d3a7a48dc18dbe2316031"
+  },
+  "source_refs": {
+    "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "common": "c9b32086124474ee09d6bef354cb697ca807c9c9",
+    "candidate": "63b30d939eba0785aacdc25cd98dbc58a2dced35",
+    "candidate_tree": "62fd3e91b93d263c03bdb7a80892e618d9a52e2c"
+  },
+  "schedule": {
+    "cases": 21,
+    "aa_pairs_per_case": 6,
+    "ab_pairs_per_case": 6,
+    "minimum_seconds_per_client": 3,
+    "minimum_batches_per_client": 1000,
+    "performance_rows": 504,
+    "functional_rows": 12,
+    "minimum_timed_seconds": 1512,
+    "global_budget_seconds": 4800,
+    "build_timeout_seconds": 1500,
+    "panel_timeout_seconds": 1800,
+    "workflow_timeout_minutes": 90
+  },
+  "memory_review": {
+    "mget_cases": 17,
+    "width_max": 512,
+    "distinct_keys": 64,
+    "maximum_aggregate_estimate_bytes": 64583424,
+    "budget_bytes": 268435456,
+    "wide_final_exact_frame_bytes": 20052,
+    "wide_final_guard_frame_bytes": 20054,
+    "formula_conservative_for_declared_cases": true,
+    "command_counts_one_per_mget": true,
+    "method": "Independent RESP byte-length arithmetic compared setup/work/final/receive against existing formula; metadata static review covers n*width copies and vector growth; not an RSS bound."
+  },
+  "inherited_code": "Nine measurement/build/summary/correctness/runtime-helper files checked byte-identical to d87 inventory; no timing-loop or statistic change",
+  "full_build_contract": "Actual Cargo core eight/server five feature sets; O3/LTO-off/CGU128/debug0; exact SHA/tree/sole-parent chain/diff; fresh core/service after clean; immutable server/dependency copies checked and full recorded Cargo closure matched",
+  "correctness_gates": {
+    "network_cases_each_product": 101,
+    "tracking_cases_each_product": 45,
+    "wire_tests": 3,
+    "additional_normal_framing_cases_each_product": 36,
+    "additional_commands_each_product": 786,
+    "additional_exchanges_each_product": 276,
+    "extra_fixture_identity_sha256": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0",
+    "complete_and_counts_and_no_cleanup_errors_required": true
+  },
+  "smoke_zero_cpu": "ci_panel calls summarize only for kind != smoke. Zero smoke server CPU is retained raw and does not enter main AA/AB; 12 functional rows are separate from 504 performance rows. No relaxation of actual performance metrics.",
+  "resolved_review_item": {
+    "issue": "P16 pipeline geometry does not guarantee direct-array bypass; actual entry depends on trailing request and empty output after receive/turn boundaries.",
+    "resolution": "plans removed pipeline-based boolean eligibility; direct_array_geometry states runtime conditions; README and case purpose explicitly disclose this limitation."
+  },
+  "evidence_limits": [
+    "No product runtime result or performance acceptance claimed by preflight.",
+    "Actual host topology plan is unsupported in this container; fixture plan is schema-only.",
+    "Original/current performance evidence is not pooled or bias-corrected.",
+    "Workflow uploads receipts and raw observations, excluding actual frozen ELF/dependency bytes; cannot independently rehash those bytes from artifact.",
+    "Global/time/batch failures remain explicit, never shorten/drop declared cells."
+  ]
+}

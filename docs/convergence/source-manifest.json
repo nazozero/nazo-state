@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-c-framing.yml": {
+      "bytes": 3865,
+      "sha256": "b1b158644ebe202f1b2feee35ef53fc9f848e2f49d8d3a7a48dc18dbe2316031"
+    },
     ".github/workflows/session-c-repeat.yml": {
       "bytes": 4368,
       "sha256": "460109e682525c74ba6e7e89ede2272e4e9cb35b1cad15e3a36322ceb1428249"
@@ -7448,6 +7452,278 @@
     "research/pr158-session-c-evidence-20261211/tracking-ci-comparison/summary.json": {
       "bytes": 13708,
       "sha256": "2127b9e53604804072a0ca9bdde80b009ab0bc41ac7384b512e1802426886872"
+    },
+    "research/pr158-session-c-framing-20261211/README.md": {
+      "bytes": 9392,
+      "sha256": "72a44d91547935c9f85589bb277686aa26a2f623f3421448ea1d9ce5724853b9"
+    },
+    "research/pr158-session-c-framing-20261211/ci_panel.py": {
+      "bytes": 9453,
+      "sha256": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19"
+    },
+    "research/pr158-session-c-framing-20261211/ci_study.py": {
+      "bytes": 23080,
+      "sha256": "1256219d92d1f717a7e76fa004fa1d0d90e862b593940158a03f30566e542800"
+    },
+    "research/pr158-session-c-framing-20261211/correctness/framing_wire_cases.py": {
+      "bytes": 20836,
+      "sha256": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0"
+    },
+    "research/pr158-session-c-framing-20261211/correctness/network_semantics.py": {
+      "bytes": 33715,
+      "sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6"
+    },
+    "research/pr158-session-c-framing-20261211/correctness/tracking_tcp.py": {
+      "bytes": 14393,
+      "sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94"
+    },
+    "research/pr158-session-c-framing-20261211/driver-geometry-delta.json": {
+      "bytes": 3960,
+      "sha256": "1ac45919d4bdabf19652f8d51da9b7b16c432243b7a8533e64afe46d6cdf6826"
+    },
+    "research/pr158-session-c-framing-20261211/inheritance-d87.json": {
+      "bytes": 5665,
+      "sha256": "ed0507a88ff52cf86c810611545816c48f38e1ff2b553eabaffa4068ba4f6052"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/README.md": {
+      "bytes": 11115,
+      "sha256": "8291f392e25bd62e06278ff5ac98a09c1bd9f7554869df4ff6f2bb6235db3d29"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/ci_study.py": {
+      "bytes": 21229,
+      "sha256": "821db21cda0499c835d0e37d072eebc28be269e8f3c90034154bcb9cc1312ac2"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/inheritance-a5.json": {
+      "bytes": 3862,
+      "sha256": "abdeb45a3c720f688c0207fa75e52c4e8ca6a7b35e86a27c0af7ef4bce448c59"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/inheritance.json": {
+      "bytes": 3979,
+      "sha256": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/plans.py": {
+      "bytes": 10149,
+      "sha256": "42ebb8fe38796205017d909cffe91f316aaab5414fc560e3aadaca872fa2600d"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/runtime/driver.rs": {
+      "bytes": 34561,
+      "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/runtime/run.py": {
+      "bytes": 41733,
+      "sha256": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1"
+    },
+    "research/pr158-session-c-framing-20261211/inherited-d87/source-receipt.json": {
+      "bytes": 5419,
+      "sha256": "2d43445da377261c47a3d752116458beb6b0b5bd11e1e18a4d53cde6bdd410f7"
+    },
+    "research/pr158-session-c-framing-20261211/plans.py": {
+      "bytes": 9015,
+      "sha256": "d893ee3290ccfe4fa5fea192ec61e5829a89614f18e95061fcd07dc2319016f7"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/build_wire.py": {
+      "bytes": 3525,
+      "sha256": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/driver.rs": {
+      "bytes": 34565,
+      "sha256": "1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/run.py": {
+      "bytes": 41678,
+      "sha256": "254806cd0dc8983f043847f3413edcc47a93e5394c0c1ce340f272b05346b576"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/session-b-build-reviewed-v1.py": {
+      "bytes": 11270,
+      "sha256": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/session_b.py": {
+      "bytes": 12179,
+      "sha256": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/thread_evidence.py": {
+      "bytes": 4496,
+      "sha256": "f368eb06c36429b07ad8a6ac02ea36bd9103745de64c97d18a2b291afdf535ac"
+    },
+    "research/pr158-session-c-framing-20261211/runtime/tracking_control.py": {
+      "bytes": 7037,
+      "sha256": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7"
+    },
+    "research/pr158-session-c-framing-20261211/validate_plan.py": {
+      "bytes": 11779,
+      "sha256": "933d91968166001dcabf26375d59d7404e495418d8e59d3ed5409cc937d0e904"
+    },
+    "research/pr158-session-c-framing-20261211/vendor/README-e-ci.md": {
+      "bytes": 15662,
+      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+    },
+    "research/pr158-session-c-framing-20261211/vendor/e_ci_study.py": {
+      "bytes": 49855,
+      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/framing-memory-independent.json": {
+      "bytes": 9101,
+      "sha256": "391c06b0ae88089437eb6fb2e3690630a302a35926d95616eea8eb00ae5095d4"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/framing-preflight-final.json": {
+      "bytes": 4345,
+      "sha256": "0927a25cb90fa845580237551d33bb7921311c19fee604155470885d54acd0d4"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/host-plan/result.json": {
+      "bytes": 1029,
+      "sha256": "3bc045d546a215b8aad46b608ceb02be94b1e328d34a6f1c93eaa86175e40a2a"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/declaration.json": {
+      "bytes": 22770,
+      "sha256": "917b574809f1f4ba253a8ea0180e22d1503c7f8cda71650892851ce16257a049"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness-manifest.json": {
+      "bytes": 7375,
+      "sha256": "2086635fa40903c87776ee4db79d4597a764db9db0bfc39c534b3a6bd9058a0e"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/README.md": {
+      "bytes": 9392,
+      "sha256": "72a44d91547935c9f85589bb277686aa26a2f623f3421448ea1d9ce5724853b9"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/ci_panel.py": {
+      "bytes": 9453,
+      "sha256": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/ci_study.py": {
+      "bytes": 23080,
+      "sha256": "1256219d92d1f717a7e76fa004fa1d0d90e862b593940158a03f30566e542800"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/correctness/framing_wire_cases.py": {
+      "bytes": 20836,
+      "sha256": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/correctness/network_semantics.py": {
+      "bytes": 33715,
+      "sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/correctness/tracking_tcp.py": {
+      "bytes": 14393,
+      "sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/driver-geometry-delta.json": {
+      "bytes": 3960,
+      "sha256": "1ac45919d4bdabf19652f8d51da9b7b16c432243b7a8533e64afe46d6cdf6826"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inheritance-d87.json": {
+      "bytes": 5665,
+      "sha256": "ed0507a88ff52cf86c810611545816c48f38e1ff2b553eabaffa4068ba4f6052"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/README.md": {
+      "bytes": 11115,
+      "sha256": "8291f392e25bd62e06278ff5ac98a09c1bd9f7554869df4ff6f2bb6235db3d29"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/ci_study.py": {
+      "bytes": 21229,
+      "sha256": "821db21cda0499c835d0e37d072eebc28be269e8f3c90034154bcb9cc1312ac2"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/inheritance-a5.json": {
+      "bytes": 3862,
+      "sha256": "abdeb45a3c720f688c0207fa75e52c4e8ca6a7b35e86a27c0af7ef4bce448c59"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/inheritance.json": {
+      "bytes": 3979,
+      "sha256": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/plans.py": {
+      "bytes": 10149,
+      "sha256": "42ebb8fe38796205017d909cffe91f316aaab5414fc560e3aadaca872fa2600d"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/runtime/driver.rs": {
+      "bytes": 34561,
+      "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/runtime/run.py": {
+      "bytes": 41733,
+      "sha256": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/inherited-d87/source-receipt.json": {
+      "bytes": 5419,
+      "sha256": "2d43445da377261c47a3d752116458beb6b0b5bd11e1e18a4d53cde6bdd410f7"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/plans.py": {
+      "bytes": 9015,
+      "sha256": "d893ee3290ccfe4fa5fea192ec61e5829a89614f18e95061fcd07dc2319016f7"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/build_wire.py": {
+      "bytes": 3525,
+      "sha256": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/driver.rs": {
+      "bytes": 34565,
+      "sha256": "1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/run.py": {
+      "bytes": 41678,
+      "sha256": "254806cd0dc8983f043847f3413edcc47a93e5394c0c1ce340f272b05346b576"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/session-b-build-reviewed-v1.py": {
+      "bytes": 11270,
+      "sha256": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/session_b.py": {
+      "bytes": 12179,
+      "sha256": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/thread_evidence.py": {
+      "bytes": 4496,
+      "sha256": "f368eb06c36429b07ad8a6ac02ea36bd9103745de64c97d18a2b291afdf535ac"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/runtime/tracking_control.py": {
+      "bytes": 7037,
+      "sha256": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/validate_plan.py": {
+      "bytes": 11779,
+      "sha256": "933d91968166001dcabf26375d59d7404e495418d8e59d3ed5409cc937d0e904"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/vendor/README-e-ci.md": {
+      "bytes": 15662,
+      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/harness/vendor/e_ci_study.py": {
+      "bytes": 49855,
+      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/schema-plan-final/result.json": {
+      "bytes": 199,
+      "sha256": "926b082d2fca13c7009c4402475fd2db8b81621b2c80e595945f204da828f7f7"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-final/checks.json": {
+      "bytes": 1009819,
+      "sha256": "5b05d98cb6a1844466d39a1b210021cc2d355e1f6eda0d5863ccd882c70dcff0"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-final/result.json": {
+      "bytes": 12533,
+      "sha256": "223e2737b4a2546e20fe474dce5462bf46c21ae524482e8d278bc323ebebe487"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-final/schema-fixture-plan.json": {
+      "bytes": 20192,
+      "sha256": "35870e11bf241f82224324059f7b7643f6441e16b5d28a57a3a57e167fc7e114"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-v1/checks.json": {
+      "bytes": 1009512,
+      "sha256": "03eb8169a26356fcd3863a9a2f0382bf8fe225bd2cfa74e79c08476da555848f"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-v1/result.json": {
+      "bytes": 12533,
+      "sha256": "8c22ca8e870d070ae7ae676e0ce1bfa67230ceb2f0f338310a00914c286ab182"
+    },
+    "research/pr158-session-c-framing-preparation-20261211/static-v1/schema-fixture-plan.json": {
+      "bytes": 17301,
+      "sha256": "4741965a08e61b538733c301f5df1ecede7743a8556ecdf722fde13a0cb04f59"
     },
     "research/pr158-session-c-repeat-20261211/README.md": {
       "bytes": 11115,

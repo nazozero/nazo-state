@@ -1,0 +1,424 @@
+{
+  "schema": "session-c-framing-static-plan-v1",
+  "scope": "source and geometry only; no binary compilation, TCP or performance execution",
+  "product_correctness_passed": false,
+  "performance_claim": false,
+  "status": "passed_static_only",
+  "checks": 8624,
+  "original_geometry_equalities": 8448,
+  "performance_cases": 21,
+  "minimum_timed_seconds": 1512,
+  "memory_plans": [
+    {
+      "label": "mget-n1-wire32768-resp2",
+      "clients": 1,
+      "bytes_per_client": 60038400,
+      "total_bytes": 60038400,
+      "budget_bytes": 268435456,
+      "distinct_keys": 1,
+      "reply_positions": 1,
+      "estimate": {
+        "bytes_per_client": 60038400,
+        "raw_components": {
+          "resident_payloads": 2096256,
+          "setup_and_work_frames": 4197888,
+          "check_frames": 4197568,
+          "receive_buffer": 4194048,
+          "metadata_and_key_copies": 61696,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n4-wire32768-resp2",
+      "clients": 1,
+      "bytes_per_client": 22331776,
+      "total_bytes": 22331776,
+      "budget_bytes": 268435456,
+      "distinct_keys": 4,
+      "reply_positions": 4,
+      "estimate": {
+        "bytes_per_client": 22331776,
+        "raw_components": {
+          "resident_payloads": 523648,
+          "setup_and_work_frames": 2627904,
+          "check_frames": 1051360,
+          "receive_buffer": 1048512,
+          "metadata_and_key_copies": 69376,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n8-wire32768-resp2",
+      "clients": 1,
+      "bytes_per_client": 16126144,
+      "total_bytes": 16126144,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16126144,
+        "raw_components": {
+          "resident_payloads": 261568,
+          "setup_and_work_frames": 2369664,
+          "check_frames": 527056,
+          "receive_buffer": 524320,
+          "metadata_and_key_copies": 86784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n16-wire32768-resp2",
+      "clients": 1,
+      "bytes_per_client": 13154704,
+      "total_bytes": 13154704,
+      "budget_bytes": 268435456,
+      "distinct_keys": 16,
+      "reply_positions": 16,
+      "estimate": {
+        "bytes_per_client": 13154704,
+        "raw_components": {
+          "resident_payloads": 130496,
+          "setup_and_work_frames": 2245888,
+          "check_frames": 264848,
+          "receive_buffer": 262164,
+          "metadata_and_key_copies": 123136,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n340-value128-resp2",
+      "clients": 1,
+      "bytes_per_client": 20914160,
+      "total_bytes": 20914160,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 340,
+      "estimate": {
+        "bytes_per_client": 20914160,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 3276160,
+          "check_frames": 20054,
+          "receive_buffer": 46246,
+          "metadata_and_key_copies": 1615744,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n341-value128-resp2",
+      "clients": 1,
+      "bytes_per_client": 20971536,
+      "total_bytes": 20971536,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 341,
+      "estimate": {
+        "bytes_per_client": 20971536,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 3285760,
+          "check_frames": 20054,
+          "receive_buffer": 46382,
+          "metadata_and_key_copies": 1620352,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n342-value128-resp2",
+      "clients": 1,
+      "bytes_per_client": 21028912,
+      "total_bytes": 21028912,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 342,
+      "estimate": {
+        "bytes_per_client": 21028912,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 3295360,
+          "check_frames": 20054,
+          "receive_buffer": 46518,
+          "metadata_and_key_copies": 1624960,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n511-value128-resp2",
+      "clients": 1,
+      "bytes_per_client": 30725456,
+      "total_bytes": 30725456,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 511,
+      "estimate": {
+        "bytes_per_client": 30725456,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 4917760,
+          "check_frames": 20054,
+          "receive_buffer": 69502,
+          "metadata_and_key_copies": 2403712,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n512-value128-resp2",
+      "clients": 1,
+      "bytes_per_client": 30782832,
+      "total_bytes": 30782832,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 512,
+      "estimate": {
+        "bytes_per_client": 30782832,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 4927360,
+          "check_frames": 20054,
+          "receive_buffer": 69638,
+          "metadata_and_key_copies": 2408320,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n8-wire65536-resp3",
+      "clients": 1,
+      "bytes_per_client": 30806208,
+      "total_bytes": 30806208,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 30806208,
+        "raw_components": {
+          "resident_payloads": 523712,
+          "setup_and_work_frames": 4728960,
+          "check_frames": 1051344,
+          "receive_buffer": 1048608,
+          "metadata_and_key_copies": 86784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n512-value128-resp3",
+      "clients": 1,
+      "bytes_per_client": 30782832,
+      "total_bytes": 30782832,
+      "budget_bytes": 268435456,
+      "distinct_keys": 64,
+      "reply_positions": 512,
+      "estimate": {
+        "bytes_per_client": 30782832,
+        "raw_components": {
+          "resident_payloads": 8192,
+          "setup_and_work_frames": 4927360,
+          "check_frames": 20054,
+          "receive_buffer": 69638,
+          "metadata_and_key_copies": 2408320,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "mget-n8-p16-wire32768",
+      "clients": 1,
+      "bytes_per_client": 16064832,
+      "total_bytes": 16064832,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16064832,
+        "raw_components": {
+          "resident_payloads": 261568,
+          "setup_and_work_frames": 2369664,
+          "check_frames": 527056,
+          "receive_buffer": 524352,
+          "metadata_and_key_copies": 71424,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "tcp4-mget-n8-wire32768",
+      "clients": 4,
+      "bytes_per_client": 16145856,
+      "total_bytes": 64583424,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16145856,
+        "raw_components": {
+          "resident_payloads": 261568,
+          "setup_and_work_frames": 2371968,
+          "check_frames": 527568,
+          "receive_buffer": 524320,
+          "metadata_and_key_copies": 88896,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 11
+      }
+    },
+    {
+      "label": "tcp4-mget-n16-wire32768",
+      "clients": 4,
+      "bytes_per_client": 13188752,
+      "total_bytes": 52755008,
+      "budget_bytes": 268435456,
+      "distinct_keys": 16,
+      "reply_positions": 16,
+      "estimate": {
+        "bytes_per_client": 13188752,
+        "raw_components": {
+          "resident_payloads": 130496,
+          "setup_and_work_frames": 2250240,
+          "check_frames": 265360,
+          "receive_buffer": 262164,
+          "metadata_and_key_copies": 126784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 11
+      }
+    },
+    {
+      "label": "mget-n8-below-entry-32764",
+      "clients": 1,
+      "bytes_per_client": 16122560,
+      "total_bytes": 16122560,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16122560,
+        "raw_components": {
+          "resident_payloads": 261504,
+          "setup_and_work_frames": 2369088,
+          "check_frames": 526928,
+          "receive_buffer": 524192,
+          "metadata_and_key_copies": 86784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "write-mget-n8-wire32768",
+      "clients": 1,
+      "bytes_per_client": 16126144,
+      "total_bytes": 16126144,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16126144,
+        "raw_components": {
+          "resident_payloads": 261568,
+          "setup_and_work_frames": 2369664,
+          "check_frames": 527056,
+          "receive_buffer": 524320,
+          "metadata_and_key_copies": 86784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    },
+    {
+      "label": "sync-mget-n8-wire32768",
+      "clients": 1,
+      "bytes_per_client": 16126144,
+      "total_bytes": 16126144,
+      "budget_bytes": 268435456,
+      "distinct_keys": 8,
+      "reply_positions": 8,
+      "estimate": {
+        "bytes_per_client": 16126144,
+        "raw_components": {
+          "resident_payloads": 261568,
+          "setup_and_work_frames": 2369664,
+          "check_frames": 527056,
+          "receive_buffer": 524320,
+          "metadata_and_key_copies": 86784,
+          "resident_stream_frames": 0,
+          "resident_stream_value": 0
+        },
+        "vec_growth_margin": 4,
+        "fixed_bytes": 1048576,
+        "key_bytes_upper": 8
+      }
+    }
+  ],
+  "maximum_aggregate_estimate_bytes": 64583424,
+  "driver_sha256": "1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec",
+  "run_sha256": "254806cd0dc8983f043847f3413edcc47a93e5394c0c1ce340f272b05346b576"
+}
