@@ -1,0 +1,63 @@
+{
+  "schema": "pr158.demand-reader-repair-controls.v1",
+  "scope": "Python synthetic and actual retained-body regressions only; no product execution",
+  "exit_code": 0,
+  "elapsed_ns": 1916236732,
+  "input_hashes_unchanged": true,
+  "inputs": {
+    "tools/redis_compat/lua_demand_analyze.py": {
+      "bytes": 87576,
+      "sha256": "17a56a22ba0b6357800b2518999c9d465f97c38a7eaf5836fd381caf1cdd94f4"
+    },
+    "tools/redis_compat/test_lua_demand_study.py": {
+      "bytes": 78796,
+      "sha256": "5c7781cf1fd445c43aab1d90d576ef5bdc92e0433017c9b3787993d3366467f8"
+    },
+    "tools/redis_compat/test_lua_demand_actual_settings.py": {
+      "bytes": 4656,
+      "sha256": "8e7ff01018f7380b686fe852b289737c798fb3de17f06a8f90172a01d0955a3b"
+    },
+    "tools/redis_compat/demand_protocol.json": {
+      "bytes": 14342,
+      "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/cache.rs": {
+      "bytes": 29923,
+      "sha256": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/completion.rs": {
+      "bytes": 13400,
+      "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs": {
+      "bytes": 7703,
+      "sha256": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/pulse.rs": {
+      "bytes": 9427,
+      "sha256": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand.rs": {
+      "bytes": 24193,
+      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/evalsha.rs": {
+      "bytes": 4285,
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench.rs": {
+      "bytes": 44226,
+      "sha256": "12879af48b81ac7efb046725e9cec5b3fff6726563f379412da1315909663559"
+    }
+  },
+  "logs": {
+    "controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "controls.stderr": {
+      "bytes": 239,
+      "sha256": "487e48c95b879dd6c78d0717e7bb69e595c6e18fb707fb28b6504b00a1c1c1dc"
+    }
+  }
+}

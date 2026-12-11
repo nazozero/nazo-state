@@ -547,7 +547,8 @@ def validate_result(row, result, p, reopen_result=None):
     family, path, mode, workload = (row[key] for key in CASE_FIELDS)
     require(result['protocol'] == p['protocol'] == 'RESP2' and result['clock'] == p['clock'] == 'CLOCK_MONOTONIC',
             'protocol/clock differs')
-    require(result['settings'] == p['settings'] and result['all_replies_verified'] is True,
+    expected_settings = {**p['settings'], 'start_lead_ns': p['families']['activation']['start_lead_ns']}
+    require(result['settings'] == expected_settings and result['all_replies_verified'] is True,
             'driver settings or reply verification differs')
     validate_pids(result['pids'], path, row['server'])
     raw_phases = result['phases']

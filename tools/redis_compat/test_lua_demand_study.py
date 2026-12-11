@@ -144,7 +144,12 @@ def fixture(family='cold', path='embedded', mode='memory', workload='demand_cold
         life['memory_observation'] = 'initial_snapshot_deferred_until_business_ack'
     result = {'schema': P['report_schema'], 'status': 'ok', 'family': family, 'path': path, 'mode': mode,
               'workload': workload, 'protocol': 'RESP2', 'clock': 'CLOCK_MONOTONIC',
-              'settings': copy.deepcopy(P['settings']), 'pids': {'driver': 1001, 'server': 1002 if path == 'tcp' else None},
+              # Model the actual Rust serializer, not the validator's expected
+              # dictionary: start_lead_ns lives in another protocol section.
+              'settings': {'seconds': 5.0, 'min_commands': 10000, 'warmup': 32, 'rate': 5000,
+                           'window_commands': 10000, 'window_ns': 2000000000, 'seed': 15807,
+                           'start_lead_ns': 20000000},
+              'pids': {'driver': 1001, 'server': 1002 if path == 'tcp' else None},
               'constructor_start_ns': phases[0]['start_ns'], 'phases': phases, 'lifecycle': life,
               'terminal': terminal(family, workload, path, count), 'final_nonce': count,
               'all_replies_verified': True, 'reopen_terminal': None}

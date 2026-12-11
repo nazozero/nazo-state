@@ -1,0 +1,8 @@
+{
+  "error": "ValueError('driver settings or reply verification differs')",
+  "failed_cell": 0,
+  "finished_ns": 2473496502806,
+  "global_deadline_ns": 16394631187302,
+  "no_retry": true,
+  "status": "partial"
+}

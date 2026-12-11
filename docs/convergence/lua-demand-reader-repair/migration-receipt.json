@@ -1,0 +1,15 @@
+{
+  "schema": "pr158.demand-reader-repair-migration.v1",
+  "tool_base": "3d9b7bc20d9a9f5ebe1b98c4da3f7c25853806c2",
+  "measured_driver_origin": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "source_transport": "native filesystem copy between Git worktrees",
+  "python_sources_identical_to_completed_139_controls": {
+    "tools/redis_compat/lua_demand_analyze.py": "17a56a22ba0b6357800b2518999c9d465f97c38a7eaf5836fd381caf1cdd94f4",
+    "tools/redis_compat/test_lua_demand_study.py": "5c7781cf1fd445c43aab1d90d576ef5bdc92e0433017c9b3787993d3366467f8",
+    "tools/redis_compat/test_lua_demand_actual_settings.py": "8e7ff01018f7380b686fe852b289737c798fb3de17f06a8f90172a01d0955a3b"
+  },
+  "protocol_raw_sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719",
+  "rust_diff_relative_to_tool_base_empty": true,
+  "original_driver_rust_origin_is_not_relabelled_as_maintenance": true,
+  "validation": "Python AST plus original control input identity; no duplicate complete control run and no product execution"
+}

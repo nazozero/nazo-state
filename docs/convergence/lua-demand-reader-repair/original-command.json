@@ -1,0 +1,45 @@
+{
+  "child_cpu_after": {
+    "system_seconds": 0.003047,
+    "user_seconds": 0.0
+  },
+  "child_cpu_before": {
+    "system_seconds": 0.0,
+    "user_seconds": 0.0
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "0,2",
+    "/home/runner/work/_temp/demand-performance-evidence/parent/driver",
+    "--path",
+    "embedded",
+    "--mode",
+    "memory",
+    "--workload",
+    "demand_cold_ping",
+    "--seconds",
+    "5",
+    "--min-samples",
+    "10000",
+    "--warmup-samples",
+    "32",
+    "--shards",
+    "4",
+    "--data-root",
+    "/home/runner/work/_temp/pr158-lua-demand-native/data-aa/cell-0000",
+    "--label",
+    "parent"
+  ],
+  "driver.stderr": {
+    "bytes": 1668,
+    "sha256": "fde746c31513ec12d547484b071e28ce8f7b29eafd48538633fc1bf268a931ca"
+  },
+  "driver.stdout": {
+    "bytes": 4074,
+    "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf"
+  },
+  "exit_code": 0,
+  "finished_ns": 2473495769870,
+  "started_ns": 2473491146635
+}
