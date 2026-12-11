@@ -8,7 +8,7 @@ performance run was performed when this scaffold was written.
 
 ## Inherited components
 
-- `tools/redis_compat/pr158_performance/run.py`: service startup/cleanup,
+- `tools/redis_compat/pr158_performance/run.py`: service startup/cleanup conventions,
   allowed CPU-mask parsing, process CPU/RSS/PSS sampling, and client barriers.
 - `tools/redis_compat/pr158_performance/driver.rs`: fixed latency-histogram
   geometry and ready/measured barrier convention.
@@ -25,6 +25,25 @@ performance run was performed when this scaffold was written.
 The controller records the exact SHA-256 of these inherited source files.
 This also inherits the prior A/A warning: an observed old mixed50 difference of
 6.552% is uncertainty evidence, not an adjustment to subtract from new rows.
+
+The Native controller uses a local Memory-service launcher with an explicit
+`CONNECTION_LIMIT=32`, independent of the unchanged CPU affinity. It preserves
+the inherited startup readiness, timeout and cleanup behavior, records every
+actual argv and CPU mask in `server-command.json`, and retains the oracle/control
+sockets while opening fanout and timing-client connections. The limit is the
+same for every baseline, candidate and TimeSeries-off service; it is not a worker
+count or a change to the measured client concurrency.
+
+The first hosted run, [48772482798](https://github.com/nazozero/nazo-state/actions/runs/48772482798),
+used the inherited helper's `len(cores)` as the service's positional connection
+limit. With one pinned CPU, the retained oracle socket occupied the only slot.
+The first legacy probe received `ERR max number of clients reached` in response
+to `SELECT 7`, before sending `TS._LOCAL`. That interop check did not complete;
+no performance samples were collected. The complete original artifact is
+`session-g-native-ts-48772482798-1`, artifact ID `16518022340`, ZIP SHA-256
+`a6a42948bd2beadf948b4d6b375f092034f134fe2ba08c27813d4924bd358946`.
+This launcher repair resumes the unfinished study with the same product pins,
+profiles, workload oracles, affinity and fixed A/A and A/B schedule.
 
 ## Exact arms and control patch
 

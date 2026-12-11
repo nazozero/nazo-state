@@ -1,0 +1,151 @@
+{
+  "at_utc": "2026-12-11T11:41:55.615607+00:00",
+  "run_id": 48772482798,
+  "job_id": 149939887629,
+  "attempt": 1,
+  "head": "9bdbe35d0beb7e43bcbbc8c4d5a827284b903468",
+  "job_conclusion": "failure",
+  "artifact_id": 16518022340,
+  "artifact_zip_sha256": "a6a42948bd2beadf948b4d6b375f092034f134fe2ba08c27813d4924bd358946",
+  "artifact_zip_bytes": 1023490,
+  "job_log_sha256": "aecb5e7df78d396313106a99de4fd967c6f8e836b687791f1fb061b5c4c65401",
+  "builds": {
+    "baseline": {
+      "complete": true,
+      "head": "fd4f648f7c6a4225071186e6448045717e7799e8",
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "manifest_sha256": "8d1e20ba102a61cf039905cbe456d94565df28cb8306ec4bee7f42e51e01d8ba",
+      "server": {
+        "path": "/home/runner/work/_temp/pr158-session-g-native-ts/builds/baseline/server",
+        "sha256": "9a304db1fb51ed3262d0d015d649f84ffc6bf4ce88d010adc8133d6f6da87d84"
+      },
+      "features": {
+        "nazo_state": [
+          [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ]
+        ],
+        "nazo_state_server": [
+          [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        ],
+        "nazo-state-server": [
+          [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        ]
+      }
+    },
+    "candidate": {
+      "complete": true,
+      "head": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "manifest_sha256": "fec44909ce725250687cb800673d10524232cb0807606ced7216e500b4cf49ba",
+      "server": {
+        "path": "/home/runner/work/_temp/pr158-session-g-native-ts/builds/candidate/server",
+        "sha256": "6fc509aba3ffaf493560296bea7a535d2b716228481b2d9499a9789fd4107a29"
+      },
+      "features": {
+        "nazo_state": [
+          [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ]
+        ],
+        "nazo_state_server": [
+          [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        ],
+        "nazo-state-server": [
+          [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        ]
+      }
+    },
+    "off-peer": {
+      "complete": true,
+      "head": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "manifest_sha256": "551180d268ae14c63c85b6585972fb9a54f4ebd634a6bb681de4406e303a2263",
+      "server": {
+        "path": "/home/runner/work/_temp/pr158-session-g-native-ts/off-build/server",
+        "sha256": "12572302f06e0b58ade44496f2a83dec4ee71e85635852311bf30f6b4f457782"
+      },
+      "features": {
+        "nazo_state": [
+          [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "vector"
+          ]
+        ],
+        "nazo_state_server": [
+          [
+            "probabilistic",
+            "sentinel",
+            "vector"
+          ]
+        ],
+        "nazo-state-server": [
+          [
+            "probabilistic",
+            "sentinel",
+            "vector"
+          ]
+        ]
+      }
+    }
+  },
+  "interop_observations": 1,
+  "interop_passed": 0,
+  "first_interop_completed": false,
+  "performance_samples": 0,
+  "panel_directory_exists": false,
+  "failure_stage": "first legacy queryindex, first native-attempt SELECT 7",
+  "first_peer_request_hex": "2a320d0a24360d0a53454c4543540d0a24310d0a370d0a",
+  "first_peer_response_hex": "2d455252206d6178206e756d626572206f6620636c69656e747320726561636865640d0a",
+  "diagnosis": "Inherited server helper passes len(cores) as CONNECTION_LIMIT. One pinned CPU gives maxclients=1; the held oracle socket consumes that slot before the fanout socket. No TS._LOCAL was sent. Timing controller also keeps a control socket open while starting its client.",
+  "root_fix_scope": "Native-specific service launcher with explicit CONNECTION_LIMIT 32, unchanged CPU affinity, retained oracle sockets and public reply assertions; no product/shared-helper change.",
+  "no_local_build": true,
+  "no_local_service": true,
+  "no_local_performance": true
+}

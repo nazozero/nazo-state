@@ -196,10 +196,10 @@ def scenario(a, kind, peer_manifest):
     local_dir, peer_dir = directory / 'coordinator', directory / 'peer'
     local_dir.mkdir(); peer_dir.mkdir()
     with ExitStack() as stack:
-        local_port, _, _ = stack.enter_context(a.common.server(
-            Path(a.candidate['binaries']['server']['path']), 'memory', a.service_cpus, local_dir, 1))
-        peer_port, _, _ = stack.enter_context(a.common.server(
-            Path(peer_manifest['binaries']['server']['path']), 'memory', a.service_cpus, peer_dir, 1))
+        local_port, _, _ = stack.enter_context(shared.server(
+            Path(a.candidate['binaries']['server']['path']), a.service_cpus, local_dir))
+        peer_port, _, _ = stack.enter_context(shared.server(
+            Path(peer_manifest['binaries']['server']['path']), a.service_cpus, peer_dir))
         client = stack.enter_context(closing(shared.connect(a.wire, local_port)))
         peer = stack.enter_context(closing(shared.connect(a.wire, peer_port)))
         assert shared.require(client, 'SELECT', 7) == ['+', 'OK']
@@ -297,6 +297,7 @@ def main():
                     source_policy='original immutable build/ELF/feature receipts here; explicit relocated source validation is in the separate paired controller',
                     source_sha256={name: shared.digest(HERE / name) for name in ('compatibility.py', 'run.py')},
                     cpus={'service': a.service_cpus, 'client': a.client_cpus},
+                    server_connection_limit=shared.SERVER_CONNECTION_LIMIT,
                     deadline_scope='No controlled latency is injected here. Common absolute deadline behavior remains a separate product unit oracle, not a claim from this transcript.',
                     storage_scope='Memory services for compatibility; Write/Sync reopen guarantees are separate product tests.')
     shared.save_json(a.output / 'result.json', a.report)

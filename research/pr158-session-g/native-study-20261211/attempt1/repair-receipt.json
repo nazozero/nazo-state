@@ -1,0 +1,89 @@
+{
+  "at_utc": "2026-12-11T11:45:17.354102+00:00",
+  "base": "9bdbe35d0beb7e43bcbbc8c4d5a827284b903468",
+  "changed_paths": [
+    "tools/redis_compat/pr158_native_ts/run.py",
+    "tools/redis_compat/pr158_native_ts/compatibility.py",
+    "tools/redis_compat/pr158_native_ts/cloud.py",
+    "tools/redis_compat/pr158_native_ts/preflight_checks.py",
+    "tools/redis_compat/pr158_native_ts/README.md",
+    "docs/convergence/source-manifest.json"
+  ],
+  "manifest_entries": 2437,
+  "manifest_preserved_untouched_entries": true,
+  "unchanged_function_asts": [
+    "seed",
+    "verify_samples",
+    "cases",
+    "configure",
+    "byte_audit",
+    "process_sample",
+    "measure",
+    "counterexample",
+    "features",
+    "verify_manifest",
+    "ratio",
+    "aa_gates",
+    "summarize"
+  ],
+  "controller_checks": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/redis_compat/pr158_native_ts/preflight_checks.py"
+    ],
+    "tests": 9,
+    "passed": 9,
+    "reported_seconds": 0.044,
+    "service_launcher_is_mocked": true
+  },
+  "plan_only": {
+    "command": [
+      "python3",
+      "-B",
+      "/workspace/scratch/82f6a664f763/g-native-study/tools/redis_compat/pr158_native_ts/cloud.py",
+      "--repo",
+      "/workspace/scratch/82f6a664f763/g-native-study",
+      "--output",
+      "/workspace/scratch/82f6a664f763/validation/native-protocol-run-48772482798/launcher-repair/plan"
+    ],
+    "returncode": 0,
+    "server_connection_limit": 32,
+    "same_source_pins_profile_and_schedule": true
+  },
+  "no_local_build": true,
+  "no_local_service": true,
+  "no_local_performance": true,
+  "shared_helpers_and_product_unchanged": true,
+  "files": {
+    "tools/redis_compat/pr158_native_ts/run.py": {
+      "bytes": 40342,
+      "sha256": "72232104879d65ade55105001f36dcbe44ca6d2726cf11a228e1f1a679a7e05d"
+    },
+    "tools/redis_compat/pr158_native_ts/compatibility.py": {
+      "bytes": 17764,
+      "sha256": "6bb9ee453b50348f9a6fac70925fdd4f3ea8c667f76d97fd0a2441f9060ca1db"
+    },
+    "tools/redis_compat/pr158_native_ts/cloud.py": {
+      "bytes": 16755,
+      "sha256": "1113ccb79196d6216d0fd70b7e650b4ad0db9cec53861653d6b21d40e752e39b"
+    },
+    "tools/redis_compat/pr158_native_ts/preflight_checks.py": {
+      "bytes": 7870,
+      "sha256": "444cf48fe4a6b7087ffcde4492e7b57ab1379dbca47982876a65734aa4bf00a9"
+    },
+    "tools/redis_compat/pr158_native_ts/README.md": {
+      "bytes": 16308,
+      "sha256": "e5d34939cd33f87c00ed3aa7c6e219b6f7e11f61926075950e0f57bbf01a3ed9"
+    }
+  },
+  "staged_tree": "00c437bd3937e63aef9c315f569cb450db984dcb",
+  "patch_sha256": "5bd84e8cbe9ff8828564955ebda1019c067a4cea910f39fb6519af819bdc4439",
+  "source_manifest_sha256": "44a9d2c2595d096de31640b7a0e43b201c9a6499b8d8e497b8451c3fa4eb0d4d",
+  "independent_review": {
+    "agent": "/root/timeseries_audit",
+    "scope": "CLI position, four callers, Memory arguments, affinity, startup and yield cleanup",
+    "conclusion": "No concrete new blocker found",
+    "no_build_or_service": true
+  }
+}

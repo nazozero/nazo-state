@@ -89,6 +89,8 @@ def main():
         "compiler": "Rust/Cargo 1.100.0 x86_64-unknown-linux-gnu",
         "source_path_contract": "One common build path, then explicit git worktree move; raw build receipts unchanged",
         "measurement": "Memory TCP; closed-loop pipeline one; both service processes plus client CPU reported",
+        "server_connection_limit": 32,
+        "service_launcher": "Native-specific launcher records explicit CONNECTION_LIMIT=32 independently of unchanged CPU affinity",
         "aa_pairs": 4, "ab_pairs": 4, "aa_ms": 1000, "ab_ms": 1500,
         "max_window_ms": 15000, "minimum_samples": 1000, "panel_budget_seconds": 900,
         "service_controls": ["kv-get", "ts-range-local"],

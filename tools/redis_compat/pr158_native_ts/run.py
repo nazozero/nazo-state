@@ -1,6 +1,6 @@
 """Finite, paired full-service Native TS fanout experiment; no build is implicit."""
 import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 import hashlib
 import importlib.util
 import io
@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import random
 import select
+import selectors
 import socket
 import statistics
 import struct
@@ -26,6 +27,7 @@ CANDIDATE = 'c7b15a78da72346f3a70eeaec6bd81065baa7faa'
 NORMAL_T = 1_700_000_000_000
 LARGE_T = 1_700_000_000_000_000_001
 CONTROL_PATH = 'crates/nazo-state-server/src/timeseries_cluster.rs'
+SERVER_CONNECTION_LIMIT = 32
 AA_BOUNDS = {'requests_per_second': [0.95, 1.05], 'service_cpu_ns_per_op': [0.95, 1.05],
              'client_cpu_ns_per_op': [0.95, 1.05], 'p99_us': [0.85, 1.15],
              'service_rss_kib': [0.95, 1.05], 'service_pss_kib': [0.95, 1.05]}
@@ -37,6 +39,35 @@ def digest(path):
 
 def save_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+
+
+@contextmanager
+def server(binary, cores, directory):
+    """Start a Memory service with admission capacity independent of CPU affinity."""
+    command = [str(binary), '127.0.0.1:0', str(SERVER_CONNECTION_LIMIT)]
+    save_json(directory / 'server-command.json', dict(
+        argv=command, cwd=str(directory), affinity_cpus=sorted(cores),
+        connection_limit=SERVER_CONNECTION_LIMIT, mode='memory'))
+    with (directory / 'server.log').open('w') as log:
+        child = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=log,
+                                 text=True, preexec_fn=lambda: os.sched_setaffinity(0, cores))
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(child.stdout, selectors.EVENT_READ)
+                if not selector.select(90):
+                    raise TimeoutError('server startup')
+            line = child.stdout.readline().strip()
+            if child.poll() is not None:
+                raise RuntimeError('server failed: ' + (directory / 'server.log').read_text()[-2000:])
+            port = int(line.rsplit(':', 1)[1])
+            with socket.create_connection(('127.0.0.1', port), timeout=5):
+                pass
+            yield port, child.pid, 'memory'
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+            child.stdout.close()
 
 
 def argv_wire(command):
@@ -461,7 +492,7 @@ def suite(a, manifest, role, label, phase, block, order, canonical_oracles, log)
     local_dir = directory / 'coordinator'; local_dir.mkdir()
     binary = Path(manifest['binaries']['server']['path'])
     with ExitStack() as stack:
-        port, pid, _ = stack.enter_context(a.common.server(binary, 'memory', a.coordinator_cpus, local_dir, 1))
+        port, pid, _ = stack.enter_context(server(binary, a.coordinator_cpus, local_dir))
         client = stack.enter_context(closing(connect(a.wire, port)))
         assert require(client, 'SET', 'g:kv', 'native-ts-ordinary-kv-control') == ['+', 'OK']
         seed(client, range(a.series), a.points)
@@ -490,7 +521,7 @@ def suite(a, manifest, role, label, phase, block, order, canonical_oracles, log)
             row.update(phase=phase, block=block, role=role, label=label, workload=name, active_services=1)
             log.write(json.dumps(row) + '\n'); log.flush()
         peer_dir = directory / 'peer'; peer_dir.mkdir()
-        peer_port, peer_pid, _ = stack.enter_context(a.common.server(binary, 'memory', a.peer_cpus, peer_dir, 1))
+        peer_port, peer_pid, _ = stack.enter_context(server(binary, a.peer_cpus, peer_dir))
         peer = stack.enter_context(closing(connect(a.wire, peer_port)))
         indices = list(range(1, a.series, 2))
         seed(peer, indices, a.points)
@@ -677,6 +708,7 @@ def main():
                         'tools/redis_compat/wire.py', 'tools/redis_compat/timeseries_cluster.py',
                         'tools/redis_compat/pr158_performance/run.py']},
                     actual_feature_sets=features(manifests['candidate']),
+                    server_connection_limit=SERVER_CONNECTION_LIMIT,
                     platform=dict(zip(('sysname', 'nodename', 'release', 'version', 'machine'), os.uname())),
                     affinity=cpus, dataset=dict(series_per_raw_cohort=a.series, points_per_series=a.points,
                     placement='even indices on coordinating node; odd on the one remote node; no third service',

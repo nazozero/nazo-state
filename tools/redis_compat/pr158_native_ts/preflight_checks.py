@@ -2,12 +2,14 @@
 import ast
 import copy
 import importlib.util
+import io
 import json
 import math
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -31,6 +33,34 @@ def observations():
 
 
 class ControllerChecks(unittest.TestCase):
+    def test_service_connection_limit_is_independent_of_cpu_affinity(self):
+        for cores in ([0], [1, 3]):
+            with self.subTest(cores=cores), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                with patch.object(controller.subprocess, 'Popen') as launch, \
+                        patch.object(controller.selectors, 'DefaultSelector') as selector, \
+                        patch.object(controller.socket, 'create_connection') as connect, \
+                        patch.object(controller.os, 'sched_setaffinity') as affinity:
+                    child = launch.return_value
+                    child.stdout = io.StringIO('127.0.0.1:12345\n')
+                    child.pid = 123
+                    child.poll.return_value = None
+                    selector.return_value.__enter__.return_value.select.return_value = [object()]
+                    with controller.server(Path('/frozen/server'), cores, directory) as observed:
+                        self.assertEqual(observed, (12345, 123, 'memory'))
+                        command = ['/frozen/server', '127.0.0.1:0', '32']
+                        self.assertEqual(launch.call_args.args[0], command)
+                        launch.call_args.kwargs['preexec_fn']()
+                        affinity.assert_called_once_with(0, cores)
+                        connect.assert_called_once_with(('127.0.0.1', 12345), timeout=5)
+                        receipt = json.loads((directory / 'server-command.json').read_text())
+                        self.assertEqual(receipt['argv'], command)
+                        self.assertEqual(receipt['connection_limit'], 32)
+                        self.assertEqual(receipt['affinity_cpus'], cores)
+                    child.kill.assert_called_once_with()
+                    child.wait.assert_called_once_with()
+                    self.assertTrue(child.stdout.closed)
+
     def gate(self, rows):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary)
@@ -116,7 +146,7 @@ class ControllerChecks(unittest.TestCase):
         self.assertLess(controller.LARGE_T + 65535 * 1_000_000, 2**63)
 
     def test_python_sources_parse(self):
-        for name in ('run.py', 'build_driver.py', 'preflight_checks.py'):
+        for name in ('run.py', 'build_driver.py', 'preflight_checks.py', 'compatibility.py', 'cloud.py'):
             ast.parse((HERE / name).read_text(), filename=name)
 
 
