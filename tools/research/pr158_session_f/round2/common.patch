@@ -1469,7 +1469,7 @@ new file mode 100644
 +    assert_eq!(captured.1, shared.primary.offset());
 +    assert_eq!(
 +        Engine::get(&*db, b"native-tail", |value| value.map(<[u8]>::to_vec)).unwrap(),
-+        Some(nazo_state::native::encode_string(b"after")),
++        Some(nazo_state::native::encode_string(b"after").into_owned()),
 +    );
 +    println!("{COMPLETE} exec={transaction}");
 +}
@@ -1567,7 +1567,7 @@ new file mode 100644
 +    assert!(!shared.clients.pause_active());
 +    assert_eq!(
 +        Engine::get(&db, b"native-tail", |value| value.map(<[u8]>::to_vec)).unwrap(),
-+        Some(nazo_state::native::encode_string(b"committed")),
++        Some(nazo_state::native::encode_string(b"committed").into_owned()),
 +    );
 +}
 diff --git a/crates/nazo-state-server/src/sentinel/monitor.rs b/crates/nazo-state-server/src/sentinel/monitor.rs

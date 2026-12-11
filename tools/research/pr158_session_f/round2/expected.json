@@ -1,6 +1,6 @@
 {
   "base": "d8260af048dfd801becb3e0546abaf9bea29afc6",
-  "status": "not compiled or executed",
+  "status": "First common parent compilation failed (run 48763485840); two test-only Cow values converted to owned Vec on both arms; awaiting rerun.",
   "tests": [
     {
       "group": "cluster-election",
@@ -192,11 +192,11 @@
   "common_test_sha256": {
     "crates/nazo-state-server/src/cluster/election_tests.rs": "3737a61c53bad2b2e3ceced64d3b6b75d2b177516d1dbc7292c1ec9bb1662c0d",
     "crates/nazo-state-server/src/cluster/pending_tests.rs": "3b6ecca4e4f804aa3059cbea4a518431667dda31a29c3e3e95590bc94b8df2de",
-    "crates/nazo-state-server/src/replication/failover/lock_tests.rs": "23e81bc5d848ca6f5618f8cc48ec03501abcdc77d6548ac7206dcf246312448a",
+    "crates/nazo-state-server/src/replication/failover/lock_tests.rs": "b63348f2f94f74ce8a61519b6131b39c971814ac9cf87b9ca3dd769538e6a2ed",
     "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": "7bcbd06a671040d62e44b93b9c9c8f1cb97834a242b2ea04fc6b3c898e1bb217"
   },
   "patch_sha256": {
-    "common.patch": "c5f255290b44766c3d1c1f04efa65101d439422c5f0d874d7bbb6ec47ef115ab",
+    "common.patch": "a828ce33d95fa5db000f7138106b47d42bb1576fd353e0987f9d78cb4c5c64c7",
     "candidate.patch": "604034616ed6b22fe465b45a9b2da2a55aee19b33d2b2b1a06c2651d93aa3a47"
   }
 }

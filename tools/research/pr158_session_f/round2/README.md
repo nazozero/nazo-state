@@ -68,3 +68,7 @@ solve that ABA case.
 Source bundle inputs were independently prepared by the F Cluster,
 Replication, and Sentinel reviewers, then composed and formatted identically
 before either build. The composed patch hashes are in `expected.json`.
+
+## First execution and fixture correction
+
+Run `48763485840`, job `149909134310`, failed during the common parent compilation before running any oracle. Two expected native byte values had type `Cow<[u8]>` while the observed value is `Vec<u8>` (`lock_tests.rs` lines 232 and 330). Both common arms now use `.into_owned()` in those expectations. No production code, schedule, assertion content, expected outcomes, or timeout changed. The complete original job log is retained in the `raw_log` field of `initial-build-failure.json`; this compile failure is not a correctness counterexample.
