@@ -1,6 +1,6 @@
 mod catalog_family;
-mod lua_command_metadata;
 mod json_capability;
+mod lua_command_metadata;
 mod probabilistic_capability;
 mod search;
 mod sentinel;

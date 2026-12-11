@@ -1447,7 +1447,7 @@
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
       "bytes": 81239,
-      "sha256": "1a40adae0d923df85e709bdf6e04d10cd981f265950c7c66f07137f2a0d9811e"
+      "sha256": "766acfbb91141d2b4b6ab58cd815f5a677a11f7a1417a1a2c99979ea993c75ea"
     },
     "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs": {
       "bytes": 5682,
