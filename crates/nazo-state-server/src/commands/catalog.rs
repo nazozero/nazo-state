@@ -466,7 +466,7 @@ pub(crate) fn key_arguments(
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     let verb = a.at(0);
     let metadata = super::metadata::named(verb).and_then(|(_, metadata)| {
-        if verb.eq_ignore_ascii_case(b"FUNCTION")
+        if cfg!(feature = "lua") && verb.eq_ignore_ascii_case(b"FUNCTION")
             || verb.eq_ignore_ascii_case(b"HIMPORT")
             || verb.eq_ignore_ascii_case(b"BLESS")
         {
@@ -478,12 +478,22 @@ pub(crate) fn replica_write(a: Args<'_>) -> bool {
         }
     });
     verb.eq_ignore_ascii_case(b"RESTORE")
-        || verb.eq_ignore_ascii_case(b"EVAL")
-        || verb.eq_ignore_ascii_case(b"EVALSHA")
-        || verb.eq_ignore_ascii_case(b"FCALL")
+        || {
+            #[cfg(feature = "lua")]
+            {
+                verb.eq_ignore_ascii_case(b"EVAL")
+                    || verb.eq_ignore_ascii_case(b"EVALSHA")
+                    || verb.eq_ignore_ascii_case(b"FCALL")
+            }
+            #[cfg(not(feature = "lua"))]
+            {
+                false
+            }
+        }
         || metadata.is_some_and(|metadata| metadata.writes)
 }
 
+#[cfg(feature = "lua")]
 pub(crate) fn script_access(a: Args<'_>, readonly: bool) -> Result<bool, &'static str> {
     let (_, metadata) =
         super::metadata::named(a.at(0)).ok_or("-ERR Unknown Redis command called from script")?;

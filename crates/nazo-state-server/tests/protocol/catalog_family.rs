@@ -97,7 +97,12 @@ fn sentinel_keeps_its_catalog_and_rejects_data_families_before_execution() {
                 "-ERR unknown subcommand '{}'. Try FUNCTION HELP.\r\n",
                 std::str::from_utf8(subcommand).unwrap()
             );
-            assert_eq!(call(&[b"FUNCTION", subcommand]), expected.as_bytes());
+            let actual = call(&[b"FUNCTION", subcommand]);
+            if cfg!(feature = "lua") {
+                assert_eq!(actual, expected.as_bytes());
+            } else {
+                assert!(actual.starts_with(b"-ERR unknown command"));
+            }
         }
         assert_eq!(call(&[b"PING"]), b"+PONG\r\n");
         assert_eq!(call(&[b"COMMAND", b"COUNT"]), count);

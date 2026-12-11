@@ -62,6 +62,7 @@ const CLIENT: &[&str] = &[
     "    Print this help.",
 ];
 
+#[cfg(feature = "lua")]
 const SCRIPT: &[&str] = &[
     "SCRIPT <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
     "DEBUG (YES|SYNC|NO)",
@@ -82,6 +83,7 @@ const SCRIPT: &[&str] = &[
     "    Print this help.",
 ];
 
+#[cfg(feature = "lua")]
 const FUNCTION: &[&str] = &[
     "FUNCTION <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
     "LOAD [REPLACE] <FUNCTION CODE>",
@@ -145,18 +147,21 @@ fn definition(a: Args<'_>) -> Option<(&'static [&'static str], &'static [u8])> {
     {
         return None;
     }
-    let (lines, name) = if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
-        (CLIENT, b"client|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"SCRIPT") {
-        (SCRIPT, b"script|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-        (FUNCTION, b"function|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"CONFIG") {
-        (CONFIG, b"config|help".as_slice())
-    } else {
-        return None;
-    };
-    Some((lines, name))
+    if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
+        return Some((CLIENT, b"client|help"));
+    }
+    #[cfg(feature = "lua")]
+    if a.at(0).eq_ignore_ascii_case(b"SCRIPT") {
+        return Some((SCRIPT, b"script|help"));
+    }
+    #[cfg(feature = "lua")]
+    if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+        return Some((FUNCTION, b"function|help"));
+    }
+    if a.at(0).eq_ignore_ascii_case(b"CONFIG") {
+        return Some((CONFIG, b"config|help"));
+    }
+    None
 }
 pub(crate) fn validate(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     if let Some((_, name)) = definition(a)

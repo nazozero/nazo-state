@@ -266,6 +266,7 @@ pub(super) struct Staged<'a, B> {
     stream_config: nazo_state::native::StreamConfig,
     bitmap_roaring: bool,
     bitmap_max_bytes: usize,
+    #[cfg(feature = "lua")]
     script_mode: bool,
 }
 
@@ -284,6 +285,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             stream_config: Default::default(),
             bitmap_roaring: false,
             bitmap_max_bytes: 512 * 1024 * 1024,
+            #[cfg(feature = "lua")]
             script_mode: false,
         }
     }
@@ -306,6 +308,7 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.search_cache = cache;
         self
     }
+    #[cfg(feature = "lua")]
     pub(super) fn with_script_mode(mut self, enabled: bool) -> Self {
         self.script_mode = enabled;
         self
@@ -573,11 +576,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.publications
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
+    #[cfg(feature = "lua")]
     fn replicate_function(&self, args: Args<'_>) {
         if let Some(pending) = self.publications {
             pending.function(args);
         }
     }
+    #[cfg(feature = "lua")]
     fn script_mode(&self) -> bool {
         self.script_mode
     }

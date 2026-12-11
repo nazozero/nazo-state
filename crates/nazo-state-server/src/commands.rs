@@ -17,8 +17,10 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
+#[cfg(feature = "lua")]
+pub(super) use catalog::script_access;
 pub(crate) use catalog::{acl_commands, acl_metadata};
-pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
+pub(super) use catalog::{key_arguments, replica_write, validate_family};
 pub(crate) mod geo;
 pub(crate) mod groups;
 mod help;

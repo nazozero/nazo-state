@@ -23,7 +23,8 @@ fn main() {
                 not(feature = "vector"),
                 not(feature = "timeseries"),
                 not(feature = "probabilistic"),
-                not(feature = "json")
+                not(feature = "json"),
+                not(feature = "lua")
             ))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
@@ -35,6 +36,11 @@ fn main() {
                 // The documented module is the capability boundary. Generate
                 // all three inventories from it instead of a second name list.
                 documents.retain(|_, document| {
+                    if !cfg!(feature = "lua")
+                        && document.get("group").and_then(Value::as_str) == Some("scripting")
+                    {
+                        return false;
+                    }
                     match document.get("module").and_then(Value::as_str) {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),
@@ -71,7 +77,7 @@ fn main() {
             let has = |flag: &str| flags.iter().any(|value| value == flag);
             writeln!(
                 generated,
-                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, no_script: {} }},",
+                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(feature = \"lua\")] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),

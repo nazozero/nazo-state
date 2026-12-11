@@ -45,7 +45,7 @@ impl Hub {
         record: &Record,
         args: Args<'_>,
         database: Option<u64>,
-        script: bool,
+        #[cfg(feature = "lua")] script: bool,
         early: bool,
     ) {
         if !self.active() {
@@ -69,6 +69,7 @@ impl Hub {
             }
         }
         let flags = metadata[2].as_array().expect("command flags");
+        #[cfg(feature = "lua")]
         let runner = [
             b"EVAL".as_slice(),
             b"EVALSHA",
@@ -79,6 +80,8 @@ impl Hub {
         ]
         .iter()
         .any(|verb| args.at(0).eq_ignore_ascii_case(verb));
+        #[cfg(not(feature = "lua"))]
+        let runner = false;
         if early != runner
             || flags.iter().any(|flag| {
                 flag == "admin" || flag == "internal" || !early && flag == "skip_monitor"
@@ -97,21 +100,42 @@ impl Hub {
             self.active.store(false, Ordering::Release);
             return;
         }
-        let frame: Arc<[u8]> = render(record, args, database, script).into();
+        let frame: Arc<[u8]> = render(
+            record,
+            args,
+            database,
+            #[cfg(feature = "lua")]
+            script,
+        )
+        .into();
         for subscriber in subscribers.values().filter_map(Weak::upgrade) {
             subscriber.push(frame.clone());
         }
     }
 }
 
-fn render(record: &Record, args: Args<'_>, database: Option<u64>, script: bool) -> Vec<u8> {
+fn render(
+    record: &Record,
+    args: Args<'_>,
+    database: Option<u64>,
+    #[cfg(feature = "lua")] script: bool,
+) -> Vec<u8> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     let fields = record.fields.lock().unwrap();
     let database = database.unwrap_or(fields.db);
     let mut prefix = format!("+{}.{:06} [{database} ", now.as_secs(), now.subsec_micros());
-    if script {
+    if {
+        #[cfg(feature = "lua")]
+        {
+            script
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            false
+        }
+    } {
         prefix.push_str("lua] ");
     } else if let Some(address) = fields.remote {
         write!(&mut prefix, "{address}] ").unwrap();
@@ -185,7 +209,13 @@ impl<'a> Command<'a> {
             None
         };
         if enabled {
-            crate::diagnostics::monitor_event(args, Some(database), false, true);
+            crate::diagnostics::monitor_event(
+                args,
+                Some(database),
+                #[cfg(feature = "lua")]
+                false,
+                true,
+            );
         }
         Self {
             args,
@@ -202,7 +232,13 @@ impl<'a> Command<'a> {
 impl Drop for Command<'_> {
     fn drop(&mut self) {
         if self.enabled {
-            crate::diagnostics::monitor_event(self.args, Some(self.database.get()), false, false);
+            crate::diagnostics::monitor_event(
+                self.args,
+                Some(self.database.get()),
+                #[cfg(feature = "lua")]
+                false,
+                false,
+            );
             OWNER.set(self.previous);
         }
     }
@@ -416,42 +452,45 @@ mod tests {
                     b"*2\r\n$7\r\npending\r\n$5\r\nvalue\r\n"
                 );
             });
-            assert_eq!(
-                control
-                    .command(&[b"CONFIG", b"SET", b"busy-reply-threshold", b"1"])
-                    .unwrap(),
-                b"+OK\r\n"
-            );
-            frames(&mut monitor);
-            std::thread::scope(|scope| {
-                let running = scope.spawn(|| {
-                    runtime
-                        .connect(RespVersion::Resp2)
-                        .command(&[b"EVAL", b"while true do end", b"0"])
-                        .unwrap()
-                });
-                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
-                loop {
-                    if frames(&mut monitor)
-                        .iter()
-                        .any(|event| event.2.starts_with("\"EVAL\""))
-                    {
-                        break;
-                    }
-                    assert!(
-                        std::time::Instant::now() < deadline,
-                        "EVAL never entered MONITOR"
-                    );
-                    std::thread::yield_now();
-                }
-                assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
-                let reply = running.join().unwrap();
-                assert!(
-                    String::from_utf8(reply)
-                        .unwrap()
-                        .contains("Script killed by user")
+            #[cfg(feature = "lua")]
+            {
+                assert_eq!(
+                    control
+                        .command(&[b"CONFIG", b"SET", b"busy-reply-threshold", b"1"])
+                        .unwrap(),
+                    b"+OK\r\n"
                 );
-            });
+                frames(&mut monitor);
+                std::thread::scope(|scope| {
+                    let running = scope.spawn(|| {
+                        runtime
+                            .connect(RespVersion::Resp2)
+                            .command(&[b"EVAL", b"while true do end", b"0"])
+                            .unwrap()
+                    });
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+                    loop {
+                        if frames(&mut monitor)
+                            .iter()
+                            .any(|event| event.2.starts_with("\"EVAL\""))
+                        {
+                            break;
+                        }
+                        assert!(
+                            std::time::Instant::now() < deadline,
+                            "EVAL never entered MONITOR"
+                        );
+                        std::thread::yield_now();
+                    }
+                    assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
+                    let reply = running.join().unwrap();
+                    assert!(
+                        String::from_utf8(reply)
+                            .unwrap()
+                            .contains("Script killed by user")
+                    );
+                });
+            }
             done.send(()).unwrap();
         });
         receive

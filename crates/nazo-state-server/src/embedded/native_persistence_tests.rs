@@ -132,6 +132,7 @@ fn unsupported_aof_controls_do_not_activate_history_for_any_native_mode() {
     }
 }
 
+#[cfg(feature = "lua")]
 fn write_flags(runtime: &EmbeddedCommands<'_>) {
     let mut client = runtime.connect(RespVersion::Resp2);
     for name in [b"REPL_ALL".as_slice(), b"REPL_NONE", b"REPL_REPLICA"] {
@@ -158,6 +159,7 @@ fn write_flags(runtime: &EmbeddedCommands<'_>) {
     ask(&mut client, &[b"GET", b"aof-only"], b"$-1\r\n");
     assert!(!runtime.waiters.primary.active());
 }
+#[cfg(feature = "lua")]
 fn read_flags(runtime: &EmbeddedCommands<'_>) {
     let mut client = runtime.connect(RespVersion::Resp2);
     for name in [b"REPL_ALL".as_slice(), b"REPL_NONE", b"REPL_REPLICA"] {
@@ -167,6 +169,7 @@ fn read_flags(runtime: &EmbeddedCommands<'_>) {
 }
 
 #[test]
+#[cfg(feature = "lua")]
 fn lua_network_propagation_flags_never_suppress_native_wal_recovery() {
     let root = Directory::new();
     let write_path = root.0.join("write");

@@ -219,40 +219,43 @@ fn staged_queries(runtime: &EmbeddedCommands<'_>) {
         connection.command(&[b"EXEC"]).unwrap(),
         b"*4\r\n:0\r\n*1\r\n:0\r\n*2\r\n:1\r\n$3\r\nd:a\r\n*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
     );
-    let script = b"redis.call('HSET','d:b','field','after'); redis.call('FT.DEL','scoped','d:a'); return redis.call('FT.SEARCH','scoped','after','NOCONTENT')";
-    assert_eq!(
-        connection.command(&[b"EVAL", script, b"0"]).unwrap(),
-        b"*2\r\n:1\r\n$3\r\nd:b\r\n"
-    );
-    order(&mut connection, b"scoped", &[b"d:b"]);
-    connection.command(&[b"SELECT", b"2"]).unwrap();
-    assert_eq!(
-        connection
-            .command(&[b"FT.SEARCH", b"scoped", b"*"])
-            .unwrap(),
-        b"*1\r\n:0\r\n"
-    );
-    connection.command(&[b"SELECT", b"0"]).unwrap();
-    assert_eq!(
-        connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
-        b"*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
-    );
-    assert_eq!(
-        connection
-            .command(&[
-                b"EVAL",
-                b"return redis.call('FT.SEARCH','scoped','*')",
-                b"0"
-            ])
-            .unwrap(),
-        b"*1\r\n:0\r\n"
-    );
-    assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','unindexed','value'); return redis.call('FT.SEARCH','scoped','*')", b"0"]).unwrap(),
+    #[cfg(feature = "lua")]
+    {
+        let script = b"redis.call('HSET','d:b','field','after'); redis.call('FT.DEL','scoped','d:a'); return redis.call('FT.SEARCH','scoped','after','NOCONTENT')";
+        assert_eq!(
+            connection.command(&[b"EVAL", script, b"0"]).unwrap(),
+            b"*2\r\n:1\r\n$3\r\nd:b\r\n"
+        );
+        order(&mut connection, b"scoped", &[b"d:b"]);
+        connection.command(&[b"SELECT", b"2"]).unwrap();
+        assert_eq!(
+            connection
+                .command(&[b"FT.SEARCH", b"scoped", b"*"])
+                .unwrap(),
+            b"*1\r\n:0\r\n"
+        );
+        connection.command(&[b"SELECT", b"0"]).unwrap();
+        assert_eq!(
+            connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
+            b"*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
+        );
+        assert_eq!(
+            connection
+                .command(&[
+                    b"EVAL",
+                    b"return redis.call('FT.SEARCH','scoped','*')",
+                    b"0"
+                ])
+                .unwrap(),
+            b"*1\r\n:0\r\n"
+        );
+        assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','unindexed','value'); return redis.call('FT.SEARCH','scoped','*')", b"0"]).unwrap(),
         b"*1\r\n:0\r\n");
-    assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','field','after'); return redis.call('FT.GET','scoped','d:b')", b"0"]).unwrap(),
+        assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','field','after'); return redis.call('FT.GET','scoped','d:b')", b"0"]).unwrap(),
         b"*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n");
-    assert_eq!(connection.command(&[b"FT.SEARCH", b"scoped", b"*"]).unwrap(),
+        assert_eq!(connection.command(&[b"FT.SEARCH", b"scoped", b"*"]).unwrap(),
         b"*3\r\n:1\r\n$3\r\nd:b\r\n*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n");
+    }
 }
 
 #[test]
@@ -279,12 +282,23 @@ fn scoped_search_source_and_posting_writes_recover_together() {
         let store = nazo_state::DurableStore::open_with_shards(&path, 16).unwrap();
         let runtime = EmbeddedCommands::sync(&store);
         let mut connection = runtime.connect(RespVersion::Resp2);
-        order(&mut connection, b"scoped", &[b"d:b"]);
-        assert_eq!(connection.command(&[b"EXISTS", b"d:a"]).unwrap(), b":0\r\n");
-        assert_eq!(
-            connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
-            b"*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n"
-        );
+        #[cfg(feature = "lua")]
+        {
+            order(&mut connection, b"scoped", &[b"d:b"]);
+            assert_eq!(connection.command(&[b"EXISTS", b"d:a"]).unwrap(), b":0\r\n");
+            assert_eq!(
+                connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
+                b"*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n"
+            );
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            order(&mut connection, b"scoped", &[b"d:a"]);
+            assert_eq!(
+                connection.command(&[b"FT.GET", b"scoped", b"d:a"]).unwrap(),
+                b"*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
+            );
+        }
     }
     std::fs::remove_dir_all(path).unwrap();
 }
@@ -294,7 +308,11 @@ fn initial_scans_wait_for_exec_or_lua_to_finish() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut connection = runtime.connect(RespVersion::Resp2);
-    for in_lua in [false, true] {
+    for in_lua in [
+        false,
+        #[cfg(feature = "lua")]
+        true,
+    ] {
         connection.command(&[b"FLUSHALL"]).unwrap();
         connection
             .command(&[b"HSET", b"existing", b"a", b"red"])
@@ -478,8 +496,10 @@ fn cursor_pages_cross_ordinary_exec_and_lua_boundaries() {
     let mut connection = runtime.connect(RespVersion::Resp2);
     for (start, read) in [
         ("ordinary", "exec"),
+        #[cfg(feature = "lua")]
         ("ordinary", "lua"),
         ("exec", "ordinary"),
+        #[cfg(feature = "lua")]
         ("lua", "ordinary"),
     ] {
         cursor_setup(&mut connection);
@@ -510,7 +530,11 @@ fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
     let second = EmbeddedCommands::memory(&store);
     let mut owner = first.connect(RespVersion::Resp2);
     let mut writer = second.connect(RespVersion::Resp2);
-    for scope in ["exec", "lua"] {
+    for scope in [
+        "exec",
+        #[cfg(feature = "lua")]
+        "lua",
+    ] {
         for action in ["drop", "flush", "alter"] {
             cursor_setup(&mut owner);
             let id = cursor(&owner.command(CURSOR_START).unwrap());

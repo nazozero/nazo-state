@@ -20,6 +20,7 @@ pub(crate) struct Initial {
     pub max_clients: usize,
     pub bulk_limit: usize,
     pub query_limit: usize,
+    #[cfg(feature = "lua")]
     pub lua_time_limit: u64,
     pub timeout: u64,
     pub array: ArrayConfig,
@@ -32,6 +33,7 @@ impl Default for Initial {
             max_clients: 10_000,
             bulk_limit: 512 * 1024 * 1024,
             query_limit: 1024 * 1024 * 1024,
+            #[cfg(feature = "lua")]
             lua_time_limit: 5000,
             timeout: 0,
             array: ArrayConfig::default(),
@@ -47,6 +49,7 @@ pub(crate) struct Config {
     max_clients: AtomicUsize,
     bulk_limit: AtomicUsize,
     query_limit: AtomicUsize,
+    #[cfg(feature = "lua")]
     pub lua_time_limit: AtomicU64,
     timeout: AtomicU64,
 }
@@ -63,6 +66,7 @@ impl Default for Config {
             max_clients: AtomicUsize::new(initial.max_clients),
             bulk_limit: AtomicUsize::new(initial.bulk_limit),
             query_limit: AtomicUsize::new(initial.query_limit),
+            #[cfg(feature = "lua")]
             lua_time_limit: AtomicU64::new(initial.lua_time_limit),
             timeout: AtomicU64::new(0),
         }
@@ -94,6 +98,7 @@ impl Config {
         self.bulk_limit.store(initial.bulk_limit, Ordering::Relaxed);
         self.query_limit
             .store(initial.query_limit, Ordering::Relaxed);
+        #[cfg(feature = "lua")]
         self.lua_time_limit
             .store(initial.lua_time_limit, Ordering::Relaxed);
         self.timeout.store(initial.timeout, Ordering::Relaxed);
@@ -127,6 +132,7 @@ impl Config {
             max_clients: self.max_clients(),
             bulk_limit,
             query_limit,
+            #[cfg(feature = "lua")]
             lua_time_limit: self.lua_time_limit.load(Ordering::Relaxed),
             timeout: self.timeout(),
             array: db.array_config(),
@@ -175,7 +181,9 @@ impl Config {
                     b"client-query-buffer-limit",
                     number(current.query_limit as u64),
                 ),
+                #[cfg(feature = "lua")]
                 (b"lua-time-limit", number(current.lua_time_limit)),
+                #[cfg(feature = "lua")]
                 (b"busy-reply-threshold", number(current.lua_time_limit)),
                 (b"timeout", number(current.timeout)),
                 (
@@ -302,7 +310,7 @@ impl Config {
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
-                let canonical = if lower == b"lua-time-limit" {
+                let canonical = if cfg!(feature = "lua") && lower == b"lua-time-limit" {
                     b"busy-reply-threshold".to_vec()
                 } else if lower == b"slave-ignore-maxmemory" {
                     b"replica-ignore-maxmemory".to_vec()
@@ -341,6 +349,7 @@ impl Config {
                             })
                             .map(|n| next.query_limit = n)
                     }
+                    #[cfg(feature = "lua")]
                     b"lua-time-limit" | b"busy-reply-threshold" => {
                         integer(value, 0, i64::MAX as u64, false).map(|n| next.lua_time_limit = n)
                     }

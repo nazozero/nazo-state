@@ -57,7 +57,11 @@ fn exercise(
     c.command(&[b"BLESS", b"SET", b"l:key", b"NO-EVICT"])
         .unwrap();
     let protection = c.command(&[b"BLESS", b"GET", b"l:key"]).unwrap();
-    for lua in [false, true] {
+    for lua in [
+        false,
+        #[cfg(feature = "lua")]
+        true,
+    ] {
         let before = wal.map(|path| std::fs::metadata(path).unwrap().len());
         if lua {
             assert_eq!(c.command(&[b"EVAL", b"for i=1,64 do redis.call('LPUSH','l:key','p'..i);redis.call('RPOP','l:key') end return redis.call('LLEN','l:key')", b"0"]).unwrap(), b":4096\r\n");
@@ -80,26 +84,54 @@ fn exercise(
     }
     assert_eq!(
         c.command(&[b"LINDEX", b"l:key", b"0"]).unwrap(),
-        b"$3\r\np64\r\n"
+        if cfg!(feature = "lua") {
+            b"$3\r\np64\r\n".as_slice()
+        } else {
+            b"$7\r\nchanged\r\n"
+        }
     );
-    // Redis preserves successful preceding commands when a script reports an
-    // application error; the core callback/WAL rejection tests cover rollback.
-    let reply = c
-        .command(&[
-            b"EVAL",
-            b"redis.call('LPUSH','l:key','before-error');error('stop')",
-            b"0",
-        ])
-        .unwrap();
-    assert!(reply.starts_with(b"-"));
-    assert_eq!(c.command(&[b"LLEN", b"l:key"]).unwrap(), b":4097\r\n");
-    // A metadata change following a patch must retain the resulting deadline
-    // and protection even when its final publication needs a full image.
-    assert_eq!(c.command(&[b"EVAL", b"redis.call('LPUSH','l:key','meta');redis.call('PEXPIRE','l:key',300000);redis.call('BLESS','CLEAR','l:key','NO-EVICT');return redis.call('LLEN','l:key')", b"0"]).unwrap(), b":4098\r\n");
-    // An intervening complete replacement invalidates every earlier redo,
-    // including when a later command recreates the same logical type.
-    c.command(&[b"RPUSH", b"l:replaced", b"old"]).unwrap();
-    c.command(&[b"EVAL", b"redis.call('LPUSH','l:replaced','first');redis.call('SET','l:replaced','string');redis.call('DEL','l:replaced');redis.call('LPUSH','l:replaced','final');return redis.call('LPUSH','l:replaced','new')", b"0"]).unwrap();
+    #[cfg(feature = "lua")]
+    {
+        // Redis preserves successful preceding commands when a script reports an
+        // application error; the core callback/WAL rejection tests cover rollback.
+        let reply = c
+            .command(&[
+                b"EVAL",
+                b"redis.call('LPUSH','l:key','before-error');error('stop')",
+                b"0",
+            ])
+            .unwrap();
+        assert!(reply.starts_with(b"-"));
+        assert_eq!(c.command(&[b"LLEN", b"l:key"]).unwrap(), b":4097\r\n");
+        // A metadata change following a patch must retain the resulting deadline
+        // and protection even when its final publication needs a full image.
+        assert_eq!(c.command(&[b"EVAL", b"redis.call('LPUSH','l:key','meta');redis.call('PEXPIRE','l:key',300000);redis.call('BLESS','CLEAR','l:key','NO-EVICT');return redis.call('LLEN','l:key')", b"0"]).unwrap(), b":4098\r\n");
+        // An intervening complete replacement invalidates every earlier redo,
+        // including when a later command recreates the same logical type.
+        c.command(&[b"RPUSH", b"l:replaced", b"old"]).unwrap();
+        c.command(&[b"EVAL", b"redis.call('LPUSH','l:replaced','first');redis.call('SET','l:replaced','string');redis.call('DEL','l:replaced');redis.call('LPUSH','l:replaced','final');return redis.call('LPUSH','l:replaced','new')", b"0"]).unwrap();
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        c.command(&[b"MULTI"]).unwrap();
+        for command in [
+            &[b"LPUSH".as_slice(), b"l:key", b"before-error"][..],
+            &[b"LPUSH", b"l:key", b"meta"],
+            &[b"PEXPIRE", b"l:key", b"300000"],
+            &[b"BLESS", b"CLEAR", b"l:key", b"NO-EVICT"],
+            &[b"RPUSH", b"l:replaced", b"old"],
+            &[b"LPUSH", b"l:replaced", b"first"],
+            &[b"SET", b"l:replaced", b"string"],
+            &[b"DEL", b"l:replaced"],
+            &[b"LPUSH", b"l:replaced", b"final"],
+            &[b"LPUSH", b"l:replaced", b"new"],
+        ] {
+            assert_eq!(c.command(command).unwrap(), b"+QUEUED\r\n");
+        }
+        let reply = c.command(&[b"EXEC"]).unwrap();
+        assert!(reply.starts_with(b"*10\r\n:4097\r\n:4098\r\n"));
+        assert!(reply.ends_with(b":2\r\n"));
+    }
     drop(c);
     observe(runtime)
 }

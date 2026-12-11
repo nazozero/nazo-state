@@ -229,6 +229,7 @@ fn dispatch_inner<E: Engine>(
                 }
                 session.wait = None;
             }
+            #[cfg(feature = "lua")]
             crate::client::pause::Admission::Busy { message, .. } => {
                 session.reject_busy(args, message, &mut out);
                 crate::diagnostics::rejected(args, &out);
@@ -261,10 +262,16 @@ fn dispatch_inner<E: Engine>(
         }
     }
     let _clock = crate::command_clock::CommandClock::enter();
-    if waiters.follower.active()
-        && crate::commands::replica_write(args)
-        && !crate::script::entry(args.at(0))
-    {
+    if waiters.follower.active() && crate::commands::replica_write(args) && {
+        #[cfg(feature = "lua")]
+        {
+            !crate::script::entry(args.at(0))
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            true
+        }
+    } {
         session.reject_replica_write(&mut out);
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
@@ -275,6 +282,7 @@ fn dispatch_inner<E: Engine>(
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
     }
+    #[cfg(feature = "lua")]
     let _script_routing = waiters
         .cluster
         .as_ref()

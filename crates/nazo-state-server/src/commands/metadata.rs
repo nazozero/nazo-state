@@ -11,6 +11,7 @@ pub(crate) struct Metadata {
     pub(crate) writes: bool,
     pub(crate) allow_busy: bool,
     pub(crate) no_auth: bool,
+    #[cfg(feature = "lua")]
     pub(crate) no_script: bool,
 }
 
@@ -139,6 +140,7 @@ mod tests {
                 assert_eq!(metadata.writes, has("write") || has("may_replicate"));
                 assert_eq!(metadata.allow_busy, has("allow_busy"));
                 assert_eq!(metadata.no_auth, has("no_auth"));
+                #[cfg(feature = "lua")]
                 assert_eq!(metadata.no_script, has("noscript"));
                 assert_eq!(
                     metadata.family,
@@ -174,5 +176,36 @@ mod tests {
         assert!(child(config, b"\xff").is_none());
         assert_eq!(child(config, b"GeT").unwrap().1.lookup, "config|get");
         assert_eq!(child(config, b"SeT").unwrap().1.lookup, "config|set");
+    }
+}
+
+#[cfg(test)]
+mod lua_capability_tests {
+    use super::*;
+    #[test]
+    fn lua_capability_identity_and_documentation_share_the_scripting_group() {
+        let docs: std::collections::BTreeMap<String, serde_json::Value> =
+            serde_json::from_str(include_str!("documentation.json")).unwrap();
+        let compiled: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_str(
+            include_str!(concat!(env!("OUT_DIR"), "/command_documentation.json")),
+        )
+        .unwrap();
+        for (name, document) in docs {
+            if document.get("group").and_then(serde_json::Value::as_str) == Some("scripting") {
+                assert_eq!(
+                    named(name.as_bytes()).is_some(),
+                    cfg!(feature = "lua"),
+                    "{name}"
+                );
+                assert_eq!(
+                    compiled.contains_key(&name),
+                    cfg!(feature = "lua"),
+                    "{name}"
+                );
+            }
+        }
+        assert!(named(b"watch").is_some());
+        assert!(named(b"multi").is_some());
+        assert!(named(b"exec").is_some());
     }
 }

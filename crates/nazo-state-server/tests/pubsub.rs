@@ -31,11 +31,32 @@ fn exercise(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         sub.drain_pushes().unwrap(),
         ack(version, "unsubscribe", "news", 1)
     );
-    let script = b"redis.call('SET','publication-data','committed'); return redis.call('PUBLISH','news','value')";
-    assert_eq!(
-        publisher.command(&[b"EVAL", script, b"0"]).unwrap(),
-        b":1\r\n"
-    );
+    #[cfg(feature = "lua")]
+    {
+        let script = b"redis.call('SET','publication-data','committed'); return redis.call('PUBLISH','news','value')";
+        assert_eq!(
+            publisher.command(&[b"EVAL", script, b"0"]).unwrap(),
+            b":1\r\n"
+        );
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        assert_eq!(publisher.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+        assert_eq!(
+            publisher
+                .command(&[b"SET", b"publication-data", b"committed"])
+                .unwrap(),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(
+            publisher.command(&[b"PUBLISH", b"news", b"value"]).unwrap(),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(
+            publisher.command(&[b"EXEC"]).unwrap(),
+            b"*2\r\n+OK\r\n:1\r\n"
+        );
+    }
     let tag = if version == RespVersion::Resp2 {
         '*'
     } else {

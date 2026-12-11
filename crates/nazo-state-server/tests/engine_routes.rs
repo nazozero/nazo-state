@@ -152,18 +152,30 @@ fn immediate_list_routes_remain_atomic_in_exec_and_lua() {
             b"+QUEUED\r\n"
         );
         assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*1\r\n$1\r\nb\r\n");
-        assert_eq!(
-            client
-                .command(&[
-                    b"EVAL",
-                    b"return redis.call('LMOVE',KEYS[1],KEYS[2],'LEFT','RIGHT')",
-                    b"2",
-                    b"from",
-                    b"to",
-                ])
-                .unwrap(),
-            b"$1\r\na\r\n"
-        );
+        #[cfg(feature = "lua")]
+        {
+            assert_eq!(
+                client
+                    .command(&[
+                        b"EVAL",
+                        b"return redis.call('LMOVE',KEYS[1],KEYS[2],'LEFT','RIGHT')",
+                        b"2",
+                        b"from",
+                        b"to",
+                    ])
+                    .unwrap(),
+                b"$1\r\na\r\n"
+            );
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            assert_eq!(
+                client
+                    .command(&[b"LMOVE", b"from", b"to", b"LEFT", b"RIGHT"])
+                    .unwrap(),
+                b"$1\r\na\r\n"
+            );
+        }
         assert_eq!(
             client.command(&[b"LRANGE", b"to", b"0", b"-1"]).unwrap(),
             b"*2\r\n$1\r\nb\r\n$1\r\na\r\n"

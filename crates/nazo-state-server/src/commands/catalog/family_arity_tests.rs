@@ -66,6 +66,9 @@ fn family_validation_preserves_exact_errors_and_subcommand_identity() {
         (&[b"FT.CONFIG", b"GET", b"*"], true, b""),
     ];
     for &(arguments, expected, response) in cases {
+        if !cfg!(feature = "lua") && arguments[0].eq_ignore_ascii_case(b"FUNCTION") {
+            continue;
+        }
         let (accepted, reply) = validate(arguments);
         assert_eq!(accepted, expected, "arguments: {arguments:?}");
         assert_eq!(reply, response, "arguments: {arguments:?}");

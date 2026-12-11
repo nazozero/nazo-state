@@ -30,6 +30,8 @@ mod replication;
 mod resp;
 pub mod resp_codec;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
+mod function_format;
+#[cfg(feature = "lua")]
 mod script;
 mod search;
 mod search_cluster;
@@ -74,7 +76,9 @@ struct Connection {
     release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
+    #[cfg(feature = "lua")]
     script_offload: bool,
+    #[cfg(feature = "lua")]
     script_worker: bool,
 }
 
@@ -207,7 +211,9 @@ impl Connection {
             release_tx: false,
             blocked: None,
             partial: None,
+            #[cfg(feature = "lua")]
             script_offload: false,
+            #[cfg(feature = "lua")]
             script_worker: false,
         })
     }
@@ -455,11 +461,14 @@ impl Connection {
             } else {
                 REPLY_BATCH
             };
+            #[cfg(feature = "lua")]
             let mut remaining = if self.script_worker {
                 1
             } else {
                 COMMAND_BUDGET
             };
+            #[cfg(not(feature = "lua"))]
+            let mut remaining = COMMAND_BUDGET;
             while remaining > 0 {
                 remaining -= 1;
                 if self.decoder.start == self.rx.len() {
@@ -553,6 +562,7 @@ impl Connection {
                 let _authority = self.session.authority_scope();
                 let asking = self.session.asking;
                 let waiters = delivery.waiters;
+                #[cfg(feature = "lua")]
                 if !self.script_worker
                     && matches!(
                         args.at(0).first().map(u8::to_ascii_uppercase),
@@ -606,6 +616,7 @@ impl Connection {
                     self.session.asking = false;
                     match route {
                         cluster::Route::Local => {}
+                        #[cfg(feature = "lua")]
                         cluster::Route::Migration(migration) if _admission.during_script() => {
                             self.session
                                 .defer_script_route(migration, args, busy, delivery, slot)?;
@@ -642,10 +653,16 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
-                if waiters.follower.active()
-                    && commands::replica_write(args)
-                    && !script::entry(args.at(0))
-                {
+                if waiters.follower.active() && commands::replica_write(args) && {
+                    #[cfg(feature = "lua")]
+                    {
+                        !script::entry(args.at(0))
+                    }
+                    #[cfg(not(feature = "lua"))]
+                    {
+                        true
+                    }
+                } {
                     self.session.reject_replica_write(&mut self.tx);
                     diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
@@ -730,6 +747,7 @@ impl Connection {
                         }
                     }
                 }
+                #[cfg(feature = "lua")]
                 let _script_routing = waiters
                     .cluster
                     .as_ref()
@@ -1216,8 +1234,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                         true,
                     )?)?
                 }
+                #[cfg(feature = "lua")]
                 "--lua-time-limit" => {
                     initial.lua_time_limit = config::integer(value, 0, i64::MAX as u64, false)?
+                }
+                #[cfg(not(feature = "lua"))]
+                "--lua-time-limit" => {
+                    return Err("--lua-time-limit requires the Lua capability".into());
                 }
                 "--timeout" => initial.timeout = config::integer(value, 0, i64::MAX as u64, false)?,
                 "--stream-node-max-bytes" => {

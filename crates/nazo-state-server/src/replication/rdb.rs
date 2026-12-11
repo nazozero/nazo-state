@@ -13,6 +13,8 @@ mod digest;
 mod json;
 #[cfg(test)]
 mod json_capability_tests;
+#[cfg(test)]
+mod lua_capability_tests;
 pub(super) mod search;
 mod stream;
 mod subkeys;
@@ -235,6 +237,7 @@ fn decode_prefix(
     }
     let mut entries = BTreeMap::new();
     let mut protected = BTreeSet::new();
+    #[cfg(feature = "lua")]
     let mut functions = crate::script::library::Snapshot::default();
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
@@ -246,7 +249,10 @@ fn decode_prefix(
     loop {
         match take(&mut body, 1)?[0] {
             241 => no_evict = true,
+            #[cfg(feature = "lua")]
             245 => functions.load(&string(&mut body, &mut budget)?)?,
+            #[cfg(not(feature = "lua"))]
+            245 => return Err("Unsupported Redis FUNCTION2: Lua capability is unavailable".into()),
             247 => {
                 let identity = length(&mut body)? as u64;
                 search.load(identity, &mut body, &mut budget)?;
@@ -333,8 +339,9 @@ fn decode_prefix(
                 if expected != 0 && crc64(&bytes[..end]) != expected {
                     return Err("invalid Redis RDB checksum".into());
                 }
+                #[cfg(feature = "lua")]
                 if let Some(value) = functions.finish()? {
-                    entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
+                    entries.insert(crate::function_format::CATALOG.to_vec(), Change::set(value));
                 }
                 search.finish(&mut entries)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));

@@ -39,7 +39,25 @@ fn exercise(runtime: &EmbeddedCommands<'_>) {
     reader
         .command(&[b"CLIENT", b"TRACKING", b"ON", b"NOLOOP"])
         .unwrap();
-    assert_eq!(reader.command(&[b"EVAL", b"redis.call('GET','cache'); redis.call('SET','cache','script'); return redis.call('GET','cache')", b"0"]).unwrap(), b"$6\r\nscript\r\n");
+    #[cfg(feature = "lua")]
+    {
+        assert_eq!(reader.command(&[b"EVAL", b"redis.call('GET','cache'); redis.call('SET','cache','script'); return redis.call('GET','cache')", b"0"]).unwrap(), b"$6\r\nscript\r\n");
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        reader.command(&[b"MULTI"]).unwrap();
+        for command in [
+            &[b"GET".as_slice(), b"cache"][..],
+            &[b"SET", b"cache", b"script"],
+            &[b"GET", b"cache"],
+        ] {
+            assert_eq!(reader.command(command).unwrap(), b"+QUEUED\r\n");
+        }
+        assert_eq!(
+            reader.command(&[b"EXEC"]).unwrap(),
+            b"*3\r\n$7\r\nchanged\r\n+OK\r\n$6\r\nscript\r\n"
+        );
+    }
     assert!(reader.drain_pushes().unwrap().is_empty());
     writer.command(&[b"SET", b"cache", b"after"]).unwrap();
     assert_eq!(reader.drain_pushes().unwrap(), invalidate(b"cache"));

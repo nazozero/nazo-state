@@ -12,6 +12,7 @@ fn transaction(c: &mut EmbeddedConnection<'_, '_>, commands: &[&[&[u8]]]) -> Vec
 }
 
 #[test]
+#[cfg(feature = "lua")]
 fn script_management_in_exec_does_not_require_running_script_admission() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(4);
@@ -147,21 +148,28 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     assert_eq!(transaction(&mut c,&[&[b"AUTH",b"limited",b"secret"],&[b"ACL",b"WHOAMI"],&[b"SET",b"allowed-key",b"blocked"],&[b"AUTH",b"default",b"unused"],&[b"SET",b"allowed-key",b"written"],&[b"ACL",b"WHOAMI"]]),b"*6\r\n+OK\r\n$7\r\nlimited\r\n-NOPERM ACLs rules changed between the moment the transaction was accumulated and the EXEC call. This command is no longer allowed for the following reason: no permission to execute the command or subcommand\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n");
     ask(&mut c, &[b"GET", b"allowed-key"], b"$7\r\nwritten\r\n");
     ask(&mut c, &[b"AUTH", b"limited", b"secret"], b"+OK\r\n");
-    assert_eq!(
-        transaction(
-            &mut c,
-            &[
-                &[b"AUTH", b"default", b"unused"],
+    #[cfg(feature = "lua")]
+    {
+        assert_eq!(
+            transaction(
+                &mut c,
                 &[
-                    b"EVAL",
-                    b"return redis.call('SET','outside-prefix','v')",
-                    b"0"
-                ],
-                &[b"ACL", b"WHOAMI"]
-            ]
-        ),
-        b"*3\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n"
-    );
+                    &[b"AUTH", b"default", b"unused"],
+                    &[
+                        b"EVAL",
+                        b"return redis.call('SET','outside-prefix','v')",
+                        b"0"
+                    ],
+                    &[b"ACL", b"WHOAMI"]
+                ]
+            ),
+            b"*3\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n"
+        );
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        ask(&mut c, &[b"AUTH", b"default", b"unused"], b"+OK\r\n");
+    }
     ask(&mut c, &[b"MULTI"], b"+OK\r\n");
     ask(
         &mut c,
@@ -211,7 +219,11 @@ fn exec_controls_change_connection_state_before_the_next_child() {
 fn mixed_native_config_is_visible_to_following_exec_children() {
     fn check_config(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut c = runtime.connect(version);
-        for scoped in [false, true] {
+        for scoped in [
+            false,
+            #[cfg(feature = "lua")]
+            true,
+        ] {
             ask(&mut c, &[b"DEL", b"bitmap", b"array"], b":0\r\n");
             ask(
                 &mut c,

@@ -153,7 +153,11 @@ fn timeseries_capability_absence_rejects_every_execution_entry() {
         ],
     );
     assert!(reply.starts_with(b"-ERR"), "{reply:?}");
-    assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+    if cfg!(feature = "lua") {
+        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+    } else {
+        assert!(reply.starts_with(b"-ERR unknown command"));
+    }
     expect(
         &mut socket,
         &[&[b"EXISTS", b"blocked"], &[b"PING"]],

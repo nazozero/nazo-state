@@ -25,7 +25,9 @@ pub(crate) struct ScopeRows<'a> {
     indexes: BTreeMap<Vec<u8>, usize>,
     expired: BTreeSet<usize>,
     rows: AtomicRows<'a>,
+    #[cfg(feature = "lua")]
     watches: Option<std::sync::Arc<crate::script::watch::Scope>>,
+    #[cfg(feature = "lua")]
     finished: bool,
 }
 
@@ -33,7 +35,9 @@ impl<'a> ScopeRows<'a> {
     pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
         Self {
             read,
+            #[cfg(feature = "lua")]
             watches: None,
+            #[cfg(feature = "lua")]
             finished: false,
             indexes: BTreeMap::new(),
             expired: BTreeSet::new(),
@@ -51,6 +55,7 @@ impl<'a> ScopeRows<'a> {
         }
     }
 
+    #[cfg(feature = "lua")]
     pub(crate) fn with_watches(
         mut self,
         watches: std::sync::Arc<crate::script::watch::Scope>,
@@ -59,6 +64,7 @@ impl<'a> ScopeRows<'a> {
         self
     }
 
+    #[cfg(feature = "lua")]
     fn service_watches(&self) {
         if let Some(watches) = &self.watches {
             watches.routes.service(watches, |key, at| {
@@ -70,6 +76,7 @@ impl<'a> ScopeRows<'a> {
         }
     }
 
+    #[cfg(feature = "lua")]
     fn changed(&self, index: usize, deleted: bool) {
         if let Some(watches) = &self.watches
             && watches.has_registrations()
@@ -89,7 +96,9 @@ impl<'a> ScopeRows<'a> {
     }
 
     pub(crate) fn finish(mut self) -> (ScopeEdits, Vec<Vec<u8>>) {
+        #[cfg(feature = "lua")]
         self.service_watches();
+        #[cfg(feature = "lua")]
         self.finished = true;
         self.rows.list_pushes.sort_unstable();
         self.rows.list_pushes.dedup();
@@ -108,6 +117,7 @@ impl<'a> ScopeRows<'a> {
     }
 }
 
+#[cfg(feature = "lua")]
 impl Drop for ScopeRows<'_> {
     fn drop(&mut self) {
         if !self.finished {
@@ -201,6 +211,7 @@ impl Rows for ScopeRows<'_> {
             self.rows.changes[index] = Change::Delete.into();
             self.expired.remove(&index);
             tracking.commit();
+            #[cfg(feature = "lua")]
             self.changed(index, true);
             return Ok(true);
         }
@@ -216,6 +227,7 @@ impl Rows for ScopeRows<'_> {
         self.rows.entry(index)
     }
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
         let deleted = matches!(change, Change::Delete);
         let changed =
@@ -225,6 +237,7 @@ impl Rows for ScopeRows<'_> {
         if let Some(tracking) = tracking {
             tracking.commit();
         }
+        #[cfg(feature = "lua")]
         if changed {
             self.changed(index, deleted);
         }
@@ -237,10 +250,12 @@ impl Rows for ScopeRows<'_> {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
         let tracking = self.tracked_change(index);
         self.rows.put_object(index, value, expires_at, no_evict)?;
         tracking.commit();
+        #[cfg(feature = "lua")]
         self.changed(index, false);
         Ok(())
     }
@@ -250,15 +265,19 @@ impl Rows for ScopeRows<'_> {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
         let tracking = self.tracked_change(index);
         self.rows.metadata(index, expires_at, no_evict)?;
         tracking.commit();
+        #[cfg(feature = "lua")]
         self.changed(index, false);
         Ok(())
     }
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
+        #[cfg(feature = "lua")]
         let deleted = matches!(edit, nazo_state::ByteEdit::Value(Change::Delete));
         let changed = match &edit {
             nazo_state::ByteEdit::Value(Change::Keep) => false,
@@ -271,12 +290,14 @@ impl Rows for ScopeRows<'_> {
         if let Some(tracking) = tracking {
             tracking.commit();
         }
+        #[cfg(feature = "lua")]
         if changed {
             self.changed(index, deleted);
         }
         Ok(())
     }
     fn touch(&mut self, index: usize) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
         let changed = self.rows.entry(index).is_some();
         let tracking = changed.then(|| self.tracked_change(index));
@@ -284,12 +305,14 @@ impl Rows for ScopeRows<'_> {
         if let Some(tracking) = tracking {
             tracking.commit();
         }
+        #[cfg(feature = "lua")]
         if changed {
             self.changed(index, false);
         }
         Ok(())
     }
     fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
+        #[cfg(feature = "lua")]
         self.service_watches();
         let changed = self.rows.entry(index).is_some();
         let tracking = changed.then(|| self.tracked_change(index));
@@ -297,6 +320,7 @@ impl Rows for ScopeRows<'_> {
         if let Some(tracking) = tracking {
             tracking.commit();
         }
+        #[cfg(feature = "lua")]
         if changed {
             self.changed(index, at.is_some_and(|at| at <= self.rows.command_time()));
         }
@@ -336,6 +360,7 @@ impl Transaction {
         let mut pause = waiters.clients.pause_snapshot();
         let mut delayed = Vec::new();
         let mut selected = *connection_db;
+        #[cfg(feature = "lua")]
         let script_admission = self
             .runs_script()
             .then(|| crate::script::Admission::capture(waiters));
@@ -344,10 +369,10 @@ impl Transaction {
             .commands
             .iter()
             .any(|command| {
-                matches!(command.keys, Keys::Script)
-                    || crate::search::is_command(command.args().at(0))
+                command.keys.is_script() || crate::search::is_command(command.args().at(0))
             })
             .then(|| waiters.search.scope(waiters.search_cluster.distributed()));
+        #[cfg(feature = "lua")]
         let watched = self
             .runs_script()
             .then(|| crate::script::watch::Guard::new(&waiters.scripts, db))
@@ -387,6 +412,7 @@ impl Transaction {
             }
             let mut reply_start = reply.len();
             let mut rows = ScopeRows::new(read);
+            #[cfg(feature = "lua")]
             if let Some(watched) = &watched {
                 rows = rows.with_watches(watched.scope.clone());
             }
@@ -571,8 +597,9 @@ impl Transaction {
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                    .with_cluster_mode(waiters.cluster.is_some())
-                    .with_script_mode(matches!(command.keys, Keys::Script));
+                    .with_cluster_mode(waiters.cluster.is_some());
+                #[cfg(feature = "lua")]
+                let staged = staged.with_script_mode(command.keys.is_script());
                 let database = Database::new(&staged, selected).with_waiters(waiters);
                 if connection.command(&staged, selected, waiters, args, &mut reply)? {
                     // Connection changes take effect before the following child.
@@ -594,43 +621,45 @@ impl Transaction {
                         .as_mut()
                         .unwrap()
                         .execute(&database, args, &mut reply)?;
-                } else if matches!(command.keys, Keys::Script) {
-                    let prepared = if crate::script::uses_functions(args.at(0)) {
-                        let program = crate::script::staged_library(
+                } else if command.keys.is_script() {
+                    #[cfg(feature = "lua")]
+                    {
+                        let prepared = if crate::script::uses_functions(args.at(0)) {
+                            let program = crate::script::staged_library(
+                                &staged,
+                                args,
+                                &waiters.scripts,
+                                version,
+                                &mut reply,
+                            )?;
+                            if program.is_none() {
+                                continue;
+                            }
+                            program
+                        } else {
+                            None
+                        };
+                        crate::script::eval_staged(
                             &staged,
                             args,
-                            &waiters.scripts,
-                            version,
-                            &mut reply,
-                        )?;
-                        if program.is_none() {
-                            continue;
-                        }
-                        program
-                    } else {
-                        None
-                    };
-                    crate::script::eval_staged(
-                        &staged,
-                        args,
-                        waiters,
-                        version,
-                        prepared,
-                        crate::script::entry(args.at(0)).then(|| crate::script::Context {
-                            database: DatabaseId(selected),
-                            databases: waiters.databases,
-                            cluster: waiters.cluster.is_some(),
-                            search: search.as_ref().expect("script acquired search scope"),
                             waiters,
-                            routing: waiters
-                                .cluster
-                                .as_ref()
-                                .and_then(|_| watched.as_ref().map(|guard| guard.scope.as_ref())),
-                            admission: script_admission
-                                .expect("script acquired admission snapshot"),
-                        }),
-                        &mut reply,
-                    );
+                            version,
+                            prepared,
+                            crate::script::entry(args.at(0)).then(|| crate::script::Context {
+                                database: DatabaseId(selected),
+                                databases: waiters.databases,
+                                cluster: waiters.cluster.is_some(),
+                                search: search.as_ref().expect("script acquired search scope"),
+                                waiters,
+                                routing: waiters.cluster.as_ref().and_then(|_| {
+                                    watched.as_ref().map(|guard| guard.scope.as_ref())
+                                }),
+                                admission: script_admission
+                                    .expect("script acquired admission snapshot"),
+                            }),
+                            &mut reply,
+                        );
+                    }
                 } else if search
                     .as_ref()
                     .is_some_and(|_| crate::search::is_command(args.at(0)))
@@ -689,6 +718,7 @@ impl Transaction {
             subscriptions.rollback();
             return Err(error);
         }
+        #[cfg(feature = "lua")]
         if let Some(watched) = &watched {
             watched.publish(db, result.is_ok())?;
         }

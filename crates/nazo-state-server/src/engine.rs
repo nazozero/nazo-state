@@ -97,6 +97,7 @@ pub trait Engine {
             .pubsub(shard)
             .map_or(0, |broker| broker.publish(channel, payload)))
     }
+    #[cfg(feature = "lua")]
     fn replicate_function(&self, _args: Args<'_>) {}
     #[doc(hidden)]
     fn replication_active(&self) -> bool {
@@ -1294,8 +1295,11 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    let observation = crate::diagnostics::Probe::start(args)
-        .location(db.replication_database(), db.script_mode());
+    let observation = crate::diagnostics::Probe::start(args).location(
+        db.replication_database(),
+        #[cfg(feature = "lua")]
+        db.script_mode(),
+    );
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();

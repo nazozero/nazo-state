@@ -74,7 +74,7 @@ impl Drop for Owner {
 pub(crate) fn key(physical: &[u8]) -> bool {
     physical.first() != Some(&0xff)
         || physical.len() >= 9
-        || physical == crate::script::library::CATALOG
+        || physical == crate::function_format::CATALOG
         || physical == nazo_state::native::search::order::CATALOG
 }
 
@@ -215,11 +215,17 @@ impl Command {
         if (keys.is_empty() && !matches!(&replacement, Some(Replacement::ForcedCommand(_))))
             || [
                 b"EXEC".as_slice(),
+                #[cfg(feature = "lua")]
                 b"EVAL",
+                #[cfg(feature = "lua")]
                 b"EVALSHA",
+                #[cfg(feature = "lua")]
                 b"FCALL",
+                #[cfg(feature = "lua")]
                 b"EVAL_RO",
+                #[cfg(feature = "lua")]
                 b"EVALSHA_RO",
+                #[cfg(feature = "lua")]
                 b"FCALL_RO",
             ]
             .iter()
@@ -431,7 +437,7 @@ fn encode(
         return Ok(frame);
     }
     for physical in keys {
-        if physical == crate::script::library::CATALOG {
+        if physical == crate::function_format::CATALOG {
             // FUNCTION owns its source/policy frame in the same publication log.
             continue;
         }

@@ -169,7 +169,16 @@ impl Follower {
     pub(crate) fn permits(&self, args: Args<'_>) -> bool {
         super::replaying()
             || !self.stale()
-            || crate::script::entry(args.at(0))
+            || {
+                #[cfg(feature = "lua")]
+                {
+                    crate::script::entry(args.at(0))
+                }
+                #[cfg(not(feature = "lua"))]
+                {
+                    false
+                }
+            }
             || command_allows_stale(args)
     }
     pub(crate) fn connected(&self) -> bool {
@@ -369,6 +378,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower,
         ..Default::default()
     };
+    #[cfg(feature = "lua")]
     waiters.scripts.executor.configure();
     let waiters = Arc::new(waiters);
     let _ = waiters.server_info.set((super::primary::id(), port));
@@ -538,6 +548,7 @@ fn receive(
             return Ok(());
         }
         selected = super::rdb::install(db, &snapshot, shared.databases, || {
+            #[cfg(feature = "lua")]
             shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
                 shared.primary.snapshot_installed(state);

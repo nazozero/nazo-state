@@ -77,12 +77,13 @@ impl Publications {
             self.covered.clear();
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn function(&mut self, args: Args<'_>) {
         let mut bytes = Vec::new();
         wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
         self.effect(
             bytes,
-            vec![crate::script::library::CATALOG.to_vec()],
+            vec![crate::function_format::CATALOG.to_vec()],
             super::effects::owner(),
         );
     }
@@ -250,9 +251,9 @@ impl State {
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
             let row = read.entry(physical);
-            if physical == crate::script::library::CATALOG {
+            if physical == crate::function_format::CATALOG {
                 if let Some(row) = row {
-                    crate::script::library::rdb_body(row.value).map_err(io::Error::other)?;
+                    crate::function_format::rdb_body(row.value).map_err(io::Error::other)?;
                     wire(
                         &mut fallback,
                         &[b"FUNCTION", b"RESTORE", row.value, b"FLUSH"],
@@ -326,13 +327,13 @@ impl State {
     ) -> io::Result<Vec<u8>> {
         let mut out = b"REDIS0017".to_vec();
         if !options.exclude_functions
-            && let Some(row) = read.entry(crate::script::library::CATALOG)
+            && let Some(row) = read.entry(crate::function_format::CATALOG)
         {
             if row.expires_at.is_some() {
                 return Err(io::Error::other("function catalog has an expiration"));
             }
             out.extend_from_slice(
-                crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
+                crate::function_format::rdb_body(row.value).map_err(io::Error::other)?,
             );
         }
         let catalog = if options.exclude_data {
@@ -349,7 +350,7 @@ impl State {
         let mut selected = None;
         if !options.exclude_data {
             read.visit(&mut |physical, row| {
-                if physical == crate::script::library::CATALOG
+                if physical == crate::function_format::CATALOG
                     || super::rdb::search::metadata(physical)
                 {
                     return Ok(());
@@ -601,6 +602,7 @@ impl Primary {
                 .publish(channel, payload, shard);
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn function(&self, args: Args<'_>) {
         if self.active() {
             self.publications.lock().unwrap().function(args);

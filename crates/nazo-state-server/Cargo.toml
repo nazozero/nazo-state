@@ -7,11 +7,12 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
-default = ["sentinel", "vector", "timeseries", "probabilistic", "json"]
+default = ["sentinel", "vector", "timeseries", "probabilistic", "json", "lua"]
+lua = ["dep:omnilua", "dep:nazo-lua-libraries"]
 json = ["nazo-state/json"]
 sentinel = []
 vector = ["nazo-state/vector"]
-timeseries = ["nazo-state/timeseries"]
+timeseries = ["nazo-state/timeseries", "lua"]
 probabilistic = ["nazo-state/probabilistic"]
 research-uring = ["dep:io-uring"]
 
@@ -24,7 +25,7 @@ name = "linux_wal_io"
 required-features = ["research-uring"]
 
 [dependencies]
-omnilua = { version = "=0.7.6", default-features = false, features = ["coroutine", "debug"] }
+omnilua = { optional = true, version = "=0.7.6", default-features = false, features = ["coroutine", "debug"] }
 sha1 = "0.10"
 sha2 = "0.10"
 getrandom = "0.3"
@@ -33,7 +34,7 @@ serde = { version = "1", features = ["derive"] }
 smallvec = "1.15"
 nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch", "search"] }
 nazo-regex = { path = "../nazo-regex" }
-nazo-lua-libraries = { path = "../nazo-lua-libraries" }
+nazo-lua-libraries = { path = "../nazo-lua-libraries", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

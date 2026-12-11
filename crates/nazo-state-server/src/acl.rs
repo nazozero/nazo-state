@@ -389,6 +389,7 @@ impl Drop for Current {
         });
     }
 }
+#[cfg(feature = "lua")]
 pub(crate) fn current_check(args: Args<'_>, out: &mut Vec<u8>) -> bool {
     CURRENT.with(|current| {
         if let Some(user) = current.borrow().as_ref()
@@ -415,6 +416,7 @@ pub(crate) fn unrestricted_keys(args: Args<'_>, access: u8) -> bool {
         })
     })
 }
+#[cfg(feature = "timeseries")]
 pub(crate) fn current_key_allowed(args: Args<'_>, key: &[u8], access: u8) -> bool {
     CURRENT.with(|current| {
         current.borrow().as_ref().is_none_or(|user| {

@@ -40,11 +40,39 @@ fn legacy_add(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         &[b"EXEC"],
         b"*4\r\n+OK\r\n+OK\r\n$1\r\n3\r\n$2\r\ntx\r\n",
     );
-    ask(
+    #[cfg(feature = "lua")]
+    {
+        ask(
         &mut c,
         &[b"EVAL", b"return {redis.call('FT.ADD','idx','lua','.8','FIELDS','t','hello','n','4'),redis.call('FT.ADD','idx','lua','.9','REPLACE','PARTIAL','IF','@n == 4','FIELDS','n','5'),redis.call('HGET','lua','n')}", b"0"],
         b"*3\r\n+OK\r\n+OK\r\n$1\r\n5\r\n",
     );
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        ask(&mut c, &[b"MULTI"], b"+OK\r\n");
+        for command in [
+            &[
+                b"FT.ADD".as_slice(),
+                b"idx",
+                b"lua",
+                b".8",
+                b"FIELDS",
+                b"t",
+                b"hello",
+                b"n",
+                b"4",
+            ][..],
+            &[
+                b"FT.ADD", b"idx", b"lua", b".9", b"REPLACE", b"PARTIAL", b"IF", b"@n == 4",
+                b"FIELDS", b"n", b"5",
+            ],
+            &[b"HGET", b"lua", b"n"],
+        ] {
+            ask(&mut c, command, b"+QUEUED\r\n");
+        }
+        ask(&mut c, &[b"EXEC"], b"*3\r\n+OK\r\n+OK\r\n$1\r\n5\r\n");
+    }
     // Query the index after both atomic publication paths have completed.
     c.command(&[b"HELLO", b"2"]).unwrap();
     ask(

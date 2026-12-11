@@ -39,6 +39,7 @@ struct Active {
     transaction: bool,
     rejected: bool,
     database: Option<u64>,
+    #[cfg(feature = "lua")]
     script: bool,
     reply_errors: u64,
 }
@@ -100,6 +101,7 @@ impl Probe {
                 transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
                 rejected: false,
                 database: None,
+                #[cfg(feature = "lua")]
                 script: false,
                 reply_errors: 0,
             }));
@@ -117,11 +119,14 @@ impl Probe {
             thread: Default::default(),
         }
     }
-    pub(crate) fn location(self, database: u64, script: bool) -> Self {
+    pub(crate) fn location(self, database: u64, #[cfg(feature = "lua")] script: bool) -> Self {
         ACTIVE.update(|active| {
             active.map(|mut active| {
                 active.database = Some(database);
-                active.script = script;
+                #[cfg(feature = "lua")]
+                {
+                    active.script = script;
+                }
                 active
             })
         });
@@ -142,6 +147,7 @@ impl Probe {
                                 &context.record,
                                 args,
                                 active.and_then(|active| active.database),
+                                #[cfg(feature = "lua")]
                                 active.is_some_and(|active| active.script),
                                 false,
                             );
@@ -1119,13 +1125,22 @@ pub(crate) fn monitored() -> bool {
             .is_some_and(|context| context.stats.monitors.active())
     })
 }
-pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool, early: bool) {
+pub(crate) fn monitor_event(
+    args: Args<'_>,
+    database: Option<u64>,
+    #[cfg(feature = "lua")] script: bool,
+    early: bool,
+) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
-            context
-                .stats
-                .monitors
-                .feed(&context.record, args, database, script, early);
+            context.stats.monitors.feed(
+                &context.record,
+                args,
+                database,
+                #[cfg(feature = "lua")]
+                script,
+                early,
+            );
         }
     });
 }
