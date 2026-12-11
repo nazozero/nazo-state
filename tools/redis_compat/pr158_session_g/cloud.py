@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-runner G study: finite smoke, Native screening, then service follow-up.
+"""One-runner G phase: smoke, Native screening, or a fixed full diagnostic.
 
 This adapter leaves build.py, run.py, durability.py and driver.rs unchanged.
 Only --execute permits subprocesses, builds or measurements. --phase smoke
@@ -43,6 +43,14 @@ E_PROVENANCE = {
     "read_at_utc": "2026-12-11T10:08:16Z", "status": "local draft; no E commit asserted",
     "reuse": "bounded serial command groups, command receipts, host snapshot",
 }
+INHERITED_COUNTEREXAMPLES = [{
+    "url": "https://github.com/nazozero/nazo-state/pull/158#issuecomment-7617204248",
+    "reported_at_utc": "2026-12-11T10:18:41Z", "session": "D",
+    "observation": "Four remote paired jobs could read the baseline in the input object store, "
+                   "but shared clones failed to read its tree during checkout.",
+    "consequence": "Use one detached worktree in the original object store; no clone retry, "
+                   "cross-object-store copy, permission workaround or invented objects.",
+}]
 CORE = sorted("fixed-clock json key-watch persistence probabilistic search timeseries vector".split())
 SERVER = sorted("default probabilistic sentinel timeseries vector".split())
 PROFILE = "research-o3-lto-off-cgu128-debug0"
@@ -83,6 +91,7 @@ AA_BOUNDS = {"commands_per_second": [0.95, 1.05], "cpu_ns_per_command": [0.95, 1
              "p99_us": [0.85, 1.15], "rss_kib": [0.95, 1.05], "pss_kib": [0.95, 1.05]}
 METRICS = tuple(AA_BOUNDS)
 PAIRS, SCHEDULE_SEED = 4, 15813
+FULL_DIAGNOSTICS = {"full-topk-zero": "topk-zero", "full-hll": "hll"}
 
 
 def require(ok, message):
@@ -214,21 +223,36 @@ def declaration(args):
         orders.append(roles)
     require(orders == [["control", "candidate"], ["candidate", "control"]] * 2,
             "Python random schedule differs; do not run an unbalanced replacement")
-    return {"schema": "pr158.session-g.cloud.v1", "declared_at_utc": now(), "phase": args.phase,
+    selected = args.candidates if args.phase == "native-screen" else (
+        [FULL_DIAGNOSTICS[args.phase]] if args.phase in FULL_DIAGNOSTICS else [])
+    cells = (sum(len(PANELS[name]) + 2 for name in selected) if args.phase == "native-screen" else
+             3 * sum(len(PANELS[name]) + 2 + 4 for name in selected))
+    return {"schema": "pr158.session-g.cloud.v2", "declared_at_utc": now(), "phase": args.phase,
             "baseline": {"commit": BASE, "tree": BASE_TREE}, "recipes": RECIPES,
-            "candidate_order": args.candidates, "control": {name: "topk-cache" if name == "topk-zero" else "baseline"
-                                                            for name in args.candidates},
+            "candidate_order": selected, "control": {name: "topk-cache" if name == "topk-zero" else "baseline"
+                                                       for name in selected},
             "profile": PROFILE, "core_features_exact": CORE, "server_features_exact": SERVER,
             "driver_sha256": DRIVER_SHA, "e_scaffold_provenance": E_PROVENANCE,
-            "native_panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in args.candidates},
+            "inherited_counterexamples": INHERITED_COUNTEREXAMPLES,
+            "panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in selected},
             "primary_cases": PRIMARY, "persistent_workloads": PERSISTENT,
             "schedule_per_cell": orders, "pairs": PAIRS, "seed": SCHEDULE_SEED,
             "aa_bounds_inclusive": AA_BOUNDS, "aa_purpose": "validity only; no bias subtraction",
-            "promotion": "All Native sample/time/P99 gates, no median regression beyond AA tolerances in any cell; "
+            "screening_rule": "All Native sample/time/P99 gates, no median regression beyond AA tolerances in any cell; "
                          "at least one declared primary cell gains >5% throughput or CPU, or >15% P99. "
-                         "This admits service follow-up only; it is not acceptance or a universal Pareto claim.",
+                         "This records eligibility for a future separately declared cohort, and never schedules one "
+                         "automatically. No acceptance or universal Pareto claim follows.",
+            "fixed_full_diagnostics": FULL_DIAGNOSTICS,
+            "diagnostic_selection": "TopK exact-zero and HLL are fixed before observing Native data. Their independent "
+                                    "jobs run even if Native controls are inconclusive; no Native result is an input. "
+                                    "All other full candidate cohorts need a later explicit declaration.",
             "full_followup": "Full Native/EmbeddedCommands/TCP memory panels; Write/Sync changed-path plus KV SET "
-                             "at 32 TS points; independent untimed Write/Sync controls on every built full arm.",
+                             "at 32 TS points; independent untimed Write/Sync controls on BOTH full source arms. "
+                             "No absolute results or ratios are combined between runner jobs.",
+            "declared_comparison_cells": cells,
+            "nominal_timed_intervals_seconds_if_all_aa_pass": cells * (8 + 12),
+            "duration_qualification": "Only the requested measured-interval sum, not a completion-time estimate. "
+                                      "Setup, minimum-sample extensions, build, verification and artifact costs are additional.",
             "milliseconds": {"smoke": 1, "aa": 1000, "ab": 1500},
             "samples": {"smoke": 1, "minimum_performance": 1000, "maximum": 100000000},
             "caps": {"cell_max_ms": 15000, "wal_mib": 512, "job_seconds": args.budget_seconds,
@@ -237,8 +261,12 @@ def declaration(args):
                              "Full Cargo root/config/lock metadata retained; shared private target; build.py cleans "
                              "nazo-state and nazo-state-server before every build. No cross-path rlib reuse.",
             "failure_policy": "No retry, sample deletion, failed-cell imputation, threshold adjustment, output reuse "
-                              "or automatic adoption. Any A/A failure stops the study. Incomplete cells are retained.",
-            "limits": "Same Linux VM and serial commands do not rule out cloud co-tenancy. TCP is one synchronous "
+                              "or automatic adoption. A/A runs anew for each candidate/stage/cell. An invalid/noisy "
+                              "A/A preserves all four pairs, skips only that cell's A/B, and makes that candidate's "
+                              "automatic promotion inconclusive; other predeclared cells continue. Source, identity, "
+                              "profile, scheduling and functional-oracle errors still fail the study.",
+            "limits": "Same Linux VM and serial commands do not rule out cloud co-tenancy. P99 describes a complete "
+                      "driver batch; command/primary rates keep their recorded batch denominators. TCP is one synchronous "
                       "client; server CPU is reported separately from unmeasured client CPU. Reopen is not a power-loss proof."}
 
 
@@ -252,9 +280,10 @@ class Study:
         # hand it an artificially pre-created empty directory before clean.
         for name in ("builds", "sources", "runs", "durability", "storage"):
             (args.output / name).mkdir()
-        self.builds, self.aa = {}, set()
+        self.builds = {}
         self.report = {"started": now(), "status": "running", "phase": args.phase,
-                       "host_start": host(), "builds": {}, "stages": [], "promotions": {}}
+                       "host_start": host(), "builds": {}, "stages": [], "promotions": {},
+                       "inconclusive_cells": []}
         self.env = os.environ.copy()
         for key in tuple(self.env):
             if key.startswith("CARGO_PROFILE_") or key.startswith("CARGO_TARGET_") or key in (
@@ -283,9 +312,8 @@ class Study:
         require("release: 1.100.0" in rustc.splitlines() and "host: x86_64-unknown-linux-gnu" in rustc.splitlines()
                 and cargo.startswith("cargo 1.100.0 "), "Expected Rust/Cargo 1.100.0 on x86_64 Linux")
         self.report["toolchain"] = {"rustc": rustc, "cargo": cargo}
-        self.commands.run("private-clone", ["git", "clone", "--shared", "--no-checkout", "--local",
-                                           self.a.repo, self.source], self.a.output)
-        self.git("baseline-checkout", "checkout", "--detach", BASE)
+        self.commands.run("private-worktree", ["git", "-C", self.a.repo, "worktree", "add", "--detach",
+                                              self.source, BASE], self.a.output)
         require(self.git("baseline-tree", "rev-parse", "HEAD^{tree}") == BASE_TREE, "Baseline tree differs")
         # Fetch only locked crate dependencies before any measured interval.
         self.commands.run("cargo-fetch", [self.a.cargo, "fetch", "--locked"], self.source, 600, self.env)
@@ -310,6 +338,8 @@ class Study:
         for index, (parent, commit, paths) in enumerate(RECIPES[name]):
             require(self.git(f"parent-{stage}-{index}", "show", "-s", "--format=%P", commit).split() == [parent],
                     "Recipe commit parent differs")
+            changed = self.git(f"changed-{stage}-{index}", "diff", "--name-only", parent, commit).splitlines()
+            require(set(changed) == set(paths) | {SOURCE_MANIFEST}, "Unexpected commit change set in recipe")
             log = self.commands.run(f"diff-{stage}-{index}",
                     ["git", "diff", "--binary", parent, commit, "--", *paths], self.source)
             patch = directory / f"{index:02d}.patch"
@@ -330,12 +360,25 @@ class Study:
             self.git("index-manifest-" + stage, "add", "--", SOURCE_MANIFEST)
         patch_log = self.commands.run("whole-diff-" + stage, ["git", "diff", "--binary", "HEAD"], self.source)
         shutil.copyfile(patch_log / "stdout", directory / "whole.patch")
+        frozen_manifest = directory / "source-manifest.json"
+        shutil.copyfile(manifest_path, frozen_manifest)
+        # Preserve the complete Cargo metadata closure, not just root package
+        # text or a symlink into the mutable build worktree.
+        tracked = self.git("source-files-" + stage, "ls-files").splitlines()
+        cargo_metadata = {}
+        for relative in tracked:
+            candidate = Path(relative)
+            if candidate.name in ("Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml") or (
+                    ".cargo" in candidate.parts and candidate.name in ("config", "config.toml")):
+                destination = directory / "cargo-metadata" / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.source / relative, destination)
+                cargo_metadata[relative] = receipt(destination)
         state = {"baseline_head": BASE, "baseline_tree": BASE_TREE, "name": name, "recipes": diffs,
                  "derived_index_tree": self.git("derived-tree-" + stage, "write-tree"),
                  "whole_diff": receipt(directory / "whole.patch"),
                  "status": self.git("status-" + stage, "status", "--porcelain=v1", "--untracked-files=all"),
-                 "source_manifest": receipt(manifest_path),
-                 "cargo_root": {p: receipt(self.source / p) for p in ("Cargo.toml", "Cargo.lock")}}
+                 "source_manifest": receipt(frozen_manifest), "cargo_metadata": cargo_metadata}
         save(directory / "source.json", state)
         return state
 
@@ -420,29 +463,40 @@ class Study:
         if aa:
             stage["passed"] = valid and all(low <= medians[metric] <= high
                                             for metric, (low, high) in AA_BOUNDS.items())
+            stage["failed_metrics"] = [metric for metric, (low, high) in AA_BOUNDS.items()
+                                       if not low <= medians[metric] <= high]
+            if not stage["passed"]:
+                self.report["inconclusive_cells"].append({"stage": name, "reason": "invalid_or_noisy_aa",
+                                                          "failed_metrics": stage["failed_metrics"]})
+        elif not valid:
+            self.report["inconclusive_cells"].append({"stage": name, "reason": "ab_sample_time_or_metric_gate"})
         self.checkpoint()
-        require(not aa or stage["passed"], "A/A invalid/noisy; stop without rerunning or correcting the A/B ratios")
         return stage
 
-    def durability(self, label, manifest):
+    def durability(self, label, manifest, surfaces):
         self.commands.run("durability-" + label,
             [sys.executable, self.harness / "durability.py", "--manifest", manifest,
              "--output", self.a.output / "durability" / label, "--storage", self.a.output / "storage",
              "--server-cpus", self.server_cpu, "--client-cpus", self.client_cpu,
-             "--surfaces", "native", "commands", "tcp", "--modes", "write", "sync", "--budget-seconds", 120],
+             "--surfaces", *surfaces, "--modes", "write", "sync", "--budget-seconds", 120],
             self.a.output, 150, self.env)
 
-    def smoke(self, label, manifest):
-        for surface in ("native", "commands", "tcp"):
+    def smoke(self, label, manifest, surfaces=("native", "commands", "tcp")):
+        for surface in surfaces:
             for workload in ("ts-upsert-irregular", "topk-collision-small", "hll-cached-dense", "kv-set"):
                 self.cell(f"smoke-{label}-{surface}-{workload}", manifest, manifest, workload, surface, smoke=True)
-        self.durability(label, manifest)
+        self.durability(label, manifest, surfaces)
 
     def paired(self, label, control_name, control, candidate, workload, surface="native", mode="memory"):
-        aa_key = (str(control), workload, surface, mode)
-        if aa_key not in self.aa:
-            self.cell(f"aa-{label}-{surface}-{mode}-{workload}", control, control, workload, surface, mode, aa=True)
-            self.aa.add(aa_key)
+        aa = self.cell(f"aa-{label}-{surface}-{mode}-{workload}", control, control, workload, surface, mode, aa=True)
+        if not aa["passed"]:
+            skipped = {"name": f"ab-{label}-{surface}-{mode}-{workload}", "workload": workload,
+                       "surface": surface, "mode": mode, "valid": False, "summary": None,
+                       "skipped": True, "reason": "A/A inconclusive; no A/B attribution for this cell",
+                       "aa_stage": aa["name"], "control_source": control_name}
+            self.report["stages"].append(skipped)
+            self.checkpoint()
+            return skipped
         return self.cell(f"ab-{label}-{surface}-{mode}-{workload}", control, candidate, workload, surface, mode)
 
     @staticmethod
@@ -452,7 +506,8 @@ class Study:
             row["summary"]["paired_medians"]["commands_per_second"] >= 0.95 and
             all(row["summary"]["paired_medians"][metric] <= AA_BOUNDS[metric][1]
                 for metric in ("cpu_ns_per_command", "p99_us", "rss_kib", "pss_kib")) for row in rows)
-        wins = [row["workload"] for row in rows if row["workload"] in PRIMARY[name] and (
+        wins = [row["workload"] for row in rows if row["valid"] and row["summary"] is not None
+                and row["workload"] in PRIMARY[name] and (
                 row["summary"]["paired_medians"]["commands_per_second"] > 1.05 or
                 row["summary"]["paired_medians"]["cpu_ns_per_command"] < 0.95 or
                 row["summary"]["paired_medians"]["p99_us"] < 0.85)]
@@ -461,33 +516,34 @@ class Study:
 
     def execute(self):
         self.prepare()
-        baseline = self.build("baseline", full=True)
-        self.smoke("baseline", baseline)
         if self.a.phase == "smoke":
+            baseline = self.build("baseline", full=True)
+            self.smoke("baseline", baseline)
             self.report["status"] = "smoke_passed_not_performance"
             return
-        controls = {"baseline": baseline}
-        for name in self.a.candidates:
+        if self.a.phase == "native-screen":
+            baseline = self.build("baseline")
+            self.smoke("baseline-native", baseline, ("native",))
+            controls = {"baseline": baseline}
+            for name in self.a.candidates:
+                control_name = "topk-cache" if name == "topk-zero" else "baseline"
+                if control_name not in controls:
+                    controls[control_name] = self.build(control_name)
+                control = controls[control_name]
+                candidate = self.build(name)
+                controls[name] = candidate
+                self.smoke(name + "-native", candidate, ("native",))
+                rows = [self.paired("native-" + name, control_name, control, candidate, workload)
+                        for workload in PANELS[name] + ["kv-get", "kv-set"]]
+                self.report["promotions"][name] = self.promote(name, rows)
+                self.checkpoint()
+        else:
+            name = FULL_DIAGNOSTICS[self.a.phase]
             control_name = "topk-cache" if name == "topk-zero" else "baseline"
-            if control_name not in controls:
-                controls[control_name] = self.build(control_name)
-            control = controls[control_name]
-            candidate = self.build(name)
-            controls[name] = candidate
-            rows = [self.paired("native-" + name, control_name, control, candidate, workload)
-                    for workload in PANELS[name] + ["kv-get", "kv-set"]]
-            self.report["promotions"][name] = self.promote(name, rows)
-            self.checkpoint()
-        for name in self.a.candidates:
-            if not self.report["promotions"][name]["eligible_for_service"]:
-                continue
-            control_name = "topk-cache" if name == "topk-zero" else "baseline"
-            control, candidate = self.build(control_name, True), self.build(name, True)
+            control = self.build(control_name, True)
+            self.smoke("control-" + control_name, control)
+            candidate = self.build(name, True)
             self.smoke(name, candidate)
-            # The full cache control may not have been through a service smoke.
-            if control_name != "baseline" and not self.report["promotions"].get(control_name, {}).get("service_smoked"):
-                self.smoke("control-" + name, control)
-            self.report["promotions"][name]["service_smoked"] = True
             rows = []
             for surface in ("native", "commands", "tcp"):
                 for workload in PANELS[name] + ["kv-get", "kv-set"]:
@@ -495,10 +551,14 @@ class Study:
                 for mode in ("write", "sync"):
                     for workload in (PERSISTENT[name], "kv-set"):
                         rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface, mode))
-            self.report["promotions"][name]["all_full_cells_valid"] = all(row["valid"] for row in rows)
-            self.report["promotions"][name]["full_observations"] = len(rows)
+            self.report["fixed_full_diagnostic"] = {"candidate": name, "control": control_name,
+                "predeclared_before_native_results": True, "accepted": False,
+                "all_cells_valid": all(row["valid"] for row in rows), "comparison_cells": len(rows),
+                "reason": "Exact-zero SplitMix draw skipping" if name == "topk-zero" else
+                          "Borrowed cached PFCOUNT avoids register materialization while retaining sparse validation"}
             self.checkpoint()
-        self.report["status"] = "study_complete_no_automatic_acceptance"
+        self.report["status"] = ("study_complete_with_inconclusive_cells" if self.report["inconclusive_cells"] else
+                                 "study_complete_no_automatic_acceptance")
 
 
 def main():
@@ -506,7 +566,7 @@ def main():
     parser.add_argument("--repo", type=Path, required=True, help="Read-only object source with all exact commit objects")
     parser.add_argument("--harness-root", type=Path, default=HERE)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--phase", choices=("smoke", "study"), default="smoke")
+    parser.add_argument("--phase", choices=("smoke", "native-screen", *FULL_DIAGNOSTICS), default="smoke")
     parser.add_argument("--candidates", nargs="+", choices=list(PANELS), default=list(PANELS))
     parser.add_argument("--execute", action="store_true", help="Allow builds/measurements; omitted means plan-only")
     parser.add_argument("--budget-seconds", type=int, default=6600)

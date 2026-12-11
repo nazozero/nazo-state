@@ -26,8 +26,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-g-study.yml": {
-      "bytes": 2224,
-      "sha256": "4a10a96c3bbee50c46c1ae7952102cfc7ba014865a37f0274fdc6ec17249a793"
+      "bytes": 4710,
+      "sha256": "65e298cc639ed6178deef941a9fbde8fe00b3de1c5c96bdba0d38b0255483944"
     },
     ".gitignore": {
       "bytes": 122,
@@ -9250,8 +9250,8 @@
       "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b"
     },
     "tools/redis_compat/pr158_session_g/cloud.py": {
-      "bytes": 32261,
-      "sha256": "cee2065651240db2b2bc7fe476e371403673cdcc0c8b1b81bd82cb217d55c8a8"
+      "bytes": 37003,
+      "sha256": "42be153f9a56d758e75d1898f87908a7df8afe81fdd869e413445654099794b9"
     },
     "tools/redis_compat/pr158_session_g/driver.rs": {
       "bytes": 39576,
