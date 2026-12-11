@@ -922,8 +922,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42164,
-      "sha256": "a0f618b3b3e48525cd282b7bb2e17d99a501274b75ac1cf223b8a1d09206e922"
+      "bytes": 42813,
+      "sha256": "642747bc4ced227f4806a181d71b12fa3ccfe7b0e34da40c41f8310f50d9080e"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -946,8 +946,8 @@
       "sha256": "1b01f9843cb822c1183d86b4a8937d63bc36fb4b16323ad03e6065ae57d011ff"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 14499,
-      "sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      "bytes": 14614,
+      "sha256": "4b0fe45659153858bbacf4dfef621b52889a2dd1046e9ebf87b6cbf71ce82e69"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
       "bytes": 13951,
@@ -970,8 +970,8 @@
       "sha256": "7950bb18d7baaf36f0aa4c84d55e1b61b4ccea205bb785c52d849508f7d54b9c"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 62812,
-      "sha256": "280f251cbe43122328defb9557736308d17465075f14e918495d45f666f8c3ca"
+      "bytes": 64436,
+      "sha256": "d885a6413dce5bb74ac3cdc28ea186e95ad293d6bb0115a1e5f7afde6a233408"
     },
     "crates/nazo-state-server/src/engine/conditional.rs": {
       "bytes": 2845,
@@ -1014,8 +1014,8 @@
       "sha256": "ebb077bef44253c8f3df809cdd8c7850129b57d655c13d8c1712b6333dea198d"
     },
     "crates/nazo-state-server/src/lib.rs": {
-      "bytes": 72485,
-      "sha256": "f9edad99427f21f34371da2d3b7186e635eeb638c155bf22f41d89b27d8b6227"
+      "bytes": 73148,
+      "sha256": "953b04ad98d6ddd20723fbeae6e9f4fb2f7d0a12b17b7b4b5e87fb4bdb13a6bc"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 350,
@@ -1900,6 +1900,10 @@
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/original-hash-expiry.jsonl": {
       "bytes": 913,
       "sha256": "9b7e94afafcb9b8bb59070514026f5dec2bcc4e4e0a81f9570735e9d791c2910"
+    },
+    "docs/convergence/pr158-observed-owner-candidate-20261211.md": {
+      "bytes": 2693,
+      "sha256": "a1c0ff5a84c2b8b7bd9548a5df3d0d4da86b81dfbdfe27f7749244ac4842b218"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
       "bytes": 19888,
