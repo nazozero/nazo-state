@@ -42,84 +42,6 @@ pub(super) fn install(
     factory.call((base.clone(), api.clone()))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::script::vm::Vm;
-    use std::sync::{Arc, Barrier};
-
-    #[test]
-    fn bootstrap_cache_keeps_fixed_bytes_without_retaining_producer_vms() {
-        let bootstrap = Bootstrap::default();
-        assert!(bootstrap.0.get().is_none());
-        let mut address = None;
-        for _ in 0..3 {
-            let vm = Vm::new(&bootstrap).unwrap();
-            let live = Arc::downgrade(&vm.running);
-            assert_eq!(
-                vm.compiled(
-                    b"assert(getmetatable(_G)==false);collectgarbage();return 17",
-                    "@user_script",
-                )
-                .unwrap()
-                .call::<_, i64>(())
-                .unwrap(),
-                17
-            );
-            let bytes = bootstrap
-                .0
-                .get()
-                .expect("fixed program must fit its cache cap");
-            assert!(bytes.starts_with(b"\x1bLua"));
-            assert!(bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
-            if let Some(previous) = address {
-                assert_eq!(bytes.as_ptr(), previous);
-            } else {
-                eprintln!(
-                    "bootstrap_archive encoded_bytes={} retained_capacity={} max_capacity={}",
-                    bytes.len(),
-                    bytes.capacity(),
-                    MAX_BOOTSTRAP_BYTES
-                );
-                address = Some(bytes.as_ptr());
-            }
-            drop(vm);
-            assert!(live.upgrade().is_none(), "archive retained the VM graph");
-        }
-    }
-
-    #[test]
-    fn bootstrap_first_use_can_publish_from_independent_threads() {
-        let bootstrap = Bootstrap::default();
-        let start = Barrier::new(4);
-        std::thread::scope(|scope| {
-            let mut joins = Vec::new();
-            for _ in 0..4 {
-                let (bootstrap, start) = (&bootstrap, &start);
-                joins.push(scope.spawn(move || {
-                    start.wait();
-                    let vm = Vm::new(bootstrap).unwrap();
-                    let live = Arc::downgrade(&vm.running);
-                    assert_eq!(
-                        vm.compiled(b"return cjson.encode_number_precision()", "@user_script")
-                            .unwrap()
-                            .call::<_, i64>(())
-                            .unwrap(),
-                        14
-                    );
-                    drop(vm);
-                    assert!(live.upgrade().is_none());
-                }));
-            }
-            for join in joins {
-                join.join().unwrap();
-            }
-        });
-        let bytes = bootstrap.0.get().unwrap();
-        assert!(!bytes.is_empty() && bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
-    }
-}
-
 const BOOTSTRAP: &str = r#"
 return function(base, api)
     local rawget, rawset, next = rawget, rawset, next
@@ -239,3 +161,81 @@ return function(base, api)
     end
 end
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::script::vm::Vm;
+    use std::sync::{Arc, Barrier};
+
+    #[test]
+    fn bootstrap_cache_keeps_fixed_bytes_without_retaining_producer_vms() {
+        let bootstrap = Bootstrap::default();
+        assert!(bootstrap.0.get().is_none());
+        let mut address = None;
+        for _ in 0..3 {
+            let vm = Vm::new(&bootstrap).unwrap();
+            let live = Arc::downgrade(&vm.running);
+            assert_eq!(
+                vm.compiled(
+                    b"assert(getmetatable(_G)==false);collectgarbage();return 17",
+                    "@user_script",
+                )
+                .unwrap()
+                .call::<_, i64>(())
+                .unwrap(),
+                17
+            );
+            let bytes = bootstrap
+                .0
+                .get()
+                .expect("fixed program must fit its cache cap");
+            assert!(bytes.starts_with(b"\x1bLua"));
+            assert!(bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
+            if let Some(previous) = address {
+                assert_eq!(bytes.as_ptr(), previous);
+            } else {
+                eprintln!(
+                    "bootstrap_archive encoded_bytes={} retained_capacity={} max_capacity={}",
+                    bytes.len(),
+                    bytes.capacity(),
+                    MAX_BOOTSTRAP_BYTES
+                );
+                address = Some(bytes.as_ptr());
+            }
+            drop(vm);
+            assert!(live.upgrade().is_none(), "archive retained the VM graph");
+        }
+    }
+
+    #[test]
+    fn bootstrap_first_use_can_publish_from_independent_threads() {
+        let bootstrap = Bootstrap::default();
+        let start = Barrier::new(4);
+        std::thread::scope(|scope| {
+            let mut joins = Vec::new();
+            for _ in 0..4 {
+                let (bootstrap, start) = (&bootstrap, &start);
+                joins.push(scope.spawn(move || {
+                    start.wait();
+                    let vm = Vm::new(bootstrap).unwrap();
+                    let live = Arc::downgrade(&vm.running);
+                    assert_eq!(
+                        vm.compiled(b"return cjson.encode_number_precision()", "@user_script")
+                            .unwrap()
+                            .call::<_, i64>(())
+                            .unwrap(),
+                        14
+                    );
+                    drop(vm);
+                    assert!(live.upgrade().is_none());
+                }));
+            }
+            for join in joins {
+                join.join().unwrap();
+            }
+        });
+        let bytes = bootstrap.0.get().unwrap();
+        assert!(!bytes.is_empty() && bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
+    }
+}

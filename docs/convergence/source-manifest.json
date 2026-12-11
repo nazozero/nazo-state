@@ -1175,7 +1175,7 @@
     },
     "crates/nazo-state-server/src/script/vm/protected.rs": {
       "bytes": 8873,
-      "sha256": "279ed58a97cc33ab1d84c2c746038d489d5deae6d09281865d7796d15397b2e4"
+      "sha256": "fb70bf38cdd696d25e9b6bae85d1e2c54907f1eeee0850d23bfe33b7773e1dd4"
     },
     "crates/nazo-state-server/src/script/vm/random.rs": {
       "bytes": 3217,
