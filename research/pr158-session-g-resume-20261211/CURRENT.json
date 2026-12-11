@@ -86,12 +86,24 @@
     ],
     "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
     "metrics_reader_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+    "numeric_simple_reader": {
+      "RESP_sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e",
+      "actual_first_response_rows_checked": 1024,
+      "directory": "ts-bind/hot24/numeric-simple-reader",
+      "focused_first_controls": 13,
+      "freeze_sha256": "3fd5eb0a031da1071141c55017fe9d15535dc79e650c3d4b79814b821ec13d0c",
+      "functional_sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c",
+      "producer_Native_controls_were_run": true,
+      "reader_guards": 4147,
+      "status": "minimal marker+static import only;independently reviewed;remaining semantic continuation not executed",
+      "uncompleted_scope": "their independent4Native audits plus remainingoracle/252TS/global"
+    },
     "oracle_diagnostic": {
       "bytes": 572362,
       "directory": "ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic",
       "fact": "first TS.RANGE timestamp1700000000000/value RESP2 +1.25 with exact fixturef64bits;decoder supports+, sample marker gate omitted it",
       "members": 3,
-      "reader_fix_and_semantic_continuation": "being prepared;not executed",
+      "reader_fix_and_semantic_continuation": "reader fix frozen/reviewed;thin semantic-only continuation in preparation;not executed",
       "receipt_sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d",
       "scope": "first sample representation only;not full oracle/252TS acceptance"
     },
@@ -118,7 +130,7 @@
       "first_coordinator_controls": 22,
       "first_result": {
         "KV_functional_completed": 288,
-        "Native_controls_not_executed": 4,
+        "Native_control_audits_not_completed": 4,
         "TS_functional_unresolved": 252,
         "derived_eligible_adverses": [],
         "directory": "ts-bind/hot24/unfinished-gates-supplement/first-result",
@@ -177,5 +189,5 @@
     "Apply original stopping rule only after qualifying AB adverse evidence;all unexecuted facets remain unknown;A alone integrates."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T20:47:40.479818+00:00"
+  "updated_at_utc": "2026-12-11T20:54:54.120313+00:00"
 }

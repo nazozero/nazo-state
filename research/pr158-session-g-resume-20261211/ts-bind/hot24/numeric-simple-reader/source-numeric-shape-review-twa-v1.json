@@ -1,0 +1,102 @@
+{
+  "actual_first_sample": {
+    "actual_f64_le_hex": "000000000000f43f",
+    "command": [
+      "TS.RANGE",
+      "g:regular:0",
+      "-",
+      "+"
+    ],
+    "expected_f64_le_hex": "000000000000f43f",
+    "finite": true,
+    "rows_in_frame": 1024,
+    "timestamp_marker": ":",
+    "timestamp_u64": 1700000000000,
+    "value_marker": "+",
+    "value_text": "1.25"
+  },
+  "at_utc": "2026-12-11T20:46:36.928578+00:00",
+  "authorship_boundary": "Reviewer authored the Hot producer and supplemental Evidence/gate overlay, but not the frozen independent Functional/RESP reader or this original diagnostic extractor. This is a source/first-row diagnosis, not a completed oracle audit.",
+  "conclusion": {
+    "all_TS_functional_gates_complete": false,
+    "first_failure_classification": "The independent reader omits a numeric simple-string representation explicitly emitted by the original product. The inspected original first row has the expected exact timestamp and f64 bits.",
+    "oracle_complete": false,
+    "product_error_demonstrated": false,
+    "reader_gap_demonstrated": true
+  },
+  "diagnostic": {
+    "bytes": 3936,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/diagnostic-first.json",
+    "sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d"
+  },
+  "exact_product_source": {
+    "access": "Native git show/rev-parse with GIT_NO_LAZY_FETCH=1 and preexisting alternate objects; no fetch/build/service.",
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "files": [
+      {
+        "bytes": 26066,
+        "facts": [
+          "numeric:52-60 emits comma for Resp3 and + otherwise, then number_text bytes and CRLF.",
+          "sample:67-71 emits an integer timestamp and calls numeric for the value.",
+          "emit_rows:516-519 calls sample for every row.",
+          "TS.RANGE:747-769 calls emit_rows for this unaggregated query."
+        ],
+        "path": "crates/nazo-state-server/src/commands/timeseries.rs",
+        "same_blob_both_arms": "d26f39354546e7b61f177b53eccaed23e19ddb4e",
+        "sha256": "2694fe33743ae40a9a2284067c30148f199d051c2f8b7aac79438959802b35a8"
+      },
+      {
+        "bytes": 22843,
+        "facts": [
+          "MGET:546 calls sample.",
+          "Ordinary MRANGE:566 calls emit_rows."
+        ],
+        "path": "crates/nazo-state-server/src/commands/timeseries/query.rs",
+        "same_blob_both_arms": "d8e59182b8e9f48cee27e238324bd183f3e48361",
+        "sha256": "c5d4cbfe16cd46de7d6d3552f1a5485e3743155fa59dfaebeabf57e6b2ce8ce0"
+      }
+    ]
+  },
+  "narrow_candidate_for_separate_review": "Only add numeric simple-string + to sample_range marker support; keep exact row count, pair shape, integer timestamp, bytes payload, float conversion, finite f64 bits and downstream full-response equality gates. No source/measurement/metric/threshold change is warranted by this diagnostic.",
+  "preserved_first_outcome": {
+    "count_scope": "Reader audit counts, not a claim that original producer controls did not run.",
+    "dependent_TS_unknown": 252,
+    "direct_numeric_shape_error": 1,
+    "functional_errors": 253,
+    "native_controls_audited_in_first_supplement": 0,
+    "original_failure_modified": false,
+    "verified_KV_observations": 288
+  },
+  "raw_prefix_read": {
+    "full_member_bytes_inherited": 564846,
+    "full_member_rehashed": false,
+    "full_member_sha256_inherited": "21a305feabec5378cd1edc098193337a18bc5ef92799c0d74158fe45e7c39f66",
+    "original_zip_opened": false,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/original/untimed/oracle/snapshots/verify-samples-helper.response.bin",
+    "prefix_sha256": "96cd6f5588d92581dfb0080c2743283c83aec1b31b639ab430571f3ffbe12e95",
+    "returned_bytes": 64,
+    "scope": "Only first complete sample row within first TS.RANGE frame; 64 retained local bytes were inspected. Existing diagnostic EOF/CRC/full SHA proof is inherited."
+  },
+  "reader": {
+    "call_chain": "Functional.oracle_control:251 -> snapshot:211 -> sample_range:150",
+    "failure": "sample_range line 150 accepts $, =, comma, : but omits +; failure precedes float conversion, finite check and exact f64 bits comparison in lines 151-152.",
+    "framing": "Decoder.node lines 67-68 explicitly accepts + and returns its payload as bytes.",
+    "functional_sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6",
+    "resp_sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+  },
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.oracle-numeric-shape-source-review.v1",
+  "unresolved": [
+    "Remaining rows and all other standalone oracle snapshots/public replies remain unverified by this diagnostic.",
+    "Audits of four Native controls and 252 TS observation functional gates remain incomplete until separately authorized unfinished-gate audit.",
+    "No metric or candidate adoption decision follows from this reader diagnosis."
+  ],
+  "validation_scope": {
+    "model_reruns": false,
+    "other_oracle_rows_verified_by_this_review": false,
+    "product_execution": false,
+    "reader_modified": false,
+    "real_supplement_rerun": false
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "author": "/root/twa_capacity_closeout",
+  "author_focused_validation": {
+    "actual_read_scope": "One already retained first complete TS.RANGE reply, 27,655 bytes / 1,024 exact fixture rows, plus focused pure malformed/value/timestamp cases. Original ZIP was not opened and whole original member hash was not recomputed.",
+    "cases": 13,
+    "exit_code": 0,
+    "expected_rejections": 10,
+    "reader_guards": 4147,
+    "receipt": {
+      "bytes": 4830,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-models-first.json",
+      "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+    },
+    "remaining_oracle_verified": false
+  },
+  "boundaries": [
+    "This corrects supported sample representation demonstrated by exact original product source and retained first raw reply; it does not demonstrate completion of remaining oracle or TS gates.",
+    "Old first audit and first supplemental failure records are preserved.",
+    "No runtime monkey patch, no product/contract/measurement/threshold edit, no broad model rerun.",
+    "Author wrote the Hot producer and this narrow reader adaptation. Independent review must be attributed to HLL/root."
+  ],
+  "changes": [
+    "sample_range numeric marker tuple adds b'+'; all other RESP bytes unchanged.",
+    "Functional module imports hot_resp_numeric_simple_v2; all other bytes and all non-import AST nodes unchanged."
+  ],
+  "files": {
+    "hot_functional_numeric_simple_v2.py": {
+      "bytes": 38815,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_numeric_simple_v2.py",
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "hot_numeric_simple_models_v1.py": {
+      "bytes": 9109,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_numeric_simple_models_v1.py",
+      "sha256": "2c72d8a0e5b130aa5de08a01e1770a5bad7d13f4777cf8c03f9ed1556ca678af"
+    },
+    "hot_resp_numeric_simple_v2.py": {
+      "bytes": 9797,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_numeric_simple_v2.py",
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "numeric-simple-models-first.json": {
+      "bytes": 4830,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-models-first.json",
+      "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+    },
+    "numeric-simple-reader-v2.diff": {
+      "bytes": 1179,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-reader-v2.diff",
+      "sha256": "f14bd71e483a99f11199c878d081c9b625a0dc0e514ea233756fdc315b390415"
+    },
+    "source-numeric-shape-review-twa-v1.json": {
+      "bytes": 5289,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/source-numeric-shape-review-twa-v1.json",
+      "sha256": "efd4710aa2b049ba95bbfe60c9cff0eca4052d5612c536cc1c7e4795080b6ade"
+    }
+  },
+  "frozen_at": "2026-12-11T20:48:46.607512+00:00",
+  "preserved_semantic_gates": [
+    "exact row count and timestamp/value tuple",
+    "timestamp must remain the exact integer RESP encoding",
+    "numeric value payload remains bytes",
+    "float conversion, finite value and exact f64 bits",
+    "all downstream captured full-raw equality and snapshot/DUMP gates",
+    "all process/source/lifetime/WAL/network/measurement rules"
+  ],
+  "readiness": {
+    "product_or_performance_run_authorized": false,
+    "real_audit_authorized_by_this_file": false,
+    "requires_independent_review": true,
+    "static_candidate": true
+  },
+  "schema": "session-g.ts-hot.numeric-simple-reader-freeze.v2",
+  "unchanged_original_definitions": {
+    "hot_functional_v1.py": {
+      "bytes": 38800,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6",
+      "untouched": true
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed",
+      "untouched": true
+    }
+  }
+}

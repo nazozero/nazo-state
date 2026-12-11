@@ -7242,16 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 28281,
-      "sha256": "c09d155b0437f28278767751952b1950305b3a5b4516d78001560f2101db75af"
+      "bytes": 29122,
+      "sha256": "dc347fe314e7dc3f1c2d53de42a954928825efdbacb4909a8f6aa1152b054394"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 10021,
-      "sha256": "85767b14135f967d26f6797c6ddbc5425473a18e595eda904030e89cffe648ca"
+      "bytes": 10838,
+      "sha256": "70944e35d3eccea6d6f1e038167c472e8bbc76d010d2cc095f55e9059096c31b"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -8048,6 +8048,42 @@
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/metrics-reader/static-review-twa-metrics-v2.json": {
       "bytes": 6620,
       "sha256": "c3b5756ff1a02f00a929564bef88debb469d188cfb3e74f8ceedc964f34aa371"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_functional_numeric_simple_v2.py": {
+      "bytes": 38815,
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_numeric_simple_models_v1.py": {
+      "bytes": 9109,
+      "sha256": "2c72d8a0e5b130aa5de08a01e1770a5bad7d13f4777cf8c03f9ed1556ca678af"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_resp_numeric_simple_v2.py": {
+      "bytes": 9797,
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/numeric-simple-models-first.json": {
+      "bytes": 4830,
+      "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/numeric-simple-reader-freeze-v2.json": {
+      "bytes": 4423,
+      "sha256": "3fd5eb0a031da1071141c55017fe9d15535dc79e650c3d4b79814b821ec13d0c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/numeric-simple-reader-v2.diff": {
+      "bytes": 1179,
+      "sha256": "f14bd71e483a99f11199c878d081c9b625a0dc0e514ea233756fdc315b390415"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/source-numeric-shape-review-twa-v1.json": {
+      "bytes": 5289,
+      "sha256": "efd4710aa2b049ba95bbfe60c9cff0eca4052d5612c536cc1c7e4795080b6ade"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/static-review-hll-numeric-simple-v2.json": {
+      "bytes": 7928,
+      "sha256": "ffce0b1fcc0c2a572d676c6e5db9c46fddadb4db17f60d0d3cfcbda55a4f36fd"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/static-review-root-numeric-simple-v2.json": {
+      "bytes": 2189,
+      "sha256": "851f994a57f3a2663588af46d48723390ea9ecad82ebf2acf9c978d0da434859"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/prefix-reader/README.md": {
       "bytes": 1308,

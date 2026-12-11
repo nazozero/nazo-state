@@ -1,0 +1,43 @@
+{
+  "actual_semantic_continuation_executed": false,
+  "at_utc": "2026-12-11T20:53:38.905983+00:00",
+  "bindings": {
+    "hot_functional_numeric_simple_v2.py": {
+      "bytes": 38815,
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "hot_resp_numeric_simple_v2.py": {
+      "bytes": 9797,
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "numeric-simple-models-first.json": {
+      "bytes": 4830,
+      "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+    },
+    "numeric-simple-reader-freeze-v2.json": {
+      "bytes": 4423,
+      "sha256": "3fd5eb0a031da1071141c55017fe9d15535dc79e650c3d4b79814b821ec13d0c"
+    },
+    "numeric-simple-reader-v2.diff": {
+      "bytes": 1179,
+      "sha256": "f14bd71e483a99f11199c878d081c9b625a0dc0e514ea233756fdc315b390415"
+    },
+    "static-review-hll-numeric-simple-v2.json": {
+      "bytes": 7928,
+      "sha256": "ffce0b1fcc0c2a572d676c6e5db9c46fddadb4db17f60d0d3cfcbda55a4f36fd"
+    }
+  },
+  "blocking_findings": [],
+  "findings": [
+    "NewRESP only adds b+ to the sample numeric marker set. Exact row shape/u64 timestamp/bytes/float/finite/f64bits checks remain unchanged.",
+    "NewFunctional only imports the explicit newRESP module; no runtime monkey patch and old modules remain intact.",
+    "Exact7b/0a source serializer emits + on RESP2 and comma on RESP3; retained original first+1.25 and timestamp match fixture.",
+    "First13 focused controls include1024 original sample rows and rejection of invalid numeric/finite/bits/timestamps; no broad suite repeated.",
+    "This fixes a reader representation omission, not product behavior. Rest oforacle,4Native control audits and252TS/global remain unverified. Original producer did execute the4Native controls; only their independent audit was not completed."
+  ],
+  "product_adopted": false,
+  "ready_for_publication": true,
+  "reviewer": "session G / root",
+  "schema": "session-g.ts-hot.root-numeric-simple-review.v1",
+  "scope": "Read full1179B exact two-file delta, source-shape diagnosis and HLL final narrow-review findings; no model rerun or original ZIP access."
+}

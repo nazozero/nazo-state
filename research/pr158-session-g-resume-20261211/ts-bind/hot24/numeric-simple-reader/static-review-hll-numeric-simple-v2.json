@@ -1,0 +1,114 @@
+{
+  "at_utc": "2026-12-11T20:52:00.340367+00:00",
+  "author_focused_result_inherited": {
+    "cases": 13,
+    "expected_rejections": 10,
+    "passed": true,
+    "reader_guards": 4147,
+    "receipt_sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64",
+    "reviewer_reran_models": false,
+    "scope": "Author decoded only the already retained first complete 27655-byte TS.RANGE frame and checked its 1024 exact fixture rows. This is not a completed standalone oracle."
+  },
+  "authorship_boundary": "Reviewer did not author the RESP/Functional adaptation or its focused models. Reviewer independently authored the earlier metrics component but did not run or alter that component here.",
+  "blocking_findings": [],
+  "decision": "No remaining static blocker in the exact two-line reader adaptation. Ready to be bound into a separately reviewed narrow continuation; this receipt does not authorize execution or declare remaining oracle/TS/Native gates complete.",
+  "diagnostic_evidence": {
+    "diagnostic-first.json": {
+      "bytes": 3936,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/diagnostic-first.json",
+      "sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d"
+    },
+    "source-numeric-shape-review-twa-v1.json": {
+      "bytes": 5289,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/source-numeric-shape-review-twa-v1.json",
+      "sha256": "efd4710aa2b049ba95bbfe60c9cff0eca4052d5612c536cc1c7e4795080b6ade"
+    }
+  },
+  "files": {
+    "hot_functional_numeric_simple_v2.py": {
+      "bytes": 38815,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_numeric_simple_v2.py",
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "hot_functional_v1.py": {
+      "bytes": 38800,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_numeric_simple_models_v1.py": {
+      "bytes": 9109,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_numeric_simple_models_v1.py",
+      "sha256": "2c72d8a0e5b130aa5de08a01e1770a5bad7d13f4777cf8c03f9ed1556ca678af"
+    },
+    "hot_resp_numeric_simple_v2.py": {
+      "bytes": 9797,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_numeric_simple_v2.py",
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "numeric-simple-models-first.json": {
+      "bytes": 4830,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-models-first.json",
+      "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+    },
+    "numeric-simple-reader-freeze-v2.json": {
+      "bytes": 4423,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-reader-freeze-v2.json",
+      "sha256": "3fd5eb0a031da1071141c55017fe9d15535dc79e650c3d4b79814b821ec13d0c"
+    },
+    "numeric-simple-reader-v2.diff": {
+      "bytes": 1179,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-reader-v2.diff",
+      "sha256": "f14bd71e483a99f11199c878d081c9b625a0dc0e514ea233756fdc315b390415"
+    }
+  },
+  "independent_checks": [
+    {
+      "check": "Exact old/new bytes",
+      "result": "New RESP file is exactly the frozen old RESP file with the numeric marker tuple gaining b'+'; new Functional file is exactly the frozen old Functional file with its import module name changed. All old hashes remain unchanged."
+    },
+    {
+      "check": "Actual retained first reply",
+      "result": "Earlier in this review the reviewer hashed the already extracted 564846-byte local response file to 21a305feabec5378cd1edc098193337a18bc5ef92799c0d74158fe45e7c39f66 and examined only its first 128-byte prefix. First four CRLF records were *1024, *2, :1700000000000, +1.25. Independent first-value conversion was finite and matched little-endian f64 bits 000000000000f43f. This did not decode or accept all rows or remaining oracle replies."
+    },
+    {
+      "check": "Exact product serializer",
+      "result": "Native Git rev-parse independently matched both 7b434a55b2d6718453ed5857234efed7c9eda8cb and 0a457b40439fd92f8b18e8275fc6d7bb06031ebc timeseries.rs to blob d26f39354546e7b61f177b53eccaed23e19ddb4e. The retained object is 26066 bytes, SHA256 2694fe33743ae40a9a2284067c30148f199d051c2f8b7aac79438959802b35a8. Directly read numeric/sample excerpt emits comma for RESP3 and plus otherwise, then numeric bytes and CRLF. The longer TS.RANGE/MGET/MRANGE call-chain provenance is recorded in the separately attributed TWA source receipt."
+    },
+    {
+      "check": "Decoder and semantic guard boundary",
+      "result": "Decoder already admits plus as a scalar and preserves its payload bytes. The old failure is at the sample marker whitelist before conversion/finite/bit checks. The new marker does not admit error replies or coerce timestamp markers. Exact row count, pair shape, exact integer timestamp, bytes payload, finite value and exact f64 bits remain byte-identical."
+    },
+    {
+      "check": "No monkey patch or broad bypass",
+      "result": "Functional statically imports the new RESP module. All Functional function bodies and downstream raw, oracle, DUMP, source, process, lifecycle, WAL and network rules remain unchanged; frozen old modules still import their old dependencies."
+    },
+    {
+      "check": "Focused author model relevance",
+      "result": "Read the complete 156-line focused model and its first result without executing it. Cases actually call old/new sample_range, require the semantic error class/message for each negative, and distinguish static module bindings. They cover the retained first 1024-row frame plus nonnumeric, NaN, infinity, one-ULP, timestamp-value/type, bytes-type, zero-sign and error-marker boundaries."
+    }
+  ],
+  "remaining_boundaries": [
+    "Original full-audit failure and first-supplement failure remain preserved as separate outcomes.",
+    "The first supplemental audit completed Source/ELF and 288 KV semantics; those accepted layers must be inherited exactly, not rerun or broadened.",
+    "The standalone oracle beyond the focused first frame, 252 TS observations, 4 Native controls and global closure still require the separately authorized thin continuation.",
+    "Four Native controls being unaudited refers to the failed supplemental reader execution order, not to absence from the original producer run.",
+    "No product/measurement/threshold/profile change, automatic performance adoption, or claim about current integrated PR behavior follows from this representation fix."
+  ],
+  "reviewer": "/root/hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.numeric-simple-independent-review.v2",
+  "validation_scope": {
+    "benchmark_executed": false,
+    "broad_models_rerun": false,
+    "closed_source_or_elf_or_kv_or_metrics_reaudited": false,
+    "execution_resource_scope": "All commands were taskset 6-8, PYTHONDONTWRITEBYTECODE=1; native Git reads disabled lazy fetch and optional locks.",
+    "local_files_read": "Small frozen source/diff/receipts, exact Git source excerpt, and the already retained local first-response file for its identity plus first-prefix diagnosis only.",
+    "old_source_or_reports_modified": false,
+    "original_zip_opened": false,
+    "product_compiled_or_executed": false
+  }
+}
