@@ -290,6 +290,8 @@ impl Drop for Upstream {
 #[derive(Debug, serde::Serialize)]
 struct Observation {
     explicit_stop: bool,
+    epoch_before_shutdown: u64,
+    epoch_after_shutdown: u64,
     follower_active: bool,
     upstream: Option<SocketAddr>,
     source_strong_count: usize,
@@ -298,8 +300,7 @@ struct Observation {
 
 impl Observation {
     fn receiver_released(&self) -> bool {
-        !self.follower_active
-            && self.upstream.is_none()
+        self.epoch_after_shutdown != self.epoch_before_shutdown
             && self.trace.owners.get(RECEIVER).is_some_and(|counts| {
                 counts.entered == 1
                     && counts.exited == 1
@@ -394,6 +395,15 @@ impl Probe {
             .wait("owned upstream received real PING", |state| {
                 state.upstream_ping
             })?;
+        let epoch_before_shutdown = self
+            .shared
+            .as_ref()
+            .unwrap()
+            .follower
+            .state
+            .lock()
+            .unwrap()
+            .epoch;
         shutdown_now(&mut client)?;
         drop(client);
         self.join_reactor()?;
@@ -409,19 +419,26 @@ impl Probe {
         }
         let follower_active = shared.follower.active();
         let upstream = shared.follower.role_view().upstream();
-        if !follower_active && upstream.is_none() {
+        let epoch_after_shutdown = shared.follower.state.lock().unwrap().epoch;
+        if epoch_after_shutdown != epoch_before_shutdown {
             // A future fix may revoke the worker asynchronously. Once revoked,
             // wait for its causal completion instead of racing the scheduler.
             self.trace.wait_thread(RECEIVER)?;
         }
         let observation = Observation {
             explicit_stop,
+            epoch_before_shutdown,
+            epoch_after_shutdown,
             follower_active,
             upstream,
             source_strong_count: self.source.strong_count(),
             trace: self.trace.snapshot(),
         };
-        if follower_active {
+        if epoch_after_shutdown == epoch_before_shutdown {
+            require(
+                follower_active,
+                "receiver epoch remained live without a replica role",
+            )?;
             require(
                 observation.upstream == Some(self.upstream.as_ref().unwrap().address),
                 "unexpected upstream after shutdown",

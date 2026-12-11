@@ -40,10 +40,11 @@ There are no sleeps, no manufactured STOPPED state, no transport override and no
 additional strong source owner retained by the test. Deadlines are failure guards;
 socket events, condition variables, joins and thread-exit witnesses order success.
 
-The negative observation requires the original receiver view to remain active,
+The unretracted-parent observation requires the original receiver view to remain active,
 the same upstream to remain configured, and the source to remain alive after the
 shutdown callback has exited. It captures counts and the event sequence before
-cleanup. A future implementation that has already revoked the upstream is allowed
+cleanup. The epoch is captured after PING and before SHUTDOWN. An implementation
+that has already revoked this epoch is allowed
 to complete the worker asynchronously: the oracle waits for the revoked worker's
 actual exit instead of racing its scheduler.
 
@@ -121,5 +122,22 @@ It runs the same real silent-PING shutdown chain, calls the leaf, waits for the
 receiver's actual exit, checks preserved role/resume metadata and the advanced
 epoch, and verifies the leaf did not reenter the engine/role callback. It then
 performs the same total cleanup. A silent PING peer is a connecting peer, never
-reported as successfully connected. Original two common oracle bodies remain
-unchanged. This added control is also unexecuted at registration.
+reported as successfully connected. This added control is also unexecuted at
+registration.
+
+## Pre-execution common-oracle scope correction
+
+The earlier unexecuted `f095f626` common oracle tied receiver release to
+`active = false` and `upstream = None`, matching its configure(None) positive
+control. That is too narrow for A's explicitly requested role-preserving teardown
+contract. Its source remains in Git; no execution result existed or was discarded.
+
+The revised common oracle captures the receiver epoch after real PING and before
+the shutdown request. Success requires that generation to be revoked and the real
+receiver's one view and thread to have exited. It does not require promoting the
+replica or deleting its upstream. If the generation remains unchanged, the parent
+observation still requires the original receiver view to remain active with the
+same upstream and a live source, and still fails the designated assertion only
+after complete cleanup. Revoked workers are awaited by their exit event, with a
+failure deadline but no sleep or timing-based ordering. The original two exact
+test names, wire chains, cleanup obligations and parent predictions are retained.
