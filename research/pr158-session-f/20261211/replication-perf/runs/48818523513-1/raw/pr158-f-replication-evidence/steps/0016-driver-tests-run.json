@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver-tests",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "finished_utc": "2026-12-11T16:05:42.914988+00:00",
+  "pid": 9329,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:05:42.911289+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "4da91769daeb5a8c6f1041cbd92f7a9bc00695d0202ba627f73cfe1ad2660287",
+  "timeout": 60
+}

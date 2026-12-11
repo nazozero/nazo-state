@@ -1,0 +1,2 @@
+Previous HEAD position was b266f875 test(capabilities): preserve original mixed-case cluster catalog names
+HEAD is now at 03faf3de perf(replication): locate unsent backlog frames by ordered byte boundary

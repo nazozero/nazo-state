@@ -1,0 +1,22 @@
+{
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--release",
+    "-vv",
+    "-p",
+    "nazo-state-server",
+    "--bin",
+    "nazo-state-server",
+    "--message-format=json-render-diagnostics"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T16:05:41.560053+00:00",
+  "pid": 5990,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:00:03.437685+00:00",
+  "stderr_sha256": "6ead4d68c19bcbfe914a32ba760d12fdc99c8d65d3310887825f98bf21edd924",
+  "stdout_sha256": "3869d36a57b2977f5055d07bbab556329f11f874c861c427b35fa0499acb980e",
+  "timeout": 2400
+}

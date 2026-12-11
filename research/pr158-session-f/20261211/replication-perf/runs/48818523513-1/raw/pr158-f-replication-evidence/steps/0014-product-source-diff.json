@@ -1,0 +1,26 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--no-ext-diff",
+    "b266f875110e982443b9a03512973e52739253b2",
+    "03faf3de748948bbdf0a33b5de83edbedd969618",
+    "--",
+    "src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "rust-toolchain",
+    ".cargo",
+    "build.rs"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T16:05:42.488422+00:00",
+  "pid": 9297,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:05:42.484828+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "1e4105455f49340e9cd6d9e436b4202a8bd368920e3787a451c206b0233dd563",
+  "timeout": 60
+}

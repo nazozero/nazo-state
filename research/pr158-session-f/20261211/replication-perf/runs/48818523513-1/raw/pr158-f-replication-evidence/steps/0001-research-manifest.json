@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "finished_utc": "2026-12-11T15:54:19.959726+00:00",
+  "pid": 2581,
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:54:19.595293+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "8b2b2479e155b5db3cea2ef380bf6b5ed918333b0c8e7face3675a6e70871fb9",
+  "timeout": 180
+}

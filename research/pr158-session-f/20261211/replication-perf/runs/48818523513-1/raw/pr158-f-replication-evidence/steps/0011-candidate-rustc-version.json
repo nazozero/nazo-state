@@ -1,0 +1,14 @@
+{
+  "command": [
+    "rustc",
+    "-Vv"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T16:00:03.420172+00:00",
+  "pid": 5979,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:00:03.404266+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+  "timeout": 120
+}

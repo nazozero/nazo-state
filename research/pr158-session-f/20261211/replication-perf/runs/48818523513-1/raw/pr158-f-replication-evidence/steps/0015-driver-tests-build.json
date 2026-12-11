@@ -1,0 +1,30 @@
+{
+  "command": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "lto=off",
+    "-C",
+    "debuginfo=0",
+    "-C",
+    "codegen-units=128",
+    "-C",
+    "debug-assertions=off",
+    "-C",
+    "overflow-checks=off",
+    "--test",
+    "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/driver.rs",
+    "-o",
+    "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver-tests"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "finished_utc": "2026-12-11T16:05:42.910825+00:00",
+  "pid": 9298,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:05:42.595419+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "timeout": 120
+}

@@ -1,0 +1,11 @@
+{
+  "candidate": "03faf3de748948bbdf0a33b5de83edbedd969618",
+  "changed": [
+    "crates/nazo-state-server/src/replication/primary.rs",
+    "crates/nazo-state-server/src/replication/primary/backlog_tests.rs"
+  ],
+  "features_equal": true,
+  "independent_targets": true,
+  "parent": "b266f875110e982443b9a03512973e52739253b2",
+  "same_source_path": "/home/runner/work/_temp/pr158-f-replication-work/source"
+}

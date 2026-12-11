@@ -1,0 +1,44 @@
+{
+  "case": {
+    "id": "sync-replicated-set",
+    "mode": "sync",
+    "replica": true,
+    "workload": "set"
+  },
+  "client_affinity": [
+    2
+  ],
+  "client_command": [
+    "/usr/bin/taskset",
+    "-c",
+    "2",
+    "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver",
+    "run",
+    "33221",
+    "44141",
+    "set",
+    "sync",
+    "/home/runner/work/_temp/pr158-f-replication-evidence/cells/AA-00-sync-replicated-set-B",
+    "frozen-v2"
+  ],
+  "complete": false,
+  "driver_sha256": "10d035e334ccf60052a74eee314a7abced0d5158a7444dee9c5f25261ab96b88",
+  "failed_utc": "2026-12-11T16:15:25.430554+00:00",
+  "failure": "RuntimeError('driver barrier arrived after the hard deadline')",
+  "history": {
+    "first": 1,
+    "histlen": 11813,
+    "mature": false,
+    "offset": 11813,
+    "size": 1048576
+  },
+  "pids": {
+    "client": 9572,
+    "controller": 2573,
+    "primary": 9566,
+    "replica": 9568
+  },
+  "server_sha256": "a3e005337656a2c4ba392f299b656230b54251f9cb5ab1b7a91c81dece9ce67f",
+  "started_utc": "2026-12-11T16:12:24.717685+00:00",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 392, in cell\n    require(lines.line(hard_deadline) == {\"phase\": \"measured\"}, \"driver measured barrier\")\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 306, in line\n    require(time.monotonic() <= deadline, \"driver barrier arrived after the hard deadline\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/build.py\", line 37, in require\n    raise RuntimeError(message)\nRuntimeError: driver barrier arrived after the hard deadline\n"
+}

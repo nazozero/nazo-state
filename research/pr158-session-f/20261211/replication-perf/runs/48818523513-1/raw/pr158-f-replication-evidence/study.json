@@ -1,0 +1,113 @@
+{
+  "aa_cells": 14,
+  "ab_cells": 0,
+  "complete": false,
+  "controller_actual_affinity": [
+    3
+  ],
+  "failed_utc": "2026-12-11T16:15:25.431666+00:00",
+  "failure": "RuntimeError('driver barrier arrived after the hard deadline')",
+  "heavy_lock": "/tmp/pr158-research-heavy.lock",
+  "plan": {
+    "aa_bounds": {
+      "cpu": [
+        0.95,
+        1.05
+      ],
+      "p99": [
+        0.85,
+        1.15
+      ],
+      "throughput": [
+        0.95,
+        1.05
+      ]
+    },
+    "aa_dispersion": {
+      "cycle_p99": 1.5,
+      "local_p99": 1.5,
+      "throughput": 1.2,
+      "total_cpu": 1.2
+    },
+    "candidate": "03faf3de748948bbdf0a33b5de83edbedd969618",
+    "cases": [
+      {
+        "id": "memory-standalone-get",
+        "mode": "memory",
+        "replica": false,
+        "workload": "get"
+      },
+      {
+        "id": "memory-standalone-set",
+        "mode": "memory",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "memory-standalone-mixed50",
+        "mode": "memory",
+        "replica": false,
+        "workload": "mixed50"
+      },
+      {
+        "id": "memory-replicated-get",
+        "mode": "memory",
+        "replica": true,
+        "workload": "get"
+      },
+      {
+        "id": "memory-replicated-set",
+        "mode": "memory",
+        "replica": true,
+        "workload": "set"
+      },
+      {
+        "id": "memory-replicated-mixed50",
+        "mode": "memory",
+        "replica": true,
+        "workload": "mixed50"
+      },
+      {
+        "id": "sync-standalone-set",
+        "mode": "sync",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "sync-replicated-set",
+        "mode": "sync",
+        "replica": true,
+        "workload": "set"
+      }
+    ],
+    "global_prefix_poll_seconds": 5,
+    "global_prefix_poll_sleep_ms": 1,
+    "keys": 64,
+    "max_cell_seconds": 180,
+    "max_window_replication_bytes": 524288,
+    "max_window_request_bytes": 131072,
+    "memory_priming_writes": 32768,
+    "memory_seconds": 5,
+    "min_windows": 1000,
+    "pairs": 6,
+    "parent": "b266f875110e982443b9a03512973e52739253b2",
+    "pipeline": 16,
+    "profile": {
+      "codegen_units": 128,
+      "debug": 0,
+      "default_features": true,
+      "lto": "off",
+      "opt_level": 3
+    },
+    "schema": "pr158-f-real-replication-v2",
+    "sync_seconds": 10,
+    "total_seconds": 6000,
+    "value_bytes": 32,
+    "window_batches": 32
+  },
+  "plan_sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1",
+  "scope": "new full service replication study; O3 LTO-off debug0 CGU128; six AA pairs before any AB",
+  "source_sha": "822e2cef8394bd3f3a8b9d2026a50944e1bc9f60",
+  "started_utc": "2026-12-11T15:54:19.583155+00:00",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 538, in main\n    result = cell(case, binary, driver, output / \"cells\" / name, cpus, plan, step)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 392, in cell\n    require(lines.line(hard_deadline) == {\"phase\": \"measured\"}, \"driver measured barrier\")\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 306, in line\n    require(time.monotonic() <= deadline, \"driver barrier arrived after the hard deadline\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/build.py\", line 37, in require\n    raise RuntimeError(message)\nRuntimeError: driver barrier arrived after the hard deadline\n"
+}
