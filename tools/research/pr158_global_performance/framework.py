@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""One-runner, full-feature owner study. No result is final performance acceptance."""
+"""Frozen, paired default-release study; all results remain descriptive evidence."""
 import argparse
 import csv
-import gzip
 import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
-import random
 import re
+import shlex
 import shutil
 import signal
 from statistics import median
@@ -19,29 +18,16 @@ import time
 import traceback
 from types import SimpleNamespace
 
-ROOT = Path(__file__).resolve().parents[3]
-HARNESS = ROOT/'tools/redis_compat/pr158_performance'
-PROFILE = 'full-o3-off-cgu128'
-SOURCES = {
-    'parent': '3207c15d75d926846fde6d3e368d4de81a4dca3d',
-    'neutral': '256f8cabf863a2a7dc38b1aaa0d19b3c15014f04',
-    'view': '65b93f999e632c67441a6aae459b8aa79e144e9a',
-}
-CORE_FEATURES = {'fixed-clock', 'json', 'key-watch', 'persistence',
-                 'probabilistic', 'search', 'timeseries', 'vector'}
-SERVER_FEATURES = {'default', 'sentinel', 'vector', 'timeseries', 'probabilistic'}
-CONFIG = ['profile.release.opt-level=3', 'profile.release.lto="off"',
-          'profile.release.debug=0', 'profile.release.codegen-units=128',
-          'profile.release.incremental=false',
-          'profile.release.build-override.opt-level=3',
-          'profile.release.build-override.debug=0',
-          'profile.release.build-override.codegen-units=128']
-RUSTFLAGS = ['--edition=2024', '-C', 'opt-level=3', '-C', 'lto=off',
-             '-C', 'debuginfo=0', '-C', 'codegen-units=128']
-METRICS = ['commands_per_second', 'p99_us', 'cpu_ns', 'rss_kib', 'pss_kib', 'peak_rss_kib']
-AA_LIMITS = {'commands_per_second': (0.05, 0.20), 'cpu_ns': (0.075, 0.25),
-             'p99_us': (0.15, 0.35)}
-AB_ALERTS = {'commands_per_second': 0.05, 'cpu_ns': 0.075, 'p99_us': 0.15}
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import contracts
+
+BASE_METRICS = ('commands_per_second', 'p99_us', 'cpu_ns', 'rss_kib', 'pss_kib', 'peak_rss_kib')
+TCP_METRICS = ('clients_cpu_ns', 'total_cpu_ns', 'clients_rss_kib', 'total_rss_kib',
+               'clients_pss_kib', 'total_pss_kib')
+COMPARISONS = ('main-native-tcp', 'pr-commands-request', 'paired-native-tcp', 'paired-commands-request')
 
 
 def digest(path):
@@ -50,24 +36,75 @@ def digest(path):
 
 
 def write_json(path, value):
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True)+'\n')
+    temporary = path.with_name(path.name+'.writing')
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True)+'\n')
+    temporary.replace(path)
 
 
 def utc():
     return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
 
 
-def first_party_commands(stderr):
-    # Cargo can insert an ANSI reset between `Running` and its command. Keep
-    # the original stream, but parse the same text independently of its color.
+def single_option(tokens, flag):
+    values = [tokens[i+1] for i, token in enumerate(tokens[:-1]) if token == flag]
+    if len(values) != 1:
+        raise RuntimeError(f'expected one {flag}: {values}')
+    return values[0]
+
+
+def codegen_options(tokens):
+    result = {}
+    for i, token in enumerate(tokens):
+        value = tokens[i+1] if token == '-C' and i+1 < len(tokens) else token[2:] if token.startswith('-C') else None
+        if value is None:
+            continue
+        key, _, argument = value.partition('=')
+        if key in result:
+            raise RuntimeError('duplicate rustc codegen option: '+key)
+        result[key] = argument
+    return result
+
+
+def first_party_commands(stderr, expected_features):
+    """Read executed rustc commands, never infer release settings from a job name."""
     plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', stderr)
-    commands = [line for line in plain.splitlines() if 'Running `' in line
-                and re.search(r'--crate-name (nazo_state|nazo_state_server) ', line)]
-    if len(commands) != 3 or any('-C codegen-units=128' not in line or '-C opt-level=3' not in line
-                                 for line in commands):
-        raise RuntimeError('actual core/server rustc commands did not prove O3/CGU128')
-    return commands
+    records = []
+    for line in plain.splitlines():
+        if 'Running `' not in line or '--crate-name' not in line:
+            continue
+        tokens = shlex.split(line.split('Running `', 1)[1].rsplit('`', 1)[0])
+        crate = single_option(tokens, '--crate-name')
+        if crate not in ('nazo_state', 'nazo_state_server'):
+            continue
+        kind = single_option(tokens, '--crate-type')
+        options = codegen_options(tokens)
+        required = {'opt-level': '3', 'codegen-units': '1', 'debuginfo': '1'}
+        if any(options.get(key) != value for key, value in required.items()):
+            raise RuntimeError(f'actual {crate}/{kind} is not default O3/ThinLTO/CGU1/debug1: {options}')
+        if options.get('debug-assertions', 'off') not in ('off', 'no', 'false'):
+            raise RuntimeError('release debug assertions were overridden')
+        if any(key in options for key in ('target-cpu', 'profile-generate', 'profile-use', 'incremental')):
+            raise RuntimeError('unplanned compiler profile/CPU override')
+        if kind == 'bin' and options.get('lto') != 'thin':
+            raise RuntimeError('actual service linker did not use ThinLTO')
+        if kind != 'bin':
+            # Cargo may defer the library's ThinLTO to the final executable.
+            # Both the original flags and the final executable are retained.
+            if options.get('lto') not in (None, 'thin') or options.get('embed-bitcode') in ('no', 'off', 'false'):
+                raise RuntimeError('library cannot participate in the checked-in ThinLTO profile')
+        actual = sorted(token.split('=', 1)[1].strip('"') for i, token in enumerate(tokens)
+                        if i and tokens[i-1] == '--cfg' and token.startswith('feature='))
+        wanted = expected_features['core' if crate == 'nazo_state' else 'server']
+        if actual != sorted(wanted):
+            raise RuntimeError(f'actual rustc feature cfg differs for {crate}/{kind}: {actual} != {wanted}')
+        records.append(dict(crate=crate, kind=kind, argv=tokens, codegen=options,
+                            features=actual, original=line))
+    identities = [(row['crate'], row['kind']) for row in records]
+    if sorted(identities) != [('nazo_state', 'lib'), ('nazo_state_server', 'bin'), ('nazo_state_server', 'lib')]:
+        raise RuntimeError('expected exactly the executed core library, service library and service binary commands')
+    return records
 
 
 def topology():
@@ -89,111 +126,82 @@ def topology():
         cut = max(1, len(physical)//2)
         server = [cpu for group in physical[:cut] for cpu in group]
         client = [cpu for group in physical[cut:] for cpu in group]
-        disjoint_physical = all(row['core_id'] is not None and row['physical_package_id'] is not None for row in rows)
+        disjoint = all(row['core_id'] is not None and row['physical_package_id'] is not None for row in rows)
     else:
         cut = len(allowed)//2
-        server, client, disjoint_physical = allowed[:cut], allowed[cut:], False
+        server, client, disjoint = allowed[:cut], allowed[cut:], False
     return dict(allowed=allowed, logical_topology=rows, server_cpus=server,
-                client_cpus=client, disjoint_physical_cores=disjoint_physical,
-                tcp4_included=len(allowed) >= 4,
-                note='Four TCP clients round-robin over client_cpus; four dedicated physical client cores are not assumed.')
+                client_cpus=client, disjoint_physical_cores=disjoint,
+                physical_host_exclusivity_proven=False)
 
 
-def cells(include_tcp4):
-    # One explicit risk per cell, not the Cartesian product of every dimension.
-    rows = [('commands', 'memory', 32), ('commands', 'write', 32),
-            ('commands', 'sync', 32), ('request', 'memory', 32),
-            ('request', 'write', 4096), ('request', 'sync', 65536),
-            ('tcp', 'memory', 32), ('tcp', 'write', 4096), ('tcp', 'sync', 32)]
-    if include_tcp4:
-        rows += [('tcp4', 'memory', 32), ('tcp4', 'write', 65536), ('tcp4', 'sync', 32)]
-    return [dict(id=f'c{i+1:02}-{surface}-{mode}-v{width}', surface=surface,
-                 mode=mode, workload='mixed50', value_bytes=width,
-                 pipeline=1 if width == 65536 else 16,
-                 keys=16 if width == 65536 else 64,
-                 max_wal_mib=4096 if (surface, mode, width) == ('tcp4', 'write', 65536) else 1024)
-            for i, (surface, mode, width) in enumerate(rows)]
+def metrics_for(surface):
+    return BASE_METRICS+(TCP_METRICS if surface.startswith('tcp') else ())
 
 
-def clock_cells(include_tcp4):
-    rows = [('native', 'memory', 'get', 16), ('commands', 'memory', 'mixed50', 16),
-            ('request', 'memory', 'get', 16), ('tcp', 'memory', 'get', 1),
-            ('commands', 'write', 'mixed50', 16), ('request', 'sync', 'mixed50', 16)]
-    if include_tcp4:
-        rows += [('tcp4', 'memory', 'get', 16), ('tcp4', 'sync', 'mixed50', 16)]
-    return [dict(id=f'k{i+1:02}-{surface}-{mode}-{workload}-v32-p{pipeline}',
-                 surface=surface, mode=mode, workload=workload, value_bytes=32,
-                 pipeline=pipeline, keys=64, max_wal_mib=1024)
-            for i, (surface, mode, workload, pipeline) in enumerate(rows)]
-
-
-def schedule(panel, phases):
-    result = []
-    for phase, arms in phases.items():
-        for block in range(4):
-            order = list(enumerate(panel[phase] if isinstance(panel, dict) else panel))
-            random.Random(158+block).shuffle(order)
-            for index, cell in order:
-                roles = list(arms)
-                # Each cell has exactly two AB and two BA blocks, fixed before data.
-                if (block in (1, 2)) != bool(index % 2):
-                    roles.reverse()
-                result += [dict(phase=phase, block=block, cell_id=cell['id'],
-                                role=role, source=arms[role]) for role in roles]
-    return result
-
-
-def pair_report(rows, roles):
-    result = dict(observed_rows=len(rows), complete=False, valid=False)
+def pair_report(rows, roles, cell):
+    result = dict(observed_rows=len(rows), complete=False, valid=False,
+                  tail_sample_target_met=False, metric_scope=list(metrics_for(cell['surface'])))
     keys = [(row['block'], row['role']) for row in rows]
     expected = {(block, role) for block in range(4) for role in roles}
     if len(keys) != len(set(keys)):
         raise ValueError('duplicate block/role observation')
     if set(keys) != expected:
         result['missing'] = sorted(expected-set(keys))
+        result['unexpected'] = sorted(set(keys)-expected)
         return result
     pairs = [[next(row for row in rows if row['block'] == block and row['role'] == role)
               for role in roles] for block in range(4)]
     result.update(complete=True, valid=all(
         row['final_state_verified'] and (row['mode'] == 'memory' or row['reopen_verified'])
         and row['minimum_batches_met'] and row['time_target_met']
-        and all(sample['batches'] >= 1000 for sample in row['samples']) for row in rows),
+        and all(sample['batches'] >= cell['min_batches'] for sample in row['samples']) for row in rows),
         minimum_client_batches=min(sample['batches'] for row in rows for sample in row['samples']),
         all_time_targets_met=all(row['time_target_met'] for row in rows),
-        all_minimum_batches_met=all(row['minimum_batches_met'] for row in rows))
-    for metric in METRICS:
-        ratios = [right[metric]/left[metric] for left, right in pairs]
-        result[metric] = dict(baseline_median=median(left[metric] for left, _ in pairs),
-                              candidate_median=median(right[metric] for _, right in pairs),
-                              paired_baselines=[left[metric] for left, _ in pairs],
-                              paired_ratios=ratios, paired_median=median(ratios),
-                              paired_deltas=[right[metric]-left[metric] for left, right in pairs],
-                              improved_pairs=sum(ratio > 1 if metric == 'commands_per_second' else ratio < 1
-                                                 for ratio in ratios))
+        all_minimum_batches_met=all(row['minimum_batches_met'] for row in rows),
+        tail_sample_target_met=all(row['tail_sample_target_met'] for row in rows),
+        tail_low_sample_observations=[dict(block=row['block'], role=row['role'], batches=[s['batches'] for s in row['samples']])
+            for row in rows if not row['tail_sample_target_met']],
+        cap_observations=[dict(block=row['block'], role=row['role'], cap=row['batch_cap_per_client'])
+            for row in rows if row['hit_batch_cap']],
+        tail_policy='Low sample P99 is retained and described; it does not change AA eligibility.')
+    for metric in metrics_for(cell['surface']):
+        values = [(left[metric], right[metric]) for left, right in pairs]
+        if any(not isinstance(a, (int, float)) or not isinstance(b, (int, float))
+               or not (0 < a < float('inf') and 0 < b < float('inf')) for a, b in values):
+            raise RuntimeError('missing, nonpositive or nonfinite measured metric: '+metric)
+        ratios = [b/a for a, b in values]
+        result[metric] = dict(baseline_median=median(a for a, _ in values),
+            candidate_median=median(b for _, b in values), paired_baselines=[a for a, _ in values],
+            paired_candidates=[b for _, b in values], paired_ratios=ratios, paired_median=median(ratios),
+            paired_deltas=[b-a for a, b in values],
+            improved_pairs=[i for i, ratio in enumerate(ratios) if (ratio > 1 if metric == 'commands_per_second' else ratio < 1)],
+            adverse_pairs=[i for i, ratio in enumerate(ratios) if (ratio < 1 if metric == 'commands_per_second' else ratio > 1)],
+            equal_pairs=[i for i, ratio in enumerate(ratios) if ratio == 1])
     return result
 
 
 def aa_reasons(report):
     if not report['valid']:
-        return ['incomplete, incorrect, time target or per-client sample floor not met']
+        return ['incomplete, incorrect, time target or per-client execution sample floor not met']
     reasons = []
-    for metric, (center, maximum) in AA_LIMITS.items():
-        values = report[metric]
-        if abs(values['paired_median']-1) > center+1e-12:
-            reasons.append(metric+': paired median outside preregistered AA tolerance')
-        if any(abs(value-1) > maximum+1e-12 for value in values['paired_ratios']):
-            reasons.append(metric+': individual pair outside preregistered AA tolerance')
-    for metric in ('rss_kib', 'pss_kib'):
-        values = report[metric]
-        for delta, baseline in zip(values['paired_deltas'], values['paired_baselines']):
-            if abs(delta) > max(4096, 0.05*baseline):
-                reasons.append(metric+': pair exceeds max(5%, 4 MiB) AA variation')
-                break
+    for metric, (center, maximum) in contracts.AA_LIMITS.items():
+        if metric not in report['metric_scope']:
+            continue
+        value = report[metric]
+        if abs(value['paired_median']-1) > center+1e-12:
+            reasons.append(metric+': paired median outside frozen AA tolerance')
+        if any(abs(ratio-1) > maximum+1e-12 for ratio in value['paired_ratios']):
+            reasons.append(metric+': individual pair outside frozen AA tolerance')
+    for metric in (m for m in report['metric_scope'] if m.endswith(('rss_kib', 'pss_kib')) and m != 'peak_rss_kib'):
+        value = report[metric]
+        if any(abs(delta) > max(4096, 0.05*baseline)
+               for delta, baseline in zip(value['paired_deltas'], value['paired_baselines'])):
+            reasons.append(metric+': pair exceeds max(5%, 4 MiB) AA variation')
     return reasons
 
 
 def recovery_cases(output):
-    # libtest may print its test-name prefix before the first --nocapture line.
     rows = re.findall(r'mode=(sync(?:-group)?) disable_group=(true|false) '
         r'explicit_barrier=(true|false) shared=(true|false) width=(\d+) '
         r'recovered_keys=(\d+) writers=(\d+) waves=(\d+)', output)
@@ -205,7 +213,7 @@ def recovery_cases(output):
         raise RuntimeError('recovery oracle did not emit all 48 unique isolated combinations')
     for row in rows:
         if row[5:] != ('1' if row[3] == 'true' else '4', '4', '3'):
-            raise RuntimeError('recovery oracle key/writer/wave contract changed')
+            raise RuntimeError('recovery key/writer/wave contract changed')
     return rows
 
 
@@ -226,48 +234,44 @@ class Study:
         self.storage.mkdir()
         self.started = time.monotonic()
         self.sequence = 0
-        self.manifests = {}
-        self.rows = {}
+        self.manifests, self.rows = {}, {}
+        self.measuring = False
         self.state = dict(status='running', started_utc=utc(), performance_accepted=False)
         self.env = os.environ.copy()
         removed = []
         for key in list(self.env):
-            if (key.startswith(('CARGO_PROFILE_', 'NAZO_')) or 'RUSTFLAGS' in key
+            if (key.startswith(('CARGO_', 'NAZO_')) or 'RUSTFLAGS' in key
                     or key in ('RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER', 'RUSTC_BOOTSTRAP',
-                               'RUSTC', 'RUSTDOC', 'CARGO_BUILD_RUSTC', 'CARGO_BUILD_TARGET',
-                               'CARGO_BUILD_RUSTC_WRAPPER', 'CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER',
-                               'REQUEST_BYTE_LIMIT')):
+                               'RUSTC', 'RUSTDOC', 'REQUEST_BYTE_LIMIT', *getattr(contracts, 'DRIVER_ENV', ()))):
                 removed.append(key)
                 self.env.pop(key)
-        self.env.update(RUSTUP_TOOLCHAIN='1.100.0', CARGO_BUILD_JOBS='2',
-                        CARGO_INCREMENTAL='0', CARGO_TERM_COLOR='never', CARGO_TARGET_DIR=str(self.target),
-                        RUSTC_WRAPPER='', RUSTC_WORKSPACE_WRAPPER='', RUSTFLAGS='',
-                        CARGO_ENCODED_RUSTFLAGS='')
+        self.env.update(RUSTUP_TOOLCHAIN='1.100.0', CARGO_BUILD_JOBS=str(args.build_jobs),
+                        CARGO_INCREMENTAL='0', CARGO_TERM_COLOR='never',
+                        CARGO_TARGET_DIR=str(self.target), CARGO_HOME=str(self.work/'cargo-home'))
         self.environment = {key: self.env[key] for key in ('RUSTUP_TOOLCHAIN', 'CARGO_BUILD_JOBS',
-                            'CARGO_INCREMENTAL', 'CARGO_TERM_COLOR', 'CARGO_TARGET_DIR', 'RUSTC_WRAPPER',
-                            'RUSTC_WORKSPACE_WRAPPER', 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS')}
+                            'CARGO_INCREMENTAL', 'CARGO_TERM_COLOR', 'CARGO_TARGET_DIR', 'CARGO_HOME')}
         self.environment['removed_inherited_keys'] = sorted(removed)
+        write_json(self.output/'status.json', self.state)
 
     def remaining(self):
         value = self.args.budget_seconds-(time.monotonic()-self.started)
         if value <= 0:
-            raise BudgetExpired('global research budget exhausted; preserve incomplete evidence')
+            raise BudgetExpired('global research budget exhausted; partial evidence retained')
         return value
 
     def command(self, label, argv, cwd=None, env=None, timeout=None, cpus=None):
+        argv = [str(value) for value in argv]
+        if self.measuring and (argv[0] in ('cargo', 'rustc') or argv[0] == getattr(self, 'compiler', None)):
+            raise RuntimeError('compiler execution after measurement started is forbidden')
         self.sequence += 1
         base = self.output/'commands'/f'{self.sequence:03}-{label}'
         base.parent.mkdir(exist_ok=True)
-        record = dict(command=argv, cwd=str(cwd or ROOT), started_utc=utc(),
-                      environment=self.environment, cpus=cpus or sorted(os.sched_getaffinity(0)),
-                      affinity_explicit=cpus is not None, timeout=False)
+        record = dict(command=argv, cwd=str(cwd or ROOT), started_utc=utc(), environment=self.environment,
+                      cpus=cpus or sorted(os.sched_getaffinity(0)), affinity_explicit=cpus is not None, timeout=False)
         if env is not None:
-            record['command_environment'] = {key: env.get(key) for key in
-                ('NAZO_SERVER_UNDER_TEST', 'NAZO_TEST_DATA_ROOT')}
+            record['command_environment'] = {key: env.get(key) for key in ('NAZO_SERVER_UNDER_TEST', 'NAZO_TEST_DATA_ROOT')}
         write_json(base.with_suffix('.json'), record)
-        started = time.monotonic()
-        child = None
-        successful = False
+        started, child, successful = time.monotonic(), None, False
         try:
             with base.with_suffix('.stdout').open('wb') as stdout, base.with_suffix('.stderr').open('wb') as stderr:
                 child = subprocess.Popen(argv, cwd=cwd or ROOT, env=env or self.env,
@@ -282,370 +286,386 @@ class Study:
             raise BudgetExpired(f'{label} timed out; see {base}') from error
         finally:
             if child is not None and (not successful or child.poll() is None):
-                # A failed group leader may have already exited while rustc or
-                # an oracle's server child is still alive in its process group.
                 try:
                     os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
                 child.wait()
-            record.update(finished_utc=utc(), seconds=time.monotonic()-started,
-                          exit=child.returncode if child else None)
+            record.update(finished_utc=utc(), seconds=time.monotonic()-started, exit=child.returncode if child else None)
             for suffix in ('stdout', 'stderr'):
                 path = base.with_suffix('.'+suffix)
                 if path.exists():
-                    record[suffix] = dict(path=str(path.relative_to(self.output)), bytes=path.stat().st_size,
-                                          sha256=digest(path))
+                    record[suffix] = dict(path=str(path.relative_to(self.output)), bytes=path.stat().st_size, sha256=digest(path))
             write_json(base.with_suffix('.json'), record)
         return base.with_suffix('.stdout')
 
     def git(self, label, *arguments, cwd=None):
         return self.command(label, ['git', *arguments], cwd=cwd).read_text().strip()
 
+    def host_snapshot(self, label):
+        destination = self.output/'host'/label
+        destination.mkdir(parents=True)
+        for name in ('stat', 'loadavg', 'meminfo', 'self/status'):
+            source = Path('/proc')/name
+            if source.exists():
+                (destination/name.replace('/', '-')).write_bytes(source.read_bytes())
+        write_json(destination/'at.json', dict(utc=utc(), monotonic_ns=time.monotonic_ns()))
+        self.command('processes-'+label, ['ps', '-eo', 'pid,ppid,comm,pcpu,rss'])
+
+    def assert_no_cargo_configuration(self, role):
+        directories = [self.measured, *self.measured.parents, Path(self.env['CARGO_HOME'])]
+        paths = sorted({str(directory/name) for directory in directories
+                        for name in ('.cargo/config', '.cargo/config.toml') if (directory/name).exists()})
+        paths += [str(Path(self.env['CARGO_HOME'])/name) for name in ('config', 'config.toml')
+                  if (Path(self.env['CARGO_HOME'])/name).exists()]
+        write_json(self.output/'builds'/role/'cargo-config-discovery.json', dict(found=paths,
+                   policy='No inherited or checked-in Cargo config may silently change this frozen default-profile comparison.'))
+        if paths:
+            raise RuntimeError('unexpected Cargo configuration; inspect before changing the frozen contract')
+
     def preflight(self):
+        if sys.platform != 'linux':
+            raise RuntimeError('Linux process counters and ELF validation are required')
         self.topology = topology()
-        extras = {}
-        for item in self.args.extra_parent_arm:
-            name, sha = item.split('=', 1)
-            if not re.fullmatch(r'[a-z][a-z0-9_]*', name) or name in SOURCES or name in extras:
-                raise ValueError('extra arm needs a unique lowercase source name')
-            if not re.fullmatch(r'[0-9a-f]{40}', sha):
-                raise ValueError('extra arm must pin a complete 40-character commit SHA')
-            extras[name] = sha
-        self.sources = dict(SOURCES, **extras)
-        self.panel = cells(self.topology['tcp4_included'])
-        self.phases = {'aa': {'parent_a': 'parent', 'parent_b': 'parent'},
-                       'neutral': {'parent': 'parent', 'neutral': 'neutral'},
-                       'view': {'neutral': 'neutral', 'view': 'view'}}
-        self.panels = {phase: self.panel for phase in self.phases}
-        for name in extras:
-            self.phases['aa-extra-'+name] = {'parent_a': 'parent', 'parent_b': 'parent'}
-            self.phases['extra-'+name] = {'parent': 'parent', name: name}
-            panel = clock_cells(self.topology['tcp4_included']) if name == 'clock' else self.panel
-            self.panels['aa-extra-'+name] = self.panels['extra-'+name] = panel
-        self.schedule = schedule(self.panels, self.phases)
-        self.plan = dict(profile=PROFILE, sources=self.sources, owner_sources=SOURCES,
-            phases=self.phases, cells=self.panels, schedule=self.schedule, topology=self.topology,
-            blocks=4, ms=1000, max_ms=8000, min_batches=1000,
-            environment=self.environment, cargo_config=CONFIG, driver_flags=RUSTFLAGS,
-            aa_limits=AA_LIMITS, aa_memory='every RSS/PSS pair within max(5%, 4 MiB)',
-            ab_review_alerts=AB_ALERTS, ab_memory_review_alert='paired median growth above max(5%, 1 MiB)',
-            decision='AA failure or missing/time/sample evidence is inconclusive; never filter rows or change floors. A/B signals are descriptive review alerts, not final acceptance.',
-            budget_seconds=self.args.budget_seconds, parent_binary_reused_for_aa=True,
-            optional_arm_policy='only after complete valid owner phases; require at least 1200 remaining seconds before building each extra; independent same-parent AA panel before its A/B',
-            measured_path=str(self.measured), source_strategy='one detached worktree in the verified checkout object database; no second shared clone',
-            source_switch='exact checkout at same path; clean only core/server release artifacts between sources',
-            accounting='whole-batch closed-loop latency including checks; Native/commands/request include driver CPU/RSS/PSS; TCP covers service only; process CPU clocks around ready/measured; peak RSS includes setup; WAL bytes are not physical device traffic',
-            retention='all raw logs, histograms, measurements, command receipts, storage hashes/lengths; large binaries and storage payloads remain outside uploaded output',
-            harness={name: digest(HARNESS/name) for name in ('run.py', 'driver.rs')},
-            runner_sha256=digest(Path(__file__)), infra_head=self.git('infra-head', 'rev-parse', 'HEAD'))
+        self.plan = contracts.make_plan(ROOT, self.args.candidate, self.args.comparison, self.args.segment,
+                                        paired_baseline=self.args.paired_baseline)
+        self.plan.update(topology=self.topology, environment=self.environment,
+            budget_seconds=self.args.budget_seconds, cargo_config_overrides=[], driver_flags=contracts.DRIVER_FLAGS,
+            measured_path=str(self.measured), target_path=str(self.target),
+            source_switch='One exact detached checkout path; clean every local first-party package before the second build.',
+            aa_policy='Finish every AA window before any AB; each rejected cell has zero AB windows. No retry or replacement.',
+            timing_scope='Whole closed-loop batch including reply checks. Native/API includes its complete process; TCP reports service, client and their sum.',
+            memory_scope='RSS/PSS are observed process resident pages; peak RSS includes construction and warmup.',
+            retention='Original command stderr/stdout, source contracts, actual rustc/Cargo receipts, full product/driver ELFs and core/service rlibs, all raw cells/histograms, every adverse pair, failures and ACK/SIGKILL/reopen records.',
+            binary_retention='Copied and hashed before any timing; immutable paths used for both AA roles and all AB windows.',
+            wal_scope='Logical/allocated WAL file bytes, not physical device traffic; per-window limits remain visible.',
+            harness={name: dict(bytes=(HERE/name).stat().st_size, sha256=digest(HERE/name))
+                     for name in ('framework.py', 'contracts.py', 'measurement.py', 'driver.rs', 'process_metrics.py', 'sync_group_recovery.rs')},
+            infra_head=self.git('infra-head', 'rev-parse', 'HEAD'),
+            infra_tree=self.git('infra-tree', 'rev-parse', 'HEAD^{tree}'))
+        if self.git('infra-clean', 'status', '--porcelain'):
+            raise RuntimeError('freeze and commit the complete harness before a real experiment')
         self.plan['github'] = {key: os.environ.get(key) for key in
             ('GITHUB_SHA', 'GITHUB_REF', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'RUNNER_OS', 'RUNNER_ARCH')}
         write_json(self.output/'plan.json', self.plan)
         self.rustc = self.command('rustc-version', ['rustc', '-Vv']).read_text()
         self.cargo = self.command('cargo-version', ['cargo', '-V']).read_text()
         if not self.rustc.startswith('rustc 1.100.0 '):
-            raise RuntimeError('this study requires Rust 1.100.0')
-        compiler = self.command('rustc-real-path', ['rustup', 'which', '--toolchain', '1.100.0', 'rustc']).read_text().strip()
-        self.compiler = str(Path(compiler).resolve())
+            raise RuntimeError('this frozen study requires Rust 1.100.0')
+        self.compiler = str(Path(self.command('rustc-real-path', ['rustup', 'which', '--toolchain', '1.100.0', 'rustc']).read_text().strip()).resolve())
         with Path(self.compiler).open('rb') as stream:
             if stream.read(4) != b'\x7fELF':
-                raise RuntimeError('rustup which rustc did not resolve a real Linux ELF compiler')
-        self.compiler_identity = dict(path=self.compiler, sha256=digest(self.compiler),
-                                      bytes=Path(self.compiler).stat().st_size)
-        actual_version = self.command('compiler-elf-version', [self.compiler, '-Vv']).read_text()
-        if actual_version != self.rustc:
-            raise RuntimeError('rustc shim and resolved compiler disagree')
+                raise RuntimeError('resolved compiler is not a Linux ELF')
+        self.compiler_identity = dict(path=self.compiler, sha256=digest(self.compiler), bytes=Path(self.compiler).stat().st_size)
+        if self.command('compiler-version', [self.compiler, '-Vv']).read_text() != self.rustc:
+            raise RuntimeError('rustup shim and resolved compiler disagree')
         self.env['RUSTC'] = self.compiler
         self.environment['RUSTC'] = self.compiler
         self.plan['compiler_elf'] = self.compiler_identity
         write_json(self.output/'plan.json', self.plan)
+        self.plan_sha256 = digest(self.output/'plan.json')
         for label, argv in [('lscpu', ['lscpu', '--json']), ('filesystem', ['findmnt', '--target', str(self.storage), '--json']),
                             ('disk', ['df', '-B1', str(self.work)]), ('kernel', ['uname', '-a'])]:
             self.command(label, argv)
-        for name, sha in self.sources.items():
-            self.git('tree-'+name, 'cat-file', '-e', sha+'^{tree}')
-            if name != 'parent':
-                self.git('ancestry-'+name, 'merge-base', '--is-ancestor', SOURCES['parent'], sha)
-        self.git('measured-worktree', 'worktree', 'add', '--detach', str(self.measured), SOURCES['parent'])
+        self.host_snapshot('before-build')
+        self.git('measured-worktree', 'worktree', 'add', '--detach', str(self.measured), self.plan['sources']['baseline']['sha'])
 
-    def symbols(self, role, label, binary):
-        prefix = self.output/'symbols'/role/label
-        prefix.parent.mkdir(parents=True, exist_ok=True)
-        size = self.command(role+'-'+label+'-sections', ['size', '-A', '-d', str(binary)])
-        shutil.copyfile(size, prefix.with_suffix('.sections.txt'))
-        nm = self.command(role+'-'+label+'-symbols', ['nm', '-S', '--size-sort', '--radix=d', str(binary)])
-        raw_sha = digest(nm)
-        with nm.open('rb') as source, gzip.open(prefix.with_suffix('.symbols.txt.gz'), 'wb') as target:
-            shutil.copyfileobj(source, target)
-        receipt_path = nm.with_suffix('.json')
-        receipt = json.loads(receipt_path.read_text())
-        receipt['stdout']['compressed_path'] = str(prefix.with_suffix('.symbols.txt.gz').relative_to(self.output))
-        write_json(receipt_path, receipt)
-        nm.unlink()
-        sections = self.command(role+'-'+label+'-text', ['readelf', '--wide', '--sections', str(binary)])
-        matches = re.findall(r'^\s*\[\s*\d+\]\s+\.text\s+\S+\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s',
-                             sections.read_text(), re.MULTILINE)
-        if len(matches) != 1:
-            raise RuntimeError('expected exactly one ELF .text section')
-        offset, length = (int(value, 16) for value in matches[0])
-        section_hash = hashlib.sha256()
-        with binary.open('rb') as stream:
-            stream.seek(offset)
-            remaining = length
-            while remaining:
-                chunk = stream.read(min(1024*1024, remaining))
-                if not chunk:
-                    raise RuntimeError('ELF .text exceeds file length')
-                section_hash.update(chunk)
-                remaining -= len(chunk)
-        record = dict(binary_sha256=digest(binary), binary_bytes=binary.stat().st_size,
-                      text_sha256=section_hash.hexdigest(), text_bytes=length, text_offset=offset,
-                      nm_raw_sha256=raw_sha, nm_gzip_sha256=digest(prefix.with_suffix('.symbols.txt.gz')))
-        write_json(prefix.with_suffix('.json'), record)
-        return record
+    def retain_binary(self, source, destination, label, elf=False):
+        source, destination = Path(source), Path(destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        before = digest(source)
+        shutil.copy2(source, destination)
+        if digest(destination) != before or digest(source) != before:
+            raise RuntimeError('binary changed while being frozen: '+label)
+        if elf:
+            with destination.open('rb') as stream:
+                if stream.read(4) != b'\x7fELF':
+                    raise RuntimeError('expected actual ELF: '+label)
+        return dict(path=str(destination), retained_path=str(destination.relative_to(self.output)),
+                    source_path=str(source), bytes=destination.stat().st_size, sha256=before, full_payload_retained=True)
 
-    def build(self, role, sha, first):
+    def build(self, role):
+        contract = self.plan['sources'][role]
+        sha = contract['sha']
         self.state['stage'] = 'build-'+role
         write_json(self.output/'status.json', self.state)
         self.git('checkout-'+role, 'checkout', '--detach', sha, cwd=self.measured)
-        if self.git('clean-source-'+role, 'status', '--porcelain', cwd=self.measured):
-            raise RuntimeError('measured source must be clean')
-        tree = self.git('source-tree-'+role, 'rev-parse', 'HEAD^{tree}', cwd=self.measured)
+        if self.git('source-clean-'+role, 'status', '--porcelain', cwd=self.measured):
+            raise RuntimeError('measured source must be clean before compilation')
+        if self.git('source-tree-'+role, 'rev-parse', 'HEAD^{tree}', cwd=self.measured) != contract['tree']:
+            raise RuntimeError('measured tree differs from the frozen source contract')
         output = self.output/'builds'/role
-        output.mkdir(parents=True)
-        binaries = self.work/'binaries'/role
-        binaries.mkdir(parents=True)
-        manifest = dict(complete=False, source=dict(head=sha, tree=tree, dirty=False), profile=PROFILE,
-                        repository=str(self.measured), cargo_config=CONFIG, rustc=self.rustc, cargo=self.cargo,
-                        compiler_elf=self.compiler_identity,
-                        driver_source_sha256=digest(HARNESS/'driver.rs'), wrapper_sha256=None,
-                        environment=self.environment, binaries={}, artifact_contract='one default server lib+bin Cargo invocation; drivers link its actual full-union rlibs')
+        output.mkdir(parents=True, exist_ok=True)
+        self.assert_no_cargo_configuration(role)
+        manifest = dict(complete=False, source=dict(head=sha, tree=contract['tree'], dirty=False),
+            source_contract=contract, profile=contracts.PROFILE, repository=str(self.measured), cargo_config=[],
+            rustc=self.rustc, cargo=self.cargo, compiler_elf=self.compiler_identity,
+            driver_source_sha256=digest(HERE/'driver.rs'), environment=self.environment, binaries={},
+            artifact_contract='One default-feature service lib+bin Cargo invocation; Native driver links its exact core rlib.')
         write_json(output/'manifest.json', manifest)
-        if not first:
+        metadata_path = self.command('metadata-'+role, ['cargo', 'metadata', '--format-version=1', '--locked'], cwd=self.measured)
+        metadata = json.loads(metadata_path.read_text())
+        first_party = [package for package in metadata['packages']
+                       if Path(package['manifest_path']).resolve().is_relative_to(self.measured)]
+        if not first_party:
+            raise RuntimeError('metadata did not bind any local first-party packages')
+        local_ids = {package['id'] for package in first_party}
+        package_specs = sorted({package['name']+'@'+package['version'] for package in first_party})
+        write_json(output/'first-party-packages.json', first_party)
+        if role == 'baseline':
+            if self.target.exists():
+                raise RuntimeError('baseline must start from a fresh target directory')
+        else:
             self.command('clean-'+role, ['cargo', 'clean', '--release', '--offline', '--locked',
-                                        '-p', 'nazo-state', '-p', 'nazo-state-server'], cwd=self.measured)
-        elif self.target.exists():
-            raise RuntimeError('parent must start with a fresh target directory')
-        options = [item for config in CONFIG for item in ('--config', config)]
+                        *[argument for package in package_specs for argument in ('-p', package)]], cwd=self.measured)
         cargo_json = self.command('cargo-'+role, ['cargo', 'build', '--release', '--locked', '--verbose',
-            '--jobs', '2', '--message-format=json-render-diagnostics', *options,
+            '--jobs', str(self.args.build_jobs), '--message-format=json-render-diagnostics',
             '-p', 'nazo-state-server', '--lib', '--bin', 'nazo-state-server'], cwd=self.measured)
         shutil.copyfile(cargo_json, output/'cargo.jsonl')
-        artifacts = [json.loads(line) for line in cargo_json.read_text().splitlines()
-                     if line.startswith('{') and json.loads(line).get('reason') == 'compiler-artifact']
+        artifacts = []
+        for line in cargo_json.read_text().splitlines():
+            row = json.loads(line)
+            if row.get('reason') == 'compiler-artifact':
+                artifacts.append(row)
+        if any(artifact['fresh'] for artifact in artifacts if artifact['package_id'] in local_ids):
+            raise RuntimeError('a local first-party artifact was reused instead of rebuilt')
 
-        def unique(name, extension):
+        def unique(name, suffix):
             found = [(artifact, filename) for artifact in artifacts if artifact['target']['name'] == name
-                     for filename in artifact['filenames'] if filename.endswith(extension)]
+                     for filename in artifact['filenames'] if filename.endswith(suffix)]
             if len(found) != 1:
-                raise RuntimeError(f'expected one full-union {name} {extension}: {found}')
+                raise RuntimeError(f'expected one actual {name} {suffix}: {len(found)}')
             return found[0]
 
         core, core_rlib = unique('nazo_state', '.rlib')
         service, server_rlib = unique('nazo_state_server', '.rlib')
         executable = [artifact for artifact in artifacts if artifact.get('executable')
                       and artifact['target']['name'] == 'nazo-state-server']
-        if len(executable) != 1 or set(core['features']) != CORE_FEATURES or set(service['features']) != SERVER_FEATURES:
-            raise RuntimeError('actual server/core feature union or executable does not match the plan')
-        if any(artifact['profile']['opt_level'] != '3' or artifact['profile']['debug_assertions']
-               for artifact in (core, service, executable[0])):
-            raise RuntimeError('Cargo artifact profile is not optimized release')
-        stderr = cargo_json.with_suffix('.stderr').read_text()
-        first_party = first_party_commands(stderr)
-        (output/'first-party-rustc.txt').write_text('\n'.join(first_party)+'\n')
+        if len(executable) != 1:
+            raise RuntimeError('expected exactly one actual service executable')
+        expected = contract['features']
+        if sorted(core['features']) != expected['core'] or sorted(service['features']) != expected['server'] or sorted(executable[0]['features']) != expected['server']:
+            raise RuntimeError('actual Cargo core/service feature graph differs from the arm-specific source contract')
+        for artifact in (core, service, executable[0]):
+            if artifact['fresh'] or artifact['profile']['opt_level'] != '3' or artifact['profile']['debug_assertions']:
+                raise RuntimeError('Cargo first-party artifact is not a fresh optimized release')
+            if not Path(artifact['manifest_path']).resolve().is_relative_to(self.measured):
+                raise RuntimeError('first-party compiler artifact came from a different source checkout')
+        actual_commands = first_party_commands(cargo_json.with_suffix('.stderr').read_text(), expected)
+        write_json(output/'first-party-rustc.json', actual_commands)
+        (output/'first-party-rustc.txt').write_text('\n'.join(row['original'] for row in actual_commands)+'\n')
         manifest.update(artifacts=artifacts, core_features=core['features'], server_features=service['features'],
-                        linked_rlibs={name: dict(path=path, sha256=digest(path), bytes=Path(path).stat().st_size)
-                                      for name, path in [('nazo_state', core_rlib), ('nazo_state_server', server_rlib)]})
+            local_first_party_packages=package_specs, actual_rustc_commands=actual_commands, linked_rlibs={})
+        for name, path in [('nazo_state', core_rlib), ('nazo_state_server', server_rlib)]:
+            manifest['linked_rlibs'][name] = self.retain_binary(path, output/'rlibs'/Path(path).name, role+'-'+name)
+        manifest['binaries']['server'] = self.retain_binary(executable[0]['executable'], output/'bin'/'server', role+'-server', elf=True)
         write_json(output/'manifest.json', manifest)
-        shutil.copy2(executable[0]['executable'], binaries/'server')
-        manifest['binaries']['server'] = dict(path=str(binaries/'server'), sha256=digest(binaries/'server'),
-                                             bytes=(binaries/'server').stat().st_size)
-        write_json(output/'manifest.json', manifest)
-        dependencies = sorted({str(Path(filename).parent) for artifact in artifacts for filename in artifact['filenames']})
-        for label, cfg in [('native-driver', None), ('commands-driver', 'embedded_commands'), ('wire-driver', 'wire_only')]:
-            command = [self.compiler, *RUSTFLAGS, '--check-cfg', 'cfg(wire_only)', '--check-cfg', 'cfg(embedded_commands)']
+        dependency_directories = sorted({str(Path(filename).parent) for artifact in artifacts for filename in artifact['filenames']})
+        drivers = [('native-driver', None)]
+        if contracts.uses_commands(self.args.comparison):
+            drivers.append(('commands-driver', 'embedded_commands'))
+        for label, cfg in drivers:
+            binary = self.work/'drivers'/role/label
+            binary.parent.mkdir(parents=True, exist_ok=True)
+            argv = [self.compiler, *contracts.DRIVER_FLAGS, '--check-cfg', 'cfg(wire_only)', '--check-cfg', 'cfg(embedded_commands)']
             if cfg:
-                command += ['--cfg', cfg]
-            command += [item for directory in dependencies for item in ('-L', 'dependency='+directory)]
-            if cfg != 'wire_only':
-                command += ['--extern', 'nazo_state='+core_rlib]
-            if cfg == 'embedded_commands':
-                command += ['--extern', 'nazo_state_server='+server_rlib]
-            command += [str(HARNESS/'driver.rs'), '-o', str(binaries/label)]
-            self.command(role+'-'+label, command, timeout=240)
-            manifest['binaries'][label] = dict(path=str(binaries/label), sha256=digest(binaries/label),
-                                              bytes=(binaries/label).stat().st_size)
+                argv += ['--cfg', cfg]
+            argv += [argument for directory in dependency_directories for argument in ('-L', 'dependency='+directory)]
+            argv += ['--extern', 'nazo_state='+core_rlib]
+            if cfg:
+                argv += ['--extern', 'nazo_state_server='+server_rlib]
+            argv += [str(HERE/'driver.rs'), '-o', str(binary)]
+            self.command(role+'-'+label, argv)
+            record = self.retain_binary(binary, output/'bin'/label, role+'-'+label, elf=True)
+            record['actual_command'] = argv
+            record['linked_rlibs'] = {name: manifest['linked_rlibs'][name]['sha256']
+                                     for name in ('nazo_state', 'nazo_state_server') if cfg or name == 'nazo_state'}
+            manifest['binaries'][label] = record
             write_json(output/'manifest.json', manifest)
-        for label in ('server', 'native-driver', 'commands-driver', 'wire-driver'):
-            path = binaries/label
-            manifest['binaries'][label] = dict(path=str(path), sha256=digest(path), bytes=path.stat().st_size,
-                                              sections=self.symbols(role, label, path))
-            write_json(output/'manifest.json', manifest)
-        if self.git('source-after-'+role, 'rev-parse', 'HEAD', cwd=self.measured) != sha or self.git('status-after-'+role, 'status', '--porcelain', cwd=self.measured):
+        if self.git('head-after-'+role, 'rev-parse', 'HEAD', cwd=self.measured) != sha or self.git('clean-after-'+role, 'status', '--porcelain', cwd=self.measured):
             raise RuntimeError('source changed while compiling')
-        manifest['native_shards'] = int(self.command(role+'-shards', [str(binaries/'native-driver'), 'shards'],
+        manifest['native_shards'] = int(self.command(role+'-shards', [manifest['binaries']['native-driver']['path'], 'shards'],
             cpus=self.topology['server_cpus'], timeout=30).read_text())
         manifest['complete'] = True
         write_json(output/'manifest.json', manifest)
         self.manifests[role] = manifest
         self.command('disk-after-'+role, ['df', '-B1', str(self.work)])
 
-    def validate_builds(self):
-        for field in ('profile', 'core_features', 'server_features', 'driver_source_sha256', 'native_shards', 'rustc', 'cargo_config'):
-            if len({json.dumps(manifest[field], sort_keys=True) for manifest in self.manifests.values()}) != 1:
-                raise RuntimeError('build contract differs across sources: '+field)
-        if len({manifest['binaries']['wire-driver']['sha256'] for manifest in self.manifests.values()}) != 1:
-            raise RuntimeError('shared wire driver binary differs across roles')
-        for manifest in self.manifests.values():
-            for binary in manifest['binaries'].values():
-                if digest(binary['path']) != binary['sha256']:
-                    raise RuntimeError('frozen binary changed after copying from Cargo target')
+    def shared_wire(self):
+        binary = self.work/'wire-driver'
+        argv = [self.compiler, *contracts.DRIVER_FLAGS, '--check-cfg', 'cfg(wire_only)', '--check-cfg', 'cfg(embedded_commands)',
+                '--cfg', 'wire_only', str(HERE/'driver.rs'), '-o', str(binary)]
+        self.command('shared-wire-driver', argv)
+        record = self.retain_binary(binary, self.output/'builds'/'shared'/'wire-driver', 'shared-wire-driver', elf=True)
+        record['actual_command'] = argv
+        record['product_dependencies'] = []
+        for role, manifest in self.manifests.items():
+            manifest['binaries']['wire-driver'] = record
+            write_json(self.output/'builds'/role/'manifest.json', manifest)
 
-    def correctness(self, roles=tuple(SOURCES)):
-        source = ROOT/'crates/nazo-state-server/tests/sync_group_recovery.rs'
+    def validate_builds(self):
+        for field in ('profile', 'driver_source_sha256', 'native_shards', 'rustc', 'cargo', 'cargo_config'):
+            if len({json.dumps(manifest[field], sort_keys=True) for manifest in self.manifests.values()}) != 1:
+                raise RuntimeError('build contract differs across arms: '+field)
+        # Each graph must equal its source contract. Historical unconditional
+        # modules need not have the new source's nine public feature labels.
+        for role, manifest in self.manifests.items():
+            if not manifest['complete']:
+                raise RuntimeError('incomplete build: '+role)
+            for binary in [*manifest['binaries'].values(), *manifest['linked_rlibs'].values()]:
+                if digest(binary['path']) != binary['sha256']:
+                    raise RuntimeError('retained build artifact changed')
+        wires = [manifest['binaries']['wire-driver'] for manifest in self.manifests.values()]
+        if len({(row['path'], row['sha256']) for row in wires}) != 1:
+            raise RuntimeError('TCP arms must use the identical shared wire ELF')
+        if digest(self.output/'plan.json') != self.plan_sha256:
+            raise RuntimeError('frozen plan was modified')
+
+    def correctness(self):
+        source = HERE/'sync_group_recovery.rs'
         binary = self.work/'sync-group-recovery'
-        # The standalone oracle currently uses std only. Preserve its package
-        # feature cfg contract as well, so later feature-gated cases cannot vanish.
-        features = self.manifests['view']['server_features']
-        cfg = [item for feature in features for item in ('--cfg', f'feature="{feature}"')]
-        if not binary.exists():
-            self.command('recovery-oracle-build', [self.compiler, *RUSTFLAGS, '--test', *cfg, str(source), '-o', str(binary)], timeout=120)
-            listing = self.command('recovery-oracle-list', [str(binary), '--list'], timeout=30).read_text()
-            if [line for line in listing.splitlines() if line.endswith(': test')] != [
-                    'concurrent_sync_values_survive_ack_and_barrier_reopen: test']:
-                raise RuntimeError('unexpected recovery oracle test list')
-        receipt = self.output/'recovery-oracle.json'
-        evidence = json.loads(receipt.read_text()) if receipt.exists() else dict(
-            source_sha256=digest(source), binary_sha256=digest(binary), features=features, cases={})
-        for role in roles:
-            env = dict(self.env, NAZO_SERVER_UNDER_TEST=self.manifests[role]['binaries']['server']['path'],
-                       NAZO_TEST_DATA_ROOT=str(self.storage))
-            log = self.command('recovery-oracle-'+role, [str(binary), '--nocapture', '--test-threads=1'], env=env, timeout=180)
+        argv = [self.compiler, *contracts.DRIVER_FLAGS, '--test', str(source), '-o', str(binary)]
+        self.command('recovery-oracle-build', argv)
+        listing = self.command('recovery-oracle-list', [str(binary), '--list'], timeout=30).read_text()
+        if [line for line in listing.splitlines() if line.endswith(': test')] != ['concurrent_sync_values_survive_ack_and_barrier_reopen: test']:
+            raise RuntimeError('unexpected recovery oracle test list')
+        evidence = dict(source_sha256=digest(source), command=argv,
+            binary=self.retain_binary(binary, self.output/'builds'/'shared'/'sync-group-recovery', 'recovery-oracle', elf=True), cases={})
+        for role, manifest in self.manifests.items():
+            env = dict(self.env, NAZO_SERVER_UNDER_TEST=manifest['binaries']['server']['path'], NAZO_TEST_DATA_ROOT=str(self.storage))
+            log = self.command('recovery-oracle-'+role, [evidence['binary']['path'], '--nocapture', '--test-threads=1'], env=env, timeout=600)
             observed = recovery_cases(log.read_text())
             if 'test result: ok.' not in log.read_text():
-                raise RuntimeError('existing recovery oracle did not complete all 48 isolated controls')
-            evidence['cases'][role] = dict(completed_cases=len(observed), combinations=observed, log_sha256=digest(log),
-                server_sha256=self.manifests[role]['binaries']['server']['sha256'])
-            write_json(receipt, evidence)
+                raise RuntimeError('recovery oracle did not complete all 48 isolated controls')
+            evidence['cases'][role] = dict(completed_cases=len(observed), combinations=observed,
+                log_sha256=digest(log), server_sha256=manifest['binaries']['server']['sha256'])
+            write_json(self.output/'recovery-oracle.json', evidence)
 
-    def phase(self, phase, harness):
+    def phase(self, phase, harness, eligible=None):
         self.state['stage'] = 'measure-'+phase
         write_json(self.output/'status.json', self.state)
-        roles = list(self.phases[phase])
-        panel = self.panels[phase]
+        roles = ['baseline_a', 'baseline_b'] if phase == 'aa' else ['baseline', 'candidate']
         self.rows[phase] = []
         directory = self.output/'measurements'/phase
         directory.mkdir(parents=True)
-        for cell in panel:
-            destination = directory/cell['id']
-            destination.mkdir()
-            write_json(destination/'metadata.json', dict(cell=cell, roles=self.phases[phase], blocks=4,
-                       topology=self.topology, profile=PROFILE, plan_sha256=digest(self.output/'plan.json')))
+        panel = {cell['id']: cell for cell in self.plan['cells']}
+        for cell in panel.values():
+            (directory/cell['id']).mkdir()
+            write_json(directory/cell['id']/'metadata.json', dict(cell=cell, roles=roles, blocks=4,
+                topology=self.topology, profile=contracts.PROFILE, plan_sha256=self.plan_sha256,
+                aa_eligible=True if phase == 'aa' else cell['id'] in eligible))
+        reports = []
         try:
-            with (directory/'runs.jsonl').open('w') as log:
-                for item in (row for row in self.schedule if row['phase'] == phase):
+            with (directory/'runs.jsonl').open('w') as log, (directory/'attempts.jsonl').open('w') as attempts:
+                for item in (item for item in self.plan['schedule'] if item['phase'] == phase):
+                    if phase == 'ab' and item['cell_id'] not in eligible:
+                        print(json.dumps(dict(**item, status='skipped-aa-ineligible', observed=False)), file=attempts, flush=True)
+                        continue
                     self.remaining()
-                    cell = next(cell for cell in panel if cell['id'] == item['cell_id'])
+                    cell = panel[item['cell_id']]
                     options = SimpleNamespace(storage=self.storage, server_cpus=self.topology['server_cpus'],
                         client_cpus=self.topology['client_cpus'], keys=cell['keys'], tcp4_keys=cell['keys'],
-                        value_bytes=cell['value_bytes'], tcp4_value_bytes=cell['value_bytes'],
-                        resident_keys=None, key_bytes=8, pipeline=cell['pipeline'], shared_reads=False,
-                        max_wal_mib=cell['max_wal_mib'], max_batches=10000000, min_batches=1000, max_ms=8000,
-                        ms=1000, timeout=min(30, max(1, int(self.remaining()))), retain_raw=True)
+                        value_bytes=cell['value_bytes'], tcp4_value_bytes=cell['value_bytes'], resident_keys=None,
+                        key_bytes=cell['key_bytes'], pipeline=cell['pipeline'], shared_reads=False,
+                        max_wal_mib=cell['max_wal_mib'], max_batches=cell['max_batches'], min_batches=cell['min_batches'],
+                        tail_min_batches=cell['tail_min_batches'], max_ms=cell['max_ms'], ms=cell['ms'],
+                        timeout=min(120, max(1, int(self.remaining()))), retain_raw=True)
+                    attempt = dict(**item, started_utc=utc(), status='running')
+                    print(json.dumps(attempt), file=attempts, flush=True)
                     print(json.dumps(dict(event='run-start', **item)), flush=True)
-                    row = harness.run_cell(options, self.manifests[item['source']],
-                        self.manifests['parent']['binaries']['wire-driver']['path'],
-                        (cell['surface'], cell['mode'], cell['workload']), item['role'], item['block'],
-                        directory/cell['id'])
-                    row.update(cell_id=cell['id'], phase=phase, source=item['source'])
+                    try:
+                        row = harness.run_cell(options, self.manifests[item['source']],
+                            self.manifests['baseline']['binaries']['wire-driver']['path'],
+                            (cell['surface'], cell['mode'], cell['workload']), item['role'], item['block'], directory/cell['id'])
+                    except BaseException as error:
+                        print(json.dumps(dict(**item, finished_utc=utc(), status='failed', error=repr(error))), file=attempts, flush=True)
+                        raise
+                    row.update(cell_id=cell['id'], phase=phase, source=item['source'],
+                        source_sha=self.plan['sources'][item['source']]['sha'], plan_sha256=self.plan_sha256,
+                        binaries={name: record['sha256'] for name, record in self.manifests[item['source']]['binaries'].items()})
                     self.rows[phase].append(row)
                     print(json.dumps(row), file=log, flush=True)
+                    print(json.dumps(dict(**item, finished_utc=utc(), status='completed')), file=attempts, flush=True)
         finally:
-            reports = []
-            for cell in panel:
-                report = pair_report([row for row in self.rows[phase] if row['cell_id'] == cell['id']], roles)
-                report.update(cell=cell, roles=self.phases[phase])
-                if phase.startswith('aa'):
+            for cell in panel.values():
+                report = pair_report([row for row in self.rows[phase] if row['cell_id'] == cell['id']], roles, cell)
+                report.update(cell=cell, roles=roles)
+                if phase == 'aa':
                     report['aa_reasons'] = aa_reasons(report)
-                elif report['valid']:
-                    report['review_alerts'] = [metric for metric, limit in AB_ALERTS.items()
-                        if (1-report[metric]['paired_median'] if metric == 'commands_per_second'
-                            else report[metric]['paired_median']-1) > limit]
-                    report['review_alerts'] += [metric for metric in ('rss_kib', 'pss_kib')
-                        if median(report[metric]['paired_deltas']) > max(1024, 0.05*report[metric]['baseline_median'])]
+                else:
+                    report['aa_eligible'] = cell['id'] in eligible
+                    report['review_alerts'] = []
+                    if report['valid']:
+                        report['review_alerts'] = [metric for metric, limit in contracts.AB_ALERTS.items()
+                            if metric in report['metric_scope'] and
+                            (1-report[metric]['paired_median'] if metric == 'commands_per_second' else report[metric]['paired_median']-1) > limit]
+                        report['review_alerts'] += [metric for metric in report['metric_scope']
+                            if metric.endswith(('rss_kib', 'pss_kib')) and metric != 'peak_rss_kib'
+                            and median(report[metric]['paired_deltas']) > max(1024, 0.05*report[metric]['baseline_median'])]
+                    if not report['aa_eligible'] and report['observed_rows'] != 0:
+                        raise RuntimeError('AA-ineligible cell acquired an AB observation')
                 reports.append(report)
             write_json(directory/'summary.json', reports)
             with (directory/'paired.csv').open('w', newline='') as stream:
                 writer = csv.writer(stream)
                 writer.writerow(['cell', 'metric', 'baseline_median', 'candidate_median', 'paired_median',
-                                 'pair0', 'pair1', 'pair2', 'pair3', 'improved_pairs', 'valid'])
+                                 'pair0', 'pair1', 'pair2', 'pair3', 'adverse_pairs', 'valid', 'tail_sample_target_met'])
                 for report in reports:
                     if report['complete']:
-                        for metric in METRICS:
+                        for metric in report['metric_scope']:
                             value = report[metric]
-                            writer.writerow([report['cell']['id'], metric, value['baseline_median'],
-                                value['candidate_median'], value['paired_median'], *value['paired_ratios'],
-                                value['improved_pairs'], report['valid']])
-        return all(not report['aa_reasons'] for report in reports) if phase.startswith('aa') else all(report['valid'] for report in reports)
+                            writer.writerow([report['cell']['id'], metric, value['baseline_median'], value['candidate_median'],
+                                value['paired_median'], *value['paired_ratios'], json.dumps(value['adverse_pairs']),
+                                report['valid'], report['tail_sample_target_met']])
+        return reports
 
     def run(self):
         self.preflight()
-        for index, (role, sha) in enumerate(SOURCES.items()):
-            self.build(role, sha, index == 0)
+        for role in ('baseline', 'candidate'):
+            self.build(role)
+        self.shared_wire()
         self.validate_builds()
         self.correctness()
-        spec = importlib.util.spec_from_file_location('owner_study_harness', HARNESS/'run.py')
+        self.state['build_and_correctness_completed_utc'] = utc()
+        write_json(self.output/'status.json', self.state)
+        spec = importlib.util.spec_from_file_location('global_default_measurement', HERE/'measurement.py')
         harness = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(harness)
-        # Runtime subprocesses inherit only the recorded, sanitized benchmark environment.
+        self.host_snapshot('before-measurement')
         os.environ.clear()
         os.environ.update(self.env)
         os.sched_setaffinity(0, self.topology['client_cpus'])
-        if not self.phase('aa', harness):
-            self.state['status'] = 'inconclusive-aa'
-            return 2
-        valid = True
-        for phase in ('neutral', 'view'):
-            valid = self.phase(phase, harness) and valid
+        self.measuring = True
+        aa = self.phase('aa', harness)
+        eligible = {report['cell']['id'] for report in aa if not report['aa_reasons']}
+        write_json(self.output/'aa-eligibility.json', dict(frozen_utc=utc(), plan_sha256=self.plan_sha256,
+            eligible=sorted(eligible), rejected={report['cell']['id']: report['aa_reasons'] for report in aa if report['aa_reasons']},
+            all_aa_windows_finished_before_any_ab=True, retry=False))
+        ab = self.phase('ab', harness, eligible)
         self.validate_builds()
-        self.state['owner_status'] = 'complete-descriptive-only' if valid else 'inconclusive-samples-or-time'
-        self.state['optional_arms'] = {}
-        for role, sha in self.sources.items():
-            if role in SOURCES:
-                continue
-            if not valid or self.remaining() < 1200:
-                self.state['optional_arms'][role] = 'inconclusive-not-started-owner-or-budget'
-                continue
-            # The optional independent source never takes time from unfinished
-            # owner measurements. Its own AA calibrates its possibly different panel.
-            os.sched_setaffinity(0, self.topology['allowed'])
-            self.git('tree-'+role, 'cat-file', '-e', sha+'^{tree}')
-            self.git('ancestry-'+role, 'merge-base', '--is-ancestor', SOURCES['parent'], sha)
-            self.build(role, sha, False)
-            self.validate_builds()
-            self.correctness((role,))
-            os.sched_setaffinity(0, self.topology['client_cpus'])
-            if not self.phase('aa-extra-'+role, harness):
-                self.state['optional_arms'][role] = 'inconclusive-aa'
-            else:
-                complete = self.phase('extra-'+role, harness)
-                self.state['optional_arms'][role] = 'complete-descriptive-only' if complete else 'inconclusive-samples-or-time'
-        self.state['status'] = self.state['owner_status']
-        return 0 if valid else 2
+        self.host_snapshot('after-measurement')
+        incomplete = [report['cell']['id'] for report in ab if report['aa_eligible'] and not report['valid']]
+        rejected = len(aa)-len(eligible)
+        self.state.update(status='complete-descriptive-only' if not rejected and not incomplete else 'inconclusive-partial-aa-or-execution',
+            aa_eligible_cells=len(eligible), aa_rejected_cells=rejected, incomplete_ab_cells=incomplete,
+            tail_insufficient_cells=[report['cell']['id'] for report in ab if report['aa_eligible'] and not report['tail_sample_target_met']],
+            performance_accepted=False)
+        return 0 if not rejected and not incomplete else 2
 
     def finish(self):
+        if hasattr(self, 'topology'):
+            os.sched_setaffinity(0, self.topology['allowed'])
         self.state.update(finished_utc=utc(), elapsed_seconds=time.monotonic()-self.started,
                           observed_rows={phase: len(rows) for phase, rows in self.rows.items()})
         write_json(self.output/'status.json', self.state)
         (self.output/'REPORT.md').write_text(
-            '# Shared owner study\n\nStatus: **'+self.state['status']+'**.\n\n'
-            'This is one runner and one explicit full-feature research profile, not a release acceptance. '
-            'Read plan.json, exact build manifests, every measurements/*/summary.json and paired.csv, '
-            'and raw cell records. AA failure stops A/B; incomplete/short/capped observations remain visible. '
-            'No AA drift is subtracted and no adverse cell is removed. Whole-batch closed-loop P99, '
-            'CPU and memory accounting boundaries are recorded in the plan. No cross-machine absolute '
-            'comparison, power-loss guarantee, global Pareto optimum or final no-regression claim follows.\n')
+            '# Default release paired research\n\nStatus: **'+self.state['status']+'**.\n\n'
+            'Read plan.json, exact build manifests, aa-eligibility.json, all measurements/*/summary.json, paired.csv and raw cell records. '
+            'The checked-in default release profile is verified against actual rustc commands. Native drivers use the core rlib from the same full service build. '
+            'Every AA window precedes every AB window; rejected cells have zero AB samples. No AA subtraction, repeated sampling, or dropped adverse pair is used. '
+            'All product/driver ELFs, core/service rlibs, original stderr, histograms, process CPU/RSS/PSS and ACK/SIGKILL/reopen evidence are retained. '
+            'TCP CPU and resident pages include separate service, client and summed views. P99 covers whole closed-loop batches including checks; low sample counts remain uncertain. '
+            'A completed panel is descriptive evidence, not automatic acceptance, proof of physical host isolation, physical power-loss durability or a global Pareto optimum.\n')
         files = {str(path.relative_to(self.output)): dict(bytes=path.stat().st_size, sha256=digest(path))
                  for path in sorted(self.output.rglob('*')) if path.is_file() and path.name != 'files.sha256.json'}
         write_json(self.output/'files.sha256.json', files)
@@ -653,29 +673,43 @@ class Study:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate', required=True)
+    parser.add_argument('--comparison', required=True, choices=COMPARISONS)
+    parser.add_argument('--segment', required=True, choices=('memory', 'write', 'sync', 'large', 'api'))
+    parser.add_argument('--paired-baseline')
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--work', required=True, type=Path)
-    parser.add_argument('--budget-seconds', type=int, default=3120)
-    parser.add_argument('--extra-parent-arm', action='append', default=[], metavar='NAME=FULL_SHA')
+    parser.add_argument('--work', type=Path)
+    parser.add_argument('--budget-seconds', type=int, default=14400)
+    parser.add_argument('--build-jobs', type=int, default=2)
+    parser.add_argument('--plan-only', action='store_true', help='Resolve exact Git/source contracts only; no compile, service or benchmark.')
     args = parser.parse_args()
-    if not 60 <= args.budget_seconds <= 3120:
-        parser.error('budget must be 60..3120 seconds, leaving artifact-upload time in a 60-minute job')
-    if (args.output.resolve() == args.work.resolve() or args.work.resolve() in args.output.resolve().parents
-            or args.output.resolve() in args.work.resolve().parents):
-        parser.error('uploaded output must be separate from work/build/storage paths')
-    if ROOT in args.output.resolve().parents or ROOT in args.work.resolve().parents:
-        parser.error('keep output/work outside the measured repository and infrastructure checkout')
+    if not 60 <= args.budget_seconds <= 18000 or not 1 <= args.build_jobs <= 16:
+        parser.error('budget must be 60..18000 seconds and build-jobs 1..16')
+    if args.plan_only:
+        plan = contracts.make_plan(ROOT, args.candidate, args.comparison, args.segment, paired_baseline=args.paired_baseline)
+        if args.output.exists():
+            parser.error('plan output already exists')
+        write_json(args.output, plan)
+        print(json.dumps(dict(status='plan-only', output=str(args.output), cells=len(plan['cells']),
+                              scheduled_rows=plan['rows_if_all_eligible'], product_execution=False)))
+        return 0
+    if args.work is None:
+        parser.error('--work is required for execution')
+    output, work = args.output.resolve(), args.work.resolve()
+    if output == work or work in output.parents or output in work.parents:
+        parser.error('artifact output must be separate from work/build/storage paths')
+    if ROOT in output.parents or ROOT in work.parents or output == ROOT or work == ROOT:
+        parser.error('keep output and work outside the infrastructure checkout')
     study = Study(args)
     def expired(signum, frame):
-        raise BudgetExpired('global deadline or termination; retain partial evidence')
+        raise BudgetExpired('global deadline or termination; partial evidence retained')
     signal.signal(signal.SIGALRM, expired)
     signal.signal(signal.SIGTERM, expired)
     signal.setitimer(signal.ITIMER_REAL, args.budget_seconds)
     try:
         code = study.run()
     except BaseException as error:
-        study.state.update(status='inconclusive-budget' if isinstance(error, BudgetExpired) else 'failed-stage',
-                           error=repr(error))
+        study.state.update(status='inconclusive-budget' if isinstance(error, BudgetExpired) else 'failed-stage', error=repr(error))
         (study.output/'failure.txt').write_text(traceback.format_exc())
         code = 2
     finally:
