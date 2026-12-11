@@ -416,7 +416,7 @@ impl Persistence {
     pub(crate) fn shutdown(
         &self,
         db: &impl Engine,
-        shared: &Waiters,
+        _shared: &Waiters,
         save: bool,
         force: bool,
     ) -> io::Result<()> {
@@ -433,10 +433,10 @@ impl Persistence {
         }
         drop(background);
         #[cfg(feature = "replication")]
-        let mut history = shared.primary.lock_if_active();
+        let mut history = _shared.primary.lock_if_active();
         #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
-            shared.primary.capture(history, db);
+            _shared.primary.capture(history, db);
         }
         let mut result = db.barrier().map(|_| ());
         if save {

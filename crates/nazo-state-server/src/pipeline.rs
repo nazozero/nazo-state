@@ -417,7 +417,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     fn apply(
         &self,
         rows: &mut B,
-        key: &[u8],
+        _key: &[u8],
         index: usize,
         edit: nazo_state::TransactionEdit,
     ) -> io::Result<()> {
@@ -460,7 +460,7 @@ impl<'a, B: Rows> Staged<'a, B> {
         if changed {
             self.access_changed(rows, index)?;
             #[cfg(feature = "replication")]
-            self.record(key);
+            self.record(_key);
         }
         Ok(())
     }
@@ -1055,13 +1055,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .map(|(key, _)| self.index(key))
             .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
-        for (index, (key, value)) in indexes.into_iter().zip(entries) {
+        for (index, (_key, value)) in indexes.into_iter().zip(entries) {
             self.track_access(&mut **batch, index)?;
             self.observe(batch.entry(index));
             batch.set(index, Change::set(value.to_vec()))?;
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]
-            self.record(key);
+            self.record(_key);
         }
         Ok(())
     }
@@ -1074,13 +1074,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
         indexes.dedup_by_key(|pair| pair.0);
         let mut count = 0;
         let mut batch = self.batch.borrow_mut();
-        for (index, key) in indexes {
+        for (index, _key) in indexes {
             let changed = batch.entry(index).is_some();
             count += usize::from(changed);
             batch.set(index, Change::Delete)?;
             if changed {
                 #[cfg(feature = "replication")]
-                self.record(key);
+                self.record(_key);
             }
         }
         Ok(count)

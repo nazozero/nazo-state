@@ -520,7 +520,9 @@ impl Transaction {
         // WAIT inside EXEC observes the connection's last completed write.
         // Current children are published only when this EXEC commits.
         #[cfg(feature = "replication")]
-        self.write_offset = write_offset;
+        {
+            self.write_offset = write_offset;
+        }
     }
     #[cfg(feature = "cluster")]
     pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {

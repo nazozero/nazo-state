@@ -1,5 +1,6 @@
 //! Route every key-bearing operation through the same physical namespace as embedded clients.
 use crate::engine::Engine;
+#[cfg(feature = "replication")]
 use crate::resp::Args;
 use nazo_state::{Change, DatabaseId, EntryRef, MAX_WRITE_KEYS};
 use std::io;
