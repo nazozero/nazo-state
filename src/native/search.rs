@@ -481,10 +481,10 @@ fn json_vector_path_validates_and_charges_every_non_null_row() {
 }
 
 #[derive(Clone, Copy)]
-enum QueryNorm {
+enum QueryNormalization {
     Legacy,
-    Float32(f32),
-    Float64(f64),
+    Float32,
+    Float64,
 }
 
 impl Metric {
@@ -514,52 +514,56 @@ impl Metric {
         }
     }
 
-    fn distance_with_query_norm(
+    fn distance_with_prepared_query(
         self,
         precision: Precision,
-        a: &[f64],
+        a: &mut [f64],
         b: &[f64],
-        query_norm: &mut Option<QueryNorm>,
+        query_normalization: &mut Option<QueryNormalization>,
     ) -> f64 {
         if self != Self::Cosine {
             return self.distance(precision, a, b);
         }
-        // One query owns this scalar. Prepare it only when a matching FLAT
-        // document supplies a point; empty and filtered scans do no norm work.
-        let norm = *query_norm.get_or_insert_with(|| {
+        // Reuse the decoded query's owned buffer only after an included FLAT
+        // point is found. Keep exceptional queries intact for the old metric.
+        let normalization = *query_normalization.get_or_insert_with(|| {
             if precision == Precision::Float64 {
                 let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
                 if x.is_finite() && x > 0. {
-                    QueryNorm::Float64(x)
+                    for value in a.iter_mut() {
+                        *value /= x;
+                    }
+                    QueryNormalization::Float64
                 } else {
-                    QueryNorm::Legacy
+                    QueryNormalization::Legacy
                 }
             } else {
                 let x = precision.norm_f32(a.iter().map(|&value| value as f32));
                 if x.is_finite() && x > 0. {
-                    QueryNorm::Float32(x)
+                    for value in a.iter_mut() {
+                        *value = f64::from(precision.normalized(*value as f32 / x));
+                    }
+                    QueryNormalization::Float32
                 } else {
-                    QueryNorm::Legacy
+                    QueryNormalization::Legacy
                 }
             }
         });
-        match norm {
-            QueryNorm::Legacy => self.distance(precision, a, b),
-            QueryNorm::Float32(x) => {
+        match normalization {
+            QueryNormalization::Legacy => self.distance(precision, a, b),
+            QueryNormalization::Float32 => {
                 let y = precision.norm_f32(b.iter().map(|&value| value as f32));
                 f64::from(
                     1. - a
                         .iter()
                         .zip(b)
-                        .map(|(&a, &b)| {
-                            precision.normalized(a as f32 / x) * precision.normalized(b as f32 / y)
-                        })
+                        .map(|(&a, &b)| a as f32 * precision.normalized(b as f32 / y))
                         .sum::<f32>(),
                 )
             }
-            QueryNorm::Float64(x) => {
+            QueryNormalization::Float64 => {
                 let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
-                1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
+                1. - a.iter().zip(b).map(|(a, b)| a * (b / y)).sum::<f64>()
             }
         }
     }
@@ -2409,7 +2413,8 @@ impl SearchIndex {
                         .then_some((name, document, distance))
                 }));
             } else if v.algorithm == Algorithm::Flat {
-                let mut query_norm = None;
+                let mut q = q;
+                let mut query_normalization = None;
                 for (ordinal, (name, document)) in self.data.docs.iter().enumerate() {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;
@@ -2421,21 +2426,21 @@ impl SearchIndex {
                         continue;
                     };
                     let mut rows = coordinates.chunks_exact(v.dim);
-                    let mut distance = v.metric.distance_with_query_norm(
+                    let mut distance = v.metric.distance_with_prepared_query(
                         v.precision,
-                        &q,
+                        &mut q,
                         rows.next().unwrap(),
-                        &mut query_norm,
+                        &mut query_normalization,
                     );
                     for (index, row) in rows.enumerate() {
                         if index & 255 == 0 {
                             options.check_deadline()?;
                         }
-                        let next = v.metric.distance_with_query_norm(
+                        let next = v.metric.distance_with_prepared_query(
                             v.precision,
-                            &q,
+                            &mut q,
                             row,
-                            &mut query_norm,
+                            &mut query_normalization,
                         );
                         if next.total_cmp(&distance).is_lt() {
                             distance = next;

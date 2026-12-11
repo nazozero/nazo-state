@@ -93,22 +93,38 @@ fn flat_query_norm_matches_original_distance_bits_for_every_precision() {
                 .map(|value| decoded(precision, value))
                 .collect();
             for (query_id, query) in values.iter().enumerate() {
+                let mut prepared_query = query.clone();
                 let mut cached = None;
-                // A nonfinite row must not contaminate the query scalar used
-                // by a later finite row, so revisit rows in reverse order.
+                // Preserve the original query for every reference distance.
+                // A nonfinite row must not contaminate prepared coordinates
+                // used by later finite rows, so revisit rows in reverse order.
                 for (row_id, row) in values
                     .iter()
                     .enumerate()
                     .chain(values.iter().enumerate().rev())
                 {
                     let expected = Metric::Cosine.distance(precision, query, row);
-                    let actual =
-                        Metric::Cosine.distance_with_query_norm(precision, query, row, &mut cached);
+                    let actual = Metric::Cosine.distance_with_prepared_query(
+                        precision,
+                        &mut prepared_query,
+                        row,
+                        &mut cached,
+                    );
                     assert_eq!(
                         actual.to_bits(),
                         expected.to_bits(),
                         "precision={} dim={dim} query={query_id} row={row_id}",
                         precision as u8
+                    );
+                }
+                if matches!(cached, Some(QueryNormalization::Legacy)) {
+                    assert_eq!(
+                        prepared_query
+                            .iter()
+                            .map(|v| v.to_bits())
+                            .collect::<Vec<_>>(),
+                        query.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        "legacy fallback must retain original query bits"
                     );
                 }
             }
@@ -133,11 +149,16 @@ fn flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics() {
                     .collect::<Vec<_>>(),
             );
             for metric in [Metric::Cosine, Metric::L2, Metric::Ip] {
+                let mut prepared_query = query.clone();
                 let mut cached = None;
                 for row in [&row, &query, &row] {
                     let expected = metric.distance(precision, &query, row);
-                    let actual =
-                        metric.distance_with_query_norm(precision, &query, row, &mut cached);
+                    let actual = metric.distance_with_prepared_query(
+                        precision,
+                        &mut prepared_query,
+                        row,
+                        &mut cached,
+                    );
                     assert_eq!(
                         actual.to_bits(),
                         expected.to_bits(),
@@ -148,7 +169,64 @@ fn flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics() {
                 }
                 if metric != Metric::Cosine {
                     assert!(cached.is_none(), "L2/IP must not prepare a cosine query");
+                    assert_eq!(
+                        prepared_query
+                            .iter()
+                            .map(|v| v.to_bits())
+                            .collect::<Vec<_>>(),
+                        query.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        "L2/IP must not mutate query coordinates"
+                    );
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn flat_cosine_preparation_reuses_query_allocation_once() {
+    for precision in PRECISIONS {
+        let query = decoded(precision, &[3., 4., -0.]);
+        let mut prepared_query = query.clone();
+        let allocation = prepared_query.as_ptr();
+        let length = prepared_query.len();
+        let capacity = prepared_query.capacity();
+        let original_bits: Vec<_> = query.iter().map(|v| v.to_bits()).collect();
+        let mut prepared_bits = None;
+        let mut cached = None;
+        // The first point has zero norm. Preparation depends only on the
+        // query, and later exceptional rows must not rewrite its buffer.
+        for coordinates in [
+            [0., -0., 0.],
+            [1., 2., 3.],
+            [-1., 0., 1.],
+            [f64::INFINITY, 1., 2.],
+            [f64::NAN, 1., 2.],
+            [1., 2., 3.],
+        ] {
+            let row = decoded(precision, &coordinates);
+            let expected = Metric::Cosine.distance(precision, &query, &row);
+            let actual = Metric::Cosine.distance_with_prepared_query(
+                precision,
+                &mut prepared_query,
+                &row,
+                &mut cached,
+            );
+            assert_eq!(actual.to_bits(), expected.to_bits());
+            assert!(matches!(
+                cached,
+                Some(QueryNormalization::Float32 | QueryNormalization::Float64)
+            ));
+            assert_eq!(prepared_query.as_ptr(), allocation);
+            assert_eq!(prepared_query.len(), length);
+            assert_eq!(prepared_query.capacity(), capacity);
+            let current_bits: Vec<_> = prepared_query.iter().map(|v| v.to_bits()).collect();
+            assert_ne!(current_bits, original_bits, "finite query must be prepared");
+            assert_eq!(current_bits[2], original_bits[2], "preserve zero sign");
+            if let Some(prepared_bits) = &prepared_bits {
+                assert_eq!(&current_bits, prepared_bits, "prepare each query only once");
+            } else {
+                prepared_bits = Some(current_bits);
             }
         }
     }
