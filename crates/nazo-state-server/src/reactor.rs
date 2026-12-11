@@ -77,7 +77,9 @@ pub(super) fn run<E: Engine>(
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
     #[cfg(feature = "lua")]
-    let script_completions = std::sync::Arc::<script::work::Completions>::default();
+    let mut script_completions: Option<std::sync::Arc<script::work::Completions>> = None;
+    #[cfg(feature = "lua")]
+    let mut script_outstanding = 0usize;
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
@@ -85,28 +87,33 @@ pub(super) fn run<E: Engine>(
         }
         let now = Instant::now();
         #[cfg(feature = "lua")]
-        for finished in script_completions.take() {
-            let index = finished.slot;
-            let peer = finished.connection;
-            debug_assert!(peers[index].is_none());
-            if !matches!(finished.result, Ok(true)) {
-                free.push(index);
-                continue;
-            }
-            if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
-                free.push(index);
-                if !resource_pressure(&error) {
-                    return Err(error);
+        if script_outstanding != 0 {
+            let finished = script_completions.as_ref().unwrap().take();
+            debug_assert!(finished.len() <= script_outstanding);
+            script_outstanding -= finished.len();
+            for finished in finished {
+                let index = finished.slot;
+                let peer = finished.connection;
+                debug_assert!(peers[index].is_none());
+                if !matches!(finished.result, Ok(true)) {
+                    free.push(index);
+                    continue;
                 }
-                continue;
+                if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
+                    free.push(index);
+                    if !resource_pressure(&error) {
+                        return Err(error);
+                    }
+                    continue;
+                }
+                if let Some(at) = peer.session.wait_deadline() {
+                    pubsub.deadlines.insert((at, index));
+                }
+                if peer.ready_work() {
+                    schedule(index, 0, &mut pending, &mut queued, &mut ready);
+                }
+                peers[index] = Some((peer, finished.permit));
             }
-            if let Some(at) = peer.session.wait_deadline() {
-                pubsub.deadlines.insert((at, index));
-            }
-            if peer.ready_work() {
-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
-            }
-            peers[index] = Some((peer, finished.permit));
         }
         waiters.clients.tick(now);
         #[cfg(feature = "replication")]
@@ -280,7 +287,9 @@ pub(super) fn run<E: Engine>(
                         peer,
                         permit,
                         index,
-                        script_completions.clone(),
+                        script_completions
+                            .get_or_insert_with(Default::default)
+                            .clone(),
                         wake,
                     )
                     .is_err()
@@ -288,6 +297,11 @@ pub(super) fn run<E: Engine>(
                     // Dispatch returns the rejected socket, permit and claim.
                     // Keep unrelated peers alive and reuse the vacated slot.
                     free.push(index);
+                } else {
+                    // Only this reactor changes the count. The worker may
+                    // finish before dispatch returns, but this owner cannot
+                    // drain its queue until this accepted handoff is counted.
+                    script_outstanding += 1;
                 }
                 continue;
             }
