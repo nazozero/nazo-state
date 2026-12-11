@@ -7281,6 +7281,34 @@
       "bytes": 7798,
       "sha256": "69f85661fd905c43b5dae401a11fea063da21d98c54b978e16057700eb3790e1"
     },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/README.md": {
+      "bytes": 2591,
+      "sha256": "7402868898602d86db256127fe5503181eda7e400f0faecd2574453cc66a1ccd"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/actual-run-48786788278.zip": {
+      "bytes": 196844,
+      "sha256": "0c3649c3c964730c6a8ee03af0dc513e2cd10d7d9a3930b50e6b4f301abd4e4e"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/job-log-receipt.json": {
+      "bytes": 233,
+      "sha256": "c5e6643b633ded10831921c08a82710b38aa6958ae9ce78adf2ee833d63f585b"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/job.log.xz": {
+      "bytes": 8724,
+      "sha256": "f6adc064d8ce1cdaaac1d4beaa6849b55b7ac7a4c7674ffe844d936cdb49fe0c"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/ordinary-ci-jobs.json": {
+      "bytes": 7070,
+      "sha256": "354da8ed16b0ebc926a6167b9a465a51df846802690e07946b1473ffa375640d"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/review.json": {
+      "bytes": 705,
+      "sha256": "84a652244a3c733152c80bb874b020eea4e429806ca99def2605639307bd5363"
+    },
+    "research/pr158-session-f/20261211/capabilities/final-api-gate/verify.py": {
+      "bytes": 5641,
+      "sha256": "2cf63b5e774072d394fc0c759266f9b58c317805a9a8c61c940290b7fc918e0f"
+    },
     "research/pr158-session-f/20261211/capabilities/full-ci-4b416d3.zip": {
       "bytes": 90434,
       "sha256": "352f78d2879399d79adfbb2081b4e7b92fe8a0b6170aaa134f65e0fa04a0ebd3"

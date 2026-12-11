@@ -1,0 +1,20 @@
+{
+  "checks": 98,
+  "failures": 0,
+  "head": "101e99c5d4f9e0f5ebc99b81ce5915ac17d54dd5",
+  "tree": "4e1ffd6f965eb1acab2f7d9314c0f81748203bf0",
+  "run": 48786788278,
+  "passed_cells": [
+    "feature-union-positive",
+    "core-api-absent"
+  ],
+  "exact_tests": 2,
+  "negative_error": "E0599",
+  "negative_warning_count": 33,
+  "limits": [
+    "Only the two-cell continuation was rerun; original full-matrix run remains failed.",
+    "Original 191 exact tests include these two controls; total distinct exact claims are not inflated.",
+    "This is O0 correctness, not performance or reduced-feature Clippy -D warnings.",
+    "Actual ELF hashes are runner receipts; the ZIP does not retain ELF bytes."
+  ]
+}
