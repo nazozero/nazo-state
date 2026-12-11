@@ -1,0 +1,190 @@
+{
+  "aa_boundary_checks": {
+    "failed": 0,
+    "individual_pair_metric_outside_same_numeric_bounds": 19,
+    "interpretation": "preset median drift screen, not statistical confidence; all observations retained",
+    "qualified": 126,
+    "total": 126
+  },
+  "all_duration_targets_met": true,
+  "all_inputs_unchanged_before_and_after_packaging": true,
+  "allocation_cases_with_changed_counts_or_requested_bytes": 0,
+  "allocation_cells": 12,
+  "analysis_complete": true,
+  "analysis_file_hashes": {
+    "analysis.json": {
+      "bytes": 3214285,
+      "sha256": "3fd6f84d5b280e45290263def5ae646ef9f2b80f2725110d5b65ad627802007a"
+    },
+    "case-metrics.csv": {
+      "bytes": 178437,
+      "sha256": "7cdef36d0de42cf40298588d0e675a9dc7327ba61f44d4d8dde598eb767515d4"
+    },
+    "detail.json": {
+      "bytes": 732849,
+      "sha256": "ce712d64f2d7c3af66336f56460f6056c043c1cf645b0c2c8994829f27630584"
+    },
+    "findings.md": {
+      "bytes": 24050,
+      "sha256": "219018151f91ac635d709fddaa5db25ba7dd98f3449bea14d08986ef337a0f63"
+    },
+    "input-inventory.json": {
+      "bytes": 306646,
+      "sha256": "8d842eaf8744a5f978c82b2c0566217866ff5c5d7207a03bcc02566009e2f0c3"
+    },
+    "issues.csv": {
+      "bytes": 28,
+      "sha256": "4fd1606f68436299278878230eed9fc4f39196b77989f6eb42b727986aabdaab"
+    },
+    "pairs.csv": {
+      "bytes": 421492,
+      "sha256": "b490f88d9be015b0fd457dffe856c44dc4cd47f21a0cecd49df9c205423e3eea"
+    },
+    "receipt-integrity.json": {
+      "bytes": 171283,
+      "sha256": "2adf6e18cce91f0ca0769f72b87131a2c4f8806013bf32b1b2ce4ab052d1bd5b"
+    }
+  },
+  "analysis_files": 8,
+  "analysis_integrity_errors": 0,
+  "analyzer_sha256": "90bce62e5358149b7e44dc83f876362e7a8b33f8b3cac14639a9332e318c4c92",
+  "archive_bytes": 2059832,
+  "archive_format": "tar.xz",
+  "archive_git_blob_sha": "9d6bfa8c6fe743c12ca123c19e7343fa1fc7cb70",
+  "archive_sha256": "d114a9a21750d0989dc6f71424a071a013d97037193ec297eabf25c1180a7d99",
+  "archived_files": 1671,
+  "artifact": 16524812759,
+  "automatic_adoption": false,
+  "candidate_sole_parent": "9282c53e288455277cdcaee80ec9246690f9c3bf",
+  "cap_hits": 0,
+  "cells_with_fewer_than_100_samples": 0,
+  "ci_entry": {
+    "archive_body_included": false,
+    "included_files": [
+      "README.md",
+      "evidence-index.json"
+    ],
+    "published_directory": "research/pr158-session-b/20261211/ci-ring-position",
+    "published_evidence_commit": "9713dfdbf3691c077b659696eab3442080ce060a",
+    "run": 48785348367,
+    "three_original_publication_file_identities": {
+      "README.md": {
+        "bytes": 11138,
+        "git_blob_sha1": "73fdcf2f0003c1ba5172f2c6129101dc1e36a5a1",
+        "sha256": "8c104493cadd6b3448ba77f99c3260a6bf8f30ac5a26528423395e0ab4c1629b"
+      },
+      "evidence-index.json": {
+        "bytes": 4693,
+        "git_blob_sha1": "3c708db80fd9211b2d834933a1c3e77888804acf",
+        "sha256": "7c906b781fa79b406e2a29cf16aa7317cb31a5093bae2fb65aae0e04119847ea"
+      },
+      "evidence.tar.xz": {
+        "bytes": 86488,
+        "git_blob_sha1": "ba72fe06c8b84abefbfa14b48ecc975fbff76985",
+        "sha256": "db4484d395373c53b25505eec228a6af0ff659f7db49a424e982f6d4cee07dc8"
+      }
+    }
+  },
+  "compression": {
+    "check": "CRC64",
+    "format": "XZ",
+    "nice": 19,
+    "preset": 4,
+    "single_process": true
+  },
+  "correctness_exercises": 3,
+  "cumulative_six_completed_studies": {
+    "allocation_cells": 74,
+    "canceled_or_unmeasured_plans_counted": false,
+    "cells": 6174,
+    "correctness_exercises": 30,
+    "performance_cells": 6100,
+    "pooled_for_performance_inference": false,
+    "summaries": 101
+  },
+  "durable_correctness_reopens": 2,
+  "durable_performance_reopens": 120,
+  "elf_dependency_bodies_included": false,
+  "final_handoff_document_included": false,
+  "independent_arithmetic_checks": 15513,
+  "independent_arithmetic_errors": 0,
+  "independent_barrier_memory_checks": 4886,
+  "independent_barrier_memory_errors": 0,
+  "independent_identities_sha256": "c5d52dd50ea2924c35f7ad0a580b19f5667c8aa5caf29d19f5d7d02b8630e3e1",
+  "independent_identity_mismatches": 0,
+  "independent_review_sha256": "fa97aeacba4271b1cf5a08e38b117b77adffefb8ba4c2eb0c9e9c6026441a10f",
+  "interpretation": "Direct 9282-to-position-only candidate. All control/TCP regressions, all 19 individual AA pair-metric fluctuations and all RSS increases retained. No AA subtraction, sample removal, multiplied stage ratios or automatic acceptance. Native API-cycle and TCP P16-batch P99 differ. Durable timed workload is reads; ACK/SIGKILL/reopen is not power-loss proof. CI/hunk compatibility does not overturn performance HOLD.",
+  "job": 149991348449,
+  "member_hash_verification": "one full finished-XZ streaming pass; all 1670 payload members and separate manifest hash matched; full footer consumed",
+  "member_manifest_entries": 1670,
+  "member_manifest_name": "SHA256-MANIFEST.json",
+  "member_manifest_sha256": "29f9aef34ae34f2eb87de2c1ba4d248a835ce270fe8c3261a4d6d1a1f5238afc",
+  "native_ab_rss": {
+    "after_candidate_lower_higher_equal": [
+      87,
+      32,
+      1
+    ],
+    "arm_median_after_difference_kib": -28,
+    "arm_median_before_difference_kib": -28,
+    "before_candidate_lower_higher_equal": [
+      86,
+      33,
+      1
+    ],
+    "cells": 240,
+    "paired_after_difference_median_kib": -104,
+    "paired_before_difference_median_kib": -92,
+    "pairs": 120,
+    "statistic": "within-pair difference median differs from difference of arm medians; all increases retained"
+  },
+  "native_histogram_full_bins_available": false,
+  "original_bytes": 42665929,
+  "original_files": 1620,
+  "original_zip_body_included": false,
+  "original_zip_bytes": 7533085,
+  "original_zip_sha256": "70f2717fc0d6d91de466c650a48b862114591e74332a3558ec69ea0ef6cf1080",
+  "packaging_clock_tool_observation": "2026-12-11 13:34:55 UTC",
+  "performance_cases": 42,
+  "performance_cells": 840,
+  "product_scope": "Head::position-only and its source manifest entry; no skip/read/TTL/inline/skip_many chain",
+  "raw_input_inventory_exact_match": true,
+  "readme_sha256": "4da904f59e659cf368cd45cb00541e73db8ba183444fcf415dfb9a3c110e5e65",
+  "receipt_body_availability": {
+    "matched": 128,
+    "unavailable_in_artifact": 284,
+    "unavailable_outside_artifact": 2
+  },
+  "requested_timed_seconds": 674.4,
+  "reviewer_recommendation": "hold 030bf898 overall; keep Native gains and all Native/TCP/control regressions",
+  "run": 48787437394,
+  "schema": "pr158-session-b-evidence-index-v1",
+  "source_ref_order": [
+    "9282c53e288455277cdcaee80ec9246690f9c3bf",
+    "030bf898872f7a13059aa744416d4c419a1af903"
+  ],
+  "source_tree_order": [
+    "314b4dba5aea00605f5f5cb8b1f57aa0572b0999",
+    "9eaae57fa776248a78718111c731334860275876"
+  ],
+  "summary_recomputations": 17,
+  "tcp_ab_cases": 22,
+  "tcp_case_cpu_medians_above_one": 22,
+  "tcp_case_pss_medians_higher_lower_equal": [
+    18,
+    4,
+    0
+  ],
+  "tcp_case_rss_medians_higher_lower_equal": [
+    18,
+    4,
+    0
+  ],
+  "tcp_case_throughput_medians_below_one": 22,
+  "tcp_histograms_independently_recomputed": 440,
+  "total_cells": 852,
+  "v3_reproducible_base_sha256": "81239dd68d417449b3ba6d87a4c5cd8b1dd15ade8a89062fbed43796315d4d24",
+  "workflow_head": "e6f3e7f0ed9d52bd3ac093f03494e34718d4bd0f",
+  "workflow_tree": "96a71dcd55e97ac668edd8dbee8fcb6299ae2a2f",
+  "zero_realloc_denominator_ratios": null
+}

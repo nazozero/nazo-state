@@ -7114,8 +7114,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-b/20261211/README.md": {
-      "bytes": 601,
-      "sha256": "1e66329d2dcda4eb155bef12f8b2713f46cc8ca9b633ba7005a46c0ec92e0687"
+      "bytes": 42463,
+      "sha256": "7144cacd8e8282f6ed3f765a36ee7c6a1a7870d730eddadf917356b4e4c4a29e"
     },
     "research/pr158-session-b/20261211/VERIFICATION.md": {
       "bytes": 5849,
@@ -7169,6 +7169,10 @@
       "bytes": 1542460,
       "sha256": "a17786bbe5d537427d40eb5289442c8df8ca3eaf69af38021c99ef90fd2eba7b"
     },
+    "research/pr158-session-b/20261211/final-status.json": {
+      "bytes": 2400,
+      "sha256": "d597208f5b9324c4797163c1965020574f5b42bd853883198f0eac7b9c5d88c5"
+    },
     "research/pr158-session-b/20261211/followup/README.md": {
       "bytes": 30549,
       "sha256": "454d3ea4f15a3b74ae180a5196f0542de0ec4c2a62ef7da8812d8176383462fd"
@@ -7192,6 +7196,18 @@
     "research/pr158-session-b/20261211/pop-skip/evidence.tar.xz": {
       "bytes": 2505812,
       "sha256": "127daa3c63c44867d5b5078c3af4e82b15d145cc75f6670881a607f3b2bd091a"
+    },
+    "research/pr158-session-b/20261211/position/README.md": {
+      "bytes": 58774,
+      "sha256": "4da904f59e659cf368cd45cb00541e73db8ba183444fcf415dfb9a3c110e5e65"
+    },
+    "research/pr158-session-b/20261211/position/evidence-index.json": {
+      "bytes": 7359,
+      "sha256": "1c7e9c436329a3beec72f72b09d10ef2a3b26b4349dcb1ec2bd2fcf717d468b7"
+    },
+    "research/pr158-session-b/20261211/position/evidence.tar.xz": {
+      "bytes": 2059832,
+      "sha256": "d114a9a21750d0989dc6f71424a071a013d97037193ec297eabf25c1180a7d99"
     },
     "research/pr158-session-b/20261211/preflight-and-ci.tar.gz": {
       "bytes": 182467,

@@ -1,0 +1,48 @@
+{
+  "observed_at_utc": "2026-12-11 13:40:15 UTC",
+  "pr_head": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+  "pr_ref": "feat/redis-capability-modules",
+  "pr_state": "open",
+  "pr_draft": true,
+  "pr_merged": false,
+  "main_sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "schema": "pr158-session-b-final-integration-status-v1",
+  "source_path": "src/native/sorted_set.rs",
+  "a_integration_commit": "1fb152014c9032081ffb7ebdd68384300855a6c7",
+  "b_pop_commit": "9282c53e288455277cdcaee80ec9246690f9c3bf",
+  "b_original_baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "immutable_source_identities": {
+    "A_integration": {
+      "bytes": 19986,
+      "sha256": "60939bcabbad87273a1dcbc563d8173babe78eed547fb37f6f4148b1a756760e",
+      "git_blob_sha1": "afd55dd270208f98da6d87c17a1a9c02e03c3604"
+    },
+    "B_pop": {
+      "bytes": 19986,
+      "sha256": "60939bcabbad87273a1dcbc563d8173babe78eed547fb37f6f4148b1a756760e",
+      "git_blob_sha1": "afd55dd270208f98da6d87c17a1a9c02e03c3604"
+    },
+    "current_PR": {
+      "bytes": 19416,
+      "sha256": "2529437f521968e433e5fff7816323f32229a7b6922ccd7f513d6c975a7b0b06",
+      "git_blob_sha1": "ded0a51b82cd7de1674ad79eab8ca4fd7b93d274"
+    },
+    "B_original_baseline": {
+      "bytes": 19416,
+      "sha256": "2529437f521968e433e5fff7816323f32229a7b6922ccd7f513d6c975a7b0b06",
+      "git_blob_sha1": "ded0a51b82cd7de1674ad79eab8ca4fd7b93d274"
+    }
+  },
+  "a_full_source_equals_b_pop": true,
+  "pr_full_source_equals_original_baseline": true,
+  "pr_full_source_equals_b_pop": false,
+  "interpretation": "The published A integration commit contains the exact B pop source. At the observed PR head, the full sorted_set.rs remains the original baseline source; the pop implementation is not yet present in that PR head. This is source-content verification, not an ancestry or final integrated performance claim.",
+  "source_urls": {
+    "pr": "https://api.github.com/repos/nazozero/nazo-state/pulls/158",
+    "main": "https://api.github.com/repos/nazozero/nazo-state/branches/main",
+    "A_source": "https://raw.githubusercontent.com/nazozero/nazo-state/1fb152014c9032081ffb7ebdd68384300855a6c7/src/native/sorted_set.rs",
+    "PR_source": "https://raw.githubusercontent.com/nazozero/nazo-state/ff77e624151ad976ce7ef4440fe2a95b3e96c507/src/native/sorted_set.rs"
+  },
+  "no_source_mutation": true,
+  "no_build_or_performance_run": true
+}
