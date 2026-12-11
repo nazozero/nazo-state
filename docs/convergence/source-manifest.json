@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15271,
+      "sha256": "4fb704b953eec75b13043daf2dc2133b89dcdf7cb7d0185feeb6d26ab48f9052"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -1896,6 +1896,42 @@
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/original-hash-expiry.jsonl": {
       "bytes": 913,
       "sha256": "9b7e94afafcb9b8bb59070514026f5dec2bcc4e4e0a81f9570735e9d791c2910"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/README.md": {
+      "bytes": 2075,
+      "sha256": "113db5be24d325183ece474121265fbeda2b8e614915931081d3640533529342"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/actual-validator-and-adverse-results.json": {
+      "bytes": 76716,
+      "sha256": "6ff81e38c7ffcf2920b7a5a8d2dbd79698e6abd489acd256efec109008a5791a"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/admission-memory.md": {
+      "bytes": 9273,
+      "sha256": "507a9c7e73362dd947e366fbcddc6fd5d39f583adcbf56b04783f0d06a15134c"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/admission-sync.md": {
+      "bytes": 7057,
+      "sha256": "4a41c0c019efe479df4a16fb9154e9b519a83309b73dc4cee5312aabbfc4768a"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/admission-write.md": {
+      "bytes": 7241,
+      "sha256": "8adea14919482837dcdcac934adc265ef3e6320c9459f53141c8271a59646f00"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/lua-key-memory.md": {
+      "bytes": 8283,
+      "sha256": "5e39014545be26b6efa08fde7bc36cad3fe5ace14a5d7960017b4b4f69c13fbc"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/lua-key-sync.md": {
+      "bytes": 7197,
+      "sha256": "3fbd55351bea10cf170b5a28d8bb17e52ca608854ca6124913b8f337b8a4492d"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/lua-key-write.md": {
+      "bytes": 6407,
+      "sha256": "8220242e8f8f5c56c0f43ac591fd56371d63eb877fa6f6ae74acfbf4475ddc4b"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/timeseries-r1-original-execution.json": {
+      "bytes": 2785,
+      "sha256": "54e849ae21048edd6427e3c71cb72cd9fd2661ee305cf5c58ca5b054855268d5"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
       "bytes": 19888,

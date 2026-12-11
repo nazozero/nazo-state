@@ -1,0 +1,81 @@
+{
+  "all_owned_stages_quiescent": true,
+  "archive_policy": "quiescent-raw-and-receipts",
+  "builds": {},
+  "diagnostic_execution_complete": false,
+  "error": {
+    "message": "Expecting value: line 1 column 2 (char 1)",
+    "type": "JSONDecodeError"
+  },
+  "finished_unix": 1797030748.3532648,
+  "probes": {},
+  "product_contract_passed": false,
+  "schema": "timeseries-no-lua-diagnostic-execution/v1",
+  "source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "source_pins_sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106",
+  "stages": [
+    {
+      "environment": {
+        "removed_names": [],
+        "set": {
+          "CARGO_BUILD_JOBS": "2",
+          "CARGO_INCREMENTAL": "0",
+          "CARGO_PROFILE_DEV_CODEGEN_UNITS": "256",
+          "CARGO_PROFILE_DEV_DEBUG": "0",
+          "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+          "CARGO_PROFILE_DEV_LTO": "off",
+          "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+          "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+          "CARGO_TARGET_DIR": "/home/runner/work/_temp/timeseries-peer-target/full",
+          "CARGO_TERM_COLOR": "never",
+          "RUST_BACKTRACE": "1"
+        }
+      },
+      "name": "full-normal-build",
+      "runner": {
+        "cleanup_scope": "Only this owned process group. The diagnostic probe and its native services have no nested setsid/session creation. After reap, only absence is checked.",
+        "command": [
+          "env",
+          "CARGO_BUILD_JOBS=2",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_PROFILE_DEV_CODEGEN_UNITS=256",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true",
+          "CARGO_PROFILE_DEV_LTO=off",
+          "CARGO_PROFILE_DEV_OPT_LEVEL=0",
+          "CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true",
+          "CARGO_TARGET_DIR=/home/runner/work/_temp/timeseries-peer-target/full",
+          "CARGO_TERM_COLOR=never",
+          "RUST_BACKTRACE=1",
+          "cargo",
+          "+1.100.0",
+          "build",
+          "--manifest-path",
+          "/home/runner/work/nazo-state/nazo-state/product-source/Cargo.toml",
+          "-p",
+          "nazo-state-server",
+          "--lib",
+          "--bin",
+          "nazo-state-server",
+          "--locked",
+          "--message-format=json",
+          "-vv"
+        ],
+        "complete": true,
+        "ended_unix": 1797030748.3474097,
+        "exit_code": 0,
+        "interruption": null,
+        "owned_group": 2568,
+        "quiescent": true,
+        "signals": [],
+        "spawn_attempted": true,
+        "started_unix": 1797030687.9812307,
+        "timed_out": false,
+        "waited": true
+      }
+    }
+  ],
+  "started_unix": 1797030687.9809794,
+  "state": "incomplete-or-invalid",
+  "tree": "882c9214b327023a414b7ddd898910a3977a2c79"
+}
