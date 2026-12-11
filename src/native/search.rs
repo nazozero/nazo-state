@@ -17,6 +17,8 @@ mod statistics;
 mod token_origin_tests;
 #[cfg(test)]
 mod vector_score_tests;
+#[cfg(test)]
+mod vector_selection_tests;
 pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
 mod presentation;
@@ -2313,8 +2315,9 @@ impl SearchIndex {
                 .precision
                 .decode(knn.blob, v.dim)
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
-            let mut candidates = Vec::new();
+            let mut scored = Vec::new();
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
+                let mut candidates = Vec::new();
                 let size = graph.len();
                 let mut limit = if knn.range.is_some() {
                     v.ef_search
@@ -2340,6 +2343,12 @@ impl SearchIndex {
                     }
                     limit = limit.saturating_mul(2).min(size);
                 }
+                scored.extend(candidates.into_iter().filter_map(|(name, distance)| {
+                    let (name, document) = self.data.docs.get_key_value(&name)?;
+                    knn.range
+                        .is_none_or(|(radius, _)| distance <= radius)
+                        .then_some((name, document, distance))
+                }));
             } else if v.algorithm == Algorithm::Flat {
                 for (ordinal, (name, document)) in self.data.docs.iter().enumerate() {
                     if ordinal & 255 == 0 {
@@ -2362,24 +2371,27 @@ impl SearchIndex {
                             distance = next;
                         }
                     }
-                    candidates.push((name.clone(), distance));
+                    if knn.range.is_none_or(|(radius, _)| distance <= radius) {
+                        scored.push((name, document, distance));
+                    }
                 }
             }
-            let mut scored = candidates
-                .into_iter()
-                .filter_map(|(name, distance)| {
-                    let (name, d) = self.data.docs.get_key_value(&name)?;
-                    knn.range
-                        .is_none_or(|(radius, _)| distance <= radius)
-                        .then_some((name, d, distance))
-                })
-                .collect::<Vec<_>>();
-            scored.sort_unstable_by(|a, b| {
+            let compare = |a: &(&Vec<u8>, &Document, f64), b: &(&Vec<u8>, &Document, f64)| {
                 a.2.total_cmp(&b.2)
                     .then(a.1.order.cmp(&b.1.order))
                     .then(a.0.cmp(b.0))
-            });
-            for (ordinal, (name, doc, distance)) in scored.into_iter().take(knn.count).enumerate() {
+            };
+            // Each candidate already represents a document's best point. Only
+            // the requested prefix needs ordering; keep the same complete tie
+            // order when partitioning so the prefix equals a full sort.
+            if knn.count < scored.len() {
+                if knn.count != 0 {
+                    scored.select_nth_unstable_by(knn.count, compare);
+                }
+                scored.truncate(knn.count);
+            }
+            scored.sort_unstable_by(compare);
+            for (ordinal, (name, doc, distance)) in scored.into_iter().enumerate() {
                 if ordinal & 255 == 0 {
                     options.check_deadline()?;
                 }
