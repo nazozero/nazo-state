@@ -1,0 +1,19 @@
+{
+  "schema": "pr158-current-ordinary-ci-root-source-review-r1",
+  "source_receipt_sha256": "005c63985457a7bfe5535b63de531e85ea17d3bb8257ab3bd3696795223a9ce3",
+  "all_helper_sources_read": true,
+  "all_pinned_source_bytes_verified": true,
+  "dual_workflow_deployment_verified": true,
+  "unchanged_unified_adapter_4_files": true,
+  "independent_order_and_case_recomputation": {
+    "common": 612,
+    "embedded": 162,
+    "total": 774
+  },
+  "actual_current_normal_cargo_and_manifest_contract_checked": true,
+  "full_archive_and_elf_verification": "separate completed root current7b-full-artifact-r1/verification.json",
+  "exact_three_distinct_artifact_schema_and_feature_rosters_preserved": true,
+  "owned_cleanup_and_failure_preservation_read": true,
+  "no_product_execution_during_peer": true,
+  "remaining": "Actual two independent CI panels, then raw result independent verification. No performance acceptance."
+}

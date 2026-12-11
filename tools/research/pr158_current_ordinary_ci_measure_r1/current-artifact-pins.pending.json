@@ -1,0 +1,12 @@
+{
+  "archive_bytes": null,
+  "archive_sha256": null,
+  "artifact": "pr158-o3-current-7b434-head-48839094609",
+  "harness": "32bb15d1e316053027ba1a724ef44e1fa0176ea3",
+  "manifest_sha256": null,
+  "ordinary_manifest_sha256": null,
+  "run_id": 48839094609,
+  "schema": "pr158-current-ordinary-artifact-pins-r1",
+  "source": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+}

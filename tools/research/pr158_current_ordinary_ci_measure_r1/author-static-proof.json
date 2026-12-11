@@ -1,0 +1,396 @@
+{
+  "AST_parsed": [
+    "run.py",
+    "owned_runner.py",
+    "artifact_import.py",
+    "verify_panel.py",
+    "service_launch.py",
+    "summary.py",
+    "ci-measure.py"
+  ],
+  "actual_compiles": 0,
+  "actual_product_runs": 0,
+  "byte_unchanged_measurement_files": {
+    "driver.rs": true,
+    "run.py": true,
+    "service_launch.py": true,
+    "summary.py": true
+  },
+  "byte_unchanged_supervisor_functions": {
+    "group_exists": true,
+    "run_owned": true,
+    "wait_absent": true
+  },
+  "cases_and_order": {
+    "common": {
+      "cases": 68,
+      "cells": 612,
+      "no_duplicates": true,
+      "order_json_sha256": "361cbac000b4dcca497bec308f8f5e971be124104d8b93b47584259d27d47b77",
+      "original_mutating_shuffle_order_equal": true,
+      "per_surface": {
+        "native": 25,
+        "tcp": 25,
+        "tcp4": 18
+      }
+    },
+    "embedded": {
+      "cases": 18,
+      "cells": 162,
+      "no_duplicates": true,
+      "order_json_sha256": "dc9bebc20d660039f448531933ede902869f3d89bd5c5f1d0f8f7dc10f21dc88",
+      "original_mutating_shuffle_order_equal": true,
+      "per_surface": {
+        "commands": 9,
+        "request": 9
+      }
+    }
+  },
+  "current_pins_bound_from_root_completed_stream_verification": {
+    "file": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/current7b-full-artifact-r1/verification.json",
+    "sha256": "ff2fc29089e1a146fe5f660c717676805da07e7ffd31530e52de27fbdc75a055"
+  },
+  "distinct_provenance_schema_records": {
+    "current": {
+      "actual_stream_checks": {
+        "normal": {
+          "compiler_rows_equal_retained_manifest": true,
+          "finished_success": true,
+          "local_features_and_freshness": [
+            {
+              "features": [],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_linux_io",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "fixed-clock",
+                "json",
+                "key-watch",
+                "persistence",
+                "probabilistic",
+                "replication",
+                "search",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "cluster",
+                "default",
+                "json",
+                "lua",
+                "probabilistic",
+                "replication",
+                "search",
+                "sentinel",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state_server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "cluster",
+                "default",
+                "json",
+                "lua",
+                "probabilistic",
+                "replication",
+                "search",
+                "sentinel",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "bin"
+              ],
+              "name": "nazo-state-server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            }
+          ],
+          "rows": 163
+        }
+      },
+      "scope": "Existing small actual Cargo/manifest records only; no helper import, execution, or large archive/ELF rehash in preparation.",
+      "top_manifest_sha256": "c1e7a2e0aff3f76ca2a4c0df7817650a9d297c927eace9ea4c83dc681ff1e1a1"
+    },
+    "ff77": {
+      "actual_stream_checks": {
+        "normal": {
+          "compiler_rows_equal_retained_manifest": true,
+          "finished_success": true,
+          "local_features_and_freshness": [
+            {
+              "features": [],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_linux_io",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "fixed-clock",
+                "json",
+                "key-watch",
+                "persistence",
+                "probabilistic",
+                "search",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "default",
+                "json",
+                "probabilistic",
+                "sentinel",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state_server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "default",
+                "json",
+                "probabilistic",
+                "sentinel",
+                "timeseries",
+                "vector"
+              ],
+              "fresh": false,
+              "kind": [
+                "bin"
+              ],
+              "name": "nazo-state-server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            }
+          ],
+          "rows": 163
+        }
+      },
+      "scope": "Existing small actual Cargo/manifest records only; no helper import, execution, or large archive/ELF rehash in preparation.",
+      "top_manifest_sha256": "47dee08a7ee1a06126ca77424282992f94f15d9551befe5686c8c39bc373b539"
+    },
+    "main": {
+      "actual_stream_checks": {
+        "native": {
+          "compiler_rows_equal_retained_manifest": true,
+          "finished_success": true,
+          "local_features_and_freshness": [
+            {
+              "features": [],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_linux_io",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "default",
+                "fixed-clock",
+                "persistence"
+              ],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            }
+          ],
+          "rows": 37
+        },
+        "server": {
+          "compiler_rows_equal_retained_manifest": true,
+          "finished_success": true,
+          "local_features_and_freshness": [
+            {
+              "features": [],
+              "fresh": true,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_linux_io",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [
+                "default",
+                "fixed-clock",
+                "persistence"
+              ],
+              "fresh": true,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [],
+              "fresh": false,
+              "kind": [
+                "lib"
+              ],
+              "name": "nazo_state_server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            },
+            {
+              "features": [],
+              "fresh": false,
+              "kind": [
+                "bin"
+              ],
+              "name": "nazo-state-server",
+              "profile": {
+                "debug_assertions": false,
+                "debuginfo": 1,
+                "opt_level": "3",
+                "overflow_checks": false,
+                "test": false
+              }
+            }
+          ],
+          "rows": 39
+        }
+      },
+      "scope": "Existing small actual Cargo/manifest records only; no helper import, execution, or large archive/ELF rehash in preparation.",
+      "top_manifest_sha256": "9823c63519e9bb2d7bfc7a8c28c406eb793f179e12b7c2aee13479511cb2d92e"
+    }
+  },
+  "helper_modules_imported_or_executed": false,
+  "preparation_lookup_corrections": [
+    {
+      "command": "read bootstrap-ci-measure-r2/workflow.json",
+      "correction": "Actual frozen filename is pr158-bootstrap-ci-measure-r2.yml; read successfully.",
+      "exit_code": 2
+    },
+    {
+      "command": "rg CLI tokens in current main.rs",
+      "correction": "main.rs delegates to lib.rs::run; actual CONNECTION_LIMIT and durable mode handling were read there.",
+      "exit_code": 1
+    }
+  ],
+  "review_limitations": [
+    "Author of wrapper; no independent peer yet. Root must review before publication/execution.",
+    "Runtime importer/verifier and products were not run during preparation.",
+    "Main historical Native/server build is distinct from current full-service normal Cargo closure. Feature sets are not normalized.",
+    "No performance acceptance or claim about later d349."
+  ],
+  "schema": "pr158-current-ordinary-ci-author-static-proof-r1",
+  "topology_policy": "runtime actual logical affinity split, no physical-host exclusivity claim",
+  "two_jobs_no_build_steps": true
+}

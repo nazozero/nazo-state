@@ -1,0 +1,96 @@
+{
+  "branch": "research/pr158-current-ordinary-measure-r1",
+  "note": "Do not remove the helper workflow copy; it is part of source-pins. Source-receipt does not self-hash. Deployment hashes are in source-receipt.",
+  "required_workflow_copies": 2,
+  "rows": [
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/PLAN.md",
+      "source": "PLAN.md"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/artifact_import.py",
+      "source": "artifact_import.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/author-static-proof.json",
+      "source": "author-static-proof.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/ci-measure.py",
+      "source": "ci-measure.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/current-artifact-pins.json",
+      "source": "current-artifact-pins.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/current-artifact-pins.pending.json",
+      "source": "current-artifact-pins.pending.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/deployment.json",
+      "source": "deployment.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/driver.rs",
+      "source": "driver.rs"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/expected-orders.json",
+      "source": "expected-orders.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/measurement-sources.json",
+      "source": "measurement-sources.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/normal-builder-sources.json",
+      "source": "normal-builder-sources.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/owned_runner.py",
+      "source": "owned_runner.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/plan.json",
+      "source": "plan.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/pr158-current-ordinary-measure-r1.yml",
+      "source": "pr158-current-ordinary-measure-r1.yml"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/products.json",
+      "source": "products.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/run.py",
+      "source": "run.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/service_launch.py",
+      "source": "service_launch.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/source-pins.json",
+      "source": "source-pins.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/source-receipt.json",
+      "source": "source-receipt.json"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/summary.py",
+      "source": "summary.py"
+    },
+    {
+      "destination": "tools/research/pr158_current_ordinary_ci_measure_r1/verify_panel.py",
+      "source": "verify_panel.py"
+    },
+    {
+      "destination": ".github/workflows/pr158-current-ordinary-measure-r1.yml",
+      "source": "pr158-current-ordinary-measure-r1.yml"
+    }
+  ],
+  "schema": "pr158-current-ordinary-ci-deployment-r1"
+}

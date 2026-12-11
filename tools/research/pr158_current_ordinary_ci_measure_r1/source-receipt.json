@@ -1,0 +1,105 @@
+{
+  "actual_record_boundary": "Root verified current archive payload; this preparation independently checked only the existing small Cargo/manifest records, not a second large ELF/archive verification.",
+  "current_artifact_pin_sha256": "d840dc71a4ade4e95bebd5fdf105688e6835c30e8693814904758010f91de659",
+  "deployment_manifest_sha256": "457a33987a499c5226ed9a3945d08422b2ec66afcbe7b2a2c7107f1f9eb14d1e",
+  "files": {
+    "PLAN.md": {
+      "bytes": 9475,
+      "sha256": "d09af1fd1e17cd56423d910b251b1cbb569d152182b1a30bd764e24a57606ecd"
+    },
+    "artifact_import.py": {
+      "bytes": 16013,
+      "sha256": "af6cdaaa8c579912e71ac26c1cbb01a12e32223f647f85537a5c277a85b08ff2"
+    },
+    "author-static-proof.json": {
+      "bytes": 11770,
+      "sha256": "6f65a49cc72a1edb6b3b3b70c306904068dd04d743641a3839923700ecc628e3"
+    },
+    "ci-measure.py": {
+      "bytes": 14705,
+      "sha256": "32ebd1c6f6f005ac0b9947caf6bfa3e0830ca468a07f2bf42909dc6c0bface24"
+    },
+    "current-artifact-pins.json": {
+      "bytes": 612,
+      "sha256": "d840dc71a4ade4e95bebd5fdf105688e6835c30e8693814904758010f91de659"
+    },
+    "current-artifact-pins.pending.json": {
+      "bytes": 421,
+      "sha256": "b5ef568e0b6e746c2f2a9243e316ec3b3ab3067b4ae979e9bf5ac032759ed07b"
+    },
+    "deployment.json": {
+      "bytes": 3507,
+      "sha256": "457a33987a499c5226ed9a3945d08422b2ec66afcbe7b2a2c7107f1f9eb14d1e"
+    },
+    "driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "expected-orders.json": {
+      "bytes": 61052,
+      "sha256": "10ad876bf3d0584a047ffab0d9fc37235694707cef4edcebd02b31a0fa95493f"
+    },
+    "measurement-sources.json": {
+      "bytes": 341,
+      "sha256": "2bf73da1409e06b9fbd927ab00e685ff4f625e9c95b3b0d1e504e60d957181d5"
+    },
+    "normal-builder-sources.json": {
+      "bytes": 2460,
+      "sha256": "b0d3d32f9cfeedfc0fa9658f56e2038d705c33cce7109e2e955edd0cd3bc013b"
+    },
+    "owned_runner.py": {
+      "bytes": 3433,
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+    },
+    "plan.json": {
+      "bytes": 8022,
+      "sha256": "4519fa884fd79b17d364e10e8157ebe1ad9d277027cf3db29a6dd7e76089f152"
+    },
+    "pr158-current-ordinary-measure-r1.yml": {
+      "bytes": 4628,
+      "sha256": "0655242be1485d90b57919791c91c1c86dbf6b1ddb8153f716b8e64ec576ba0a"
+    },
+    "products.json": {
+      "bytes": 3079,
+      "sha256": "b6e7bfd29dc2a9fe84c1467aa1d1f213d6282d3a36ec5893eeba9ebaa8e70d6c"
+    },
+    "run.py": {
+      "bytes": 23191,
+      "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+    },
+    "service_launch.py": {
+      "bytes": 5743,
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    "source-pins.json": {
+      "bytes": 2493,
+      "sha256": "8e883743ce8e5b9ea6fb91d80dcd95d4a2004593eb52f5795a1fbc46a50a6a2a"
+    },
+    "summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "verify_panel.py": {
+      "bytes": 11807,
+      "sha256": "6be937b83a9aef49b9e66ae0b7c3041e879643eb7f768ec1257bdc22dc7899ab"
+    }
+  },
+  "jobs": {
+    "common": 612,
+    "embedded": 162
+  },
+  "measurement_adapter": "byte-identical unified-measure-r1",
+  "no_execution": {
+    "benchmark": 0,
+    "compiler": 0,
+    "helper_import_or_run": 0,
+    "product": 0
+  },
+  "peer_status": "Root review requested; no independent source peer claimed.",
+  "publication": "Root reviews and publishes every deployment row. No PR acceptance or merge. No production source changed.",
+  "retained_pending_template": "current-artifact-pins.pending.json is historical preparation state only; workflow uses the separately pinned current-artifact-pins.json.",
+  "root_only_execution": true,
+  "schema": "pr158-current-ordinary-ci-source-receipt-r1",
+  "source_pin_sha256": "8e883743ce8e5b9ea6fb91d80dcd95d4a2004593eb52f5795a1fbc46a50a6a2a",
+  "state": "source-only-frozen-actual-artifact-pins-bound"
+}

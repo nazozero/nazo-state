@@ -1,0 +1,135 @@
+{
+  "name": "PR158 current 7b ordinary full-service diagnostic r1",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-current-ordinary-measure-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-current-ordinary-measure-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "ordinary-common": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Checkout exact measurement source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download exact main normal O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48792679516,
+            "name": "pr158-o3-ubuntu2404-main-48792679516",
+            "path": "artifacts/main"
+          }
+        },
+        {
+          "name": "Download exact current normal O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48839094609,
+            "name": "pr158-o3-current-7b434-head-48839094609",
+            "path": "artifacts/current"
+          }
+        },
+        {
+          "name": "Measure original 612-cell common panel on this fresh CI host",
+          "if": "always() && !cancelled()",
+          "run": "python3 tools/research/pr158_current_ordinary_ci_measure_r1/ci-measure.py --job common --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --current-pins tools/research/pr158_current_ordinary_ci_measure_r1/current-artifact-pins.json --private ci-private --output ci-results"
+        },
+        {
+          "name": "Preserve complete and partial original evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-current-ordinary-common-r1-${{ github.run_id }}",
+            "path": "ci-results",
+            "if-no-files-found": "warn",
+            "compression-level": 6,
+            "retention-days": 30
+          }
+        }
+      ]
+    },
+    "ordinary-embedded": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Checkout exact measurement source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download exact ff77 normal O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48792679516,
+            "name": "pr158-o3-ubuntu2404-head-48792679516",
+            "path": "artifacts/ff77"
+          }
+        },
+        {
+          "name": "Download exact current normal O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48839094609,
+            "name": "pr158-o3-current-7b434-head-48839094609",
+            "path": "artifacts/current"
+          }
+        },
+        {
+          "name": "Measure original 162-cell embedded panel on this fresh CI host",
+          "if": "always() && !cancelled()",
+          "run": "python3 tools/research/pr158_current_ordinary_ci_measure_r1/ci-measure.py --job embedded --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --current-pins tools/research/pr158_current_ordinary_ci_measure_r1/current-artifact-pins.json --private ci-private --output ci-results"
+        },
+        {
+          "name": "Preserve complete and partial original evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-current-ordinary-embedded-r1-${{ github.run_id }}",
+            "path": "ci-results",
+            "if-no-files-found": "warn",
+            "compression-level": 6,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

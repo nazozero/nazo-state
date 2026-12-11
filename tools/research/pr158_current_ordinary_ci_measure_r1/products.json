@@ -1,0 +1,94 @@
+{
+  "current": {
+    "archive_bytes": null,
+    "archive_role": "head",
+    "archive_sha256": null,
+    "artifact": "pr158-o3-current-7b434-head-48839094609",
+    "builder_kind": "single-normal-cargo-current-7b434-r1",
+    "ci_schema": "pr158-ci-current-service-build-r1",
+    "ci_wrapper_sha256": "462526f2e164bf18eb3a0c205e63d9a3bb47a5a95866c2820a0e066e28e790a5",
+    "harness": "32bb15d1e316053027ba1a724ef44e1fa0176ea3",
+    "manifest_sha256": null,
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "ordinary_manifest_sha256": null,
+    "run_id": 48839094609,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+  },
+  "ff77": {
+    "archive_bytes": 209145608,
+    "archive_role": "head",
+    "archive_sha256": "f216ecf89dc1d68977147cd5414584e15e4cf45d4d4d482b03a955eeb74ab27d",
+    "artifact": "pr158-o3-ubuntu2404-head-48792679516",
+    "builder_kind": "single-normal-cargo-recovery-r3",
+    "ci_schema": "pr158-ci-exact-service-build-v4",
+    "ci_wrapper_sha256": "3b2927620a326c1440f487351e6ac5c275e8bd273072c8d40ad858dc26444274",
+    "harness": "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+    "manifest_sha256": "47dee08a7ee1a06126ca77424282992f94f15d9551befe5686c8c39bc373b539",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "ordinary_manifest_sha256": "8ff8c89789e523e952058ceb2dbcbbf31063d6afaade50dba9e4e7aef16fbc47",
+    "run_id": 48792679516,
+    "server_features": [
+      "default",
+      "json",
+      "probabilistic",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+    "tree": "82962894fa8e6c5352cd4571bdc129732144ab45"
+  },
+  "main": {
+    "archive_bytes": 11433664,
+    "archive_role": "main",
+    "archive_sha256": "0b2b62671ef2663112754702ed8ba3ed04c4bc8f8c3ea02aa1be8bd411edbdf3",
+    "artifact": "pr158-o3-ubuntu2404-main-48792679516",
+    "builder_kind": null,
+    "ci_schema": "pr158-ci-exact-service-build-v4",
+    "ci_wrapper_sha256": "3b2927620a326c1440f487351e6ac5c275e8bd273072c8d40ad858dc26444274",
+    "harness": "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+    "manifest_sha256": "9823c63519e9bb2d7bfc7a8c28c406eb793f179e12b7c2aee13479511cb2d92e",
+    "native_features": [
+      "default",
+      "fixed-clock",
+      "persistence"
+    ],
+    "ordinary_manifest_sha256": "9823c63519e9bb2d7bfc7a8c28c406eb793f179e12b7c2aee13479511cb2d92e",
+    "run_id": 48792679516,
+    "server_features": [],
+    "source": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df"
+  }
+}

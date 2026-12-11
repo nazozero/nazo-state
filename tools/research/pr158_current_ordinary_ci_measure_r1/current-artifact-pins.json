@@ -1,0 +1,12 @@
+{
+  "archive_bytes": 214457674,
+  "archive_sha256": "89c6f487c42e65896e21b2e40394c7e7961c7deaeb10a16ed46e05bcadce917f",
+  "artifact": "pr158-o3-current-7b434-head-48839094609",
+  "harness": "32bb15d1e316053027ba1a724ef44e1fa0176ea3",
+  "manifest_sha256": "c1e7a2e0aff3f76ca2a4c0df7817650a9d297c927eace9ea4c83dc681ff1e1a1",
+  "ordinary_manifest_sha256": "c43884cbb5b282bdad1c5f6d7726e576ab8dfd4c2eed1d3cece8eee6e4d6c766",
+  "run_id": 48839094609,
+  "schema": "pr158-current-ordinary-artifact-pins-r1",
+  "source": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+}
