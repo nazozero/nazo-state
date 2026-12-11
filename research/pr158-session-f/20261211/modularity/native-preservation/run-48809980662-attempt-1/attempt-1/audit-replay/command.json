@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-1/review_raw.py",
+    "--archive",
+    "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-1/raw/original.zip",
+    "--repo",
+    "/home/runner/work/nazo-state/nazo-state",
+    "--output",
+    "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/native-preservation/run-48809980662-attempt-1/attempt-1/audit-replay/review.json"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "started_at": "2026-12-11T15:07:59.991388+00:00"
+}

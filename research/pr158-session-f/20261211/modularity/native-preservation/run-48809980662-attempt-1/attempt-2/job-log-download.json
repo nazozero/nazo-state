@@ -1,0 +1,10 @@
+{
+  "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150007476256/logs",
+  "bytes": 76354,
+  "completed_at": "2026-12-11T15:08:03.124062+00:00",
+  "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-2/raw/original-job.log",
+  "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+  "reused_verified_file": false,
+  "sha256": "e8a2e80569475e363609c12a55578489b3b31cca7b82b38ec743f7b4a4c26300",
+  "started_at": "2026-12-11T15:08:02.813178+00:00"
+}

@@ -1,0 +1,78 @@
+{
+  "archive_reconstruction": false,
+  "built_or_executed_archived_binaries": false,
+  "completed_at": "2026-12-11T15:08:05.440748+00:00",
+  "downloads": [
+    {
+      "archive": {
+        "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16524982466/zip",
+        "bytes": 32856925,
+        "completed_at": "2026-12-11T15:07:58.734824+00:00",
+        "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-1/raw/original.zip",
+        "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+        "reused_verified_file": false,
+        "sha256": "3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550",
+        "started_at": "2026-12-11T15:07:57.850712+00:00"
+      },
+      "attempt": 1,
+      "job_log": {
+        "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/149995904359/logs",
+        "bytes": 77358,
+        "completed_at": "2026-12-11T15:07:59.990068+00:00",
+        "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-1/raw/original-job.log",
+        "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+        "reused_verified_file": false,
+        "sha256": "1119fd8760b8791d3ebc1e8b1909868e113d653d5bf89756726eb5571c406bc9",
+        "started_at": "2026-12-11T15:07:59.634095+00:00"
+      }
+    },
+    {
+      "archive": {
+        "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16527475275/zip",
+        "bytes": 33777879,
+        "completed_at": "2026-12-11T15:08:01.966561+00:00",
+        "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-2/raw/original.zip",
+        "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+        "reused_verified_file": false,
+        "sha256": "38986ab000f333c8a3356586519f66dededd1728ea920461b3d9a6c5aa12d31a",
+        "started_at": "2026-12-11T15:08:01.234125+00:00"
+      },
+      "attempt": 2,
+      "job_log": {
+        "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150007476256/logs",
+        "bytes": 76354,
+        "completed_at": "2026-12-11T15:08:03.124062+00:00",
+        "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-2/raw/original-job.log",
+        "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+        "reused_verified_file": false,
+        "sha256": "e8a2e80569475e363609c12a55578489b3b31cca7b82b38ec743f7b4a4c26300",
+        "started_at": "2026-12-11T15:08:02.813178+00:00"
+      }
+    }
+  ],
+  "input_commit": "9b4dd8978652703d7d6eb94d05502ec0139bbce1",
+  "original_experiments_changed": false,
+  "publication": "Native Git commit, normal push and remote verification follow in the workflow; this receipt describes verified files before that publication.",
+  "reviews": [
+    {
+      "checks": 4889,
+      "completed_at": "2026-12-11T15:08:01.012341+00:00",
+      "exit_code": 0,
+      "historical_report_equal": true,
+      "normalization": "none",
+      "performance_rerun": false,
+      "report": "research/pr158-session-f/20261211/modularity/native-preservation/run-48809980662-attempt-1/attempt-1/audit-replay/review.json"
+    },
+    {
+      "checks": 12201,
+      "completed_at": "2026-12-11T15:08:04.294325+00:00",
+      "exit_code": 0,
+      "historical_report_equal": true,
+      "normalization": "archive.path only",
+      "performance_rerun": false,
+      "report": "research/pr158-session-f/20261211/modularity/native-preservation/run-48809980662-attempt-1/attempt-2/audit-replay/review.json"
+    }
+  ],
+  "started_at": "2026-12-11T15:07:57.636932+00:00",
+  "success": true
+}

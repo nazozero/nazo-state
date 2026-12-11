@@ -1,0 +1,724 @@
+﻿2026-12-11T13:06:38.8467040Z Current runner version: '2.338.2'
+2026-12-11T13:06:38.8486655Z ##[group]Runner Image Provisioner
+2026-12-11T13:06:38.8487245Z Hosted Compute Agent
+2026-12-11T13:06:38.8487825Z Version: 20261111.635
+2026-12-11T13:06:38.8488249Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T13:06:38.8488672Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T13:06:38.8489137Z Worker ID: {186f5660-74ae-405d-994c-861301278ea4}
+2026-12-11T13:06:38.8489557Z Region: centralus
+2026-12-11T13:06:38.8489920Z Cloud: Azure
+2026-12-11T13:06:38.8490297Z ##[endgroup]
+2026-12-11T13:06:38.8491121Z ##[group]Operating System
+2026-12-11T13:06:38.8491908Z Ubuntu
+2026-12-11T13:06:38.8492222Z 26.04.1
+2026-12-11T13:06:38.8492562Z LTS
+2026-12-11T13:06:38.8492925Z ##[endgroup]
+2026-12-11T13:06:38.8493262Z ##[group]Runner Image
+2026-12-11T13:06:38.8493665Z Image: ubuntu-26.04
+2026-12-11T13:06:38.8494011Z Version: 20261129.15.1
+2026-12-11T13:06:38.8494852Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T13:06:38.8495714Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T13:06:38.8496303Z ##[endgroup]
+2026-12-11T13:06:38.8496986Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T13:06:38.8498526Z Contents: read
+2026-12-11T13:06:38.8498880Z Metadata: read
+2026-12-11T13:06:38.8499210Z ##[endgroup]
+2026-12-11T13:06:38.8501039Z Secret source: Actions
+2026-12-11T13:06:38.8501616Z Cache mode: write
+2026-12-11T13:06:38.8502260Z Prepare workflow directory
+2026-12-11T13:06:38.8789674Z Prepare all required actions
+2026-12-11T13:06:38.8850349Z Getting action download info
+2026-12-11T13:06:39.2516273Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T13:06:39.3430056Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-11T13:06:39.4841812Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-11T13:06:39.6681881Z Complete job name: same-source-serial
+2026-12-11T13:06:39.7196105Z ##[group]Run actions/checkout@v4
+2026-12-11T13:06:39.7196522Z with:
+2026-12-11T13:06:39.7196757Z   fetch-depth: 0
+2026-12-11T13:06:39.7197017Z   persist-credentials: false
+2026-12-11T13:06:39.7197314Z   repository: nazozero/nazo-state
+2026-12-11T13:06:39.7199535Z   token: ***
+2026-12-11T13:06:39.7199772Z   ssh-strict: true
+2026-12-11T13:06:39.7200016Z   ssh-user: git
+2026-12-11T13:06:39.7200252Z   clean: true
+2026-12-11T13:06:39.7200503Z   sparse-checkout-cone-mode: true
+2026-12-11T13:06:39.7200796Z   fetch-tags: false
+2026-12-11T13:06:39.7201048Z   show-progress: true
+2026-12-11T13:06:39.7201300Z   lfs: false
+2026-12-11T13:06:39.7201532Z   submodules: false
+2026-12-11T13:06:39.7201787Z   set-safe-directory: true
+2026-12-11T13:06:39.7202071Z   allow-unsafe-pr-checkout: false
+2026-12-11T13:06:39.7202428Z env:
+2026-12-11T13:06:39.7202669Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:39.7202964Z ##[endgroup]
+2026-12-11T13:06:39.9504698Z Syncing repository: nazozero/nazo-state
+2026-12-11T13:06:39.9507412Z ##[group]Getting Git version info
+2026-12-11T13:06:39.9508585Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T13:06:39.9509495Z [command]/usr/bin/git version
+2026-12-11T13:06:39.9518735Z git version 2.56.1
+2026-12-11T13:06:39.9531420Z ##[endgroup]
+2026-12-11T13:06:39.9543139Z Temporarily overriding HOME='/home/runner/work/_temp/929c75c3-bc7d-4e38-93fd-0065b3e25f5d' before making global git config changes
+2026-12-11T13:06:39.9544393Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T13:06:39.9547474Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T13:06:39.9610057Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T13:06:39.9612959Z ##[group]Initializing the repository
+2026-12-11T13:06:39.9616420Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T13:06:39.9708460Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T13:06:39.9709632Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T13:06:39.9710448Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T13:06:39.9711080Z hint: call:
+2026-12-11T13:06:39.9711420Z hint:
+2026-12-11T13:06:39.9711874Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T13:06:39.9712384Z hint:
+2026-12-11T13:06:39.9712924Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T13:06:39.9713504Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T13:06:39.9713911Z hint:
+2026-12-11T13:06:39.9714153Z hint: 	git branch -m <name>
+2026-12-11T13:06:39.9714416Z hint:
+2026-12-11T13:06:39.9714761Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T13:06:39.9723483Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T13:06:39.9733251Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T13:06:39.9791240Z ##[endgroup]
+2026-12-11T13:06:39.9791961Z ##[group]Disabling automatic garbage collection
+2026-12-11T13:06:39.9795088Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T13:06:39.9825503Z ##[endgroup]
+2026-12-11T13:06:39.9826141Z ##[group]Setting up auth
+2026-12-11T13:06:39.9831070Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:06:39.9863387Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:06:40.0279073Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:06:40.0310808Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:06:40.0579071Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:06:40.0584374Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:06:40.0820929Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T13:06:40.0857214Z ##[endgroup]
+2026-12-11T13:06:40.0857969Z ##[group]Fetching the repository
+2026-12-11T13:06:40.0863936Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-11T13:06:50.6064356Z From https://github.com/nazozero/nazo-state
+2026-12-11T13:06:50.6066059Z  * [new branch]        acceptance/u21502-ce422b49 -> origin/acceptance/u21502-ce422b49
+2026-12-11T13:06:50.6067924Z  * [new branch]        acceptance/u51-ce961375-fixed -> origin/acceptance/u51-ce961375-fixed
+2026-12-11T13:06:50.6069561Z  * [new branch]        acceptance/u95-gather-write -> origin/acceptance/u95-gather-write
+2026-12-11T13:06:50.6071183Z  * [new branch]        audit/21401-sweep-projection -> origin/audit/21401-sweep-projection
+2026-12-11T13:06:50.6072781Z  * [new branch]        audit/24013-pr100-final -> origin/audit/24013-pr100-final
+2026-12-11T13:06:50.6073948Z  * [new branch]        audit/77-ce961375       -> origin/audit/77-ce961375
+2026-12-11T13:06:50.6075079Z  * [new branch]        audit/77-g1-atomic-write -> origin/audit/77-g1-atomic-write
+2026-12-11T13:06:50.6076367Z  * [new branch]        audit/92-independent-adoption -> origin/audit/92-independent-adoption
+2026-12-11T13:06:50.6077916Z  * [new branch]        audit/final-reliability-92 -> origin/audit/final-reliability-92
+2026-12-11T13:06:50.6079367Z  * [new branch]        audit/v-24009           -> origin/audit/v-24009
+2026-12-11T13:06:50.6081084Z  * [new branch]        audit/v-95-gather-write-e7a47216 -> origin/audit/v-95-gather-write-e7a47216
+2026-12-11T13:06:50.6083221Z  * [new branch]        benchmark/261-qualified-main -> origin/benchmark/261-qualified-main
+2026-12-11T13:06:50.6085354Z  * [new branch]        candidate/42-reviewed-rejection -> origin/candidate/42-reviewed-rejection
+2026-12-11T13:06:50.6087781Z  * [new branch]        candidate/c-atomic-wire-21002 -> origin/candidate/c-atomic-wire-21002
+2026-12-11T13:06:50.6090224Z  * [new branch]        candidate/c-durable-admission-ce961375 -> origin/candidate/c-durable-admission-ce961375
+2026-12-11T13:06:50.6092529Z  * [new branch]        candidate/c-native-batch-sweep -> origin/candidate/c-native-batch-sweep
+2026-12-11T13:06:50.6094411Z  * [new branch]        candidate/streaming-byte-recovery -> origin/candidate/streaming-byte-recovery
+2026-12-11T13:06:50.6096051Z  * [new branch]        convergence/42-final-engine -> origin/convergence/42-final-engine
+2026-12-11T13:06:50.6097728Z  * [new branch]        engineering/byte-metadata-274 -> origin/engineering/byte-metadata-274
+2026-12-11T13:06:50.6099271Z  * [new branch]        engineering/byte-ops-273 -> origin/engineering/byte-ops-273
+2026-12-11T13:06:50.6100706Z  * [new branch]        evidence/21401-pr89-adoption -> origin/evidence/21401-pr89-adoption
+2026-12-11T13:06:50.6102233Z  * [new branch]        evidence/24011-platform -> origin/evidence/24011-platform
+2026-12-11T13:06:50.6103886Z  * [new branch]        evidence/81-20902-combined-regression -> origin/evidence/81-20902-combined-regression
+2026-12-11T13:06:50.6105858Z  * [new branch]        evidence/83-21001-bounded-write -> origin/evidence/83-21001-bounded-write
+2026-12-11T13:06:50.6107549Z  * [new branch]        evidence/85-21102-storage-costs -> origin/evidence/85-21102-storage-costs
+2026-12-11T13:06:50.6109477Z  * [new branch]        evidence/byte-metadata-274 -> origin/evidence/byte-metadata-274
+2026-12-11T13:06:50.6110952Z  * [new branch]        evidence/byte-ops-270   -> origin/evidence/byte-ops-270
+2026-12-11T13:06:50.6112508Z  * [new branch]        evidence/byte-ops-271   -> origin/evidence/byte-ops-271
+2026-12-11T13:06:50.6113953Z  * [new branch]        evidence/byte-ops-273   -> origin/evidence/byte-ops-273
+2026-12-11T13:06:50.6115330Z  * [new branch]        evidence/byte-paths-272 -> origin/evidence/byte-paths-272
+2026-12-11T13:06:50.6116663Z  * [new branch]        evidence/byte-take-269  -> origin/evidence/byte-take-269
+2026-12-11T13:06:50.6118327Z  * [new branch]        evidence/embedded-byte-layout-264 -> origin/evidence/embedded-byte-layout-264
+2026-12-11T13:06:50.6120176Z  * [new branch]        evidence/explicit-stream-integration -> origin/evidence/explicit-stream-integration
+2026-12-11T13:06:50.6121827Z  * [new branch]        evidence/native-kevy-250 -> origin/evidence/native-kevy-250
+2026-12-11T13:06:50.6123266Z  * [new branch]        evidence/pr114-blockers-251 -> origin/evidence/pr114-blockers-251
+2026-12-11T13:06:50.6124681Z  * [new branch]        evidence/pr114-jdk-252  -> origin/evidence/pr114-jdk-252
+2026-12-11T13:06:50.6126161Z  * [new branch]        evidence/shard-memory-and-wal -> origin/evidence/shard-memory-and-wal
+2026-12-11T13:06:50.6127853Z  * [new branch]        evidence/single-reactor-123 -> origin/evidence/single-reactor-123
+2026-12-11T13:06:50.6129485Z  * [new branch]        evidence/streaming-byte-recovery -> origin/evidence/streaming-byte-recovery
+2026-12-11T13:06:50.6131088Z  * [new branch]        feat/native-databases-resp -> origin/feat/native-databases-resp
+2026-12-11T13:06:50.6132652Z  * [new branch]        feat/redis-capability-modules -> origin/feat/redis-capability-modules
+2026-12-11T13:06:50.6134550Z  * [new branch]        feature/c-multi-kv-ce961375 -> origin/feature/c-multi-kv-ce961375
+2026-12-11T13:06:50.6136723Z  * [new branch]        fix/blocking-admission-ft7 -> origin/fix/blocking-admission-ft7
+2026-12-11T13:06:50.6138816Z  * [new branch]        fix/sync-only-admission-ft7 -> origin/fix/sync-only-admission-ft7
+2026-12-11T13:06:50.6140759Z  * [new branch]        fix/xread-last-surviving-entry -> origin/fix/xread-last-surviving-entry
+2026-12-11T13:06:50.6142985Z  * [new branch]        integration/21001-bounded-atomic-write -> origin/integration/21001-bounded-atomic-write
+2026-12-11T13:06:50.6145033Z  * [new branch]        integration/42-cli-pipe-callback-admission -> origin/integration/42-cli-pipe-callback-admission
+2026-12-11T13:06:50.6147041Z  * [new branch]        integration/42-engine-inline-service -> origin/integration/42-engine-inline-service
+2026-12-11T13:06:50.6149012Z  * [new branch]        integration/command-panel-267 -> origin/integration/command-panel-267
+2026-12-11T13:06:50.6150861Z  * [new branch]        integration/conditional-preflight-replay -> origin/integration/conditional-preflight-replay
+2026-12-11T13:06:50.6152788Z  * [new branch]        integration/cpr-global-save-study -> origin/integration/cpr-global-save-study
+2026-12-11T13:06:50.6154588Z  * [new branch]        integration/memory-service-20261204 -> origin/integration/memory-service-20261204
+2026-12-11T13:06:50.6156455Z  * [new branch]        integration/shard-memory-and-wal -> origin/integration/shard-memory-and-wal
+2026-12-11T13:06:50.6158514Z  * [new branch]        main                    -> origin/main
+2026-12-11T13:06:50.6160695Z  * [new branch]        milestone/phase-one-native-and-service -> origin/milestone/phase-one-native-and-service
+2026-12-11T13:06:50.6162980Z  * [new branch]        perf/after-140-batch-publication -> origin/perf/after-140-batch-publication
+2026-12-11T13:06:50.6164483Z  * [new branch]        perf/after-141-lifecycle -> origin/perf/after-141-lifecycle
+2026-12-11T13:06:50.6166299Z  * [new branch]        perf/cumulative-regression-154 -> origin/perf/cumulative-regression-154
+2026-12-11T13:06:50.6168686Z  * [new branch]        perf/embedded-byte-layout-264 -> origin/perf/embedded-byte-layout-264
+2026-12-11T13:06:50.6170207Z  * [new branch]        perf/embedded-default-sync -> origin/perf/embedded-default-sync
+2026-12-11T13:06:50.6172012Z  * [new branch]        perf/embedded-sync-contended-path -> origin/perf/embedded-sync-contended-path
+2026-12-11T13:06:50.6173904Z  * [new branch]        perf/encoded-path-costs -> origin/perf/encoded-path-costs
+2026-12-11T13:06:50.6175460Z  * [new branch]        perf/execution-path-decoupling -> origin/perf/execution-path-decoupling
+2026-12-11T13:06:50.6177018Z  * [new branch]        perf/ft7-borrowed-native-ttl -> origin/perf/ft7-borrowed-native-ttl
+2026-12-11T13:06:50.6178587Z  * [new branch]        perf/ft7-memory-io      -> origin/perf/ft7-memory-io
+2026-12-11T13:06:50.6179879Z  * [new branch]        perf/full-path-44325    -> origin/perf/full-path-44325
+2026-12-11T13:06:50.6181166Z  * [new branch]        perf/full-path-after-137 -> origin/perf/full-path-after-137
+2026-12-11T13:06:50.6182500Z  * [new branch]        perf/generic-durable-265 -> origin/perf/generic-durable-265
+2026-12-11T13:06:50.6183936Z  * [new branch]        perf/local-memory-integration -> origin/perf/local-memory-integration
+2026-12-11T13:06:50.6185476Z  * [new branch]        perf/memory-response-batches -> origin/perf/memory-response-batches
+2026-12-11T13:06:50.6187027Z  * [new branch]        perf/minimal-state-transitions -> origin/perf/minimal-state-transitions
+2026-12-11T13:06:50.6188649Z  * [new branch]        perf/native-wal-bytes-250 -> origin/perf/native-wal-bytes-250
+2026-12-11T13:06:50.6190084Z  * [new branch]        perf/packed-collection-edit -> origin/perf/packed-collection-edit
+2026-12-11T13:06:50.6191529Z  * [new branch]        perf/pr158-c-array-20261211 -> origin/perf/pr158-c-array-20261211
+2026-12-11T13:06:50.6192982Z  * [new branch]        perf/pr158-c-network-20261211 -> origin/perf/pr158-c-network-20261211
+2026-12-11T13:06:50.6194515Z  * [new branch]        perf/pr158-c-tracking-20261211 -> origin/perf/pr158-c-tracking-20261211
+2026-12-11T13:06:50.6196395Z  * [new branch]        perf/pr158-c-tracking-parent-oracle-20261211 -> origin/perf/pr158-c-tracking-parent-oracle-20261211
+2026-12-11T13:06:50.6198330Z  * [new branch]        perf/ready-output-quantum -> origin/perf/ready-output-quantum
+2026-12-11T13:06:50.6267584Z  * [new branch]        perf/shorter-shard-hold -> origin/perf/shorter-shard-hold
+2026-12-11T13:06:50.6269683Z  * [new branch]        perf/single-reactor-turn -> origin/perf/single-reactor-turn
+2026-12-11T13:06:50.6271243Z  * [new branch]        perf/ttl-sweep-retirement-buffer -> origin/perf/ttl-sweep-retirement-buffer
+2026-12-11T13:06:50.6273176Z  * [new branch]        perf/type-aware-physical-costs -> origin/perf/type-aware-physical-costs
+2026-12-11T13:06:50.6274723Z  * [new branch]        perf/typed-storage-transport -> origin/perf/typed-storage-transport
+2026-12-11T13:06:50.6276294Z  * [new branch]        perf/unified-native-state -> origin/perf/unified-native-state
+2026-12-11T13:06:50.6277792Z  * [new branch]        product/byte-write-248  -> origin/product/byte-write-248
+2026-12-11T13:06:50.6279909Z  * [new branch]        product/memory-scale-sync-groups -> origin/product/memory-scale-sync-groups
+2026-12-11T13:06:50.6282206Z  * [new branch]        product/owned-resp-memory-248 -> origin/product/owned-resp-memory-248
+2026-12-11T13:06:50.6284511Z  * [new branch]        product/service-size-shard-review -> origin/product/service-size-shard-review
+2026-12-11T13:06:50.6286953Z  * [new branch]        product/single-instance-migration -> origin/product/single-instance-migration
+2026-12-11T13:06:50.6291329Z  * [new branch]        refactor/unified-encoded-engine -> origin/refactor/unified-encoded-engine
+2026-12-11T13:06:50.6293826Z  * [new branch]        research/21102-bounded-write-storage -> origin/research/21102-bounded-write-storage
+2026-12-11T13:06:50.6296127Z  * [new branch]        research/27-sparse-retrieval -> origin/research/27-sparse-retrieval
+2026-12-11T13:06:50.6298420Z  * [new branch]        research/33-coordination-round9 -> origin/research/33-coordination-round9
+2026-12-11T13:06:50.6300642Z  * [new branch]        research/33-full-engine-round8 -> origin/research/33-full-engine-round8
+2026-12-11T13:06:50.6303169Z  * [new branch]        research/33-local-frontier-round6 -> origin/research/33-local-frontier-round6
+2026-12-11T13:06:50.6305639Z  * [new branch]        research/33-minimum-coordination-round7 -> origin/research/33-minimum-coordination-round7
+2026-12-11T13:06:50.6307362Z  * [new branch]        research/33-native-lifetime-round5 -> origin/research/33-native-lifetime-round5
+2026-12-11T13:06:50.6309763Z  * [new branch]        research/33-read-intent-round10 -> origin/research/33-read-intent-round10
+2026-12-11T13:06:50.6312206Z  * [new branch]        research/33-shared-update-attribution -> origin/research/33-shared-update-attribution
+2026-12-11T13:06:50.6314580Z  * [new branch]        research/34-cache-line-orbits -> origin/research/34-cache-line-orbits
+2026-12-11T13:06:50.6316641Z  * [new branch]        research/34-capacity-round8 -> origin/research/34-capacity-round8
+2026-12-11T13:06:50.6319143Z  * [new branch]        research/34-identity-projection-round5 -> origin/research/34-identity-projection-round5
+2026-12-11T13:06:50.6321731Z  * [new branch]        research/34-minimum-storage-round7 -> origin/research/34-minimum-storage-round7
+2026-12-11T13:06:50.6324058Z  * [new branch]        research/34-observation-round6 -> origin/research/34-observation-round6
+2026-12-11T13:06:50.6326300Z  * [new branch]        research/42-application-boundary -> origin/research/42-application-boundary
+2026-12-11T13:06:50.6328539Z  * [new branch]        research/42-baseline-round7 -> origin/research/42-baseline-round7
+2026-12-11T13:06:50.6330647Z  * [new branch]        research/42-bounded-atomic-read -> origin/research/42-bounded-atomic-read
+2026-12-11T13:06:50.6332969Z  * [new branch]        research/42-bounded-guard-storage -> origin/research/42-bounded-guard-storage
+2026-12-11T13:06:50.6335323Z  * [new branch]        research/42-complete-engine-round8 -> origin/research/42-complete-engine-round8
+2026-12-11T13:06:50.6337829Z  * [new branch]        research/42-cost-isolation-20261201 -> origin/research/42-cost-isolation-20261201
+2026-12-11T13:06:50.6340316Z  * [new branch]        research/42-direct-lazy-sources -> origin/research/42-direct-lazy-sources
+2026-12-11T13:06:50.6342739Z  * [new branch]        research/42-getdel-ownership-lifecycle -> origin/research/42-getdel-ownership-lifecycle
+2026-12-11T13:06:50.6345512Z  * [new branch]        research/42-lazy-transaction-clock-20261201 -> origin/research/42-lazy-transaction-clock-20261201
+2026-12-11T13:06:50.6348340Z  * [new branch]        research/42-read-convergence-after64 -> origin/research/42-read-convergence-after64
+2026-12-11T13:06:50.6350593Z  * [new branch]        research/42-rejected-drop -> origin/research/42-rejected-drop
+2026-12-11T13:06:50.6352678Z  * [new branch]        research/42-reviewed-finite-keys -> origin/research/42-reviewed-finite-keys
+2026-12-11T13:06:50.6354723Z  * [new branch]        research/42-scalar-pair -> origin/research/42-scalar-pair
+2026-12-11T13:06:50.6356989Z  * [new branch]        research/49-addressed-decisions-20261201 -> origin/research/49-addressed-decisions-20261201
+2026-12-11T13:06:50.6359808Z  * [new branch]        research/49-delta-suffix-reuse-20261201 -> origin/research/49-delta-suffix-reuse-20261201
+2026-12-11T13:06:50.6362400Z  * [new branch]        research/49-dual-wal-batch-admission -> origin/research/49-dual-wal-batch-admission
+2026-12-11T13:06:50.6364970Z  * [new branch]        research/49-generic-recovery-boundary -> origin/research/49-generic-recovery-boundary
+2026-12-11T13:06:50.6367398Z  * [new branch]        research/49-generic-recovery-run -> origin/research/49-generic-recovery-run
+2026-12-11T13:06:50.6369886Z  * [new branch]        research/49-linked-heads-20261201 -> origin/research/49-linked-heads-20261201
+2026-12-11T13:06:50.6372252Z  * [new branch]        research/49-local-image-publication -> origin/research/49-local-image-publication
+2026-12-11T13:06:50.6374925Z  * [new branch]        research/49-modern-durability-cpr-leanstore -> origin/research/49-modern-durability-cpr-leanstore
+2026-12-11T13:06:50.6377788Z  * [new branch]        research/49-ordered-sync-decisions -> origin/research/49-ordered-sync-decisions
+2026-12-11T13:06:50.6380298Z  * [new branch]        research/49-parallel-batched-20261201 -> origin/research/49-parallel-batched-20261201
+2026-12-11T13:06:50.6382987Z  * [new branch]        research/49-resident-checkpoint-encoding -> origin/research/49-resident-checkpoint-encoding
+2026-12-11T13:06:50.6385727Z  * [new branch]        research/49-state-publication-20261201 -> origin/research/49-state-publication-20261201
+2026-12-11T13:06:50.6388507Z  * [new branch]        research/49-survivor-projection-20261201 -> origin/research/49-survivor-projection-20261201
+2026-12-11T13:06:50.6391133Z  * [new branch]        research/49-sync-batch-bound-20261201 -> origin/research/49-sync-batch-bound-20261201
+2026-12-11T13:06:50.6393647Z  * [new branch]        research/49-sync-concurrency-20261201 -> origin/research/49-sync-concurrency-20261201
+2026-12-11T13:06:50.6396346Z  * [new branch]        research/50-stale-deadline-support-20261201 -> origin/research/50-stale-deadline-support-20261201
+2026-12-11T13:06:50.6399321Z  * [new branch]        research/87-independent-durable-encoding -> origin/research/87-independent-durable-encoding
+2026-12-11T13:06:50.6401634Z  * [new branch]        research/byte-default-268 -> origin/research/byte-default-268
+2026-12-11T13:06:50.6403752Z  * [new branch]        research/byte-default-268-evidence -> origin/research/byte-default-268-evidence
+2026-12-11T13:06:50.6405854Z  * [new branch]        research/c-batch-deadline -> origin/research/c-batch-deadline
+2026-12-11T13:06:50.6407872Z  * [new branch]        research/c-cli-pipe-ce961375 -> origin/research/c-cli-pipe-ce961375
+2026-12-11T13:06:50.6409982Z  * [new branch]        research/c-del-memory-lifecycle -> origin/research/c-del-memory-lifecycle
+2026-12-11T13:06:50.6412254Z  * [new branch]        research/c-durability-final-audit -> origin/research/c-durability-final-audit
+2026-12-11T13:06:50.6414441Z  * [new branch]        research/c-foldhash-adoption -> origin/research/c-foldhash-adoption
+2026-12-11T13:06:50.6416625Z  * [new branch]        research/c-native-kevy-engine -> origin/research/c-native-kevy-engine
+2026-12-11T13:06:50.6418881Z  * [new branch]        research/c-next-engine-ce961375 -> origin/research/c-next-engine-ce961375
+2026-12-11T13:06:50.6421099Z  * [new branch]        research/c-phase2-engine-baseline -> origin/research/c-phase2-engine-baseline
+2026-12-11T13:06:50.6423214Z  * [new branch]        research/c-stage83-ce961375 -> origin/research/c-stage83-ce961375
+2026-12-11T13:06:50.6425236Z  * [new branch]        research/c-staged-expiry-count -> origin/research/c-staged-expiry-count
+2026-12-11T13:06:50.6427433Z  * [new branch]        research/c-wal-gather-write-22001 -> origin/research/c-wal-gather-write-22001
+2026-12-11T13:06:50.6429480Z  * [new branch]        research/c-witness-follow-idle -> origin/research/c-witness-follow-idle
+2026-12-11T13:06:50.6430857Z  * [new branch]        research/c-worker-wal-witness -> origin/research/c-worker-wal-witness
+2026-12-11T13:06:50.6432146Z  * [new branch]        research/c-write-contract -> origin/research/c-write-contract
+2026-12-11T13:06:50.6433337Z  * [new branch]        research/c-write-only-22004 -> origin/research/c-write-only-22004
+2026-12-11T13:06:50.6434649Z  * [new branch]        research/commit-mechanisms-af3f425 -> origin/research/commit-mechanisms-af3f425
+2026-12-11T13:06:50.6436227Z  * [new branch]        research/concurrency-transactions-20261129 -> origin/research/concurrency-transactions-20261129
+2026-12-11T13:06:50.6437860Z  * [new branch]        research/continuous-full-path -> origin/research/continuous-full-path
+2026-12-11T13:06:50.6439172Z  * [new branch]        research/core-engine-candidates -> origin/research/core-engine-candidates
+2026-12-11T13:06:50.6440400Z  * [new branch]        research/cpr-bounded-save -> origin/research/cpr-bounded-save
+2026-12-11T13:06:50.6441553Z  * [new branch]        research/cpr-stage-handoff -> origin/research/cpr-stage-handoff
+2026-12-11T13:06:50.6443071Z  * [new branch]        research/cross-track-audit-20261129 -> origin/research/cross-track-audit-20261129
+2026-12-11T13:06:50.6444427Z  * [new branch]        research/data-layout-20261129 -> origin/research/data-layout-20261129
+2026-12-11T13:06:50.6445818Z  * [new branch]        research/dependency-frontier-20261129 -> origin/research/dependency-frontier-20261129
+2026-12-11T13:06:50.6447312Z  * [new branch]        research/direct-replacement-af3f425 -> origin/research/direct-replacement-af3f425
+2026-12-11T13:06:50.6448843Z  * [new branch]        research/epoch-image-validation -> origin/research/epoch-image-validation
+2026-12-11T13:06:50.6450288Z  * [new branch]        research/exact-orbits-issue26-20261129 -> origin/research/exact-orbits-issue26-20261129
+2026-12-11T13:06:50.6451846Z  * [new branch]        research/f42-admission-review-fc14d56a -> origin/research/f42-admission-review-fc14d56a
+2026-12-11T13:06:50.6453342Z  * [new branch]        research/f42-round79-review-b422cbb9 -> origin/research/f42-round79-review-b422cbb9
+2026-12-11T13:06:50.6454815Z  * [new branch]        research/f42-service-review-49d1cd59 -> origin/research/f42-service-review-49d1cd59
+2026-12-11T13:06:50.6456165Z  * [new branch]        research/full-path-after-147 -> origin/research/full-path-after-147
+2026-12-11T13:06:50.6457413Z  * [new branch]        research/generic-durable-265 -> origin/research/generic-durable-265
+2026-12-11T13:06:50.6458874Z  * [new branch]        research/independent-engine-20261208 -> origin/research/independent-engine-20261208
+2026-12-11T13:06:50.6460455Z  * [new branch]        research/independent-state-model-20261129 -> origin/research/independent-state-model-20261129
+2026-12-11T13:06:50.6462184Z  * [new branch]        research/issue-25-local-residual-publication -> origin/research/issue-25-local-residual-publication
+2026-12-11T13:06:50.6463972Z  * [new branch]        research/issue24-dynamic-information-20261129 -> origin/research/issue24-dynamic-information-20261129
+2026-12-11T13:06:50.6465768Z  * [new branch]        research/issue28-marked-layout-20261129 -> origin/research/issue28-marked-layout-20261129
+2026-12-11T13:06:50.6467190Z  * [new branch]        research/issue42-paid-location -> origin/research/issue42-paid-location
+2026-12-11T13:06:50.6468700Z  * [new branch]        research/local-durability-af3f425 -> origin/research/local-durability-af3f425
+2026-12-11T13:06:50.6470165Z  * [new branch]        research/math-physics-round2-20261129 -> origin/research/math-physics-round2-20261129
+2026-12-11T13:06:50.6471567Z  * [new branch]        research/memory-shard-spacing -> origin/research/memory-shard-spacing
+2026-12-11T13:06:50.6472888Z  * [new branch]        research/memory-spacing-evidence -> origin/research/memory-spacing-evidence
+2026-12-11T13:06:50.6474164Z  * [new branch]        research/native-io-20261208 -> origin/research/native-io-20261208
+2026-12-11T13:06:50.6475542Z  * [new branch]        research/native-io-regression-controls -> origin/research/native-io-regression-controls
+2026-12-11T13:06:50.6476957Z  * [new branch]        research/native-memory-cost -> origin/research/native-memory-cost
+2026-12-11T13:06:50.6478591Z  * [new branch]        research/number-theory-algebra-round2-20261129 -> origin/research/number-theory-algebra-round2-20261129
+2026-12-11T13:06:50.6480250Z  * [new branch]        research/optional-durability-20261201 -> origin/research/optional-durability-20261201
+2026-12-11T13:06:50.6481722Z  * [new branch]        research/ordered-durable-pipelines -> origin/research/ordered-durable-pipelines
+2026-12-11T13:06:50.6483044Z  * [new branch]        research/paired-commands-267 -> origin/research/paired-commands-267
+2026-12-11T13:06:50.6484219Z  * [new branch]        research/parallel-ack-266 -> origin/research/parallel-ack-266
+2026-12-11T13:06:50.6485490Z  * [new branch]        research/parallel-ack-266-evidence -> origin/research/parallel-ack-266-evidence
+2026-12-11T13:06:50.6487025Z  * [new branch]        research/persistence-minimum-cost-20261130 -> origin/research/persistence-minimum-cost-20261130
+2026-12-11T13:06:50.6488956Z  * [new branch]        research/persistence-regression-20261130 -> origin/research/persistence-regression-20261130
+2026-12-11T13:06:50.6490519Z  * [new branch]        research/physical-cost-shadow-af3f425 -> origin/research/physical-cost-shadow-af3f425
+2026-12-11T13:06:50.6491931Z  * [new branch]        research/physical-execution-144 -> origin/research/physical-execution-144
+2026-12-11T13:06:50.6493321Z  * [new branch]        research/physical-mechanisms-20261208 -> origin/research/physical-mechanisms-20261208
+2026-12-11T13:06:50.6494713Z  * [new branch]        research/physical-store-study -> origin/research/physical-store-study
+2026-12-11T13:06:50.6496004Z  * [new branch]        research/pr124-isolated-20261206 -> origin/research/pr124-isolated-20261206
+2026-12-11T13:06:50.6497514Z  * [new branch]        research/pr158-9b-catalog-candidate-21d5ca18 -> origin/research/pr158-9b-catalog-candidate-21d5ca18
+2026-12-11T13:06:50.6499226Z  * [new branch]        research/pr158-9b-catalog-parent-e251d063 -> origin/research/pr158-9b-catalog-parent-e251d063
+2026-12-11T13:06:50.6500797Z  * [new branch]        research/pr158-c-network-repeat-20261211 -> origin/research/pr158-c-network-repeat-20261211
+2026-12-11T13:06:50.6502373Z  * [new branch]        research/pr158-c-network-results-20261211 -> origin/research/pr158-c-network-results-20261211
+2026-12-11T13:06:50.6504077Z  * [new branch]        research/pr158-full-service-artifacts-20261211-r3 -> origin/research/pr158-full-service-artifacts-20261211-r3
+2026-12-11T13:06:50.6505866Z  * [new branch]        research/pr158-isolation-checkpoint-20261211-r2 -> origin/research/pr158-isolation-checkpoint-20261211-r2
+2026-12-11T13:06:50.6507521Z  * [new branch]        research/pr158-json-boundary-20261211-r3 -> origin/research/pr158-json-boundary-20261211-r3
+2026-12-11T13:06:50.6509133Z  * [new branch]        research/pr158-lua-capability-20261211-r2 -> origin/research/pr158-lua-capability-20261211-r2
+2026-12-11T13:06:50.6510650Z  * [new branch]        research/pr158-lua-worker-20261211-r4 -> origin/research/pr158-lua-worker-20261211-r4
+2026-12-11T13:06:50.6512239Z  * [new branch]        research/pr158-reduced-search-20261211-r2 -> origin/research/pr158-reduced-search-20261211-r2
+2026-12-11T13:06:50.6513836Z  * [new branch]        research/pr158-session-b-benchmark-20261211 -> origin/research/pr158-session-b-benchmark-20261211
+2026-12-11T13:06:50.6515472Z  * [new branch]        research/pr158-session-b-evidence-20261211 -> origin/research/pr158-session-b-evidence-20261211
+2026-12-11T13:06:50.6517197Z  * [new branch]        research/pr158-session-b-expiry-benchmark-20261211 -> origin/research/pr158-session-b-expiry-benchmark-20261211
+2026-12-11T13:06:50.6519194Z  * [new branch]        research/pr158-session-b-expiry-common-20261211 -> origin/research/pr158-session-b-expiry-common-20261211
+2026-12-11T13:06:50.6520926Z  * [new branch]        research/pr158-session-b-expiry-read-20261211 -> origin/research/pr158-session-b-expiry-read-20261211
+2026-12-11T13:06:50.6522743Z  * [new branch]        research/pr158-session-b-followup-benchmark-20261211 -> origin/research/pr158-session-b-followup-benchmark-20261211
+2026-12-11T13:06:50.6524563Z  * [new branch]        research/pr158-session-b-lindex-owned-20261211 -> origin/research/pr158-session-b-lindex-owned-20261211
+2026-12-11T13:06:50.6526277Z  * [new branch]        research/pr158-session-b-lindex-read-20261211 -> origin/research/pr158-session-b-lindex-read-20261211
+2026-12-11T13:06:50.6528112Z  * [new branch]        research/pr158-session-b-native-cost-20261211 -> origin/research/pr158-session-b-native-cost-20261211
+2026-12-11T13:06:50.6529928Z  * [new branch]        research/pr158-session-b-position-benchmark-20261211 -> origin/research/pr158-session-b-position-benchmark-20261211
+2026-12-11T13:06:50.6531788Z  * [new branch]        research/pr158-session-b-read-benchmark-20261211 -> origin/research/pr158-session-b-read-benchmark-20261211
+2026-12-11T13:06:50.6533674Z  * [new branch]        research/pr158-session-b-ring-position-20261211 -> origin/research/pr158-session-b-ring-position-20261211
+2026-12-11T13:06:50.6535393Z  * [new branch]        research/pr158-session-b-skip-batch-20261211 -> origin/research/pr158-session-b-skip-batch-20261211
+2026-12-11T13:06:50.6537230Z  * [new branch]        research/pr158-session-b-skip-batch-benchmark-20261211 -> origin/research/pr158-session-b-skip-batch-benchmark-20261211
+2026-12-11T13:06:50.6539144Z  * [new branch]        research/pr158-session-b-skip-inline-20261211 -> origin/research/pr158-session-b-skip-inline-20261211
+2026-12-11T13:06:50.6540873Z  * [new branch]        research/pr158-session-c-network-study-20261211 -> origin/research/pr158-session-c-network-study-20261211
+2026-12-11T13:06:50.6542701Z  * [new branch]        research/pr158-session-d-eager-lua-modules-20261211 -> origin/research/pr158-session-d-eager-lua-modules-20261211
+2026-12-11T13:06:50.6544512Z  * [new branch]        research/pr158-session-d-lua-bootstrap-20261211 -> origin/research/pr158-session-d-lua-bootstrap-20261211
+2026-12-11T13:06:50.6546260Z  * [new branch]        research/pr158-session-d-lua-borrowed-20261211 -> origin/research/pr158-session-d-lua-borrowed-20261211
+2026-12-11T13:06:50.6548217Z  * [new branch]        research/pr158-session-d-lua-borrowed-oracle-20261211 -> origin/research/pr158-session-d-lua-borrowed-oracle-20261211
+2026-12-11T13:06:50.6550123Z  * [new branch]        research/pr158-session-d-lua-bridge-study-20261211 -> origin/research/pr158-session-d-lua-bridge-study-20261211
+2026-12-11T13:06:50.6551974Z  * [new branch]        research/pr158-session-d-lua-command-arity-20261211 -> origin/research/pr158-session-d-lua-command-arity-20261211
+2026-12-11T13:06:50.6553806Z  * [new branch]        research/pr158-session-d-lua-hook-oracle-20261211 -> origin/research/pr158-session-d-lua-hook-oracle-20261211
+2026-12-11T13:06:50.6555618Z  * [new branch]        research/pr158-session-d-lua-hook-repeat-20261211 -> origin/research/pr158-session-d-lua-hook-repeat-20261211
+2026-12-11T13:06:50.6557430Z  * [new branch]        research/pr158-session-d-lua-hooks-20261211 -> origin/research/pr158-session-d-lua-hooks-20261211
+2026-12-11T13:06:50.6559178Z  * [new branch]        research/pr158-session-d-lua-lifecycle-20261211 -> origin/research/pr158-session-d-lua-lifecycle-20261211
+2026-12-11T13:06:50.6560898Z  * [new branch]        research/pr158-session-d-lua-modules-20261211 -> origin/research/pr158-session-d-lua-modules-20261211
+2026-12-11T13:06:50.6562593Z  * [new branch]        research/pr158-session-d-lua-results-20261211 -> origin/research/pr158-session-d-lua-results-20261211
+2026-12-11T13:06:50.6564314Z  * [new branch]        research/pr158-session-d-lua-selection-20261211 -> origin/research/pr158-session-d-lua-selection-20261211
+2026-12-11T13:06:50.6565990Z  * [new branch]        research/pr158-session-d-lua-study-20261211 -> origin/research/pr158-session-d-lua-study-20261211
+2026-12-11T13:06:50.6567947Z  * [new branch]        research/pr158-session-d-lua-worker-correctness-20261211 -> origin/research/pr158-session-d-lua-worker-correctness-20261211
+2026-12-11T13:06:50.6569916Z  * [new branch]        research/pr158-session-d-lua-worker-oracle-20261211 -> origin/research/pr158-session-d-lua-worker-oracle-20261211
+2026-12-11T13:06:50.6571789Z  * [new branch]        research/pr158-session-d-running-retention-20261211 -> origin/research/pr158-session-d-running-retention-20261211
+2026-12-11T13:06:50.6573547Z  * [new branch]        research/pr158-session-e-benchmark-20261211 -> origin/research/pr158-session-e-benchmark-20261211
+2026-12-11T13:06:50.6575228Z  * [new branch]        research/pr158-session-e-capabilities-20261211 -> origin/research/pr158-session-e-capabilities-20261211
+2026-12-11T13:06:50.6577014Z  * [new branch]        research/pr158-session-e-capability-build-20261211 -> origin/research/pr158-session-e-capability-build-20261211
+2026-12-11T13:06:50.6578939Z  * [new branch]        research/pr158-session-e-capability-parent-20261211 -> origin/research/pr158-session-e-capability-parent-20261211
+2026-12-11T13:06:50.6580867Z  * [new branch]        research/pr158-session-e-continuation-20261211 -> origin/research/pr158-session-e-continuation-20261211
+2026-12-11T13:06:50.6582511Z  * [new branch]        research/pr158-session-e-evidence-20261211 -> origin/research/pr158-session-e-evidence-20261211
+2026-12-11T13:06:50.6584165Z  * [new branch]        research/pr158-session-e-expired-scope-20261211 -> origin/research/pr158-session-e-expired-scope-20261211
+2026-12-11T13:06:50.6585925Z  * [new branch]        research/pr158-session-e-field-benchmark-20261211 -> origin/research/pr158-session-e-field-benchmark-20261211
+2026-12-11T13:06:50.6587891Z  * [new branch]        research/pr158-session-e-field-continuation-20261211 -> origin/research/pr158-session-e-field-continuation-20261211
+2026-12-11T13:06:50.6589605Z  * [new branch]        research/pr158-session-e-handoff-20261211 -> origin/research/pr158-session-e-handoff-20261211
+2026-12-11T13:06:50.6591322Z  * [new branch]        research/pr158-session-e-index-destinations-20261211 -> origin/research/pr158-session-e-index-destinations-20261211
+2026-12-11T13:06:50.6593861Z  * [new branch]        research/pr158-session-e-json-selection-20261211 -> origin/research/pr158-session-e-json-selection-20261211
+2026-12-11T13:06:50.6598678Z  * [new branch]        research/pr158-session-e-knn-prefix-20261211 -> origin/research/pr158-session-e-knn-prefix-20261211
+2026-12-11T13:06:50.6600628Z  * [new branch]        research/pr158-session-e-ordinary-source-20261211 -> origin/research/pr158-session-e-ordinary-source-20261211
+2026-12-11T13:06:50.6602428Z  * [new branch]        research/pr158-session-e-refresh-boundary-20261211 -> origin/research/pr158-session-e-refresh-boundary-20261211
+2026-12-11T13:06:50.6604396Z  * [new branch]        research/pr158-session-e-search-json-independence-20261211 -> origin/research/pr158-session-e-search-json-independence-20261211
+2026-12-11T13:06:50.6606347Z  * [new branch]        research/pr158-session-e-vector-fields-20261211 -> origin/research/pr158-session-e-vector-fields-20261211
+2026-12-11T13:06:50.6608275Z  * [new branch]        research/pr158-session-e-vector-row-20261211 -> origin/research/pr158-session-e-vector-row-20261211
+2026-12-11T13:06:50.6609920Z  * [new branch]        research/pr158-session-f-capabilities-20261211 -> origin/research/pr158-session-f-capabilities-20261211
+2026-12-11T13:06:50.6611666Z  * [new branch]        research/pr158-session-f-cluster-health-20261211 -> origin/research/pr158-session-f-cluster-health-20261211
+2026-12-11T13:06:50.6613471Z  * [new branch]        research/pr158-session-f-cluster-health-fix-20261211 -> origin/research/pr158-session-f-cluster-health-fix-20261211
+2026-12-11T13:06:50.6615333Z  * [new branch]        research/pr158-session-f-correctness-fixes-20261211 -> origin/research/pr158-session-f-correctness-fixes-20261211
+2026-12-11T13:06:50.6617220Z  * [new branch]        research/pr158-session-f-correctness-round2-20261211 -> origin/research/pr158-session-f-correctness-round2-20261211
+2026-12-11T13:06:50.6619087Z  * [new branch]        research/pr158-session-f-distributed-20261211 -> origin/research/pr158-session-f-distributed-20261211
+2026-12-11T13:06:50.6620819Z  * [new branch]        research/pr158-session-f-modularity-perf-20261211 -> origin/research/pr158-session-f-modularity-perf-20261211
+2026-12-11T13:06:50.6622700Z  * [new branch]        research/pr158-session-f-sentinel-incarnation-20261211 -> origin/research/pr158-session-f-sentinel-incarnation-20261211
+2026-12-11T13:06:50.6624732Z  * [new branch]        research/pr158-session-f-sentinel-incarnation-fix-20261211 -> origin/research/pr158-session-f-sentinel-incarnation-fix-20261211
+2026-12-11T13:06:50.6626553Z  * [new branch]        research/pr158-session-g-actions-20261211 -> origin/research/pr158-session-g-actions-20261211
+2026-12-11T13:06:50.6628354Z  * [new branch]        research/pr158-session-g-actions-followup-20261211 -> origin/research/pr158-session-g-actions-followup-20261211
+2026-12-11T13:06:50.6630247Z  * [new branch]        research/pr158-session-g-actions-study-20261211 -> origin/research/pr158-session-g-actions-study-20261211
+2026-12-11T13:06:50.6631897Z  * [new branch]        research/pr158-session-g-evidence-20261211 -> origin/research/pr158-session-g-evidence-20261211
+2026-12-11T13:06:50.6633473Z  * [new branch]        research/pr158-session-g-hll-cache-20261211 -> origin/research/pr158-session-g-hll-cache-20261211
+2026-12-11T13:06:50.6635094Z  * [new branch]        research/pr158-session-g-hll-restored-20261211 -> origin/research/pr158-session-g-hll-restored-20261211
+2026-12-11T13:06:50.6636863Z  * [new branch]        research/pr158-session-g-hll-restored-study-20261211 -> origin/research/pr158-session-g-hll-restored-study-20261211
+2026-12-11T13:06:50.6638730Z  * [new branch]        research/pr158-session-g-native-study-20261211 -> origin/research/pr158-session-g-native-study-20261211
+2026-12-11T13:06:50.6640347Z  * [new branch]        research/pr158-session-g-native-ts-20261211 -> origin/research/pr158-session-g-native-ts-20261211
+2026-12-11T13:06:50.6642037Z  * [new branch]        research/pr158-session-g-native-ts-packed-20261211 -> origin/research/pr158-session-g-native-ts-packed-20261211
+2026-12-11T13:06:50.6643972Z  * [new branch]        research/pr158-session-g-timeseries-probabilistic-20261211 -> origin/research/pr158-session-g-timeseries-probabilistic-20261211
+2026-12-11T13:06:50.6645886Z  * [new branch]        research/pr158-session-g-topk-endpoints-20261211 -> origin/research/pr158-session-g-topk-endpoints-20261211
+2026-12-11T13:06:50.6647851Z  * [new branch]        research/pr158-session-g-topk-endpoints-study-20261211 -> origin/research/pr158-session-g-topk-endpoints-study-20261211
+2026-12-11T13:06:50.6649510Z  * [new branch]        research/reliability-acceptance-92 -> origin/research/reliability-acceptance-92
+2026-12-11T13:06:50.6650868Z  * [new branch]        research/round2-complexity-20261129 -> origin/research/round2-complexity-20261129
+2026-12-11T13:06:50.6652313Z  * [new branch]        research/round2-math-foundations-20261129 -> origin/research/round2-math-foundations-20261129
+2026-12-11T13:06:50.6653876Z  * [new branch]        research/round4-hardware-local-seal -> origin/research/round4-hardware-local-seal
+2026-12-11T13:06:50.6655323Z  * [new branch]        research/round4-hardware-support-issue32 -> origin/research/round4-hardware-support-issue32
+2026-12-11T13:06:50.6656738Z  * [new branch]        research/round5-integrated-state -> origin/research/round5-integrated-state
+2026-12-11T13:06:50.6658027Z  * [new branch]        research/sealed-reuse-review -> origin/research/sealed-reuse-review
+2026-12-11T13:06:50.6659325Z  * [new branch]        research/service-correctness-b795f195 -> origin/research/service-correctness-b795f195
+2026-12-11T13:06:50.6660777Z  * [new branch]        research/service-io-final-cost-7c6d99a -> origin/research/service-io-final-cost-7c6d99a
+2026-12-11T13:06:50.6662245Z  * [new branch]        research/service-io-isolation-fc14d56 -> origin/research/service-io-isolation-fc14d56
+2026-12-11T13:06:50.6663558Z  * [new branch]        research/service-resp-af3f425 -> origin/research/service-resp-af3f425
+2026-12-11T13:06:50.6664914Z  * [new branch]        research/service-sync-boundaries-b422cbb -> origin/research/service-sync-boundaries-b422cbb
+2026-12-11T13:06:50.6666332Z  * [new branch]        research/shard-async-persistence -> origin/research/shard-async-persistence
+2026-12-11T13:06:50.6667690Z  * [new branch]        research/spacetime-model-20261129 -> origin/research/spacetime-model-20261129
+2026-12-11T13:06:50.6668883Z  * [new branch]        research/split-eof-af3f425 -> origin/research/split-eof-af3f425
+2026-12-11T13:06:50.6669935Z  * [new branch]        research/state-engine   -> origin/research/state-engine
+2026-12-11T13:06:50.6671061Z  * [new branch]        research/tail-stability-20261130 -> origin/research/tail-stability-20261130
+2026-12-11T13:06:50.6672429Z  * [new branch]        research/tail-stability-round9-20261130 -> origin/research/tail-stability-round9-20261130
+2026-12-11T13:06:50.6673913Z  * [new branch]        research/ttl-minimum-cost-20261130 -> origin/research/ttl-minimum-cost-20261130
+2026-12-11T13:06:50.6675304Z  * [new branch]        research/u13-cache-ttl-service-20261201 -> origin/research/u13-cache-ttl-service-20261201
+2026-12-11T13:06:50.6676752Z  * [new branch]        research/u51-service-49d1cd5-acceptance -> origin/research/u51-service-49d1cd5-acceptance
+2026-12-11T13:06:50.6678165Z  * [new branch]        research/unreleased-engine -> origin/research/unreleased-engine
+2026-12-11T13:06:50.6679289Z  * [new branch]        research/wal-extents-af3f425 -> origin/research/wal-extents-af3f425
+2026-12-11T13:06:50.6680410Z  * [new branch]        research/wal-replay-deltas -> origin/research/wal-replay-deltas
+2026-12-11T13:06:50.6681658Z  * [new branch]        work/pr158-a-owner-followup-20261211 -> origin/work/pr158-a-owner-followup-20261211
+2026-12-11T13:06:50.6682987Z  * [new branch]        work/pr158-a-shared-clock-20261211 -> origin/work/pr158-a-shared-clock-20261211
+2026-12-11T13:06:50.6684417Z  * [new branch]        work/pr158-a-shared-clock-oracle-20261211 -> origin/work/pr158-a-shared-clock-oracle-20261211
+2026-12-11T13:06:50.6685723Z  * [new branch]        work/pr158-a-study-20261211 -> origin/work/pr158-a-study-20261211
+2026-12-11T13:06:50.6686915Z  * [new branch]        work/pr158-session-a-architecture -> origin/work/pr158-session-a-architecture
+2026-12-11T13:06:50.6688456Z  * [new branch]        work/pr158-session-a-integration-20261211 -> origin/work/pr158-session-a-integration-20261211
+2026-12-11T13:06:50.6690964Z [command]/usr/bin/git branch --list --remote origin/research/pr158-session-f-modularity-perf-20261211
+2026-12-11T13:06:50.6692272Z   origin/research/pr158-session-f-modularity-perf-20261211
+2026-12-11T13:06:50.6694033Z [command]/usr/bin/git rev-parse refs/remotes/origin/research/pr158-session-f-modularity-perf-20261211
+2026-12-11T13:06:50.6695097Z c952d6644c62ab1b317c27859aa894448fc99dc4
+2026-12-11T13:06:50.6696710Z ##[endgroup]
+2026-12-11T13:06:50.6697697Z ##[group]Determining the checkout info
+2026-12-11T13:06:50.6698601Z ##[endgroup]
+2026-12-11T13:06:50.6699136Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T13:06:50.6700640Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T13:06:50.6702390Z ##[group]Checking out the ref
+2026-12-11T13:06:50.6703831Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-f-modularity-perf-20261211 refs/remotes/origin/research/pr158-session-f-modularity-perf-20261211
+2026-12-11T13:06:51.0977355Z Switched to a new branch 'research/pr158-session-f-modularity-perf-20261211'
+2026-12-11T13:06:51.0980942Z branch 'research/pr158-session-f-modularity-perf-20261211' set up to track 'origin/research/pr158-session-f-modularity-perf-20261211'.
+2026-12-11T13:06:51.1027559Z ##[endgroup]
+2026-12-11T13:06:51.1074465Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T13:06:51.1098744Z c952d6644c62ab1b317c27859aa894448fc99dc4
+2026-12-11T13:06:51.1107192Z ##[group]Removing auth
+2026-12-11T13:06:51.1109862Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:06:51.1134779Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:06:51.1361718Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:06:51.1383344Z http.https://github.com/.extraheader
+2026-12-11T13:06:51.1388680Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T13:06:51.1415071Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:06:51.1635877Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:06:51.1663709Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:06:51.1882028Z ##[endgroup]
+2026-12-11T13:06:51.2135429Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-11T13:06:51.2135653Z with:
+2026-12-11T13:06:51.2135805Z   toolchain: 1.100.0
+2026-12-11T13:06:51.2135963Z env:
+2026-12-11T13:06:51.2136121Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:51.2136296Z ##[endgroup]
+2026-12-11T13:06:51.2182157Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T13:06:51.2222992Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T13:06:51.2223319Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T13:06:51.2223671Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T13:06:51.2224014Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T13:06:51.2224229Z [36;1m  exit 1[0m
+2026-12-11T13:06:51.2224480Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T13:06:51.2224750Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T13:06:51.2225147Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:51.2225514Z [36;1m  else[0m
+2026-12-11T13:06:51.2225776Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:51.2226057Z [36;1m  fi[0m
+2026-12-11T13:06:51.2226261Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T13:06:51.2226593Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:51.2226887Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T13:06:51.2227214Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:51.2227860Z [36;1melse[0m
+2026-12-11T13:06:51.2228010Z [36;1m  delimiter=EOF[0m
+2026-12-11T13:06:51.2228225Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T13:06:51.2228539Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:51.2228797Z [36;1mfi[0m
+2026-12-11T13:06:51.2260275Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:51.2260518Z env:
+2026-12-11T13:06:51.2260693Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:51.2260870Z   toolchain: 1.100.0
+2026-12-11T13:06:51.2261031Z ##[endgroup]
+2026-12-11T13:06:51.2351458Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=16]
+2026-12-11T13:06:51.2354514Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T13:06:51.2379536Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T13:06:51.2379879Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T13:06:51.2406794Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:51.2407022Z env:
+2026-12-11T13:06:51.2407181Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:51.2407355Z ##[endgroup]
+2026-12-11T13:06:51.2458497Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=10]
+2026-12-11T13:06:51.2460237Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T13:06:51.2479499Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T13:06:51.2479749Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T13:06:51.2480215Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T13:06:51.2480643Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T13:06:51.2480852Z [36;1mfi[0m
+2026-12-11T13:06:51.2505819Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:51.2506194Z env:
+2026-12-11T13:06:51.2506349Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:51.2506531Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:51.2506708Z ##[endgroup]
+2026-12-11T13:06:51.2552612Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T13:06:51.2554237Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T13:06:51.2579269Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T13:06:51.2591597Z ##[start-action display=rustup toolchain install 1.100.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T13:06:51.2605941Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T13:06:51.2606351Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T13:06:51.2606631Z [36;1mflags=()[0m
+2026-12-11T13:06:51.2606831Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T13:06:51.2607092Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T13:06:51.2607405Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T13:06:51.2607868Z [36;1mlog=$(mktemp)[0m
+2026-12-11T13:06:51.2608071Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T13:06:51.2608253Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T13:06:51.2608598Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T13:06:51.2608938Z [36;1m    break[0m
+2026-12-11T13:06:51.2609087Z [36;1m  else[0m
+2026-12-11T13:06:51.2609238Z [36;1m    status=$?[0m
+2026-12-11T13:06:51.2609395Z [36;1m  fi[0m
+2026-12-11T13:06:51.2609728Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T13:06:51.2610070Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T13:06:51.2610359Z [36;1m    exit "$status"[0m
+2026-12-11T13:06:51.2610524Z [36;1m  fi[0m
+2026-12-11T13:06:51.2610756Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T13:06:51.2611019Z [36;1m  sleep 30[0m
+2026-12-11T13:06:51.2611169Z [36;1mdone[0m
+2026-12-11T13:06:51.2635240Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:51.2635460Z env:
+2026-12-11T13:06:51.2635616Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:51.2635797Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:51.2635979Z   toolchain: 1.100.0
+2026-12-11T13:06:51.2636133Z   targets: 
+2026-12-11T13:06:51.2636274Z   components: 
+2026-12-11T13:06:51.2636432Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T13:06:51.2636607Z ##[endgroup]
+2026-12-11T13:06:51.3139019Z info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:06:51.5642339Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:06:51.5642634Z info: downloading 3 components
+2026-12-11T13:06:58.1957426Z 
+2026-12-11T13:06:58.2016347Z   1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:06:58.2016747Z 
+2026-12-11T13:06:58.2232487Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=6964]
+2026-12-11T13:06:58.2241127Z ##[start-action display=rustup default 1.100.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T13:06:58.2256550Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T13:06:58.2256805Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T13:06:58.2286037Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.2286229Z env:
+2026-12-11T13:06:58.2286376Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.2286531Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.2286678Z   toolchain: 1.100.0
+2026-12-11T13:06:58.2286955Z ##[endgroup]
+2026-12-11T13:06:58.2368984Z info: using existing install for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:06:58.2378778Z info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:06:58.2378945Z 
+2026-12-11T13:06:58.2435098Z   1.100.0-x86_64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:06:58.2435301Z 
+2026-12-11T13:06:58.2439064Z info: note that the toolchain '1.100.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/nazo-state/nazo-state/rust-toolchain.toml')
+2026-12-11T13:06:58.2454175Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=21]
+2026-12-11T13:06:58.2458280Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T13:06:58.2474704Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T13:06:58.2475242Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T13:06:58.2475621Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T13:06:58.2475912Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:06:58.2505652Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.2505850Z env:
+2026-12-11T13:06:58.2505982Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.2506137Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.2506292Z   toolchain: 1.100.0
+2026-12-11T13:06:58.2506419Z ##[endgroup]
+2026-12-11T13:06:58.2792763Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=33]
+2026-12-11T13:06:58.2795308Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T13:06:58.2811569Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T13:06:58.2811800Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T13:06:58.2811987Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T13:06:58.2812155Z [36;1mfi[0m
+2026-12-11T13:06:58.2840991Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.2841181Z env:
+2026-12-11T13:06:58.2841316Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.2841473Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.2841622Z ##[endgroup]
+2026-12-11T13:06:58.2889728Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T13:06:58.2891296Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T13:06:58.2905269Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T13:06:58.2905502Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T13:06:58.2905697Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T13:06:58.2905878Z [36;1mfi[0m
+2026-12-11T13:06:58.2932805Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.2932998Z env:
+2026-12-11T13:06:58.2933128Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.2933282Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.2933431Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:06:58.2933563Z ##[endgroup]
+2026-12-11T13:06:58.2978610Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=8]
+2026-12-11T13:06:58.2981195Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T13:06:58.2995303Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T13:06:58.2995613Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T13:06:58.2996016Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T13:06:58.2996573Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T13:06:58.2996899Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T13:06:58.2997199Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T13:06:58.2997498Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T13:06:58.2998004Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T13:06:58.2998292Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T13:06:58.2998489Z [36;1m  fi[0m
+2026-12-11T13:06:58.2998603Z [36;1mfi[0m
+2026-12-11T13:06:58.3023430Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.3023626Z env:
+2026-12-11T13:06:58.3023753Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.3023917Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.3024064Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:06:58.3024197Z   CARGO_TERM_COLOR: always
+2026-12-11T13:06:58.3024333Z   toolchain: 1.100.0
+2026-12-11T13:06:58.3024459Z ##[endgroup]
+2026-12-11T13:06:58.3262985Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=28]
+2026-12-11T13:06:58.3266722Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T13:06:58.3282100Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T13:06:58.3282544Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T13:06:58.3282901Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T13:06:58.3283297Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T13:06:58.3283482Z [36;1mfi[0m
+2026-12-11T13:06:58.3312630Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.3312828Z env:
+2026-12-11T13:06:58.3312973Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.3313128Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.3313287Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:06:58.3313417Z   CARGO_TERM_COLOR: always
+2026-12-11T13:06:58.3313551Z   toolchain: 1.100.0
+2026-12-11T13:06:58.3313680Z ##[endgroup]
+2026-12-11T13:06:58.3453839Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T13:06:58.3458074Z ##[start-action display=rustc +1.100.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T13:06:58.3472200Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T13:06:58.3472433Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T13:06:58.3500112Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:06:58.3500305Z env:
+2026-12-11T13:06:58.3500433Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.3500593Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.3500746Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:06:58.3500878Z   CARGO_TERM_COLOR: always
+2026-12-11T13:06:58.3501009Z   toolchain: 1.100.0
+2026-12-11T13:06:58.3501136Z ##[endgroup]
+2026-12-11T13:06:58.3628513Z rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:06:58.3628816Z binary: rustc
+2026-12-11T13:06:58.3629050Z commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T13:06:58.3629481Z commit-date: 2026-11-09
+2026-12-11T13:06:58.3629682Z host: x86_64-unknown-linux-gnu
+2026-12-11T13:06:58.3629829Z release: 1.100.0
+2026-12-11T13:06:58.3629951Z LLVM version: 23.1.5
+2026-12-11T13:06:58.3643010Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T13:06:58.3744148Z ##[group]Run python3 -B tools/research/pr158_session_f_modularity_perf/modularity_ci.py \
+2026-12-11T13:06:58.3744542Z [36;1mpython3 -B tools/research/pr158_session_f_modularity_perf/modularity_ci.py \[0m
+2026-12-11T13:06:58.3744801Z [36;1m  --repository "$GITHUB_WORKSPACE" \[0m
+2026-12-11T13:06:58.3745018Z [36;1m  --work-root "$RUNNER_TEMP/pr158-f-modularity-work" \[0m
+2026-12-11T13:06:58.3745250Z [36;1m  --output "$RUNNER_TEMP/pr158-f-modularity-results" \[0m
+2026-12-11T13:06:58.3745526Z [36;1m  --clients 1,4 --total-timeout 3000 --build-timeout 1200 --measurement-timeout 900[0m
+2026-12-11T13:06:58.3776608Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:06:58.3776759Z env:
+2026-12-11T13:06:58.3776896Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:06:58.3777050Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:06:58.3777196Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:06:58.3777329Z   CARGO_TERM_COLOR: always
+2026-12-11T13:06:58.3777469Z ##[endgroup]
+2026-12-11T13:06:58.4531267Z {"phase": "harness-head", "started_utc": "2026-12-11T13:06:58.452849+00:00", "timeout_seconds": 120}
+2026-12-11T13:06:58.4577344Z {"phase": "measurement-checkout", "started_utc": "2026-12-11T13:06:58.457400+00:00", "timeout_seconds": 120}
+2026-12-11T13:06:58.9741437Z {"phase": "source-head", "started_utc": "2026-12-11T13:06:58.973636+00:00", "timeout_seconds": 120}
+2026-12-11T13:06:58.9789983Z {"phase": "source-status", "started_utc": "2026-12-11T13:06:58.978476+00:00", "timeout_seconds": 120}
+2026-12-11T13:06:59.7458884Z {"phase": "static-harness-checks", "started_utc": "2026-12-11T13:06:59.745448+00:00", "timeout_seconds": 120}
+2026-12-11T13:07:00.0121180Z {"phase": "rustc-path", "started_utc": "2026-12-11T13:07:00.011597+00:00", "timeout_seconds": 120}
+2026-12-11T13:07:00.0209921Z {"phase": "cargo-path", "started_utc": "2026-12-11T13:07:00.020605+00:00", "timeout_seconds": 120}
+2026-12-11T13:07:00.0299144Z {"phase": "compiler-version", "started_utc": "2026-12-11T13:07:00.029479+00:00", "timeout_seconds": 120}
+2026-12-11T13:07:00.0386473Z {"phase": "cargo-version", "started_utc": "2026-12-11T13:07:00.038266+00:00", "timeout_seconds": 120}
+2026-12-11T13:07:00.0626299Z {"phase": "fetch-locked-dependencies", "started_utc": "2026-12-11T13:07:00.062186+00:00", "timeout_seconds": 600}
+2026-12-11T13:07:01.3304639Z {"phase": "full-production-build", "started_utc": "2026-12-11T13:07:01.329949+00:00", "timeout_seconds": 1200}
+2026-12-11T13:11:18.0778135Z {"phase": "reduced-production-build", "started_utc": "2026-12-11T13:11:18.077273+00:00", "timeout_seconds": 1200}
+2026-12-11T13:14:39.3652251Z {"phase": "final-source-status", "started_utc": "2026-12-11T13:14:39.364633+00:00", "timeout_seconds": 120}
+2026-12-11T13:14:39.3745912Z {"phase": "shared-wire-build", "started_utc": "2026-12-11T13:14:39.374172+00:00", "timeout_seconds": 180}
+2026-12-11T13:14:40.2367948Z {"phase": "paired-aa6-then-ab6", "started_utc": "2026-12-11T13:14:40.236156+00:00", "timeout_seconds": 930}
+2026-12-11T13:15:33.3894913Z Traceback (most recent call last):
+2026-12-11T13:15:33.3898148Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 283, in <module>
+2026-12-11T13:15:33.3898868Z     if __name__=='__main__':main()
+2026-12-11T13:15:33.3899166Z                             ~~~~^^
+2026-12-11T13:15:33.3899665Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 281, in main
+2026-12-11T13:15:33.3900415Z     signal.signal(signal.SIGTERM,interrupted);signal.signal(signal.SIGINT,interrupted);run(args)
+2026-12-11T13:15:33.3900931Z                                                                                        ~~~^^^^^^
+2026-12-11T13:15:33.3905632Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 261, in run
+2026-12-11T13:15:33.3906460Z     step('paired-aa6-then-ab6',command,cwd=source,timeout=args.measurement_timeout+30)
+2026-12-11T13:15:33.3907858Z     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-11T13:15:33.3908511Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 200, in step
+2026-12-11T13:15:33.3909141Z     return study.step(label,command,cwd=cwd,env=env,timeout=timeout)
+2026-12-11T13:15:33.3909513Z            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-11T13:15:33.3910070Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 124, in step
+2026-12-11T13:15:33.3910650Z     require(code == 0, f"step {label} exited {code}; see original logs")
+2026-12-11T13:15:33.3911002Z     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-11T13:15:33.3911560Z   File "/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_modularity_perf/modularity_ci.py", line 35, in require
+2026-12-11T13:15:33.3912072Z     raise RuntimeError(message)
+2026-12-11T13:15:33.3912399Z RuntimeError: step paired-aa6-then-ab6 exited 1; see original logs
+2026-12-11T13:15:33.4057202Z ##[error]Process completed with exit code 1.
+2026-12-11T13:15:33.4115477Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T13:15:33.4115649Z with:
+2026-12-11T13:15:33.4115786Z   name: pr158-f-modularity-48788762120-1
+2026-12-11T13:15:33.4116115Z   path: /home/runner/work/_temp/pr158-f-modularity-results
+!/home/runner/work/_temp/pr158-f-modularity-results/builds/**/deps/**
+
+2026-12-11T13:15:33.4116440Z   if-no-files-found: error
+2026-12-11T13:15:33.4116583Z   retention-days: 30
+2026-12-11T13:15:33.4116719Z   compression-level: 3
+2026-12-11T13:15:33.4116849Z   overwrite: false
+2026-12-11T13:15:33.4116979Z   include-hidden-files: false
+2026-12-11T13:15:33.4117124Z env:
+2026-12-11T13:15:33.4117246Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:15:33.4117395Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:15:33.4117540Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:15:33.4117883Z   CARGO_TERM_COLOR: always
+2026-12-11T13:15:33.4118053Z ##[endgroup]
+2026-12-11T13:15:33.5278339Z (node:6460) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T13:15:33.5278887Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T13:15:33.6268235Z With the provided path, there will be 787 files uploaded
+2026-12-11T13:15:33.6268761Z Artifact name is valid!
+2026-12-11T13:15:33.6268985Z Root directory input is valid!
+2026-12-11T13:15:33.9236751Z Beginning upload of artifact content to blob storage
+2026-12-11T13:15:34.2191534Z (node:6460) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-11T13:15:34.7248849Z Uploaded bytes 8388608
+2026-12-11T13:15:34.9244158Z Uploaded bytes 16777216
+2026-12-11T13:15:34.9517275Z Uploaded bytes 25165824
+2026-12-11T13:15:35.4872405Z Uploaded bytes 32856925
+2026-12-11T13:15:35.5286841Z Finished uploading artifact content to blob storage!
+2026-12-11T13:15:35.5289488Z SHA256 digest of uploaded artifact zip is 3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550
+2026-12-11T13:15:35.5291076Z Finalizing artifact upload
+2026-12-11T13:15:35.8942089Z Artifact pr158-f-modularity-48788762120-1.zip successfully finalized. Artifact ID 16524982466
+2026-12-11T13:15:35.8942699Z Artifact pr158-f-modularity-48788762120-1 has been successfully uploaded! Final size is 32856925 bytes. Artifact ID is 16524982466
+2026-12-11T13:15:35.8947583Z Artifact download URL: https://github.com/nazozero/nazo-state/actions/runs/48788762120/artifacts/16524982466
+2026-12-11T13:15:35.9227133Z Post job cleanup.
+2026-12-11T13:15:35.9826395Z [command]/usr/bin/git version
+2026-12-11T13:15:35.9862899Z git version 2.56.1
+2026-12-11T13:15:35.9894489Z Temporarily overriding HOME='/home/runner/work/_temp/787cfad0-cf3a-4a59-8cd8-f5f369076cf7' before making global git config changes
+2026-12-11T13:15:35.9895266Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T13:15:35.9898054Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T13:15:35.9939589Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:15:35.9961226Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:15:36.0233421Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:15:36.0265803Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:15:36.0535078Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:15:36.0563712Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:15:36.0925149Z Cleaning up orphan processes
+2026-12-11T13:15:36.1179108Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

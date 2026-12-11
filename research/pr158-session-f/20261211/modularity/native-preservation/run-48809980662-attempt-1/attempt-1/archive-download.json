@@ -1,0 +1,10 @@
+{
+  "api_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16524982466/zip",
+  "bytes": 32856925,
+  "completed_at": "2026-12-11T15:07:58.734824+00:00",
+  "path": "/home/runner/work/nazo-state/nazo-state/research/pr158-session-f/20261211/modularity/attempt-1/raw/original.zip",
+  "redirect_final_host": "productionresultssa4.blob.core.windows.net",
+  "reused_verified_file": false,
+  "sha256": "3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550",
+  "started_at": "2026-12-11T15:07:57.850712+00:00"
+}
