@@ -1,0 +1,117 @@
+{
+  "schema": "pr158-f-promotion-oracle-v1",
+  "parent": "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+  "candidate": "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+  "base": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+  "production_delta": [
+    "crates/nazo-state-server/src/cluster/bus.rs",
+    "crates/nazo-state-server/src/cluster/failover.rs"
+  ],
+  "oracle_files": [
+    "crates/nazo-state-server/src/cluster.rs",
+    "crates/nazo-state-server/src/cluster/promotion_tests.rs",
+    "crates/nazo-state-server/src/cluster/election_tests.rs",
+    "crates/nazo-state-server/src/replication/follower.rs"
+  ],
+  "minimum_cluster_tests": 40,
+  "cases": [
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_UNWIND_FENCE"
+    },
+    {
+      "name": "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED"
+    },
+    {
+      "name": "cluster::election_tests::progress_does_not_promote_a_replacement_force_election",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::progress_does_not_consume_a_newer_certified_election",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::progress_rechecks_current_voter_roles",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::progress_rechecks_current_voter_slots",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::progress_rechecks_current_quorum",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::progress_rejects_an_election_older_than_current_epoch",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::force_requires_current_unique_quorum_votes",
+      "parent": "pass",
+      "marker": ""
+    },
+    {
+      "name": "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+      "parent": "pass",
+      "marker": ""
+    }
+  ],
+  "limits": {
+    "expected_parent_failures": 5,
+    "new_oracles": 9,
+    "existing_election_oracles": 9,
+    "exact_seconds": 45,
+    "cluster_regression_seconds": 600
+  },
+  "claims": "Correctness only; optimized means O3/LTO-off/CGU128, not default ThinLTO. Pending oracle covers real EXEC lock/publication context, not full Session/TCP EXEC."
+}

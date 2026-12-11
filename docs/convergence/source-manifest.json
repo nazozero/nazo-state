@@ -25,6 +25,10 @@
       "bytes": 2985,
       "sha256": "1383481a14ab633b58d4f53fcf2f0ccbb91fa5053cc34675c63d7bc86be28e35"
     },
+    ".github/workflows/pr158-session-f-cluster-promotion.yml": {
+      "bytes": 7124,
+      "sha256": "ebcde74411e5f7d00c90ea3fc2dc57fb393c03100443556121703b91a12d5009"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -1848,6 +1852,10 @@
     "docs/convergence/pr158-resume-20261211/vector-roundtrip-remaining.json": {
       "bytes": 100881,
       "sha256": "cf51a7d108950597cf806d373a1c33e088032b1c970736d9fb5b8f5b94ebf0be"
+    },
+    "docs/convergence/pr158-session-f-promotion-20261211/CHECKPOINT.md": {
+      "bytes": 4651,
+      "sha256": "c9a53edc1a06b6c175a2fdae951fe745fd39c320b7b5782bde1cb4a97c1c3474"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,
@@ -9980,6 +9988,14 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_f_cluster_promotion/plan.json": {
+      "bytes": 3946,
+      "sha256": "bb67150e1968b4b061fad6ad989f340e3897bbded162e7b8c769bb6ed95022b1"
+    },
+    "tools/research/pr158_session_f_cluster_promotion/run_gate.py": {
+      "bytes": 28612,
+      "sha256": "e2e3838176aeffbb4c8cd7581e1b8be1ddc7b832e2143d059f4f98b9f231bf7a"
     },
     "tools/research/pr158_session_f_cluster_transition/ci_network.py": {
       "bytes": 7913,
