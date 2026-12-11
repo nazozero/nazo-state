@@ -431,6 +431,11 @@ def main():
                         stdout=str(stdout), stderr=str(stderr))
             entry.update(stdout_sha256=sha(stdout), stderr_sha256=sha(stderr))
             save()
+            if result.returncode:
+                print(json.dumps({"failed_stage": name,
+                    "stderr_tail": stderr.read_text(errors="replace")[-8000:],
+                    "stdout_tail": stdout.read_text(errors="replace")[-2000:]}),
+                    file=sys.stderr, flush=True)
             require(result.returncode == 0, f"{name} failed; all available logs retained")
             return stdout
 
@@ -456,7 +461,11 @@ def main():
             manifest.update(rustc=rustc, cargo=cargo)
             (out / "candidate.diff").write_bytes(git(repo, "diff", "--binary", PARENT, args.candidate))
             manifest["candidate_diff_sha256"] = sha(out / "candidate.diff")
-            run("checkout-clone", ["git", "clone", "--shared", "--no-checkout", str(repo), str(source)], work)
+            # The CI input is shallow and the explicitly fetched comparison
+            # objects may have no branch ref. Use that already verified object
+            # database directly instead of a second clone's object selection.
+            run("checkout-worktree", ["git", "-C", str(repo), "worktree", "add",
+                "--detach", "--no-checkout", str(source), PARENT], work)
             all_rows = {}
             for role, commit in (("parent", PARENT), ("candidate", args.candidate)):
                 require(shutil.disk_usage(work).free >= 2 * 1024 ** 3, "less than 2 GiB free; no cache or evidence is deleted")

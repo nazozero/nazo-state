@@ -7145,6 +7145,10 @@
       "bytes": 8085,
       "sha256": "364fb3227df13165e92ec43196506ed85b7c612d52c4d2056807433a0850a16f"
     },
+    "research/pr158-session-d/remote-first-attempt.md": {
+      "bytes": 1845,
+      "sha256": "d2e263e3bae0c5b3ae5cd50f9fba1534bd96999c7c5fa1cc8f95c7bc3b69b656"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9182,8 +9186,8 @@
       "sha256": "243aeac2e6179641b1189e8325d451733331e2f04f11379b3e1991b91f5b49cd"
     },
     "tools/redis_compat/lua_remote_ci.py": {
-      "bytes": 34158,
-      "sha256": "bf1fd6e6e7b0031692083bb5442a2a7b56814bcf734db692e371abe7e513f901"
+      "bytes": 34733,
+      "sha256": "0bce4a334f5dd23063bc568b50ec596984bac1edb02155c28c969db48653eee3"
     },
     "tools/redis_compat/lua_replication.py": {
       "bytes": 10090,
