@@ -1,0 +1,22 @@
+{
+  "actual_utc": "2026-12-11T16:51:23.426025+00:00",
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools/research/pr158_session_f_replication_binding",
+    "-p",
+    "test_*.py",
+    "-v"
+  ],
+  "database_or_rust_execution": false,
+  "files": {
+    "preserve.py": "1fe5b2d2d248e8cb2ce92a90bf6be8eed3b03bb2833af0fb8bc58679e8c1f848",
+    "run_gate.py": "8461a41b0331e02dd18d580a93a285bde0ce4545681a7472298a67b8248e6fe2",
+    "test_gate.py": "9a09e4972a0e8dc344e5e754d5b5313938ed86076698f8899a5fe9fe10b58fbf"
+  },
+  "returncode": 0
+}

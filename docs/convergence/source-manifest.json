@@ -33,6 +33,10 @@
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
+    ".github/workflows/pr158-session-f-replication-binding.yml": {
+      "bytes": 7516,
+      "sha256": "098bf869ce7a79b25e44021e0a92c23d92b92dad5b8d1af913a8e02feb31db14"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -10764,6 +10768,54 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_session_f_replication_binding/README.md": {
+      "bytes": 6880,
+      "sha256": "e831f13b039f2f1e3b5e24de5ec1868bea734ced2a49799402fc1baf0f2dbe6a"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-initial/receipt.json": {
+      "bytes": 583,
+      "sha256": "ccd6a2044764e6b1ddc9126978f9c529919af98c50f22c7b1677954df17b2ae2"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-initial/stderr.log": {
+      "bytes": 1242,
+      "sha256": "44a7dfc9a247d8e4fd3467bc3f91d2f5284a362ce9f98421de985d8e2d7a6c68"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-initial/stdout.log": {
+      "bytes": 141,
+      "sha256": "ae5e415c9b64f0ea78824973c48223d8860031858002d5ec469e6923606de629"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-registration.json": {
+      "bytes": 3222,
+      "sha256": "041f7e7f7be71bc30b973e56974bb3a831f9bba130f8cedcb0d7780e53785cdc"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-resource-policy/receipt.json": {
+      "bytes": 583,
+      "sha256": "73d94d021ffc189d1c7f31f5df2adbf43d35a2bf50ca5b1056f2b1a477502d06"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-resource-policy/stderr.log": {
+      "bytes": 1559,
+      "sha256": "5d3087950b7e1d676eadb4c7050525aa2a64611e2b12fb5c5ce5de352116217e"
+    },
+    "tools/research/pr158_session_f_replication_binding/controls/20261211-resource-policy/stdout.log": {
+      "bytes": 141,
+      "sha256": "ae5e415c9b64f0ea78824973c48223d8860031858002d5ec469e6923606de629"
+    },
+    "tools/research/pr158_session_f_replication_binding/plan.json": {
+      "bytes": 2662,
+      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+    },
+    "tools/research/pr158_session_f_replication_binding/preserve.py": {
+      "bytes": 9120,
+      "sha256": "5900f8593e244c70d4c6bddbb03bb6b281824414d36d6d1139f2ea99472775c7"
+    },
+    "tools/research/pr158_session_f_replication_binding/run_gate.py": {
+      "bytes": 42682,
+      "sha256": "5fa50074f091bd9ac8636310e7788485605f9aaba0a6bf9506aabcef7c4fbd95"
+    },
+    "tools/research/pr158_session_f_replication_binding/test_gate.py": {
+      "bytes": 14377,
+      "sha256": "b066c5a85f2e24651c0c7c5049b355460cdcacf2472fec7e4df869c87a721e5c"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

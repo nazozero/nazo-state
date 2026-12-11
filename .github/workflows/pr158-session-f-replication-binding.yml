@@ -1,0 +1,146 @@
+name: Session F private replication binding contracts
+
+on:
+  push:
+    branches: [research/pr158-session-f-replication-binding-20261211]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-replication-binding
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  common-oracle:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run f-repl-binding]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {features: all, profile: debug}
+          - {features: all, profile: optimized}
+          - {features: replication, profile: optimized}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out immutable native Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install exact Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the frozen harness and its lightweight controls
+        timeout-minutes: 5
+        run: |
+          root="$RUNNER_TEMP/pr158-f-binding-${{ matrix.features }}-${{ matrix.profile }}"
+          mkdir -p "$root/preflight"
+          exec > >(tee "$root/preflight/wrapper.stdout.log") 2> >(tee "$root/preflight/wrapper.stderr.log" >&2)
+          python3 -B tools/source_manifest.py check > "$root/preflight/source-manifest.json"
+          git rev-parse HEAD HEAD^{tree} > "$root/preflight/source-identity.txt"
+          git status --porcelain=v1 --untracked-files=all > "$root/preflight/source-status.txt"
+          test ! -s "$root/preflight/source-status.txt"
+          python3 -B tools/research/pr158_session_f_replication_binding/run_gate.py \
+            --plan tools/research/pr158_session_f_replication_binding/plan.json \
+            --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' --validate-plan > "$root/preflight/validated-plan.json"
+          python3 -B - <<'PY' > "$root/preflight/tool-controls.log" 2>&1
+          import unittest
+          suite = unittest.defaultTestLoader.discover('tools/research/pr158_session_f_replication_binding', pattern='test_*.py')
+          count = suite.countTestCases()
+          assert count >= 6, 'missing lightweight gate controls'
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.wasSuccessful() and result.testsRun == count and not result.skipped
+          print({'actual_controls': count, 'all_passed_without_skips': True})
+          PY
+      - name: Compile and compare the unchanged common ownership oracles
+        timeout-minutes: 110
+        run: |
+          root="$RUNNER_TEMP/pr158-f-binding-${{ matrix.features }}-${{ matrix.profile }}"
+          exec > >(tee "$root/gate-wrapper.stdout.log") 2> >(tee "$root/gate-wrapper.stderr.log" >&2)
+          python3 -B tools/research/pr158_session_f_replication_binding/run_gate.py \
+            --plan tools/research/pr158_session_f_replication_binding/plan.json \
+            --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' \
+            --output "$root/out"
+      - name: Retain all original success or failure data and actual ELFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-replication-binding-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.features }}-${{ matrix.profile }}
+          path: |
+            ${{ runner.temp }}/pr158-f-binding-${{ matrix.features }}-${{ matrix.profile }}
+            !${{ runner.temp }}/pr158-f-binding-${{ matrix.features }}-${{ matrix.profile }}/out/sources/**
+            !${{ runner.temp }}/pr158-f-binding-${{ matrix.features }}-${{ matrix.profile }}/out/target/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+  preserve-original-observations:
+    if: always() && needs.common-oracle.result != 'skipped'
+    needs: common-oracle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      F_EVIDENCE_BRANCH: research/pr158-session-f-replication-binding-evidence-20261211
+      F_ORIGINAL_MATRIX_RESULT: ${{ needs.common-oracle.result }}
+    steps:
+      - name: Check out native Git for the separate F evidence branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Bind original artifact IDs and published archive digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp tools/research/pr158_session_f_replication_binding/preserve.py "$RUNNER_TEMP/pr158-f-binding-preserve.py"
+          python3 -B "$RUNNER_TEMP/pr158-f-binding-preserve.py" metadata \
+            --output "$RUNNER_TEMP/pr158-f-binding-artifacts.json"
+      - name: Download this run's original artifacts directly to the runner
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pr158-f-replication-binding-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/pr158-f-binding-downloaded
+      - name: Select the evidence branch without replacing history
+        run: |
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if git ls-remote --exit-code --heads origin "$F_EVIDENCE_BRANCH" > "$RUNNER_TEMP/pr158-f-binding-evidence-ref.txt"; then
+            git fetch --no-tags origin "refs/heads/$F_EVIDENCE_BRANCH:refs/remotes/origin/$F_EVIDENCE_BRANCH"
+            git switch --detach "refs/remotes/origin/$F_EVIDENCE_BRANCH"
+          else
+            git switch --detach "$GITHUB_SHA"
+          fi
+          git status --porcelain=v1 --untracked-files=all > "$RUNNER_TEMP/pr158-f-binding-evidence-status.txt"
+          test ! -s "$RUNNER_TEMP/pr158-f-binding-evidence-status.txt"
+      - name: Save all non-ELF original bytes and exact ELF identities
+        run: |
+          python3 -B "$RUNNER_TEMP/pr158-f-binding-preserve.py" retain \
+            --incoming "$RUNNER_TEMP/pr158-f-binding-downloaded" \
+            --metadata "$RUNNER_TEMP/pr158-f-binding-artifacts.json" \
+            --destination "research/pr158-session-f/20261211/replication-binding/runs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Freeze and verify committed bytes before the F-only fast-forward push
+        run: |
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          python3 -B tools/source_manifest.py freeze > "$RUNNER_TEMP/pr158-f-binding-evidence-freeze.json"
+          python3 -B tools/source_manifest.py check > "$RUNNER_TEMP/pr158-f-binding-evidence-check.json"
+          git add -- "research/pr158-session-f/20261211/replication-binding/runs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" docs/convergence/source-manifest.json
+          git -c user.name='Nazo-State Session F' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(F): retain private-binding run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT [skip ci]"
+          python3 -B "$RUNNER_TEMP/pr158-f-binding-preserve.py" verify \
+            --destination "research/pr158-session-f/20261211/replication-binding/runs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"
+          git rev-parse HEAD HEAD^{tree}

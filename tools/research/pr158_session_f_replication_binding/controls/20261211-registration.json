@@ -1,0 +1,91 @@
+{
+  "actual_source_delta": [
+    "crates/nazo-state-server/src/replication/follower.rs"
+  ],
+  "actual_utc": "2026-12-11T17:15:46.234496+00:00",
+  "common_oracles": {
+    "crates/nazo-state-server/src/replication/follower_binding_alloc.rs": {
+      "bytes": 7692,
+      "sha256": "764a9b29feb4beda66a13e036641456a5de417bd45e208a1940cfefa0a06b7ba"
+    },
+    "crates/nazo-state-server/src/replication/follower_binding_tests.rs": {
+      "bytes": 24694,
+      "sha256": "6be7d5acf5029328de3c31e83a31bea13df8f4d782195dfcb544319ec0fe1977"
+    },
+    "crates/nazo-state-server/src/replication/follower_tests.rs": {
+      "bytes": 18348,
+      "sha256": "b0a5cfd3837bc2c379af24c8b1de7314822e2a07989b03a1a028db726b596f70"
+    }
+  },
+  "configurations": [
+    {
+      "both_arms_expected": "pass",
+      "cases": 10,
+      "features": "all",
+      "profile": "debug",
+      "valid": true
+    },
+    {
+      "both_arms_expected": "pass",
+      "cases": 10,
+      "features": "all",
+      "profile": "optimized",
+      "valid": true
+    },
+    {
+      "both_arms_expected": "pass",
+      "cases": 10,
+      "features": "replication",
+      "profile": "optimized",
+      "valid": true
+    }
+  ],
+  "files": {
+    ".github/workflows/pr158-session-f-replication-binding.yml": {
+      "bytes": 7516,
+      "sha256": "098bf869ce7a79b25e44021e0a92c23d92b92dad5b8d1af913a8e02feb31db14"
+    },
+    "tools/research/pr158_session_f_replication_binding/plan.json": {
+      "bytes": 2662,
+      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+    },
+    "tools/research/pr158_session_f_replication_binding/preserve.py": {
+      "bytes": 9120,
+      "sha256": "5900f8593e244c70d4c6bddbb03bb6b281824414d36d6d1139f2ea99472775c7"
+    },
+    "tools/research/pr158_session_f_replication_binding/run_gate.py": {
+      "bytes": 42682,
+      "sha256": "5fa50074f091bd9ac8636310e7788485605f9aaba0a6bf9506aabcef7c4fbd95"
+    },
+    "tools/research/pr158_session_f_replication_binding/test_gate.py": {
+      "bytes": 14377,
+      "sha256": "b066c5a85f2e24651c0c7c5049b355460cdcacf2472fec7e4df869c87a721e5c"
+    }
+  },
+  "local_candidate": "80d8db0050e27f870810c027f14e83e1e536374f",
+  "local_candidate_tree": "6b5461d8c3978d8150ac91dbc9c3914b0e386caf",
+  "local_parent": "a3c6b06f6e8d8c3e4ec20e92adf130469c1e3aea",
+  "local_parent_tree": "84efd0a6ff7cabf6afe26e5c8ee38abd5e4c606c",
+  "remote_candidate": "fb9277d0300a060c3fd534ba13a69d37984d43c9",
+  "remote_parent": "9ce9715c08311171f75e078337aa11da04f208b6",
+  "resource_policy": {
+    "candidate_initialize_live_allocations": 0,
+    "candidate_initialize_live_bytes": 0,
+    "cold_allocation_reduction": 2,
+    "cold_live_allocations": 0,
+    "cold_live_bytes": 0,
+    "cold_reallocations_nonincreasing": true,
+    "cold_requested_bytes_nonincreasing": true,
+    "follower_bytes_nonincreasing": true,
+    "initialize_allocations": {
+      "candidate": 0,
+      "parent": 2
+    },
+    "initialize_reallocations": 0,
+    "lifecycle_drops": 1,
+    "lifecycle_strong": 1,
+    "lifecycle_unavailable": true,
+    "schema": "pr158-follower-binding-resource-policy-v1"
+  },
+  "scope": "syntax, common-source identity and frozen-plan registration only; no Rust/database execution"
+}
