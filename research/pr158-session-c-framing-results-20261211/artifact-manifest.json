@@ -1,0 +1,87 @@
+{
+  "archive": {
+    "bytes": 12665152,
+    "members": 6434,
+    "parts": [
+      {
+        "bytes": 4194304,
+        "file": "archives/session-c-framing-48791883188.zip.part001",
+        "sha256": "e3041577a2decf0e70a6701c6ead050fb981e7f6d1b1a0c73c9fb66b5ea99361"
+      },
+      {
+        "bytes": 4194304,
+        "file": "archives/session-c-framing-48791883188.zip.part002",
+        "sha256": "410e62b0ee45b2c456e74c2a29469609f8f85b29b45594fb88594c8369591288"
+      },
+      {
+        "bytes": 4194304,
+        "file": "archives/session-c-framing-48791883188.zip.part003",
+        "sha256": "2fe2fc33587916968b8d79c50317b3a2e720b77f64ec6b364e0f72bac6ca89e7"
+      },
+      {
+        "bytes": 82240,
+        "file": "archives/session-c-framing-48791883188.zip.part004",
+        "sha256": "868c8d02d3603b146d1046e1de2d61d29fc25498881cd022076ef4c7c4a02313"
+      }
+    ],
+    "sha256": "3b378fd6c8e623e2ebaabffbdbb878172633d58927af6645b4798a925ed75ca2",
+    "uncompressed_bytes": 282323816
+  },
+  "artifact_id": 16527604309,
+  "candidate_decision": "hold; retain positive target results and unfavorable wide replies; no full-chain adoption",
+  "derived_files": [
+    {
+      "bytes": 31425,
+      "file": "audit/framing_independent_recheck.py",
+      "sha256": "675598a6cdf27e71c888af0a8c9bc7df2e8065d158fd851f348a6dc1c9bba6e3"
+    },
+    {
+      "bytes": 9113,
+      "file": "audit/framing_source_recheck.py",
+      "sha256": "72ce5ac9b79bdd3e84b41940009adfc70b615f15436d782e119d4ae1733be332"
+    },
+    {
+      "bytes": 309,
+      "file": "audit/framing-audit-v1-identity.json",
+      "sha256": "3082ea43104915723938587e0be83a7eabe3ccc47f3d097548692dd4a9bef2d1"
+    },
+    {
+      "bytes": 7312,
+      "file": "audit/framing-source-independent-v1.json",
+      "sha256": "29ad6b9382901e8b96c4cfaa3f20388f4cca5658d2eaba20234893e8bbcb9d75"
+    },
+    {
+      "bytes": 9072,
+      "file": "audit/framing-review.md",
+      "sha256": "f81446d9d359967933979a8e109d9e27de3a6a84efb731d455773c9decbcba17"
+    },
+    {
+      "bytes": 91288,
+      "decoded_bytes": 1594269,
+      "decoded_sha256": "c6eb1ede8b42f858115b81a848a92bf33025e1baeb4824e145d7dde93c82308d",
+      "file": "audit/framing-independent-v1.json.xz",
+      "sha256": "2682ff13f6382b4884b3d9e74409fd336f5e1471fb602aa412fe4e33bb88acd9"
+    },
+    {
+      "bytes": 225836,
+      "decoded_bytes": 1927343,
+      "decoded_sha256": "1045f11ae1f7be9093fab9bb9188746ab18d8202f88b17a5de3a7a917b3eb2e0",
+      "file": "archive-members.json.xz",
+      "sha256": "f100aa175b08d4a5dcc93da33e6f1baaba739efc621a025f3ef6988a71fa57c3"
+    }
+  ],
+  "limits": [
+    "Archive is lossless original ZIP; parts concatenate exactly.",
+    "No ELF bodies in the original artifact; runtime binary identity only.",
+    "LTO-off/CGU128 come from recorded build environment and frozen builder, not verbose rustc invocations.",
+    "Persistent panel measures reads; P16 is closed-loop batch latency.",
+    "RSS/PSS endpoints are not peak allocation measurements."
+  ],
+  "product_baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "product_candidate": "63b30d939eba0785aacdc25cd98dbc58a2dced35",
+  "run_conclusion": "failure",
+  "run_id": 48791883188,
+  "schema": "session-c-framing-results-v1",
+  "source_sha": "a8e41ae905b75113876976094acdb09fd9d3d646",
+  "study_status": "completed_diagnostic_aa"
+}

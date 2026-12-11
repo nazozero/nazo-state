@@ -1,0 +1,224 @@
+{
+  "checks": 12946,
+  "sources": {
+    "baseline": {
+      "commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+      "tracked_files": 2416,
+      "builder_source_hashes": 513,
+      "actual_cargo_artifacts": [
+        {
+          "target": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        },
+        {
+          "target": "nazo_state_server",
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        },
+        {
+          "target": "nazo-state-server",
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        }
+      ],
+      "server_identity": {
+        "path": "/home/runner/work/_temp/pr158-session-c-framing-isolated-48791883188-1/builds/baseline/server",
+        "sha256": "96d87141bf99164fbb84f9af636ba688268790db2afc726f4713b6387b2d7fb0"
+      },
+      "source_path": "/home/runner/work/_temp/pr158-session-c-framing-isolated-48791883188-1/worktrees/source",
+      "recorded_overrides": {
+        "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+        "CARGO_PROFILE_RELEASE_LTO": "off",
+        "CARGO_PROFILE_RELEASE_DEBUG": "0",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+      },
+      "verbose_rustc_arguments_present": false,
+      "lto_codegen_literals_present": false
+    },
+    "framing": {
+      "commit": "63b30d939eba0785aacdc25cd98dbc58a2dced35",
+      "tree": "62fd3e91b93d263c03bdb7a80892e618d9a52e2c",
+      "tracked_files": 2416,
+      "builder_source_hashes": 513,
+      "actual_cargo_artifacts": [
+        {
+          "target": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        },
+        {
+          "target": "nazo_state_server",
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        },
+        {
+          "target": "nazo-state-server",
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 0,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "fresh": false
+        }
+      ],
+      "server_identity": {
+        "path": "/home/runner/work/_temp/pr158-session-c-framing-isolated-48791883188-1/builds/framing/server",
+        "sha256": "054e48e2146bd91c5811312807898479e0c78b42a6290573120f093d28815c57"
+      },
+      "source_path": "/home/runner/work/_temp/pr158-session-c-framing-isolated-48791883188-1/worktrees/source",
+      "recorded_overrides": {
+        "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+        "CARGO_PROFILE_RELEASE_LTO": "off",
+        "CARGO_PROFILE_RELEASE_DEBUG": "0",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+      },
+      "verbose_rustc_arguments_present": false,
+      "lto_codegen_literals_present": false
+    }
+  },
+  "panels": {
+    "baseline-smoke": {
+      "manifest_roles": [
+        "baseline_a",
+        "baseline_b"
+      ],
+      "wire_sha256": "16931e5662d5e50d37dea48b4cfd6a5e414a7a295ded37ac1471257853adb671"
+    },
+    "candidate-smoke": {
+      "manifest_roles": [
+        "candidate_a",
+        "candidate_b"
+      ],
+      "wire_sha256": "16931e5662d5e50d37dea48b4cfd6a5e414a7a295ded37ac1471257853adb671"
+    },
+    "all-cases-aa": {
+      "manifest_roles": [
+        "baseline_a",
+        "baseline_b"
+      ],
+      "wire_sha256": "16931e5662d5e50d37dea48b4cfd6a5e414a7a295ded37ac1471257853adb671"
+    },
+    "all-cases-ab": {
+      "manifest_roles": [
+        "baseline",
+        "candidate"
+      ],
+      "wire_sha256": "16931e5662d5e50d37dea48b4cfd6a5e414a7a295ded37ac1471257853adb671"
+    }
+  },
+  "correctness_identity": {
+    "baseline-network_semantics": {
+      "binary_sha256": "96d87141bf99164fbb84f9af636ba688268790db2afc726f4713b6387b2d7fb0",
+      "script_sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6"
+    },
+    "baseline-tracking_tcp": {
+      "binary_sha256": "96d87141bf99164fbb84f9af636ba688268790db2afc726f4713b6387b2d7fb0",
+      "script_sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94"
+    },
+    "baseline-framing_wire_cases": {
+      "binary_sha256": "96d87141bf99164fbb84f9af636ba688268790db2afc726f4713b6387b2d7fb0",
+      "script_sha256": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0"
+    },
+    "candidate-network_semantics": {
+      "binary_sha256": "054e48e2146bd91c5811312807898479e0c78b42a6290573120f093d28815c57",
+      "script_sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6"
+    },
+    "candidate-tracking_tcp": {
+      "binary_sha256": "054e48e2146bd91c5811312807898479e0c78b42a6290573120f093d28815c57",
+      "script_sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94"
+    },
+    "candidate-framing_wire_cases": {
+      "binary_sha256": "054e48e2146bd91c5811312807898479e0c78b42a6290573120f093d28815c57",
+      "script_sha256": "dfecc1e1a7c809a5460c1b5a6a2e47d99508e38cd1d263759624920fe337d9f0"
+    }
+  },
+  "evidence_boundary": "No service/dependency ELF bodies in this workflow artifact. Source before/after and Cargo outputs are retained receipts. O3/features are actual Cargo artifact fields; LTO-off/CGU128 are explicit execution overrides, not independently observed verbose rustc arguments.",
+  "recorded_changed_paths": [
+    "crates/nazo-state-server/src/lib.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "integrity_errors": [],
+  "integrity_passed": true
+}
