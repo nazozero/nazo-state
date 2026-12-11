@@ -1,0 +1,10 @@
+--- a/crates/nazo-state-server/src/script/work.rs
++++ b/crates/nazo-state-server/src/script/work.rs
+@@ -142,7 +142,6 @@
+                     // Close admission while still owning the claim. Otherwise
+                     // another reactor can enqueue a task after release, only
+                     // for this receiver to discard it during unwinding.
+-                    drop(receiver);
+                     waiters.scripts.executor.release(&waiters.clients);
+                     task.wake.ready(task.slot);
+                     #[cfg(test)]

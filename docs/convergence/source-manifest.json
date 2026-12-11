@@ -9657,6 +9657,26 @@
       "bytes": 4088,
       "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
     },
+    "tools/redis_compat/worker_correctness/README.md": {
+      "bytes": 3837,
+      "sha256": "33719ccecacd1b8d291ea8bb52d1449ae377b13ca068670105aefdefb56521bc"
+    },
+    "tools/redis_compat/worker_correctness/protocol.json": {
+      "bytes": 4397,
+      "sha256": "b94806c0d611949862733bf07d00c607504f79ffd044d8409091cb52249f8760"
+    },
+    "tools/redis_compat/worker_correctness/reactor_dispatch_propagation.patch": {
+      "bytes": 1240,
+      "sha256": "c2844f6fac8728d7bba30a980ad2fac7c13562d6d614bd6b8f8c9574a1f3939f"
+    },
+    "tools/redis_compat/worker_correctness/run_worker_negative.py": {
+      "bytes": 20925,
+      "sha256": "e91aecfc851f1be5a47ef821e0ea780bde6abea3e1acbfbbb36ce6d894e0350a"
+    },
+    "tools/redis_compat/worker_correctness/worker_receiver_unwind.patch": {
+      "bytes": 546,
+      "sha256": "150b5f67c799a9464764500a2cdad3a6463b46ec021c6586757004e03cfd355a"
+    },
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
