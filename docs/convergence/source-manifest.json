@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
-      "bytes": 2792,
-      "sha256": "4702eec5f302c7e6bbf6245e1aac407025c78759accbbe1d2b774261f9d4fc7d"
+      "bytes": 3040,
+      "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -7301,6 +7301,94 @@
       "bytes": 2010,
       "sha256": "362729c616ff77022f58a0fbd60227449ef225cfd80dfe1a6f6fd86bdaf6f266"
     },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/README.md": {
+      "bytes": 5012,
+      "sha256": "21f8d8e421a66af8cc1b29f2fdca05a709936b6126ab456f206ac08b455905be"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/cargo-check-help.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/cargo-check-help.stdout": {
+      "bytes": 3040,
+      "sha256": "5f97c2c546a28c45efbb6af5c7c33b833c2c4c48602d0fb1dfd4af2ae95cc7f3"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/cargo-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/cargo-version.stdout": {
+      "bytes": 338,
+      "sha256": "ab93b14b3f82737654e4bf36e76d9c7e15c1a35977634adba8242dd90d001f53"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/fixture/Cargo.lock": {
+      "bytes": 176,
+      "sha256": "7bc567ed67f1da3719608b2edcd51b15f95a4e6704268b4bd8be38e7a5f37758"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/fixture/Cargo.toml": {
+      "bytes": 116,
+      "sha256": "aca041cd385d308d2af802653642433a26c3b9f585cbdd8e9f18a8ffd992644f"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/fixture/src/lib.rs": {
+      "bytes": 215,
+      "sha256": "c776a4ef14dd6c425bd179c1b9214d0df6646edc5e106f3a8ca20bcbd0f44287"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/generate-lockfile.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/generate-lockfile.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/json-render-diagnostics.stderr": {
+      "bytes": 879,
+      "sha256": "07cd21da4d40c3f6679c1b5b62c59052462792dae40608f7f0b5aab1e624bb88"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/json-render-diagnostics.stdout": {
+      "bytes": 44,
+      "sha256": "7c4af99fd1ea2a26d5425d34c5279d692c40dff9303bccfa457c8b1058299ee8"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/json.stderr": {
+      "bytes": 259,
+      "sha256": "cc1e37179c44b7c79a3a92cd9ea5938c52a7636a2389576846a9f1ffdb5fcb5a"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/json.stdout": {
+      "bytes": 4910,
+      "sha256": "c57e9083e14a7ba00228988e7a7e522d3f3530cbe1a18331692f3ac4dd281fb5"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/metadata.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/metadata.stdout": {
+      "bytes": 1681,
+      "sha256": "8ec12ccd897cfb3a69f07dc08a58845e511a111a0d1ef82dd46e3088775553fb"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/receipt.json": {
+      "bytes": 7263,
+      "sha256": "ef2adc2ed6782b498a28ea6bd1353d0097efc9f5870343d69ac55d6590c4f58a"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/rustc-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/diagnostic-transport/rustc-version.stdout": {
+      "bytes": 198,
+      "sha256": "fe42589528a60ccc76afa988855ba06100ffea2da4b0ca92661d100f42268b1d"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/offline-review.json": {
+      "bytes": 2092,
+      "sha256": "522adbff2f15eb868737490cd5c62f6c4eb5549c1fa8f57dce159af66f38efe2"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/original-matrix-48775007041.zip": {
+      "bytes": 846754,
+      "sha256": "f078f1b6bdae55306eb1ad6a34cbf619228d6a4704294eca1027a6da30a631d8"
+    },
+    "research/pr158-session-f/20261211/capabilities/negative-continuation/verify_diagnostic_modes.py": {
+      "bytes": 7601,
+      "sha256": "b8cb8bf3f7af716f0c103023d346908cc8b58951f43b31af796b761c658499f3"
+    },
     "research/pr158-session-f/20261211/capabilities/preparation.json": {
       "bytes": 2197,
       "sha256": "b2497f6762e868b32db97081ed34cfd92ab9a8f90647a4603c412dfb18fcdadd"
@@ -9905,9 +9993,17 @@
       "bytes": 19516,
       "sha256": "830f3e2def58f6a6d8bcc3bea029c1caab6f88eda7a66fcc810f1e550003c6d5"
     },
+    "tools/research/pr158_session_f_capabilities/matrix-api-negative.json": {
+      "bytes": 3345,
+      "sha256": "8e26e3c236b52f9ead836cd37f329f187f122e066a7a40ad8317c5712655a10c"
+    },
     "tools/research/pr158_session_f_capabilities/matrix.json": {
       "bytes": 53706,
       "sha256": "f0213f1b4f3ebb5eba235990ff6e42765c7f96436e31f38aa17cc6aac115e2f9"
+    },
+    "tools/research/pr158_session_f_capabilities/review_negative_continuation.py": {
+      "bytes": 13946,
+      "sha256": "683bda9fd27cf2b9f1e312fc843c88518a3ac374b269595ad67c05629666439c"
     },
     "tools/research/pr158_session_f_capabilities/run_capability_ci.py": {
       "bytes": 38477,

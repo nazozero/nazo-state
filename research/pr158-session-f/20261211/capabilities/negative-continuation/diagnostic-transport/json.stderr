@@ -1,0 +1,2 @@
+    Checking cargo-diagnostic-transport-probe v0.0.0 (/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture)
+error: could not compile `cargo-diagnostic-transport-probe` (lib) due to 1 previous error; 1 warning emitted

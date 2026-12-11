@@ -52,6 +52,7 @@ jobs:
         env:
           CAPABILITY_SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
           CAPABILITY_REQUIRE_E: ${{ inputs.require_e_features }}
+          CAPABILITY_EVENT: ${{ github.event_name }}
         run: |
           capability_args=(
             --repo "$GITHUB_WORKSPACE"
@@ -62,6 +63,9 @@ jobs:
             --deadline-seconds 9000
             --execute
           )
+          if [[ "$CAPABILITY_EVENT" == push ]]; then
+            capability_args+=(--matrix "$GITHUB_WORKSPACE/tools/research/pr158_session_f_capabilities/matrix-api-negative.json")
+          fi
           if [[ "$CAPABILITY_REQUIRE_E" == true ]]; then
             capability_args+=(--require-e-features)
           fi
