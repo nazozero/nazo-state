@@ -1,0 +1,85 @@
+name: Session F replicated backlog suffix study
+
+on:
+  push:
+    branches: [research/pr158-session-f-replication-perf-20261211]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-replication-perf
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  isolated-paired-study:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run f-repl-perf]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the complete native Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the exact Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: rustfmt
+
+      - name: Check the frozen harness and run its lightweight controls
+        timeout-minutes: 5
+        run: |
+          f_preflight="$RUNNER_TEMP/pr158-f-replication-preflight"
+          mkdir -p "$f_preflight"
+          python3 -B tools/source_manifest.py check > "$f_preflight/source-manifest.json"
+          git rev-parse HEAD HEAD^{tree} > "$f_preflight/source-identity.txt"
+          git status --porcelain=v1 --untracked-files=all > "$f_preflight/source-status.txt"
+          test ! -s "$f_preflight/source-status.txt"
+          rustc +1.100.0 -Vv > "$f_preflight/rustc.txt"
+          cargo +1.100.0 --version > "$f_preflight/cargo.txt"
+          rustfmt +1.100.0 --edition 2024 --check tools/research/pr158_session_f_replication_perf/driver.rs > "$f_preflight/rustfmt.log" 2>&1
+          python3 -B - <<'PY' > "$f_preflight/harness-controls.log" 2>&1
+          import unittest
+          suite = unittest.defaultTestLoader.discover(
+              'tools/research/pr158_session_f_replication_perf', pattern='test_harness.py')
+          expected = suite.countTestCases()
+          assert expected >= 8, 'too few actual harness controls'
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == expected, 'harness controls did not all run'
+          raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
+          PY
+
+      - name: Build both full products and run all AA before AB
+        timeout-minutes: 130
+        run: |
+          python3 -B tools/research/pr158_session_f_replication_perf/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --work "$RUNNER_TEMP/pr158-f-replication-work" \
+            --output "$RUNNER_TEMP/pr158-f-replication-evidence"
+
+      - name: Retain all observations and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-replication-perf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-f-replication-preflight
+            ${{ runner.temp }}/pr158-f-replication-evidence
+            !${{ runner.temp }}/pr158-f-replication-evidence/builds/parent/server
+            !${{ runner.temp }}/pr158-f-replication-evidence/builds/candidate/server
+            !${{ runner.temp }}/pr158-f-replication-evidence/builds/driver
+            !${{ runner.temp }}/pr158-f-replication-evidence/builds/driver-tests
+          if-no-files-found: error
+          retention-days: 90
