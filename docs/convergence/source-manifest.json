@@ -850,12 +850,12 @@
       "sha256": "a989f0b2275e5f2e27d444f3ab7db5611e783503107dbf45857d92f278293af6"
     },
     "crates/nazo-state-server/src/commands/timeseries.rs": {
-      "bytes": 27211,
-      "sha256": "c31ebbf5fb6ba6a36a202ba5f6567d0089da4496b1f37fcdfc6f15023cb4f477"
+      "bytes": 27322,
+      "sha256": "49562f3ba680f2ab3a54ddfb7d4fc30460ccc84d927885b41a244d9f31823050"
     },
     "crates/nazo-state-server/src/commands/timeseries/query.rs": {
-      "bytes": 29003,
-      "sha256": "02294c4d5453a9b994e8f5be40c5bf3504fc77994faf98bea43438b303c54699"
+      "bytes": 29259,
+      "sha256": "ce196877554f96a4061dbf37f6cb9bd56d255626c491d79af7059d5b36a10fca"
     },
     "crates/nazo-state-server/src/commands/timeseries/query/native_tests.rs": {
       "bytes": 3537,
@@ -1354,24 +1354,28 @@
       "sha256": "fa28723e9e042e35bb835060ac438f2e46427e9076dc90aacec07f5fb70cd2bd"
     },
     "crates/nazo-state-server/src/timeseries_cluster.rs": {
-      "bytes": 37530,
-      "sha256": "c0cd828db6f5969b1f1f43cc05e1da63134de74a0ca34f048faab0f05983a45b"
+      "bytes": 38257,
+      "sha256": "b9a752e419c6f7dc44f5d67ebf5fdb794eb517766ceba9aa3de4c191fdc32dd1"
     },
     "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs": {
       "bytes": 2853,
       "sha256": "8feb93fc952f1c8e68ce5615e939e0f6e78e8060164cca133af8b3c1f482363a"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native.rs": {
-      "bytes": 11229,
-      "sha256": "c3d763bfee1650779a03986ec0ed9d8bd9f3060dd0e6d2f05e76d48a895d9282"
+      "bytes": 12814,
+      "sha256": "76df77cdc8e0fbd2518e4342f5aeb0c665ad3e4aec6654e4b071c654cf2f6f70"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/native/packed.rs": {
+      "bytes": 18473,
+      "sha256": "b3c4156aefc1a0f85b2110325c5c37c1b4d9549fb9e214a9a3fc52c9bcf1752d"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
-      "bytes": 17508,
-      "sha256": "a4ef381a98ccfbd211920e0e96f456c303560830f6f20ef6bd89bbf7945d1a99"
+      "bytes": 23104,
+      "sha256": "99b378d43a6798f0383fe43a887206c8971d974cd765b5c9d4b821c9c77ab452"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native/transport_tests.rs": {
-      "bytes": 11981,
-      "sha256": "9e4f9c3d2272feb8184518b45e74274ada8b4dc84adca1e2e58872830e208ed1"
+      "bytes": 18092,
+      "sha256": "d7364d13d7caf4248347d04e4e34e26197cc7689b35da0fc5ef01faa1f305700"
     },
     "crates/nazo-state-server/src/timeseries_cluster/query.lua": {
       "bytes": 3723,
@@ -7260,6 +7264,10 @@
     "research/pr158-session-f/20261211/sentinel-timeout/published-files.json": {
       "bytes": 384,
       "sha256": "1c9a74edbb6d16956e78d58adcda3b5f754d5c8dc16e9c208fc51acac26fd7c0"
+    },
+    "research/pr158-session-g/native-packed-20261211/README.md": {
+      "bytes": 5951,
+      "sha256": "69b2408e362ba215e019f599359e4b7d023d2c93ed77857e652598b5d8dc3c24"
     },
     "research/pr158-session-g/native-ts-20261211/README.md": {
       "bytes": 10000,

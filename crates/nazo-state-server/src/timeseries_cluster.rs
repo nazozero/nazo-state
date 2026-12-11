@@ -661,8 +661,10 @@ fn request(
             .map_err(io::Error::other)?
         {
             if let Frame::Error(message) = frame {
-                if native::unsupported_command(commands[commands.len() - pending], message) {
-                    return Err(native::unsupported());
+                if let Some(reason) =
+                    native::unsupported_command(commands[commands.len() - pending], message)
+                {
+                    return Err(native::unsupported(reason));
                 }
                 return Err(remote_error(message));
             }
@@ -711,7 +713,7 @@ fn collect(
     // Scoped threads do not inherit the caller's TLS. The explicit deadline
     // also bounds CPU decoding after the final socket read has completed.
     let _deadline = native::Deadline::enter(deadline);
-    let fetch = |native_request: bool| -> io::Result<Vec<Row>> {
+    let fetch = |format: Option<native::WireFormat>| -> io::Result<Vec<Row>> {
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
         if !peer.password.is_empty() {
@@ -723,8 +725,8 @@ fn collect(
         }
         let mut owned = Vec::new();
         let milliseconds = remaining(deadline)?.as_millis().min(5_000).to_string();
-        let words = if native_request {
-            native::request_args(query, milliseconds.as_bytes())
+        let words = if let Some(format) = format {
+            native::request_args(query, milliseconds.as_bytes(), format)
         } else {
             owned.extend([
                 query.mode.to_string().into_bytes(),
@@ -782,13 +784,13 @@ fn collect(
             (None, frame)
         };
         if let Frame::Error(message) = frame {
-            if native_request && native::unsupported_reply(message) {
-                return Err(native::unsupported());
+            if format.is_some() && native::unsupported_reply(message) {
+                return Err(native::unsupported(native::Unsupported::VersionUnsupported));
             }
             return Err(remote_error(message));
         }
-        let mut rows = if native_request {
-            native::parse(frame, query)?
+        let mut rows = if let Some(format) = format {
+            native::parse(frame, query, format)?
         } else {
             parse_rows(frame, query)?
         };
@@ -807,9 +809,20 @@ fn collect(
         Ok(rows)
     };
     // A rejected queued command can leave EXECABORT and queued replies in the
-    // old socket. Each attempt owns its connection and the same hard deadline.
-    let result = match fetch(true) {
-        Err(error) if native::is_unsupported(&error) => fetch(false),
+    // old socket. Each attempt owns its connection and the same deadline.
+    // Missing commands go directly to Lua, preserving the old two-connection
+    // path. A peer with an older native version gets a fresh v1 attempt first.
+    let result = match fetch(Some(native::WireFormat::V2)) {
+        Err(error) => match native::unsupported_reason(&error) {
+            Some(native::Unsupported::CommandMissing) => fetch(None),
+            Some(native::Unsupported::VersionUnsupported) => {
+                match fetch(Some(native::WireFormat::V1)) {
+                    Err(error) if native::unsupported_reason(&error).is_some() => fetch(None),
+                    result => result,
+                }
+            }
+            None => Err(error),
+        },
         result => result,
     };
     result

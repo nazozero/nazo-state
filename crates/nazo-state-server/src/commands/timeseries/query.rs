@@ -193,7 +193,7 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    local: bool,
+    local: Option<WireFormat>,
 ) -> io::Result<()> {
     let start = out.len();
     let result = execute_inner(engine, verb, a, out, v, local);
@@ -205,7 +205,7 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    local: bool,
+    local: Option<WireFormat>,
 ) -> io::Result<()> {
     let only = verb == b"TS.QUERYINDEX";
     let get = verb == b"TS.MGET";
@@ -311,7 +311,11 @@ fn execute_inner<E: Engine>(
     if !matchers.iter().any(|m| !m.negative && !m.values.is_empty()) {
         return Err(invalid("ERR TSDB: please provide at least one matcher"));
     }
-    let remote = if local { None } else { topology(engine)? };
+    let remote = if local.is_some() {
+        None
+    } else {
+        topology(engine)?
+    };
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
@@ -359,7 +363,7 @@ fn execute_inner<E: Engine>(
                     view.last.into_iter().collect()
                 } else if multi {
                     let mut values = selection.columns(&view, lo, hi)?;
-                    if local {
+                    if local.is_some() {
                         trim_columns(&mut values, selection.count, rev)?;
                     }
                     columns = Some(values);
@@ -400,7 +404,7 @@ fn execute_inner<E: Engine>(
             view.meta.latest.or(view.last).into_iter().collect()
         } else if multi {
             let mut columns = selection.columns(&view, lo, hi)?;
-            if local {
+            if local.is_some() {
                 trim_columns(&mut columns, selection.count, rev)?;
             }
             hit.columns = Some(columns);
@@ -488,8 +492,8 @@ fn execute_inner<E: Engine>(
             hits.push(hit);
         }
     }
-    if local {
-        return emit_local(out, &hits);
+    if let Some(format) = local {
+        return emit_local(out, &hits, format);
     }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
@@ -597,8 +601,8 @@ fn execute_inner<E: Engine>(
     Ok(())
 }
 
-fn emit_local(out: &mut Vec<u8>, hits: &[Hit]) -> io::Result<()> {
-    crate::timeseries_cluster::native::begin(out, hits.len())?;
+fn emit_local(out: &mut Vec<u8>, hits: &[Hit], format: WireFormat) -> io::Result<()> {
+    crate::timeseries_cluster::native::begin(out, hits.len(), format)?;
     for hit in hits {
         crate::timeseries_cluster::native::row(
             out,
@@ -606,6 +610,7 @@ fn emit_local(out: &mut Vec<u8>, hits: &[Hit]) -> io::Result<()> {
             &hit.labels,
             &hit.samples,
             hit.columns.as_deref(),
+            format,
         )?;
     }
     Ok(())
@@ -730,7 +735,7 @@ pub(super) fn label_values<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    local: bool,
+    local: Option<WireFormat>,
 ) -> io::Result<()> {
     let start = out.len();
     let result = label_values_inner(engine, a, out, v, local);
@@ -741,7 +746,7 @@ fn label_values_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    local: bool,
+    local: Option<WireFormat>,
 ) -> io::Result<()> {
     let all = eq(a.at(1), b"LABELS");
     if !all && !eq(a.at(1), b"VALUES") {
@@ -769,7 +774,11 @@ fn label_values_inner<E: Engine>(
             return Err(invalid("ERR TSDB: please provide at least one matcher"));
         }
     }
-    let remote = if local { None } else { topology(engine)? };
+    let remote = if local.is_some() {
+        None
+    } else {
+        topology(engine)?
+    };
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut words = std::collections::BTreeSet::new();
@@ -789,7 +798,7 @@ fn label_values_inner<E: Engine>(
             }
             let view = TimeSeries::open(value)?;
             if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
-                if local {
+                if local.is_some() {
                     let hit = Hit {
                         key: key.to_vec(),
                         labels: view
@@ -846,8 +855,8 @@ fn label_values_inner<E: Engine>(
             }
         }
     }
-    if local {
-        return emit_local(out, &hits);
+    if let Some(format) = local {
+        return emit_local(out, &hits, format);
     }
     count(
         out,

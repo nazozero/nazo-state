@@ -57,7 +57,10 @@ fn bits(samples: &[Sample]) -> Vec<(u64, u64)> {
         .collect()
 }
 fn local<'a>(operation: &[&'a [u8]]) -> Vec<&'a [u8]> {
-    let mut args = vec![LOCAL, VERSION, b"5000".as_slice()];
+    local_version(operation, WireFormat::V2)
+}
+fn local_version<'a>(operation: &[&'a [u8]], format: WireFormat) -> Vec<&'a [u8]> {
+    let mut args = vec![LOCAL, format.version(), b"5000".as_slice()];
     args.extend_from_slice(operation);
     args
 }
@@ -103,29 +106,161 @@ fn native_sample_blocks_preserve_all_timestamp_and_float_bits() {
         })
         .collect();
     let labels = vec![(b"binary\0".to_vec(), vec![0xff, 0, b'=', b','])];
-    let mut wire = Vec::new();
-    begin(&mut wire, 1).unwrap();
-    row(&mut wire, b"key\xff", &labels, &expected, None).unwrap();
-    let result = parse(decoded(&wire), &request).unwrap();
-    assert_eq!(result.len(), 1);
-    assert_eq!(result[0].key, b"key\xff");
-    assert_eq!(result[0].labels, labels);
-    assert_eq!(bits(&result[0].samples), bits(&expected));
-    assert!(result[0].encoded.is_none() && result[0].source.is_none());
-
-    let mut wire = Vec::new();
     let columns = vec![
         expected.clone(),
         Vec::new(),
         expected.iter().rev().copied().collect(),
     ];
-    begin(&mut wire, 1).unwrap();
-    row(&mut wire, b"key", &[], &[], Some(&columns)).unwrap();
-    let result = parse(decoded(&wire), &operation.request(2, true)).unwrap();
-    let actual = result[0].columns.as_ref().unwrap();
-    assert_eq!(actual.len(), columns.len());
-    for (actual, expected) in actual.iter().zip(&columns) {
-        assert_eq!(bits(actual), bits(expected));
+    for format in [WireFormat::V1, WireFormat::V2] {
+        let mut wire = Vec::new();
+        begin(&mut wire, 1, format).unwrap();
+        row(&mut wire, b"key\xff", &labels, &expected, None, format).unwrap();
+        let result = parse(decoded(&wire), &request, format).unwrap();
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].key, b"key\xff");
+        assert_eq!(result[0].labels, labels);
+        assert_eq!(bits(&result[0].samples), bits(&expected));
+        assert!(result[0].encoded.is_none() && result[0].source.is_none());
+
+        let mut wire = Vec::new();
+        begin(&mut wire, 1, format).unwrap();
+        row(&mut wire, b"key", &[], &[], Some(&columns), format).unwrap();
+        let result = parse(decoded(&wire), &operation.request(2, true), format).unwrap();
+        let actual = result[0].columns.as_ref().unwrap();
+        assert_eq!(actual.len(), columns.len());
+        for (actual, expected) in actual.iter().zip(&columns) {
+            assert_eq!(bits(actual), bits(expected));
+        }
+    }
+}
+
+#[test]
+fn native_v1_keeps_its_original_raw_bytes_and_v2_keeps_short_blocks_raw() {
+    let cases = [
+        Vec::new(),
+        vec![(u64::MAX, f64::from_bits(0x7ff8_1234_5678_9abc))],
+        vec![(0, -0.), (u64::MAX, f64::NEG_INFINITY)],
+        (0..128).map(|i| ((1 << 53) + i, 42.)).collect(),
+    ];
+    for samples in cases {
+        let mut original = format!("${}\r\n", samples.len() * 16).into_bytes();
+        for &(timestamp, value) in &samples {
+            original.extend_from_slice(&timestamp.to_le_bytes());
+            original.extend_from_slice(&value.to_bits().to_le_bytes());
+        }
+        original.extend_from_slice(b"\r\n");
+        let mut v1 = Vec::new();
+        emit_samples(&mut v1, &samples, WireFormat::V1).unwrap();
+        assert_eq!(v1, original);
+
+        let mut v2 = Vec::new();
+        emit_samples(&mut v2, &samples, WireFormat::V2).unwrap();
+        assert!(v2.len() <= original.len());
+        if samples.len() <= 2 {
+            assert_eq!(v2, original);
+        } else {
+            assert!(matches!(decoded(&v2), Frame::Array(_)));
+            assert!(
+                self::samples(decoded(&v2), &mut QueryBudget::default(), WireFormat::V1).is_err()
+            );
+        }
+        let decoded =
+            self::samples(decoded(&v2), &mut QueryBudget::default(), WireFormat::V2).unwrap();
+        assert_eq!(bits(&decoded), bits(&samples));
+    }
+}
+
+#[test]
+fn native_v1_and_v2_exec_keep_range_order_and_aligned_count() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for i in 0..96 {
+        ok(
+            &mut client,
+            &[
+                b"TS.ADD",
+                b"series",
+                (9_007_199_254_740_993u64 + i * 10).to_string().as_bytes(),
+                b"1.25",
+                b"LABELS",
+                b"site",
+                b"packed",
+            ],
+        );
+    }
+    for (multi, args) in [
+        (
+            false,
+            vec![
+                b"TS.MRANGE".as_slice(),
+                b"-",
+                b"+",
+                b"FILTER",
+                b"site=packed",
+            ],
+        ),
+        (
+            false,
+            vec![
+                b"TS.MREVRANGE".as_slice(),
+                b"-",
+                b"+",
+                b"COUNT",
+                b"32",
+                b"FILTER",
+                b"site=packed",
+            ],
+        ),
+        (
+            true,
+            vec![
+                b"TS.MRANGE".as_slice(),
+                b"-",
+                b"+",
+                b"COUNT",
+                b"9",
+                b"AGGREGATION",
+                b"sum,avg,count",
+                b"10",
+                b"FILTER",
+                b"site=packed",
+            ],
+        ),
+    ] {
+        let owned = Operation::new(&args);
+        let request = owned.request(2, multi);
+        let mut previous = None;
+        for format in [WireFormat::V1, WireFormat::V2] {
+            ok(&mut client, &[b"MULTI"]);
+            assert_eq!(
+                client.command(&local_version(&args, format)).unwrap(),
+                b"+QUEUED\r\n"
+            );
+            let reply = client.command(&[b"EXEC"]).unwrap();
+            let Frame::Array(mut children) = decoded(&reply) else {
+                panic!("missing EXEC array")
+            };
+            assert_eq!(children.len(), 1);
+            let rows = parse(children.pop().unwrap(), &request, format).unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].key, b"series");
+            let selected = (
+                bits(&rows[0].samples),
+                rows[0].columns.as_ref().map(|columns| {
+                    columns
+                        .iter()
+                        .map(|column| bits(column))
+                        .collect::<Vec<_>>()
+                }),
+            );
+            if let Some((original, original_len)) = &previous {
+                assert_eq!(&selected, original);
+                assert!(reply.len() < *original_len, "compressible range stayed raw");
+            } else {
+                previous = Some((selected, reply.len()));
+            }
+        }
     }
 }
 
@@ -133,59 +268,66 @@ fn native_sample_blocks_preserve_all_timestamp_and_float_bits() {
 fn native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks() {
     let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"x=y"]);
     let request = operation.request(1, false);
-    for frame in [
-        Frame::Array(vec![Frame::Bulk(b"nazo-ts:2"), Frame::Array(Vec::new())]),
-        Frame::Array(vec![Frame::Bulk(MARKER)]),
-        Frame::Array(vec![
-            Frame::Bulk(MARKER),
-            Frame::Array(Vec::new()),
-            Frame::NullBulk,
-        ]),
-        Frame::Array(vec![
-            Frame::Bulk(MARKER),
-            Frame::Array(vec![Frame::Array(vec![
-                Frame::Bulk(b"key"),
+    for format in [WireFormat::V1, WireFormat::V2] {
+        let marker = format.marker();
+        let other = match format {
+            WireFormat::V1 => WireFormat::V2,
+            WireFormat::V2 => WireFormat::V1,
+        };
+        for frame in [
+            Frame::Array(vec![Frame::Bulk(other.marker()), Frame::Array(Vec::new())]),
+            Frame::Array(vec![Frame::Bulk(marker)]),
+            Frame::Array(vec![
+                Frame::Bulk(marker),
                 Frame::Array(Vec::new()),
-                Frame::Bulk(&[0; 15]),
-                Frame::Array(Vec::new()),
-            ])]),
-        ]),
-        Frame::Array(vec![
-            Frame::Bulk(MARKER),
-            Frame::Array(vec![Frame::Array(vec![
-                Frame::Bulk(b"key"),
-                Frame::Array(Vec::new()),
-                Frame::Bulk(&[0; 32]),
-                Frame::Array(Vec::new()),
-            ])]),
-        ]),
-        Frame::Array(vec![
-            Frame::Bulk(MARKER),
-            Frame::Array(vec![Frame::Array(vec![
-                Frame::Bulk(b"key"),
-                Frame::Array(Vec::new()),
-                Frame::Bulk(b""),
-                Frame::Array(vec![Frame::Bulk(b"")]),
-            ])]),
-        ]),
-    ] {
-        assert!(parse(frame, &request).is_err());
-    }
-    let request = operation.request(2, true);
-    for width in [0, 1, 2, 4] {
-        let frame = Frame::Array(vec![
-            Frame::Bulk(MARKER),
-            Frame::Array(vec![Frame::Array(vec![
-                Frame::Bulk(b"key"),
-                Frame::Array(Vec::new()),
-                Frame::Bulk(b""),
-                Frame::Array((0..width).map(|_| Frame::Bulk(b"")).collect()),
-            ])]),
-        ]);
-        assert!(
-            parse(frame, &request).is_err(),
-            "accepted {width} columns for a three-aggregation request"
-        );
+                Frame::NullBulk,
+            ]),
+            Frame::Array(vec![
+                Frame::Bulk(marker),
+                Frame::Array(vec![Frame::Array(vec![
+                    Frame::Bulk(b"key"),
+                    Frame::Array(Vec::new()),
+                    Frame::Bulk(&[0; 15]),
+                    Frame::Array(Vec::new()),
+                ])]),
+            ]),
+            Frame::Array(vec![
+                Frame::Bulk(marker),
+                Frame::Array(vec![Frame::Array(vec![
+                    Frame::Bulk(b"key"),
+                    Frame::Array(Vec::new()),
+                    Frame::Bulk(&[0; 32]),
+                    Frame::Array(Vec::new()),
+                ])]),
+            ]),
+            Frame::Array(vec![
+                Frame::Bulk(marker),
+                Frame::Array(vec![Frame::Array(vec![
+                    Frame::Bulk(b"key"),
+                    Frame::Array(Vec::new()),
+                    Frame::Bulk(b""),
+                    Frame::Array(vec![Frame::Bulk(b"")]),
+                ])]),
+            ]),
+        ] {
+            assert!(parse(frame, &request, format).is_err());
+        }
+        let request = operation.request(2, true);
+        for width in [0, 1, 2, 4] {
+            let frame = Frame::Array(vec![
+                Frame::Bulk(marker),
+                Frame::Array(vec![Frame::Array(vec![
+                    Frame::Bulk(b"key"),
+                    Frame::Array(Vec::new()),
+                    Frame::Bulk(b""),
+                    Frame::Array((0..width).map(|_| Frame::Bulk(b"")).collect()),
+                ])]),
+            ]);
+            assert!(
+                parse(frame, &request, format).is_err(),
+                "accepted {width} columns for a three-aggregation request"
+            );
+        }
     }
     for message in [
         b"NOPERM unknown command 'TS._LOCAL'".as_slice(),
@@ -195,24 +337,36 @@ fn native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks() {
         b"ERR Invalid native shard version",
         b"NAZOTS_DISABLED Time-series capability is unavailable in this build",
     ] {
-        assert!(!unsupported_command(&[LOCAL], message));
+        assert_eq!(unsupported_command(&[LOCAL], message), None);
     }
-    assert!(unsupported_command(
-        &[LOCAL],
-        b"ERR command not supported in MULTI"
-    ));
-    assert!(unsupported_command(
-        &[LOCAL],
-        b"ERR unknown command 'TS._LOCAL', with args beginning with: '1'"
-    ));
-    assert!(!unsupported_command(
-        &[b"ACL"],
-        b"ERR command not supported in MULTI"
-    ));
-    assert!(is_unsupported(&unsupported()));
-    assert!(!is_unsupported(&error("ERR reply exceeds service limit")));
+    assert_eq!(
+        unsupported_command(&[LOCAL], b"ERR command not supported in MULTI"),
+        Some(Unsupported::CommandMissing)
+    );
+    assert_eq!(
+        unsupported_command(
+            &[LOCAL],
+            b"ERR unknown command 'TS._LOCAL', with args beginning with: '2'"
+        ),
+        Some(Unsupported::CommandMissing)
+    );
+    assert_eq!(
+        unsupported_command(&[LOCAL], UNSUPPORTED),
+        Some(Unsupported::VersionUnsupported)
+    );
+    assert_eq!(
+        unsupported_command(&[b"ACL"], b"ERR command not supported in MULTI"),
+        None
+    );
+    for reason in [Unsupported::CommandMissing, Unsupported::VersionUnsupported] {
+        assert_eq!(unsupported_reason(&unsupported(reason)), Some(reason));
+    }
+    assert_eq!(
+        unsupported_reason(&error("ERR reply exceeds service limit")),
+        None
+    );
     assert!(room(&[], usize::MAX).is_err());
-    assert!(begin(&mut Vec::new(), usize::MAX).is_err());
+    assert!(begin(&mut Vec::new(), usize::MAX, WireFormat::V2).is_err());
 }
 
 fn retained_source(client: &mut EmbeddedConnection<'_, '_>, first: u8) {
@@ -317,11 +471,13 @@ fn native_latest_keeps_retired_contributions_that_both_dumps_omit() {
                 ],
             ),
         ] {
-            let reply = client.command(&local(&operation)).unwrap();
-            let owned = Operation::new(&operation);
-            let rows = parse(decoded(&reply), &owned.request(mode, false)).unwrap();
-            assert_eq!(rows.len(), 1);
-            assert_eq!(rows[0].samples, vec![(T, expected)]);
+            for format in [WireFormat::V1, WireFormat::V2] {
+                let reply = client.command(&local_version(&operation, format)).unwrap();
+                let owned = Operation::new(&operation);
+                let rows = parse(decoded(&reply), &owned.request(mode, false), format).unwrap();
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].samples, vec![(T, expected)]);
+            }
         }
     }
 }
@@ -388,7 +544,7 @@ fn native_envelope_inherits_command_and_key_permissions_without_source_grants() 
     let operation = [b"TS.MGET".as_slice(), b"LATEST", b"FILTER", b"site=rollup"];
     let reply = reader.command(&local(&operation)).unwrap();
     let owned = Operation::new(&operation);
-    let rows = parse(decoded(&reply), &owned.request(1, false)).unwrap();
+    let rows = parse(decoded(&reply), &owned.request(1, false), WireFormat::V2).unwrap();
     assert_eq!(rows[0].samples, vec![(9_007_199_254_740_993, 28.)]);
     let denied = reader
         .command(&local(&[b"TS.MGET", b"FILTER", b"site=(source,rollup)"]))
@@ -401,7 +557,7 @@ fn native_envelope_inherits_command_and_key_permissions_without_source_grants() 
     let labels = [b"TS.QUERYLABELS".as_slice(), b"LABELS"];
     let reply = reader.command(&local(&labels)).unwrap();
     let owned = Operation::new(&labels);
-    let rows = parse(decoded(&reply), &owned.request(0, false)).unwrap();
+    let rows = parse(decoded(&reply), &owned.request(0, false), WireFormat::V2).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].key, b"destination");
 
@@ -414,7 +570,7 @@ fn native_envelope_inherits_command_and_key_permissions_without_source_grants() 
     };
     assert!(matches!(&children[0], Frame::Error(message) if message.starts_with(b"NOPERM ")));
     let invalid = reader
-        .command(&[LOCAL, VERSION, b"5000", b"SET", b"forbidden", b"x"])
+        .command(&[LOCAL, b"2", b"5000", b"SET", b"forbidden", b"x"])
         .unwrap();
     assert!(invalid.starts_with(b"-ERR Invalid native"));
     assert_eq!(admin.command(&[b"GET", b"forbidden"]).unwrap(), resp::NIL);
@@ -460,7 +616,7 @@ fn native_unknown_protocol_version_replies_explicitly_directly_and_in_exec() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut client = runtime.connect(RespVersion::Resp2);
-    let args = [LOCAL, b"2", b"5000", b"TS.QUERYINDEX", b"site=rollup"];
+    let args = [LOCAL, b"3", b"5000", b"TS.QUERYINDEX", b"site=rollup"];
     let direct = client.command(&args).unwrap();
     assert!(matches!(decoded(&direct), Frame::Error(message) if message == UNSUPPORTED));
     ok(&mut client, &[b"MULTI"]);
@@ -517,7 +673,7 @@ fn local_queries_keep_the_logical_database_and_exact_filter_syntax() {
         let operation = [b"TS.MGET".as_slice(), b"WITHLABELS", b"FILTER", b"x=a,b"];
         let reply = client.command(&local(&operation)).unwrap();
         let owned = Operation::new(&operation);
-        let rows = parse(decoded(&reply), &owned.request(1, false)).unwrap();
+        let rows = parse(decoded(&reply), &owned.request(1, false), WireFormat::V2).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].key, b"seven");
         assert_eq!(

@@ -1,7 +1,7 @@
 //! Deterministic wire oracles for the coordinator transport. These peers speak
 //! the old/disabled responses explicitly; separate cross-build tests establish
 //! which real server builds produce them. No Lua engine is needed by this test.
-use super::Operation;
+use super::{Operation, WireFormat, begin, row};
 use crate::{
     resp_codec::{Decoder, Frame, Limits, RespVersion},
     timeseries_cluster::{QUERY, Shard, TIMEOUT, collect},
@@ -81,15 +81,18 @@ fn select_seven(socket: &mut TcpStream) {
     socket.write_all(b"+OK\r\n").unwrap();
 }
 
-fn transaction(socket: &mut TcpStream, native: bool) -> Option<u64> {
+fn transaction(socket: &mut TcpStream, format: Option<WireFormat>) -> Option<u64> {
     assert_eq!(command(socket), [b"MULTI".to_vec()]);
     assert_eq!(
         command(socket),
         [b"ACL".to_vec(), b"GETUSER".to_vec(), b"reader".to_vec()]
     );
     let words = command(socket);
-    let remaining = if native {
-        assert_eq!(&words[..2], &[b"TS._LOCAL".to_vec(), b"1".to_vec()]);
+    let remaining = if let Some(format) = format {
+        assert_eq!(
+            &words[..2],
+            &[b"TS._LOCAL".to_vec(), format.version().to_vec()]
+        );
         assert_eq!(
             &words[3..],
             &[
@@ -135,6 +138,28 @@ fn old_rejection(version: bool) -> Vec<u8> {
     }
 }
 
+fn native_rows(format: WireFormat) -> Vec<u8> {
+    let mut wire = Vec::new();
+    begin(&mut wire, 1, format).unwrap();
+    row(&mut wire, b"shard", &[], &[(7, 42.)], None, format).unwrap();
+    wire
+}
+
+fn closed(socket: &mut TcpStream) {
+    // All request bytes have been consumed. A rejected attempt must be closed,
+    // never DISCARDed and reused, even when an unread EXECABORT follows it.
+    let mut byte = [0];
+    match socket.read(&mut byte) {
+        Ok(0) => {}
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted
+            ) => {}
+        result => panic!("old shard connection was not closed: {result:?}"),
+    }
+}
+
 fn query(operation: &Operation) -> crate::timeseries_cluster::Request<'_> {
     let mut query = operation.request(1, false);
     query.database = 7;
@@ -146,7 +171,7 @@ fn query(operation: &Operation) -> crate::timeseries_cluster::Request<'_> {
 
 #[test]
 fn native_transport_unknown_and_version_fallback_use_fresh_selected_connections() {
-    for version in [false, true] {
+    for rejection in [None, Some(false), Some(true)] {
         let (listener, shard) = listen();
         let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
         let query = query(&operation);
@@ -155,26 +180,29 @@ fn native_transport_unknown_and_version_fallback_use_fresh_selected_connections(
                 let mut first = accept(&listener);
                 let first_address = first.peer_addr().unwrap();
                 select_seven(&mut first);
-                let budget = transaction(&mut first, true).unwrap();
+                let budget = transaction(&mut first, Some(WireFormat::V2)).unwrap();
                 assert!((1..=5_000).contains(&budget));
+                let Some(version) = rejection else {
+                    first
+                        .write_all(&exec_reply(&native_rows(WireFormat::V2)))
+                        .unwrap();
+                    return;
+                };
                 first.write_all(&old_rejection(version)).unwrap();
                 let mut second = accept(&listener);
                 assert_ne!(first_address, second.peer_addr().unwrap());
                 select_seven(&mut second);
-                transaction(&mut second, false);
-                second.write_all(&exec_reply(LEGACY_ROWS)).unwrap();
-                // All original request bytes have been consumed. The first
-                // socket must be closed, never DISCARDed and reused.
-                let mut byte = [0];
-                match first.read(&mut byte) {
-                    Ok(0) => {}
-                    Err(error)
-                        if matches!(
-                            error.kind(),
-                            io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted
-                        ) => {}
-                    result => panic!("old shard connection was not closed: {result:?}"),
+                if version {
+                    let next_budget = transaction(&mut second, Some(WireFormat::V1)).unwrap();
+                    assert!((1..=budget).contains(&next_budget));
+                    second
+                        .write_all(&exec_reply(&native_rows(WireFormat::V1)))
+                        .unwrap();
+                } else {
+                    transaction(&mut second, None);
+                    second.write_all(&exec_reply(LEGACY_ROWS)).unwrap();
                 }
+                closed(&mut first);
             });
             let rows = collect(
                 &shard,
@@ -196,65 +224,172 @@ fn native_transport_unknown_and_version_fallback_use_fresh_selected_connections(
 }
 
 #[test]
+fn native_transport_rejected_v1_uses_one_fresh_legacy_connection() {
+    for version in [false, true] {
+        let (listener, shard) = listen();
+        let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
+        let query = query(&operation);
+        thread::scope(|scope| {
+            let server = scope.spawn(|| {
+                let mut first = accept(&listener);
+                select_seven(&mut first);
+                let budget = transaction(&mut first, Some(WireFormat::V2)).unwrap();
+                first.write_all(&old_rejection(true)).unwrap();
+                let mut second = accept(&listener);
+                assert_ne!(first.peer_addr().unwrap(), second.peer_addr().unwrap());
+                select_seven(&mut second);
+                let next_budget = transaction(&mut second, Some(WireFormat::V1)).unwrap();
+                assert!((1..=budget).contains(&next_budget));
+                second.write_all(&old_rejection(version)).unwrap();
+                let mut third = accept(&listener);
+                assert_ne!(first.peer_addr().unwrap(), third.peer_addr().unwrap());
+                assert_ne!(second.peer_addr().unwrap(), third.peer_addr().unwrap());
+                select_seven(&mut third);
+                transaction(&mut third, None);
+                third.write_all(&exec_reply(LEGACY_ROWS)).unwrap();
+                closed(&mut first);
+                closed(&mut second);
+            });
+            let rows = collect(
+                &shard,
+                &query,
+                Instant::now() + Duration::from_secs(5),
+                b"reader",
+            )
+            .unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].samples, vec![(7, 42.)]);
+            server.join().unwrap();
+            assert_eq!(
+                listener.accept().unwrap_err().kind(),
+                io::ErrorKind::WouldBlock
+            );
+        });
+    }
+}
+
+#[test]
 fn native_transport_disabled_and_execution_errors_never_retry_legacy() {
-    for (message, expected) in [
+    for (message, expected, terminal_when_queued) in [
         (
             b"NAZOTS_DISABLED Time-series capability is unavailable in this build".as_slice(),
             "NAZOTS_DISABLED Time-series capability is unavailable in this build",
+            true,
         ),
         (
             b"CLUSTERDOWN The cluster is down",
             "CLUSTERDOWN The cluster is down",
+            true,
         ),
         (
             b"NOPERM operation denied",
             "NOPERM Multi-keys command failed. operation denied",
+            true,
         ),
         (
             b"ERR invalid shard operation",
             "Multi-keys command failed. ERR invalid shard operation",
+            true,
+        ),
+        (
+            b"ERR unknown command 'TS._LOCAL'",
+            "Multi-keys command failed. ERR unknown command 'TS._LOCAL'",
+            false,
+        ),
+        (
+            b"ERR command not supported in MULTI",
+            "Multi-keys command failed. ERR command not supported in MULTI",
+            false,
         ),
     ] {
-        for queued in [false, true] {
-            let (listener, shard) = listen();
-            let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
-            let query = query(&operation);
-            thread::scope(|scope| {
-                let server = scope.spawn(|| {
-                    let mut socket = accept(&listener);
-                    select_seven(&mut socket);
-                    transaction(&mut socket, true);
-                    let error = [b"-".as_slice(), message, b"\r\n"].concat();
-                    let reply = if queued {
-                        [
-                            b"+OK\r\n+QUEUED\r\n".as_slice(),
-                            &error,
-                            b"-EXECABORT rejected\r\n",
-                        ]
-                        .concat()
-                    } else {
-                        exec_reply(&error)
+        for format in [WireFormat::V2, WireFormat::V1] {
+            for queued in [false, true] {
+                // An unknown queued command is a negotiation response. The
+                // same text inside EXEC is an execution error, never a retry.
+                if queued && !terminal_when_queued {
+                    continue;
+                }
+                let (listener, shard) = listen();
+                let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
+                let query = query(&operation);
+                thread::scope(|scope| {
+                    let server = scope.spawn(|| {
+                        let mut socket = accept(&listener);
+                        select_seven(&mut socket);
+                        transaction(&mut socket, Some(WireFormat::V2));
+                        if format == WireFormat::V1 {
+                            socket.write_all(&old_rejection(true)).unwrap();
+                            let previous_address = socket.peer_addr().unwrap();
+                            closed(&mut socket);
+                            socket = accept(&listener);
+                            assert_ne!(previous_address, socket.peer_addr().unwrap());
+                            select_seven(&mut socket);
+                            transaction(&mut socket, Some(WireFormat::V1));
+                        }
+                        let error = [b"-".as_slice(), message, b"\r\n"].concat();
+                        let reply = if queued {
+                            [
+                                b"+OK\r\n+QUEUED\r\n".as_slice(),
+                                &error,
+                                b"-EXECABORT rejected\r\n",
+                            ]
+                            .concat()
+                        } else {
+                            exec_reply(&error)
+                        };
+                        socket.write_all(&reply).unwrap();
+                    });
+                    let result = collect(
+                        &shard,
+                        &query,
+                        Instant::now() + Duration::from_secs(2),
+                        b"reader",
+                    );
+                    let Err(error) = result else {
+                        panic!("execution error became success")
                     };
-                    socket.write_all(&reply).unwrap();
+                    assert_eq!(error.to_string(), expected);
+                    server.join().unwrap();
+                    assert_eq!(
+                        listener.accept().unwrap_err().kind(),
+                        io::ErrorKind::WouldBlock
+                    );
                 });
-                let result = collect(
-                    &shard,
-                    &query,
-                    Instant::now() + Duration::from_secs(2),
-                    b"reader",
-                );
-                let Err(error) = result else {
-                    panic!("execution error became success")
-                };
-                assert_eq!(error.to_string(), expected);
-                server.join().unwrap();
-                assert_eq!(
-                    listener.accept().unwrap_err().kind(),
-                    io::ErrorKind::WouldBlock
-                );
-            });
+            }
         }
     }
+}
+
+#[test]
+fn native_transport_wrong_reply_version_is_terminal() {
+    let (listener, shard) = listen();
+    let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
+    let query = query(&operation);
+    thread::scope(|scope| {
+        let server = scope.spawn(|| {
+            let mut socket = accept(&listener);
+            select_seven(&mut socket);
+            transaction(&mut socket, Some(WireFormat::V2));
+            socket
+                .write_all(&exec_reply(&native_rows(WireFormat::V1)))
+                .unwrap();
+        });
+        let result = collect(
+            &shard,
+            &query,
+            Instant::now() + Duration::from_secs(2),
+            b"reader",
+        );
+        let Err(error) = result else {
+            panic!("mismatched version became success")
+        };
+        assert_eq!(error.to_string(), "ERR Invalid native shard version");
+        server.join().unwrap();
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+    });
 }
 
 #[test]
@@ -299,32 +434,45 @@ fn native_transport_select_error_cannot_fall_back_to_database_zero() {
 
 #[test]
 fn native_transport_fallback_spends_the_original_absolute_deadline() {
-    let (listener, shard) = listen();
-    let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
-    let query = query(&operation);
-    let deadline = Instant::now() + Duration::from_secs(1);
-    thread::scope(|scope| {
-        let server = scope.spawn(|| {
-            let mut first = accept(&listener);
-            select_seven(&mut first);
-            let budget = transaction(&mut first, true).unwrap();
-            assert!((1..=1_000).contains(&budget));
-            thread::sleep(Duration::from_millis(200));
-            first.write_all(&old_rejection(false)).unwrap();
-            let mut second = accept(&listener);
-            select_seven(&mut second);
-            transaction(&mut second, false);
-            // The response arrives after the original deadline, but before
-            // a new one-second budget started at fallback would expire.
-            let release = deadline + Duration::from_millis(100);
-            thread::sleep(release.saturating_duration_since(Instant::now()));
-            let _ = second.write_all(&exec_reply(LEGACY_ROWS));
+    for version in [false, true] {
+        let (listener, shard) = listen();
+        let operation = Operation::new(&[b"TS.MGET", b"FILTER", b"site=rollup"]);
+        let query = query(&operation);
+        let deadline = Instant::now() + Duration::from_secs(1);
+        thread::scope(|scope| {
+            let server = scope.spawn(|| {
+                let mut first = accept(&listener);
+                select_seven(&mut first);
+                let budget = transaction(&mut first, Some(WireFormat::V2)).unwrap();
+                assert!((1..=1_000).contains(&budget));
+                thread::sleep(Duration::from_millis(200));
+                first.write_all(&old_rejection(version)).unwrap();
+                let mut second = accept(&listener);
+                select_seven(&mut second);
+                let mut final_socket = if version {
+                    let next_budget = transaction(&mut second, Some(WireFormat::V1)).unwrap();
+                    assert!(next_budget < budget);
+                    second.write_all(&old_rejection(true)).unwrap();
+                    let mut third = accept(&listener);
+                    select_seven(&mut third);
+                    transaction(&mut third, None);
+                    third
+                } else {
+                    transaction(&mut second, None);
+                    second
+                };
+                // The response arrives after the original deadline, but before
+                // a new one-second budget started at fallback would expire.
+                let release = deadline + Duration::from_millis(100);
+                thread::sleep(release.saturating_duration_since(Instant::now()));
+                let _ = final_socket.write_all(&exec_reply(LEGACY_ROWS));
+            });
+            let result = collect(&shard, &query, deadline, b"reader");
+            let Err(error) = result else {
+                panic!("expired query succeeded")
+            };
+            assert_eq!(error.to_string(), TIMEOUT);
+            server.join().unwrap();
         });
-        let result = collect(&shard, &query, deadline, b"reader");
-        let Err(error) = result else {
-            panic!("expired query succeeded")
-        };
-        assert_eq!(error.to_string(), TIMEOUT);
-        server.join().unwrap();
-    });
+    }
 }

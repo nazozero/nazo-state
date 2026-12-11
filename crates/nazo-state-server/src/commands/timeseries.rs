@@ -3,7 +3,10 @@ use super::module_number::number_text;
 mod query;
 mod read;
 use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
-use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
+use crate::{
+    engine::Engine, pipeline::Staged, timeseries_cluster::native::WireFormat,
+    transaction::AtomicRows,
+};
 use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
 pub(crate) use read::Read;
@@ -559,11 +562,16 @@ pub(crate) fn multi_query<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<()> {
-    query_command(engine, a, out, v, false)
+    query_command(engine, a, out, v, None)
 }
 
-pub(crate) fn local_query<E: Engine>(engine: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
-    query_command(engine, a, out, RespVersion::Resp2, true)
+pub(crate) fn local_query<E: Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    format: WireFormat,
+) -> io::Result<()> {
+    query_command(engine, a, out, RespVersion::Resp2, Some(format))
 }
 
 fn query_command<E: Engine>(
@@ -571,7 +579,7 @@ fn query_command<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    local: bool,
+    local: Option<WireFormat>,
 ) -> io::Result<()> {
     let mut name = [0; 16];
     let Some(verb) = name.get_mut(..a.at(0).len()) else {

@@ -15,11 +15,38 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod packed;
+
 pub(crate) const LOCAL: &[u8] = b"TS._LOCAL";
-const VERSION: &[u8] = b"1";
-const MARKER: &[u8] = b"nazo-ts:1";
 const UNSUPPORTED: &[u8] = b"NAZOTS_UNSUPPORTED unsupported shard protocol version";
 const INVALID: &str = "ERR Invalid native time-series shard request";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum WireFormat {
+    V1,
+    V2,
+}
+impl WireFormat {
+    fn from_version(version: &[u8]) -> Option<Self> {
+        match version {
+            b"1" => Some(Self::V1),
+            b"2" => Some(Self::V2),
+            _ => None,
+        }
+    }
+    fn version(self) -> &'static [u8] {
+        match self {
+            Self::V1 => b"1",
+            Self::V2 => b"2",
+        }
+    }
+    fn marker(self) -> &'static [u8] {
+        match self {
+            Self::V1 => b"nazo-ts:1",
+            Self::V2 => b"nazo-ts:2",
+        }
+    }
+}
 
 /// Only the five read-only multi-key operations can be wrapped. In particular,
 /// envelopes cannot recursively wrap themselves or transport a write command.
@@ -27,7 +54,10 @@ pub(crate) fn operation_args(args: Args<'_>) -> Option<(u64, Args<'_>)> {
     if !args.get(0)?.eq_ignore_ascii_case(LOCAL) {
         return None;
     }
-    if args.get(1)? != VERSION || args.len() < 4 || !super::query(args.at(3)) {
+    if WireFormat::from_version(args.get(1)?).is_none()
+        || args.len() < 4
+        || !super::query(args.at(3))
+    {
         return None;
     }
     let milliseconds = std::str::from_utf8(args.at(2)).ok()?.parse().ok()?;
@@ -59,10 +89,14 @@ impl Drop for Deadline {
 pub(crate) fn execute(engine: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let start = out.len();
     let result = (|| {
-        if args.get(1).is_some_and(|version| version != VERSION) {
+        if args
+            .get(1)
+            .is_some_and(|version| WireFormat::from_version(version).is_none())
+        {
             return Err(error(std::str::from_utf8(UNSUPPORTED).unwrap()));
         }
         let (milliseconds, operation) = operation_args(args).ok_or_else(|| error(INVALID))?;
+        let format = WireFormat::from_version(args.at(1)).unwrap();
         if engine.script_mode() {
             return Err(super::denied_context());
         }
@@ -73,7 +107,7 @@ pub(crate) fn execute(engine: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -
         }
         // The shared query entry rechecks command and key grants, including
         // AUTH or ACL changes that preceded this envelope in EXEC.
-        crate::commands::timeseries::local_query(engine, operation, out)
+        crate::commands::timeseries::local_query(engine, operation, out, format)
     })();
     match result {
         Err(error) if super::is_reply(&error) => {
@@ -85,46 +119,60 @@ pub(crate) fn execute(engine: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -
     }
 }
 
-pub(super) fn request_args<'a>(query: &'a Request<'_>, milliseconds: &'a [u8]) -> Vec<&'a [u8]> {
+pub(super) fn request_args<'a>(
+    query: &'a Request<'_>,
+    milliseconds: &'a [u8],
+    format: WireFormat,
+) -> Vec<&'a [u8]> {
     let mut args = Vec::with_capacity(query.operation.len() + 3);
-    args.extend([LOCAL, VERSION, milliseconds]);
+    args.extend([LOCAL, format.version(), milliseconds]);
     args.extend(query.operation.tail(0));
     args
 }
 
-#[derive(Debug)]
-struct Unsupported;
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Unsupported {
+    CommandMissing,
+    VersionUnsupported,
+}
 impl std::fmt::Display for Unsupported {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Native time-series shard protocol is unavailable")
+        f.write_str(match self {
+            Self::CommandMissing => "Native time-series shard command is unavailable",
+            Self::VersionUnsupported => "Native time-series shard protocol version is unavailable",
+        })
     }
 }
 impl std::error::Error for Unsupported {}
-pub(super) fn unsupported() -> io::Error {
-    io::Error::new(io::ErrorKind::Unsupported, Unsupported)
+pub(super) fn unsupported(reason: Unsupported) -> io::Error {
+    io::Error::new(io::ErrorKind::Unsupported, reason)
 }
-pub(super) fn is_unsupported(error: &io::Error) -> bool {
-    error
-        .get_ref()
-        .is_some_and(|inner| inner.is::<Unsupported>())
+pub(super) fn unsupported_reason(error: &io::Error) -> Option<Unsupported> {
+    error.get_ref()?.downcast_ref::<Unsupported>().copied()
 }
 pub(super) fn unsupported_reply(message: &[u8]) -> bool {
     message == UNSUPPORTED
 }
-pub(super) fn unsupported_command(args: &[&[u8]], message: &[u8]) -> bool {
+pub(super) fn unsupported_command(args: &[&[u8]], message: &[u8]) -> Option<Unsupported> {
     if !args
         .first()
         .is_some_and(|name| name.eq_ignore_ascii_case(LOCAL))
     {
-        return false;
+        return None;
     }
     // Old Nazo rejects an unknown queued command with this exact message.
     // Redis includes the unknown command's name. Never classify an execution,
     // authentication, permission, timeout or malformed-reply error this way.
-    message == b"ERR command not supported in MULTI"
+    if unsupported_reply(message) {
+        Some(Unsupported::VersionUnsupported)
+    } else if message == b"ERR command not supported in MULTI"
         || message.starts_with(b"ERR unknown command 'TS._LOCAL'")
         || message.starts_with(b"ERR unknown command `TS._LOCAL`")
-        || unsupported_reply(message)
+    {
+        Some(Unsupported::CommandMissing)
+    } else {
+        None
+    }
 }
 
 fn room(out: &[u8], extra: usize) -> io::Result<()> {
@@ -143,14 +191,14 @@ fn count(out: &mut Vec<u8>, marker: u8, count: usize) -> io::Result<()> {
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], marker, count));
     Ok(())
 }
-pub(crate) fn begin(out: &mut Vec<u8>, rows: usize) -> io::Result<()> {
+pub(crate) fn begin(out: &mut Vec<u8>, rows: usize, format: WireFormat) -> io::Result<()> {
     room(out, 64)?;
     count(out, b'*', 2)?;
-    resp::bulk(out, Some(MARKER));
+    resp::bulk(out, Some(format.marker()));
     count(out, b'*', rows)?;
     Ok(())
 }
-fn emit_samples(out: &mut Vec<u8>, samples: &[Sample]) -> io::Result<()> {
+fn emit_samples(out: &mut Vec<u8>, samples: &[Sample], format: WireFormat) -> io::Result<()> {
     let length = samples
         .len()
         .checked_mul(16)
@@ -159,6 +207,9 @@ fn emit_samples(out: &mut Vec<u8>, samples: &[Sample]) -> io::Result<()> {
         return Err(error("ERR reply exceeds service limit"));
     }
     room(out, length.saturating_add(32))?;
+    if format == WireFormat::V2 && packed::emit_if_smaller(out, samples)? {
+        return Ok(());
+    }
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'$', length as i64));
     for (i, &(timestamp, value)) in samples.iter().enumerate() {
         if i.is_multiple_of(1024) {
@@ -176,6 +227,7 @@ pub(crate) fn row(
     labels: &[(Vec<u8>, Vec<u8>)],
     samples: &[Sample],
     columns: Option<&[Vec<Sample>]>,
+    format: WireFormat,
 ) -> io::Result<()> {
     super::check_deadline()?;
     room(out, key.len().saturating_add(64))?;
@@ -191,17 +243,24 @@ pub(crate) fn row(
         resp::bulk(out, Some(name));
         resp::bulk(out, Some(value));
     }
-    emit_samples(out, samples)?;
+    emit_samples(out, samples, format)?;
     let columns = columns.unwrap_or_default();
     room(out, 32)?;
     count(out, b'*', columns.len())?;
     for column in columns {
-        emit_samples(out, column)?;
+        emit_samples(out, column, format)?;
     }
     Ok(())
 }
 
-fn samples(frame: Frame<'_>, budget: &mut QueryBudget) -> io::Result<Vec<Sample>> {
+fn samples(
+    frame: Frame<'_>,
+    budget: &mut QueryBudget,
+    format: WireFormat,
+) -> io::Result<Vec<Sample>> {
+    if format == WireFormat::V2 && matches!(&frame, Frame::Array(_)) {
+        return packed::parse(frame, budget);
+    }
     let data = bytes(frame)?;
     if !data.len().is_multiple_of(16) {
         return Err(error("ERR Invalid native shard sample block"));
@@ -219,13 +278,17 @@ fn samples(frame: Frame<'_>, budget: &mut QueryBudget) -> io::Result<Vec<Sample>
     }
     Ok(samples)
 }
-pub(super) fn parse(frame: Frame<'_>, query: &Request<'_>) -> io::Result<Vec<Row>> {
+pub(super) fn parse(
+    frame: Frame<'_>,
+    query: &Request<'_>,
+    format: WireFormat,
+) -> io::Result<Vec<Row>> {
     let mut envelope = array(frame)?.into_iter();
     if bytes(
         envelope
             .next()
             .ok_or_else(|| error("ERR Missing native shard version"))?,
-    )? != MARKER
+    )? != format.marker()
     {
         return Err(error("ERR Invalid native shard version"));
     }
@@ -282,6 +345,7 @@ pub(super) fn parse(frame: Frame<'_>, query: &Request<'_>) -> io::Result<Vec<Row
                 .next()
                 .ok_or_else(|| error("ERR Missing native shard samples"))?,
             &mut budget,
+            format,
         )?;
         let raw_columns = array(
             fields
@@ -305,7 +369,7 @@ pub(super) fn parse(frame: Frame<'_>, query: &Request<'_>) -> io::Result<Vec<Row
             )?;
             let mut columns = Vec::with_capacity(raw_columns.len());
             for column in raw_columns {
-                columns.push(self::samples(column, &mut budget)?);
+                columns.push(self::samples(column, &mut budget, format)?);
             }
             Some(columns)
         } else {
