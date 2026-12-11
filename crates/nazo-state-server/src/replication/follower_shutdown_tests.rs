@@ -29,7 +29,14 @@ struct Counts {
     entered: usize,
     exited: usize,
     active: usize,
+    thread_entered: usize,
     thread_exited: usize,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+struct ReceiveResult {
+    kind: String,
+    raw_os_error: Option<i32>,
 }
 
 #[derive(Clone, Debug, Default, serde::Serialize)]
@@ -40,6 +47,7 @@ struct State {
     reactor_returned: bool,
     upstream_ping: bool,
     source_dropped: bool,
+    receive_results: Vec<ReceiveResult>,
 }
 
 #[derive(Default)]
@@ -77,10 +85,11 @@ impl Trace {
 
     fn wait_thread(&self, owner: &'static str) -> io::Result<()> {
         self.wait(owner, |state| {
-            state
-                .owners
-                .get(owner)
-                .is_some_and(|counts| counts.thread_exited == 1 && counts.active == 0)
+            state.owners.get(owner).is_some_and(|counts| {
+                counts.thread_entered > 0
+                    && counts.thread_exited == counts.thread_entered
+                    && counts.active == 0
+            })
         })
     }
 }
@@ -103,6 +112,26 @@ thread_local! {
     // This witness owns only Trace, never the source or shared runtime. Its Drop
     // runs at actual thread exit, after the worker closure's source Arc drops.
     static THREAD_EXIT: RefCell<Option<ThreadExit>> = const { RefCell::new(None) };
+}
+
+// A pure test observation of the real socket path. It changes no result, retry,
+// epoch, callback or transport and is inert outside an instrumented source.
+pub(super) fn record_receive_result(result: &io::Result<()>) {
+    THREAD_EXIT.with(|slot| {
+        if let Some(witness) = slot.borrow().as_ref() {
+            let (kind, raw_os_error) = match result {
+                Ok(()) => ("Ok".to_owned(), None),
+                Err(error) => (format!("{:?}", error.kind()), error.raw_os_error()),
+            };
+            witness
+                .trace
+                .record(format!("receive_result:{kind}"), |state| {
+                    state
+                        .receive_results
+                        .push(ReceiveResult { kind, raw_os_error });
+                });
+        }
+    });
 }
 
 struct ViewScope {
@@ -145,6 +174,9 @@ impl EngineSource for ObservedSource {
             THREAD_EXIT.with(|slot| {
                 let mut slot = slot.borrow_mut();
                 if slot.is_none() {
+                    self.trace.record(format!("thread_enter:{owner}"), |state| {
+                        state.owners.entry(owner).or_default().thread_entered += 1;
+                    });
                     *slot = Some(ThreadExit {
                         trace: self.trace.clone(),
                         owner,
@@ -325,6 +357,10 @@ struct Probe {
 impl Probe {
     fn start(&mut self) -> io::Result<()> {
         self.upstream = Some(Upstream::start(self.trace.clone())?);
+        self.start_runtime()
+    }
+
+    fn start_runtime(&mut self) -> io::Result<()> {
         let listener = TcpListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
         let address = listener.local_addr()?;
@@ -404,6 +440,16 @@ impl Probe {
             .lock()
             .unwrap()
             .epoch;
+        self.observe_shutdown(client, upstream, epoch_before_shutdown, explicit_stop)
+    }
+
+    fn observe_shutdown(
+        &mut self,
+        mut client: TcpStream,
+        expected_upstream: SocketAddr,
+        epoch_before_shutdown: u64,
+        explicit_stop: bool,
+    ) -> io::Result<Observation> {
         shutdown_now(&mut client)?;
         drop(client);
         self.join_reactor()?;
@@ -440,7 +486,7 @@ impl Probe {
                 "receiver epoch remained live without a replica role",
             )?;
             require(
-                observation.upstream == Some(self.upstream.as_ref().unwrap().address),
+                observation.upstream == Some(expected_upstream),
                 "unexpected upstream after shutdown",
             )?;
             require(
@@ -568,6 +614,51 @@ fn explicit_stop_after_shutdown_releases_receiver_source() {
     assert!(
         observed.receiver_released(),
         "F_SHUTDOWN_EXPLICIT_STOP_FAILED: {observed:?}"
+    );
+}
+
+#[test]
+fn shutdown_after_real_connection_refusal_revokes_receiver() {
+    let mut probe = Probe::default();
+    let observed = (|| -> io::Result<Observation> {
+        probe.start_runtime()?;
+        // The test owns and closes this listener. The exact OS refusal from the
+        // real receiver, not an elapsed delay or a synthetic error, is the gate.
+        let unused = TcpListener::bind("127.0.0.1:0")?;
+        let refused = unused.local_addr()?;
+        drop(unused);
+        let mut client = connect(probe.address.unwrap())?;
+        let port = refused.port().to_string();
+        command(&mut client, &[b"REPLICAOF", b"127.0.0.1", port.as_bytes()])?;
+        reply(&mut client, b"+OK\r\n")?;
+        probe
+            .trace
+            .wait("receiver's actual OS ConnectionRefused", |state| {
+                state.receive_results.iter().any(|result| {
+                    result.kind == "ConnectionRefused" && result.raw_os_error.is_some()
+                })
+            })?;
+        let epoch = probe
+            .shared
+            .as_ref()
+            .unwrap()
+            .follower
+            .state
+            .lock()
+            .unwrap()
+            .epoch;
+        probe.observe_shutdown(client, refused, epoch, false)
+    })();
+    let cleanup = probe.cleanup();
+    cleanup.expect("F_SHUTDOWN_REFUSED_CLEANUP_FAILED");
+    let observed = observed.expect("F_SHUTDOWN_REFUSED_FIXTURE_FAILED");
+    eprintln!(
+        "F_SHUTDOWN_REFUSED_OBSERVATION {}",
+        serde_json::to_string(&observed).unwrap()
+    );
+    assert!(
+        observed.receiver_released(),
+        "F_SHUTDOWN_REFUSED_RECEIVER_RETAINED: {observed:?}"
     );
 }
 

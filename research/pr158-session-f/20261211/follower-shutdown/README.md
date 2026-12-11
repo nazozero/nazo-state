@@ -157,3 +157,21 @@ unchanged role/resume metadata, both poison bits still set, the old client marke
 closed and actual TCP peer EOF. This is a synthetic poisoned-lock control with
 real owned sockets, separate from the real-runtime common counterexample. It is
 registered but has not been executed locally.
+
+## Real refused-connect common case
+
+`replication::follower::shutdown_tests::shutdown_after_real_connection_refusal_revokes_receiver`
+uses the same real service and a test-owned listener that has been closed. Before
+issuing SHUTDOWN it requires the actual receiver's `receive` call to return OS
+`ConnectionRefused` with a raw OS error. A `cfg(test)` observation point immediately
+after the unmodified real receive call records only result kind/raw OS error into
+the source's thread-local trace. It does not replace the result, synthesize an
+error, override transport, or change retry logic. The original production loop is
+otherwise untouched. The expected unchanged-parent marker is
+`F_SHUTDOWN_REFUSED_RECEIVER_RETAINED`, evaluated after total cleanup.
+
+The common helper now counts thread starts and exits separately, so a failed
+shutdown followed by a later successful shutdown can be observed without treating
+the earlier callback's exit as the later callback's completion. The existing
+single-worker receiver checks still require exactly one receiver view and exit.
+This remains pre-execution registration; no result is claimed.

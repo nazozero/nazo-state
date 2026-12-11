@@ -513,6 +513,8 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
                         backend.with_engine(|backend| {
                             while shared.follower.state.lock().unwrap().epoch == epoch {
                                 let result = receive(backend, &shared, addr, port, epoch);
+                                #[cfg(test)]
+                                shutdown_tests::record_receive_result(&result);
                                 let mut state = shared.follower.state.lock().unwrap();
                                 if state.epoch != epoch {
                                     break;
