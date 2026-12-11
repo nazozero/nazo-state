@@ -107,8 +107,9 @@
     },
     {
       "path": "crates/nazo-state-server/src/database.rs",
-      "relation": "byte-identical to original feature plus closure source",
-      "sha256": "98b8a9b673fa0c36e5fb4d6d74fe6c04af5883f8cd94b017b50d6dbe6a5bf8cb"
+      "relation": "original feature plus closure source with Lua-only Args import gated after real no-Lua Clippy failure",
+      "original_ported_sha256": "98b8a9b673fa0c36e5fb4d6d74fe6c04af5883f8cd94b017b50d6dbe6a5bf8cb",
+      "candidate_sha256": "bffa6eca93bafcab7e7e3d8799a6946657d4b4aef8952e2f888277ede24e9a3d"
     },
     {
       "path": "crates/nazo-state-server/src/debug.rs",
