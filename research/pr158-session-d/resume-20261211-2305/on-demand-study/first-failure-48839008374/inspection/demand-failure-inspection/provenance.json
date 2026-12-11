@@ -1,0 +1,36 @@
+{
+  "archive_bytes": 545493354,
+  "archive_members": 307,
+  "archive_sha256": "97b70c83dc6267452716157bbf935b303e826b9f10c95d99dbb2953f2929c365",
+  "artifact_id": 16555642139,
+  "artifact_name": "native-lua-demand-full-lifecycle",
+  "audit_run": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48847522485",
+    "GITHUB_SHA": "29b69a7a861e9f5fc8074344740829c8634491b2",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "expanded_bytes": 2557478695,
+  "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+  "finished_utc": "2026-12-11T18:30:27.733022+00:00",
+  "head_branch": "research/pr158-session-d-demand-study-20261211",
+  "head_sha": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "inspection_receipt": {
+    "bytes": 6800,
+    "sha256": "8cd8584d0ce30138783d3d8c7cee9996d9139cbdc5a4e4b8c4bb744ce90ae1bd"
+  },
+  "member_index": {
+    "bytes": 88630,
+    "sha256": "b9fa5c25c99a06cf049bba97455f06e5e01f3e16f4c2c6d1c607938581e4d3ca"
+  },
+  "repository": "nazozero/nazo-state",
+  "run_id": 48839008374,
+  "schema": "pr158.independent-evidence-download.v1",
+  "selected_written_bytes": 4281527,
+  "source-artifact.json_sha256": "ce6f91bed8d42d97e80dcf4d7776341d2d409420844bcc57e81544628988503d",
+  "source-run.json_sha256": "a17368df410d7776caf8a7e4ac682c5180288310e5f6ed71e88913383b3b1640",
+  "source_conclusion": "failure",
+  "started_utc": "2026-12-11T18:30:09.481032+00:00",
+  "status": "verified"
+}

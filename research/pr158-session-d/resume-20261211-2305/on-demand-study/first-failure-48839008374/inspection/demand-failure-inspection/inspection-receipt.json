@@ -1,0 +1,179 @@
+{
+  "archive_members": 307,
+  "expanded_bytes": 2557478695,
+  "findings": [],
+  "finished_utc": "2026-12-11T18:30:27.732699+00:00",
+  "hash_scope": "Full ZIP and every uncompressed regular member; selected evidence only is written.",
+  "limits": {
+    "expanded_bytes": 12884901888,
+    "members": 30000,
+    "selected_file_bytes": 33554432,
+    "selected_total_bytes": 134217728
+  },
+  "member_index": {
+    "bytes": 88630,
+    "sha256": "b9fa5c25c99a06cf049bba97455f06e5e01f3e16f4c2c6d1c607938581e4d3ca"
+  },
+  "schema": "pr158.demand-failure-selective-inspection.v1",
+  "selected_cells": [
+    0
+  ],
+  "selected_declared_bytes": 4281527,
+  "selected_files": [
+    {
+      "bytes": 234,
+      "path": "demand-preflight/analysis-controls.log",
+      "sha256": "59aff2678d9c197d3bdd41020764e0925ce6a80c1a0fde162dea6e8ae98b5bbb"
+    },
+    {
+      "bytes": 142,
+      "path": "demand-preflight/runner-controls.log",
+      "sha256": "a108399c6be9890db2bb6f4227fde4eb5192b804d168da079b3a7803ad9c0850"
+    },
+    {
+      "bytes": 2042,
+      "path": "demand-preflight/native-ci.log",
+      "sha256": "f43615e95bd1ca7a5318c7716771702eee6aebe9b5a9bc71a6b1829cc1ebfec4"
+    },
+    {
+      "bytes": 56,
+      "path": "demand-preflight/source-manifest.log",
+      "sha256": "a1a8c34254d5697a2e33082b48a0050ec3524d62394938ba674ab221f96bc268"
+    },
+    {
+      "bytes": 485762,
+      "path": "demand-performance-evidence/candidate/identity.json",
+      "sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1"
+    },
+    {
+      "bytes": 14342,
+      "path": "demand-performance-evidence/common/demand_protocol.json",
+      "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719"
+    },
+    {
+      "bytes": 968,
+      "path": "demand-performance-evidence/demand-aa/cell-0000/command.json",
+      "sha256": "893c39074df1e35f1c70965418fab98c80def1cf03b834fc7172c5f7b4595d8a"
+    },
+    {
+      "bytes": 1668,
+      "path": "demand-performance-evidence/demand-aa/cell-0000/driver.stderr",
+      "sha256": "fde746c31513ec12d547484b071e28ce8f7b29eafd48538633fc1bf268a931ca"
+    },
+    {
+      "bytes": 4074,
+      "path": "demand-performance-evidence/demand-aa/cell-0000/driver.stdout",
+      "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf"
+    },
+    {
+      "bytes": 1049199,
+      "path": "demand-performance-evidence/demand-aa/metadata.json",
+      "sha256": "369ba9f10c905879075685399d2aa24f2fb34c2819f29dd987871e9344673606"
+    },
+    {
+      "bytes": 419421,
+      "path": "demand-performance-evidence/demand-aa/plan.json",
+      "sha256": "82c38463e2f206dc60a9b7b370f4f7e703a2a66cde7c96b84225cad1942173ec"
+    },
+    {
+      "bytes": 212,
+      "path": "demand-performance-evidence/demand-aa/partial.json",
+      "sha256": "154ef323a77f243b3945ce87bf161d35f76f3eb940b918b3e6b4bb2e61db6a8c"
+    },
+    {
+      "bytes": 8742,
+      "path": "demand-performance-evidence/demand-aa/runs.jsonl",
+      "sha256": "a11cbd359127639dc47f3f35e22e60ba815c739b2cc116df265faa500a1e0f7c"
+    },
+    {
+      "bytes": 421346,
+      "path": "demand-performance-evidence/demand-aa-analysis.json",
+      "sha256": "d43d61719c093c11bf3e8732bfa25d6bf3aca131423715e952b48953ea013c7c"
+    },
+    {
+      "bytes": 891,
+      "path": "demand-performance-evidence/demand-aa-panel.stderr",
+      "sha256": "fe7aa82fe324f6aad123a7bdc70b99090b2f65f718dae2f2bb987757bfc37030"
+    },
+    {
+      "bytes": 161,
+      "path": "demand-performance-evidence/demand-aa-panel.stdout",
+      "sha256": "57d623d2de29f2cdbe2b7c6fbd52e019cf1135bd91a879b39f1f2e3f5cd40050"
+    },
+    {
+      "bytes": 0,
+      "path": "demand-performance-evidence/demand-aa-partial-audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "demand-performance-evidence/demand-aa-partial-audit.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 40258,
+      "path": "demand-performance-evidence/evidence-sha256.jsonl",
+      "sha256": "cc8e968dd5d2cd280613f7939b2b6049e0bf1a724026d58cd48d8ce681c999e0"
+    },
+    {
+      "bytes": 1303949,
+      "path": "demand-performance-evidence/manifest.json",
+      "sha256": "882b2168fb53caf93a1bccc842fcae7c1bf6e4f25ac8a257a5b467ede8884a9c"
+    },
+    {
+      "bytes": 484840,
+      "path": "demand-performance-evidence/parent/identity.json",
+      "sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0"
+    },
+    {
+      "bytes": 34600,
+      "path": "demand-performance-evidence/private-correctness-receipt.json",
+      "sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba"
+    },
+    {
+      "bytes": 8620,
+      "path": "demand-performance-evidence/private-independent-audit.json",
+      "sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f"
+    }
+  ],
+  "selected_names": [
+    "demand-performance-evidence/candidate/identity.json",
+    "demand-performance-evidence/common/demand_protocol.json",
+    "demand-performance-evidence/demand-aa-analysis.json",
+    "demand-performance-evidence/demand-aa-panel.stderr",
+    "demand-performance-evidence/demand-aa-panel.stdout",
+    "demand-performance-evidence/demand-aa-partial-audit.stderr",
+    "demand-performance-evidence/demand-aa-partial-audit.stdout",
+    "demand-performance-evidence/demand-aa/cell-0000/command.json",
+    "demand-performance-evidence/demand-aa/cell-0000/driver.stderr",
+    "demand-performance-evidence/demand-aa/cell-0000/driver.stdout",
+    "demand-performance-evidence/demand-aa/metadata.json",
+    "demand-performance-evidence/demand-aa/partial.json",
+    "demand-performance-evidence/demand-aa/plan.json",
+    "demand-performance-evidence/demand-aa/runs.jsonl",
+    "demand-performance-evidence/evidence-sha256.jsonl",
+    "demand-performance-evidence/manifest.json",
+    "demand-performance-evidence/parent/identity.json",
+    "demand-performance-evidence/private-correctness-receipt.json",
+    "demand-performance-evidence/private-independent-audit.json",
+    "demand-preflight/analysis-controls.log",
+    "demand-preflight/native-ci.log",
+    "demand-preflight/runner-controls.log",
+    "demand-preflight/source-manifest.log"
+  ],
+  "selected_written_bytes": 4281527,
+  "source_conclusion": "failure",
+  "source_head": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "started_utc": "2026-12-11T18:30:21.745966+00:00",
+  "status": "inspected",
+  "tool_sources": {
+    "fetch_artifact.py": {
+      "bytes": 7856,
+      "sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533"
+    },
+    "inspect_demand_failure.py": {
+      "bytes": 13252,
+      "sha256": "10249a0b385ed14ea79a9ff22340129f15ce99eac1dfd42f97eb70a355d6af41"
+    }
+  }
+}

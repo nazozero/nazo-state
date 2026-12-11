@@ -1,0 +1,30 @@
+{
+  "native_route_excerpt": "pub(super) fn classify(verb: &[u8]) -> Route {\n    // ACL is the only control word shorter than four bytes. This structural\n    // bound also avoids copying ordinary short native commands.\n    if verb.len() < 4 {\n        return if verb.eq_ignore_ascii_case(b\"ACL\") {\n            Route::Acl\n        } else {\n            Route::Native\n        };\n    }\n    // Every control word below fits here. Longer or binary unknown names keep",
+  "paths": {
+    "crates/nazo-state-server/src/session.rs": {
+      "bytes": 59245,
+      "identical": true,
+      "sha256": "cdfca711688403fd686eba219f3c7370e2128d5f47662bddf1fc1d95ac5cf67e"
+    },
+    "crates/nazo-state-server/src/session/route.rs": {
+      "bytes": 8228,
+      "identical": true,
+      "sha256": "63af9c363bd48836d31437c8e8a7430c0c0295dcb3123f26266914fa259ec65a"
+    }
+  },
+  "prepared_suffix": {
+    "bytes": 13205,
+    "identical": true,
+    "opening_lines": [
+      "pub(super) struct Prepared {",
+      "    program: Program,",
+      "    read_only: bool,"
+    ],
+    "sha256": "7045a4a90018eaa01b48964f148d0f9efee735faa96b5ed0ed339f8bdc6d7cea"
+  },
+  "refs": [
+    "4d6bb451020e2b528fca8f189ef9521b7769dbc0",
+    "8124bbfc6b86cfdf2805830d7426dea6e433e506"
+  ],
+  "schema": "pr158.cache-interpretation-source-scope.v1"
+}

@@ -1,0 +1,252 @@
+{
+  "build_roles_recorded": [
+    "candidate",
+    "parent"
+  ],
+  "command_results": [
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 194719042869,
+      "name": "checkout-worktree",
+      "started_ns": 194713994682,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 195337816351,
+      "name": "parent/checkout",
+      "started_ns": 194720511989,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 196157345183,
+      "name": "parent/source-manifest-before",
+      "started_ns": 195891144821,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 920750398744,
+      "name": "parent/cargo-build",
+      "started_ns": 196159514945,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1097581494670,
+      "name": "parent/link-driver",
+      "started_ns": 922252076295,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1331826463086,
+      "name": "parent/public-oracle-build",
+      "started_ns": 1098159135166,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1332450879229,
+      "name": "parent/public-lua_runtime-list",
+      "started_ns": 1332445289570,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1334774906698,
+      "name": "parent/public-lua_runtime",
+      "started_ns": 1332452596465,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1335131063549,
+      "name": "parent/public-tcp-list",
+      "started_ns": 1335125644420,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1338456046618,
+      "name": "parent/public-tcp",
+      "started_ns": 1335132872712,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1338901230494,
+      "name": "parent/source-manifest-after",
+      "started_ns": 1338634949820,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1340125926464,
+      "name": "candidate/checkout",
+      "started_ns": 1340105212166,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 1340413513261,
+      "name": "candidate/source-manifest-before",
+      "started_ns": 1340144273038,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2053821124674,
+      "name": "candidate/cargo-build",
+      "started_ns": 1340419591307,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2229075693800,
+      "name": "candidate/link-driver",
+      "started_ns": 2055335314846,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2464495740421,
+      "name": "candidate/public-oracle-build",
+      "started_ns": 2229658507378,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2465138618673,
+      "name": "candidate/public-lua_runtime-list",
+      "started_ns": 2465130521860,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2467468824045,
+      "name": "candidate/public-lua_runtime",
+      "started_ns": 2465143875727,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2467838776754,
+      "name": "candidate/public-tcp-list",
+      "started_ns": 2467829188093,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2471070406778,
+      "name": "candidate/public-tcp",
+      "started_ns": 2467844040584,
+      "timed_out": null
+    },
+    {
+      "error": null,
+      "exit_code": 0,
+      "finished_ns": 2471528322349,
+      "name": "candidate/source-manifest-after",
+      "started_ns": 2471258286146,
+      "timed_out": null
+    },
+    {
+      "error": "ValueError('demand-aa-panel failed; partial raw evidence retained')",
+      "exit_code": 1,
+      "finished_ns": 2473510194534,
+      "name": "demand-aa-panel",
+      "started_ns": 2472234356453,
+      "timed_out": false
+    },
+    {
+      "error": "ValueError('demand-aa-partial-audit failed; partial raw evidence retained')",
+      "exit_code": 1,
+      "finished_ns": 2473643122909,
+      "name": "demand-aa-partial-audit",
+      "started_ns": 2473519937322,
+      "timed_out": false
+    }
+  ],
+  "demand-aa/partial.json": {
+    "error": "ValueError('driver settings or reply verification differs')",
+    "failed_cell": 0,
+    "finished_ns": 2473496502806,
+    "no_retry": true,
+    "status": "partial"
+  },
+  "extraction_status": "inspected",
+  "first_row": {
+    "block": 0,
+    "cell": 0,
+    "driver_report": {
+      "bytes": 4074,
+      "path": "cell-0000/driver.stdout",
+      "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf"
+    },
+    "error": "ValueError('driver settings or reply verification differs')",
+    "family": "cold",
+    "mode": "memory",
+    "path": "embedded",
+    "rep": 0,
+    "role": "parent",
+    "status": "partial",
+    "workload": "demand_cold_ping"
+  },
+  "full_source_audit_performed": false,
+  "last_row": {
+    "block": 0,
+    "cell": 0,
+    "driver_report": {
+      "bytes": 4074,
+      "path": "cell-0000/driver.stdout",
+      "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf"
+    },
+    "error": "ValueError('driver settings or reply verification differs')",
+    "family": "cold",
+    "mode": "memory",
+    "path": "embedded",
+    "rep": 0,
+    "role": "parent",
+    "status": "partial",
+    "workload": "demand_cold_ping"
+  },
+  "manifest.json": {
+    "demand_ab_started": false,
+    "error": "ValueError('demand-aa-panel failed; partial raw evidence retained')",
+    "finished_ns": 2473655217316,
+    "no_retry": true,
+    "schema": "pr158.lua-demand-ci.v1",
+    "started_ns": 194631187302,
+    "status": "partial",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/redis_compat/lua_demand_ci.py\", line 558, in main\n    run('demand-' + name + '-panel', command, work, panel=True)\n  File \"/home/runner/work/nazo-state/nazo-state/tools/redis_compat/lua_demand_ci.py\", line 403, in run\n    require(entry['exit_code'] == 0, name + ' failed; partial raw evidence retained')\n  File \"/home/runner/work/nazo-state/nazo-state/tools/redis_compat/lua_demand_ci.py\", line 59, in require\n    raise ValueError(message)\nValueError: demand-aa-panel failed; partial raw evidence retained\n"
+  },
+  "metrics_acceptance_claimed": false,
+  "observed_rows": 1,
+  "observed_statuses": {
+    "partial": 1
+  },
+  "product_executed_by_inspector": false,
+  "source_conclusion": "failure"
+}

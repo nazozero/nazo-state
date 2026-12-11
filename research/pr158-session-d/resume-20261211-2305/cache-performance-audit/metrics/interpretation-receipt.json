@@ -1,0 +1,114 @@
+{
+  "AA_subtraction_used": false,
+  "AAcells": 384,
+  "ABcells": 384,
+  "completed_at_asia_shanghai": "2026-12-12T02:40:16.304015+08:00",
+  "completed_at_utc": "2026-12-11T18:40:16.304015+00:00",
+  "evidence_status": "verified",
+  "independent_checks": {
+    "metrics": 38104560,
+    "source": 12075
+  },
+  "independent_run_id": 48845204374,
+  "inputs": {
+    "metrics/receipt.json": {
+      "bytes": 2462,
+      "sha256": "c812b457fe36f4ab85feaaf3adc14401fc4006cc566328a56b3492b6a70ad09e"
+    },
+    "metrics/summary.json": {
+      "bytes": 23807416,
+      "sha256": "c83335c14952a0d9e149307f5a5acd2d90ceebd6c9a552e420495d882b244a07"
+    },
+    "source/receipt.json": {
+      "bytes": 10890,
+      "sha256": "06343fba727ec5d9c4e983638917b669381dd68661dfd8fbd0f639e3b0abf1d1"
+    }
+  },
+  "interpreter_sha256": "f130e306b60527a4b17ad868c6dcff1920f9e6751fbf936f18a24bcbf12a2a67",
+  "manifest_sha256": "cb1c3229ee1df27ef36aa445af6fc2b0840e5ee4cd4f7d7d48b4635d318f286a",
+  "numeric_thresholds_changed": false,
+  "original_AA_passed": true,
+  "original_artifact_id": 16550469184,
+  "original_experiment_or_raw_archive_rerun": false,
+  "original_profile": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3"
+  },
+  "original_run_id": 48822051283,
+  "original_study_outcome": "complete",
+  "outputs": {
+    "REPORT.md": {
+      "bytes": 22456,
+      "sha256": "5c4a145f168414fba7d8987f2a827ec2b35429492c2ac8924c50024480dbacf3"
+    },
+    "all-32-cases.csv": {
+      "bytes": 73520,
+      "sha256": "14208d022df7acabe229860232d51f361e7a7930dcd8026fc410372872a1bde3"
+    },
+    "all-32-table.md": {
+      "bytes": 2584,
+      "sha256": "cd7244c0ee450ddc28a2d097976c0f8a6d5f97d0bad3888e9ff69be3e022ea95"
+    },
+    "derived-findings.json": {
+      "bytes": 91580,
+      "sha256": "25dd5bff1d229aca955fa4d0a043325cb35871962f1c4a9e3fecc5462377fc7d"
+    },
+    "interpret_cache.py": {
+      "bytes": 18178,
+      "sha256": "f130e306b60527a4b17ad868c6dcff1920f9e6751fbf936f18a24bcbf12a2a67"
+    },
+    "phase-costs.csv": {
+      "bytes": 118105,
+      "sha256": "5f91e411aba743a6b3c70016674021afd3cf6013e58ecd8637dfef5602a77536"
+    },
+    "source-attribution.json": {
+      "bytes": 1317,
+      "sha256": "45d67f27a91ca08af4726cb347b09fa9080f920ba2fcf8ec7dee633fccfb14ce"
+    }
+  },
+  "performance_acceptance": "rejected",
+  "protocol_canonical_sha256": "8214cb5551c39f599a509ff8abdbb11defad5a13ac0396c9b6cb8a5fe4b4db76",
+  "qualified_adoption_subset": null,
+  "report_origin": "Human-reviewed interpretation of independently verified evidence; not a new product experiment",
+  "schema": "pr158.cache-independent-interpretation.v1",
+  "scope_limits": [
+    "Verified means the recorded result is faithfully checked; an inconclusive AA result does not establish a performance improvement.",
+    "Retained server/driver/startup ELF bytes are rehashed. If public-oracle ELF or rlib bodies are absent, their recorded digests are not independent body verification.",
+    "Normal acknowledged native-store close/reopen is checked. This is not a crash or power-loss experiment.",
+    "The main cache TCP durable cells own and reopen their servers; the older completion study has a different boundary.",
+    "Phase clocks, histograms, CPU accounting, frozen plans and AA numeric admission are independently checked by the separate metrics reader.",
+    "Original b73 compile-failure evidence remains separate; this audit reads only the corrected frozen 8296 run."
+  ],
+  "source_pair": {
+    "candidate": [
+      "8124bbfc6b86cfdf2805830d7426dea6e433e506",
+      "8746b910ac032acfaf72ecd4b95f4317de016997",
+      "f53b5e707364a9604fe66acdcb6dd2fc0e25a54f",
+      "9d4d40be421fa3c10705ab7db3695261b7939500"
+    ],
+    "parent": [
+      "4d6bb451020e2b528fca8f189ef9521b7769dbc0",
+      "d8fa67b5f8f42cc9724851ee09dbcce9b0e649d9",
+      "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+      "b5755f96bc7ca87b29f6e121a2355d0f93a4c672"
+    ]
+  },
+  "status": "complete",
+  "totals": {
+    "AB_phase_rows": 284,
+    "P99_median_increased_cases": 19,
+    "all_six_throughput_faster_cases": 0,
+    "all_six_throughput_slower_cases": 10,
+    "cases": 32,
+    "posthoc_AA_order_strata_outside_original_bounds": 1,
+    "throughput_median_negative_cases": 21,
+    "throughput_median_positive_cases": 11,
+    "total_CPU_median_increased_cases": 18,
+    "unequal_measured_sample_capacities_AB_pairs": 0
+  },
+  "verdict": "REJECT_FROZEN_CANDIDATE_AS_GENERAL_PERFORMANCE_ADOPTION",
+  "verdict_scope": "This tested source/build pair; not a rejection of exact O(1) recency in every context or a prediction for native ThinLTO."
+}

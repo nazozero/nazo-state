@@ -1,0 +1,349 @@
+{
+  "auditor_sha256": "147b0925f866811fe8455658d9524202f4779b2cc43eada24b8a9aeca064652d",
+  "bodies": {
+    "candidate": {
+      "executables": {
+        "driver": {
+          "bytes": 258089896,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "magic_independently_checked": false,
+          "path": "candidate/driver",
+          "sha256": "e32fec2c72f43a8c5c647ce0b1a6b1749d705c0ba080a90fe39c32b2b9eda795"
+        },
+        "server": {
+          "bytes": 355634960,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "magic_independently_checked": false,
+          "path": "candidate/server",
+          "sha256": "2dd4d7dbdb34d7b6493e692b1039e9da3a3c4e4189633daf801586443ce24e3a"
+        }
+      },
+      "runtime_libraries": {
+        "lua-stdlib": {
+          "archive_magic_independently_checked": false,
+          "bytes": 3225380,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+          "path": "candidate/runtime-libraries/lua-stdlib.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-candidate/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+          "sha256": "8d80e9c6e31c676133db7d41da9ec5e159ed6eac51b2d36b31ef25d7cf8a4035"
+        },
+        "nazo-lua-libraries": {
+          "archive_magic_independently_checked": false,
+          "bytes": 1970356,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+          "path": "candidate/runtime-libraries/nazo-lua-libraries.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-candidate/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+          "sha256": "b02082dfb664ebf6fc63015015032ba979445284dcf4e365134438aba4da399c"
+        },
+        "nazo-state": {
+          "archive_magic_independently_checked": false,
+          "bytes": 72825426,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+          "path": "candidate/runtime-libraries/nazo-state.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-candidate/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+          "sha256": "b3f058a1bdb3b94f88cb7e670fe82eeafee82f8175817b1f0d1dd41bce69cf92"
+        },
+        "nazo-state-server": {
+          "archive_magic_independently_checked": false,
+          "bytes": 581974630,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rlib",
+          "path": "candidate/runtime-libraries/nazo-state-server.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-candidate/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rlib",
+          "sha256": "a3cbd52a65f6fffe521bd02ea44c325391751624a0d80f13abf05a4baca26ebd"
+        },
+        "omnilua": {
+          "archive_magic_independently_checked": false,
+          "bytes": 3023950,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+          "path": "candidate/runtime-libraries/omnilua.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-candidate/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+          "sha256": "fa43d1201bfeea3dbf365c64a3c10bc55351152364a40ac427ac1138afca4eb6"
+        }
+      }
+    },
+    "parent": {
+      "executables": {
+        "driver": {
+          "bytes": 257304176,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "magic_independently_checked": false,
+          "path": "parent/driver",
+          "sha256": "8d1a55fb05e5a500ade050cd3fc7f4559aeb3c4780ff35facb0d64278e6252af"
+        },
+        "server": {
+          "bytes": 355514464,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "magic_independently_checked": false,
+          "path": "parent/server",
+          "sha256": "bab34037f2decbd98c66d24a21a44d64cd636a4f174ff4c75ffa6e2eff9293c0"
+        }
+      },
+      "runtime_libraries": {
+        "lua-stdlib": {
+          "archive_magic_independently_checked": false,
+          "bytes": 3225380,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+          "path": "parent/runtime-libraries/lua-stdlib.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-parent/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+          "sha256": "8d80e9c6e31c676133db7d41da9ec5e159ed6eac51b2d36b31ef25d7cf8a4035"
+        },
+        "nazo-lua-libraries": {
+          "archive_magic_independently_checked": false,
+          "bytes": 1970356,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+          "path": "parent/runtime-libraries/nazo-lua-libraries.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-parent/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+          "sha256": "b02082dfb664ebf6fc63015015032ba979445284dcf4e365134438aba4da399c"
+        },
+        "nazo-state": {
+          "archive_magic_independently_checked": false,
+          "bytes": 72825426,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+          "path": "parent/runtime-libraries/nazo-state.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-parent/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+          "sha256": "b3f058a1bdb3b94f88cb7e670fe82eeafee82f8175817b1f0d1dd41bce69cf92"
+        },
+        "nazo-state-server": {
+          "archive_magic_independently_checked": false,
+          "bytes": 578553482,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rlib",
+          "path": "parent/runtime-libraries/nazo-state-server.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-parent/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rlib",
+          "sha256": "c5fbfab86b86f262ea4fb5816a1bee088584306312c85397b90e17b99b5a52cf"
+        },
+        "omnilua": {
+          "archive_magic_independently_checked": false,
+          "bytes": 3023950,
+          "full_byte_hash_method": "original isolated inspector streamed this exact ZIP member",
+          "locally_extracted": false,
+          "original_compiler_output_path": "/home/runner/work/_temp/pr158-lua-demand-native/target/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+          "path": "parent/runtime-libraries/omnilua.rlib",
+          "retained_target_path": "/home/runner/work/_temp/pr158-lua-demand-native/retained-target-parent/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+          "sha256": "fa43d1201bfeea3dbf365c64a3c10bc55351152364a40ac427ac1138afca4eb6"
+        }
+      }
+    }
+  },
+  "checked_utc": "2026-12-11T18:33:14.870162+00:00",
+  "checks": 272,
+  "findings": [],
+  "limits": [
+    "Actual body bytes were streamed and hashed by the frozen isolated inspection, not downloaded again locally.",
+    "Retained format magic and product execution are not checked here.",
+    "Public exact raw stdout/listing and Cargo/rustc raw stream contents remain unread locally; their full original member hashes match declarations.",
+    "No full source or public correctness acceptance is inferred from producer identity fields.",
+    "Any future measurement must retain the failed original and begin a separately identified complete AA panel; this receipt authorizes no performance conclusion."
+  ],
+  "manifest": {
+    "bytes": 1303949,
+    "sha256": "882b2168fb53caf93a1bccc842fcae7c1bf6e4f25ac8a257a5b467ede8884a9c"
+  },
+  "manifest_command_streams_bound": 46,
+  "member_index": {
+    "bytes": 88630,
+    "sha256": "b9fa5c25c99a06cf049bba97455f06e5e01f3e16f4c2c6d1c607938581e4d3ca"
+  },
+  "missing_raw_selected_bytes": 1744762,
+  "original_archive": {
+    "archive_bytes": 545493354,
+    "archive_members": 307,
+    "archive_sha256": "97b70c83dc6267452716157bbf935b303e826b9f10c95d99dbb2953f2929c365",
+    "expanded_bytes": 2557478695
+  },
+  "public_gate_record_bindings": {
+    "candidate": [
+      {
+        "actual_stdout_member": "candidate/public-lua_runtime.stdout",
+        "bytes": 215,
+        "name": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+        "public_test_ELF_body_retained": false,
+        "recorded_ELF_sha256": "89d1bbf11f239824aaf43306583278c040a33a51d2fc07d48c9cee481c602550",
+        "recorded_exit_code": 0,
+        "sha256": "af216cb9d6c9c8f5b42d8030b65132c212eb28e1b5b408841750bb4248f4f9c6",
+        "stdout_content_independently_parsed": false,
+        "target": "lua_runtime"
+      },
+      {
+        "actual_stdout_member": "candidate/public-tcp.stdout",
+        "bytes": 216,
+        "name": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage",
+        "public_test_ELF_body_retained": false,
+        "recorded_ELF_sha256": "0e42f86da4771bb7ca289a8ca70be83a274871e131ba20738b05f37ee06c2afb",
+        "recorded_exit_code": 0,
+        "sha256": "a0e60040e88c0dd1aee78d96c1762f6a178dc6c2b00d2e067c0ce59a5c1b970a",
+        "stdout_content_independently_parsed": false,
+        "target": "tcp"
+      }
+    ],
+    "parent": [
+      {
+        "actual_stdout_member": "parent/public-lua_runtime.stdout",
+        "bytes": 215,
+        "name": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+        "public_test_ELF_body_retained": false,
+        "recorded_ELF_sha256": "d9ad39f332044c471b4977991c3cea5f0f7f1f1540e60d284ee69d0a36abcf2a",
+        "recorded_exit_code": 0,
+        "sha256": "af216cb9d6c9c8f5b42d8030b65132c212eb28e1b5b408841750bb4248f4f9c6",
+        "stdout_content_independently_parsed": false,
+        "target": "lua_runtime"
+      },
+      {
+        "actual_stdout_member": "parent/public-tcp.stdout",
+        "bytes": 216,
+        "name": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage",
+        "public_test_ELF_body_retained": false,
+        "recorded_ELF_sha256": "530cee49f651a986a71de7cbeb4e0cbd12f3300fe8261a8e0cc445dd04cf0c9f",
+        "recorded_exit_code": 0,
+        "sha256": "6a3c7205a0d1695d0a1b3b65ad88af3dedb918195c16dd7cc973ec39850331ce",
+        "stdout_content_independently_parsed": false,
+        "target": "tcp"
+      }
+    ]
+  },
+  "raw_evidence_still_needed_for_full_build_and_public_gate_audit": [
+    {
+      "bytes": 195085,
+      "path": "candidate/cargo-artifacts.json",
+      "sha256": "7bc18f9cfe6066d1dab115220ff4a58792a969a031ff3fad3ed0f450f0ced5ed"
+    },
+    {
+      "bytes": 163850,
+      "path": "candidate/cargo-build.stdout",
+      "sha256": "e86a22ddf1dfa0e5bf7a58dfb81f18797f1c0f576b40056deb1493b3d4c22ccf"
+    },
+    {
+      "bytes": 365,
+      "path": "candidate/public-lua_runtime-list.stdout",
+      "sha256": "a166c0d67edd82e61acfc2ca032a52f72eae37299e486eaa0da35df74a1f54da"
+    },
+    {
+      "bytes": 215,
+      "path": "candidate/public-lua_runtime.stdout",
+      "sha256": "af216cb9d6c9c8f5b42d8030b65132c212eb28e1b5b408841750bb4248f4f9c6"
+    },
+    {
+      "bytes": 165723,
+      "path": "candidate/public-oracle-build.stdout",
+      "sha256": "01e2b212cd9a0464af1f02862aa62b353a957a94fd5743552aa940bced5df380"
+    },
+    {
+      "bytes": 6331,
+      "path": "candidate/public-oracle-runtime-comparison.json",
+      "sha256": "7bf650d192e62cf9445ef6dea8ec7ec587e0c2f0ec3a2f79b84d90baae121b74"
+    },
+    {
+      "bytes": 6339,
+      "path": "candidate/public-tcp-list.stdout",
+      "sha256": "f841f791a2750d58db59698435b543935d08311359ce51fa317e4ddd8673ffa4"
+    },
+    {
+      "bytes": 216,
+      "path": "candidate/public-tcp.stdout",
+      "sha256": "a0e60040e88c0dd1aee78d96c1762f6a178dc6c2b00d2e067c0ce59a5c1b970a"
+    },
+    {
+      "bytes": 334145,
+      "path": "candidate/rustc-invocations.jsonl",
+      "sha256": "a2ce28fdf3d6f8bddfbade5cf055a9e7558e66b1ca2e37db5c64424f8a247e7e"
+    },
+    {
+      "bytes": 56,
+      "path": "candidate/source-manifest-after.stdout",
+      "sha256": "d956e4668fa23a9937d8ccb33bb6b132dac1a06f66b9c395df134055220012f1"
+    },
+    {
+      "bytes": 56,
+      "path": "candidate/source-manifest-before.stdout",
+      "sha256": "d956e4668fa23a9937d8ccb33bb6b132dac1a06f66b9c395df134055220012f1"
+    },
+    {
+      "bytes": 195085,
+      "path": "parent/cargo-artifacts.json",
+      "sha256": "e035a543fb9c06efee0fa8a314d955141692327e981b2489d65e9ba15f874488"
+    },
+    {
+      "bytes": 163850,
+      "path": "parent/cargo-build.stdout",
+      "sha256": "52ca3aa3c70f73593f673d20841695a11c3a10cd577c08f1f147a2bff7b58d70"
+    },
+    {
+      "bytes": 365,
+      "path": "parent/public-lua_runtime-list.stdout",
+      "sha256": "a166c0d67edd82e61acfc2ca032a52f72eae37299e486eaa0da35df74a1f54da"
+    },
+    {
+      "bytes": 215,
+      "path": "parent/public-lua_runtime.stdout",
+      "sha256": "af216cb9d6c9c8f5b42d8030b65132c212eb28e1b5b408841750bb4248f4f9c6"
+    },
+    {
+      "bytes": 165723,
+      "path": "parent/public-oracle-build.stdout",
+      "sha256": "30682aa8083a54587b214b81024ac4514b6fc6578ac3748aa925c81737c0a6e9"
+    },
+    {
+      "bytes": 6331,
+      "path": "parent/public-oracle-runtime-comparison.json",
+      "sha256": "865e171cdb1061301d13620d43b97853c36dce59b7a62787313fcd4153863f43"
+    },
+    {
+      "bytes": 6339,
+      "path": "parent/public-tcp-list.stdout",
+      "sha256": "f841f791a2750d58db59698435b543935d08311359ce51fa317e4ddd8673ffa4"
+    },
+    {
+      "bytes": 216,
+      "path": "parent/public-tcp.stdout",
+      "sha256": "6a3c7205a0d1695d0a1b3b65ad88af3dedb918195c16dd7cc973ec39850331ce"
+    },
+    {
+      "bytes": 334145,
+      "path": "parent/rustc-invocations.jsonl",
+      "sha256": "c34f08b3e55507ec9fbdf03a26152ed4bb32dc76ab333744b4d7966c74249773"
+    },
+    {
+      "bytes": 56,
+      "path": "parent/source-manifest-after.stdout",
+      "sha256": "53f6da082b557336c75b6b7dc28c5553e165b83a3d454d2ba6f6b338c6edb86d"
+    },
+    {
+      "bytes": 56,
+      "path": "parent/source-manifest-before.stdout",
+      "sha256": "53f6da082b557336c75b6b7dc28c5553e165b83a3d454d2ba6f6b338c6edb86d"
+    }
+  ],
+  "remote_inspection": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48847522485",
+    "GITHUB_SHA": "29b69a7a861e9f5fc8074344740829c8634491b2",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "schema": "pr158.demand-initial-compiled-body-bindings.v1",
+  "source_conclusion": "failure",
+  "source_head": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "source_run": 48839008374,
+  "status": "verified-byte-bindings"
+}

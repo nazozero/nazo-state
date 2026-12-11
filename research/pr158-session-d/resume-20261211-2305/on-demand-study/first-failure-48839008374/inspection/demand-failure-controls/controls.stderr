@@ -1,0 +1,11 @@
+test_archive_resource_bounds_are_explicit (test_inspect_demand_failure.FailureInspectionControls.test_archive_resource_bounds_are_explicit) ... ok
+test_corrupt_selected_json_keeps_raw_bytes_and_refuses_complete_inspection (test_inspect_demand_failure.FailureInspectionControls.test_corrupt_selected_json_keeps_raw_bytes_and_refuses_complete_inspection) ... ok
+test_hashes_unselected_elf_and_keeps_actual_failure_prefix (test_inspect_demand_failure.FailureInspectionControls.test_hashes_unselected_elf_and_keeps_actual_failure_prefix) ... ok
+test_rejects_unsafe_duplicate_and_nonregular_paths (test_inspect_demand_failure.FailureInspectionControls.test_rejects_unsafe_duplicate_and_nonregular_paths) ... ok
+test_requires_actual_failure_and_exact_artifact (test_inspect_demand_failure.FailureInspectionControls.test_requires_actual_failure_and_exact_artifact) ... ok
+test_selected_oversize_is_explicit_partial_but_all_members_still_hashed (test_inspect_demand_failure.FailureInspectionControls.test_selected_oversize_is_explicit_partial_but_all_members_still_hashed) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.012s
+
+OK

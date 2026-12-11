@@ -1,0 +1,27 @@
+{
+  "checked_utc": "2026-12-11T18:30:27.781890+00:00",
+  "controls_executed": 6,
+  "findings": [],
+  "receipts": {
+    "inspection-receipt.json": {
+      "bytes": 6800,
+      "sha256": "8cd8584d0ce30138783d3d8c7cee9996d9139cbdc5a4e4b8c4bb744ce90ae1bd",
+      "status": "inspected"
+    },
+    "provenance.json": {
+      "bytes": 1453,
+      "sha256": "ecbd4298eb980ecb682316a00b2a867e9bbf5261f003998af8d7862488d6d54e",
+      "status": "verified"
+    }
+  },
+  "schema": "pr158.demand-failure-inspection-gate.v1",
+  "scope": "Original diagnostic evidence only; no product execution, performance acceptance or full source audit.",
+  "source_conclusion": "failure",
+  "source_head": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "source_run": 48839008374,
+  "status": "inspected",
+  "step_outcomes": {
+    "controls": "success",
+    "inspect": "success"
+  }
+}
