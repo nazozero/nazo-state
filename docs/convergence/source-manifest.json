@@ -29,6 +29,10 @@
       "bytes": 2739,
       "sha256": "c5aafe34656022820e20407e6a9fa75a1d975fc00a856fa3c2475c2fd8dcb8dc"
     },
+    ".github/workflows/session-g-hll-stream-study.yml": {
+      "bytes": 2821,
+      "sha256": "b72fccf8225d37f6287d02c0a27216f721c49125bcfecd55e797592f7b533642"
+    },
     ".github/workflows/session-g-study.yml": {
       "bytes": 6991,
       "sha256": "60d5c6415f7299d198bc01488694803032a912891a393642923fd2ad3c177daa"
@@ -9284,6 +9288,22 @@
     "tools/redis_compat/pr158_session_g/run.py": {
       "bytes": 20071,
       "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
+    },
+    "tools/redis_compat/pr158_session_g/stream-contract.json": {
+      "bytes": 8867,
+      "sha256": "ad53c733bba9a244f16a406cd0ff0e5931ed161d89640d811e4321ed32ea664f"
+    },
+    "tools/redis_compat/pr158_session_g/stream-contract.md": {
+      "bytes": 8633,
+      "sha256": "6eba51a5b2fefa37d426049527b17274c70b0d74496d099120be8aff90ea7350"
+    },
+    "tools/redis_compat/pr158_session_g/stream_cloud.py": {
+      "bytes": 24707,
+      "sha256": "b030cc9bbde6ef4839bd693d82005f25817bb0c6ed7dfa2bf0216d6ae34162e3"
+    },
+    "tools/redis_compat/pr158_session_g/stream_preflight.py": {
+      "bytes": 13610,
+      "sha256": "c010fe0e45b38fcc85ccf2ac037e70c49486758699b8f77fab3948ae7f6ad5ab"
     },
     "tools/redis_compat/pr158_session_g/validate_core.py": {
       "bytes": 4939,

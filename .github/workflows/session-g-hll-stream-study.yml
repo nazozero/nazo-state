@@ -1,0 +1,66 @@
+name: Session G HLL stream exact-head complete panel
+
+on:
+  push:
+    branches:
+      - research/pr158-session-g-hll-stream-study-20261211
+    paths:
+      - 'tools/redis_compat/pr158_session_g/**'
+      - '.github/workflows/session-g-hll-stream-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-g-hll-stream-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  hll-stream:
+    # Preparation only. Root removes "&& false" after exact candidate correctness
+    # CI succeeds and the committed stream contract is explicitly enabled.
+    if: github.ref == 'refs/heads/research/pr158-session-g-hll-stream-study-20261211' && false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check exact source identities and frozen gates without running workloads
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/stream_preflight.py
+          --output "$RUNNER_TEMP/pr158-session-g-hll-stream-preflight.json"
+      - name: Execute the fixed 33-cell same-runner comparison
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/stream_cloud.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-full-hll-stream" --execute
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve all raw observations, failures, unknown and unfinished cells
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-hll-stream-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/pr158-session-g-hll-stream-preflight.json
+            ${{ runner.temp }}/pr158-session-g-full-hll-stream/**
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/source/**
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/frozen-source-*/**
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/private-target/**
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/storage/**
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/builds/**/server
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/builds/**/native-driver
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/builds/**/commands-driver
+            !${{ runner.temp }}/pr158-session-g-full-hll-stream/builds/**/wire-driver

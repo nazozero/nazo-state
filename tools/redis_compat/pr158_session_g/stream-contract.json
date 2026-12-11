@@ -1,0 +1,360 @@
+{
+  "schema": "pr158.session-g.hll-stream.contract.v1",
+  "phase": "full-hll-stream",
+  "execution_enabled": false,
+  "prepared_from_study_commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+  "baseline": {
+    "commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "tree": "c91a238e945668baa3a291efc6ee47609bcacc4b"
+  },
+  "candidate": {
+    "commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+    "tree": "aaf5110d10631e5b1c809465c834d5833f45ddb5"
+  },
+  "candidate_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-g/hll-stream-20261211/README.md",
+    "research/pr158-session-g/hll-stream-20261211/static-review.json",
+    "src/native/hyperloglog.rs",
+    "src/native/hyperloglog/count.rs",
+    "src/native/hyperloglog/tests.rs",
+    "src/native/hyperloglog/tests/parent_3207.rs"
+  ],
+  "candidate_correctness_evidence": null,
+  "candidate_correctness_state": "Static review only. Ten differential/persistence tests are committed, not compiled or executed. Execution remains disabled until root records successful exact-commit correctness CI and enables the workflow/contract.",
+  "profile": "research-o3-lto-off-cgu128-debug0",
+  "toolchain": "1.100.0",
+  "core_features_exact": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features_exact": [
+    "default",
+    "probabilistic",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "pairs": 6,
+  "seed": 15807,
+  "schedule_per_cell": [
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "control",
+      "candidate"
+    ]
+  ],
+  "window_ms": {
+    "aa": 1000,
+    "ab": 3000
+  },
+  "cells_in_order": [
+    [
+      "native",
+      "memory",
+      "hll-cached-dense"
+    ],
+    [
+      "native",
+      "memory",
+      "hll-cached-sparse"
+    ],
+    [
+      "native",
+      "memory",
+      "hll-refresh"
+    ],
+    [
+      "native",
+      "memory",
+      "hll-pfadd-existing"
+    ],
+    [
+      "native",
+      "memory",
+      "hll-missing"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "native",
+      "write",
+      "hll-refresh"
+    ],
+    [
+      "native",
+      "write",
+      "kv-set"
+    ],
+    [
+      "native",
+      "sync",
+      "hll-refresh"
+    ],
+    [
+      "native",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "memory",
+      "hll-cached-dense"
+    ],
+    [
+      "commands",
+      "memory",
+      "hll-cached-sparse"
+    ],
+    [
+      "commands",
+      "memory",
+      "hll-refresh"
+    ],
+    [
+      "commands",
+      "memory",
+      "hll-pfadd-existing"
+    ],
+    [
+      "commands",
+      "memory",
+      "hll-missing"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "write",
+      "hll-refresh"
+    ],
+    [
+      "commands",
+      "write",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "sync",
+      "hll-refresh"
+    ],
+    [
+      "commands",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "memory",
+      "hll-cached-dense"
+    ],
+    [
+      "tcp",
+      "memory",
+      "hll-cached-sparse"
+    ],
+    [
+      "tcp",
+      "memory",
+      "hll-refresh"
+    ],
+    [
+      "tcp",
+      "memory",
+      "hll-pfadd-existing"
+    ],
+    [
+      "tcp",
+      "memory",
+      "hll-missing"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "write",
+      "hll-refresh"
+    ],
+    [
+      "tcp",
+      "write",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "sync",
+      "hll-refresh"
+    ],
+    [
+      "tcp",
+      "sync",
+      "kv-set"
+    ]
+  ],
+  "aa_bounds_inclusive": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ],
+    "rss_kib": [
+      0.95,
+      1.05
+    ],
+    "pss_kib": [
+      0.95,
+      1.05
+    ]
+  },
+  "samples": {
+    "minimum": 1000,
+    "maximum": 100000000,
+    "warmup_batches": 4
+  },
+  "caps": {
+    "cell_max_ms": 15000,
+    "wal_mib": 512,
+    "study_seconds": 6600,
+    "build_seconds": 1200,
+    "stage_seconds": 240,
+    "barrier_seconds": 90
+  },
+  "wal_bound_profile": "source-v1",
+  "wal_unchanged_paths": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/nazo-state-server",
+    "src/engine.rs",
+    "src/journal.rs",
+    "src/durable.rs",
+    "src/durable",
+    "src/database.rs",
+    "src/native/mod.rs",
+    "src/native/packed.rs",
+    "src/native/probabilistic.rs",
+    "src/native/probabilistic",
+    "src/native/search",
+    "src/native/timeseries.rs",
+    "src/native/timeseries"
+  ],
+  "inherited_files": {
+    "cloud.py": {
+      "sha256": "cd8337f51577be4770085bb07365e7d2ed477415a71916a4f775baea717f8eb0",
+      "bytes": 45963
+    },
+    "build.py": {
+      "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b",
+      "bytes": 10166
+    },
+    "run.py": {
+      "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea",
+      "bytes": 20071
+    },
+    "durability.py": {
+      "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9",
+      "bytes": 7172
+    },
+    "driver.rs": {
+      "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15",
+      "bytes": 39576
+    },
+    "wal-bound-proof.md": {
+      "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5",
+      "bytes": 14590
+    },
+    "../pr158_performance/run.py": {
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "bytes": 19703
+    }
+  },
+  "failure_policy": "No retry, pair deletion, imputation, changed threshold, hidden rerun or pooling with old jobs. Invalid AA skips only its paired AB; other declared cells continue. Identity/oracle failures abort and preserve partial results. Every negative, unknown, skipped and unfinished cell remains visible.",
+  "source_policy": "Exact native Git checkout of each immutable product commit at the same absolute source path, original full manifest, clean source. First-party packages cleaned in a shared private target before each full build. Archive original manifests/Cargo closure and record explicit worktree relocations; never rewrite receipts or apply an old HLL overlay.",
+  "smoke_policy": "Inherited 12 smoke stages and six independent durability cases per full source arm. Smoke timings are explicitly non-performance, including zero CPU deltas; only the 33 declared comparison cells carry performance claims.",
+  "eligibility_policy": "Every declared cell valid; no throughput below 0.95x or CPU/RSS/PSS above 1.05x or P99 above 1.15x; at least one cached dense/sparse primary cell exceeds +5% throughput or -5% CPU or -15% P99. This only permits independent review, never automatic acceptance.",
+  "inherited_counterexamples": [
+    {
+      "candidate": "e87f0f643264cc73960f729c7283587175644a1e",
+      "run_id": 48772292795,
+      "artifact_id": 16518796766,
+      "zip_sha256": "b6fa35614e9a61d5fdc73ed272c988945aa5ce9f20d361f215a51cbd4b9c8ce1",
+      "state": "held; Commands Write refresh 0.8701855475512066x throughput / 1.1491636299339743x CPU, TCP Write refresh P99 1.43023868362192x"
+    },
+    {
+      "candidate": "ba452da7de0f9959eac6b16e0ad019e5a9db978c",
+      "study_commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+      "run_id": 48781112904,
+      "artifact_id": 16522572602,
+      "zip_sha256": "c66b296e1b645b000eed740d4bae3fed3a04ad48aa989b7436eb8d038f850f03",
+      "state": "held; six Sync AA unresolved; Commands Memory refresh throughput 0.840661x / CPU 1.189807x / P99 1.164111x; Commands Write refresh throughput 0.870494x / CPU 1.148780x / P99 1.115874x; Native Memory missing/KV GET/KV SET PSS over 5%. Full original evidence remains in its existing artifact."
+    }
+  ],
+  "publication_identity": {
+    "local_prepublication_commit": "0a817245c474e547a91ad668da067905bcd117a1",
+    "published_commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+    "tree": "aaf5110d10631e5b1c809465c834d5833f45ddb5",
+    "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "meaning": "Publication changed commit metadata only; product source tree and direct baseline parent are identical. The study builds the published exact commit."
+  },
+  "pending_candidate_ci": {
+    "run_id": 48817469548,
+    "correctness_job_id": 150096949718,
+    "release_job_id": 150096950514,
+    "state_at_preparation": "queued; no success asserted"
+  }
+}
