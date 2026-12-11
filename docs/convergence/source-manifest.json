@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-service-artifacts-ubuntu2404.yml": {
+      "bytes": 2815,
+      "sha256": "3acce96ee66d269150ec7a70137158525b23f22973ae1031245c5b27004192a4"
+    },
     ".github/workflows/pr158-service-artifacts.yml": {
       "bytes": 2796,
       "sha256": "f2802d3c87059a1e0d50885b419d28ceb2074a8814e4688ce8575c3a25e137e8"
@@ -9780,6 +9784,10 @@
     "tools/research/pr158_service_build_r3/write_read.lua": {
       "bytes": 165,
       "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    },
+    "tools/research/pr158_service_ci_r4/ci-build.py": {
+      "bytes": 13894,
+      "sha256": "3b2927620a326c1440f487351e6ac5c275e8bd273072c8d40ad858dc26444274"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
