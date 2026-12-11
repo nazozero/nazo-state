@@ -1,0 +1,27 @@
+{
+  "artifact": {
+    "bytes": 545493354,
+    "id": 16555642139,
+    "name": "native-lua-demand-full-lifecycle",
+    "sha256": "97b70c83dc6267452716157bbf935b303e826b9f10c95d99dbb2953f2929c365"
+  },
+  "conclusion": "failure",
+  "job": 150173507045,
+  "local_product_execution": false,
+  "observed_boundary": "both role source-manifest-after statuses reached; demand-aa-panel began then reported failure/partial audit",
+  "observed_utc": "2026-12-11T18:24:08.480367+00:00",
+  "original_job_log": {
+    "bytes": 44587,
+    "path": "job150173507045.raw.log",
+    "sha256": "2580cd4370d58194f3239ada9e9476015a737736022eb686461b4e09c8e49ddc"
+  },
+  "raw_cell_counts": null,
+  "raw_failure_reason": "not available in wrapper log; original artifact internal stderr/manifest required",
+  "rerun_requested": false,
+  "root_source_or_measurement_failure": "not yet classified",
+  "run": 48839008374,
+  "schema": "pr158.demand-first-run-failure-observation.v1",
+  "source_modified": false,
+  "tool_commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "tree": "653aa1efce9faac6f3ee02dad00109a9cbda3939"
+}

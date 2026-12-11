@@ -1,0 +1,265 @@
+{
+  "schema": "pr158.lua-script-cache-study.v1",
+  "declared_date": "2026-12-11",
+  "status": "prospective frozen study; no new product or performance result asserted",
+  "parent_commit": "4d6bb451020e2b528fca8f189ef9521b7769dbc0",
+  "candidate_commit": "8124bbfc6b86cfdf2805830d7426dea6e433e506",
+  "parent_tree": "d8fa67b5f8f42cc9724851ee09dbcce9b0e649d9",
+  "candidate_tree": "8746b910ac032acfaf72ecd4b95f4317de016997",
+  "parent_product_commit": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+  "candidate_product_commit": "f53b5e707364a9604fe66acdcb6dd2fc0e25a54f",
+  "parent_product_tree": "b5755f96bc7ca87b29f6e121a2355d0f93a4c672",
+  "candidate_product_tree": "9d4d40be421fa3c10705ab7db3695261b7939500",
+  "production_files": [
+    "crates/nazo-state-server/src/script.rs",
+    "crates/nazo-state-server/src/script/cache.rs"
+  ],
+  "allowed_metadata_paths": [
+    "docs/convergence/lua-cache-lru-design.md",
+    "docs/convergence/source-manifest.json"
+  ],
+  "common_test_sources": {
+    "crates/nazo-state-server/tests/lua_runtime.rs": {
+      "bytes": 16880,
+      "sha256": "6d364320fb97a2619726c0c5d6002ac1f2a0f59023ce94993098231063412173"
+    },
+    "crates/nazo-state-server/tests/tcp.rs": {
+      "bytes": 22342,
+      "sha256": "a31f50e3f290e6981f80deddeac1b7c2405a4523b30a2604a44acd448fbde44c"
+    },
+    "crates/nazo-state-server/tests/protocol/mod.rs": {
+      "bytes": 81218,
+      "sha256": "f054d6994cd6c7a198a40b71b335bca1d4bf602ab9ee5453c706db1043bd5d37"
+    },
+    "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "crates/nazo-state-server/tests/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "crates/nazo-state-server/tests/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    }
+  },
+  "common_oracles": {
+    "lua_runtime": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+    "tcp": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage"
+  },
+  "paths": [
+    "embedded",
+    "tcp"
+  ],
+  "modes": [
+    "memory",
+    "write",
+    "sync"
+  ],
+  "protocol": "RESP2",
+  "connections": 1,
+  "pipeline": 1,
+  "memory_workloads": [
+    "cache_get",
+    "cache_get_catalog",
+    "cache_pinned4",
+    "cache_pinned3584",
+    "cache_pinned3585",
+    "cache_mixed",
+    "cache_hot",
+    "cache_round_robin",
+    "cache_skew",
+    "cache_probe",
+    "cache_unique",
+    "cache_history"
+  ],
+  "durable_workloads": [
+    "cache_mixed",
+    "cache_unique"
+  ],
+  "blocks_per_panel": 6,
+  "seconds_per_cell": 5,
+  "min_samples_per_cell": 10000,
+  "warmup_samples": 32,
+  "cold_samples": 1,
+  "seed": 15806,
+  "case_count": 32,
+  "cells_per_panel": 384,
+  "expected_aa_cells": 384,
+  "expected_measured_cells": 768,
+  "aa_all_panels_before_ab": true,
+  "case_timeout_seconds": 180,
+  "workflow_timeout_minutes": 240,
+  "explicit_features": "sentinel,vector,timeseries,probabilistic",
+  "cargo_defaults_enabled": true,
+  "required_actual_features": {
+    "nazo-state-server": [
+      "default",
+      "probabilistic",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "nazo-state": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "omnilua": [
+      "coroutine",
+      "debug"
+    ],
+    "lua-stdlib": [
+      "coroutine",
+      "debug"
+    ]
+  },
+  "profile": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+  },
+  "aa_bounds_peer_over_parent": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_public_command": [
+      0.95,
+      1.05
+    ],
+    "target_cpu_ns_per_public_command": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "p99_min_samples_reporting_floor": 10000,
+  "source_template": "local v=redis.call('INCR',KEYS[1]);return {<decimalid>,ARGV[1],v}",
+  "ordinary_value": "0123456789abcdef0123456789abcdef",
+  "nonce_rule": "Before each successful Lua invocation increment a global nonce, send its decimal bytes in ARGV[1], and verify (source_id, nonce, incremented same-key native counter).",
+  "tick_rule": "cold tick 0; warmup ticks 1 through 32; measured ticks begin at 33; never reset workload state at phase boundaries",
+  "workload_contracts": {
+    "cache_get": {
+      "prepare": "SET ordinary key to ordinary_value",
+      "step": "GET ordinary key",
+      "lua_used": false
+    },
+    "cache_get_catalog": {
+      "prepare": "SET ordinary key; verify complete COMMAND plus COMMAND COUNT inventory",
+      "step": "GET ordinary key",
+      "lua_used": false,
+      "catalog_top_level": 461,
+      "catalog_rows": 693,
+      "catalog_row_fields": 10,
+      "catalog_inventory_sha1": "326c3a7eb5eadcc8f8d4844da85fd9f16af088f1"
+    },
+    "cache_pinned4": {
+      "pin_count": 4,
+      "prepare": "SCRIPT LOAD ids 0..3",
+      "step": "EVALSHA id tick % 4"
+    },
+    "cache_pinned3584": {
+      "pin_count": 3584,
+      "prepare": "SCRIPT LOAD ids 0..3583",
+      "step": "EVALSHA id tick % 3584"
+    },
+    "cache_pinned3585": {
+      "pin_count": 3585,
+      "prepare": "SCRIPT LOAD ids 0..3584",
+      "step": "EVALSHA id tick % 3585"
+    },
+    "cache_mixed": {
+      "pin_count": 128,
+      "eval_count": 500,
+      "prepare": "SCRIPT LOAD ids 0..127; EVAL ids 128..627",
+      "step": "k=tick/4; tick%4 0:pinned(k%128), 1:transient128+(k%500), 2:pinned((k+64)%128), 3:transient128+((73*k+250)%500); EVALSHA"
+    },
+    "cache_hot": {
+      "eval_count": 500,
+      "prepare": "EVAL ids 0..499",
+      "step": "EVALSHA id 0"
+    },
+    "cache_round_robin": {
+      "eval_count": 500,
+      "prepare": "EVAL ids 0..499",
+      "step": "EVALSHA id tick % 500"
+    },
+    "cache_skew": {
+      "eval_count": 500,
+      "prepare": "EVAL ids 0..499",
+      "step": "One xorshift64 draw r per tick, initial state 15806; if r%10<8 use (r/10)%10, otherwise 10+(r/10)%490; EVALSHA",
+      "xorshift_shifts": [
+        13,
+        7,
+        17
+      ],
+      "word_bits": 64,
+      "initial_state": 15806
+    },
+    "cache_probe": {
+      "eval_count": 500,
+      "prepare": "EVAL ids 0..499",
+      "step": "c=tick/6; modulo6=0 EVALSHA(499+c),1 EXISTS(c)->1,2 EVALSHA(40*f)->NOSCRIPT,3 EVAL(500+c),4 EXISTS(c)->0,5 EVALSHA(c)->NOSCRIPT",
+      "probe_kinds": [
+        "evalsha",
+        "exists_hit",
+        "evalsha_miss",
+        "eval",
+        "exists_miss",
+        "evalsha_miss"
+      ]
+    },
+    "cache_unique": {
+      "prepare": "No script preload",
+      "step": "EVAL unique source id tick"
+    },
+    "cache_history": {
+      "history_fill": 500,
+      "history_pin": 500,
+      "history_refill": 500,
+      "history_evict": 500,
+      "history_flush_commands": 2,
+      "history_idle_ns": 500000000,
+      "history_reseed": 1,
+      "history": "EVAL 0..499; LOAD 0..499; EVAL 500..999; EVAL 1000..1499; FLUSH SYNC plus EXISTS[0,1000,1499]->[0,0,0]; sleep 500ms; EVAL2000",
+      "step": "EVALSHA id 2000"
+    }
+  },
+  "histogram_policy": "Complete strictly increasing integer-nanosecond frequency tables; nearest-rank ceil(N*p/100); every command represented; per-kind count and reporting floor retained.",
+  "lifecycle_policy": "Preparation, catalog initialization, preloads, cold call, warmup, history waves and idle, measurement, verification, close and normal reopen all retain CPU/wall/memory; phase work is never declared free.",
+  "claims_excluded": [
+    "3584/3585 are public working-set hypotheses, not observations of private hash capacity",
+    "no extrapolated benefit to 32-bit targets",
+    "no AA subtraction, retries, tail removal or best-run selection",
+    "no claim that every per-kind P99 meets 10000 samples merely because the overall window does",
+    "no default ThinLTO or all-features performance claim",
+    "normal Write reopen is not power-loss or fsync durability",
+    "no performance adoption based only on steady-state while ignoring lifecycle costs"
+  ],
+  "raw_evidence": [
+    "frozen Git trees and same common oracle bytes",
+    "actual Cargo/rustc feature and profile identities",
+    "all two-arm oracle and process logs",
+    "complete chronological plan and raw runs including failures",
+    "all exact histograms and phase CPU/wall/memory",
+    "normal shutdown/reopen public responses",
+    "host/cgroup pressure and steal counters",
+    "AA gates including all failures"
+  ]
+}

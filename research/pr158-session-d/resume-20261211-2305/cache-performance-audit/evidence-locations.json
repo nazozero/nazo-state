@@ -1,0 +1,18 @@
+{
+  "schema": "pr158.cache-result-locations.v1",
+  "original_study": "8296a96a765ca69299c813faebf34803cc509bbe",
+  "original_run": "https://github.com/nazozero/nazo-state/actions/runs/48822051283",
+  "original_artifact": 16550469184,
+  "original_zip_sha256": "88cb4354d19060352ec12dee69d09eb595194b166c62ca5b3561fb5d15cea6b6",
+  "independent_audit_commit": "3ed5dfba018649a36a9e7429c6ec576de583d913",
+  "independent_audit_run": "https://github.com/nazozero/nazo-state/actions/runs/48845204374",
+  "independent_artifact": 16554949516,
+  "independent_zip_sha256": "a0df89ca930348e27fef8eec1a23774b03a656afe24611e59c72308e1895899e",
+  "original_manifest_sha256": "cb1c3229ee1df27ef36aa445af6fc2b0840e5ee4cd4f7d7d48b4635d318f286a",
+  "complete_raw_metrics_in_independent_artifact": [
+    "independent-cache-audit/metrics/summary.json",
+    "independent-cache-audit/metrics/main-32-cases.csv",
+    "independent-cache-audit/metrics/phase-observations.csv"
+  ],
+  "scope": "Raw reports and native executables remain in original Actions artifacts; compact interpretations never replace the original byte receipts. Current audited result is complete AA384/AB384; adoption analysis separately records negative outcomes."
+}

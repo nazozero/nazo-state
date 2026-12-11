@@ -1,0 +1,262 @@
+{
+  "auditor_sha256": "6ed98b2962581ff475f36c3323c6a94986c25c7ca4ced34a12910883c1aa390f",
+  "checks": 12075,
+  "findings": [],
+  "finished_utc": "2026-12-11T18:15:35.710933+00:00",
+  "limits": [
+    "Verified means the recorded result is faithfully checked; an inconclusive AA result does not establish a performance improvement.",
+    "Retained server/driver/startup ELF bytes are rehashed. If public-oracle ELF or rlib bodies are absent, their recorded digests are not independent body verification.",
+    "Normal acknowledged native-store close/reopen is checked. This is not a crash or power-loss experiment.",
+    "The main cache TCP durable cells own and reopen their servers; the older completion study has a different boundary.",
+    "Phase clocks, histograms, CPU accounting, frozen plans and AA numeric admission are independently checked by the separate metrics reader.",
+    "Original b73 compile-failure evidence remains separate; this audit reads only the corrected frozen 8296 run."
+  ],
+  "metrics": {
+    "artifact_provenance": {
+      "archive_bytes": 147954394,
+      "archive_members": 4139,
+      "archive_sha256": "88cb4354d19060352ec12dee69d09eb595194b166c62ca5b3561fb5d15cea6b6",
+      "artifact_id": 16550469184,
+      "artifact_name": "public-cache-full-feature-lifecycle",
+      "audit_run": {
+        "GITHUB_RUN_ATTEMPT": "1",
+        "GITHUB_RUN_ID": "48845204374",
+        "GITHUB_SHA": "3ed5dfba018649a36a9e7429c6ec576de583d913",
+        "RUNNER_ARCH": "X64",
+        "RUNNER_OS": "Linux"
+      },
+      "expanded_bytes": 756679127,
+      "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+      "finished_utc": "2026-12-11T18:15:30.748392+00:00",
+      "head_branch": "research/pr158-session-d-cache-study-20261211",
+      "head_sha": "8296a96a765ca69299c813faebf34803cc509bbe",
+      "repository": "nazozero/nazo-state",
+      "run_id": 48822051283,
+      "schema": "pr158.independent-evidence-download.v1",
+      "source-artifact.json_sha256": "d4bb0845b7ae457c3ab679af6c052ad14eea0715d4f3ffafb5f80f4ee09d357c",
+      "source-run.json_sha256": "c6265c19287e8f085a24f2559c1f646631bf617957617387800b24d537d10c0d",
+      "started_utc": "2026-12-11T18:15:26.371178+00:00",
+      "status": "verified"
+    },
+    "audit_source": {
+      "commit": "3ed5dfba018649a36a9e7429c6ec576de583d913",
+      "files": {
+        "tools/redis_compat/independent_evidence_audit/cache_source.py": {
+          "bytes": 28451,
+          "sha256": "6ed98b2962581ff475f36c3323c6a94986c25c7ca4ced34a12910883c1aa390f"
+        },
+        "tools/redis_compat/independent_evidence_audit/completion.py": {
+          "bytes": 25736,
+          "sha256": "854b1bcd38cc92a76496ec55761bf98087facddb84a714cb5da8b1b2728f1164"
+        },
+        "tools/redis_compat/independent_evidence_audit/fetch_artifact.py": {
+          "bytes": 7856,
+          "sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533"
+        },
+        "tools/redis_compat/independent_evidence_audit/fetch_cache_artifact.py": {
+          "bytes": 626,
+          "sha256": "02f7a07c08cd1f041112973c7932f612994d9df503c1bd6b9b32b820584e918b"
+        }
+      },
+      "tree": "65f3635fb7767f1e4eb46b7cd2e7bbcbdd47eb01"
+    },
+    "candidate_AB_executed": true,
+    "invocations_and_lifecycle": {
+      "AA": {
+        "actual_driver_outputs_bound": 384,
+        "embedded_durable_reopens_verified": 48,
+        "tcp_durable_reopens_verified": 48,
+        "tcp_server_commands_and_normal_closes_verified": 192
+      },
+      "AB": {
+        "actual_driver_outputs_bound": 384,
+        "embedded_durable_reopens_verified": 48,
+        "tcp_durable_reopens_verified": 48,
+        "tcp_server_commands_and_normal_closes_verified": 192
+      },
+      "cell_bindings_sha256": "7f976c500ad5ae252d322f5aef0f700eb051de384255d31b6a74475eaecc0a3b"
+    },
+    "manifest_sha256": "cb1c3229ee1df27ef36aa445af6fc2b0840e5ee4cd4f7d7d48b4635d318f286a",
+    "native_common_files_verified": 17,
+    "observation_status": "complete",
+    "oracle_ELF_bodies_retained": 0,
+    "panels_observed": [
+      "AA",
+      "AB"
+    ],
+    "producer_tool_head": "8296a96a765ca69299c813faebf34803cc509bbe",
+    "protocol_canonical_sha256": "8214cb5551c39f599a509ff8abdbb11defad5a13ac0396c9b6cb8a5fe4b4db76",
+    "protocol_sha256": "b233b4a923d263b7ea4cd76dfae865511a322bb02fb7e9cf2129d95b3ae97641",
+    "raw_public_oracles": [
+      {
+        "ELF_body_retained": false,
+        "actual_codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-28e45ee0d22c6dcf",
+          "lto": "off",
+          "metadata": "922efd72e6727d31",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "actual_features": [
+          "default",
+          "probabilistic",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "artifact_executable": "/home/runner/work/_temp/pr158-lua-cache-public-cache/target/release/build/nazo-state-server/28e45ee0d22c6dcf/out/lua_runtime-28e45ee0d22c6dcf",
+        "exact": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+        "finished": "2026-12-11T16:16:31.739469+00:00",
+        "reported_ELF_sha256": "8e2889a7d08461f291c6f1100b2f9def3bbd6d233a1d0b42096f15aa6bdd0a0d",
+        "role": "parent",
+        "stdout_sha256": "31ab4feba2159bb17dc1b6a5a3c358f1b91b05501fe736dd2ef5f967e8240be2",
+        "target": "lua_runtime"
+      },
+      {
+        "ELF_body_retained": false,
+        "actual_codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-414d6adaa4652304",
+          "lto": "off",
+          "metadata": "3ed93e2d9cd0285a",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "actual_features": [
+          "default",
+          "probabilistic",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "artifact_executable": "/home/runner/work/_temp/pr158-lua-cache-public-cache/target/release/build/nazo-state-server/414d6adaa4652304/out/tcp-414d6adaa4652304",
+        "exact": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage",
+        "finished": "2026-12-11T16:16:35.804584+00:00",
+        "reported_ELF_sha256": "a7f2e08d70f3b1b21ef91478382ebf8501c39ca12e668c00d25b7d4403b2d5b5",
+        "role": "parent",
+        "stdout_sha256": "68294769fbe82e8a858f2dc3d4e957f2add8ea510bf9556dbad66841d00a571f",
+        "target": "tcp"
+      },
+      {
+        "ELF_body_retained": false,
+        "actual_codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-28e45ee0d22c6dcf",
+          "lto": "off",
+          "metadata": "922efd72e6727d31",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "actual_features": [
+          "default",
+          "probabilistic",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "artifact_executable": "/home/runner/work/_temp/pr158-lua-cache-public-cache/target/release/build/nazo-state-server/28e45ee0d22c6dcf/out/lua_runtime-28e45ee0d22c6dcf",
+        "exact": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+        "finished": "2026-12-11T16:21:31.672709+00:00",
+        "reported_ELF_sha256": "d60b76c1a1946de01656a0b24c9f1905b0e70bb2bb2a62915b9bd0f8bccce79b",
+        "role": "candidate",
+        "stdout_sha256": "9b0720d3d476177dcf66d36bad29bcb3bdb57fcda0a5473ca7ed921a11c85768",
+        "target": "lua_runtime"
+      },
+      {
+        "ELF_body_retained": false,
+        "actual_codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-414d6adaa4652304",
+          "lto": "off",
+          "metadata": "3ed93e2d9cd0285a",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "actual_features": [
+          "default",
+          "probabilistic",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "artifact_executable": "/home/runner/work/_temp/pr158-lua-cache-public-cache/target/release/build/nazo-state-server/414d6adaa4652304/out/tcp-414d6adaa4652304",
+        "exact": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage",
+        "finished": "2026-12-11T16:21:35.745768+00:00",
+        "reported_ELF_sha256": "2a6e09ad0ce1175b0624c0d708384c0011b3ae83ffb2f38f08751cf6a38198e3",
+        "role": "candidate",
+        "stdout_sha256": "604b31fc78fcd547389320e7db71b9e2ba017b7b8d3a7fc399462ed89825b257",
+        "target": "tcp"
+      }
+    ],
+    "retained_ELFs": [
+      {
+        "bytes": 75788592,
+        "kind": "server",
+        "role": "parent",
+        "sha256": "3fa1c39f0903b1006ca52b87315c3273e639dc582962758d4b5ed6357c903454"
+      },
+      {
+        "bytes": 67490072,
+        "kind": "driver",
+        "role": "parent",
+        "sha256": "1b1766447886b2e53970f6da169bed0bb8796f3b113529f84e7e89fa8dedd0e0"
+      },
+      {
+        "bytes": 66875224,
+        "kind": "startup",
+        "role": "parent",
+        "sha256": "d2e14af2d363e7a42f0cfb3ab7c053c30ced6dd9527efc0e085a696bbfb18932"
+      },
+      {
+        "bytes": 75787264,
+        "kind": "server",
+        "role": "candidate",
+        "sha256": "401e8a622f2bbde6dc0ac33d0a12a705feaa9f75aa4412783410d5472ce2f2af"
+      },
+      {
+        "bytes": 67492104,
+        "kind": "driver",
+        "role": "candidate",
+        "sha256": "3665d0a45a58cdc060f35268a1be88b559a1c3bf20cd57789bdd3c767a360a1e"
+      },
+      {
+        "bytes": 66877600,
+        "kind": "startup",
+        "role": "candidate",
+        "sha256": "2d51cd4e03d1323d08b0557f92ab3b0f2c4b3597256328c33da1c56e5cb4003a"
+      }
+    ],
+    "rlib_bodies_rehashed": 0,
+    "rlib_bodies_retained": 0,
+    "source_pair": {
+      "candidate": [
+        "8124bbfc6b86cfdf2805830d7426dea6e433e506",
+        "8746b910ac032acfaf72ecd4b95f4317de016997",
+        "f53b5e707364a9604fe66acdcb6dd2fc0e25a54f",
+        "9d4d40be421fa3c10705ab7db3695261b7939500"
+      ],
+      "parent": [
+        "4d6bb451020e2b528fca8f189ef9521b7769dbc0",
+        "d8fa67b5f8f42cc9724851ee09dbcce9b0e649d9",
+        "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+        "b5755f96bc7ca87b29f6e121a2355d0f93a4c672"
+      ]
+    }
+  },
+  "runner": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48845204374",
+    "GITHUB_SHA": "3ed5dfba018649a36a9e7429c6ec576de583d913",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "schema": "pr158.independent-cache-source-audit.v1",
+  "scope": "Original evidence parsing/source and ELF hashing only; no product build, product execution, metric recomputation, or producer validator import.",
+  "started_utc": "2026-12-11T18:15:30.803255+00:00",
+  "status": "verified"
+}

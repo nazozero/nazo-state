@@ -1,0 +1,26 @@
+{
+  "archive_bytes": 147954394,
+  "archive_members": 4139,
+  "archive_sha256": "88cb4354d19060352ec12dee69d09eb595194b166c62ca5b3561fb5d15cea6b6",
+  "artifact_id": 16550469184,
+  "artifact_name": "public-cache-full-feature-lifecycle",
+  "audit_run": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48845204374",
+    "GITHUB_SHA": "3ed5dfba018649a36a9e7429c6ec576de583d913",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "expanded_bytes": 756679127,
+  "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+  "finished_utc": "2026-12-11T18:15:30.748392+00:00",
+  "head_branch": "research/pr158-session-d-cache-study-20261211",
+  "head_sha": "8296a96a765ca69299c813faebf34803cc509bbe",
+  "repository": "nazozero/nazo-state",
+  "run_id": 48822051283,
+  "schema": "pr158.independent-evidence-download.v1",
+  "source-artifact.json_sha256": "d4bb0845b7ae457c3ab679af6c052ad14eea0715d4f3ffafb5f80f4ee09d357c",
+  "source-run.json_sha256": "c6265c19287e8f085a24f2559c1f646631bf617957617387800b24d537d10c0d",
+  "started_utc": "2026-12-11T18:15:26.371178+00:00",
+  "status": "verified"
+}

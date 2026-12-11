@@ -1,0 +1,98 @@
+{
+  "artifact_id": 16554949516,
+  "run_id": 48845204374,
+  "archive_bytes": 2967427,
+  "archive_sha256": "a0df89ca930348e27fef8eec1a23774b03a656afe24611e59c72308e1895899e",
+  "members": 22,
+  "uncompressed_bytes": 27681060,
+  "files": [
+    {
+      "path": "independent-cache-audit/gate.json",
+      "bytes": 850
+    },
+    {
+      "path": "independent-cache-audit/cache-protocol.json",
+      "bytes": 8987
+    },
+    {
+      "path": "independent-cache-audit/git-fetch.stderr",
+      "bytes": 424
+    },
+    {
+      "path": "independent-cache-audit/git-fetch.stdout",
+      "bytes": 0
+    },
+    {
+      "path": "independent-cache-audit/metrics/audit.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "independent-cache-audit/metrics/audit.stdout",
+      "bytes": 123
+    },
+    {
+      "path": "independent-cache-audit/metrics/exit-code.txt",
+      "bytes": 2
+    },
+    {
+      "path": "independent-cache-audit/metrics/main-32-cases.csv",
+      "bytes": 79261
+    },
+    {
+      "path": "independent-cache-audit/metrics/phase-observations.csv",
+      "bytes": 3341589
+    },
+    {
+      "path": "independent-cache-audit/metrics/receipt.json",
+      "bytes": 2462
+    },
+    {
+      "path": "independent-cache-audit/metrics/summary.json",
+      "bytes": 23807416
+    },
+    {
+      "path": "independent-cache-audit/metrics-controls.log",
+      "bytes": 5140
+    },
+    {
+      "path": "independent-cache-audit/source/REPORT.md",
+      "bytes": 1472
+    },
+    {
+      "path": "independent-cache-audit/source/audit.stderr",
+      "bytes": 0
+    },
+    {
+      "path": "independent-cache-audit/source/audit.stdout",
+      "bytes": 114
+    },
+    {
+      "path": "independent-cache-audit/source/cell-bindings.jsonl",
+      "bytes": 407254
+    },
+    {
+      "path": "independent-cache-audit/source/exit-code.txt",
+      "bytes": 2
+    },
+    {
+      "path": "independent-cache-audit/source/receipt.json",
+      "bytes": 10890
+    },
+    {
+      "path": "independent-cache-audit/source-controls.log",
+      "bytes": 803
+    },
+    {
+      "path": "cache-original/provenance.json",
+      "bytes": 1127
+    },
+    {
+      "path": "cache-original/source-run.json",
+      "bytes": 12399
+    },
+    {
+      "path": "cache-original/source-artifact.json",
+      "bytes": 745
+    }
+  ]
+}

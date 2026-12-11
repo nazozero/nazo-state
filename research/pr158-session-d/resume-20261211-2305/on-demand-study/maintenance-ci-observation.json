@@ -1,0 +1,47 @@
+{
+  "commit": "3d9b7bc20d9a9f5ebe1b98c4da3f7c25853806c2",
+  "counts": {
+    "failure": 0,
+    "in_progress": 0,
+    "queued": 0,
+    "skipped": 2,
+    "success": 2
+  },
+  "event": "push",
+  "inventory_scope": "fixed four jobs in this exact maintenance tree .github/workflows/ci.yml; not the later A tree matrix",
+  "job_time_scope": "GitHub tool wrapper omits exact job timestamps; observed_utc is local observation time, not inferred job completion time",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 150180749008,
+      "name": "release-correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 150180749573,
+      "name": "correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 150180751912,
+      "name": "optimized-correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 150180817594,
+      "name": "native-service",
+      "status": "completed"
+    }
+  ],
+  "observed_utc": "2026-12-11T18:13:17.798591+00:00",
+  "performance_scope": "maintenance CI only; original dedicated run48839008374 unchanged; no inference about its sample or gate completion",
+  "run": 48841034454,
+  "schema": "pr158.demand-maintenance-ci-observation.v1",
+  "tree": "5dad3ba6d2a4eedfdd03e3699d720514bbcc1c1c",
+  "workflow_conclusion": "success",
+  "workflow_name": "Engine and inline service correctness",
+  "workflow_status": "completed"
+}

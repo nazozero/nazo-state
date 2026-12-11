@@ -1,0 +1,44 @@
+{
+  "AAcells": 384,
+  "ABcells": 384,
+  "aa_passed": true,
+  "auditor_sha256": "fa9ae30df25899ab953408ae53a312c714818a8b5a57f159f78f755be1d5dc09",
+  "checks": 38104560,
+  "evidence": "/home/runner/work/_temp/cache-original/unpacked/cache-performance-evidence",
+  "findings": [],
+  "finished_utc": "2026-12-11T18:15:54.487413+00:00",
+  "manifest_sha256": "cb1c3229ee1df27ef36aa445af6fc2b0840e5ee4cd4f7d7d48b4635d318f286a",
+  "outputs": {
+    "main-32-cases.csv": {
+      "bytes": 79261,
+      "sha256": "baa053f3dd0966014b19b8f75e5cf6556435fa7eb52c6594ee620f6c08b29ae0"
+    },
+    "phase-observations.csv": {
+      "bytes": 3341589,
+      "sha256": "592357d51b1e3356ff58ac711e12e1147f824bb3907371a68662662822b31a0e"
+    },
+    "summary.json": {
+      "bytes": 23807416,
+      "sha256": "c83335c14952a0d9e149307f5a5acd2d90ceebd6c9a552e420495d882b244a07"
+    }
+  },
+  "protocol_canonical_sha256": "8214cb5551c39f599a509ff8abdbb11defad5a13ac0396c9b6cb8a5fe4b4db76",
+  "protocol_raw_sha256": "b233b4a923d263b7ea4cd76dfae865511a322bb02fb7e9cf2129d95b3ae97641",
+  "schema": "pr158.independent-cache-metrics-audit.v1",
+  "scope": [
+    "Verified means compliance of numerical evidence, not successful AA or a performance gain.",
+    "No producer analyzer/validator is imported or executed; no product or benchmark is run.",
+    "Every original AA gate uses the same six-pair median and original bounds. Order strata are post-hoc descriptions only.",
+    "Integer histograms are independently reconstructed; no raw histogram or arrival table is copied into this summary.",
+    "Per-kind/phase P99 below 10000 observations is labelled descriptive, even when the overall measured population meets the floor.",
+    "Phase JSON has wall durations and process CPU boundaries, not absolute phase wall timestamps.",
+    "Phase sample allocation/histogram construction lies in whole-driver accounting; RSS/PSS is never reduced to estimated cache-only memory.",
+    "Source, retained ELF bodies, public oracle runs, original stdout/command binding and normal reopen are verified by the separate source audit.",
+    "Successful-Lua denominator is amortized mixed public work. Inner CPU is never added to RUSAGE_CHILDREN.",
+    "Normal Write/Sync reopen does not establish crash or power-loss durability."
+  ],
+  "started_utc": "2026-12-11T18:15:35.767355+00:00",
+  "status": "verified",
+  "study_commit": "8296a96a765ca69299c813faebf34803cc509bbe",
+  "study_outcome": "complete"
+}

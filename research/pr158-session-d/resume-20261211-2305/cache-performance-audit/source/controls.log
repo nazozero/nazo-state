@@ -1,0 +1,10 @@
+test_actual_stdout_must_equal_every_summarized_field (test_cache_source.CacheSourceControls.test_actual_stdout_must_equal_every_summarized_field) ... ok
+test_cargo_needs_successful_last_json_and_no_unrecognized_lines (test_cache_source.CacheSourceControls.test_cargo_needs_successful_last_json_and_no_unrecognized_lines) ... ok
+test_complete_and_inconclusive_are_both_real_outcomes (test_cache_source.CacheSourceControls.test_complete_and_inconclusive_are_both_real_outcomes) ... ok
+test_profile_is_original_O3_off_128 (test_cache_source.CacheSourceControls.test_profile_is_original_O3_off_128) ... ok
+test_unique_command_options (test_cache_source.CacheSourceControls.test_unique_command_options) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK

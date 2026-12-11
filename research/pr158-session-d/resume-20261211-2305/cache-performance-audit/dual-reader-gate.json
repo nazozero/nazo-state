@@ -1,0 +1,29 @@
+{
+  "checked_utc": "2026-12-11T18:15:54.566474+00:00",
+  "control_counts": {
+    "metrics": 33,
+    "source": 5
+  },
+  "findings": [],
+  "manifest_sha256": "cb1c3229ee1df27ef36aa445af6fc2b0840e5ee4cd4f7d7d48b4635d318f286a",
+  "receipts": {
+    "metrics": {
+      "bytes": 2462,
+      "sha256": "c812b457fe36f4ab85feaaf3adc14401fc4006cc566328a56b3492b6a70ad09e",
+      "status": "verified"
+    },
+    "source": {
+      "bytes": 10890,
+      "sha256": "06343fba727ec5d9c4e983638917b669381dd68661dfd8fbd0f639e3b0abf1d1",
+      "status": "verified"
+    }
+  },
+  "schema": "pr158.independent-cache-dual-gate.v1",
+  "scope": "Evidence-reader agreement; does not imply a performance improvement or permit AB after rejected AA.",
+  "status": "verified",
+  "step_outcomes": {
+    "controls": "success",
+    "metrics": "success",
+    "source": "success"
+  }
+}
