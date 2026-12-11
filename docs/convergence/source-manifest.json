@@ -1135,7 +1135,7 @@
     },
     "crates/nazo-state-server/src/resp.rs": {
       "bytes": 16208,
-      "sha256": "7a0e468249987f4b698465dd00e5626f1757fc77a9d0adeb6c81d0660995943b"
+      "sha256": "fa3595c9527ce091e53307cf15a2656262fe971ad6d4517b20df03e93c9d2b7e"
     },
     "crates/nazo-state-server/src/resp/inline.rs": {
       "bytes": 5255,
@@ -1482,8 +1482,8 @@
       "sha256": "d6c4fb699d7419abebfbb24c9ed4c396e352c95df0629d874cd28ca3ef20bf8e"
     },
     "crates/nazo-state-server/tests/sync_group_recovery.rs": {
-      "bytes": 8976,
-      "sha256": "4a55e7246a0be4f65635586c742493ca662f006d7fb6f35b6591657c59171177"
+      "bytes": 8946,
+      "sha256": "d2995115c13f435c57e75475cbec23fcc61be4431cc7dee8055da793d360c36d"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 23035,
@@ -7188,6 +7188,10 @@
     "research/pr158-session-a/shared-owner-20261211/README.md": {
       "bytes": 4953,
       "sha256": "198d68efe09a9b69cedaf4bb6229426df234389859b9bada1ff60a939e61ee4b"
+    },
+    "research/pr158-session-a/shared-owner-20261211/first-ci-lint-failure.json": {
+      "bytes": 3756,
+      "sha256": "24b9780a83e09664621770428121bcfea60221f5ca26695015ad7f195ba4849a"
     },
     "research/pr158-session-a/shared-owner-20261211/neutral-owners-3207.bundle": {
       "bytes": 25838,

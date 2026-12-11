@@ -54,11 +54,9 @@ struct Server {
 
 impl Server {
     fn start(directory: &Path, mode: &str, disable_group: bool) -> Self {
-        let binary = std::env::var_os("NAZO_SERVER_UNDER_TEST").unwrap_or_else(|| {
-            option_env!("CARGO_BIN_EXE_nazo-state-server")
-                .expect("Cargo server binary or NAZO_SERVER_UNDER_TEST")
-                .into()
-        });
+        let binary = std::env::var_os("NAZO_SERVER_UNDER_TEST")
+            .or_else(|| option_env!("CARGO_BIN_EXE_nazo-state-server").map(Into::into))
+            .expect("Cargo server binary or NAZO_SERVER_UNDER_TEST");
         let mut command = Command::new(binary);
         command
             .args(["127.0.0.1:0", "8"])
