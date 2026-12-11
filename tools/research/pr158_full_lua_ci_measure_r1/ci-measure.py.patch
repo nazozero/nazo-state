@@ -1,0 +1,278 @@
+--- bootstrap-r2/ci-measure.py
++++ full-lua-r1/ci-measure.py
+@@ -17,26 +17,38 @@
+ import time
+ 
+ HERE = Path(__file__).resolve().parent
+-HELPERS_HEAD = 'bf6e5fc93d5319d31448ca280ddca039ebcfb3fd'
++HELPERS_HEAD = '7cfd494461aaf966ce1fa964fb556eab4b762b82'
++LEGACY_HELPERS_HEAD = 'bf6e5fc93d5319d31448ca280ddca039ebcfb3fd'
+ RUSTC_COMMIT = '0ef1bc386059596dada8fb65b50425aab2ea637a'
+-CASE_SHA = '6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005'
++CASE_SHA = 'b73abd081f7f34eb762a1d73ee293bca20fb45198322959319492043c3421d16'
+ PRODUCTS = {
+     'head': dict(source='ff77e624151ad976ce7ef4440fe2a95b3e96c507',
+                  tree='82962894fa8e6c5352cd4571bdc129732144ab45',
+-                 harness=HELPERS_HEAD, run_id=48792679516,
+-                 artifact='pr158-o3-ubuntu2404-head-48792679516',
++                 harness=LEGACY_HELPERS_HEAD, run_id=48792679516,
++                 artifact='pr158-o3-ubuntu2404-head-48792679516', archive_role='head',
++                 builder_kind='single-normal-cargo-recovery-r3',
+                  archive_sha256='f216ecf89dc1d68977147cd5414584e15e4cf45d4d4d482b03a955eeb74ab27d',
+                  archive_bytes=209145608,
+                  manifest_sha256='47dee08a7ee1a06126ca77424282992f94f15d9551befe5686c8c39bc373b539'),
+-    'bootstrap': dict(source='ce3f284a4deaa62acdb82c5ff1a81b51150357c2',
+-                 tree='d7833ed8d0677d23e681deb44a7de74d9ad72756',
+-                 harness='683023314c9de7917f26d11028631982b12a8d9d', run_id=48801968337,
+-                 artifact='pr158-o3-bootstrap-head-48801968337',
+-                 archive_sha256='df3354389f8bb419f0acc9652587f3622b293260727bde21b2707b9b05681aa6',
+-                 archive_bytes=209174836,
+-                 manifest_sha256='13da61cc79d887ddb2a94e6e7e5cf842677c0eaaa9d4592bd41157e69c5e7861'),
++    'worker': dict(source='b4778fa5ef1e56a2c4c827c92e63573709d945a0',
++                 tree='4d3c2dd9b72d7322c34f849c5098226a4846e5ee',
++                 harness=LEGACY_HELPERS_HEAD, run_id=48792679516, artifact_id=16527503679,
++                 artifact='pr158-o3-ubuntu2404-lua-48792679516', archive_role='lua',
++                 builder_kind='single-normal-cargo-recovery-r3',
++                 archive_sha256='8c7db92324f18783250bf956b91deb83f52db2d04a31ec9b2fdfc59006aa5e9f',
++                 archive_bytes=209171272,
++                 manifest_sha256='72f8b05962ab4d6f775d4b8f58f8d1b1ad6d294cfb2d7413caa0ad613bc0c7bc'),
++    'optional': dict(source='777b34d41a4ee76b7d3711656dc305e1cc6705f5',
++                 tree='985380ec8ed71eb2c5f654e78fb46080aa1cd5b0',
++                 harness=HELPERS_HEAD, run_id=48816346129, artifact_id=16541885458,
++                 artifact='pr158-o3-optional-lua-head-48816346129', archive_role='head',
++                 builder_kind='single-normal-cargo-recovery-r4',
++                 archive_sha256='8797ac8a97a3975ba147fe2f35c8da1f26536470073c94b3d89b1a64fc4422b8',
++                 archive_bytes=209178982,
++                 manifest_sha256='94165b7528d89f57a8ac6ac85c0da5cdfe11affb74f8187c5bc3f2d3ba47f5be'),
+ }
+-ROLES = {'p0': 'head', 'c0': 'bootstrap', 'p1': 'head'}
++ROLES = {'head': 'head', 'worker': 'worker', 'optional': 'optional', 'workerAA': 'worker'}
++ROLE_DIRECTORIES = {'head': 'head0000', 'worker': 'worker00', 'optional': 'optional', 'workerAA': 'workerAA'}
+ SERVER_FEATURES = ['default', 'json', 'probabilistic', 'sentinel', 'timeseries', 'vector']
+ NATIVE_FEATURES = ['fixed-clock', 'json', 'key-watch', 'persistence',
+                    'probabilistic', 'search', 'timeseries', 'vector']
+@@ -74,9 +86,10 @@
+     """Adapt the verified reset-2 importer; original downloaded records stay intact."""
+     contract = PRODUCTS[label]
+     container = artifacts / label
+-    packed = container / 'artifact-head.tar.gz'
+-    archive_record = read(container / 'artifact-head.archive.json')
+-    require(archive_record.get('complete') is True and archive_record['role'] == 'head'
++    archive_role = contract['archive_role']
++    packed = container / ('artifact-' + archive_role + '.tar.gz')
++    archive_record = read(container / ('artifact-' + archive_role + '.archive.json'))
++    require(archive_record.get('complete') is True and archive_record['role'] == archive_role
+             and archive_record['archive_policy'] == 'quiescent_build_and_logs',
+             'artifact is not a complete, quiescent service build')
+     require(archive_record['sha256'] == sha(packed) == contract['archive_sha256']
+@@ -88,11 +101,12 @@
+         members = archive.getmembers()
+         names = [member.name for member in members]
+         require(len(names) == len(set(names)), 'duplicate archive members')
+-        inventory = json.loads(archive.extractfile('head/inventory.json').read())
+-        expected = {'head/' + row['path']: row for row in inventory['files']}
+-        require(inventory.get('complete') is True and inventory['role'] == 'head'
++        inventory_name = archive_role + '/inventory.json'
++        inventory = json.loads(archive.extractfile(inventory_name).read())
++        expected = {archive_role + '/' + row['path']: row for row in inventory['files']}
++        require(inventory.get('complete') is True and inventory['role'] == archive_role
+                 and len(expected) == len(inventory['files'])
+-                and set(names) == set(expected) | {'head/inventory.json'},
++                and set(names) == set(expected) | {inventory_name},
+                 'archive inventory is incomplete or differs from members')
+         for member in members:
+             name = PurePosixPath(member.name)
+@@ -108,9 +122,10 @@
+                 require(row['bytes'] == target.stat().st_size and row['sha256'] == sha(target),
+                         'archive member differs from its original inventory')
+             target.chmod(0o755 if member.mode & 0o111 else 0o644)
+-    base = destination / 'head'
++    base = destination / archive_role
+     ci = read(base / 'ci-execution.json')
+-    require(ci == read(container / 'artifact-head/ci-execution.json'), 'inner/outer CI records differ')
++    require(ci == read(container / ('artifact-' + archive_role) / 'ci-execution.json'),
++            'inner/outer CI records differ')
+     require(ci['actual_head'] == ci['expected_head'] == contract['source']
+             and ci['harness_head'] == contract['harness']
+             and ci.get('complete') is True and ci['exit_code'] == 0 and not ci['timed_out']
+@@ -122,7 +137,7 @@
+             'normal manifest is not the pinned original')
+     manifest = read(manifest_path)
+     require(manifest.get('complete') is True
+-            and manifest['builder_kind'] == 'single-normal-cargo-recovery-r3'
++            and manifest['builder_kind'] == contract['builder_kind']
+             and manifest['normal_libraries'] == manifest['linked_artifact_identities_after'],
+             'normal dependency/link completion differs')
+     normal = manifest['base']
+@@ -142,9 +157,10 @@
+             'inline normal record differs from its retained file')
+     rows = manifest['base']['artifacts']['normal']
+     require(all(row['profile']['test'] is False for row in rows), 'test producer in normal build')
++    server_features = sorted(SERVER_FEATURES + (['lua'] if label == 'optional' else []))
+     for name, kind, features in (('nazo_state', ['lib'], NATIVE_FEATURES),
+-                                ('nazo_state_server', ['lib'], SERVER_FEATURES),
+-                                ('nazo-state-server', ['bin'], SERVER_FEATURES)):
++                                ('nazo_state_server', ['lib'], server_features),
++                                ('nazo-state-server', ['bin'], server_features)):
+         selected = [row for row in rows if row['target']['name'] == name and row['target']['kind'] == kind]
+         require(len(selected) == 1 and selected[0]['profile'] == PROFILE
+                 and selected[0]['fresh'] is False and sorted(selected[0]['features']) == features,
+@@ -152,7 +168,7 @@
+     for entry in manifest['binaries'].values():
+         binary = base / 'build' / Path(entry['path']).name
+         require(sha(binary) == entry['sha256']
+-                and binary.stat().st_size == expected['head/build/' + binary.name]['bytes']
++                and binary.stat().st_size == expected[archive_role + '/build/' + binary.name]['bytes']
+                 and entry.get('bytes', binary.stat().st_size) == binary.stat().st_size,
+                 'original executable identity changed')
+     return dict(label=label, contract=contract, base=str(base), manifest=identity(manifest_path),
+@@ -165,8 +181,8 @@
+     base = Path(product['base']) / 'build'
+     original = base / 'manifest.json'
+     manifest = copy.deepcopy(read(original))
+-    require(manifest['source_hashes'] == common.hashes(), 'artifact does not use the exact frozen R3 helper')
+-    target = private / 'roles' / role
++    common.source_contract(manifest)
++    target = private / 'roles' / ROLE_DIRECTORIES[role]
+     target.mkdir(parents=True, exist_ok=False)
+     changes = []
+ 
+@@ -203,7 +219,7 @@
+     save(path, manifest)
+     common.check_manifest(path)
+     return dict(role=role, product=product['label'], original=identity(original), localized=identity(path),
+-                binaries=manifest['binaries'], changes=changes)
++                directory=ROLE_DIRECTORIES[role], binaries=manifest['binaries'], changes=changes)
+ 
+ 
+ def group_exists(group):
+@@ -280,7 +296,7 @@
+ def verify_panel(panel, plan):
+     metadata = read(panel / 'metadata.json')
+     rows = [json.loads(line) for line in (panel / 'runs.jsonl').read_text().splitlines()]
+-    require(metadata.get('complete') is True and len(rows) == 144, 'panel incomplete; keep partial evidence')
++    require(metadata.get('complete') is True and len(rows) == 240, 'panel incomplete; keep partial evidence')
+     require([(row['block'], row['role'], row['case']['id']) for row in rows]
+             == [tuple(value) for value in plan['order']], 'actual randomized order differs')
+     require(metadata['measurement_adapter']['schema'] == plan['measurement_adapter']['schema']
+@@ -288,6 +304,8 @@
+             and metadata['measurement_adapter']['connection_limit']
+                 == plan['measurement_adapter']['connection_limit'],
+             'actual measurement adapter contract differs')
++    require(metadata['feature_compatibility'] == plan['feature_compatibility'],
++            'actual R3/R4 full-build comparison contract differs')
+     for row in rows:
+         require(row['case']['mode'] == row['effective_mode'] == 'memory'
+                 and row['final_state_verified'] and row['minimum_batches_met']
+@@ -334,7 +352,7 @@
+         require((destination / 'protocol.jsonl').is_file()
+                 and set(row['resources']) == {'prepare_ready', 'prepared', 'first_measured', 'ready', 'measured'},
+                 'cold/warm protocol or phase resource evidence missing')
+-    return dict(rows=144, blocks=3, cases=16, exact_order=True, cold_warm_evidence_present=True,
++    return dict(rows=240, blocks=3, cases=20, exact_order=True, cold_warm_evidence_present=True,
+                 minimum_1000_per_client=True, state_and_time_checks=True,
+                 server_budget_and_exit_records_verified=True, driver_exit_records_verified=True,
+                 independent_performance_analysis='pending; no candidate acceptance')
+@@ -350,11 +368,12 @@
+     repo, artifacts, private, public = (path.resolve() for path in
+                                        (args.repository, args.artifacts, args.private, args.output))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-bootstrap-fresh-ci-measure-r2', complete=False, started_unix=time.time(),
++    execution = dict(schema='pr158-full-lua-fresh-ci-measure-r1', complete=False, started_unix=time.time(),
+         environment_kind='new GitHub Ubuntu 24.04 measurement job; not the previous local host',
+         github={name: os.environ.get(name) for name in ('GITHUB_REPOSITORY', 'GITHUB_RUN_ID',
+                 'GITHUB_RUN_ATTEMPT', 'GITHUB_JOB', 'GITHUB_SHA', 'RUNNER_OS', 'RUNNER_ARCH')},
+-        products=PRODUCTS, roles=ROLES, helpers_source=HELPERS_HEAD, compiler_executed=False,
++        products=PRODUCTS, roles=ROLES, role_directories=ROLE_DIRECTORIES,
++        helpers_source=HELPERS_HEAD, legacy_helpers_source=LEGACY_HELPERS_HEAD, compiler_executed=False,
+         performance_accepted=False, runtime_data_reconstructed=False, archive_policy='receipt_only_until_quiescent')
+ 
+     def checkpoint():
+@@ -378,11 +397,17 @@
+             ['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True, timeout=10).strip()
+         require(execution['github']['GITHUB_SHA'] == execution['actual_workflow_head'],
+                 'workflow checkout does not match the current CI event source')
+-        helpers = repo / 'tools/research/pr158_service_build_r3'
++        helpers = repo / 'tools/research/pr158_service_build_r4'
+         original = repo / 'tools/redis_compat/pr158_performance'
+-        pins = read(HERE / 'r3-required-hashes.json')
+-        require(len(pins) == 14 and all(sha(helpers / name) == value for name, value in pins.items()),
+-                'the fourteen bf6 R3 source files differ')
++        pins = read(HERE / 'r4-required-hashes.json')
++        legacy_pins = read(HERE / 'r3-required-hashes.json')
++        require(len(pins) == len(legacy_pins) == 14
++                and all(sha(helpers / name) == value for name, value in pins.items()),
++                'the fourteen audited R4 source files differ')
++        require(set(ROLE_DIRECTORIES) == set(ROLES)
++                and len(set(ROLE_DIRECTORIES.values())) == len(ROLES)
++                and all(name.isascii() and len(name) == 8 for name in ROLE_DIRECTORIES.values()),
++                'measured role directories must be distinct equal-length ASCII names')
+         original_pins = read(helpers / 'frozen-originals.json')
+         require(all(sha(original / name) == value for name, value in original_pins.items()),
+                 'the frozen original harness differs')
+@@ -391,13 +416,13 @@
+                 and all(sha(HERE / name) == value for name, value in measurement_pins.items()),
+                 'measurement runner or explicit connection-budget launcher changed')
+         execution['measurement_adapter'] = dict(
+-            schema='pr158-explicit-connection-runner-r2', sources=measurement_pins,
++            schema='pr158-full-lua-explicit-connection-runner-r1', sources=measurement_pins,
+             source_pin_file=identity(HERE / 'measurement-sources.json'),
+             connection_limit='max(measured_clients + 1, len(service_cpus))')
+         cases_path = HERE / 'cases.json'
+-        require(sha(cases_path) == CASE_SHA, 'the fixed sixteen-case source differs')
++        require(sha(cases_path) == CASE_SHA, 'the fixed twenty-case source differs')
+         cases = read(cases_path)['cases']
+-        require(len(cases) == 16 and len({case['id'] for case in cases}) == 16
++        require(len(cases) == 20 and len({case['id'] for case in cases}) == 20
+                 and all(case['mode'] == 'memory' for case in cases), 'case scope differs')
+         allowed = sorted(os.sched_getaffinity(0))
+         require(len(allowed) >= 2, 'need at least two disjoint allowed logical CPUs')
+@@ -415,7 +440,7 @@
+             'Topology is recorded; logical disjointness is not a claim of distinct physical cores or the old 4+4 setup.')
+         require('VERSION_ID="24.04"' in execution['host']['os_release'], 'measurement job is not Ubuntu 24.04')
+         execution['sources'] = dict(wrapper=identity(__file__), cases=identity(cases_path),
+-                                    r3_hashes=pins, original_hashes=original_pins)
++                                    r4_hashes=pins, legacy_r3_hashes=legacy_pins, original_hashes=original_pins)
+         checkpoint()
+         products = {label: import_product(label, artifacts, private) for label in PRODUCTS}
+         execution['imports'] = products
+@@ -427,12 +452,20 @@
+         spec = importlib.util.spec_from_file_location('pr158_ci_frozen_common', helpers / 'common.py')
+         common = importlib.util.module_from_spec(spec)
+         spec.loader.exec_module(common)
++        require(common.LEGACY_SOURCE_HASHES == legacy_pins, 'legacy exact helper pins differ from the audited reader')
+         views = {role: localize_role(role, products[label], private, public, common)
+                  for role, label in ROLES.items()}
+         execution['localized_views'] = views
+-        require({name: row['sha256'] for name, row in views['p0']['binaries'].items()}
+-                == {name: row['sha256'] for name, row in views['p1']['binaries'].items()},
+-                'A/A roles are not the same executable bytes')
++        require({name: row['sha256'] for name, row in views['worker']['binaries'].items()}
++                == {name: row['sha256'] for name, row in views['workerAA']['binaries'].items()},
++                'worker A/A roles are not the same executable bytes')
++        manifests = {role: read(view['localized']['path']) for role, view in views.items()}
++        normal_contracts = {role: common.comparison_contract(manifest) for role, manifest in manifests.items()}
++        require(len({json.dumps(value, sort_keys=True) for value in normal_contracts.values()}) == 1,
++                'full normal dependencies/profiles differ beyond the declared server lua marker')
++        execution['feature_compatibility'] = dict(policy=common.COMPATIBILITY_POLICY,
++            builder_kinds={role: manifest['builder_kind'] for role, manifest in manifests.items()},
++            comparable_contracts=normal_contracts)
+         for key in ('profile', 'checked_in_release_profile', 'service_codegen_units', 'rustc', 'cargo', 'wrapper_sha256'):
+             require(len({json.dumps(read(view['localized']['path'])['base'][key], sort_keys=True)
+                          for view in views.values()}) == 1, 'compiler contract differs: ' + key)
+@@ -449,11 +482,12 @@
+                     '--client-cpus', ','.join(map(str, client_cpus)),
+                     '--blocks', '3', '--ms', '500', '--max-ms', '60000',
+                     '--min-batches', '1000', '--timeout', '120', '--seed', '158']
+-        plan = dict(schema='pr158-bootstrap-ci-panel-plan-r2', command=command, order=order,
+-                    cells=144, cases=cases, roles=ROLES, affinity=execution['host'],
++        plan = dict(schema='pr158-full-lua-ci-panel-plan-r1', command=command, order=order,
++                    cells=240, cases=cases, roles=ROLES, role_directories=ROLE_DIRECTORIES, affinity=execution['host'],
++                    feature_compatibility=execution['feature_compatibility'],
+                     source_hashes=pins, measurement_adapter=execution['measurement_adapter'], cases_sha256=CASE_SHA,
+                     limits='P99 is pooled nearest-rank batch latency. Cold first use has one sample per fresh runtime; no cold P99.',
+-                    comparison='c0/p0 and c0/p1 paired blocks plus exact-parent A/A p1/p0; all adverse blocks retained.')
++                    comparison='worker/head, optional/head, optional/worker and optional/workerAA; exact-worker A/A workerAA/worker. Same-case paired blocks only; all adverse blocks retained.')
+         save(public / 'plan.json', plan)
+         checkpoint()
+         run_owned(command, repo, private, checkpoint, execution, deadline)

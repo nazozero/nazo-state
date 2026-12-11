@@ -1,0 +1,56 @@
+--- bootstrap-r2/run.py
++++ full-lua-r1/run.py
+@@ -16,12 +16,14 @@
+ 
+ from service_launch import server as budgeted_server
+ 
+-# Keep the exact old R3 common/source/build-manifest contract. This new runner
+-# is a separately identified measurement adapter, never a rewritten artifact.
++# Use the exact audited R4 manifest reader for the three pinned full builds.
++# This remains a separately identified measurement adapter; raw R3/R4 artifacts
++# and their source_hashes are preserved without rewriting or normalization.
+ MEASUREMENT_HERE = Path(__file__).resolve().parent
+-R3_DIRECTORY = MEASUREMENT_HERE.parent / 'pr158_service_build_r3'
+-sys.path.insert(0, str(R3_DIRECTORY))
+-from common import HERE, VERSION, check_manifest, check_script_digests, digest, frozen, hashes, write_json
++R4_DIRECTORY = MEASUREMENT_HERE.parent / 'pr158_service_build_r4'
++sys.path.insert(0, str(R4_DIRECTORY))
++from common import (HERE, VERSION, COMPATIBILITY_POLICY, check_manifest, check_script_digests,
++                    comparison_contract, digest, frozen, hashes, write_json)
+ 
+ 
+ def measurement_hashes():
+@@ -363,11 +365,12 @@
+         manifests[name] = check_manifest(path)
+     if len(manifests) < (1 if args.smoke else 2):
+         parser.error('performance comparison requires at least two matched roles')
+-    for key in ('profile', 'checked_in_release_profile', 'service_codegen_units', 'rustc', 'wrapper_sha256'):
++    for key in ('profile', 'checked_in_release_profile', 'service_codegen_units', 'rustc', 'cargo', 'wrapper_sha256'):
+         if len({json.dumps(m['base'][key], sort_keys=True) for m in manifests.values()}) != 1:
+             parser.error('different normal-build compiler contract: ' + key)
+-    if len({json.dumps(m['feature_contract'], sort_keys=True) for m in manifests.values()}) != 1:
+-        parser.error('actual feature unions differ across measured roles')
++    normal_contracts = {name: comparison_contract(manifest) for name, manifest in manifests.items()}
++    if len({json.dumps(value, sort_keys=True) for value in normal_contracts.values()}) != 1:
++        parser.error('normal dependency features/profiles differ beyond the declared server lua marker')
+     ignored = {'CARGO_TARGET_DIR', 'CARGO_BUILD_JOBS', 'CARGO_INCREMENTAL', 'RUSTC', 'RUSTC_WRAPPER'}
+     environments = [{key: value for key, value in m['base']['environment'].items()
+                      if key not in ignored and not key.startswith(('CARGO_PROFILE_DEV_', 'CARGO_PROFILE_TEST_'))}
+@@ -393,13 +396,16 @@
+         cases_path=str(args.cases.resolve()), cases_sha256=digest(args.cases),
+         arguments={key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
+         manifests=manifests, shared_wire_sha256=digest(wire), native_shards=shards, cases=cases,
++        feature_compatibility=dict(policy=COMPATIBILITY_POLICY,
++            builder_kinds={name: manifest['builder_kind'] for name, manifest in manifests.items()},
++            comparable_contracts=normal_contracts),
+         filesystem=json.loads(subprocess.check_output(['findmnt', '--target', str(args.storage),
+             '--json', '--output', 'FSTYPE,SOURCE,TARGET'])),
+         platform=dict(zip(('sysname', 'nodename', 'release', 'version', 'machine'), os.uname())),
+         contract='See PLAN.md. Full-capability matched builds; preparation, first use, warm interval and reopen are distinct. Batch latency includes reply checks. No power-loss claim.',
+         p99_note='Nearest-rank pooled histogram upper bounds. At least 1000 batches per client is a minimum reporting condition, not a confidence guarantee. No cold P99 from one fresh cell.')
+     metadata['measurement_adapter'] = dict(
+-        schema='pr158-explicit-connection-runner-r2', sources=measurement_hashes(),
++        schema='pr158-full-lua-explicit-connection-runner-r1', sources=measurement_hashes(),
+         original_r3_runner_sha256='3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b',
+         connection_limit='max(measured_clients + 1, len(service_cpus))',
+         driver_and_timed_loop_unchanged=True)

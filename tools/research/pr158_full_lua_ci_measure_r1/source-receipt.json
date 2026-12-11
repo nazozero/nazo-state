@@ -1,0 +1,147 @@
+{
+  "actual_execution": false,
+  "author": "lua_owner_laziness",
+  "branch": "research/pr158-full-lua-measure-reset2-r1",
+  "files": {
+    "PLAN.md": {
+      "bytes": 9815,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/PLAN.md",
+      "sha256": "5cacdf5c58224d5b3b3daf7f9b498d45b6d13c33429c8e6a4616086c0dafbe10"
+    },
+    "author-static-proof.json": {
+      "bytes": 4609,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/author-static-proof.json",
+      "sha256": "27a306f6c5a909523b8dfeb139650255e6481938df44f500417ad44bc132e033"
+    },
+    "cases.json": {
+      "bytes": 5464,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/cases.json",
+      "sha256": "b73abd081f7f34eb762a1d73ee293bca20fb45198322959319492043c3421d16"
+    },
+    "cases.json.patch": {
+      "bytes": 1926,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/cases.json.patch",
+      "sha256": "e31e62e448f181e57c4c71e457408ada8047356d9e2086c4d27b2d9f3e5be84e"
+    },
+    "ci-measure.py": {
+      "bytes": 31762,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/ci-measure.py",
+      "sha256": "1757b25d3da993920a76ec646f402dd3ac1009461b6cdbff36fa54682183bb92"
+    },
+    "ci-measure.py.patch": {
+      "bytes": 19460,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/ci-measure.py.patch",
+      "sha256": "0514e4b5ca0fb74ddfeb4645b36c8ab6b2f908c9f11199793f2967ebfe87b68c"
+    },
+    "measurement-sources.json": {
+      "bytes": 174,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/measurement-sources.json",
+      "sha256": "616ba7dde087ee65aae085e433058ce3663c22eb1750f275d0a78a1d08dd81c1"
+    },
+    "pr158-full-lua-ci-measure-r1.yml": {
+      "bytes": 2805,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/pr158-full-lua-ci-measure-r1.yml",
+      "sha256": "819815fede97b58a6b013d8b4b101bc49d4994db4c0583d91d68d29cac5b2920"
+    },
+    "r3-required-hashes.json": {
+      "bytes": 1186,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/r3-required-hashes.json",
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    "r4-required-hashes.json": {
+      "bytes": 1186,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/r4-required-hashes.json",
+      "sha256": "b577add32bfb132b5c9fccbae2355bd9fded7e6c3fd5160a450116cf69231f8d"
+    },
+    "run.py": {
+      "bytes": 26764,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/run.py",
+      "sha256": "63c4ae733a703d06786afd434d200a6bf14ff7fc40ba7437b52650c145d1aca1"
+    },
+    "run.py.patch": {
+      "bytes": 4105,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/run.py.patch",
+      "sha256": "28a0df47b59abba8f30d5b1d18f367355c5ae34f65dd4fd5db9a637649b5ce28"
+    },
+    "service_launch.py": {
+      "bytes": 5743,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/service_launch.py",
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    "workflow.patch": {
+      "bytes": 2779,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/workflow.patch",
+      "sha256": "ccfba591749cc9e4de1e4dc737754f959e65ec9df9000dd471bb9308eb8c786b"
+    }
+  },
+  "planned_cells": 240,
+  "production_changes": false,
+  "products": {
+    "head": {
+      "archive_bytes": 209145608,
+      "archive_role": "head",
+      "archive_sha256": "f216ecf89dc1d68977147cd5414584e15e4cf45d4d4d482b03a955eeb74ab27d",
+      "artifact": "pr158-o3-ubuntu2404-head-48792679516",
+      "builder_kind": "single-normal-cargo-recovery-r3",
+      "harness": "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+      "manifest_sha256": "47dee08a7ee1a06126ca77424282992f94f15d9551befe5686c8c39bc373b539",
+      "run_id": 48792679516,
+      "source": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+      "tree": "82962894fa8e6c5352cd4571bdc129732144ab45"
+    },
+    "optional": {
+      "archive_bytes": 209178982,
+      "archive_role": "head",
+      "archive_sha256": "8797ac8a97a3975ba147fe2f35c8da1f26536470073c94b3d89b1a64fc4422b8",
+      "artifact": "pr158-o3-optional-lua-head-48816346129",
+      "artifact_id": 16541885458,
+      "builder_kind": "single-normal-cargo-recovery-r4",
+      "harness": "7cfd494461aaf966ce1fa964fb556eab4b762b82",
+      "manifest_sha256": "94165b7528d89f57a8ac6ac85c0da5cdfe11affb74f8187c5bc3f2d3ba47f5be",
+      "run_id": 48816346129,
+      "source": "777b34d41a4ee76b7d3711656dc305e1cc6705f5",
+      "tree": "985380ec8ed71eb2c5f654e78fb46080aa1cd5b0"
+    },
+    "worker": {
+      "archive_bytes": 209171272,
+      "archive_role": "lua",
+      "archive_sha256": "8c7db92324f18783250bf956b91deb83f52db2d04a31ec9b2fdfc59006aa5e9f",
+      "artifact": "pr158-o3-ubuntu2404-lua-48792679516",
+      "artifact_id": 16527503679,
+      "builder_kind": "single-normal-cargo-recovery-r3",
+      "harness": "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+      "manifest_sha256": "72f8b05962ab4d6f775d4b8f58f8d1b1ad6d294cfb2d7413caa0ad613bc0c7bc",
+      "run_id": 48792679516,
+      "source": "b4778fa5ef1e56a2c4c827c92e63573709d945a0",
+      "tree": "4d3c2dd9b72d7322c34f849c5098226a4846e5ee"
+    }
+  },
+  "publication_directory": "tools/research/pr158_full_lua_ci_measure_r1",
+  "role_directories": {
+    "head": "head0000",
+    "optional": "optional",
+    "worker": "worker00",
+    "workerAA": "workerAA"
+  },
+  "roles": {
+    "head": "head",
+    "optional": "optional",
+    "worker": "worker",
+    "workerAA": "worker"
+  },
+  "schema": "pr158-full-lua-ci-measure-source-r1",
+  "source_baselines": {
+    "bootstrap_r2_receipt": {
+      "bytes": 2901,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/bootstrap-ci-measure-r2/source-receipt.json",
+      "sha256": "44b43f61e580bf86fd5b22452a9831d69de6fa05847f18de85f3702e0d71be0a"
+    },
+    "r4_receipt": {
+      "bytes": 4327,
+      "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-workload-reconstruction-r4-reset2-r1/source-receipt.json",
+      "sha256": "2a5001bdc49be7ea149a79f576bb445874ee321b0e281b435e4fef950a79ac9c"
+    }
+  },
+  "status": "source-frozen; root review and actual CI execution pending",
+  "workflow": ".github/workflows/pr158-full-lua-ci-measure-r1.yml"
+}

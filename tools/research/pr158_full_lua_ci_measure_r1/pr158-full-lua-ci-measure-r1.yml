@@ -1,0 +1,89 @@
+{
+  "name": "PR158 Full Lua worker and optional-capability CI measurement r1",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-full-lua-measure-reset2-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-full-lua-measure-reset2-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Checkout exact workflow source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download exact parent O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48792679516,
+            "name": "pr158-o3-ubuntu2404-head-48792679516",
+            "path": "artifacts/head"
+          }
+        },
+        {
+          "name": "Download exact lazy-worker O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48792679516,
+            "name": "pr158-o3-ubuntu2404-lua-48792679516",
+            "path": "artifacts/worker"
+          }
+        },
+        {
+          "name": "Download exact full optional-Lua O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48816346129,
+            "name": "pr158-o3-optional-lua-head-48816346129",
+            "path": "artifacts/optional"
+          }
+        },
+        {
+          "name": "Measure fixed 240-cell full-build Memory panel on this new CI host",
+          "run": "python3 tools/research/pr158_full_lua_ci_measure_r1/ci-measure.py --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --private ci-private --output ci-results",
+          "if": "always() && !cancelled()"
+        },
+        {
+          "name": "Preserve original successful and failed evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-full-lua-ci-measure-reset2-r1-${{ github.run_id }}",
+            "path": "ci-results",
+            "if-no-files-found": "warn",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
