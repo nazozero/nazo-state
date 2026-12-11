@@ -1455,7 +1455,7 @@
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
       "bytes": 81239,
-      "sha256": "1a40adae0d923df85e709bdf6e04d10cd981f265950c7c66f07137f2a0d9811e"
+      "sha256": "766acfbb91141d2b4b6ab58cd815f5a677a11f7a1417a1a2c99979ea993c75ea"
     },
     "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs": {
       "bytes": 5682,
@@ -7173,6 +7173,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-d/aa-panel-validity-20261211.md": {
+      "bytes": 3584,
+      "sha256": "594d67baab72f719e40327c7650c42a81c3aa9f10bdbc86d69c66c655000c331"
+    },
     "research/pr158-session-d/bridge-protocol.md": {
       "bytes": 7846,
       "sha256": "62c1b4c2da26b8b8628259d4f32fdfeee1ad5010a7e20746dc0f7de5811b215d"
@@ -9226,8 +9230,8 @@
       "sha256": "42d53407784eaf123a3ee18c630b5bc29ff816bf4cc0b652d588577219122caa"
     },
     "tools/redis_compat/lua_research_analyze.py": {
-      "bytes": 30073,
-      "sha256": "2abeca2dfcd79247b1700c55d0c8a44c2c583c2640c0974018def3508e6fd7aa"
+      "bytes": 30337,
+      "sha256": "46726540d0535a0135e73519303e4aa4aa338092b2b093db70593267d9603696"
     },
     "tools/redis_compat/lua_runtime.py": {
       "bytes": 7006,

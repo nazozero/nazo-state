@@ -390,6 +390,11 @@ def analyze_panel(directory):
     out["valid"] = (not out["errors"] and bool(out["cases"])
                     and all(cell["valid"] for cell in out["cells"])
                     and all(case["valid"] for case in out["cases"]))
+    if out["comparison"] == "A/A":
+        for case in out["cases"]:
+            gate = case["aa_attribution_gate"]
+            gate.update(passed=out["valid"] and gate["passed"],
+                        panel_valid=out["valid"], panel_errors=list(out["errors"]))
     return out
 
 
