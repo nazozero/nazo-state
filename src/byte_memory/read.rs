@@ -4,6 +4,20 @@ use super::{ByteStore, HashBytes, NEVER, Table, clock};
 use crate::{EntryRef, MAX_READ_KEYS};
 use std::{io, sync::atomic::Ordering, time::Instant};
 
+// A table lookup requests time only for a physically present dated row. If
+// that lookup returns no value, a requested clock identifies an expired row.
+// Keep this marker local to one key even when several keys share a clock.
+#[inline]
+fn observed_clock(
+    requested: &mut bool,
+    mut now: impl FnMut() -> Instant,
+) -> impl FnMut() -> Instant {
+    move || {
+        *requested = true;
+        now()
+    }
+}
+
 impl ByteStore {
     pub(super) fn read_routed<R>(
         &self,
@@ -13,13 +27,12 @@ impl ByteStore {
     ) -> R {
         let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
-        let value = table.read(hash, key);
+        let mut requested = false;
+        let value = table.read_at(hash, key, observed_clock(&mut requested, Instant::now));
         if value.is_some()
             || shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER
             || !self.lazy_expiry_enabled()
-            || !table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
+            || !requested
         {
             return read(value);
         }
@@ -63,15 +76,14 @@ impl ByteStore {
         now: &mut impl FnMut() -> Instant,
         expired: &mut bool,
     ) -> Option<&'a [u8]> {
-        let value = table.read_at(hash, key, &mut *now);
+        let mut requested = false;
+        let value = table.read_at(hash, key, observed_clock(&mut requested, &mut *now));
         if value.is_none()
             && self.shards[self.shard_id(hash)]
                 .deadline_hint(key)
                 .load(Ordering::Relaxed)
                 != NEVER
-            && table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= now()))
+            && requested
         {
             *expired = true;
         }

@@ -8018,8 +8018,8 @@
       "sha256": "e2ee4319afe8742342a14860af9009d3da495e67a69b07a930b0ea1c0631c68d"
     },
     "src/byte_memory/read.rs": {
-      "bytes": 9116,
-      "sha256": "8cce26cd419d50b98921aa830bdc57ef26a5e7802843d23a3f8e4fd148efe218"
+      "bytes": 9473,
+      "sha256": "31ada657adb1956ae4bf2d841a536728ca218cda5901648fcb5d9958f9650b78"
     },
     "src/byte_memory/read_tests.rs": {
       "bytes": 5162,
