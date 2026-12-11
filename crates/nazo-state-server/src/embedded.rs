@@ -396,6 +396,9 @@ fn dispatch_inner<E: Engine>(
 }
 
 #[cfg(test)]
+mod argv_tests;
+
+#[cfg(test)]
 mod native_persistence_tests;
 
 #[cfg(test)]

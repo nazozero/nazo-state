@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod args_contract_tests;
 mod inline;
 #[cfg(any(feature = "replication", feature = "timeseries"))]
 mod quoted;
