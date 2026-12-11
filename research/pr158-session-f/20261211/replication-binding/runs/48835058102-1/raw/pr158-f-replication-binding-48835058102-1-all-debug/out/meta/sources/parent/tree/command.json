@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "HEAD",
+    "HEAD^{tree}"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-all-debug/out/sources/parent",
+  "elapsed_seconds": 0.0036345099999977037,
+  "ended_utc": "2026-12-11T17:25:25.611584+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:25:25.607954+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

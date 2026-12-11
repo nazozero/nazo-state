@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "sparse-checkout",
+    "disable"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-all-optimized/out/sources/candidate",
+  "elapsed_seconds": 0.06401200999999901,
+  "ended_utc": "2026-12-11T17:27:54.114093+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:27:54.050089+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

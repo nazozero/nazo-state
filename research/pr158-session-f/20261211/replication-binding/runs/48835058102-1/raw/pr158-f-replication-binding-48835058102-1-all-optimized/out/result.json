@@ -1,0 +1,144 @@
+{
+  "artifact_retention": {
+    "excluded": [
+      "sources/**",
+      "target/**"
+    ],
+    "included": [
+      "elf/**"
+    ],
+    "note": "actual frozen ELF bytes and all receipts/logs are uploaded; native evidence Git retains non-ELF bytes and exact ELF hashes"
+  },
+  "ci": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48835058102",
+    "GITHUB_SHA": "fb7aaad2b95b7aac1e54b122d910f46e97c792be",
+    "GITHUB_WORKFLOW": "Session F private replication binding contracts",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "commits": {
+    "candidate": "fb9277d0300a060c3fd534ba13a69d37984d43c9",
+    "parent": "9ce9715c08311171f75e078337aa11da04f208b6"
+  },
+  "ended_utc": "2026-12-11T17:31:12.564894+00:00",
+  "failures": [
+    "all/optimized/parent",
+    "all/optimized/candidate"
+  ],
+  "feature_selection": "all",
+  "host": {
+    "cpu_count": 4,
+    "load_average": [
+      0.5400390625,
+      0.1484375,
+      0.04736328125
+    ],
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "work_disk": {
+      "free": 89325252608,
+      "total": 154894188544,
+      "used": 65552158720
+    }
+  },
+  "passed": false,
+  "plan": {
+    "candidate": "fb9277d0300a060c3fd534ba13a69d37984d43c9",
+    "cases": [
+      {
+        "name": "replication::follower::tests::binding::duplicate_initialization_preserves_original_backend_and_port"
+      },
+      {
+        "name": "replication::follower::tests::binding::concurrent_initialization_publishes_one_consistent_binding"
+      },
+      {
+        "name": "replication::follower::tests::binding::non_atomic_source_does_not_publish_replication_binding"
+      },
+      {
+        "name": "replication::follower::tests::binding::dropped_backend_is_role_noop_and_start_not_connected"
+      },
+      {
+        "name": "replication::follower::tests::binding::dropped_waiters_rolls_back_role_without_retaining_runtime"
+      },
+      {
+        "name": "replication::follower::tests::binding::backend_dropped_after_role_is_not_retained_for_start"
+      },
+      {
+        "name": "replication::follower::tests::binding::transport_start_failure_rolls_back_role_and_published_state"
+      },
+      {
+        "name": "replication::follower::tests::binding::receiver_epoch_shutdown_releases_backend_and_waiters"
+      },
+      {
+        "name": "replication::follower::tests::binding::binding_layout_and_allocation_receipts",
+        "receipt_marker": "F_BINDING_METRICS_JSON",
+        "receipt_schema": "pr158-follower-binding-metrics-v1"
+      },
+      {
+        "name": "replication::follower::tests::configure_keeps_the_previous_metadata_visible_until_storage_role_changes"
+      }
+    ],
+    "minimum_cluster_tests": 1,
+    "minimum_replication_tests": {
+      "all": 10,
+      "replication": 10
+    },
+    "oracle_files": [
+      "crates/nazo-state-server/src/replication/follower_tests.rs",
+      "crates/nazo-state-server/src/replication/follower_binding_tests.rs",
+      "crates/nazo-state-server/src/replication/follower_binding_alloc.rs"
+    ],
+    "parent": "9ce9715c08311171f75e078337aa11da04f208b6",
+    "production_delta": [
+      "crates/nazo-state-server/src/replication/follower.rs"
+    ],
+    "resource_policy": {
+      "candidate_initialize_live_allocations": 0,
+      "candidate_initialize_live_bytes": 0,
+      "cold_allocation_reduction": 2,
+      "cold_live_allocations": 0,
+      "cold_live_bytes": 0,
+      "cold_reallocations_nonincreasing": true,
+      "cold_requested_bytes_nonincreasing": true,
+      "follower_bytes_nonincreasing": true,
+      "initialize_allocations": {
+        "candidate": 0,
+        "parent": 2
+      },
+      "initialize_reallocations": 0,
+      "lifecycle_drops": 1,
+      "lifecycle_strong": 1,
+      "lifecycle_unavailable": true,
+      "schema": "pr158-follower-binding-resource-policy-v1"
+    },
+    "schema": "pr158-follower-binding-study-v1",
+    "scope": "mechanical resource and scoped correctness only; no RSS/CPU/throughput/P99 claim"
+  },
+  "profile": "optimized",
+  "runner_sha256": "5fa50074f091bd9ac8636310e7788485605f9aaba0a6bf9506aabcef7c4fbd95",
+  "runs": {
+    "all/optimized/candidate": {
+      "cases": [],
+      "error": {
+        "error": "GateError('optimized/candidate compilation failed; see retained command/logs')",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 652, in execute\n    executable, artifact, env = build(args, trees[role], mode, role, output, work)\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 417, in build\n    successful(receipt, f\"{mode}/{role} compilation\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 219, in successful\n    require(not receipt.get(\"timed_out\") and not receipt.get(\"cleanup_error\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 78, in require\n    raise GateError(message)\nGateError: optimized/candidate compilation failed; see retained command/logs\n"
+      },
+      "passed": false
+    },
+    "all/optimized/parent": {
+      "cases": [],
+      "error": {
+        "error": "GateError('optimized/parent compilation failed; see retained command/logs')",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 652, in execute\n    executable, artifact, env = build(args, trees[role], mode, role, output, work)\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 417, in build\n    successful(receipt, f\"{mode}/{role} compilation\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 219, in successful\n    require(not receipt.get(\"timed_out\") and not receipt.get(\"cleanup_error\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_binding/run_gate.py\", line 78, in require\n    raise GateError(message)\nGateError: optimized/parent compilation failed; see retained command/logs\n"
+      },
+      "passed": false
+    }
+  },
+  "schema": "pr158-f-replication-binding-gate-v1",
+  "scope": "paired passing common ownership/resource oracles and full candidate replication/cluster regression; no throughput claim",
+  "started_utc": "2026-12-11T17:27:51.572477+00:00",
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  }
+}

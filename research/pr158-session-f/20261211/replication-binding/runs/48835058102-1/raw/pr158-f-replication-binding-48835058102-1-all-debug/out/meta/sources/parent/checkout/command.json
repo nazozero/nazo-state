@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "worktree",
+    "add",
+    "--detach",
+    "/home/runner/work/_temp/pr158-f-binding-all-debug/out/sources/parent",
+    "9ce9715c08311171f75e078337aa11da04f208b6"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "elapsed_seconds": 0.6148216670000011,
+  "ended_utc": "2026-12-11T17:25:24.691654+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:25:24.076851+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

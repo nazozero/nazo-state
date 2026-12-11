@@ -1,0 +1,14 @@
+{
+  "command": [
+    "cargo",
+    "+1.100.0",
+    "--version"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "elapsed_seconds": 0.015682358999995927,
+  "ended_utc": "2026-12-11T17:27:51.590484+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:27:51.574804+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

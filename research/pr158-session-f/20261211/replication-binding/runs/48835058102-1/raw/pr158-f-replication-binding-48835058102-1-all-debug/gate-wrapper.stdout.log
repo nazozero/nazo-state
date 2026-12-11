@@ -1,0 +1,3 @@
+{"run": "all/debug/parent", "passed": false, "cases": 0}
+{"run": "all/debug/candidate", "passed": false, "cases": 0}
+{"passed": false, "runs": 2, "failures": 2, "output": "/home/runner/work/_temp/pr158-f-binding-all-debug/out"}

@@ -1,0 +1,75 @@
+{
+  "artifacts": [
+    {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16551442499/zip",
+      "created_at": "2026-12-11T17:24:48Z",
+      "digest": "sha256:9493cbce76f0364397e1da8340e5a62742cbb56c0474f249ef4f24f789e9163b",
+      "expired": false,
+      "expires_at": "2027-03-11T17:20:03Z",
+      "id": 16551442499,
+      "name": "pr158-f-replication-binding-48835058102-1-replication-optimized",
+      "node_id": "MDg6QXJ0aWZhY3QxNjU1MTQ0MjQ5OQ==",
+      "size_in_bytes": 129952,
+      "updated_at": "2026-12-11T17:24:48Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16551442499",
+      "workflow_run": {
+        "head_branch": "research/pr158-session-f-replication-binding-20261211",
+        "head_repository_id": 1475592348,
+        "head_sha": "fb7aaad2b95b7aac1e54b122d910f46e97c792be",
+        "id": 48835058102,
+        "repository_id": 1475592348
+      }
+    },
+    {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16550568864/zip",
+      "created_at": "2026-12-11T17:31:14Z",
+      "digest": "sha256:7119c08f076337fc52d3ff7a76b6106082d3f6ceb6ce337df16581804c9f0b5a",
+      "expired": false,
+      "expires_at": "2027-03-11T17:20:03Z",
+      "id": 16550568864,
+      "name": "pr158-f-replication-binding-48835058102-1-all-optimized",
+      "node_id": "MDg6QXJ0aWZhY3QxNjU1MDU2ODg2NA==",
+      "size_in_bytes": 173152,
+      "updated_at": "2026-12-11T17:31:14Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16550568864",
+      "workflow_run": {
+        "head_branch": "research/pr158-session-f-replication-binding-20261211",
+        "head_repository_id": 1475592348,
+        "head_sha": "fb7aaad2b95b7aac1e54b122d910f46e97c792be",
+        "id": 48835058102,
+        "repository_id": 1475592348
+      }
+    },
+    {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16550398315/zip",
+      "created_at": "2026-12-11T17:26:51Z",
+      "digest": "sha256:96ad347890f29cf532e843557b000d39502d58fd41c4d408ffc8795918277163",
+      "expired": false,
+      "expires_at": "2027-03-11T17:20:03Z",
+      "id": 16550398315,
+      "name": "pr158-f-replication-binding-48835058102-1-all-debug",
+      "node_id": "MDg6QXJ0aWZhY3QxNjU1MDM5ODMxNQ==",
+      "size_in_bytes": 171734,
+      "updated_at": "2026-12-11T17:26:51Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16550398315",
+      "workflow_run": {
+        "head_branch": "research/pr158-session-f-replication-binding-20261211",
+        "head_repository_id": 1475592348,
+        "head_sha": "fb7aaad2b95b7aac1e54b122d910f46e97c792be",
+        "id": 48835058102,
+        "repository_id": 1475592348
+      }
+    }
+  ],
+  "attempt": "1",
+  "expected_names": [
+    "pr158-f-replication-binding-48835058102-1-all-debug",
+    "pr158-f-replication-binding-48835058102-1-all-optimized",
+    "pr158-f-replication-binding-48835058102-1-replication-optimized"
+  ],
+  "original_matrix_result": "failure",
+  "repository": "nazozero/nazo-state",
+  "retrieved_utc": "2026-12-11T17:32:04.711218+00:00",
+  "run_id": "48835058102",
+  "workflow_sha": "fb7aaad2b95b7aac1e54b122d910f46e97c792be"
+}

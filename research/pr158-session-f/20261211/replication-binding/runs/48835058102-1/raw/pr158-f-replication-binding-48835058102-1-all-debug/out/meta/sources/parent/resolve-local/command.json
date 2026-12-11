@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "--verify",
+    "9ce9715c08311171f75e078337aa11da04f208b6^{commit}"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "elapsed_seconds": 0.0013403560000000425,
+  "ended_utc": "2026-12-11T17:25:24.076698+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:25:24.075357+00:00",
+  "timed_out": false,
+  "timeout_seconds": 30
+}

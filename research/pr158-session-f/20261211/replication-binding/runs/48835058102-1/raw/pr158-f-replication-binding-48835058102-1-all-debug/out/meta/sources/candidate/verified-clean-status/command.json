@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "status",
+    "--porcelain=v1",
+    "--untracked-files=all"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-all-debug/out/sources/candidate",
+  "elapsed_seconds": 0.007668967000000748,
+  "ended_utc": "2026-12-11T17:25:27.444719+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:25:27.437054+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

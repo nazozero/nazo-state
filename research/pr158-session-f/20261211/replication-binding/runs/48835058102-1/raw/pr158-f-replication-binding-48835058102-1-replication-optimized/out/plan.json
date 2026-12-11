@@ -1,0 +1,72 @@
+{
+  "candidate": "fb9277d0300a060c3fd534ba13a69d37984d43c9",
+  "cases": [
+    {
+      "name": "replication::follower::tests::binding::duplicate_initialization_preserves_original_backend_and_port"
+    },
+    {
+      "name": "replication::follower::tests::binding::concurrent_initialization_publishes_one_consistent_binding"
+    },
+    {
+      "name": "replication::follower::tests::binding::non_atomic_source_does_not_publish_replication_binding"
+    },
+    {
+      "name": "replication::follower::tests::binding::dropped_backend_is_role_noop_and_start_not_connected"
+    },
+    {
+      "name": "replication::follower::tests::binding::dropped_waiters_rolls_back_role_without_retaining_runtime"
+    },
+    {
+      "name": "replication::follower::tests::binding::backend_dropped_after_role_is_not_retained_for_start"
+    },
+    {
+      "name": "replication::follower::tests::binding::transport_start_failure_rolls_back_role_and_published_state"
+    },
+    {
+      "name": "replication::follower::tests::binding::receiver_epoch_shutdown_releases_backend_and_waiters"
+    },
+    {
+      "name": "replication::follower::tests::binding::binding_layout_and_allocation_receipts",
+      "receipt_marker": "F_BINDING_METRICS_JSON",
+      "receipt_schema": "pr158-follower-binding-metrics-v1"
+    },
+    {
+      "name": "replication::follower::tests::configure_keeps_the_previous_metadata_visible_until_storage_role_changes"
+    }
+  ],
+  "minimum_cluster_tests": 1,
+  "minimum_replication_tests": {
+    "all": 10,
+    "replication": 10
+  },
+  "oracle_files": [
+    "crates/nazo-state-server/src/replication/follower_tests.rs",
+    "crates/nazo-state-server/src/replication/follower_binding_tests.rs",
+    "crates/nazo-state-server/src/replication/follower_binding_alloc.rs"
+  ],
+  "parent": "9ce9715c08311171f75e078337aa11da04f208b6",
+  "production_delta": [
+    "crates/nazo-state-server/src/replication/follower.rs"
+  ],
+  "resource_policy": {
+    "candidate_initialize_live_allocations": 0,
+    "candidate_initialize_live_bytes": 0,
+    "cold_allocation_reduction": 2,
+    "cold_live_allocations": 0,
+    "cold_live_bytes": 0,
+    "cold_reallocations_nonincreasing": true,
+    "cold_requested_bytes_nonincreasing": true,
+    "follower_bytes_nonincreasing": true,
+    "initialize_allocations": {
+      "candidate": 0,
+      "parent": 2
+    },
+    "initialize_reallocations": 0,
+    "lifecycle_drops": 1,
+    "lifecycle_strong": 1,
+    "lifecycle_unavailable": true,
+    "schema": "pr158-follower-binding-resource-policy-v1"
+  },
+  "schema": "pr158-follower-binding-study-v1",
+  "scope": "mechanical resource and scoped correctness only; no RSS/CPU/throughput/P99 claim"
+}

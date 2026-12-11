@@ -1,0 +1,18 @@
+test_cargo_classifies_only_explicit_script_lines (test_gate.GateControls.test_cargo_classifies_only_explicit_script_lines) ... ok
+test_cargo_rejects_reused_workspace_error_and_duplicate_finish (test_gate.GateControls.test_cargo_rejects_reused_workspace_error_and_duplicate_finish) ... ok
+test_common_pass_plan_rejects_counterexample_and_source_overlap (test_gate.GateControls.test_common_pass_plan_rejects_counterexample_and_source_overlap) ... ok
+test_list_requires_exact_nonzero_name_count (test_gate.GateControls.test_list_requires_exact_nonzero_name_count) ... ok
+test_manifest_feature_selection_excludes_default (test_gate.GateControls.test_manifest_feature_selection_excludes_default) ... ok
+test_mechanical_policy_rejects_valid_but_regressive_models (test_gate.GateControls.test_mechanical_policy_rejects_valid_but_regressive_models) ... ok
+test_original_non_elf_bytes_survive_native_git_with_crlf (test_gate.GateControls.test_original_non_elf_bytes_survive_native_git_with_crlf) ... ok
+test_parent_failure_zero_hit_timeout_and_wrong_filtered_count_never_pass (test_gate.GateControls.test_parent_failure_zero_hit_timeout_and_wrong_filtered_count_never_pass) ... ok
+test_resource_integrity_and_lifecycle_are_not_inferred_from_counts (test_gate.GateControls.test_resource_integrity_and_lifecycle_are_not_inferred_from_counts) ... ok
+test_resource_receipt_is_one_complete_object (test_gate.GateControls.test_resource_receipt_is_one_complete_object) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.022s
+
+OK
+{"downloaded_files": 5, "retained_non_elf": 4, "artifact_only_elf": 1}
+{"committed_raw_files_verified": 4, "original_sha256_identity": true}
+{'actual_controls': 10, 'all_passed_without_skips': True}

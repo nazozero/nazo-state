@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "HEAD",
+    "HEAD^{tree}"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-replication-optimized/out/sources/candidate",
+  "elapsed_seconds": 0.0014648819999933949,
+  "ended_utc": "2026-12-11T17:23:52.547342+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:23:52.545877+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

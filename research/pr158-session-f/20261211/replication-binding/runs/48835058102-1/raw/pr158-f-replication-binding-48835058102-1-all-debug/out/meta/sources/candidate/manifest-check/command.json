@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-all-debug/out/sources/candidate",
+  "elapsed_seconds": 0.26431222299999035,
+  "ended_utc": "2026-12-11T17:25:27.436683+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:25:27.172385+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

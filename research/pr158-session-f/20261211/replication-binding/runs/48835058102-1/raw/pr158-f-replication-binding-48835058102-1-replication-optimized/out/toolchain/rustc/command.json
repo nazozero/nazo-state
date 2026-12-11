@@ -1,0 +1,14 @@
+{
+  "command": [
+    "rustc",
+    "+1.100.0",
+    "-Vv"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "elapsed_seconds": 0.01552285500000039,
+  "ended_utc": "2026-12-11T17:23:50.501116+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:23:50.485595+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

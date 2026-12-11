@@ -1,0 +1,24 @@
+{
+  "command": [
+    "cargo",
+    "+1.100.0",
+    "test",
+    "-p",
+    "nazo-state-server",
+    "--lib",
+    "--all-features",
+    "--no-run",
+    "--locked",
+    "--message-format=json",
+    "--verbose",
+    "--target-dir",
+    "/home/runner/work/_temp/pr158-f-binding-all-debug/out/target/build/all/debug/parent"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-all-debug/out/sources/parent",
+  "elapsed_seconds": 40.71624709800001,
+  "ended_utc": "2026-12-11T17:26:08.239689+00:00",
+  "returncode": 101,
+  "started_utc": "2026-12-11T17:25:27.523456+00:00",
+  "timed_out": false,
+  "timeout_seconds": 1500
+}

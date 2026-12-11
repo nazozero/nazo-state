@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "sparse-checkout",
+    "disable"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-binding-replication-optimized/out/sources/parent",
+  "elapsed_seconds": 0.11381998199999543,
+  "ended_utc": "2026-12-11T17:23:51.231780+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:23:51.117964+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

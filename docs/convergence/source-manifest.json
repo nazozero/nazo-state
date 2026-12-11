@@ -7961,6 +7961,802 @@
       "bytes": 259,
       "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
     },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/.gitattributes": {
+      "bytes": 13,
+      "sha256": "dca0153464713ed09f6c4107166383929574608387e3ec787ce3dc1e54a68fb2"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/README.md": {
+      "bytes": 543,
+      "sha256": "5af79aacb723d27327e1b3c372d633b2c00e0445ab4db9c7eeb9c272aeb8271f"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/published-artifacts.json": {
+      "bytes": 3289,
+      "sha256": "67acf14d6814ebc006a261e55c954f9f88ac414746ed53f7df76a42dedc2b21b"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/gate-wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/gate-wrapper.stdout.log": {
+      "bytes": 228,
+      "sha256": "c7df2a2e4ee4547789ef19bc6681e22beebbaceacedfa280da783fa8746883a3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/candidate/build/command.json": {
+      "bytes": 623,
+      "sha256": "4ff18c640b63f0654c8699e00a31bda4535469ca8c963f9e22781e9796cdeb31"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/candidate/build/environment.json": {
+      "bytes": 541,
+      "sha256": "6bf2578078b14891e999459b013d8bb3d9321c05c9b29e821edae9ea421f5f25"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/candidate/build/stderr.log": {
+      "bytes": 284774,
+      "sha256": "faa6a2cf806f880894591caf061c92c04fdc1131af8eaa830ec654058a583620"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/candidate/build/stdout.log": {
+      "bytes": 165016,
+      "sha256": "e9d28b5b9b3cc09edaf4267e21b0904f20a5b9fc1092a49066e62af6d5ee9377"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/parent/build/command.json": {
+      "bytes": 617,
+      "sha256": "2291c5a0c82defcd7688fd5a49ecf598d00c0e2a82f18acf1f550de5cb1ff5df"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/parent/build/environment.json": {
+      "bytes": 541,
+      "sha256": "6bf2578078b14891e999459b013d8bb3d9321c05c9b29e821edae9ea421f5f25"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/parent/build/stderr.log": {
+      "bytes": 285502,
+      "sha256": "af14a84b44680d7c15efdc41963d7c0af3405681369314c0ab7d9fc276badbc4"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/all/debug/parent/build/stdout.log": {
+      "bytes": 163933,
+      "sha256": "978ba6aa6a79c3df5ebdc85924ea65dab5a6337f333ec7d1b13dcf062e6dfe83"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/file-hashes.json": {
+      "bytes": 8356,
+      "sha256": "39967055edab65b7536a600de13e8896c27f8f3af7c70ba41048a42649456d79"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/checkout/command.json": {
+      "bytes": 467,
+      "sha256": "a9bad3982bad372b79ae5b63c004e40feb79cb46b0b9744e13d8d9694bc1bcda"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "96cc5ceab5b61b857ef9d806599e73c6a2b8d6e9a445ae556307da0de7263d17"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/checkout/stdout.log": {
+      "bytes": 99,
+      "sha256": "ee433de58670abfd7dc873bc6b47a033096d1b04be2608a0d0bf77e3350a82c5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/full-checkout/command.json": {
+      "bytes": 367,
+      "sha256": "8387d1cb35791687dee717dc5b47ecd9c89c999e5ee7ac10c635748683d474ac"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/manifest-check/command.json": {
+      "bytes": 398,
+      "sha256": "15ee7f79a4dcdbb4cde0cff45cbf02ff3937312209b245000bed519d749d231a"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/original-source.json": {
+      "bytes": 261,
+      "sha256": "f4b9cc0e8e0478dbcb7eaff0303fbe94c4e994ad2677734cb48822da0f9afbf0"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "d48611bdda046c0b67ff69da0760e81e2cd95d715ee510e0b0215c9114f1111b"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "ab5fe96ded943a997a74da5ad0ef63cc19325147c587220aed0491f2646d5821"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/tree/command.json": {
+      "bytes": 380,
+      "sha256": "c1225c005ce77d85e30352fbe3cec87a68d313db6ac2267a57bcbf23193581ef"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "349a5c43a51227ac498f0782394ac2c44d9c3250b384e7e3ee924e8dc9b22fe4"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/verified-clean-status/command.json": {
+      "bytes": 396,
+      "sha256": "b3648c8241d2893b54baa21029af6490157c472f4a1b474018af450e71d4dbdf"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/candidate/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/paired-source.json": {
+      "bytes": 250267,
+      "sha256": "7733df204b8614c5b3e9e3f01b978d2898adf381919b4870254ef6815b34c0e7"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/checkout/command.json": {
+      "bytes": 464,
+      "sha256": "b6dc01e97d100e2ccb0ac6eea99a5ea717d8dbcdab4bc8a8509a8a978b8f60fa"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "ca0a4e76f9de1965e6c1df6280edcaa3b84f41c9773d8c12fa56790e133c303c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/checkout/stdout.log": {
+      "bytes": 110,
+      "sha256": "d39f8ab848a735b980d2b37fb0f1cf6299a532a79c062cbfd225e82e4b69e190"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/full-checkout/command.json": {
+      "bytes": 364,
+      "sha256": "ea2f796cb72bfe91524c2b4868ec3386fd7ef9af950efa4fda2ce78687bba5f1"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/manifest-check/command.json": {
+      "bytes": 395,
+      "sha256": "f2ab5b53aa28f046f3b5242ece049ccedecd8706319e32b9d2ee042cb5257f21"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/original-source.json": {
+      "bytes": 261,
+      "sha256": "279db0e26ec2ee2846d2edcf0dd0a9258999e4fa14cf22e16c2f1c7e3d4b20b8"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "7ef4686fb0804bf9e229babfbd4e5b175d8cda2b51528e41f1d4c15636352a45"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "6bee7dab00657b5c3c2c381aa27b7e1dc2b2ca3029805156ec05833f4086b873"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/tree/command.json": {
+      "bytes": 377,
+      "sha256": "52241dc6b1b1858945b66d25e008f4dd91736a197b05ba55231719bde7f0c5f5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "d3c4650bbec9b66b2dee9e7b1739c2b3d2b9a53d046fc3c81ae0d9ba917fac44"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/verified-clean-status/command.json": {
+      "bytes": 393,
+      "sha256": "9f4ed3fdb0bb40c8e741bd3f721d8ce6784d3adaef1bee953dd331419a042d01"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/meta/sources/parent/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/plan.json": {
+      "bytes": 2662,
+      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/result.json": {
+      "bytes": 7047,
+      "sha256": "6c11713e86b6922558bbcfa6ceeeefd6fc5743a58347b19bbf11f7f25fd4e025"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/cargo/command.json": {
+      "bytes": 334,
+      "sha256": "92432732c34daae5ed5959caadff40744b5ce83b818d7bd57f736b275dd1a223"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/cargo/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/cargo/stdout.log": {
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/rustc/command.json": {
+      "bytes": 326,
+      "sha256": "487797b21b233b812254d91b0be4ffe43dfff458e1157d24c10c39ea5363d5d0"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/rustc/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/out/toolchain/rustc/stdout.log": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/source-identity.txt": {
+      "bytes": 82,
+      "sha256": "68adaa1cfeeac534c337a6e36389b0c0c7c2275ce2bae4f0d065e57099699fe5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/source-manifest.json": {
+      "bytes": 56,
+      "sha256": "a59468830af3c9de609aba0ff21c0ba64325df716c27beb23e93c43c3620b5fd"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/source-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/tool-controls.log": {
+      "bytes": 1758,
+      "sha256": "14d8871b1364eaaadea6c6b27c23f5fcf853876b0e9e12018faaff765dfc93bb"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/validated-plan.json": {
+      "bytes": 98,
+      "sha256": "e10e578af52313b4f090f8f1218bd9cd8dc27bf16ca48fc8cc90e8be8bbcf3b1"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-debug/preflight/wrapper.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/gate-wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/gate-wrapper.stdout.log": {
+      "bytes": 240,
+      "sha256": "940e561ee82796d667e9712b0cefb7981faf9c87dc9eb11398dd67db7e787d4f"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/candidate/build/command.json": {
+      "bytes": 652,
+      "sha256": "7c737494c4fc57ef748c575e7f0ff5711134eebef97565a4fbb746bfae98b88d"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/candidate/build/environment.json": {
+      "bytes": 564,
+      "sha256": "6b2cce3844a2412d3edbfd50846886bf4f07a4e2f3211332f3ad18931f9c94e3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/candidate/build/stderr.log": {
+      "bytes": 297956,
+      "sha256": "c143598dec578cf310decc071d4011a785086c42890b4f62cfadb69e05797416"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/candidate/build/stdout.log": {
+      "bytes": 169035,
+      "sha256": "91c17034207c83ebb86fc9188984c6dbd34dda594b85521e8835f14976f30f04"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/parent/build/command.json": {
+      "bytes": 642,
+      "sha256": "d3a9ee720f2ce164e5ebecf6d8ebf8976e50e7baa9973c4f9267821ffe6e4245"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/parent/build/environment.json": {
+      "bytes": 564,
+      "sha256": "6b2cce3844a2412d3edbfd50846886bf4f07a4e2f3211332f3ad18931f9c94e3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/parent/build/stderr.log": {
+      "bytes": 298681,
+      "sha256": "9329dc70022160be37195b71c8fc9c4942b8fc98a115265eb99884ad81c62d76"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/all/optimized/parent/build/stdout.log": {
+      "bytes": 167949,
+      "sha256": "14affa10558404cd0e71d3135634898eefb73a5a20c002145ac37217481bc038"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/file-hashes.json": {
+      "bytes": 8388,
+      "sha256": "b15966bfcfd7ae9d40ce0c79464c582763c8cc2619468c195c3318f9b3552a2a"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/checkout/command.json": {
+      "bytes": 471,
+      "sha256": "836eaf75632b0e4ff87824247cb2e5111458cf0c7e0a3cf928b8b9cde25493fc"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "96cc5ceab5b61b857ef9d806599e73c6a2b8d6e9a445ae556307da0de7263d17"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/checkout/stdout.log": {
+      "bytes": 99,
+      "sha256": "ee433de58670abfd7dc873bc6b47a033096d1b04be2608a0d0bf77e3350a82c5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/full-checkout/command.json": {
+      "bytes": 372,
+      "sha256": "c05844ebbc4988d502a0c02b6f1eac5844c7b275f5e02f4b619d46aeea40c669"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/manifest-check/command.json": {
+      "bytes": 402,
+      "sha256": "e3fab3a784978e3eb9586576f570b40b99ff68df2f518b5eec0aa31cdcd75583"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/original-source.json": {
+      "bytes": 261,
+      "sha256": "f4b9cc0e8e0478dbcb7eaff0303fbe94c4e994ad2677734cb48822da0f9afbf0"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "1d1bc34461a48672b87fdc6e18a35d73f73f25a204901af5d6286793ed0d73b9"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "ab5fe96ded943a997a74da5ad0ef63cc19325147c587220aed0491f2646d5821"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/tree/command.json": {
+      "bytes": 383,
+      "sha256": "f9bbb614f362c099aff7a420251447bc9aafa9e4ace22693e24e41b76e22c1e4"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "349a5c43a51227ac498f0782394ac2c44d9c3250b384e7e3ee924e8dc9b22fe4"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/verified-clean-status/command.json": {
+      "bytes": 399,
+      "sha256": "080738d3a779f67acb575816274081f06469b4bcc482e3c6894c3655eae9dcb2"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/candidate/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/paired-source.json": {
+      "bytes": 250267,
+      "sha256": "7733df204b8614c5b3e9e3f01b978d2898adf381919b4870254ef6815b34c0e7"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/checkout/command.json": {
+      "bytes": 468,
+      "sha256": "dc5306c987139358b8fcf1a179fe541e0c6d5b51a765d9ed71ac8aee3e0a69f6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "ca0a4e76f9de1965e6c1df6280edcaa3b84f41c9773d8c12fa56790e133c303c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/checkout/stdout.log": {
+      "bytes": 110,
+      "sha256": "d39f8ab848a735b980d2b37fb0f1cf6299a532a79c062cbfd225e82e4b69e190"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/full-checkout/command.json": {
+      "bytes": 368,
+      "sha256": "4f0a2ae184ff44c168d6320f0aeb3b3aa179be5e6c5b76d0ab889b1464e3f735"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/manifest-check/command.json": {
+      "bytes": 399,
+      "sha256": "49197f68d3a89f7a8b4db2f275d7df3a83aec4e9854ec7c27fb86653c40bc8e2"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/original-source.json": {
+      "bytes": 261,
+      "sha256": "279db0e26ec2ee2846d2edcf0dd0a9258999e4fa14cf22e16c2f1c7e3d4b20b8"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "4c4958fa44b628f028c5c41f62d842d75e5655137522e7948c157c272d807549"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "6bee7dab00657b5c3c2c381aa27b7e1dc2b2ca3029805156ec05833f4086b873"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/tree/command.json": {
+      "bytes": 380,
+      "sha256": "98e9b8023715f599530b35404200579fbd4bb34e030b9537412055c7496b69ec"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "d3c4650bbec9b66b2dee9e7b1739c2b3d2b9a53d046fc3c81ae0d9ba917fac44"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/verified-clean-status/command.json": {
+      "bytes": 396,
+      "sha256": "503d25477c81418ecc5f0aa2e48ac8b9d7c39152f37e2abc7f8e88e296484f10"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/meta/sources/parent/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/plan.json": {
+      "bytes": 2662,
+      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/result.json": {
+      "bytes": 7081,
+      "sha256": "d0da7c0870e90ca57bcb123d0ee8d2d27f56a62eeff2ee61d85a7fc51bd32a99"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/cargo/command.json": {
+      "bytes": 334,
+      "sha256": "e206abdb599407f7fb262adc6e646b040dc6bedd1930b2a9e6eba45a6d1934bf"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/cargo/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/cargo/stdout.log": {
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/rustc/command.json": {
+      "bytes": 328,
+      "sha256": "1d6d680d915f7f0521e4a95c4883d923d4a3a704f69b2d742910c9c8badbdb10"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/rustc/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/out/toolchain/rustc/stdout.log": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/source-identity.txt": {
+      "bytes": 82,
+      "sha256": "68adaa1cfeeac534c337a6e36389b0c0c7c2275ce2bae4f0d065e57099699fe5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/source-manifest.json": {
+      "bytes": 56,
+      "sha256": "a59468830af3c9de609aba0ff21c0ba64325df716c27beb23e93c43c3620b5fd"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/source-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/tool-controls.log": {
+      "bytes": 1758,
+      "sha256": "b03312744f090a16f0b2c96528e362bf383e1a7a3549b43437ffe4e7836a0e0d"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/validated-plan.json": {
+      "bytes": 102,
+      "sha256": "e8b1cf66048c26b98112838cfaae306cb4c30f0212e67df67093f79c317c87c7"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-all-optimized/preflight/wrapper.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/gate-wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/gate-wrapper.stdout.log": {
+      "bytes": 264,
+      "sha256": "d9b86d84731be0df1618ec7e9be9462a48233cc7c3e96d35407eef5ef28ad567"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/file-hashes.json": {
+      "bytes": 8450,
+      "sha256": "01ff88a063cd6a64404ce65d4e6e4326b139b232ce31227638ffdb378e2b6e00"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/checkout/command.json": {
+      "bytes": 478,
+      "sha256": "982fb042e61fd01d15e1b2536f558461aef8e54bc1282a1da2c924da70e8445d"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "96cc5ceab5b61b857ef9d806599e73c6a2b8d6e9a445ae556307da0de7263d17"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/checkout/stdout.log": {
+      "bytes": 99,
+      "sha256": "ee433de58670abfd7dc873bc6b47a033096d1b04be2608a0d0bf77e3350a82c5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/full-checkout/command.json": {
+      "bytes": 380,
+      "sha256": "954eae4f12147ac8e785606e40fa8b7ca9522bda2bd2acbfb064aa08b1c3a878"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/manifest-check/command.json": {
+      "bytes": 409,
+      "sha256": "89e43dc77a7161218f5ab007eb6fc2876633329c0b921c741dbcc99a42434a9d"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/original-source.json": {
+      "bytes": 261,
+      "sha256": "f4b9cc0e8e0478dbcb7eaff0303fbe94c4e994ad2677734cb48822da0f9afbf0"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "8d3405ed6f978058c2b237018f804f923fea8bd37fe6e6b83a495dde55468958"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "ab5fe96ded943a997a74da5ad0ef63cc19325147c587220aed0491f2646d5821"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/tree/command.json": {
+      "bytes": 392,
+      "sha256": "6b7a8b746e925cbd27041bc30ba4a9074562789a23ede43990153ee9d80b1633"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "349a5c43a51227ac498f0782394ac2c44d9c3250b384e7e3ee924e8dc9b22fe4"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/verified-clean-status/command.json": {
+      "bytes": 407,
+      "sha256": "d8f466bada676c35545286441a82e42f7a7bbcd11c999c6df7be9892ee19783b"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/candidate/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/paired-source.json": {
+      "bytes": 250267,
+      "sha256": "7733df204b8614c5b3e9e3f01b978d2898adf381919b4870254ef6815b34c0e7"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/checkout/command.json": {
+      "bytes": 476,
+      "sha256": "4f099c02fce5e5510e92f1b8e7b6520ba780a51f042d2b39423a5c8306b68918"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/checkout/stderr.log": {
+      "bytes": 44,
+      "sha256": "ca0a4e76f9de1965e6c1df6280edcaa3b84f41c9773d8c12fa56790e133c303c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/checkout/stdout.log": {
+      "bytes": 110,
+      "sha256": "d39f8ab848a735b980d2b37fb0f1cf6299a532a79c062cbfd225e82e4b69e190"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/full-checkout/command.json": {
+      "bytes": 377,
+      "sha256": "452de9c306a732aa24f0b980591e1bc678a3d1e5600b8fa6b92ac0298d0925cf"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/full-checkout/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/full-checkout/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/manifest-check/command.json": {
+      "bytes": 406,
+      "sha256": "c3294799f7cac37b4b687a7019ea59f7163db17bd5555903b9b3e6d2cfcf8df6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/manifest-check/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/manifest-check/stdout.log": {
+      "bytes": 56,
+      "sha256": "20a0172faa9350d72b8767c0e3e4307de5a82c67fc3521a2fb223913cd547e55"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/original-source.json": {
+      "bytes": 261,
+      "sha256": "279db0e26ec2ee2846d2edcf0dd0a9258999e4fa14cf22e16c2f1c7e3d4b20b8"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/resolve-local/command.json": {
+      "bytes": 389,
+      "sha256": "67d7bfb8a1247655398b9e7e7a27c2e3d7f3cd55fcb0e15ccf696a6b476c5b65"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/resolve-local/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/resolve-local/stdout.log": {
+      "bytes": 41,
+      "sha256": "6bee7dab00657b5c3c2c381aa27b7e1dc2b2ca3029805156ec05833f4086b873"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/tree/command.json": {
+      "bytes": 389,
+      "sha256": "dcbd31847d578582532ed1cac36f74ff6e777663c02ca13dddf9fffbe125bb94"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/tree/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/tree/stdout.log": {
+      "bytes": 82,
+      "sha256": "d3c4650bbec9b66b2dee9e7b1739c2b3d2b9a53d046fc3c81ae0d9ba917fac44"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/verified-clean-status/command.json": {
+      "bytes": 404,
+      "sha256": "fc7a1ed7615aea790f5a87ed3504f5b1a84861284d46c8ffbd5c0f7ddee6a5c3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/verified-clean-status/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/meta/sources/parent/verified-clean-status/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/plan.json": {
+      "bytes": 2662,
+      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/candidate/build/command.json": {
+      "bytes": 720,
+      "sha256": "ae3463bef12f806ef83959b5b953e12b54e5b1aa72ed57457bef328fe5b26ff0"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/candidate/build/environment.json": {
+      "bytes": 564,
+      "sha256": "6b2cce3844a2412d3edbfd50846886bf4f07a4e2f3211332f3ad18931f9c94e3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/candidate/build/stderr.log": {
+      "bytes": 119751,
+      "sha256": "e8e7a91dd1913fa541b7d580e7eac321733970828b423c2e80e26981ec61d376"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/candidate/build/stdout.log": {
+      "bytes": 78352,
+      "sha256": "f2f0a6eba2a5d8d5942b1fb6f3b7adcf260ef7fcf050b78200ec6903387cec95"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/parent/build/command.json": {
+      "bytes": 709,
+      "sha256": "dade4c0cf48f5d5b2f75397a862aba1a0c182b7619e405740737a8062314383a"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/parent/build/environment.json": {
+      "bytes": 564,
+      "sha256": "6b2cce3844a2412d3edbfd50846886bf4f07a4e2f3211332f3ad18931f9c94e3"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/parent/build/stderr.log": {
+      "bytes": 120311,
+      "sha256": "1e08519b2dccfe8249b4322aac57094cd7079b6b15ef5e335b9f373dfd34b1b1"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/replication/optimized/parent/build/stdout.log": {
+      "bytes": 77875,
+      "sha256": "e6269d3b3d48c1a6dfd870ccd042750522fced964b13799c334bbcf8feade7f6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/result.json": {
+      "bytes": 7121,
+      "sha256": "ee568d9abd6aea0408a99f79bb765a2dbe72ea82b48f49c352abf0562aaf1fcb"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/cargo/command.json": {
+      "bytes": 333,
+      "sha256": "dd67e165820dd14c85d48fadf1524713940dd1849d57648282ef56aba1807e97"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/cargo/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/cargo/stdout.log": {
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/rustc/command.json": {
+      "bytes": 327,
+      "sha256": "3798fd9a16dac06564743d9e1dc60d53de4b384f1032ebc4a740193b4b743c41"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/rustc/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/out/toolchain/rustc/stdout.log": {
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/source-identity.txt": {
+      "bytes": 82,
+      "sha256": "68adaa1cfeeac534c337a6e36389b0c0c7c2275ce2bae4f0d065e57099699fe5"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/source-manifest.json": {
+      "bytes": 56,
+      "sha256": "a59468830af3c9de609aba0ff21c0ba64325df716c27beb23e93c43c3620b5fd"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/source-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/tool-controls.log": {
+      "bytes": 1758,
+      "sha256": "027a671e0ddfd987706f6b6167ff6ca2555ff5aa276845e697063b3efefe9310"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/validated-plan.json": {
+      "bytes": 110,
+      "sha256": "6c6ee70e55330e8583a9e16cc20e6f9ad792d66747d7e09203de463382c80d3b"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/wrapper.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/raw/pr158-f-replication-binding-48835058102-1-replication-optimized/preflight/wrapper.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/replication-binding/runs/48835058102-1/retention-receipt.json": {
+      "bytes": 85473,
+      "sha256": "f8b002af0159c2af79f7772271124db865246a19708be3a7dafc241a9687bbf8"
+    },
     "research/pr158-session-f/20261211/role-admission/README.md": {
       "bytes": 630,
       "sha256": "ddddfb4f8612c3589fc73330735d1c94341ecac7e24b2da63085a93f2addce68"

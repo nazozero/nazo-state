@@ -1,0 +1,20 @@
+{
+  "removed_inherited_keys": [
+    "CARGO_BUILD_JOBS"
+  ],
+  "set": {
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS": "false",
+    "CARGO_PROFILE_RELEASE_INCREMENTAL": "false",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS": "false",
+    "CARGO_TERM_COLOR": "never",
+    "LC_ALL": "C",
+    "RUST_BACKTRACE": "1",
+    "TZ": "UTC"
+  }
+}
