@@ -1,0 +1,65 @@
+name: PR158 protected bootstrap budget comparison
+
+on:
+  push:
+    branches: [research/pr158-bootstrap-budget-reset2-r1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: parent
+            source: db1323c807fbc8d79fed667ce4fb91cac5a83c6a
+          - role: candidate
+            source: ${{ github.sha }}
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+      CARGO_PROFILE_DEV_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source
+          cache-on-failure: true
+      - name: Verify complete source identity
+        working-directory: source
+        run: python3 tools/source_manifest.py check
+      - name: Check fresh-process cold and warm destination heaps
+        working-directory: source
+        run: |
+          mkdir -p target/bootstrap-budget
+          git rev-parse HEAD > target/bootstrap-budget/source-head.txt
+          git rev-parse HEAD^{tree} > target/bootstrap-budget/source-tree.txt
+          rustc +1.100.0 -vV > target/bootstrap-budget/compiler.txt
+          cargo +1.100.0 test -p nazo-state-server --all-features --lib --locked script::vm::protected::budget_tests::protected_bootstrap_fresh_vms_keep_budget_and_loading_state -- --exact --nocapture --test-threads=1 2>&1 | tee target/bootstrap-budget/test.log
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path('target/bootstrap-budget/test.log').read_text()
+          assert 'test script::vm::protected::budget_tests::protected_bootstrap_fresh_vms_keep_budget_and_loading_state ... ok' in text
+          assert 'test result: ok. 1 passed; 0 failed; 0 ignored;' in text
+          PY
+      - name: Retain both success and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-bootstrap-budget-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source/target/bootstrap-budget
+          if-no-files-found: warn
+          retention-days: 30

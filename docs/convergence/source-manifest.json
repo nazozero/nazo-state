@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-bootstrap-budget.yml": {
+      "bytes": 2425,
+      "sha256": "f088ec16f413ca7432c171fc547d1ce8c6786aa6ea7fe3e1df0655867a269059"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -1174,8 +1178,8 @@
       "sha256": "d6389a0e0bd3a43fab2479cb11123d35eae82e8da441e2efb1b5782378a51351"
     },
     "crates/nazo-state-server/src/script/vm/protected.rs": {
-      "bytes": 4742,
-      "sha256": "5e813f10bd22909e3d79a69895d1aa72b1cdf337fc61a373a06fefd5887b33e7"
+      "bytes": 5629,
+      "sha256": "d6ab134750dc321955204ecbec0932253267a966ad9ea0b3c37aeace52967fbb"
     },
     "crates/nazo-state-server/src/script/vm/protected/budget_tests.rs": {
       "bytes": 7812,
