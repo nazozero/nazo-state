@@ -3,6 +3,8 @@ use crate::ByteEdit;
 use std::{borrow::Cow, io};
 mod ring;
 #[cfg(test)]
+mod single_read_tests;
+#[cfg(test)]
 mod tests;
 pub(super) use ring::{View as ListView, encode as encode_list};
 
