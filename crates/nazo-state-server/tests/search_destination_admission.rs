@@ -24,8 +24,9 @@ struct Row {
     no_evict: bool,
 }
 type Image = BTreeMap<Vec<u8>, Row>;
+type Edits = Vec<(Vec<u8>, TransactionEdit)>;
 
-fn capture(read: &dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, Image)> {
+fn capture(read: &dyn TransactionRead) -> io::Result<(Edits, Image)> {
     let mut image = Image::new();
     read.visit(&mut |key, row| {
         image.insert(

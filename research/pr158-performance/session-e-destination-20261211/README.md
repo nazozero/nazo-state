@@ -1,8 +1,10 @@
 # Session E: destination indexing source checkpoint
 
-**Unvalidated source checkpoint, not an integration recommendation.** This
-candidate has not been compiled or run locally. The new raw-projection oracle
-and the reduced-capability cases remain unexecuted.
+**Candidate correctness still pending; not an integration recommendation.**
+The independent parent raw-projection oracle has now reproduced a physical
+projection residue. The candidate's default ThinLTO release build and existing
+fault gates passed in CI, but the new oracle's run was blocked by Clippy; the
+following source update resolves that test-only type-alias lint.
 
 The starting point is PR #158 head
 `3207c15d75d926846fde6d3e368d4de81a4dca3d`. Static review found four command
@@ -55,5 +57,29 @@ The actual server SHA256 matched its manifest:
 Its CI release build used Rust 1.100.0, ThinLTO and server codegen-units 128;
 these build settings are recorded only for correctness provenance.
 
-Source-manifest freeze/check and whitespace/format checks are source consistency
-checks. They are not evidence that this candidate compiles or passes its tests.
+## Parent physical projection evidence and first CI attempt
+
+On 2026-12-11 at 09:36:34 UTC, the exact public oracle was linked to B's
+clean `3207c15d75d926846fde6d3e368d4de81a4dca3d` full-service libraries.
+Both direct and EXEC tests failed at the first Hash/MSETEX-XX assertion:
+the destination changed but its committed FD projection remained. The
+32-millisecond run reached Memory only; later JSON, other command families,
+Write and Sync cases were not reached and are not claimed as parent failures.
+This is compatible with the earlier empty TCP query result.
+
+The parent oracle executable SHA256 was
+`7004c2c84c86f19be422b1eb46a589f6e527002967bc22ee36e4a4eb8fb53a4d`,
+source SHA256
+`f33030ae22f35799ae5b41e37b0e355d6b153a14b983f6a44fdf19dd17ca61ec`,
+and original run log SHA256
+`03cde9e4f3e7ec44dc295b0893e744488dc2f28b9dfce0a4e2123b9d65f68614`.
+The artifacts remain under
+`/workspace/scratch/8723926469fb/validation/destination-parent-oracle-v1/`.
+
+[First candidate CI run](https://github.com/nazozero/nazo-state/actions/runs/48756652208)
+passed release-correctness. Its correctness job stopped at Clippy's
+`type_complexity` warning for the oracle's `capture` return type; workspace
+tests after that step were skipped. Introducing the local `Edits` alias keeps
+the test and production behavior unchanged. The failure is retained, not
+reclassified as a test pass. Source-manifest and formatting checks establish
+source consistency, not runtime correctness.
