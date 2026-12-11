@@ -10,7 +10,7 @@ import tempfile
 import time
 import traceback
 from replica import process
-from topology import free_port, wait_for, request
+from topology import free_ports, wait_for, request
 from wire import Connection
 
 
@@ -71,8 +71,8 @@ def reverse_failover_receipt(root, ports, master, replica, *,
 def run(candidate, cli, reference=None):
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        ports = [free_port() for _ in range(3)]
-        buses = [free_port() for _ in range(3)]
+        endpoints = free_ports(6)
+        ports, buses = endpoints[:3], endpoints[3:]
         commands=[]
         processes=[]
         for i,(port,bus) in enumerate(zip(ports,buses)):
@@ -197,8 +197,8 @@ def failover(candidate, cli, reference=None, master_index=0):
 
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        ports = [free_port() for _ in range(4)]
-        buses = [free_port() for _ in range(4)]
+        endpoints = free_ports(8)
+        ports, buses = endpoints[:4], endpoints[4:]
         master = ports[master_index]
         survivors = [port for i, port in enumerate(ports) if i != master_index]
         processes = []

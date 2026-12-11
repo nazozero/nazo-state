@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 6918,
-      "sha256": "c6b5c8096313df95fa5fee3450c595063396f7a0f595eb2966a9abe632504a2f"
+      "bytes": 7048,
+      "sha256": "51fa231df6750e3285593b479dade42f64165a39def0401eda00a3d86eb94822"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -8826,8 +8826,8 @@
       "sha256": "0710327a529ec3b0c4b563ace0535b3e7eebe02c83abf80562b480ccda0d6073"
     },
     "tools/redis_compat/cluster.py": {
-      "bytes": 21090,
-      "sha256": "cef83ce903ce3762fb6f04dea30b6526d94ac57c679028e013880e20c5c29fff"
+      "bytes": 21071,
+      "sha256": "650b2e75577c1e1bbee11186069d1a4381bc0dc093f1a3d096267cc9f8995d7c"
     },
     "tools/redis_compat/cluster_asm_boundary.py": {
       "bytes": 7080,
