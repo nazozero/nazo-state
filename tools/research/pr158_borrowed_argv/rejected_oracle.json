@@ -1,0 +1,146 @@
+{
+  "run_id": 48831472188,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48831472188",
+  "tools": "14b3f0230e35e3107d542be4f0a7217014fbbefc",
+  "parent": "bddf4079aabdc9f911df988015fdfb7616d5151f",
+  "candidate": "715723c649e9ed4dd9a0b5acd8e07ce69fff661a",
+  "artifacts": [
+    {
+      "id": 16548710192,
+      "name": "borrowed-argv-48831472188-1-full-debug",
+      "bytes": 169300,
+      "digest": "sha256:0f7341e9a08dc6b0f198c7669f1efa3a385ac3953465cd0eab0d75d6b734acc6",
+      "features": "full",
+      "profile": "debug",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "actual_passed": 1,
+      "actual_failed": 1,
+      "candidate_executed": false,
+      "layout_observations": 0,
+      "public_protocol_cases": 0,
+      "verified_members": 27
+    },
+    {
+      "id": 16547274952,
+      "name": "borrowed-argv-48831472188-1-minimal-optimized",
+      "bytes": 52818,
+      "digest": "sha256:2e89a26c760f5928a96a572b5ae5506b9239e200da498737cb343bdf2fe879f0",
+      "features": "minimal",
+      "profile": "optimized",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "actual_passed": 1,
+      "actual_failed": 1,
+      "candidate_executed": false,
+      "layout_observations": 0,
+      "public_protocol_cases": 0,
+      "verified_members": 27
+    },
+    {
+      "id": 16550250241,
+      "name": "borrowed-argv-48831472188-1-minimal-debug",
+      "bytes": 51284,
+      "digest": "sha256:305d0a6a924ff0b8c3c61b23a5de51238acc9a82916af1c44036460207b1e367",
+      "features": "minimal",
+      "profile": "debug",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "actual_passed": 1,
+      "actual_failed": 1,
+      "candidate_executed": false,
+      "layout_observations": 0,
+      "public_protocol_cases": 0,
+      "verified_members": 27
+    },
+    {
+      "id": 16549870676,
+      "name": "borrowed-argv-48831472188-1-full-optimized",
+      "bytes": 171301,
+      "digest": "sha256:e7c9f32d74b173c38b7cb0511ddac3ee90af9018eba5969c5cb9855df645a064",
+      "features": "full",
+      "profile": "optimized",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "actual_passed": 1,
+      "actual_failed": 1,
+      "candidate_executed": false,
+      "layout_observations": 0,
+      "public_protocol_cases": 0,
+      "verified_members": 27
+    }
+  ],
+  "actual_passed": 4,
+  "actual_failed": 4,
+  "candidate_executed": false,
+  "layout_observations": 0,
+  "public_protocol_cases": 0,
+  "checksummed_members": 108,
+  "raw_zip_bytes": 444703,
+  "finding": "CI Rust 1.100.0 parent Map::nth evaluates skipped mappings; the shared oracle panicked at its first nth(2) assertion. Candidate nth/last shortcuts are rejected. Corrected source uses the default methods.",
+  "local_probe": "Installed stable is Rust 1.100.1. Separate std-only probes observe nth/last/count visiting [0,9], panicking, leaving one item and resuming with b. This is not claimed to be the CI compiler.",
+  "performance_accepted": false,
+  "local_probe_summary": {
+    "scope": "std-only supplementary evidence, not CI Rust 1.100.0 or repository/performance validation",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+    "direct_methods": [
+      {
+        "operation": "nth",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ]
+      },
+      {
+        "operation": "last",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ]
+      },
+      {
+        "operation": "count",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ]
+      }
+    ],
+    "resumable_methods": [
+      {
+        "operation": "nth",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ],
+        "remaining": 1,
+        "resumed_with_b": true
+      },
+      {
+        "operation": "last",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ],
+        "remaining": 1,
+        "resumed_with_b": true
+      },
+      {
+        "operation": "count",
+        "panicked": true,
+        "span_starts_visited": [
+          0,
+          9
+        ],
+        "remaining": 1,
+        "resumed_with_b": true
+      }
+    ],
+    "source_sha256": {
+      "map_probe.rs": "98f027553a724dbab6e0949062b331c4d0d042be4f730c5ed97021c9963f6a3c",
+      "map_consumption_probe.rs": "94a81e0e41ae66f1563087369d6cdedcfe1c0e50fe71077981bca608fcb0a3ee"
+    },
+    "raw_directory": "/workspace/scratch/4c5a7b71e4be/borrowed-argv-gate-audit"
+  }
+}

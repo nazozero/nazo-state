@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15288,
+      "sha256": "f889bad3d661fae6dd0ee85ae6036bd0f935b75a4b5725a916cfcc3a14cb1b87"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-borrowed-argv-oracle-supplement.yml": {
+      "bytes": 1565,
+      "sha256": "6d4e133e90478cb9277711f9599d9f8f3e35dbc5c0a92b10f0e5db04034143d3"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10732,6 +10736,50 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_borrowed_argv/README.md": {
+      "bytes": 7583,
+      "sha256": "5a4b90305f7fbe5b5f91511b3e300445745bb92c324a756a25d4575a5bfd3e0d"
+    },
+    "tools/research/pr158_borrowed_argv/SUPPLEMENT.md": {
+      "bytes": 4472,
+      "sha256": "b05c28a9f6bcac51ddc992685f958e6b587187d22c0f373c69220022e5c06f18"
+    },
+    "tools/research/pr158_borrowed_argv/inherited-evidence.json": {
+      "bytes": 3598,
+      "sha256": "8ade2ce9c766085bad3bc46b24f43fbbdb0f6282be416b193ccacd623b900b78"
+    },
+    "tools/research/pr158_borrowed_argv/pair.json": {
+      "bytes": 1974,
+      "sha256": "0f25b0bb9683743353f0deaeaf0528b75ad8f3d8d6deacbcb6f8857eb98dd74c"
+    },
+    "tools/research/pr158_borrowed_argv/protocol.py": {
+      "bytes": 3420,
+      "sha256": "832e9852d620f3eca0e453e9ae9bdb563a1f875e41fcd1807180e6acac366050"
+    },
+    "tools/research/pr158_borrowed_argv/rejected_oracle.json": {
+      "bytes": 4701,
+      "sha256": "5deda5ab322b2092776091dba6d0d83991d6cdc10bc17cb9a63cb0e155038478"
+    },
+    "tools/research/pr158_borrowed_argv/run_gate.py": {
+      "bytes": 26401,
+      "sha256": "07a61fab588b9fa44122b9e73395264f571f4d33998d26ae14296ff66d1c60b1"
+    },
+    "tools/research/pr158_borrowed_argv/run_supplement.py": {
+      "bytes": 10554,
+      "sha256": "2c864fe950a22ecd9d0d4eb8f0fa2a9fcece5518bf59fda49fd798b3f72e0911"
+    },
+    "tools/research/pr158_borrowed_argv/supplement-pair.json": {
+      "bytes": 2501,
+      "sha256": "26a7be8bf15c9072faa0ba7d2bae0b3c5a571d39ba34d46f7895caa52a6d6cbc"
+    },
+    "tools/research/pr158_borrowed_argv/test_controls.py": {
+      "bytes": 15785,
+      "sha256": "e680a07415adb4c354288918361e7044e7e54dface7853991b5528d674641bc6"
+    },
+    "tools/research/pr158_borrowed_argv/test_supplement.py": {
+      "bytes": 5428,
+      "sha256": "6b69752c308a5f4a857113a0cd88164055c26ba56f5303e2b69685e3f5db9307"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

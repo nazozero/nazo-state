@@ -1,0 +1,88 @@
+{
+  "run_id": 48837719100,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48837719100",
+  "tool": "3b759c804d6586b33602a3e6b75ff921a2d6da53",
+  "pair": {
+    "parent": "52e18554d06c58aeccb893b50b4a54d26c3a6ef8",
+    "candidate": "4965fa1077ae15073bec6f749d311765707017e8"
+  },
+  "actual_passed": 74,
+  "actual_failed": 8,
+  "not_executed": 0,
+  "blocked": 0,
+  "protocol_cases": 24,
+  "layout_observations": 12,
+  "checksummed_members": 454,
+  "raw_zip_bytes": 1453258,
+  "omitted_empty_lock_files": 16,
+  "failed_test": "embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics",
+  "supplement_executions": 8,
+  "layout_counterexample": "64-bit Args and iterator stay 32 B; Option<Args> grows 32 to 40 B. Representation/stack-layout cost, not an external FFI ABI claim.",
+  "performance_accepted": false,
+  "profile_scope": "O0 and explicit O3/LTO-off/CGU128. No default ThinLTO/CGU1 performance acceptance.",
+  "binary_scope": "Original gate ELF hashes and execution receipts are linked; ELF bytes were not duplicated in these artifacts.",
+  "artifacts": [
+    {
+      "id": 16552831153,
+      "name": "borrowed-argv-48837719100-1-minimal-optimized",
+      "bytes": 120618,
+      "digest": "sha256:ccc60e90f5a4c40823722e01fd4a831cd1f7374d9c66437bd90080c6821f461f",
+      "features": "minimal",
+      "profile": "optimized",
+      "verified_members": 92,
+      "omitted_empty_lock_files": []
+    },
+    {
+      "id": 16552445603,
+      "name": "borrowed-argv-48837719100-1-minimal-debug",
+      "bytes": 117823,
+      "digest": "sha256:ddd9a856fe756ac1ec661c209c08b6e36b90d669aa533d0c6b7a58211c856d6d",
+      "features": "minimal",
+      "profile": "debug",
+      "verified_members": 92,
+      "omitted_empty_lock_files": []
+    },
+    {
+      "id": 16551014750,
+      "name": "borrowed-argv-48837719100-1-full-debug",
+      "bytes": 604561,
+      "digest": "sha256:e892e8086db848f2cb98bacdef37f9624bbc51ec17c9fc7815b8517bb7a70f68",
+      "features": "full",
+      "profile": "debug",
+      "verified_members": 135,
+      "omitted_empty_lock_files": [
+        "candidate/protocol-cases/sync-resp2/store/.lock",
+        "candidate/protocol-cases/sync-resp3/store/.lock",
+        "candidate/protocol-cases/write-resp2/store/.lock",
+        "candidate/protocol-cases/write-resp3/store/.lock",
+        "parent/protocol-cases/sync-resp2/store/.lock",
+        "parent/protocol-cases/sync-resp3/store/.lock",
+        "parent/protocol-cases/write-resp2/store/.lock",
+        "parent/protocol-cases/write-resp3/store/.lock"
+      ]
+    },
+    {
+      "id": 16552482633,
+      "name": "borrowed-argv-48837719100-1-full-optimized",
+      "bytes": 610256,
+      "digest": "sha256:af714b922e13a692c2ebdf2b7982483b6c563196e5142dbdfcf0a4844b97c94c",
+      "features": "full",
+      "profile": "optimized",
+      "verified_members": 135,
+      "omitted_empty_lock_files": [
+        "candidate/protocol-cases/sync-resp2/store/.lock",
+        "candidate/protocol-cases/sync-resp3/store/.lock",
+        "candidate/protocol-cases/write-resp2/store/.lock",
+        "candidate/protocol-cases/write-resp3/store/.lock",
+        "parent/protocol-cases/sync-resp2/store/.lock",
+        "parent/protocol-cases/sync-resp3/store/.lock",
+        "parent/protocol-cases/write-resp2/store/.lock",
+        "parent/protocol-cases/write-resp3/store/.lock"
+      ]
+    }
+  ],
+  "independent_audit": {
+    "audit.py": "371ff0d7c721dff85bdcd5aead3d1f4d33b884ae852385a468e6cf29cd64e17e",
+    "audit-summary.json": "d60233d40772099e8e416920f2803743bb5f3cbe7cc1cb74c660cb538d79558d"
+  }
+}

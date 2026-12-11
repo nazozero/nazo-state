@@ -1,0 +1,40 @@
+name: PR158 A native argv oracle supplement only
+on:
+  push:
+    branches: [research/pr158-a-borrowed-argv-oracle-supplement-20261211]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [full, minimal]
+        profile: [debug, optimized]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check execution, inheritance and failure-retention controls
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s tools/research/pr158_borrowed_argv -p 'test_*.py' -v
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: rustfmt
+      - name: Check Rust source formatting
+        run: cargo +1.100.0 fmt --all -- --check
+      - name: Execute repaired exact-8 once per immutable arm
+        run: python3 tools/research/pr158_borrowed_argv/run_supplement.py --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' --output "$RUNNER_TEMP/argv-oracle-supplement"
+      - name: Retain original compiler and exact-process evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: argv-oracle-supplement-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.features }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/argv-oracle-supplement
+          include-hidden-files: true
+          if-no-files-found: error

@@ -1,0 +1,50 @@
+{
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "parent": "4cdd516335971a297733afa012cf5bff8359267e",
+  "candidate": "ee55518f7e1826ff4da8a54ae9202e2cef74d566",
+  "trees": {
+    "parent": "897d896b26b36c1fb78a60dcab9dfb969044c58e",
+    "candidate": "51620fbff758dd045ad1309e4a1e4a487b726be2"
+  },
+  "shared_blobs": {
+    "Cargo.toml": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+    "Cargo.lock": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "crates/nazo-state-server/Cargo.toml": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+    "crates/nazo-state-server/src/limits.rs": "1b2aa8e0de53fbd29acc691ec7382340a9d36c4c",
+    "crates/nazo-state-server/src/embedded/argv_tests.rs": "2cd947f77b09c073b130d1a31203dc91b98fba6a",
+    "crates/nazo-state-server/src/resp/args_contract_tests.rs": "209d73bb02091237ce9de6bcf3d5de73f0f45512",
+    "tools/source_manifest.py": "bfbf896a151ae27aef73163279dcb9cff8ed2449",
+    "tools/redis_compat/diagnostics.py": "4f65a09d410f44b2193f33bd8de4118734b05290",
+    "tools/redis_compat/matrix.py": "ae73640f5c9c91fbbcf302958053b235fce609ef",
+    "tools/redis_compat/wire.py": "305b972feb975837d0ee9215b2260d47c47be5e7",
+    "tools/redis_compat/sentinel.py": "f34f4629e2e7e50562483700d7e016040b1d798a"
+  },
+  "candidate_oracle_blob": "bed8ce8854da8ad63be4792395e132f576e52210",
+  "service_features": {
+    "full": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "minimal": []
+  },
+  "profile_boundary": "O0 or explicit O3/LTO-off/CGU128; no default-profile performance claim",
+  "layout_policy": "Record actual Args/Option/iterator sizes and paired deltas, including growth; equal layout does not establish equal CPU/P99/memory cost",
+  "adoption": "pending correctness, actual layout and frozen default full-feature embedded/TCP performance counterexamples",
+  "rejected_draft_run": 48831472188,
+  "unchanged_product_blobs": {
+    "crates/nazo-state-server/src/embedded.rs": "0cd1291b99fa345fc40e560aece7d13cf7a40649",
+    "crates/nazo-state-server/src/resp.rs": "6a28fdb2a386358d77c5971abca344ef41e7c93b",
+    "crates/nazo-state-server/src/resp/borrowed_args_tests.rs": "bed8ce8854da8ad63be4792395e132f576e52210",
+    "crates/nazo-state-server/src/resp/inline.rs": "58009510a148f8a015953d37fd37de19d9119c43"
+  },
+  "publication": "published immutable source objects; branch pending infra",
+  "inherited_run": 48837719100
+}
