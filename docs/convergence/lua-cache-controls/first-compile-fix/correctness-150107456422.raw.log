@@ -1,0 +1,1924 @@
+﻿2026-12-11T16:02:41.5599637Z Current runner version: '2.338.2'
+2026-12-11T16:02:41.5616556Z ##[group]Runner Image Provisioner
+2026-12-11T16:02:41.5617410Z Hosted Compute Agent
+2026-12-11T16:02:41.5617806Z Version: 20261111.635
+2026-12-11T16:02:41.5618235Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T16:02:41.5618681Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T16:02:41.5619074Z Worker ID: {6265e96e-156e-4cc4-b0b2-ae56056f2b95}
+2026-12-11T16:02:41.5619473Z Region: southcentralus
+2026-12-11T16:02:41.5619855Z Cloud: Azure
+2026-12-11T16:02:41.5620178Z ##[endgroup]
+2026-12-11T16:02:41.5621482Z ##[group]Operating System
+2026-12-11T16:02:41.5621860Z Ubuntu
+2026-12-11T16:02:41.5622168Z 26.04.1
+2026-12-11T16:02:41.5622510Z LTS
+2026-12-11T16:02:41.5622816Z ##[endgroup]
+2026-12-11T16:02:41.5623220Z ##[group]Runner Image
+2026-12-11T16:02:41.5623579Z Image: ubuntu-26.04
+2026-12-11T16:02:41.5623913Z Version: 20261129.15.1
+2026-12-11T16:02:41.5624695Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T16:02:41.5625582Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T16:02:41.5626133Z ##[endgroup]
+2026-12-11T16:02:41.5626757Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T16:02:41.5628146Z Contents: read
+2026-12-11T16:02:41.5628520Z Metadata: read
+2026-12-11T16:02:41.5628894Z ##[endgroup]
+2026-12-11T16:02:41.5630177Z Secret source: Actions
+2026-12-11T16:02:41.5630978Z Cache mode: write
+2026-12-11T16:02:41.5631436Z Prepare workflow directory
+2026-12-11T16:02:41.5866978Z Prepare all required actions
+2026-12-11T16:02:41.5914802Z Getting action download info
+2026-12-11T16:02:41.9824867Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T16:02:42.0507756Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-11T16:02:42.2397462Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-11T16:02:42.7276503Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-11T16:02:42.9293253Z Complete job name: correctness
+2026-12-11T16:02:42.9914139Z ##[group]Run actions/checkout@v4
+2026-12-11T16:02:42.9914799Z with:
+2026-12-11T16:02:42.9915249Z   persist-credentials: false
+2026-12-11T16:02:42.9915909Z   repository: nazozero/nazo-state
+2026-12-11T16:02:42.9921517Z   token: ***
+2026-12-11T16:02:42.9922037Z   ssh-strict: true
+2026-12-11T16:02:42.9922565Z   ssh-user: git
+2026-12-11T16:02:42.9923010Z   clean: true
+2026-12-11T16:02:42.9923553Z   sparse-checkout-cone-mode: true
+2026-12-11T16:02:42.9924162Z   fetch-depth: 1
+2026-12-11T16:02:42.9924618Z   fetch-tags: false
+2026-12-11T16:02:42.9925158Z   show-progress: true
+2026-12-11T16:02:42.9925689Z   lfs: false
+2026-12-11T16:02:42.9926118Z   submodules: false
+2026-12-11T16:02:42.9926650Z   set-safe-directory: true
+2026-12-11T16:02:42.9927321Z   allow-unsafe-pr-checkout: false
+2026-12-11T16:02:42.9928151Z env:
+2026-12-11T16:02:42.9928872Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:42.9929731Z ##[endgroup]
+2026-12-11T16:02:43.2290364Z Syncing repository: nazozero/nazo-state
+2026-12-11T16:02:43.2293065Z ##[group]Getting Git version info
+2026-12-11T16:02:43.2294351Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T16:02:43.2296218Z [command]/usr/bin/git version
+2026-12-11T16:02:43.2297179Z git version 2.56.1
+2026-12-11T16:02:43.2313576Z ##[endgroup]
+2026-12-11T16:02:43.2320145Z Temporarily overriding HOME='/home/runner/work/_temp/eec81c5e-e365-4df6-9f71-01dda53a8f17' before making global git config changes
+2026-12-11T16:02:43.2323061Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T16:02:43.2325049Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T16:02:43.2379628Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T16:02:43.2382165Z ##[group]Initializing the repository
+2026-12-11T16:02:43.2384856Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T16:02:43.2474052Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T16:02:43.2475953Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T16:02:43.2477717Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T16:02:43.2479143Z hint: call:
+2026-12-11T16:02:43.2480001Z hint:
+2026-12-11T16:02:43.2481149Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T16:02:43.2482346Z hint:
+2026-12-11T16:02:43.2483486Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T16:02:43.2485301Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T16:02:43.2486721Z hint:
+2026-12-11T16:02:43.2487633Z hint: 	git branch -m <name>
+2026-12-11T16:02:43.2488613Z hint:
+2026-12-11T16:02:43.2490081Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T16:02:43.2492432Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T16:02:43.2501837Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T16:02:43.2540991Z ##[endgroup]
+2026-12-11T16:02:43.2542280Z ##[group]Disabling automatic garbage collection
+2026-12-11T16:02:43.2545081Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T16:02:43.2573849Z ##[endgroup]
+2026-12-11T16:02:43.2574664Z ##[group]Setting up auth
+2026-12-11T16:02:43.2578679Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T16:02:43.2615323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T16:02:43.3018103Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T16:02:43.3045424Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T16:02:43.3261042Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T16:02:43.3291126Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T16:02:43.3490052Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T16:02:43.3521372Z ##[endgroup]
+2026-12-11T16:02:43.3522343Z ##[group]Fetching the repository
+2026-12-11T16:02:43.3527849Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +b73bd2d5300dd32bb601f057ac13c05fd1152c4f:refs/remotes/origin/research/pr158-session-d-cache-study-20261211
+2026-12-11T16:02:47.2892632Z From https://github.com/nazozero/nazo-state
+2026-12-11T16:02:47.2893257Z  * [new ref]         b73bd2d5300dd32bb601f057ac13c05fd1152c4f -> origin/research/pr158-session-d-cache-study-20261211
+2026-12-11T16:02:47.2896145Z ##[endgroup]
+2026-12-11T16:02:47.2896412Z ##[group]Determining the checkout info
+2026-12-11T16:02:47.2897953Z ##[endgroup]
+2026-12-11T16:02:47.2902399Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T16:02:47.2950362Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T16:02:47.2974719Z ##[group]Checking out the ref
+2026-12-11T16:02:47.2978267Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-d-cache-study-20261211 refs/remotes/origin/research/pr158-session-d-cache-study-20261211
+2026-12-11T16:02:47.7507747Z Switched to a new branch 'research/pr158-session-d-cache-study-20261211'
+2026-12-11T16:02:47.7511908Z branch 'research/pr158-session-d-cache-study-20261211' set up to track 'origin/research/pr158-session-d-cache-study-20261211'.
+2026-12-11T16:02:47.7550384Z ##[endgroup]
+2026-12-11T16:02:47.7592819Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T16:02:47.7612731Z b73bd2d5300dd32bb601f057ac13c05fd1152c4f
+2026-12-11T16:02:47.7619763Z ##[group]Removing auth
+2026-12-11T16:02:47.7622216Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T16:02:47.7645501Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T16:02:47.7863545Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T16:02:47.7882156Z http.https://github.com/.extraheader
+2026-12-11T16:02:47.7886860Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T16:02:47.7912541Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T16:02:47.8125036Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T16:02:47.8148816Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T16:02:47.8358223Z ##[endgroup]
+2026-12-11T16:02:47.8596117Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-11T16:02:47.8596304Z with:
+2026-12-11T16:02:47.8596433Z   toolchain: 1.100.0
+2026-12-11T16:02:47.8596571Z   components: rustfmt, clippy
+2026-12-11T16:02:47.8596714Z env:
+2026-12-11T16:02:47.8596937Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:47.8597202Z ##[endgroup]
+2026-12-11T16:02:47.8638825Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T16:02:47.8676282Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T16:02:47.8676531Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T16:02:47.8676840Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T16:02:47.8677153Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T16:02:47.8677336Z [36;1m  exit 1[0m
+2026-12-11T16:02:47.8677571Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T16:02:47.8677816Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T16:02:47.8678124Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:47.8678413Z [36;1m  else[0m
+2026-12-11T16:02:47.8678646Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:47.8678993Z [36;1m  fi[0m
+2026-12-11T16:02:47.8679183Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T16:02:47.8679482Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:47.8679747Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T16:02:47.8680046Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:47.8680325Z [36;1melse[0m
+2026-12-11T16:02:47.8680455Z [36;1m  delimiter=EOF[0m
+2026-12-11T16:02:47.8680741Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T16:02:47.8681031Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:47.8681264Z [36;1mfi[0m
+2026-12-11T16:02:47.8711652Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:47.8711862Z env:
+2026-12-11T16:02:47.8712228Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:47.8712462Z   toolchain: 1.100.0
+2026-12-11T16:02:47.8712597Z ##[endgroup]
+2026-12-11T16:02:47.8795143Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=15]
+2026-12-11T16:02:47.8797735Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T16:02:47.8819933Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T16:02:47.8820224Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T16:02:47.8845003Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:47.8845195Z env:
+2026-12-11T16:02:47.8845390Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:47.8845689Z ##[endgroup]
+2026-12-11T16:02:47.8889263Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T16:02:47.8890822Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T16:02:47.8908013Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T16:02:47.8908236Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T16:02:47.8908639Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T16:02:47.8909166Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T16:02:47.8909332Z [36;1mfi[0m
+2026-12-11T16:02:47.8932666Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:47.8932854Z env:
+2026-12-11T16:02:47.8933051Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:47.8933295Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:47.8933448Z ##[endgroup]
+2026-12-11T16:02:47.8974472Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=8]
+2026-12-11T16:02:47.8975852Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T16:02:47.8979797Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T16:02:47.8987898Z ##[start-action display=rustup toolchain install 1.100.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T16:02:47.9001232Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T16:02:47.9001600Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T16:02:47.9001838Z [36;1mflags=()[0m
+2026-12-11T16:02:47.9002006Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T16:02:47.9002239Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T16:02:47.9002587Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T16:02:47.9002838Z [36;1mlog=$(mktemp)[0m
+2026-12-11T16:02:47.9002980Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T16:02:47.9003135Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T16:02:47.9003451Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T16:02:47.9003753Z [36;1m    break[0m
+2026-12-11T16:02:47.9003878Z [36;1m  else[0m
+2026-12-11T16:02:47.9004007Z [36;1m    status=$?[0m
+2026-12-11T16:02:47.9004135Z [36;1m  fi[0m
+2026-12-11T16:02:47.9004310Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T16:02:47.9004611Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T16:02:47.9004866Z [36;1m    exit "$status"[0m
+2026-12-11T16:02:47.9005004Z [36;1m  fi[0m
+2026-12-11T16:02:47.9005209Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T16:02:47.9005559Z [36;1m  sleep 30[0m
+2026-12-11T16:02:47.9005688Z [36;1mdone[0m
+2026-12-11T16:02:47.9029610Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:47.9029794Z env:
+2026-12-11T16:02:47.9029985Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:47.9030220Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:47.9030373Z   toolchain: 1.100.0
+2026-12-11T16:02:47.9030506Z   targets: 
+2026-12-11T16:02:47.9030737Z   components: rustfmt, clippy
+2026-12-11T16:02:47.9030900Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T16:02:47.9031042Z ##[endgroup]
+2026-12-11T16:02:47.9494256Z info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T16:02:48.1435784Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T16:02:48.1436206Z info: downloading 5 components
+2026-12-11T16:02:55.2340046Z 
+2026-12-11T16:02:55.2398020Z   1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T16:02:55.2398321Z 
+2026-12-11T16:02:55.2593748Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7360]
+2026-12-11T16:02:55.2622637Z ##[start-action display=rustup default 1.100.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T16:02:55.2638309Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T16:02:55.2638562Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T16:02:55.2664187Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.2664376Z env:
+2026-12-11T16:02:55.2664578Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.2664805Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.2664951Z   toolchain: 1.100.0
+2026-12-11T16:02:55.2665080Z ##[endgroup]
+2026-12-11T16:02:55.2738780Z info: using existing install for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T16:02:55.2745444Z info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T16:02:55.2745698Z 
+2026-12-11T16:02:55.2796695Z   1.100.0-x86_64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T16:02:55.2797466Z info: note that the toolchain '1.100.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/nazo-state/nazo-state/rust-toolchain.toml')
+2026-12-11T16:02:55.2797966Z 
+2026-12-11T16:02:55.2811997Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T16:02:55.2814097Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T16:02:55.2825798Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T16:02:55.2826267Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T16:02:55.2826630Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T16:02:55.2826914Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T16:02:55.2849518Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.2849699Z env:
+2026-12-11T16:02:55.2849890Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.2850118Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.2850268Z   toolchain: 1.100.0
+2026-12-11T16:02:55.2850395Z ##[endgroup]
+2026-12-11T16:02:55.3098282Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=28]
+2026-12-11T16:02:55.3099997Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T16:02:55.3112666Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T16:02:55.3112889Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T16:02:55.3113199Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T16:02:55.3113363Z [36;1mfi[0m
+2026-12-11T16:02:55.3136859Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.3137048Z env:
+2026-12-11T16:02:55.3137242Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3137470Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3137615Z ##[endgroup]
+2026-12-11T16:02:55.3178096Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=7]
+2026-12-11T16:02:55.3179390Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T16:02:55.3190488Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T16:02:55.3190848Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T16:02:55.3191040Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T16:02:55.3191210Z [36;1mfi[0m
+2026-12-11T16:02:55.3212197Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.3212396Z env:
+2026-12-11T16:02:55.3212591Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3212819Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3212965Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:55.3213096Z ##[endgroup]
+2026-12-11T16:02:55.3251741Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=7]
+2026-12-11T16:02:55.3253880Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T16:02:55.3265930Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T16:02:55.3266216Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T16:02:55.3266717Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T16:02:55.3267190Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T16:02:55.3267513Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T16:02:55.3267800Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T16:02:55.3268080Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T16:02:55.3268400Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T16:02:55.3268675Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T16:02:55.3268867Z [36;1m  fi[0m
+2026-12-11T16:02:55.3268987Z [36;1mfi[0m
+2026-12-11T16:02:55.3289456Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.3289635Z env:
+2026-12-11T16:02:55.3289830Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3290059Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3290210Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:55.3290340Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:55.3290473Z   toolchain: 1.100.0
+2026-12-11T16:02:55.3290597Z ##[endgroup]
+2026-12-11T16:02:55.3503030Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=24]
+2026-12-11T16:02:55.3505324Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T16:02:55.3517339Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T16:02:55.3517743Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T16:02:55.3518190Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T16:02:55.3518449Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T16:02:55.3518625Z [36;1mfi[0m
+2026-12-11T16:02:55.3542096Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.3542277Z env:
+2026-12-11T16:02:55.3542469Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3542699Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3542846Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:55.3542978Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:55.3543108Z   toolchain: 1.100.0
+2026-12-11T16:02:55.3543232Z ##[endgroup]
+2026-12-11T16:02:55.3664714Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=15]
+2026-12-11T16:02:55.3667486Z ##[start-action display=rustc +1.100.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T16:02:55.3678308Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T16:02:55.3678515Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T16:02:55.3699301Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T16:02:55.3699483Z env:
+2026-12-11T16:02:55.3699687Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3699911Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3700065Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:55.3700194Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:55.3700326Z   toolchain: 1.100.0
+2026-12-11T16:02:55.3700449Z ##[endgroup]
+2026-12-11T16:02:55.3805580Z rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T16:02:55.3805835Z binary: rustc
+2026-12-11T16:02:55.3806252Z commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T16:02:55.3806525Z commit-date: 2026-11-09
+2026-12-11T16:02:55.3806734Z host: x86_64-unknown-linux-gnu
+2026-12-11T16:02:55.3806945Z release: 1.100.0
+2026-12-11T16:02:55.3807080Z LLVM version: 23.1.5
+2026-12-11T16:02:55.3816770Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=14]
+2026-12-11T16:02:55.3886561Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-11T16:02:55.3886720Z with:
+2026-12-11T16:02:55.3886846Z   cache-on-failure: true
+2026-12-11T16:02:55.3887007Z   workspaces: .
+acceptance
+
+2026-12-11T16:02:55.3887151Z   prefix-key: v0-rust
+2026-12-11T16:02:55.3887279Z   add-job-id-key: true
+2026-12-11T16:02:55.3887516Z   add-rust-environment-hash-key: true
+2026-12-11T16:02:55.3887672Z   cache-targets: true
+2026-12-11T16:02:55.3887859Z   cache-all-crates: false
+2026-12-11T16:02:55.3888059Z   cache-workspace-crates: false
+2026-12-11T16:02:55.3888200Z   save-if: true
+2026-12-11T16:02:55.3888324Z   cache-provider: github
+2026-12-11T16:02:55.3888453Z   cache-bin: true
+2026-12-11T16:02:55.3888573Z   lookup-only: false
+2026-12-11T16:02:55.3888696Z   cmd-format: {0}
+2026-12-11T16:02:55.3888813Z env:
+2026-12-11T16:02:55.3888997Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:55.3889222Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:55.3889392Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:55.3889525Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:55.3889657Z ##[endgroup]
+2026-12-11T16:02:55.8643990Z ##[group]Cache Configuration
+2026-12-11T16:02:55.8644336Z Cache Provider:
+2026-12-11T16:02:55.8644535Z     github
+2026-12-11T16:02:55.8644710Z Workspaces:
+2026-12-11T16:02:55.8644909Z     /home/runner/work/nazo-state/nazo-state
+2026-12-11T16:02:55.8645215Z     /home/runner/work/nazo-state/nazo-state/acceptance
+2026-12-11T16:02:55.8645513Z Cache Paths:
+2026-12-11T16:02:55.8645703Z     /home/runner/.cargo/bin
+2026-12-11T16:02:55.8645934Z     /home/runner/.cargo/.crates.toml
+2026-12-11T16:02:55.8646171Z     /home/runner/.cargo/.crates2.json
+2026-12-11T16:02:55.8646417Z     /home/runner/.cargo/registry
+2026-12-11T16:02:55.8646645Z     /home/runner/.cargo/git
+2026-12-11T16:02:55.8646898Z     /home/runner/work/nazo-state/nazo-state/target
+2026-12-11T16:02:55.8647233Z     /home/runner/work/nazo-state/nazo-state/acceptance/target
+2026-12-11T16:02:55.8647514Z Restore Key:
+2026-12-11T16:02:55.8647763Z     v0-rust-correctness-Linux-x64-e198e085
+2026-12-11T16:02:55.8648023Z Cache Key:
+2026-12-11T16:02:55.8648598Z     v0-rust-correctness-Linux-x64-e198e085-312804b9
+2026-12-11T16:02:55.8648871Z .. Prefix:
+2026-12-11T16:02:55.8649069Z   - v0-rust-correctness-Linux-x64
+2026-12-11T16:02:55.8649293Z .. Environment considered:
+2026-12-11T16:02:55.8649499Z   - Rust Versions:
+2026-12-11T16:02:55.8649787Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T16:02:55.8650219Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T16:02:55.8650549Z   - CARGO_HOME
+2026-12-11T16:02:55.8650882Z   - CARGO_INCREMENTAL
+2026-12-11T16:02:55.8651098Z   - CARGO_TERM_COLOR
+2026-12-11T16:02:55.8651300Z .. Lockfiles considered:
+2026-12-11T16:02:55.8651590Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.lock
+2026-12-11T16:02:55.8651954Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.toml
+2026-12-11T16:02:55.8652330Z   - /home/runner/work/nazo-state/nazo-state/Cargo.lock
+2026-12-11T16:02:55.8652639Z   - /home/runner/work/nazo-state/nazo-state/Cargo.toml
+2026-12-11T16:02:55.8653017Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io/Cargo.toml
+2026-12-11T16:02:55.8653480Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries/Cargo.toml
+2026-12-11T16:02:55.8653918Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-regex/Cargo.toml
+2026-12-11T16:02:55.8654360Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal/Cargo.toml
+2026-12-11T16:02:55.8654831Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence/Cargo.toml
+2026-12-11T16:02:55.8655280Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml
+2026-12-11T16:02:55.8655682Z   - /home/runner/work/nazo-state/nazo-state/rust-toolchain.toml
+2026-12-11T16:02:55.8656166Z ##[endgroup]
+2026-12-11T16:02:55.8656271Z 
+2026-12-11T16:02:55.8656354Z ... Restoring cache ...
+2026-12-11T16:02:56.0769267Z No cache found.
+2026-12-11T16:02:56.0885293Z ##[group]Run python3 tools/source_manifest.py check
+2026-12-11T16:02:56.0885537Z [36;1mpython3 tools/source_manifest.py check[0m
+2026-12-11T16:02:56.0912911Z shell: /usr/bin/bash -e {0}
+2026-12-11T16:02:56.0913063Z env:
+2026-12-11T16:02:56.0913262Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:56.0913504Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:56.0913658Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:56.0913793Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:56.0913943Z   CACHE_ON_FAILURE: true
+2026-12-11T16:02:56.0914079Z ##[endgroup]
+2026-12-11T16:02:56.3042395Z {
+2026-12-11T16:02:56.3042603Z   "passed": true,
+2026-12-11T16:02:56.3042807Z   "files": 2498,
+2026-12-11T16:02:56.3042993Z   "failures": []
+2026-12-11T16:02:56.3043154Z }
+2026-12-11T16:02:56.3143233Z ##[group]Run python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
+2026-12-11T16:02:56.3143673Z [36;1mpython3 tools/check_rust_dependencies.py --output target/rust-dependencies.json[0m
+2026-12-11T16:02:56.3169922Z shell: /usr/bin/bash -e {0}
+2026-12-11T16:02:56.3170149Z env:
+2026-12-11T16:02:56.3170463Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:56.3170934Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:56.3171138Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:56.3171410Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:56.3171639Z   CACHE_ON_FAILURE: true
+2026-12-11T16:02:56.3171867Z ##[endgroup]
+2026-12-11T16:02:56.3970553Z [1m[92m    Updating[0m crates.io index
+2026-12-11T16:02:56.6679768Z [1m[92m Downloading[0m crates ...
+2026-12-11T16:02:56.7344058Z [1m[92m  Downloaded[0m autocfg v1.5.1
+2026-12-11T16:02:56.7548209Z [1m[92m  Downloaded[0m approx v0.5.1
+2026-12-11T16:02:56.7562762Z [1m[92m  Downloaded[0m serde_json_path_macros_internal v0.1.2
+2026-12-11T16:02:56.7571488Z [1m[92m  Downloaded[0m stable_deref_trait v1.2.1
+2026-12-11T16:02:56.7577002Z [1m[92m  Downloaded[0m aho-corasick v1.1.5
+2026-12-11T16:02:56.7613578Z [1m[92m  Downloaded[0m tap v1.0.1
+2026-12-11T16:02:56.7619696Z [1m[92m  Downloaded[0m ahash v0.8.12
+2026-12-11T16:02:56.7635209Z [1m[92m  Downloaded[0m arc-swap v1.9.5
+2026-12-11T16:02:56.7662091Z [1m[92m  Downloaded[0m itoa v1.0.19
+2026-12-11T16:02:56.7674310Z [1m[92m  Downloaded[0m i_key_sort v0.10.3
+2026-12-11T16:02:56.7693898Z [1m[92m  Downloaded[0m hex v0.4.3
+2026-12-11T16:02:56.7705842Z [1m[92m  Downloaded[0m parking_lot v0.13.0
+2026-12-11T16:02:56.7727385Z [1m[92m  Downloaded[0m serde_json_path_core v0.2.2
+2026-12-11T16:02:56.7741111Z [1m[92m  Downloaded[0m rand_pcg v0.10.3
+2026-12-11T16:02:56.7751204Z [1m[92m  Downloaded[0m cobs v0.3.0
+2026-12-11T16:02:56.7760088Z [1m[92m  Downloaded[0m num-traits v0.2.19
+2026-12-11T16:02:56.7778672Z [1m[92m  Downloaded[0m bytemuck v1.25.2
+2026-12-11T16:02:56.7804450Z [1m[92m  Downloaded[0m enum-iterator v2.3.0
+2026-12-11T16:02:56.7811127Z [1m[92m  Downloaded[0m getrandom v0.3.4
+2026-12-11T16:02:56.7838363Z [1m[92m  Downloaded[0m rphonetic v4.0.2
+2026-12-11T16:02:56.7930512Z [1m[92m  Downloaded[0m quote v1.0.47
+2026-12-11T16:02:56.7949924Z [1m[92m  Downloaded[0m serde_core v1.0.229
+2026-12-11T16:02:56.7969972Z [1m[92m  Downloaded[0m block-buffer v0.10.4
+2026-12-11T16:02:56.7978180Z [1m[92m  Downloaded[0m getrandom v0.4.4
+2026-12-11T16:02:56.8004450Z [1m[92m  Downloaded[0m cpufeatures v0.2.17
+2026-12-11T16:02:56.8014375Z [1m[92m  Downloaded[0m powerfmt v0.2.1
+2026-12-11T16:02:56.8024961Z [1m[92m  Downloaded[0m serde_json_path_macros v0.1.6
+2026-12-11T16:02:56.8032228Z [1m[92m  Downloaded[0m minimal-lexical v0.2.1
+2026-12-11T16:02:56.8088936Z [1m[92m  Downloaded[0m generic-array v0.14.7
+2026-12-11T16:02:56.8099303Z [1m[92m  Downloaded[0m num-conv v0.2.2
+2026-12-11T16:02:56.8104729Z [1m[92m  Downloaded[0m hash32 v0.3.1
+2026-12-11T16:02:56.8121166Z [1m[92m  Downloaded[0m serde_json_path v0.7.2
+2026-12-11T16:02:56.8168968Z [1m[92m  Downloaded[0m embedded-io v0.4.0
+2026-12-11T16:02:56.8217513Z [1m[92m  Downloaded[0m funty v2.0.0
+2026-12-11T16:02:56.8233170Z [1m[92m  Downloaded[0m i_float v1.16.0
+2026-12-11T16:02:56.8259184Z [1m[92m  Downloaded[0m version_check v0.9.5
+2026-12-11T16:02:56.8276309Z [1m[92m  Downloaded[0m ciborium-ll v0.2.2
+2026-12-11T16:02:56.8284192Z [1m[92m  Downloaded[0m sif-itree v0.4.1
+2026-12-11T16:02:56.8291781Z [1m[92m  Downloaded[0m time-core v0.1.9
+2026-12-11T16:02:56.8298769Z [1m[92m  Downloaded[0m rustversion v1.0.23
+2026-12-11T16:02:56.8317219Z [1m[92m  Downloaded[0m document-features v0.2.12
+2026-12-11T16:02:56.8325319Z [1m[92m  Downloaded[0m embedded-io v0.6.1
+2026-12-11T16:02:56.8333086Z [1m[92m  Downloaded[0m thiserror v2.0.21
+2026-12-11T16:02:56.8377986Z [1m[92m  Downloaded[0m lua-code v0.7.6
+2026-12-11T16:02:56.8383227Z [1m[92m  Downloaded[0m rand_core v0.9.5
+2026-12-11T16:02:56.8391281Z [1m[92m  Downloaded[0m zmij v1.0.23
+2026-12-11T16:02:56.8402823Z [1m[92m  Downloaded[0m sha2 v0.10.9
+2026-12-11T16:02:56.8419326Z [1m[92m  Downloaded[0m wyz v0.5.1
+2026-12-11T16:02:56.8427263Z [1m[92m  Downloaded[0m float_next_after v2.0.0
+2026-12-11T16:02:56.8435542Z [1m[92m  Downloaded[0m radium v0.7.0
+2026-12-11T16:02:56.8441849Z [1m[92m  Downloaded[0m scopeguard v1.2.0
+2026-12-11T16:02:56.8449487Z [1m[92m  Downloaded[0m enum-iterator-derive v1.5.0
+2026-12-11T16:02:56.8454260Z [1m[92m  Downloaded[0m ciborium-io v0.2.2
+2026-12-11T16:02:56.8458814Z [1m[92m  Downloaded[0m crypto-common v0.1.7
+2026-12-11T16:02:56.8464696Z [1m[92m  Downloaded[0m ppv-lite86 v0.2.21
+2026-12-11T16:02:56.8473049Z [1m[92m  Downloaded[0m xxhash-rust v0.8.21
+2026-12-11T16:02:56.8484722Z [1m[92m  Downloaded[0m sha1 v0.10.7
+2026-12-11T16:02:56.8494879Z [1m[92m  Downloaded[0m equivalent v1.0.3
+2026-12-11T16:02:56.8501335Z [1m[92m  Downloaded[0m time-macros v0.2.32
+2026-12-11T16:02:56.8517238Z [1m[92m  Downloaded[0m serde_bytes v0.11.19
+2026-12-11T16:02:56.8527666Z [1m[92m  Downloaded[0m inventory v0.3.25
+2026-12-11T16:02:56.8549795Z [1m[92m  Downloaded[0m deranged v0.5.9
+2026-12-11T16:02:56.8569813Z [1m[92m  Downloaded[0m either v1.19.0
+2026-12-11T16:02:56.8592082Z [1m[92m  Downloaded[0m smallvec v1.16.6
+2026-12-11T16:02:56.8609988Z [1m[92m  Downloaded[0m lock_api v0.5.0
+2026-12-11T16:02:56.8638177Z [1m[92m  Downloaded[0m rand_chacha v0.9.0
+2026-12-11T16:02:56.8654813Z [1m[92m  Downloaded[0m i_shape v1.18.0
+2026-12-11T16:02:56.8702076Z [1m[92m  Downloaded[0m cfg-if v1.0.5
+2026-12-11T16:02:56.8718764Z [1m[92m  Downloaded[0m digest v0.10.7
+2026-12-11T16:02:56.8739843Z [1m[92m  Downloaded[0m thiserror-impl v2.0.21
+2026-12-11T16:02:56.8764455Z [1m[92m  Downloaded[0m unicode-ident v1.0.27
+2026-12-11T16:02:56.8795691Z [1m[92m  Downloaded[0m parking_lot_core v0.10.0
+2026-12-11T16:02:56.8818178Z [1m[92m  Downloaded[0m i_tree v0.18.0
+2026-12-11T16:02:56.8841263Z [1m[92m  Downloaded[0m rand_core v0.10.1
+2026-12-11T16:02:56.8856559Z [1m[92m  Downloaded[0m half v2.7.1
+2026-12-11T16:02:56.8874289Z [1m[92m  Downloaded[0m geographiclib-rs v0.2.7
+2026-12-11T16:02:56.8885427Z [1m[92m  Downloaded[0m byteorder v1.5.1
+2026-12-11T16:02:56.8896136Z [1m[92m  Downloaded[0m ciborium v0.2.2
+2026-12-11T16:02:56.8911471Z [1m[92m  Downloaded[0m rand v0.10.5
+2026-12-11T16:02:56.8936370Z [1m[92m  Downloaded[0m rstar v0.12.2
+2026-12-11T16:02:56.8953788Z [1m[92m  Downloaded[0m rtrb v0.3.5
+2026-12-11T16:02:56.8966861Z [1m[92m  Downloaded[0m postcard v1.2.0
+2026-12-11T16:02:56.8984527Z [1m[92m  Downloaded[0m once_cell v1.21.4
+2026-12-11T16:02:56.9020935Z [1m[92m  Downloaded[0m uuid v1.29.3
+2026-12-11T16:02:56.9084990Z [1m[92m  Downloaded[0m bitflags v2.13.2
+2026-12-11T16:02:56.9173338Z [1m[92m  Downloaded[0m crc32fast v1.5.6
+2026-12-11T16:02:56.9211834Z [1m[92m  Downloaded[0m foldhash v0.2.0
+2026-12-11T16:02:56.9228387Z [1m[92m  Downloaded[0m geo-types v0.7.21
+2026-12-11T16:02:56.9264690Z [1m[92m  Downloaded[0m serde_derive v1.0.229
+2026-12-11T16:02:56.9301217Z [1m[92m  Downloaded[0m proc-macro2 v1.0.107
+2026-12-11T16:02:56.9340190Z [1m[92m  Downloaded[0m litrs v1.1.0
+2026-12-11T16:02:56.9377426Z [1m[92m  Downloaded[0m ryu v1.0.23
+2026-12-11T16:02:56.9420898Z [1m[92m  Downloaded[0m log v0.4.35
+2026-12-11T16:02:56.9451430Z [1m[92m  Downloaded[0m typenum v1.20.1
+2026-12-11T16:02:56.9503939Z [1m[92m  Downloaded[0m base64 v0.22.1
+2026-12-11T16:02:56.9536598Z [1m[92m  Downloaded[0m heapless v0.8.0
+2026-12-11T16:02:56.9562291Z [1m[92m  Downloaded[0m serde v1.0.229
+2026-12-11T16:02:56.9585718Z [1m[92m  Downloaded[0m rand v0.9.5
+2026-12-11T16:02:56.9611141Z [1m[92m  Downloaded[0m rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-11T16:02:56.9629540Z [1m[92m  Downloaded[0m memchr v2.8.4
+2026-12-11T16:02:56.9666756Z [1m[92m  Downloaded[0m io-uring v0.7.17
+2026-12-11T16:02:56.9691454Z [1m[92m  Downloaded[0m syn v2.0.119
+2026-12-11T16:02:56.9764294Z [1m[92m  Downloaded[0m zerocopy-derive v0.8.64
+2026-12-11T16:02:56.9902988Z [1m[92m  Downloaded[0m libm v0.2.16
+2026-12-11T16:02:57.0033340Z [1m[92m  Downloaded[0m indexmap v2.14.2
+2026-12-11T16:02:57.0062979Z [1m[92m  Downloaded[0m nom v7.1.3
+2026-12-11T16:02:57.0098889Z [1m[92m  Downloaded[0m nom v8.0.0
+2026-12-11T16:02:57.0137777Z [1m[92m  Downloaded[0m bson v2.15.0
+2026-12-11T16:02:57.0177911Z [1m[92m  Downloaded[0m serde_json v1.0.157
+2026-12-11T16:02:57.0230242Z [1m[92m  Downloaded[0m hashbrown v0.17.2
+2026-12-11T16:02:57.0276684Z [1m[92m  Downloaded[0m regex v1.13.2
+2026-12-11T16:02:57.0328447Z [1m[92m  Downloaded[0m roaring v0.11.5
+2026-12-11T16:02:57.0374513Z [1m[92m  Downloaded[0m i_overlay v4.5.2
+2026-12-11T16:02:57.0559539Z [1m[92m  Downloaded[0m time v0.3.55
+2026-12-11T16:02:57.0660821Z [1m[92m  Downloaded[0m bitvec v1.1.1
+2026-12-11T16:02:57.0776955Z [1m[92m  Downloaded[0m syn v3.0.10
+2026-12-11T16:02:57.0851640Z [1m[92m  Downloaded[0m zerocopy v0.8.64
+2026-12-11T16:02:57.1042379Z [1m[92m  Downloaded[0m geo v0.33.1
+2026-12-11T16:02:57.1177806Z [1m[92m  Downloaded[0m regex-syntax v0.8.12
+2026-12-11T16:02:57.1225249Z [1m[92m  Downloaded[0m robust v1.2.0
+2026-12-11T16:02:57.1268164Z [1m[92m  Downloaded[0m regex-automata v0.4.19
+2026-12-11T16:02:57.1367180Z [1m[92m  Downloaded[0m libc v0.2.191
+2026-12-11T16:02:57.1709741Z [1m[92m  Downloaded[0m fst v0.4.7
+2026-12-11T16:02:57.6492383Z [1m[92m Downloading[0m crates ...
+2026-12-11T16:02:57.7106182Z [1m[92m  Downloaded[0m concurrent-queue v2.5.0
+2026-12-11T16:02:57.7120521Z [1m[92m  Downloaded[0m pin-project-lite v0.2.19
+2026-12-11T16:02:57.7166817Z [1m[92m  Downloaded[0m crossbeam-utils v0.8.23
+2026-12-11T16:02:57.7186195Z [1m[92m  Downloaded[0m errno v0.3.15
+2026-12-11T16:02:57.7196195Z [1m[92m  Downloaded[0m windows-link v0.2.1
+2026-12-11T16:02:57.7201897Z [1m[92m  Downloaded[0m windows-link v0.101.0
+2026-12-11T16:02:57.7315019Z [1m[92m  Downloaded[0m polling v3.12.0
+2026-12-11T16:02:57.7539362Z [1m[92m  Downloaded[0m rustix v1.1.6
+2026-12-11T16:02:57.7815642Z [1m[92m  Downloaded[0m windows-sys v0.61.2
+2026-12-11T16:02:57.8273513Z [1m[92m  Downloaded[0m windows-sys v0.101.0
+2026-12-11T16:02:57.8738561Z [1m[92m  Downloaded[0m linux-raw-sys v0.12.1
+2026-12-11T16:02:58.0101720Z {
+2026-12-11T16:02:58.0102087Z   "passed": true,
+2026-12-11T16:02:58.0102611Z   "scope": "the selected native deployment targets only; --target all also audits inactive platform branches",
+2026-12-11T16:02:58.0103053Z   "targets": [
+2026-12-11T16:02:58.0103240Z     {
+2026-12-11T16:02:58.0103429Z       "build_scripts": [
+2026-12-11T16:02:58.0103632Z         {
+2026-12-11T16:02:58.0103816Z           "file": "build.rs",
+2026-12-11T16:02:58.0104048Z           "package": "ahash@0.8.12",
+2026-12-11T16:02:58.0104462Z           "sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396"
+2026-12-11T16:02:58.0104826Z         },
+2026-12-11T16:02:58.0104998Z         {
+2026-12-11T16:02:58.0105177Z           "file": "build.rs",
+2026-12-11T16:02:58.0105413Z           "package": "crc32fast@1.5.6",
+2026-12-11T16:02:58.0105777Z           "sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436"
+2026-12-11T16:02:58.0106149Z         },
+2026-12-11T16:02:58.0106315Z         {
+2026-12-11T16:02:58.0106489Z           "file": "build.rs",
+2026-12-11T16:02:58.0106720Z           "package": "fst@0.4.7",
+2026-12-11T16:02:58.0107080Z           "sha256": "afae7dd3c45a9a46bcce096e9e0aa9e36ade171e8fd00309969478025b82cac1"
+2026-12-11T16:02:58.0107435Z         },
+2026-12-11T16:02:58.0107606Z         {
+2026-12-11T16:02:58.0107777Z           "file": "build.rs",
+2026-12-11T16:02:58.0108028Z           "package": "generic-array@0.14.7",
+2026-12-11T16:02:58.0108412Z           "sha256": "08fa30c4a2c1ad24fe5f987e721dfb20131f45ea5b5dc3e836dcf88a8e33248c"
+2026-12-11T16:02:58.0108765Z         },
+2026-12-11T16:02:58.0109194Z         {
+2026-12-11T16:02:58.0109378Z           "file": "build.rs",
+2026-12-11T16:02:58.0109610Z           "package": "getrandom@0.3.4",
+2026-12-11T16:02:58.0109963Z           "sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021"
+2026-12-11T16:02:58.0110321Z         },
+2026-12-11T16:02:58.0110491Z         {
+2026-12-11T16:02:58.0110797Z           "file": "build.rs",
+2026-12-11T16:02:58.0111030Z           "package": "getrandom@0.4.4",
+2026-12-11T16:02:58.0111390Z           "sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95"
+2026-12-11T16:02:58.0111730Z         },
+2026-12-11T16:02:58.0111897Z         {
+2026-12-11T16:02:58.0112085Z           "file": "build.rs",
+2026-12-11T16:02:58.0112318Z           "package": "heapless@0.8.0",
+2026-12-11T16:02:58.0112675Z           "sha256": "9ab92dc01d7bbf84d7c96c9956c44747a82aed49809765e33053569fdc0581a9"
+2026-12-11T16:02:58.0113030Z         },
+2026-12-11T16:02:58.0113215Z         {
+2026-12-11T16:02:58.0113398Z           "file": "build.rs",
+2026-12-11T16:02:58.0113629Z           "package": "io-uring@0.7.17",
+2026-12-11T16:02:58.0113973Z           "sha256": "f247a17535e77b53ab1003aa76749d030fd069961e7e03bea61a7a408fc4081a"
+2026-12-11T16:02:58.0114322Z         },
+2026-12-11T16:02:58.0114496Z         {
+2026-12-11T16:02:58.0114867Z           "file": "build.rs",
+2026-12-11T16:02:58.0115094Z           "package": "libc@0.2.191",
+2026-12-11T16:02:58.0115430Z           "sha256": "e70593206df4d2a3138eab463567e0ae8f91c1bea565da4ab5370ea8986840ac"
+2026-12-11T16:02:58.0115771Z         },
+2026-12-11T16:02:58.0115938Z         {
+2026-12-11T16:02:58.0116111Z           "file": "build.rs",
+2026-12-11T16:02:58.0116332Z           "package": "libm@0.2.16",
+2026-12-11T16:02:58.0116669Z           "sha256": "85dfa93693f40e282ecf2d9a3115280d8f508f056063862add9e529b8143b71b"
+2026-12-11T16:02:58.0117004Z         },
+2026-12-11T16:02:58.0117181Z         {
+2026-12-11T16:02:58.0117354Z           "file": "build.rs",
+2026-12-11T16:02:58.0117596Z           "package": "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0117945Z           "sha256": "63bf276f7506b76347e83fdbe429891b0f2b1c791675ab51a8cb0617c84d0536"
+2026-12-11T16:02:58.0118283Z         },
+2026-12-11T16:02:58.0118451Z         {
+2026-12-11T16:02:58.0118627Z           "file": "build.rs",
+2026-12-11T16:02:58.0118862Z           "package": "num-traits@0.2.19",
+2026-12-11T16:02:58.0119226Z           "sha256": "d3969209fc1c9d201c66ed11820d0b328600d75b3971f8ceebeab04900bc0587"
+2026-12-11T16:02:58.0119571Z         },
+2026-12-11T16:02:58.0119747Z         {
+2026-12-11T16:02:58.0119924Z           "file": "build.rs",
+2026-12-11T16:02:58.0120156Z           "package": "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0120512Z           "sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729"
+2026-12-11T16:02:58.0120971Z         },
+2026-12-11T16:02:58.0121136Z         {
+2026-12-11T16:02:58.0121305Z           "file": "build.rs",
+2026-12-11T16:02:58.0121531Z           "package": "quote@1.0.47",
+2026-12-11T16:02:58.0121883Z           "sha256": "cd6808c02e476b09a520105e2c6f6d325cccb1ecd542cbbcc836a0ae6f6fb0f1"
+2026-12-11T16:02:58.0122238Z         },
+2026-12-11T16:02:58.0122405Z         {
+2026-12-11T16:02:58.0122590Z           "file": "build.rs",
+2026-12-11T16:02:58.0122812Z           "package": "radium@0.7.0",
+2026-12-11T16:02:58.0123144Z           "sha256": "198e126042203936db2a99e9440569f3b5ff0f8bd9b3648e3b79807e26a82591"
+2026-12-11T16:02:58.0123472Z         },
+2026-12-11T16:02:58.0123637Z         {
+2026-12-11T16:02:58.0123822Z           "file": "build.rs",
+2026-12-11T16:02:58.0124080Z           "package": "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0124468Z           "sha256": "c6f165c151091168e13af707ead36e3bd22f33e5849e3f4d55ea32dc4a94a73c"
+2026-12-11T16:02:58.0124806Z         },
+2026-12-11T16:02:58.0124979Z         {
+2026-12-11T16:02:58.0125162Z           "file": "build.rs",
+2026-12-11T16:02:58.0125395Z           "package": "rustversion@1.0.23",
+2026-12-11T16:02:58.0125911Z           "sha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6"
+2026-12-11T16:02:58.0126239Z         },
+2026-12-11T16:02:58.0126403Z         {
+2026-12-11T16:02:58.0126571Z           "file": "build.rs",
+2026-12-11T16:02:58.0126793Z           "package": "serde@1.0.229",
+2026-12-11T16:02:58.0127140Z           "sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3"
+2026-12-11T16:02:58.0127482Z         },
+2026-12-11T16:02:58.0127648Z         {
+2026-12-11T16:02:58.0127817Z           "file": "build.rs",
+2026-12-11T16:02:58.0128051Z           "package": "serde_core@1.0.229",
+2026-12-11T16:02:58.0128411Z           "sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f"
+2026-12-11T16:02:58.0128773Z         },
+2026-12-11T16:02:58.0128936Z         {
+2026-12-11T16:02:58.0129105Z           "file": "build.rs",
+2026-12-11T16:02:58.0129326Z           "package": "serde_json@1.0.157",
+2026-12-11T16:02:58.0129683Z           "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80"
+2026-12-11T16:02:58.0130035Z         },
+2026-12-11T16:02:58.0130201Z         {
+2026-12-11T16:02:58.0130380Z           "file": "build.rs",
+2026-12-11T16:02:58.0130612Z           "package": "thiserror@2.0.21",
+2026-12-11T16:02:58.0131110Z           "sha256": "ccc38283604f99237ad2333bbe395259e29fdf2ff4e04a60a95de9e4499c09a3"
+2026-12-11T16:02:58.0131594Z         },
+2026-12-11T16:02:58.0131752Z         {
+2026-12-11T16:02:58.0131920Z           "file": "build.rs",
+2026-12-11T16:02:58.0132147Z           "package": "zerocopy@0.8.64",
+2026-12-11T16:02:58.0132492Z           "sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd"
+2026-12-11T16:02:58.0132840Z         },
+2026-12-11T16:02:58.0133007Z         {
+2026-12-11T16:02:58.0133187Z           "file": "build.rs",
+2026-12-11T16:02:58.0133426Z           "package": "zmij@1.0.23",
+2026-12-11T16:02:58.0133787Z           "sha256": "ad320bc635887879bdbbf1b9322da4a157ec2c5a4243bd7c2cf9b6884a3b2a41"
+2026-12-11T16:02:58.0134149Z         }
+2026-12-11T16:02:58.0134319Z       ],
+2026-12-11T16:02:58.0134649Z       "cargo_lock_sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+2026-12-11T16:02:58.0135218Z       "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
+2026-12-11T16:02:58.0135803Z       "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+2026-12-11T16:02:58.0136213Z       "passed": true,
+2026-12-11T16:02:58.0136435Z       "product_packages": [
+2026-12-11T16:02:58.0136692Z         "ahash@0.8.12",
+2026-12-11T16:02:58.0136920Z         "aho-corasick@1.1.5",
+2026-12-11T16:02:58.0137150Z         "approx@0.5.1",
+2026-12-11T16:02:58.0137366Z         "arc-swap@1.9.5",
+2026-12-11T16:02:58.0137596Z         "autocfg@1.5.1",
+2026-12-11T16:02:58.0137818Z         "base64@0.22.1",
+2026-12-11T16:02:58.0138039Z         "bitflags@2.13.2",
+2026-12-11T16:02:58.0138269Z         "bitvec@1.1.1",
+2026-12-11T16:02:58.0138494Z         "block-buffer@0.10.4",
+2026-12-11T16:02:58.0138726Z         "bson@2.15.0",
+2026-12-11T16:02:58.0138939Z         "bytemuck@1.25.2",
+2026-12-11T16:02:58.0139161Z         "byteorder@1.5.1",
+2026-12-11T16:02:58.0139391Z         "cfg-if@1.0.5",
+2026-12-11T16:02:58.0139622Z         "ciborium-io@0.2.2",
+2026-12-11T16:02:58.0139866Z         "ciborium-ll@0.2.2",
+2026-12-11T16:02:58.0140102Z         "ciborium@0.2.2",
+2026-12-11T16:02:58.0140325Z         "cobs@0.3.0",
+2026-12-11T16:02:58.0140541Z         "cpufeatures@0.2.17",
+2026-12-11T16:02:58.0140897Z         "crc32fast@1.5.6",
+2026-12-11T16:02:58.0141115Z         "crypto-common@0.1.7",
+2026-12-11T16:02:58.0141334Z         "deranged@0.5.9",
+2026-12-11T16:02:58.0141538Z         "digest@0.10.7",
+2026-12-11T16:02:58.0141762Z         "document-features@0.2.12",
+2026-12-11T16:02:58.0142010Z         "either@1.19.0",
+2026-12-11T16:02:58.0142246Z         "embedded-io@0.4.0",
+2026-12-11T16:02:58.0142488Z         "embedded-io@0.6.1",
+2026-12-11T16:02:58.0142846Z         "enum-iterator-derive@1.5.0",
+2026-12-11T16:02:58.0143117Z         "enum-iterator@2.3.0",
+2026-12-11T16:02:58.0143360Z         "equivalent@1.0.3",
+2026-12-11T16:02:58.0143602Z         "float_next_after@2.0.0",
+2026-12-11T16:02:58.0143851Z         "foldhash@0.2.0",
+2026-12-11T16:02:58.0144070Z         "fst@0.4.7",
+2026-12-11T16:02:58.0144281Z         "funty@2.0.0",
+2026-12-11T16:02:58.0144499Z         "generic-array@0.14.7",
+2026-12-11T16:02:58.0144744Z         "geo-types@0.7.21",
+2026-12-11T16:02:58.0144958Z         "geo@0.33.1",
+2026-12-11T16:02:58.0145177Z         "geographiclib-rs@0.2.7",
+2026-12-11T16:02:58.0145414Z         "getrandom@0.3.4",
+2026-12-11T16:02:58.0145622Z         "getrandom@0.4.4",
+2026-12-11T16:02:58.0145828Z         "half@2.7.1",
+2026-12-11T16:02:58.0146025Z         "hash32@0.3.1",
+2026-12-11T16:02:58.0146235Z         "hashbrown@0.17.2",
+2026-12-11T16:02:58.0146453Z         "heapless@0.8.0",
+2026-12-11T16:02:58.0146661Z         "hex@0.4.3",
+2026-12-11T16:02:58.0146863Z         "i_float@1.16.0",
+2026-12-11T16:02:58.0147088Z         "i_key_sort@0.10.3",
+2026-12-11T16:02:58.0147308Z         "i_overlay@4.5.2",
+2026-12-11T16:02:58.0147646Z         "i_shape@1.18.0",
+2026-12-11T16:02:58.0147855Z         "i_tree@0.18.0",
+2026-12-11T16:02:58.0148068Z         "indexmap@2.14.2",
+2026-12-11T16:02:58.0148406Z         "inventory@0.3.25",
+2026-12-11T16:02:58.0148631Z         "io-uring@0.7.17",
+2026-12-11T16:02:58.0148845Z         "itoa@1.0.19",
+2026-12-11T16:02:58.0149049Z         "libc@0.2.191",
+2026-12-11T16:02:58.0149251Z         "libm@0.2.16",
+2026-12-11T16:02:58.0149451Z         "litrs@1.1.0",
+2026-12-11T16:02:58.0149654Z         "lock_api@0.5.0",
+2026-12-11T16:02:58.0149862Z         "log@0.4.35",
+2026-12-11T16:02:58.0150069Z         "lua-code@0.7.6",
+2026-12-11T16:02:58.0150280Z         "lua-gc@0.7.6",
+2026-12-11T16:02:58.0150487Z         "lua-lex@0.7.6",
+2026-12-11T16:02:58.0150850Z         "lua-parse@0.7.6",
+2026-12-11T16:02:58.0151069Z         "lua-stdlib@0.7.6",
+2026-12-11T16:02:58.0151304Z         "lua-types@0.7.6",
+2026-12-11T16:02:58.0151522Z         "lua-vm@0.7.6",
+2026-12-11T16:02:58.0151729Z         "memchr@2.8.4",
+2026-12-11T16:02:58.0151948Z         "minimal-lexical@0.2.1",
+2026-12-11T16:02:58.0152191Z         "nazo-linux-io@0.1.0",
+2026-12-11T16:02:58.0152430Z         "nazo-lua-libraries@0.1.0",
+2026-12-11T16:02:58.0152678Z         "nazo-regex@0.1.0",
+2026-12-11T16:02:58.0152909Z         "nazo-shard-journal@0.1.0",
+2026-12-11T16:02:58.0153174Z         "nazo-shard-persistence@0.1.0",
+2026-12-11T16:02:58.0153440Z         "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0153685Z         "nazo-state@0.1.0",
+2026-12-11T16:02:58.0153908Z         "nom@7.1.3",
+2026-12-11T16:02:58.0154108Z         "nom@8.0.0",
+2026-12-11T16:02:58.0154315Z         "num-conv@0.2.2",
+2026-12-11T16:02:58.0154538Z         "num-traits@0.2.19",
+2026-12-11T16:02:58.0154762Z         "omnilua@0.7.6",
+2026-12-11T16:02:58.0154972Z         "once_cell@1.21.4",
+2026-12-11T16:02:58.0155198Z         "parking_lot@0.13.0",
+2026-12-11T16:02:58.0155436Z         "parking_lot_core@0.10.0",
+2026-12-11T16:02:58.0155674Z         "postcard@1.2.0",
+2026-12-11T16:02:58.0155887Z         "powerfmt@0.2.1",
+2026-12-11T16:02:58.0156102Z         "ppv-lite86@0.2.21",
+2026-12-11T16:02:58.0156340Z         "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0156571Z         "quote@1.0.47",
+2026-12-11T16:02:58.0156783Z         "radium@0.7.0",
+2026-12-11T16:02:58.0156991Z         "rand@0.10.5",
+2026-12-11T16:02:58.0157199Z         "rand@0.9.5",
+2026-12-11T16:02:58.0157403Z         "rand_chacha@0.9.0",
+2026-12-11T16:02:58.0157627Z         "rand_core@0.10.1",
+2026-12-11T16:02:58.0157847Z         "rand_core@0.9.5",
+2026-12-11T16:02:58.0158068Z         "rand_pcg@0.10.3",
+2026-12-11T16:02:58.0158299Z         "regex-automata@0.4.19",
+2026-12-11T16:02:58.0158540Z         "regex-syntax@0.8.12",
+2026-12-11T16:02:58.0158770Z         "regex@1.13.2",
+2026-12-11T16:02:58.0158965Z         "roaring@0.11.5",
+2026-12-11T16:02:58.0159174Z         "robust@1.2.0",
+2026-12-11T16:02:58.0159521Z         "rphonetic@4.0.2",
+2026-12-11T16:02:58.0159743Z         "rstar@0.12.2",
+2026-12-11T16:02:58.0159970Z         "rtrb@0.3.5",
+2026-12-11T16:02:58.0160217Z         "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0160503Z         "rustversion@1.0.23",
+2026-12-11T16:02:58.0160840Z         "ryu@1.0.23",
+2026-12-11T16:02:58.0161059Z         "scopeguard@1.2.0",
+2026-12-11T16:02:58.0161299Z         "serde@1.0.229",
+2026-12-11T16:02:58.0161533Z         "serde_bytes@0.11.19",
+2026-12-11T16:02:58.0161765Z         "serde_core@1.0.229",
+2026-12-11T16:02:58.0161991Z         "serde_derive@1.0.229",
+2026-12-11T16:02:58.0162216Z         "serde_json@1.0.157",
+2026-12-11T16:02:58.0162450Z         "serde_json_path@0.7.2",
+2026-12-11T16:02:58.0162696Z         "serde_json_path_core@0.2.2",
+2026-12-11T16:02:58.0162949Z         "serde_json_path_macros@0.1.6",
+2026-12-11T16:02:58.0163225Z         "serde_json_path_macros_internal@0.1.2",
+2026-12-11T16:02:58.0163497Z         "sha1@0.10.7",
+2026-12-11T16:02:58.0163703Z         "sha2@0.10.9",
+2026-12-11T16:02:58.0163911Z         "sif-itree@0.4.1",
+2026-12-11T16:02:58.0164140Z         "smallvec@1.16.6",
+2026-12-11T16:02:58.0164369Z         "stable_deref_trait@1.2.1",
+2026-12-11T16:02:58.0164590Z         "syn@2.0.119",
+2026-12-11T16:02:58.0164782Z         "syn@3.0.10",
+2026-12-11T16:02:58.0165109Z         "tap@1.0.1",
+2026-12-11T16:02:58.0165330Z         "thiserror-impl@2.0.21",
+2026-12-11T16:02:58.0165593Z         "thiserror@2.0.21",
+2026-12-11T16:02:58.0165823Z         "time-core@0.1.9",
+2026-12-11T16:02:58.0166055Z         "time-macros@0.2.32",
+2026-12-11T16:02:58.0166301Z         "time@0.3.55",
+2026-12-11T16:02:58.0166526Z         "typenum@1.20.1",
+2026-12-11T16:02:58.0166758Z         "unicode-ident@1.0.27",
+2026-12-11T16:02:58.0166994Z         "uuid@1.29.3",
+2026-12-11T16:02:58.0167213Z         "version_check@0.9.5",
+2026-12-11T16:02:58.0167442Z         "wyz@0.5.1",
+2026-12-11T16:02:58.0167646Z         "xxhash-rust@0.8.21",
+2026-12-11T16:02:58.0167896Z         "zerocopy-derive@0.8.64",
+2026-12-11T16:02:58.0168139Z         "zerocopy@0.8.64",
+2026-12-11T16:02:58.0168353Z         "zmij@1.0.23"
+2026-12-11T16:02:58.0168551Z       ],
+2026-12-11T16:02:58.0168751Z       "rust_metadata_identities": [
+2026-12-11T16:02:58.0168987Z         [
+2026-12-11T16:02:58.0169181Z           "wasm-bindgen-shared",
+2026-12-11T16:02:58.0169433Z           "0.2.130",
+2026-12-11T16:02:58.0169640Z           "wasm_bindgen"
+2026-12-11T16:02:58.0169851Z         ]
+2026-12-11T16:02:58.0170024Z       ],
+2026-12-11T16:02:58.0170440Z       "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
+2026-12-11T16:02:58.0171043Z       "target": "x86_64-unknown-linux-gnu",
+2026-12-11T16:02:58.0171356Z       "violations": []
+2026-12-11T16:02:58.0171569Z     },
+2026-12-11T16:02:58.0171749Z     {
+2026-12-11T16:02:58.0171945Z       "build_scripts": [
+2026-12-11T16:02:58.0172164Z         {
+2026-12-11T16:02:58.0172355Z           "file": "build.rs",
+2026-12-11T16:02:58.0172582Z           "package": "ahash@0.8.12",
+2026-12-11T16:02:58.0172932Z           "sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396"
+2026-12-11T16:02:58.0173296Z         },
+2026-12-11T16:02:58.0173469Z         {
+2026-12-11T16:02:58.0173645Z           "file": "build.rs",
+2026-12-11T16:02:58.0173873Z           "package": "crc32fast@1.5.6",
+2026-12-11T16:02:58.0174235Z           "sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436"
+2026-12-11T16:02:58.0174596Z         },
+2026-12-11T16:02:58.0174763Z         {
+2026-12-11T16:02:58.0174932Z           "file": "build.rs",
+2026-12-11T16:02:58.0175163Z           "package": "fst@0.4.7",
+2026-12-11T16:02:58.0175511Z           "sha256": "afae7dd3c45a9a46bcce096e9e0aa9e36ade171e8fd00309969478025b82cac1"
+2026-12-11T16:02:58.0175867Z         },
+2026-12-11T16:02:58.0176031Z         {
+2026-12-11T16:02:58.0176206Z           "file": "build.rs",
+2026-12-11T16:02:58.0176459Z           "package": "generic-array@0.14.7",
+2026-12-11T16:02:58.0176939Z           "sha256": "08fa30c4a2c1ad24fe5f987e721dfb20131f45ea5b5dc3e836dcf88a8e33248c"
+2026-12-11T16:02:58.0177306Z         },
+2026-12-11T16:02:58.0177480Z         {
+2026-12-11T16:02:58.0177657Z           "file": "build.rs",
+2026-12-11T16:02:58.0177887Z           "package": "getrandom@0.3.4",
+2026-12-11T16:02:58.0178249Z           "sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021"
+2026-12-11T16:02:58.0178602Z         },
+2026-12-11T16:02:58.0178801Z         {
+2026-12-11T16:02:58.0178973Z           "file": "build.rs",
+2026-12-11T16:02:58.0179200Z           "package": "getrandom@0.4.4",
+2026-12-11T16:02:58.0179558Z           "sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95"
+2026-12-11T16:02:58.0179909Z         },
+2026-12-11T16:02:58.0180084Z         {
+2026-12-11T16:02:58.0180275Z           "file": "build.rs",
+2026-12-11T16:02:58.0180525Z           "package": "heapless@0.8.0",
+2026-12-11T16:02:58.0181003Z           "sha256": "9ab92dc01d7bbf84d7c96c9956c44747a82aed49809765e33053569fdc0581a9"
+2026-12-11T16:02:58.0181362Z         },
+2026-12-11T16:02:58.0181524Z         {
+2026-12-11T16:02:58.0181696Z           "file": "build.rs",
+2026-12-11T16:02:58.0181916Z           "package": "libc@0.2.191",
+2026-12-11T16:02:58.0182252Z           "sha256": "e70593206df4d2a3138eab463567e0ae8f91c1bea565da4ab5370ea8986840ac"
+2026-12-11T16:02:58.0182704Z         },
+2026-12-11T16:02:58.0182868Z         {
+2026-12-11T16:02:58.0183040Z           "file": "build.rs",
+2026-12-11T16:02:58.0183268Z           "package": "libm@0.2.16",
+2026-12-11T16:02:58.0183605Z           "sha256": "85dfa93693f40e282ecf2d9a3115280d8f508f056063862add9e529b8143b71b"
+2026-12-11T16:02:58.0183944Z         },
+2026-12-11T16:02:58.0184116Z         {
+2026-12-11T16:02:58.0184289Z           "file": "build.rs",
+2026-12-11T16:02:58.0184531Z           "package": "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0184900Z           "sha256": "63bf276f7506b76347e83fdbe429891b0f2b1c791675ab51a8cb0617c84d0536"
+2026-12-11T16:02:58.0185251Z         },
+2026-12-11T16:02:58.0185417Z         {
+2026-12-11T16:02:58.0185585Z           "file": "build.rs",
+2026-12-11T16:02:58.0185808Z           "package": "num-traits@0.2.19",
+2026-12-11T16:02:58.0186169Z           "sha256": "d3969209fc1c9d201c66ed11820d0b328600d75b3971f8ceebeab04900bc0587"
+2026-12-11T16:02:58.0186522Z         },
+2026-12-11T16:02:58.0186692Z         {
+2026-12-11T16:02:58.0186868Z           "file": "build.rs",
+2026-12-11T16:02:58.0187106Z           "package": "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0187466Z           "sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729"
+2026-12-11T16:02:58.0187814Z         },
+2026-12-11T16:02:58.0187984Z         {
+2026-12-11T16:02:58.0188158Z           "file": "build.rs",
+2026-12-11T16:02:58.0188382Z           "package": "quote@1.0.47",
+2026-12-11T16:02:58.0188733Z           "sha256": "cd6808c02e476b09a520105e2c6f6d325cccb1ecd542cbbcc836a0ae6f6fb0f1"
+2026-12-11T16:02:58.0189068Z         },
+2026-12-11T16:02:58.0189243Z         {
+2026-12-11T16:02:58.0189423Z           "file": "build.rs",
+2026-12-11T16:02:58.0189654Z           "package": "radium@0.7.0",
+2026-12-11T16:02:58.0189993Z           "sha256": "198e126042203936db2a99e9440569f3b5ff0f8bd9b3648e3b79807e26a82591"
+2026-12-11T16:02:58.0190333Z         },
+2026-12-11T16:02:58.0190511Z         {
+2026-12-11T16:02:58.0190812Z           "file": "build.rs",
+2026-12-11T16:02:58.0191078Z           "package": "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0191473Z           "sha256": "c6f165c151091168e13af707ead36e3bd22f33e5849e3f4d55ea32dc4a94a73c"
+2026-12-11T16:02:58.0191828Z         },
+2026-12-11T16:02:58.0191996Z         {
+2026-12-11T16:02:58.0192174Z           "file": "build.rs",
+2026-12-11T16:02:58.0192406Z           "package": "rustversion@1.0.23",
+2026-12-11T16:02:58.0192766Z           "sha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6"
+2026-12-11T16:02:58.0193102Z         },
+2026-12-11T16:02:58.0193265Z         {
+2026-12-11T16:02:58.0193552Z           "file": "build.rs",
+2026-12-11T16:02:58.0193741Z           "package": "serde@1.0.229",
+2026-12-11T16:02:58.0193968Z           "sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3"
+2026-12-11T16:02:58.0194197Z         },
+2026-12-11T16:02:58.0194308Z         {
+2026-12-11T16:02:58.0194429Z           "file": "build.rs",
+2026-12-11T16:02:58.0194580Z           "package": "serde_core@1.0.229",
+2026-12-11T16:02:58.0194815Z           "sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f"
+2026-12-11T16:02:58.0195042Z         },
+2026-12-11T16:02:58.0195152Z         {
+2026-12-11T16:02:58.0195272Z           "file": "build.rs",
+2026-12-11T16:02:58.0195423Z           "package": "serde_json@1.0.157",
+2026-12-11T16:02:58.0195659Z           "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80"
+2026-12-11T16:02:58.0195887Z         },
+2026-12-11T16:02:58.0195998Z         {
+2026-12-11T16:02:58.0196114Z           "file": "build.rs",
+2026-12-11T16:02:58.0196323Z           "package": "thiserror@2.0.21",
+2026-12-11T16:02:58.0196709Z           "sha256": "ccc38283604f99237ad2333bbe395259e29fdf2ff4e04a60a95de9e4499c09a3"
+2026-12-11T16:02:58.0197055Z         },
+2026-12-11T16:02:58.0197221Z         {
+2026-12-11T16:02:58.0197399Z           "file": "build.rs",
+2026-12-11T16:02:58.0197732Z           "package": "zerocopy@0.8.64",
+2026-12-11T16:02:58.0198082Z           "sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd"
+2026-12-11T16:02:58.0198427Z         },
+2026-12-11T16:02:58.0198580Z         {
+2026-12-11T16:02:58.0198699Z           "file": "build.rs",
+2026-12-11T16:02:58.0198847Z           "package": "zmij@1.0.23",
+2026-12-11T16:02:58.0199073Z           "sha256": "ad320bc635887879bdbbf1b9322da4a157ec2c5a4243bd7c2cf9b6884a3b2a41"
+2026-12-11T16:02:58.0199296Z         }
+2026-12-11T16:02:58.0199404Z       ],
+2026-12-11T16:02:58.0199614Z       "cargo_lock_sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+2026-12-11T16:02:58.0199974Z       "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
+2026-12-11T16:02:58.0200347Z       "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+2026-12-11T16:02:58.0200607Z       "passed": true,
+2026-12-11T16:02:58.0200920Z       "product_packages": [
+2026-12-11T16:02:58.0201068Z         "ahash@0.8.12",
+2026-12-11T16:02:58.0201207Z         "aho-corasick@1.1.5",
+2026-12-11T16:02:58.0201354Z         "approx@0.5.1",
+2026-12-11T16:02:58.0201496Z         "arc-swap@1.9.5",
+2026-12-11T16:02:58.0201660Z         "autocfg@1.5.1",
+2026-12-11T16:02:58.0201804Z         "base64@0.22.1",
+2026-12-11T16:02:58.0201946Z         "bitflags@2.13.2",
+2026-12-11T16:02:58.0202086Z         "bitvec@1.1.1",
+2026-12-11T16:02:58.0202237Z         "block-buffer@0.10.4",
+2026-12-11T16:02:58.0202382Z         "bson@2.15.0",
+2026-12-11T16:02:58.0202518Z         "bytemuck@1.25.2",
+2026-12-11T16:02:58.0202662Z         "byteorder@1.5.1",
+2026-12-11T16:02:58.0202807Z         "cfg-if@1.0.5",
+2026-12-11T16:02:58.0202945Z         "ciborium-io@0.2.2",
+2026-12-11T16:02:58.0203090Z         "ciborium-ll@0.2.2",
+2026-12-11T16:02:58.0203238Z         "ciborium@0.2.2",
+2026-12-11T16:02:58.0203376Z         "cobs@0.3.0",
+2026-12-11T16:02:58.0203517Z         "cpufeatures@0.2.17",
+2026-12-11T16:02:58.0203661Z         "crc32fast@1.5.6",
+2026-12-11T16:02:58.0203808Z         "crypto-common@0.1.7",
+2026-12-11T16:02:58.0203959Z         "deranged@0.5.9",
+2026-12-11T16:02:58.0204096Z         "digest@0.10.7",
+2026-12-11T16:02:58.0204241Z         "document-features@0.2.12",
+2026-12-11T16:02:58.0204394Z         "either@1.19.0",
+2026-12-11T16:02:58.0204538Z         "embedded-io@0.4.0",
+2026-12-11T16:02:58.0204680Z         "embedded-io@0.6.1",
+2026-12-11T16:02:58.0204831Z         "enum-iterator-derive@1.5.0",
+2026-12-11T16:02:58.0204995Z         "enum-iterator@2.3.0",
+2026-12-11T16:02:58.0205142Z         "equivalent@1.0.3",
+2026-12-11T16:02:58.0205390Z         "float_next_after@2.0.0",
+2026-12-11T16:02:58.0205540Z         "foldhash@0.2.0",
+2026-12-11T16:02:58.0205682Z         "fst@0.4.7",
+2026-12-11T16:02:58.0205813Z         "funty@2.0.0",
+2026-12-11T16:02:58.0205949Z         "generic-array@0.14.7",
+2026-12-11T16:02:58.0206098Z         "geo-types@0.7.21",
+2026-12-11T16:02:58.0206238Z         "geo@0.33.1",
+2026-12-11T16:02:58.0206380Z         "geographiclib-rs@0.2.7",
+2026-12-11T16:02:58.0206535Z         "getrandom@0.3.4",
+2026-12-11T16:02:58.0206674Z         "getrandom@0.4.4",
+2026-12-11T16:02:58.0206807Z         "half@2.7.1",
+2026-12-11T16:02:58.0206939Z         "hash32@0.3.1",
+2026-12-11T16:02:58.0207075Z         "hashbrown@0.17.2",
+2026-12-11T16:02:58.0207223Z         "heapless@0.8.0",
+2026-12-11T16:02:58.0207358Z         "hex@0.4.3",
+2026-12-11T16:02:58.0207491Z         "i_float@1.16.0",
+2026-12-11T16:02:58.0207630Z         "i_key_sort@0.10.3",
+2026-12-11T16:02:58.0207772Z         "i_overlay@4.5.2",
+2026-12-11T16:02:58.0207909Z         "i_shape@1.18.0",
+2026-12-11T16:02:58.0208049Z         "i_tree@0.18.0",
+2026-12-11T16:02:58.0208185Z         "indexmap@2.14.2",
+2026-12-11T16:02:58.0208324Z         "inventory@0.3.25",
+2026-12-11T16:02:58.0208467Z         "itoa@1.0.19",
+2026-12-11T16:02:58.0208600Z         "libc@0.2.191",
+2026-12-11T16:02:58.0208738Z         "libm@0.2.16",
+2026-12-11T16:02:58.0208964Z         "litrs@1.1.0",
+2026-12-11T16:02:58.0209093Z         "lock_api@0.5.0",
+2026-12-11T16:02:58.0209227Z         "log@0.4.35",
+2026-12-11T16:02:58.0209358Z         "lua-code@0.7.6",
+2026-12-11T16:02:58.0209495Z         "lua-gc@0.7.6",
+2026-12-11T16:02:58.0209629Z         "lua-lex@0.7.6",
+2026-12-11T16:02:58.0209765Z         "lua-parse@0.7.6",
+2026-12-11T16:02:58.0209906Z         "lua-stdlib@0.7.6",
+2026-12-11T16:02:58.0210046Z         "lua-types@0.7.6",
+2026-12-11T16:02:58.0210181Z         "lua-vm@0.7.6",
+2026-12-11T16:02:58.0210312Z         "memchr@2.8.4",
+2026-12-11T16:02:58.0210454Z         "minimal-lexical@0.2.1",
+2026-12-11T16:02:58.0210604Z         "nazo-linux-io@0.1.0",
+2026-12-11T16:02:58.0210914Z         "nazo-lua-libraries@0.1.0",
+2026-12-11T16:02:58.0211074Z         "nazo-regex@0.1.0",
+2026-12-11T16:02:58.0211222Z         "nazo-shard-journal@0.1.0",
+2026-12-11T16:02:58.0211389Z         "nazo-shard-persistence@0.1.0",
+2026-12-11T16:02:58.0211558Z         "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0211723Z         "nazo-state@0.1.0",
+2026-12-11T16:02:58.0211860Z         "nom@7.1.3",
+2026-12-11T16:02:58.0211993Z         "nom@8.0.0",
+2026-12-11T16:02:58.0212124Z         "num-conv@0.2.2",
+2026-12-11T16:02:58.0212269Z         "num-traits@0.2.19",
+2026-12-11T16:02:58.0212411Z         "omnilua@0.7.6",
+2026-12-11T16:02:58.0212548Z         "once_cell@1.21.4",
+2026-12-11T16:02:58.0212693Z         "parking_lot@0.13.0",
+2026-12-11T16:02:58.0212845Z         "parking_lot_core@0.10.0",
+2026-12-11T16:02:58.0213000Z         "postcard@1.2.0",
+2026-12-11T16:02:58.0213139Z         "powerfmt@0.2.1",
+2026-12-11T16:02:58.0213285Z         "ppv-lite86@0.2.21",
+2026-12-11T16:02:58.0213433Z         "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0213578Z         "quote@1.0.47",
+2026-12-11T16:02:58.0213710Z         "radium@0.7.0",
+2026-12-11T16:02:58.0213850Z         "rand@0.10.5",
+2026-12-11T16:02:58.0213981Z         "rand@0.9.5",
+2026-12-11T16:02:58.0214114Z         "rand_chacha@0.9.0",
+2026-12-11T16:02:58.0214259Z         "rand_core@0.10.1",
+2026-12-11T16:02:58.0214400Z         "rand_core@0.9.5",
+2026-12-11T16:02:58.0214539Z         "rand_pcg@0.10.3",
+2026-12-11T16:02:58.0214684Z         "regex-automata@0.4.19",
+2026-12-11T16:02:58.0214836Z         "regex-syntax@0.8.12",
+2026-12-11T16:02:58.0214979Z         "regex@1.13.2",
+2026-12-11T16:02:58.0215111Z         "roaring@0.11.5",
+2026-12-11T16:02:58.0215247Z         "robust@1.2.0",
+2026-12-11T16:02:58.0215382Z         "rphonetic@4.0.2",
+2026-12-11T16:02:58.0215525Z         "rstar@0.12.2",
+2026-12-11T16:02:58.0215652Z         "rtrb@0.3.5",
+2026-12-11T16:02:58.0215803Z         "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0216076Z         "rustversion@1.0.23",
+2026-12-11T16:02:58.0216219Z         "ryu@1.0.23",
+2026-12-11T16:02:58.0216354Z         "scopeguard@1.2.0",
+2026-12-11T16:02:58.0216492Z         "serde@1.0.229",
+2026-12-11T16:02:58.0216630Z         "serde_bytes@0.11.19",
+2026-12-11T16:02:58.0216775Z         "serde_core@1.0.229",
+2026-12-11T16:02:58.0216922Z         "serde_derive@1.0.229",
+2026-12-11T16:02:58.0217069Z         "serde_json@1.0.157",
+2026-12-11T16:02:58.0217220Z         "serde_json_path@0.7.2",
+2026-12-11T16:02:58.0217371Z         "serde_json_path_core@0.2.2",
+2026-12-11T16:02:58.0217534Z         "serde_json_path_macros@0.1.6",
+2026-12-11T16:02:58.0217708Z         "serde_json_path_macros_internal@0.1.2",
+2026-12-11T16:02:58.0217873Z         "sha1@0.10.7",
+2026-12-11T16:02:58.0218006Z         "sha2@0.10.9",
+2026-12-11T16:02:58.0218139Z         "sif-itree@0.4.1",
+2026-12-11T16:02:58.0218281Z         "smallvec@1.16.6",
+2026-12-11T16:02:58.0218424Z         "stable_deref_trait@1.2.1",
+2026-12-11T16:02:58.0218577Z         "syn@2.0.119",
+2026-12-11T16:02:58.0218705Z         "syn@3.0.10",
+2026-12-11T16:02:58.0218839Z         "tap@1.0.1",
+2026-12-11T16:02:58.0218976Z         "thiserror-impl@2.0.21",
+2026-12-11T16:02:58.0219127Z         "thiserror@2.0.21",
+2026-12-11T16:02:58.0219269Z         "time-core@0.1.9",
+2026-12-11T16:02:58.0219535Z         "time-macros@0.2.32",
+2026-12-11T16:02:58.0219676Z         "time@0.3.55",
+2026-12-11T16:02:58.0219807Z         "typenum@1.20.1",
+2026-12-11T16:02:58.0219950Z         "unicode-ident@1.0.27",
+2026-12-11T16:02:58.0220088Z         "uuid@1.29.3",
+2026-12-11T16:02:58.0220223Z         "version_check@0.9.5",
+2026-12-11T16:02:58.0220366Z         "wyz@0.5.1",
+2026-12-11T16:02:58.0220499Z         "xxhash-rust@0.8.21",
+2026-12-11T16:02:58.0220805Z         "zerocopy-derive@0.8.64",
+2026-12-11T16:02:58.0220988Z         "zerocopy@0.8.64",
+2026-12-11T16:02:58.0221128Z         "zmij@1.0.23"
+2026-12-11T16:02:58.0221254Z       ],
+2026-12-11T16:02:58.0221381Z       "rust_metadata_identities": [
+2026-12-11T16:02:58.0221533Z         [
+2026-12-11T16:02:58.0221662Z           "wasm-bindgen-shared",
+2026-12-11T16:02:58.0221805Z           "0.2.130",
+2026-12-11T16:02:58.0221933Z           "wasm_bindgen"
+2026-12-11T16:02:58.0222062Z         ]
+2026-12-11T16:02:58.0222173Z       ],
+2026-12-11T16:02:58.0222423Z       "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
+2026-12-11T16:02:58.0222715Z       "target": "x86_64-apple-darwin",
+2026-12-11T16:02:58.0222875Z       "violations": []
+2026-12-11T16:02:58.0223008Z     },
+2026-12-11T16:02:58.0223117Z     {
+2026-12-11T16:02:58.0223234Z       "build_scripts": [
+2026-12-11T16:02:58.0223369Z         {
+2026-12-11T16:02:58.0223492Z           "file": "build.rs",
+2026-12-11T16:02:58.0223641Z           "package": "ahash@0.8.12",
+2026-12-11T16:02:58.0223869Z           "sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396"
+2026-12-11T16:02:58.0224098Z         },
+2026-12-11T16:02:58.0224210Z         {
+2026-12-11T16:02:58.0224329Z           "file": "build.rs",
+2026-12-11T16:02:58.0224478Z           "package": "crc32fast@1.5.6",
+2026-12-11T16:02:58.0224711Z           "sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436"
+2026-12-11T16:02:58.0224941Z         },
+2026-12-11T16:02:58.0225057Z         {
+2026-12-11T16:02:58.0225174Z           "file": "build.rs",
+2026-12-11T16:02:58.0225323Z           "package": "fst@0.4.7",
+2026-12-11T16:02:58.0225547Z           "sha256": "afae7dd3c45a9a46bcce096e9e0aa9e36ade171e8fd00309969478025b82cac1"
+2026-12-11T16:02:58.0225778Z         },
+2026-12-11T16:02:58.0225894Z         {
+2026-12-11T16:02:58.0226011Z           "file": "build.rs",
+2026-12-11T16:02:58.0226169Z           "package": "generic-array@0.14.7",
+2026-12-11T16:02:58.0226405Z           "sha256": "08fa30c4a2c1ad24fe5f987e721dfb20131f45ea5b5dc3e836dcf88a8e33248c"
+2026-12-11T16:02:58.0226631Z         },
+2026-12-11T16:02:58.0226743Z         {
+2026-12-11T16:02:58.0226862Z           "file": "build.rs",
+2026-12-11T16:02:58.0227111Z           "package": "getrandom@0.3.4",
+2026-12-11T16:02:58.0227344Z           "sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021"
+2026-12-11T16:02:58.0227566Z         },
+2026-12-11T16:02:58.0227678Z         {
+2026-12-11T16:02:58.0227798Z           "file": "build.rs",
+2026-12-11T16:02:58.0227950Z           "package": "getrandom@0.4.4",
+2026-12-11T16:02:58.0228177Z           "sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95"
+2026-12-11T16:02:58.0228399Z         },
+2026-12-11T16:02:58.0228511Z         {
+2026-12-11T16:02:58.0228625Z           "file": "build.rs",
+2026-12-11T16:02:58.0228775Z           "package": "heapless@0.8.0",
+2026-12-11T16:02:58.0229004Z           "sha256": "9ab92dc01d7bbf84d7c96c9956c44747a82aed49809765e33053569fdc0581a9"
+2026-12-11T16:02:58.0229223Z         },
+2026-12-11T16:02:58.0229335Z         {
+2026-12-11T16:02:58.0229457Z           "file": "build.rs",
+2026-12-11T16:02:58.0229607Z           "package": "libc@0.2.191",
+2026-12-11T16:02:58.0229835Z           "sha256": "e70593206df4d2a3138eab463567e0ae8f91c1bea565da4ab5370ea8986840ac"
+2026-12-11T16:02:58.0230054Z         },
+2026-12-11T16:02:58.0230168Z         {
+2026-12-11T16:02:58.0230283Z           "file": "build.rs",
+2026-12-11T16:02:58.0230428Z           "package": "libm@0.2.16",
+2026-12-11T16:02:58.0230880Z           "sha256": "85dfa93693f40e282ecf2d9a3115280d8f508f056063862add9e529b8143b71b"
+2026-12-11T16:02:58.0231099Z         },
+2026-12-11T16:02:58.0231210Z         {
+2026-12-11T16:02:58.0231326Z           "file": "build.rs",
+2026-12-11T16:02:58.0231492Z           "package": "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0231730Z           "sha256": "63bf276f7506b76347e83fdbe429891b0f2b1c791675ab51a8cb0617c84d0536"
+2026-12-11T16:02:58.0231947Z         },
+2026-12-11T16:02:58.0232057Z         {
+2026-12-11T16:02:58.0232175Z           "file": "build.rs",
+2026-12-11T16:02:58.0232326Z           "package": "num-traits@0.2.19",
+2026-12-11T16:02:58.0232556Z           "sha256": "d3969209fc1c9d201c66ed11820d0b328600d75b3971f8ceebeab04900bc0587"
+2026-12-11T16:02:58.0232774Z         },
+2026-12-11T16:02:58.0232883Z         {
+2026-12-11T16:02:58.0233001Z           "file": "build.rs",
+2026-12-11T16:02:58.0233161Z           "package": "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0233400Z           "sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729"
+2026-12-11T16:02:58.0233620Z         },
+2026-12-11T16:02:58.0233730Z         {
+2026-12-11T16:02:58.0233852Z           "file": "build.rs",
+2026-12-11T16:02:58.0234004Z           "package": "quote@1.0.47",
+2026-12-11T16:02:58.0234228Z           "sha256": "cd6808c02e476b09a520105e2c6f6d325cccb1ecd542cbbcc836a0ae6f6fb0f1"
+2026-12-11T16:02:58.0234447Z         },
+2026-12-11T16:02:58.0234555Z         {
+2026-12-11T16:02:58.0234670Z           "file": "build.rs",
+2026-12-11T16:02:58.0234817Z           "package": "radium@0.7.0",
+2026-12-11T16:02:58.0235039Z           "sha256": "198e126042203936db2a99e9440569f3b5ff0f8bd9b3648e3b79807e26a82591"
+2026-12-11T16:02:58.0235255Z         },
+2026-12-11T16:02:58.0235367Z         {
+2026-12-11T16:02:58.0235485Z           "file": "build.rs",
+2026-12-11T16:02:58.0235658Z           "package": "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0235910Z           "sha256": "c6f165c151091168e13af707ead36e3bd22f33e5849e3f4d55ea32dc4a94a73c"
+2026-12-11T16:02:58.0236136Z         },
+2026-12-11T16:02:58.0236248Z         {
+2026-12-11T16:02:58.0236365Z           "file": "build.rs",
+2026-12-11T16:02:58.0236519Z           "package": "rustversion@1.0.23",
+2026-12-11T16:02:58.0236758Z           "sha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6"
+2026-12-11T16:02:58.0236977Z         },
+2026-12-11T16:02:58.0237088Z         {
+2026-12-11T16:02:58.0237205Z           "file": "build.rs",
+2026-12-11T16:02:58.0237358Z           "package": "serde@1.0.229",
+2026-12-11T16:02:58.0237580Z           "sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3"
+2026-12-11T16:02:58.0237903Z         },
+2026-12-11T16:02:58.0238016Z         {
+2026-12-11T16:02:58.0238138Z           "file": "build.rs",
+2026-12-11T16:02:58.0251494Z           "package": "serde_core@1.0.229",
+2026-12-11T16:02:58.0251777Z           "sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f"
+2026-12-11T16:02:58.0252017Z         },
+2026-12-11T16:02:58.0252130Z         {
+2026-12-11T16:02:58.0252249Z           "file": "build.rs",
+2026-12-11T16:02:58.0252403Z           "package": "serde_json@1.0.157",
+2026-12-11T16:02:58.0252636Z           "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80"
+2026-12-11T16:02:58.0252860Z         },
+2026-12-11T16:02:58.0252969Z         {
+2026-12-11T16:02:58.0253088Z           "file": "build.rs",
+2026-12-11T16:02:58.0253238Z           "package": "thiserror@2.0.21",
+2026-12-11T16:02:58.0253468Z           "sha256": "ccc38283604f99237ad2333bbe395259e29fdf2ff4e04a60a95de9e4499c09a3"
+2026-12-11T16:02:58.0253695Z         },
+2026-12-11T16:02:58.0253810Z         {
+2026-12-11T16:02:58.0253925Z           "file": "build.rs",
+2026-12-11T16:02:58.0254076Z           "package": "zerocopy@0.8.64",
+2026-12-11T16:02:58.0254303Z           "sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd"
+2026-12-11T16:02:58.0254519Z         },
+2026-12-11T16:02:58.0254747Z         {
+2026-12-11T16:02:58.0254865Z           "file": "build.rs",
+2026-12-11T16:02:58.0255013Z           "package": "zmij@1.0.23",
+2026-12-11T16:02:58.0255237Z           "sha256": "ad320bc635887879bdbbf1b9322da4a157ec2c5a4243bd7c2cf9b6884a3b2a41"
+2026-12-11T16:02:58.0255461Z         }
+2026-12-11T16:02:58.0255575Z       ],
+2026-12-11T16:02:58.0255788Z       "cargo_lock_sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+2026-12-11T16:02:58.0256138Z       "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
+2026-12-11T16:02:58.0256498Z       "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+2026-12-11T16:02:58.0256760Z       "passed": true,
+2026-12-11T16:02:58.0256905Z       "product_packages": [
+2026-12-11T16:02:58.0257049Z         "ahash@0.8.12",
+2026-12-11T16:02:58.0257189Z         "aho-corasick@1.1.5",
+2026-12-11T16:02:58.0257334Z         "approx@0.5.1",
+2026-12-11T16:02:58.0257479Z         "arc-swap@1.9.5",
+2026-12-11T16:02:58.0257625Z         "autocfg@1.5.1",
+2026-12-11T16:02:58.0257763Z         "base64@0.22.1",
+2026-12-11T16:02:58.0257900Z         "bitflags@2.13.2",
+2026-12-11T16:02:58.0258037Z         "bitvec@1.1.1",
+2026-12-11T16:02:58.0258176Z         "block-buffer@0.10.4",
+2026-12-11T16:02:58.0258322Z         "bson@2.15.0",
+2026-12-11T16:02:58.0258456Z         "bytemuck@1.25.2",
+2026-12-11T16:02:58.0258596Z         "byteorder@1.5.1",
+2026-12-11T16:02:58.0258734Z         "cfg-if@1.0.5",
+2026-12-11T16:02:58.0258873Z         "ciborium-io@0.2.2",
+2026-12-11T16:02:58.0259018Z         "ciborium-ll@0.2.2",
+2026-12-11T16:02:58.0259166Z         "ciborium@0.2.2",
+2026-12-11T16:02:58.0259303Z         "cobs@0.3.0",
+2026-12-11T16:02:58.0259439Z         "cpufeatures@0.2.17",
+2026-12-11T16:02:58.0259585Z         "crc32fast@1.5.6",
+2026-12-11T16:02:58.0259727Z         "crypto-common@0.1.7",
+2026-12-11T16:02:58.0259874Z         "deranged@0.5.9",
+2026-12-11T16:02:58.0260008Z         "digest@0.10.7",
+2026-12-11T16:02:58.0260153Z         "document-features@0.2.12",
+2026-12-11T16:02:58.0260307Z         "either@1.19.0",
+2026-12-11T16:02:58.0260443Z         "embedded-io@0.4.0",
+2026-12-11T16:02:58.0260586Z         "embedded-io@0.6.1",
+2026-12-11T16:02:58.0260879Z         "enum-iterator-derive@1.5.0",
+2026-12-11T16:02:58.0261043Z         "enum-iterator@2.3.0",
+2026-12-11T16:02:58.0261189Z         "equivalent@1.0.3",
+2026-12-11T16:02:58.0261333Z         "float_next_after@2.0.0",
+2026-12-11T16:02:58.0261482Z         "foldhash@0.2.0",
+2026-12-11T16:02:58.0261616Z         "fst@0.4.7",
+2026-12-11T16:02:58.0261745Z         "funty@2.0.0",
+2026-12-11T16:02:58.0261883Z         "generic-array@0.14.7",
+2026-12-11T16:02:58.0262129Z         "geo-types@0.7.21",
+2026-12-11T16:02:58.0262267Z         "geo@0.33.1",
+2026-12-11T16:02:58.0262407Z         "geographiclib-rs@0.2.7",
+2026-12-11T16:02:58.0262558Z         "getrandom@0.3.4",
+2026-12-11T16:02:58.0262702Z         "getrandom@0.4.4",
+2026-12-11T16:02:58.0262840Z         "half@2.7.1",
+2026-12-11T16:02:58.0262972Z         "hash32@0.3.1",
+2026-12-11T16:02:58.0263108Z         "hashbrown@0.17.2",
+2026-12-11T16:02:58.0263253Z         "heapless@0.8.0",
+2026-12-11T16:02:58.0263389Z         "hex@0.4.3",
+2026-12-11T16:02:58.0263520Z         "i_float@1.16.0",
+2026-12-11T16:02:58.0263661Z         "i_key_sort@0.10.3",
+2026-12-11T16:02:58.0263803Z         "i_overlay@4.5.2",
+2026-12-11T16:02:58.0263941Z         "i_shape@1.18.0",
+2026-12-11T16:02:58.0264077Z         "i_tree@0.18.0",
+2026-12-11T16:02:58.0264219Z         "indexmap@2.14.2",
+2026-12-11T16:02:58.0264360Z         "inventory@0.3.25",
+2026-12-11T16:02:58.0264500Z         "itoa@1.0.19",
+2026-12-11T16:02:58.0264636Z         "libc@0.2.191",
+2026-12-11T16:02:58.0264765Z         "libm@0.2.16",
+2026-12-11T16:02:58.0264895Z         "litrs@1.1.0",
+2026-12-11T16:02:58.0265026Z         "lock_api@0.5.0",
+2026-12-11T16:02:58.0265160Z         "log@0.4.35",
+2026-12-11T16:02:58.0265291Z         "lua-code@0.7.6",
+2026-12-11T16:02:58.0265532Z         "lua-gc@0.7.6",
+2026-12-11T16:02:58.0265664Z         "lua-lex@0.7.6",
+2026-12-11T16:02:58.0265801Z         "lua-parse@0.7.6",
+2026-12-11T16:02:58.0265949Z         "lua-stdlib@0.7.6",
+2026-12-11T16:02:58.0266089Z         "lua-types@0.7.6",
+2026-12-11T16:02:58.0266224Z         "lua-vm@0.7.6",
+2026-12-11T16:02:58.0266356Z         "memchr@2.8.4",
+2026-12-11T16:02:58.0266496Z         "minimal-lexical@0.2.1",
+2026-12-11T16:02:58.0266648Z         "nazo-linux-io@0.1.0",
+2026-12-11T16:02:58.0266803Z         "nazo-lua-libraries@0.1.0",
+2026-12-11T16:02:58.0266960Z         "nazo-regex@0.1.0",
+2026-12-11T16:02:58.0267107Z         "nazo-shard-journal@0.1.0",
+2026-12-11T16:02:58.0267278Z         "nazo-shard-persistence@0.1.0",
+2026-12-11T16:02:58.0267445Z         "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0267604Z         "nazo-state@0.1.0",
+2026-12-11T16:02:58.0267741Z         "nom@7.1.3",
+2026-12-11T16:02:58.0267869Z         "nom@8.0.0",
+2026-12-11T16:02:58.0267996Z         "num-conv@0.2.2",
+2026-12-11T16:02:58.0268142Z         "num-traits@0.2.19",
+2026-12-11T16:02:58.0268284Z         "omnilua@0.7.6",
+2026-12-11T16:02:58.0268421Z         "once_cell@1.21.4",
+2026-12-11T16:02:58.0268564Z         "parking_lot@0.13.0",
+2026-12-11T16:02:58.0268716Z         "parking_lot_core@0.10.0",
+2026-12-11T16:02:58.0268871Z         "postcard@1.2.0",
+2026-12-11T16:02:58.0269010Z         "powerfmt@0.2.1",
+2026-12-11T16:02:58.0269155Z         "ppv-lite86@0.2.21",
+2026-12-11T16:02:58.0269301Z         "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0269445Z         "quote@1.0.47",
+2026-12-11T16:02:58.0269580Z         "radium@0.7.0",
+2026-12-11T16:02:58.0269712Z         "rand@0.10.5",
+2026-12-11T16:02:58.0269841Z         "rand@0.9.5",
+2026-12-11T16:02:58.0269978Z         "rand_chacha@0.9.0",
+2026-12-11T16:02:58.0270119Z         "rand_core@0.10.1",
+2026-12-11T16:02:58.0270260Z         "rand_core@0.9.5",
+2026-12-11T16:02:58.0270398Z         "rand_pcg@0.10.3",
+2026-12-11T16:02:58.0270541Z         "regex-automata@0.4.19",
+2026-12-11T16:02:58.0270882Z         "regex-syntax@0.8.12",
+2026-12-11T16:02:58.0271029Z         "regex@1.13.2",
+2026-12-11T16:02:58.0271160Z         "roaring@0.11.5",
+2026-12-11T16:02:58.0271293Z         "robust@1.2.0",
+2026-12-11T16:02:58.0271429Z         "rphonetic@4.0.2",
+2026-12-11T16:02:58.0271567Z         "rstar@0.12.2",
+2026-12-11T16:02:58.0271696Z         "rtrb@0.3.5",
+2026-12-11T16:02:58.0271846Z         "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0272020Z         "rustversion@1.0.23",
+2026-12-11T16:02:58.0272159Z         "ryu@1.0.23",
+2026-12-11T16:02:58.0272290Z         "scopeguard@1.2.0",
+2026-12-11T16:02:58.0272428Z         "serde@1.0.229",
+2026-12-11T16:02:58.0272570Z         "serde_bytes@0.11.19",
+2026-12-11T16:02:58.0272818Z         "serde_core@1.0.229",
+2026-12-11T16:02:58.0272965Z         "serde_derive@1.0.229",
+2026-12-11T16:02:58.0273110Z         "serde_json@1.0.157",
+2026-12-11T16:02:58.0273257Z         "serde_json_path@0.7.2",
+2026-12-11T16:02:58.0273410Z         "serde_json_path_core@0.2.2",
+2026-12-11T16:02:58.0273576Z         "serde_json_path_macros@0.1.6",
+2026-12-11T16:02:58.0273749Z         "serde_json_path_macros_internal@0.1.2",
+2026-12-11T16:02:58.0273913Z         "sha1@0.10.7",
+2026-12-11T16:02:58.0274044Z         "sha2@0.10.9",
+2026-12-11T16:02:58.0274180Z         "sif-itree@0.4.1",
+2026-12-11T16:02:58.0274317Z         "smallvec@1.16.6",
+2026-12-11T16:02:58.0274461Z         "stable_deref_trait@1.2.1",
+2026-12-11T16:02:58.0274609Z         "syn@2.0.119",
+2026-12-11T16:02:58.0274738Z         "syn@3.0.10",
+2026-12-11T16:02:58.0274864Z         "tap@1.0.1",
+2026-12-11T16:02:58.0274999Z         "thiserror-impl@2.0.21",
+2026-12-11T16:02:58.0275147Z         "thiserror@2.0.21",
+2026-12-11T16:02:58.0275291Z         "time-core@0.1.9",
+2026-12-11T16:02:58.0275431Z         "time-macros@0.2.32",
+2026-12-11T16:02:58.0275574Z         "time@0.3.55",
+2026-12-11T16:02:58.0275707Z         "typenum@1.20.1",
+2026-12-11T16:02:58.0275855Z         "unicode-ident@1.0.27",
+2026-12-11T16:02:58.0275995Z         "uuid@1.29.3",
+2026-12-11T16:02:58.0276219Z         "version_check@0.9.5",
+2026-12-11T16:02:58.0276358Z         "wyz@0.5.1",
+2026-12-11T16:02:58.0276494Z         "xxhash-rust@0.8.21",
+2026-12-11T16:02:58.0276642Z         "zerocopy-derive@0.8.64",
+2026-12-11T16:02:58.0276796Z         "zerocopy@0.8.64",
+2026-12-11T16:02:58.0276935Z         "zmij@1.0.23"
+2026-12-11T16:02:58.0277065Z       ],
+2026-12-11T16:02:58.0277189Z       "rust_metadata_identities": [
+2026-12-11T16:02:58.0277338Z         [
+2026-12-11T16:02:58.0277462Z           "wasm-bindgen-shared",
+2026-12-11T16:02:58.0277608Z           "0.2.130",
+2026-12-11T16:02:58.0277743Z           "wasm_bindgen"
+2026-12-11T16:02:58.0277872Z         ]
+2026-12-11T16:02:58.0277991Z       ],
+2026-12-11T16:02:58.0278237Z       "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
+2026-12-11T16:02:58.0278525Z       "target": "aarch64-apple-darwin",
+2026-12-11T16:02:58.0278685Z       "violations": []
+2026-12-11T16:02:58.0278822Z     },
+2026-12-11T16:02:58.0278933Z     {
+2026-12-11T16:02:58.0279052Z       "build_scripts": [
+2026-12-11T16:02:58.0279186Z         {
+2026-12-11T16:02:58.0279304Z           "file": "build.rs",
+2026-12-11T16:02:58.0279451Z           "package": "ahash@0.8.12",
+2026-12-11T16:02:58.0279680Z           "sha256": "d7dd5428c78b80bb3c99068561641ec661f0f94defbda17f85b443e358ab6396"
+2026-12-11T16:02:58.0279908Z         },
+2026-12-11T16:02:58.0280021Z         {
+2026-12-11T16:02:58.0280137Z           "file": "build.rs",
+2026-12-11T16:02:58.0280288Z           "package": "crc32fast@1.5.6",
+2026-12-11T16:02:58.0280519Z           "sha256": "deb6052c4a586e8875ef677fe2d9e9dcfafebfa949803455ea8eff6e7dbde436"
+2026-12-11T16:02:58.0280909Z         },
+2026-12-11T16:02:58.0281021Z         {
+2026-12-11T16:02:58.0281140Z           "file": "build.rs",
+2026-12-11T16:02:58.0281297Z           "package": "crossbeam-utils@0.8.23",
+2026-12-11T16:02:58.0281532Z           "sha256": "79cc5363313f77ab76e2de4779e384c672a747fbcd4b96647a79286568714807"
+2026-12-11T16:02:58.0281756Z         },
+2026-12-11T16:02:58.0281868Z         {
+2026-12-11T16:02:58.0281983Z           "file": "build.rs",
+2026-12-11T16:02:58.0282130Z           "package": "fst@0.4.7",
+2026-12-11T16:02:58.0282356Z           "sha256": "afae7dd3c45a9a46bcce096e9e0aa9e36ade171e8fd00309969478025b82cac1"
+2026-12-11T16:02:58.0282584Z         },
+2026-12-11T16:02:58.0282699Z         {
+2026-12-11T16:02:58.0282818Z           "file": "build.rs",
+2026-12-11T16:02:58.0282975Z           "package": "generic-array@0.14.7",
+2026-12-11T16:02:58.0283214Z           "sha256": "08fa30c4a2c1ad24fe5f987e721dfb20131f45ea5b5dc3e836dcf88a8e33248c"
+2026-12-11T16:02:58.0283437Z         },
+2026-12-11T16:02:58.0283664Z         {
+2026-12-11T16:02:58.0283787Z           "file": "build.rs",
+2026-12-11T16:02:58.0283984Z           "package": "getrandom@0.3.4",
+2026-12-11T16:02:58.0284216Z           "sha256": "d542c9c3bbc2f64a26c758eac8af16178aab52464bdd8bf0b9a767ba87665021"
+2026-12-11T16:02:58.0284441Z         },
+2026-12-11T16:02:58.0284556Z         {
+2026-12-11T16:02:58.0284679Z           "file": "build.rs",
+2026-12-11T16:02:58.0284829Z           "package": "getrandom@0.4.4",
+2026-12-11T16:02:58.0285059Z           "sha256": "662faa06d7b2a9c5bea2c17a127a90e00b9f9b31105b0360da516e47cf816e95"
+2026-12-11T16:02:58.0285285Z         },
+2026-12-11T16:02:58.0285399Z         {
+2026-12-11T16:02:58.0285523Z           "file": "build.rs",
+2026-12-11T16:02:58.0285675Z           "package": "heapless@0.8.0",
+2026-12-11T16:02:58.0285899Z           "sha256": "9ab92dc01d7bbf84d7c96c9956c44747a82aed49809765e33053569fdc0581a9"
+2026-12-11T16:02:58.0286118Z         },
+2026-12-11T16:02:58.0286229Z         {
+2026-12-11T16:02:58.0286350Z           "file": "build.rs",
+2026-12-11T16:02:58.0286498Z           "package": "libm@0.2.16",
+2026-12-11T16:02:58.0286714Z           "sha256": "85dfa93693f40e282ecf2d9a3115280d8f508f056063862add9e529b8143b71b"
+2026-12-11T16:02:58.0286934Z         },
+2026-12-11T16:02:58.0287045Z         {
+2026-12-11T16:02:58.0287248Z           "file": "build.rs",
+2026-12-11T16:02:58.0287417Z           "package": "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0287655Z           "sha256": "63bf276f7506b76347e83fdbe429891b0f2b1c791675ab51a8cb0617c84d0536"
+2026-12-11T16:02:58.0287872Z         },
+2026-12-11T16:02:58.0287984Z         {
+2026-12-11T16:02:58.0288102Z           "file": "build.rs",
+2026-12-11T16:02:58.0288250Z           "package": "num-traits@0.2.19",
+2026-12-11T16:02:58.0288477Z           "sha256": "d3969209fc1c9d201c66ed11820d0b328600d75b3971f8ceebeab04900bc0587"
+2026-12-11T16:02:58.0288695Z         },
+2026-12-11T16:02:58.0288804Z         {
+2026-12-11T16:02:58.0288920Z           "file": "build.rs",
+2026-12-11T16:02:58.0289081Z           "package": "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0289316Z           "sha256": "baeb20b52f6b536be8657a566591a507bb2e34a45cf8baa42b135510a0c3c729"
+2026-12-11T16:02:58.0289538Z         },
+2026-12-11T16:02:58.0289651Z         {
+2026-12-11T16:02:58.0289769Z           "file": "build.rs",
+2026-12-11T16:02:58.0289927Z           "package": "quote@1.0.47",
+2026-12-11T16:02:58.0290152Z           "sha256": "cd6808c02e476b09a520105e2c6f6d325cccb1ecd542cbbcc836a0ae6f6fb0f1"
+2026-12-11T16:02:58.0290375Z         },
+2026-12-11T16:02:58.0290484Z         {
+2026-12-11T16:02:58.0290600Z           "file": "build.rs",
+2026-12-11T16:02:58.0290833Z           "package": "radium@0.7.0",
+2026-12-11T16:02:58.0291057Z           "sha256": "198e126042203936db2a99e9440569f3b5ff0f8bd9b3648e3b79807e26a82591"
+2026-12-11T16:02:58.0291270Z         },
+2026-12-11T16:02:58.0291382Z         {
+2026-12-11T16:02:58.0291498Z           "file": "build.rs",
+2026-12-11T16:02:58.0291669Z           "package": "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0291924Z           "sha256": "c6f165c151091168e13af707ead36e3bd22f33e5849e3f4d55ea32dc4a94a73c"
+2026-12-11T16:02:58.0292147Z         },
+2026-12-11T16:02:58.0292261Z         {
+2026-12-11T16:02:58.0292377Z           "file": "build.rs",
+2026-12-11T16:02:58.0292532Z           "package": "rustversion@1.0.23",
+2026-12-11T16:02:58.0292770Z           "sha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6"
+2026-12-11T16:02:58.0292988Z         },
+2026-12-11T16:02:58.0293100Z         {
+2026-12-11T16:02:58.0293217Z           "file": "build.rs",
+2026-12-11T16:02:58.0293366Z           "package": "serde@1.0.229",
+2026-12-11T16:02:58.0293586Z           "sha256": "e2ea6a7a82f5404c3e28cb055883c737ee7903367a10206fbb47b75c009f0eb3"
+2026-12-11T16:02:58.0293804Z         },
+2026-12-11T16:02:58.0293930Z         {
+2026-12-11T16:02:58.0294046Z           "file": "build.rs",
+2026-12-11T16:02:58.0294198Z           "package": "serde_core@1.0.229",
+2026-12-11T16:02:58.0294533Z           "sha256": "7bc6b1eec8913ff4cd8e4b9b92cd04a82a4f38beb30a0b73a64c1e6e49f07b5f"
+2026-12-11T16:02:58.0294758Z         },
+2026-12-11T16:02:58.0294871Z         {
+2026-12-11T16:02:58.0294991Z           "file": "build.rs",
+2026-12-11T16:02:58.0295141Z           "package": "serde_json@1.0.157",
+2026-12-11T16:02:58.0295376Z           "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80"
+2026-12-11T16:02:58.0295594Z         },
+2026-12-11T16:02:58.0295704Z         {
+2026-12-11T16:02:58.0295820Z           "file": "build.rs",
+2026-12-11T16:02:58.0295974Z           "package": "thiserror@2.0.21",
+2026-12-11T16:02:58.0296198Z           "sha256": "ccc38283604f99237ad2333bbe395259e29fdf2ff4e04a60a95de9e4499c09a3"
+2026-12-11T16:02:58.0296421Z         },
+2026-12-11T16:02:58.0296531Z         {
+2026-12-11T16:02:58.0296646Z           "file": "build.rs",
+2026-12-11T16:02:58.0296797Z           "package": "zerocopy@0.8.64",
+2026-12-11T16:02:58.0297026Z           "sha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd"
+2026-12-11T16:02:58.0297242Z         },
+2026-12-11T16:02:58.0297353Z         {
+2026-12-11T16:02:58.0297470Z           "file": "build.rs",
+2026-12-11T16:02:58.0297617Z           "package": "zmij@1.0.23",
+2026-12-11T16:02:58.0297839Z           "sha256": "ad320bc635887879bdbbf1b9322da4a157ec2c5a4243bd7c2cf9b6884a3b2a41"
+2026-12-11T16:02:58.0298150Z         }
+2026-12-11T16:02:58.0298262Z       ],
+2026-12-11T16:02:58.0298468Z       "cargo_lock_sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+2026-12-11T16:02:58.0298818Z       "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
+2026-12-11T16:02:58.0299176Z       "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+2026-12-11T16:02:58.0299434Z       "passed": true,
+2026-12-11T16:02:58.0299575Z       "product_packages": [
+2026-12-11T16:02:58.0299720Z         "ahash@0.8.12",
+2026-12-11T16:02:58.0299863Z         "aho-corasick@1.1.5",
+2026-12-11T16:02:58.0300012Z         "approx@0.5.1",
+2026-12-11T16:02:58.0300156Z         "arc-swap@1.9.5",
+2026-12-11T16:02:58.0300296Z         "autocfg@1.5.1",
+2026-12-11T16:02:58.0300433Z         "base64@0.22.1",
+2026-12-11T16:02:58.0300567Z         "bitflags@2.13.2",
+2026-12-11T16:02:58.0300789Z         "bitvec@1.1.1",
+2026-12-11T16:02:58.0300929Z         "block-buffer@0.10.4",
+2026-12-11T16:02:58.0301071Z         "bson@2.15.0",
+2026-12-11T16:02:58.0301204Z         "bytemuck@1.25.2",
+2026-12-11T16:02:58.0301363Z         "byteorder@1.5.1",
+2026-12-11T16:02:58.0301500Z         "cfg-if@1.0.5",
+2026-12-11T16:02:58.0301637Z         "ciborium-io@0.2.2",
+2026-12-11T16:02:58.0301786Z         "ciborium-ll@0.2.2",
+2026-12-11T16:02:58.0301928Z         "ciborium@0.2.2",
+2026-12-11T16:02:58.0302061Z         "cobs@0.3.0",
+2026-12-11T16:02:58.0302200Z         "concurrent-queue@2.5.0",
+2026-12-11T16:02:58.0302358Z         "cpufeatures@0.2.17",
+2026-12-11T16:02:58.0302502Z         "crc32fast@1.5.6",
+2026-12-11T16:02:58.0302648Z         "crossbeam-utils@0.8.23",
+2026-12-11T16:02:58.0302800Z         "crypto-common@0.1.7",
+2026-12-11T16:02:58.0302949Z         "deranged@0.5.9",
+2026-12-11T16:02:58.0303087Z         "digest@0.10.7",
+2026-12-11T16:02:58.0303229Z         "document-features@0.2.12",
+2026-12-11T16:02:58.0303393Z         "either@1.19.0",
+2026-12-11T16:02:58.0303534Z         "embedded-io@0.4.0",
+2026-12-11T16:02:58.0303678Z         "embedded-io@0.6.1",
+2026-12-11T16:02:58.0303828Z         "enum-iterator-derive@1.5.0",
+2026-12-11T16:02:58.0303989Z         "enum-iterator@2.3.0",
+2026-12-11T16:02:58.0304137Z         "equivalent@1.0.3",
+2026-12-11T16:02:58.0304280Z         "float_next_after@2.0.0",
+2026-12-11T16:02:58.0304428Z         "foldhash@0.2.0",
+2026-12-11T16:02:58.0304563Z         "fst@0.4.7",
+2026-12-11T16:02:58.0304693Z         "funty@2.0.0",
+2026-12-11T16:02:58.0304829Z         "generic-array@0.14.7",
+2026-12-11T16:02:58.0304976Z         "geo-types@0.7.21",
+2026-12-11T16:02:58.0305118Z         "geo@0.33.1",
+2026-12-11T16:02:58.0305360Z         "geographiclib-rs@0.2.7",
+2026-12-11T16:02:58.0305510Z         "getrandom@0.3.4",
+2026-12-11T16:02:58.0305649Z         "getrandom@0.4.4",
+2026-12-11T16:02:58.0305784Z         "half@2.7.1",
+2026-12-11T16:02:58.0305916Z         "hash32@0.3.1",
+2026-12-11T16:02:58.0306053Z         "hashbrown@0.17.2",
+2026-12-11T16:02:58.0306192Z         "heapless@0.8.0",
+2026-12-11T16:02:58.0306327Z         "hex@0.4.3",
+2026-12-11T16:02:58.0306459Z         "i_float@1.16.0",
+2026-12-11T16:02:58.0306595Z         "i_key_sort@0.10.3",
+2026-12-11T16:02:58.0306741Z         "i_overlay@4.5.2",
+2026-12-11T16:02:58.0306877Z         "i_shape@1.18.0",
+2026-12-11T16:02:58.0307015Z         "i_tree@0.18.0",
+2026-12-11T16:02:58.0307151Z         "indexmap@2.14.2",
+2026-12-11T16:02:58.0307287Z         "inventory@0.3.25",
+2026-12-11T16:02:58.0307424Z         "itoa@1.0.19",
+2026-12-11T16:02:58.0307552Z         "libm@0.2.16",
+2026-12-11T16:02:58.0307682Z         "litrs@1.1.0",
+2026-12-11T16:02:58.0307820Z         "lock_api@0.5.0",
+2026-12-11T16:02:58.0307956Z         "log@0.4.35",
+2026-12-11T16:02:58.0308085Z         "lua-code@0.7.6",
+2026-12-11T16:02:58.0308222Z         "lua-gc@0.7.6",
+2026-12-11T16:02:58.0308354Z         "lua-lex@0.7.6",
+2026-12-11T16:02:58.0308490Z         "lua-parse@0.7.6",
+2026-12-11T16:02:58.0308714Z         "lua-stdlib@0.7.6",
+2026-12-11T16:02:58.0308854Z         "lua-types@0.7.6",
+2026-12-11T16:02:58.0308989Z         "lua-vm@0.7.6",
+2026-12-11T16:02:58.0309121Z         "memchr@2.8.4",
+2026-12-11T16:02:58.0309261Z         "minimal-lexical@0.2.1",
+2026-12-11T16:02:58.0309414Z         "nazo-linux-io@0.1.0",
+2026-12-11T16:02:58.0309566Z         "nazo-lua-libraries@0.1.0",
+2026-12-11T16:02:58.0309722Z         "nazo-regex@0.1.0",
+2026-12-11T16:02:58.0309867Z         "nazo-shard-journal@0.1.0",
+2026-12-11T16:02:58.0310035Z         "nazo-shard-persistence@0.1.0",
+2026-12-11T16:02:58.0310201Z         "nazo-state-server@0.1.0",
+2026-12-11T16:02:58.0310351Z         "nazo-state@0.1.0",
+2026-12-11T16:02:58.0310493Z         "nom@7.1.3",
+2026-12-11T16:02:58.0310697Z         "nom@8.0.0",
+2026-12-11T16:02:58.0310830Z         "num-conv@0.2.2",
+2026-12-11T16:02:58.0310967Z         "num-traits@0.2.19",
+2026-12-11T16:02:58.0311109Z         "omnilua@0.7.6",
+2026-12-11T16:02:58.0311247Z         "once_cell@1.21.4",
+2026-12-11T16:02:58.0311396Z         "parking_lot@0.13.0",
+2026-12-11T16:02:58.0311545Z         "parking_lot_core@0.10.0",
+2026-12-11T16:02:58.0311708Z         "pin-project-lite@0.2.19",
+2026-12-11T16:02:58.0311859Z         "polling@3.12.0",
+2026-12-11T16:02:58.0311994Z         "postcard@1.2.0",
+2026-12-11T16:02:58.0312131Z         "powerfmt@0.2.1",
+2026-12-11T16:02:58.0312271Z         "ppv-lite86@0.2.21",
+2026-12-11T16:02:58.0312417Z         "proc-macro2@1.0.107",
+2026-12-11T16:02:58.0312558Z         "quote@1.0.47",
+2026-12-11T16:02:58.0312689Z         "radium@0.7.0",
+2026-12-11T16:02:58.0312817Z         "rand@0.10.5",
+2026-12-11T16:02:58.0312945Z         "rand@0.9.5",
+2026-12-11T16:02:58.0313078Z         "rand_chacha@0.9.0",
+2026-12-11T16:02:58.0313225Z         "rand_core@0.10.1",
+2026-12-11T16:02:58.0313365Z         "rand_core@0.9.5",
+2026-12-11T16:02:58.0313499Z         "rand_pcg@0.10.3",
+2026-12-11T16:02:58.0313641Z         "regex-automata@0.4.19",
+2026-12-11T16:02:58.0313698Z         "regex-syntax@0.8.12",
+2026-12-11T16:02:58.0313756Z         "regex@1.13.2",
+2026-12-11T16:02:58.0313807Z         "roaring@0.11.5",
+2026-12-11T16:02:58.0313863Z         "robust@1.2.0",
+2026-12-11T16:02:58.0313919Z         "rphonetic@4.0.2",
+2026-12-11T16:02:58.0313970Z         "rstar@0.12.2",
+2026-12-11T16:02:58.0314024Z         "rtrb@0.3.5",
+2026-12-11T16:02:58.0314096Z         "rustc_apfloat@0.2.3+llvm-462a31f5a5ab",
+2026-12-11T16:02:58.0314154Z         "rustversion@1.0.23",
+2026-12-11T16:02:58.0314203Z         "ryu@1.0.23",
+2026-12-11T16:02:58.0314260Z         "scopeguard@1.2.0",
+2026-12-11T16:02:58.0314310Z         "serde@1.0.229",
+2026-12-11T16:02:58.0314368Z         "serde_bytes@0.11.19",
+2026-12-11T16:02:58.0314566Z         "serde_core@1.0.229",
+2026-12-11T16:02:58.0314622Z         "serde_derive@1.0.229",
+2026-12-11T16:02:58.0314679Z         "serde_json@1.0.157",
+2026-12-11T16:02:58.0314735Z         "serde_json_path@0.7.2",
+2026-12-11T16:02:58.0314801Z         "serde_json_path_core@0.2.2",
+2026-12-11T16:02:58.0314864Z         "serde_json_path_macros@0.1.6",
+2026-12-11T16:02:58.0314942Z         "serde_json_path_macros_internal@0.1.2",
+2026-12-11T16:02:58.0314996Z         "sha1@0.10.7",
+2026-12-11T16:02:58.0315045Z         "sha2@0.10.9",
+2026-12-11T16:02:58.0315100Z         "sif-itree@0.4.1",
+2026-12-11T16:02:58.0315153Z         "smallvec@1.16.6",
+2026-12-11T16:02:58.0315218Z         "stable_deref_trait@1.2.1",
+2026-12-11T16:02:58.0315268Z         "syn@2.0.119",
+2026-12-11T16:02:58.0315322Z         "syn@3.0.10",
+2026-12-11T16:02:58.0315372Z         "tap@1.0.1",
+2026-12-11T16:02:58.0315436Z         "thiserror-impl@2.0.21",
+2026-12-11T16:02:58.0315492Z         "thiserror@2.0.21",
+2026-12-11T16:02:58.0315544Z         "time-core@0.1.9",
+2026-12-11T16:02:58.0315605Z         "time-macros@0.2.32",
+2026-12-11T16:02:58.0315654Z         "time@0.3.55",
+2026-12-11T16:02:58.0315711Z         "typenum@1.20.1",
+2026-12-11T16:02:58.0315768Z         "unicode-ident@1.0.27",
+2026-12-11T16:02:58.0315821Z         "uuid@1.29.3",
+2026-12-11T16:02:58.0315960Z         "version_check@0.9.5",
+2026-12-11T16:02:58.0316018Z         "windows-link@0.101.0",
+2026-12-11T16:02:58.0316074Z         "windows-link@0.2.1",
+2026-12-11T16:02:58.0316127Z         "windows-sys@0.101.0",
+2026-12-11T16:02:58.0316182Z         "wyz@0.5.1",
+2026-12-11T16:02:58.0316238Z         "xxhash-rust@0.8.21",
+2026-12-11T16:02:58.0316301Z         "zerocopy-derive@0.8.64",
+2026-12-11T16:02:58.0316354Z         "zerocopy@0.8.64",
+2026-12-11T16:02:58.0316410Z         "zmij@1.0.23"
+2026-12-11T16:02:58.0316456Z       ],
+2026-12-11T16:02:58.0316521Z       "rust_metadata_identities": [
+2026-12-11T16:02:58.0316574Z         [
+2026-12-11T16:02:58.0316632Z           "wasm-bindgen-shared",
+2026-12-11T16:02:58.0316690Z           "0.2.130",
+2026-12-11T16:02:58.0316744Z           "wasm_bindgen"
+2026-12-11T16:02:58.0316794Z         ]
+2026-12-11T16:02:58.0316840Z       ],
+2026-12-11T16:02:58.0317023Z       "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
+2026-12-11T16:02:58.0317100Z       "target": "x86_64-pc-windows-msvc",
+2026-12-11T16:02:58.0317151Z       "violations": []
+2026-12-11T16:02:58.0317206Z     }
+2026-12-11T16:02:58.0317253Z   ],
+2026-12-11T16:02:58.0317543Z   "unsupported_platforms": "WASI is not validated: getrandom -> wasip2 -> wit-bindgen currently contains a C component-ABI allocator archive; --target all rejects it"
+2026-12-11T16:02:58.0317597Z }
+2026-12-11T16:02:58.0339817Z ##[group]Run cargo +1.100.0 fmt --all -- --check
+2026-12-11T16:02:58.0339943Z [36;1mcargo +1.100.0 fmt --all -- --check[0m
+2026-12-11T16:02:58.0366747Z shell: /usr/bin/bash -e {0}
+2026-12-11T16:02:58.0366797Z env:
+2026-12-11T16:02:58.0366941Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:58.0367005Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:58.0367061Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:58.0367121Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:58.0367175Z   CACHE_ON_FAILURE: true
+2026-12-11T16:02:58.0367236Z ##[endgroup]
+2026-12-11T16:02:59.3784044Z ##[group]Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
+2026-12-11T16:02:59.3784687Z [36;1mcargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings[0m
+2026-12-11T16:02:59.3812883Z shell: /usr/bin/bash -e {0}
+2026-12-11T16:02:59.3813037Z env:
+2026-12-11T16:02:59.3813241Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:02:59.3813482Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:02:59.3813637Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:02:59.3813773Z   CARGO_TERM_COLOR: always
+2026-12-11T16:02:59.3813914Z   CACHE_ON_FAILURE: true
+2026-12-11T16:02:59.3814056Z ##[endgroup]
+2026-12-11T16:02:59.5007260Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-11T16:02:59.5007567Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-11T16:02:59.5007776Z [1m[92m   Compiling[0m unicode-ident v1.0.27
+2026-12-11T16:02:59.5010161Z [1m[92m    Checking[0m hashbrown v0.17.2
+2026-12-11T16:02:59.5534735Z [1m[92m   Compiling[0m libc v0.2.191
+2026-12-11T16:02:59.6227842Z [1m[92m    Checking[0m cfg-if v1.0.5
+2026-12-11T16:02:59.6452149Z [1m[92m    Checking[0m smallvec v1.16.6
+2026-12-11T16:02:59.7282141Z [1m[92m    Checking[0m memchr v2.8.4
+2026-12-11T16:02:59.8182065Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-12-11T16:03:00.0097422Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-11T16:03:00.0512557Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-11T16:03:00.0802052Z [1m[92m   Compiling[0m syn v3.0.10
+2026-12-11T16:03:00.4094310Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-11T16:03:00.5172128Z [1m[92m   Compiling[0m libm v0.2.16
+2026-12-11T16:03:00.6407407Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-11T16:03:00.7682230Z [1m[92m   Compiling[0m zerocopy v0.8.64
+2026-12-11T16:03:01.4298830Z [1m[92m   Compiling[0m serde v1.0.229
+2026-12-11T16:03:01.4724816Z [1m[92m   Compiling[0m rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-11T16:03:01.5600251Z [1m[92m   Compiling[0m getrandom v0.3.4
+2026-12-11T16:03:01.5661977Z [1m[92m    Checking[0m bitflags v2.13.2
+2026-12-11T16:03:01.6191083Z [1m[92m   Compiling[0m autocfg v1.5.1
+2026-12-11T16:03:01.6824795Z [1m[92m    Checking[0m aho-corasick v1.1.5
+2026-12-11T16:03:01.6825648Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-11T16:03:01.8162544Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-12-11T16:03:02.1706015Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-12-11T16:03:02.2422184Z [1m[92m    Checking[0m equivalent v1.0.3
+2026-12-11T16:03:02.2602305Z [1m[92m    Checking[0m regex-syntax v0.8.12
+2026-12-11T16:03:02.4042724Z [1m[92m    Checking[0m byteorder v1.5.1
+2026-12-11T16:03:02.4932024Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-11T16:03:02.5862126Z [1m[92m    Checking[0m indexmap v2.14.2
+2026-12-11T16:03:02.8912058Z [1m[92m   Compiling[0m zerocopy-derive v0.8.64
+2026-12-11T16:03:03.2142274Z [1m[92m    Checking[0m regex-automata v0.4.19
+2026-12-11T16:03:03.3862013Z [1m[92m    Checking[0m foldhash v0.2.0
+2026-12-11T16:03:03.4332216Z [1m[92m   Compiling[0m heapless v0.8.0
+2026-12-11T16:03:03.5362133Z [1m[92m    Checking[0m itoa v1.0.19
+2026-12-11T16:03:04.0552217Z [1m[92m    Checking[0m hash32 v0.3.1
+2026-12-11T16:03:04.0903538Z [1m[92m    Checking[0m scopeguard v1.2.0
+2026-12-11T16:03:04.1172095Z [1m[92m   Compiling[0m radium v0.7.0
+2026-12-11T16:03:04.1972148Z [1m[92m   Compiling[0m crc32fast v1.5.6
+2026-12-11T16:03:04.2962082Z [1m[92m   Compiling[0m getrandom v0.4.4
+2026-12-11T16:03:04.3292286Z [1m[92m    Checking[0m stable_deref_trait v1.2.1
+2026-12-11T16:03:04.3900847Z [1m[92m    Checking[0m lock_api v0.5.0
+2026-12-11T16:03:04.3934432Z [1m[92m    Checking[0m rand_core v0.9.5
+2026-12-11T16:03:04.4492370Z [1m[92m    Checking[0m i_float v1.16.0
+2026-12-11T16:03:04.5187938Z [1m[92m    Checking[0m parking_lot_core v0.10.0
+2026-12-11T16:03:04.5292051Z [1m[92m   Compiling[0m ahash v0.8.12
+2026-12-11T16:03:04.5773562Z [1m[92m    Checking[0m inventory v0.3.25
+2026-12-11T16:03:04.5948502Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-12-11T16:03:04.6039079Z [1m[92m    Checking[0m tap v1.0.1
+2026-12-11T16:03:04.6057260Z [1m[92m    Checking[0m rand_core v0.10.1
+2026-12-11T16:03:04.6331140Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-12-11T16:03:04.6592354Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-12-11T16:03:04.7047608Z [1m[92m    Checking[0m wyz v0.5.1
+2026-12-11T16:03:04.7092312Z [1m[92m   Compiling[0m time-macros v0.2.32
+2026-12-11T16:03:04.7835294Z [1m[92m    Checking[0m serde_json_path_core v0.2.2
+2026-12-11T16:03:04.8112358Z [1m[92m    Checking[0m parking_lot v0.13.0
+2026-12-11T16:03:04.9082051Z [1m[92m    Checking[0m rstar v0.12.2
+2026-12-11T16:03:04.9987354Z [1m[92m    Checking[0m i_shape v1.18.0
+2026-12-11T16:03:05.2153156Z [1m[92m    Checking[0m approx v0.5.1
+2026-12-11T16:03:05.2540812Z [1m[92m    Checking[0m regex v1.13.2
+2026-12-11T16:03:05.2732395Z [1m[92m   Compiling[0m enum-iterator-derive v1.5.0
+2026-12-11T16:03:05.4117512Z [1m[92m   Compiling[0m serde_json_path_macros_internal v0.1.2
+2026-12-11T16:03:05.5843388Z [1m[92m    Checking[0m ciborium-io v0.2.2
+2026-12-11T16:03:05.6085451Z [1m[92m    Checking[0m minimal-lexical v0.2.1
+2026-12-11T16:03:05.6452252Z [1m[92m   Compiling[0m litrs v1.1.0
+2026-12-11T16:03:05.7099534Z [1m[92m    Checking[0m deranged v0.5.9
+2026-12-11T16:03:05.8155112Z [1m[92m    Checking[0m i_key_sort v0.10.3
+2026-12-11T16:03:05.8928944Z [1m[92m    Checking[0m rtrb v0.3.5
+2026-12-11T16:03:05.9432214Z [1m[92m    Checking[0m i_tree v0.18.0
+2026-12-11T16:03:06.0302031Z [1m[92m   Compiling[0m fst v0.4.7
+2026-12-11T16:03:06.0652116Z [1m[92m    Checking[0m powerfmt v0.2.1
+2026-12-11T16:03:06.1315379Z [1m[92m    Checking[0m once_cell v1.21.4
+2026-12-11T16:03:06.1558323Z [1m[92m    Checking[0m funty v2.0.0
+2026-12-11T16:03:06.2362293Z [1m[92m    Checking[0m i_overlay v4.5.2
+2026-12-11T16:03:06.4342339Z [1m[92m    Checking[0m bitvec v1.1.1
+2026-12-11T16:03:06.5323391Z [1m[92m    Checking[0m time v0.3.55
+2026-12-11T16:03:06.8222470Z [1m[92m   Compiling[0m document-features v0.2.12
+2026-12-11T16:03:06.8847954Z [1m[92m    Checking[0m ppv-lite86 v0.2.21
+2026-12-11T16:03:07.0970433Z [1m[92m    Checking[0m rand_chacha v0.9.0
+2026-12-11T16:03:07.1062249Z [1m[92m    Checking[0m half v2.7.1
+2026-12-11T16:03:07.1902348Z [1m[92m    Checking[0m rand v0.9.5
+2026-12-11T16:03:07.2692907Z [1m[92m    Checking[0m ciborium-ll v0.2.2
+2026-12-11T16:03:07.4212045Z [1m[92m    Checking[0m enum-iterator v2.3.0
+2026-12-11T16:03:07.5272901Z [1m[92m    Checking[0m nom v7.1.3
+2026-12-11T16:03:07.7965112Z [1m[92m    Checking[0m serde_json_path_macros v0.1.6
+2026-12-11T16:03:07.8252276Z [1m[92m    Checking[0m geo-types v0.7.21
+2026-12-11T16:03:07.8903547Z [1m[92m    Checking[0m uuid v1.29.3
+2026-12-11T16:03:08.0671707Z [1m[92m    Checking[0m rand v0.10.5
+2026-12-11T16:03:08.1462266Z [1m[92m    Checking[0m rand_pcg v0.10.3
+2026-12-11T16:03:08.1852352Z [1m[92m    Checking[0m cobs v0.3.0
+2026-12-11T16:03:08.2292338Z [1m[92m    Checking[0m geographiclib-rs v0.2.7
+2026-12-11T16:03:08.3232094Z [1m[92m    Checking[0m serde_bytes v0.11.19
+2026-12-11T16:03:08.3385765Z [1m[92m    Checking[0m nom v8.0.0
+2026-12-11T16:03:08.3652040Z [1m[92m    Checking[0m sif-itree v0.4.1
+2026-12-11T16:03:08.3956115Z [1m[92m    Checking[0m either v1.19.0
+2026-12-11T16:03:08.4045765Z [1m[92m    Checking[0m robust v1.2.0
+2026-12-11T16:03:08.4090349Z [1m[92m    Checking[0m hex v0.4.3
+2026-12-11T16:03:08.4882160Z [1m[92m    Checking[0m log v0.4.35
+2026-12-11T16:03:08.5032214Z [1m[92m    Checking[0m bytemuck v1.25.2
+2026-12-11T16:03:08.5259557Z [1m[92m    Checking[0m base64 v0.22.1
+2026-12-11T16:03:08.5512118Z [1m[92m    Checking[0m float_next_after v2.0.0
+2026-12-11T16:03:08.5752051Z [1m[92m    Checking[0m geo v0.33.1
+2026-12-11T16:03:08.6002196Z [1m[92m    Checking[0m roaring v0.11.5
+2026-12-11T16:03:08.6762564Z [1m[92m    Checking[0m bson v2.15.0
+2026-12-11T16:03:09.1232010Z [1m[92m    Checking[0m serde_json_path v0.7.2
+2026-12-11T16:03:09.3792409Z [1m[92m    Checking[0m arc-swap v1.9.5
+2026-12-11T16:03:09.4872217Z [1m[92m    Checking[0m postcard v1.2.0
+2026-12-11T16:03:09.6252049Z [1m[92m    Checking[0m ciborium v0.2.2
+2026-12-11T16:03:09.8952420Z [1m[92m    Checking[0m nazo-shard-journal v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal)
+2026-12-11T16:03:09.9111616Z [1m[92m    Checking[0m rphonetic v4.0.2
+2026-12-11T16:03:10.0312623Z [1m[92m    Checking[0m nazo-linux-io v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io)
+2026-12-11T16:03:10.0772028Z [1m[92m    Checking[0m ryu v1.0.23
+2026-12-11T16:03:10.1302399Z [1m[92m    Checking[0m xxhash-rust v0.8.21
+2026-12-11T16:03:10.1327542Z [1m[92m    Checking[0m lua-gc v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-gc)
+2026-12-11T16:03:10.2242312Z [1m[92m   Compiling[0m generic-array v0.14.7
+2026-12-11T16:03:10.3035846Z [1m[92m    Checking[0m typenum v1.20.1
+2026-12-11T16:03:10.3546019Z [1m[92m    Checking[0m lua-types v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-types)
+2026-12-11T16:03:10.5437837Z [1m[92m    Checking[0m lua-vm v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-vm)
+2026-12-11T16:03:10.6619570Z [1m[92m    Checking[0m nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)
+2026-12-11T16:03:11.0719979Z [1m[92m    Checking[0m crypto-common v0.1.7
+2026-12-11T16:03:11.1036322Z [1m[92m    Checking[0m block-buffer v0.10.4
+2026-12-11T16:03:11.4332167Z [1m[92m    Checking[0m lua-code v0.7.6
+2026-12-11T16:03:11.4732343Z [1m[92m    Checking[0m lua-lex v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-lexer)
+2026-12-11T16:03:11.5572176Z [1m[92m    Checking[0m lua-parse v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-parser)
+2026-12-11T16:03:11.7454465Z [1m[92m    Checking[0m lua-stdlib v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-stdlib)
+2026-12-11T16:03:12.0203351Z [1m[92m    Checking[0m digest v0.10.7
+2026-12-11T16:03:12.0862075Z [1m[92m   Compiling[0m io-uring v0.7.17
+2026-12-11T16:03:12.1582282Z [1m[92m    Checking[0m cpufeatures v0.2.17
+2026-12-11T16:03:12.4214952Z [1m[92m    Checking[0m omnilua v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-runtime)
+2026-12-11T16:03:12.6683746Z [1m[92m    Checking[0m sha1 v0.10.7
+2026-12-11T16:03:12.7322078Z [1m[92m    Checking[0m sha2 v0.10.9
+2026-12-11T16:03:12.8022576Z [1m[92m    Checking[0m nazo-lua-libraries v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries)
+2026-12-11T16:03:12.8657958Z [1m[92m    Checking[0m nazo-regex v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-regex)
+2026-12-11T16:03:12.9792830Z [1m[92m   Compiling[0m nazo-state-server v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server)
+2026-12-11T16:03:16.4226177Z [1m[92m    Checking[0m nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)
+2026-12-11T16:03:21.7712176Z [1m[91merror[E0505][0m[1m: cannot move out of `runtime` because it is borrowed[0m
+2026-12-11T16:03:21.7741727Z    [1m[94m--> [0mcrates/nazo-state-server/examples/lua_path_bench/cache.rs:770:38
+2026-12-11T16:03:21.7771513Z     [1m[94m|[0m
+2026-12-11T16:03:21.7801450Z [1m[94m743[0m [1m[94m|[0m         let runtime = store.runtime();
+2026-12-11T16:03:21.7801993Z     [1m[94m|[0m             [1m[94m-------[0m [1m[94mbinding `runtime` declared here[0m
+2026-12-11T16:03:21.7818942Z [1m[94m744[0m [1m[94m|[0m         let mut connection = runtime.connect(RespVersion::Resp2);
+2026-12-11T16:03:21.7819521Z     [1m[94m|[0m                              [1m[94m-------[0m [1m[94mborrow of `runtime` occurs here[0m
+2026-12-11T16:03:21.7819906Z [1m[94m...[0m
+2026-12-11T16:03:21.7820807Z [1m[94m770[0m [1m[94m|[0m                 .observe("close", 0, |_| {
+2026-12-11T16:03:21.7821405Z     [1m[94m|[0m                                      [1m[91m^^^[0m [1m[91mmove out of `runtime` occurs here[0m
+2026-12-11T16:03:21.7821876Z [1m[94m771[0m [1m[94m|[0m                     drop(connection);
+2026-12-11T16:03:21.7822379Z     [1m[94m|[0m                          [1m[94m----------[0m [1m[94mborrow later captured here by closure[0m
+2026-12-11T16:03:21.7822848Z [1m[94m772[0m [1m[94m|[0m                     drop(runtime);
+2026-12-11T16:03:21.7823311Z     [1m[94m|[0m                          [1m[94m-------[0m [1m[94mmove occurs due to use in closure[0m
+2026-12-11T16:03:21.7823591Z 
+2026-12-11T16:03:21.7823942Z [1m[91merror[E0505][0m[1m: cannot move out of `store` because it is borrowed[0m
+2026-12-11T16:03:21.7824508Z    [1m[94m--> [0mcrates/nazo-state-server/examples/lua_path_bench/cache.rs:770:38
+2026-12-11T16:03:21.7824929Z     [1m[94m|[0m
+2026-12-11T16:03:21.7825391Z [1m[94m742[0m [1m[94m|[0m         let store = Store::open(options, directory.as_ref())?;
+2026-12-11T16:03:21.7825878Z     [1m[94m|[0m             [1m[94m-----[0m [1m[94mbinding `store` declared here[0m
+2026-12-11T16:03:21.7826333Z [1m[94m743[0m [1m[94m|[0m         let runtime = store.runtime();
+2026-12-11T16:03:21.7826815Z     [1m[94m|[0m                       [1m[94m-----[0m [1m[94mborrow of `store` occurs here[0m
+2026-12-11T16:03:21.7827171Z [1m[94m...[0m
+2026-12-11T16:03:21.7827479Z [1m[94m770[0m [1m[94m|[0m                 .observe("close", 0, |_| {
+2026-12-11T16:03:21.7827982Z     [1m[94m|[0m                                      [1m[91m^^^[0m [1m[91mmove out of `store` occurs here[0m
+2026-12-11T16:03:21.7828450Z [1m[94m771[0m [1m[94m|[0m                     drop(connection);
+2026-12-11T16:03:21.7828843Z [1m[94m772[0m [1m[94m|[0m                     drop(runtime);
+2026-12-11T16:03:21.7829331Z     [1m[94m|[0m                          [1m[94m-------[0m [1m[94mborrow later captured here by closure[0m
+2026-12-11T16:03:21.7829954Z [1m[94m773[0m [1m[94m|[0m                     drop(store);
+2026-12-11T16:03:21.7830410Z     [1m[94m|[0m                          [1m[94m-----[0m [1m[94mmove occurs due to use in closure[0m
+2026-12-11T16:03:21.7830898Z     [1m[94m|[0m
+2026-12-11T16:03:21.7831282Z [1m[92mnote[0m: if `cache::Store` implemented `Clone`, you could clone the value
+2026-12-11T16:03:21.7831799Z    [1m[94m--> [0mcrates/nazo-state-server/examples/lua_path_bench/cache.rs:626:1
+2026-12-11T16:03:21.7832162Z     [1m[94m|[0m
+2026-12-11T16:03:21.7832402Z [1m[94m626[0m [1m[94m|[0m enum Store {
+2026-12-11T16:03:21.7832815Z     [1m[94m|[0m [1m[92m^^^^^^^^^^[0m [1m[92mconsider implementing `Clone` for this type[0m
+2026-12-11T16:03:21.7833180Z [1m[94m...[0m
+2026-12-11T16:03:21.7833487Z [1m[94m743[0m [1m[94m|[0m         let runtime = store.runtime();
+2026-12-11T16:03:21.7833948Z     [1m[94m|[0m                       [1m[94m-----[0m [1m[94myou could clone this value[0m
+2026-12-11T16:03:21.7834220Z 
+2026-12-11T16:03:21.8436150Z [1mFor more information about this error, try `rustc --explain E0505`.[0m
+2026-12-11T16:03:21.8474571Z [1m[91merror[0m: could not compile `nazo-state-server` (example "lua_path_bench") due to 2 previous errors
+2026-12-11T16:03:21.8475329Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+2026-12-11T16:03:23.3930045Z ##[error]Process completed with exit code 101.
+2026-12-11T16:03:23.4177587Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T16:03:23.4177755Z with:
+2026-12-11T16:03:23.4177882Z   name: dependencies-48820428784-1
+2026-12-11T16:03:23.4178040Z   path: target/rust-dependencies.json
+2026-12-11T16:03:23.4178203Z   if-no-files-found: warn
+2026-12-11T16:03:23.4178340Z   compression-level: 6
+2026-12-11T16:03:23.4178469Z   overwrite: false
+2026-12-11T16:03:23.4178600Z   include-hidden-files: false
+2026-12-11T16:03:23.4178736Z env:
+2026-12-11T16:03:23.4178936Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T16:03:23.4179163Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T16:03:23.4179308Z   CARGO_INCREMENTAL: 0
+2026-12-11T16:03:23.4179441Z   CARGO_TERM_COLOR: always
+2026-12-11T16:03:23.4179575Z   CACHE_ON_FAILURE: true
+2026-12-11T16:03:23.4179710Z ##[endgroup]
+2026-12-11T16:03:23.5292310Z (node:3961) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T16:03:23.5293160Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T16:03:23.5325066Z With the provided path, there will be 1 file uploaded
+2026-12-11T16:03:23.5344997Z Artifact name is valid!
+2026-12-11T16:03:23.5346804Z Root directory input is valid!
+2026-12-11T16:03:23.8604543Z Beginning upload of artifact content to blob storage
+2026-12-11T16:03:23.8739146Z (node:3961) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-11T16:03:24.0550561Z Uploaded bytes 3543
+2026-12-11T16:03:24.1007060Z Finished uploading artifact content to blob storage!
+2026-12-11T16:03:24.1007609Z SHA256 digest of uploaded artifact zip is 61a902ea279df5c16f938f2314fc7d9f022fc73c8a5136a157b1d8f880deb4c1
+2026-12-11T16:03:24.1008829Z Finalizing artifact upload
+2026-12-11T16:03:24.4690825Z Artifact dependencies-48820428784-1.zip successfully finalized. Artifact ID 16542605450
+2026-12-11T16:03:24.4691586Z Artifact dependencies-48820428784-1 has been successfully uploaded! Final size is 3543 bytes. Artifact ID is 16542605450
+2026-12-11T16:03:24.4695996Z Artifact download URL: https://github.com/nazozero/nazo-state/actions/runs/48820428784/artifacts/16542605450
+2026-12-11T16:03:24.5495918Z Post job cleanup.
+2026-12-11T16:03:24.6245882Z ##[group]Cache Configuration
+2026-12-11T16:03:24.6246292Z Cache Provider:
+2026-12-11T16:03:24.6246901Z     github
+2026-12-11T16:03:24.6247085Z Workspaces:
+2026-12-11T16:03:24.6247302Z     /home/runner/work/nazo-state/nazo-state
+2026-12-11T16:03:24.6247607Z     /home/runner/work/nazo-state/nazo-state/acceptance
+2026-12-11T16:03:24.6247892Z Cache Paths:
+2026-12-11T16:03:24.6248093Z     /home/runner/.cargo/bin
+2026-12-11T16:03:24.6248338Z     /home/runner/.cargo/.crates.toml
+2026-12-11T16:03:24.6248594Z     /home/runner/.cargo/.crates2.json
+2026-12-11T16:03:24.6248854Z     /home/runner/.cargo/registry
+2026-12-11T16:03:24.6249094Z     /home/runner/.cargo/git
+2026-12-11T16:03:24.6249351Z     /home/runner/work/nazo-state/nazo-state/target
+2026-12-11T16:03:24.6249684Z     /home/runner/work/nazo-state/nazo-state/acceptance/target
+2026-12-11T16:03:24.6249984Z Restore Key:
+2026-12-11T16:03:24.6250195Z     v0-rust-correctness-Linux-x64-e198e085
+2026-12-11T16:03:24.6250504Z Cache Key:
+2026-12-11T16:03:24.6250886Z     v0-rust-correctness-Linux-x64-e198e085-312804b9
+2026-12-11T16:03:24.6251174Z .. Prefix:
+2026-12-11T16:03:24.6251402Z   - v0-rust-correctness-Linux-x64
+2026-12-11T16:03:24.6251664Z .. Environment considered:
+2026-12-11T16:03:24.6251893Z   - Rust Versions:
+2026-12-11T16:03:24.6252212Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T16:03:24.6252681Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T16:03:24.6253026Z   - CARGO_HOME
+2026-12-11T16:03:24.6253218Z   - CARGO_INCREMENTAL
+2026-12-11T16:03:24.6253423Z   - CARGO_TERM_COLOR
+2026-12-11T16:03:24.6253627Z .. Lockfiles considered:
+2026-12-11T16:03:24.6253922Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.lock
+2026-12-11T16:03:24.6254311Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.toml
+2026-12-11T16:03:24.6254669Z   - /home/runner/work/nazo-state/nazo-state/Cargo.lock
+2026-12-11T16:03:24.6254994Z   - /home/runner/work/nazo-state/nazo-state/Cargo.toml
+2026-12-11T16:03:24.6255379Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io/Cargo.toml
+2026-12-11T16:03:24.6255839Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries/Cargo.toml
+2026-12-11T16:03:24.6256270Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-regex/Cargo.toml
+2026-12-11T16:03:24.6256722Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal/Cargo.toml
+2026-12-11T16:03:24.6257208Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence/Cargo.toml
+2026-12-11T16:03:24.6257689Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml
+2026-12-11T16:03:24.6258119Z   - /home/runner/work/nazo-state/nazo-state/rust-toolchain.toml
+2026-12-11T16:03:24.6258630Z ##[endgroup]
+2026-12-11T16:03:24.6258746Z 
+2026-12-11T16:03:25.2557318Z ... Cleaning /home/runner/work/nazo-state/nazo-state/target ...
+2026-12-11T16:03:25.6551028Z ... Cleaning /home/runner/work/nazo-state/nazo-state/acceptance/target ...
+2026-12-11T16:03:25.6552227Z ... Cleaning cargo registry (cache-all-crates: false) ...
+2026-12-11T16:03:25.8351167Z ... Cleaning cargo/bin ...
+2026-12-11T16:03:25.8388556Z ... Cleaning cargo git cache ...
+2026-12-11T16:03:25.8392302Z ... Saving cache ...
+2026-12-11T16:03:25.8517789Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/nazo-state/nazo-state --files-from manifest.txt --use-compress-program zstdmt
+2026-12-11T16:03:27.5274884Z Sent 60096512 of 105270147 (57.1%), 57.3 MBs/sec
+2026-12-11T16:03:28.5283172Z Sent 105270147 of 105270147 (100.0%), 50.2 MBs/sec
+2026-12-11T16:03:28.7635678Z Post job cleanup.
+2026-12-11T16:03:28.8177000Z [command]/usr/bin/git version
+2026-12-11T16:03:28.8209028Z git version 2.56.1
+2026-12-11T16:03:28.8234447Z Temporarily overriding HOME='/home/runner/work/_temp/a7ae269a-d1bd-488e-b3f1-ff84bda23e5f' before making global git config changes
+2026-12-11T16:03:28.8235446Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T16:03:28.8237705Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T16:03:28.8269785Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T16:03:28.8297884Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T16:03:28.8571686Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T16:03:28.8611488Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T16:03:28.8877505Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T16:03:28.8907204Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T16:03:28.9251430Z Cleaning up orphan processes
+2026-12-11T16:03:28.9498871Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

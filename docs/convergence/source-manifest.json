@@ -646,8 +646,8 @@
       "sha256": "7e21ee1db822494ce1251500c6b38e1d5a8e9f6fd434597ce03fa28ac788c195"
     },
     "crates/nazo-state-server/examples/lua_path_bench/cache.rs": {
-      "bytes": 29974,
-      "sha256": "cfdfc44e7b6d0cc787b79bc7d1a41a0d9d3c648a2cd5afddbf561a40cb003123"
+      "bytes": 29923,
+      "sha256": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85"
     },
     "crates/nazo-state-server/examples/lua_path_bench/completion.rs": {
       "bytes": 13400,
@@ -1772,6 +1772,50 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/cache-controls.stderr.txt": {
+      "bytes": 137,
+      "sha256": "89065b937710d0a887d7f092153bcb6a9b648d6f75df6ec55c7db3dd9b82d96f"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/cache-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/completion-controls.stderr.txt": {
+      "bytes": 116,
+      "sha256": "ca3691546a64a4d2c903e70a78b53a9453c2785cda14a3ed2f0c3bde38f8d3dd"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/completion-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/correctness-150107456422.raw.log": {
+      "bytes": 132484,
+      "sha256": "250bde5b5db811621725b452c3c9fb49bb1dcf89027653bb6c7b9d0f3332a0da"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/evalsha-controls.stderr.txt": {
+      "bytes": 123,
+      "sha256": "466c534c338bc298965f74c7fbe6a1bfb2097c7e3896dc0f2d838c13c6a60577"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/evalsha-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/format.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/format.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/optimized-150107454375.raw.log": {
+      "bytes": 40380,
+      "sha256": "7669a29dcb254aa63160a4d276628cfdacae5ac167cfcd1efa58ba02cdda82ae"
+    },
+    "docs/convergence/lua-cache-controls/first-compile-fix/receipt.json": {
+      "bytes": 3847,
+      "sha256": "9e56f5bf2af7e45437edcbf2f845ae94ca24c9df30116cf3add088665188e578"
     },
     "docs/convergence/lua-cache-controls/implementation-preflight.json": {
       "bytes": 2985,

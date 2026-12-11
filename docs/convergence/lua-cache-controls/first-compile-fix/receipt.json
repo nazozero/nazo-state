@@ -1,0 +1,96 @@
+{
+  "change": "begin reading, drop connection/runtime/store sequentially in lexical scope, finish same zero-command close phase; no allow, clone or workload change",
+  "checks": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "tools/redis_compat/test_lua_cache_study.py"
+      ],
+      "exit_code": 0,
+      "name": "cache-controls",
+      "tests": 38,
+      "wall_ns": 265328929
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "tools/redis_compat/test_lua_evalsha_study.py"
+      ],
+      "exit_code": 0,
+      "name": "evalsha-controls",
+      "tests": 24,
+      "wall_ns": 515949565
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "tools/redis_compat/test_lua_completion_study.py"
+      ],
+      "exit_code": 0,
+      "name": "completion-controls",
+      "tests": 17,
+      "wall_ns": 64316592
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "crates/nazo-state-server/examples/lua_path_bench.rs",
+        "crates/nazo-state-server/examples/lua_path_bench/cache.rs"
+      ],
+      "exit_code": 0,
+      "name": "format",
+      "tests": null,
+      "wall_ns": 32161531
+    }
+  ],
+  "correctness_failure": "E0505: close closure captures connection, borrowed runtime and borrowed store by value; closure creation cannot move their owners",
+  "correctness_job": 150107456422,
+  "correctness_run": 48820428784,
+  "dedicated_artifact": {
+    "bytes": 165276,
+    "id": 16543461636,
+    "name": "public-cache-full-feature-lifecycle"
+  },
+  "dedicated_failed_stage": "parent/link-driver",
+  "dedicated_first_job": 150107454375,
+  "dedicated_first_run": 48820428838,
+  "dedicated_first_stages": [
+    "checkout-worktree",
+    "parent/checkout",
+    "parent/source-manifest-before",
+    "parent/cargo-build",
+    "parent/link-driver",
+    "failed"
+  ],
+  "dedicated_measured_cells": 0,
+  "dedicated_measurement_status": "completed failure at parent/link-driver before public runtime gates and before any panel invocation",
+  "dedicated_raw_log": {
+    "bytes": 40380,
+    "path": "optimized-150107454375.raw.log",
+    "sha256": "7669a29dcb254aa63160a4d276628cfdacae5ac167cfcd1efa58ba02cdda82ae"
+  },
+  "fixed_source": {
+    "bytes": 29923,
+    "path": "crates/nazo-state-server/examples/lua_path_bench/cache.rs",
+    "sha256": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85"
+  },
+  "original_local_mapping": "15dffe1731423de54c8a0018009a054f8618ce4d",
+  "original_local_ref": "research/pr158-session-d-cache-study-20261211",
+  "other_close_review": "TCP close captures one independent socket; reopened Store owns its state and does not borrow Directory; connection/runtime inside reopen are dropped in their inner scope before returning Store",
+  "protocol_bytes_unchanged": true,
+  "published_parent": "b73bd2d5300dd32bb601f057ac13c05fd1152c4f",
+  "published_tree": "1b74c70172515661f8b6c1bb48a063713b87eb1f",
+  "raw_log": {
+    "bytes": 132484,
+    "path": "correctness-150107456422.raw.log",
+    "sha256": "250bde5b5db811621725b452c3c9fb49bb1dcf89027653bb6c7b9d0f3332a0da"
+  },
+  "rerun_policy": "next tool version fixes a compile failure with zero measured cells; product pair, protocol, workload, duration and sample floors unchanged; no performance-result selection",
+  "schema": "pr158.lua-cache-first-compile-fix.v1",
+  "scope": "source/format and Python evidence controls only; no local Rust compilation, product run or performance measurement; published failure and protocol retained"
+}

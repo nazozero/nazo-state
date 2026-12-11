@@ -764,16 +764,13 @@ pub(super) fn run(options: &Options) -> io::Result<Value> {
                 .0,
         )?;
         report["native_final_value_verified"] = json!(true);
+        let closing = metrics.begin()?;
+        drop(connection);
+        drop(runtime);
+        drop(store);
         append(
             &mut report,
-            metrics
-                .observe("close", 0, |_| {
-                    drop(connection);
-                    drop(runtime);
-                    drop(store);
-                    Ok(())
-                })?
-                .0,
+            metrics.phase_finished("close", closing, Samples::default())?,
         )?;
         if directory.is_some() {
             let (reopen, reopened) = metrics.observe("reopen", 1, |samples| {
