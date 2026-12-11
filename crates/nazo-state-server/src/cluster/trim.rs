@@ -1,5 +1,7 @@
 use super::*;
-use nazo_state::{Change, DatabaseId, native::NativeBackend};
+#[cfg(feature = "search")]
+use nazo_state::native::NativeBackend;
+use nazo_state::{Change, DatabaseId};
 
 impl Cluster {
     pub(crate) fn trim(&self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
@@ -7,6 +9,7 @@ impl Cluster {
         for &(first, last) in ranges {
             selected[usize::from(first)..=usize::from(last)].fill(true);
         }
+        #[cfg(feature = "search")]
         let now = crate::commands::Adapter(db).native_time_millis();
         db.command_scope(|read| {
             // EXEC already owns the storage scope. Take cluster control second in
@@ -35,11 +38,13 @@ impl Cluster {
                 }
                 Ok(())
             })?;
+            #[cfg(feature = "search")]
             let keys = removed.iter().map(Vec::as_slice).collect::<Vec<_>>();
             let changes = removed
                 .iter()
                 .map(|key| (key.clone(), Change::Delete.into()))
                 .collect();
+            #[cfg(feature = "search")]
             let changes = nazo_state::native::search::order::scope_changes(
                 read,
                 changes,
@@ -47,6 +52,8 @@ impl Cluster {
                 &keys,
                 db.search_indexing_options(),
             )?;
+            #[cfg(not(feature = "search"))]
+            nazo_state::native::catalog::scope(read, &changes)?;
             Ok((changes, ()))
         })
     }

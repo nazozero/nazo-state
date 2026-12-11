@@ -45,48 +45,55 @@ impl<'a> Transfer<'a> {
         } else if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
             db.indexed_rename(keys, run)
         } else {
-            use nazo_state::native::search::order::{BatchPlan, CATALOG};
-            db.command_scope(|read| {
-                let plan = BatchPlan::from_catalog(
-                    read.entry(CATALOG).map(|entry| entry.value),
-                    keys,
-                    db.search_indexing_options(),
-                )?;
-                if let Some(plan) = plan {
-                    let plan = plan.copying();
-                    let keys = plan.keys();
-                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                    let now = crate::engine::clock()
-                        .sample_at(read.command_time())
-                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |elapsed| elapsed.as_millis() as u64);
-                    let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
-                    let changes = keys
-                        .into_iter()
-                        .zip(edits)
-                        .filter(|(_, edit)| {
-                            !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
-                        })
-                        .map(|(key, edit)| (key.to_vec(), edit))
-                        .collect();
-                    Ok((changes, result))
-                } else {
-                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                    let (edits, result) = run(&entries)?;
-                    if edits.len() != entries.len() {
-                        return Err(io::Error::other(
-                            "transfer edit count differs from its source set",
-                        ));
-                    }
-                    Ok((
-                        keys.iter()
+            #[cfg(feature = "search")]
+            {
+                use nazo_state::native::search::order::{BatchPlan, CATALOG};
+                db.command_scope(|read| {
+                    let plan = BatchPlan::from_catalog(
+                        read.entry(CATALOG).map(|entry| entry.value),
+                        keys,
+                        db.search_indexing_options(),
+                    )?;
+                    if let Some(plan) = plan {
+                        let plan = plan.copying();
+                        let keys = plan.keys();
+                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                        let now = crate::engine::clock()
+                            .sample_at(read.command_time())
+                            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map_or(0, |elapsed| elapsed.as_millis() as u64);
+                        let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
+                        let changes = keys
+                            .into_iter()
                             .zip(edits)
+                            .filter(|(_, edit)| {
+                                !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                            })
                             .map(|(key, edit)| (key.to_vec(), edit))
-                            .collect(),
-                        result,
-                    ))
-                }
-            })
+                            .collect();
+                        Ok((changes, result))
+                    } else {
+                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                        let (edits, result) = run(&entries)?;
+                        if edits.len() != entries.len() {
+                            return Err(io::Error::other(
+                                "transfer edit count differs from its source set",
+                            ));
+                        }
+                        Ok((
+                            keys.iter()
+                                .zip(edits)
+                                .map(|(key, edit)| (key.to_vec(), edit))
+                                .collect(),
+                            result,
+                        ))
+                    }
+                })
+            }
+            #[cfg(not(feature = "search"))]
+            {
+                db.indexed_commit(keys, run)
+            }
         }
     }
     pub(super) fn parse(

@@ -1,3 +1,5 @@
+#![cfg(feature = "search")]
+
 use nazo_state::{ByteStore, Keyspace};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 

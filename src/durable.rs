@@ -360,6 +360,10 @@ impl PersistentStore<true> {
     }
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    #[doc(hidden)]
+    pub fn opaque_search_catalog(&self) -> bool {
+        self.inner.opaque_search_catalog()
+    }
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {
         self.inner.search_cache()
@@ -817,21 +821,58 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 )
             });
         }
+        self.put_permanent(
+            key,
+            value,
+            #[cfg(not(feature = "search"))]
+            false,
+        )
+    }
+
+    pub(crate) fn put_permanent(
+        &self,
+        key: &[u8],
+        value: &[u8],
+        #[cfg(not(feature = "search"))] native: bool,
+    ) -> io::Result<()> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
         // exact frame outside the shard lock; append and publish under that lock.
         self.healthy()?;
         let mut frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
+        #[cfg(not(feature = "search"))]
+        let subexpiry = native && crate::native::has_subexpiry(value);
         #[cfg(target_os = "linux")]
         if SYNC
             && !self.put_lanes.is_empty()
             && let Committer::Original(original) = &self.journal
         {
-            return self.original_put(original, key, value, frame);
+            return self.original_put(
+                original,
+                key,
+                value,
+                frame,
+                #[cfg(not(feature = "search"))]
+                native,
+                #[cfg(not(feature = "search"))]
+                subexpiry,
+            );
         }
         let direct = self.inner.update_borrowed(key, |entry| {
             #[cfg(feature = "search")]
             if self.search_cache().matches(key) {
                 return (Change::Keep, Ok(false));
+            }
+            #[cfg(not(feature = "search"))]
+            if native && self.opaque_search_catalog() {
+                if let Err(error) =
+                    crate::native::catalog::put(true, key, entry.map(|row| row.value), value)
+                {
+                    return (Change::Keep, Err(error));
+                }
+            }
+            #[cfg(not(feature = "search"))]
+            if subexpiry {
+                self.native_expiry_note(key);
             }
             set_put_frame_metadata(&mut frame, entry.is_some_and(|row| row.no_evict));
             match self.journal.append(frame) {
@@ -1443,7 +1484,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .collect::<io::Result<Vec<_>>>()?;
         self.append(&operations)
     }
-    pub fn replace_many_owned(&self, mut entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+    pub fn replace_many_owned(&self, entries: Vec<(Vec<u8>, Vec<u8>)>) -> io::Result<()> {
+        self.replace_many_owned_with_contract(
+            entries,
+            #[cfg(not(feature = "search"))]
+            false,
+        )
+    }
+
+    #[cfg(not(feature = "search"))]
+    pub(crate) fn replace_native_many_owned(
+        &self,
+        entries: Vec<(Vec<u8>, Vec<u8>)>,
+    ) -> io::Result<()> {
+        self.replace_many_owned_with_contract(entries, true)
+    }
+
+    fn replace_many_owned_with_contract(
+        &self,
+        mut entries: Vec<(Vec<u8>, Vec<u8>)>,
+        #[cfg(not(feature = "search"))] native: bool,
+    ) -> io::Result<()> {
         self.healthy()?;
         if entries.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -1460,10 +1521,35 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         entries.dedup_by(|left, right| left.0 == right.0);
         let (keys, mut values): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        #[cfg(not(feature = "search"))]
+        let subexpiry = if native {
+            const { assert!(crate::MAX_WRITE_KEYS <= u64::BITS as usize) };
+            values.iter().enumerate().fold(0u64, |mask, (i, value)| {
+                mask | (u64::from(crate::native::has_subexpiry(value)) << i)
+            })
+        } else {
+            0
+        };
         let result = self
             .inner
             .replace_owned_after(&keys, &mut values, |values, rows| {
                 self.healthy()?;
+                #[cfg(not(feature = "search"))]
+                if native && self.opaque_search_catalog() {
+                    for ((key, value), row) in keys.iter().zip(values).zip(rows) {
+                        crate::native::catalog::put(true, key, row.map(|row| row.value), value)?;
+                    }
+                }
+                // Validate the whole batch before registering its final
+                // native values, independently of search catalog presence.
+                #[cfg(not(feature = "search"))]
+                {
+                    let mut pending = subexpiry;
+                    while pending != 0 {
+                        self.native_expiry_note(&keys[pending.trailing_zeros() as usize]);
+                        pending &= pending - 1;
+                    }
+                }
                 if let [value] = values {
                     return self.append(&[WalOp::Put {
                         key: Bytes(&keys[0]),

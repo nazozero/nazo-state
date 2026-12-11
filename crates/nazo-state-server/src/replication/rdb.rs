@@ -9,10 +9,15 @@ mod countmin;
 mod cuckoo;
 #[cfg(feature = "probabilistic")]
 mod digest;
+#[cfg(feature = "json")]
 mod json;
+#[cfg(test)]
+mod json_capability_tests;
+#[cfg(feature = "search")]
 pub(super) mod search;
 mod stream;
 mod subkeys;
+#[cfg(feature = "search")]
 mod suggestion;
 #[cfg(feature = "timeseries")]
 mod timeseries;
@@ -233,6 +238,7 @@ fn decode_prefix(
     let mut entries = BTreeMap::new();
     let mut protected = BTreeSet::new();
     let mut functions = crate::script::library::Snapshot::default();
+    #[cfg(feature = "search")]
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
     let mut budget = bytes.len().saturating_mul(132);
@@ -244,10 +250,13 @@ fn decode_prefix(
         match take(&mut body, 1)?[0] {
             241 => no_evict = true,
             245 => functions.load(&string(&mut body, &mut budget)?)?,
+            #[cfg(feature = "search")]
             247 => {
                 let identity = length(&mut body)? as u64;
                 search.load(identity, &mut body, &mut budget)?;
             }
+            #[cfg(not(feature = "search"))]
+            247 => return Err("Search capability required for RDB module auxiliary data".into()),
             250 => {
                 let k = string(&mut body, &mut budget)?;
                 let v = string(&mut body, &mut budget)?;
@@ -333,6 +342,7 @@ fn decode_prefix(
                 if let Some(value) = functions.finish()? {
                     entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
                 }
+                #[cfg(feature = "search")]
                 search.finish(&mut entries)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));
             }
@@ -474,7 +484,9 @@ pub(crate) fn object_at(
         "TDIS-TYPE" => digest::save(value, &mut out)?,
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
+        #[cfg(feature = "json")]
         "ReJSON-RL" => json::save(value, &mut out)?,
+        #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
         "vectorset" => vector::save(value, &mut out)?,
@@ -608,6 +620,7 @@ fn value(
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
         let id = length(s)? as u64;
+        #[cfg(feature = "search")]
         if suggestion::matches(id) {
             return suggestion::load(id, s, budget);
         }
@@ -635,6 +648,7 @@ fn value(
         if timeseries::matches(id) {
             return timeseries::load(id, s, budget);
         }
+        #[cfg(feature = "json")]
         if json::matches(id) {
             return json::load(id, s, budget);
         }

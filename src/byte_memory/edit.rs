@@ -84,7 +84,6 @@ impl ByteStore {
         table.modified(bucket);
         patch.apply_validated(table.value_mut(bucket));
         table.touch(key);
-        #[cfg(feature = "search")]
         self.note_search_catalog(key, Some(table.physical_entry(bucket).value));
         if crate::native::has_subexpiry(table.physical_entry(bucket).value) {
             self.note_subexpiry(key);

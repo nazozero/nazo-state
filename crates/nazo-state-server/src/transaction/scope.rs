@@ -347,7 +347,7 @@ impl Transaction {
                 matches!(command.keys, Keys::Script)
                     || crate::search::is_command(command.args().at(0))
             })
-            .then(|| waiters.search.scope(waiters.search_cluster.distributed()));
+            .then(|| waiters.search.scope(waiters.search_distributed()));
         let watched = self
             .runs_script()
             .then(|| crate::script::watch::Guard::new(&waiters.scripts, db))
@@ -467,7 +467,7 @@ impl Transaction {
                                                 .with_publications(&publications)
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
-                                                .with_search_cache(db.search_cache())
+                                                .with_index_state(db)
                                                 .with_memory_view(db.memory_view())
                                                 .with_stream_config(db.stream_config())
                                                 .with_bitmap_roaring(db.bitmap_roaring())
@@ -494,7 +494,15 @@ impl Transaction {
                                                         values.changes,
                                                         !values.list_pushes.is_empty(),
                                                     ))
-                                                })?;
+                                                });
+                                            #[cfg(not(feature = "search"))]
+                                            let pushed = crate::indexing::reply(
+                                                pushed,
+                                                &mut reply,
+                                                reply_start,
+                                                false,
+                                            );
+                                            let pushed = pushed?;
                                             if pushed {
                                                 staged.list_pushed(destination);
                                             }
@@ -566,7 +574,7 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
-                    .with_search_cache(db.search_cache())
+                    .with_index_state(db)
                     .with_memory_view(db.memory_view())
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
@@ -661,7 +669,7 @@ impl Transaction {
             if let Some(search) = &search {
                 search.finish(
                     &Staged::new(&[], &mut rows)
-                        .with_search_cache(db.search_cache())
+                        .with_index_state(db)
                         .with_memory_view(db.memory_view()),
                 )?;
             }

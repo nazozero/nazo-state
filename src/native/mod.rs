@@ -11,8 +11,14 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(all(test, not(feature = "search")))]
+pub(crate) mod admission_test_hook;
 mod array;
 mod bitmap;
+#[doc(hidden)]
+pub mod catalog;
+#[cfg(all(test, not(feature = "search"), feature = "persistence"))]
+pub(crate) mod opaque_admission_tests;
 pub(crate) use array::ArraySettings;
 pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, encode_array};
 mod number;
@@ -124,6 +130,9 @@ impl WriteIntent<'_> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    fn native_opaque_search_catalog(&self) -> bool {
+        false
+    }
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         None
     }
@@ -147,10 +156,13 @@ pub trait NativeBackend {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.native_transaction(keys, run)
+            self.native_transaction(keys, |rows| {
+                let (edits, result) = run(rows)?;
+                catalog::batch(self.native_opaque_search_catalog(), keys, rows, &edits)?;
+                Ok((edits, result))
+            })
         }
     }
-    #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
         key: &[u8],
@@ -158,7 +170,17 @@ pub trait NativeBackend {
     ) -> io::Result<R> {
         self.native_update(key, |entry| {
             let (change, result) = edit(entry);
-            (search::order::owned(change), result)
+            (
+                match change {
+                    Change::Keep => Change::Keep,
+                    Change::Delete => Change::Delete,
+                    Change::Put { value, expires_at } => Change::Put {
+                        value: value.to_vec(),
+                        expires_at,
+                    },
+                },
+                result,
+            )
         })
     }
     fn native_indexed_transaction<R>(
@@ -172,7 +194,11 @@ pub trait NativeBackend {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.native_transaction(keys, run)
+            self.native_transaction(keys, |rows| {
+                let (edits, result) = run(rows)?;
+                catalog::batch(self.native_opaque_search_catalog(), keys, rows, &edits)?;
+                Ok((edits, result))
+            })
         }
     }
     #[cfg(feature = "search")]
@@ -204,7 +230,13 @@ pub trait NativeBackend {
         #[cfg(not(feature = "search"))]
         {
             let _ = intent;
-            self.native_update(key, edit)
+            self.native_update(key, |row| {
+                let (change, result) = edit(row);
+                match catalog::change(self.native_opaque_search_catalog(), key, row, &change) {
+                    Ok(()) => (change, Ok(result)),
+                    Err(error) => (Change::Keep, Err(error)),
+                }
+            })?
         }
     }
     fn native_note_subexpiry(&self, _key: &[u8]) {}
@@ -382,7 +414,11 @@ pub trait NativeBackend {
             })?
         }
         #[cfg(not(feature = "search"))]
-        self.native_byte_edit(key, intent, prepare)
+        self.native_byte_edit(key, intent, |row| {
+            let (edit, result) = prepare(row)?;
+            catalog::bytes(self.native_opaque_search_catalog(), key, row, &edit)?;
+            Ok((edit, result))
+        })
     }
     /// Prepared byte edits for types without document secondary indexes.
     /// Backends may safely stage a full private value as their fallback.
@@ -400,6 +436,8 @@ pub trait NativeBackend {
         })?
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        #[cfg(all(test, not(feature = "search")))]
+        admission_test_hook::run(admission_test_hook::Point::BeforePut);
         self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
     }
 }
@@ -407,6 +445,7 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            fn native_opaque_search_catalog(&self) -> bool { (**self).native_opaque_search_catalog() }
             fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{(**self).native_memory()}
             fn native_bitmap_roaring(&self) -> bool {
                 (**self).native_bitmap_roaring()
@@ -426,7 +465,6 @@ macro_rules! forward_backend {
             ) -> io::Result<R> {
                 (**self).native_indexed_rename(keys, run)
             }
-            #[cfg(feature = "search")]
             fn native_update_borrowed<'a, R>(
                 &self,
                 key: &[u8],
@@ -678,6 +716,9 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
 }
 
 impl NativeBackend for ByteStore {
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.opaque_search_catalog()
+    }
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         Some(self)
     }
@@ -690,7 +731,6 @@ impl NativeBackend for ByteStore {
     fn native_stream_config(&self) -> StreamConfig {
         self.stream_config()
     }
-    #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
         key: &[u8],
@@ -883,6 +923,19 @@ impl NativeBackend for ByteStore {
         self.read_many_all(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        {
+            #[cfg(test)]
+            admission_test_hook::run(admission_test_hook::Point::BeforeMany);
+            // Keep oversized positional inputs on the existing deduplicating
+            // transaction and preserve its backend-specific admission rules.
+            // Bounded batches stay borrowed.
+            if pairs.len() > crate::MAX_WRITE_KEYS || !self.try_native_replace_many(pairs)? {
+                return opaque_replace_many(self, pairs);
+            }
+            return Ok(());
+        }
+        #[cfg(feature = "search")]
         self.replace_many_slice(pairs)
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
@@ -938,14 +991,21 @@ impl NativeBackend for ByteStore {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.set(key, value);
-            Ok(())
+            #[cfg(test)]
+            admission_test_hook::run(admission_test_hook::Point::BeforePut);
+            if self.try_native_put(key, value) {
+                return Ok(());
+            }
+            self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
         }
     }
 }
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.opaque_search_catalog()
+    }
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         Some(self)
     }
@@ -958,7 +1018,6 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_stream_config(&self) -> StreamConfig {
         self.stream_config()
     }
-    #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
         key: &[u8],
@@ -1156,6 +1215,22 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         self.read_many_all(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        {
+            let present = self.opaque_search_catalog();
+            #[cfg(test)]
+            admission_test_hook::run(admission_test_hook::Point::BeforeMany);
+            if present || pairs.len() > crate::MAX_WRITE_KEYS {
+                return opaque_replace_many(self, pairs);
+            }
+            return self.replace_native_many_owned(
+                pairs
+                    .iter()
+                    .map(|(k, v)| (k.to_vec(), v.to_vec()))
+                    .collect(),
+            );
+        }
+        #[cfg(feature = "search")]
         self.replace_many_owned(
             pairs
                 .iter()
@@ -1212,9 +1287,29 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.put(key, value, None)
+            #[cfg(test)]
+            admission_test_hook::run(admission_test_hook::Point::BeforePut);
+            self.put_permanent(key, value, true)
         }
     }
+}
+
+#[cfg(not(feature = "search"))]
+fn opaque_replace_many<B: NativeBackend + ?Sized>(
+    backend: &B,
+    pairs: &[(&[u8], &[u8])],
+) -> io::Result<()> {
+    let final_values: std::collections::BTreeMap<_, _> = pairs.iter().copied().collect();
+    let keys: Vec<_> = final_values.keys().copied().collect();
+    backend.native_indexed_transaction(&keys, |_| {
+        Ok((
+            final_values
+                .values()
+                .map(|value| Change::set(value.to_vec()).into())
+                .collect(),
+            (),
+        ))
+    })
 }
 
 #[derive(Debug, Clone)]
@@ -1293,7 +1388,7 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
     match value {
         [ESC, b'a', ..] => Ok("array"),
         [ESC, b'r', ..] => Ok("bitmap"),
-        [ESC, suggest::TAG, ..] => Ok("trietype0"),
+        [ESC, b'q', ..] => Ok("trietype0"),
         [ESC, b'h' | b'H' | b'e' | b'E', ..] => Ok("hash"),
         [ESC, b'l', ..] => Ok("list"),
         [ESC, b's' | b'S' | b'u' | b'U', ..] => Ok("set"),

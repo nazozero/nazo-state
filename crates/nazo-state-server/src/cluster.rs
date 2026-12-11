@@ -38,6 +38,7 @@ pub(crate) struct RouteKeys<'a> {
     checked: usize,
     sharded: bool,
     writes: bool,
+    #[cfg(feature = "search")]
     search: bool,
 }
 impl<'a> RouteKeys<'a> {
@@ -47,6 +48,7 @@ impl<'a> RouteKeys<'a> {
             checked: 0,
             sharded: false,
             writes: false,
+            #[cfg(feature = "search")]
             search: false,
         }
     }
@@ -64,7 +66,10 @@ impl<'a> RouteKeys<'a> {
                 .extend(arguments.into_iter().map(|(name, _)| name));
             keys.checked = keys.names.len();
         }
-        keys.search = keys.names.is_empty() && crate::search_cluster::command(a.at(0));
+        #[cfg(feature = "search")]
+        {
+            keys.search = keys.names.is_empty() && crate::search_cluster::command(a.at(0));
+        }
         keys
     }
     pub(crate) fn append(&mut self, mut other: Self) {
@@ -73,7 +78,10 @@ impl<'a> RouteKeys<'a> {
         }
         self.sharded |= other.sharded;
         self.writes |= other.writes;
-        self.search |= other.search;
+        #[cfg(feature = "search")]
+        {
+            self.search |= other.search;
+        }
         self.names.append(&mut other.names);
     }
 }
@@ -486,11 +494,13 @@ impl Cluster {
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
         Self::primary_topology(&self.state_source().lock().unwrap())
     }
+    #[cfg(feature = "search")]
     pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
         let source = self.state_source();
         let state = source.lock().unwrap();
         (!state.fenced).then(|| Self::primary_topology(&state))
     }
+    #[cfg(any(feature = "search", feature = "timeseries"))]
     fn primary_topology(state: &State) -> topology::Topology {
         let shards = std::iter::once(&state.own)
             .chain(state.nodes.values())
@@ -508,6 +518,7 @@ impl Cluster {
     }
     /// Search reads the published slot table directly on every request. Keep
     /// discontinuous ranges together under the same primary's node ID.
+    #[cfg(feature = "search")]
     pub(crate) fn search_info(&self, out: &mut Vec<u8>, v: RespVersion) {
         let source = self.state_source();
         let state = source.lock().unwrap();
@@ -783,6 +794,7 @@ impl Cluster {
             // Search has no routing keys, but even a single remaining shard
             // must not serve a stale slot map after failed publication. Carry
             // this check through EXEC for commands queued before the failure.
+            #[cfg(feature = "search")]
             if keys.search && control.lock().unwrap().fenced {
                 resp::error(out, CLUSTER_DOWN);
             }

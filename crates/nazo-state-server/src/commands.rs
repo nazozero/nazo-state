@@ -26,8 +26,11 @@ mod hfield;
 pub(crate) use help::{run as builtin_help, validate as validate_builtin_help};
 mod hll;
 mod iterate;
+#[cfg(feature = "json")]
 mod json;
+#[cfg(feature = "json")]
 mod json_edit;
+#[cfg(feature = "json")]
 mod json_get;
 pub(crate) mod metadata;
 pub(crate) mod migrate;
@@ -43,6 +46,7 @@ mod sort;
 mod sorted;
 mod sorted_transfer;
 mod strings;
+#[cfg(feature = "search")]
 mod suggest;
 #[cfg(feature = "timeseries")]
 pub(crate) mod timeseries;
@@ -96,6 +100,9 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     }
     fn native_bitmap_roaring(&self) -> bool {
         self.0.bitmap_roaring() && !crate::replication::replaying()
+    }
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.0.opaque_search_catalog()
     }
     fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.array_config()
@@ -698,6 +705,7 @@ fn dispatch<E: Engine>(
         b"MIGRATE" => migrate::run(adapter.0, a, out)?,
         b"TRIMSLOTS" => migrate::trim(adapter.0, a, out)?,
         b"COMMAND" => catalog::run(a, out, v),
+        #[cfg(feature = "json")]
         b"JSON.MSET" => return json::mset(adapter.0, a, out, v),
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
         b"RANDOMKEY" if n == 1 => {
@@ -1076,6 +1084,7 @@ fn dispatch<E: Engine>(
         {
             return probabilistic::execute(adapter.0, name, a, out, v);
         }
+        #[cfg(feature = "search")]
         name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v),
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {
@@ -1095,6 +1104,7 @@ fn dispatch<E: Engine>(
             };
             return Ok(coordinator.command(a, out, blocked));
         }
+        #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
     }

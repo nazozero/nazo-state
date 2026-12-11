@@ -262,7 +262,7 @@ impl State {
                 }
                 continue;
             }
-            if super::rdb::search::metadata(physical) {
+            if nazo_state::native::catalog::search_metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
             }
             let (database, key) = unpack(physical)?;
@@ -338,21 +338,34 @@ impl State {
         let catalog = if options.exclude_data {
             None
         } else {
-            read.entry(nazo_state::native::search::order::CATALOG)
+            read.entry(nazo_state::native::catalog::SEARCH)
         };
         if let Some(row) = catalog {
             if row.expires_at.is_some() {
                 return Err(io::Error::other("Search metadata has an expiration"));
             }
+            #[cfg(feature = "search")]
             super::rdb::search::before(row.value, &mut out)?;
+            #[cfg(not(feature = "search"))]
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Search capability required to encode the persisted index catalog as RDB",
+            ));
         }
         let mut selected = None;
         if !options.exclude_data {
             read.visit(&mut |physical, row| {
-                if physical == crate::script::library::CATALOG
-                    || super::rdb::search::metadata(physical)
-                {
+                if physical == crate::script::library::CATALOG {
                     return Ok(());
+                }
+                if nazo_state::native::catalog::search_metadata(physical) {
+                    #[cfg(feature = "search")]
+                    return Ok(());
+                    #[cfg(not(feature = "search"))]
+                    return Err(io::Error::new(
+                        io::ErrorKind::Unsupported,
+                        "Search capability required to encode persisted index metadata as RDB",
+                    ));
                 }
                 let (database, key) = unpack(physical)?;
                 if selected != Some(database) {
@@ -382,6 +395,7 @@ impl State {
                 Ok(())
             })?;
         }
+        #[cfg(feature = "search")]
         if let Some(row) = catalog {
             super::rdb::search::after(row.value, &mut out)?;
         }
@@ -634,6 +648,7 @@ impl Primary {
         if !self.active() {
             db.sweep()?;
             waiters.memory.admit(db, waiters, false)?;
+            #[cfg(feature = "search")]
             waiters.search.sweep(db, self)?;
             return Ok(());
         }
@@ -644,6 +659,7 @@ impl Primary {
         };
         db.sweep()?;
         waiters.memory.admit(db, waiters, false)?;
+        #[cfg(feature = "search")]
         waiters.search.sweep(db, self)?;
         self.capture(&mut history, db);
         Ok(())

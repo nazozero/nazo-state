@@ -15,6 +15,7 @@ mod diagnostics;
 mod embedded;
 mod engine;
 mod himport;
+mod indexing;
 mod keyspace;
 mod limits;
 mod lolwut;
@@ -31,7 +32,12 @@ mod resp;
 pub mod resp_codec;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
+#[cfg(feature = "search")]
 mod search;
+#[cfg(not(feature = "search"))]
+#[path = "search_absent.rs"]
+mod search;
+#[cfg(feature = "search")]
 mod search_cluster;
 #[cfg(feature = "sentinel")]
 mod sentinel;
@@ -753,7 +759,7 @@ impl Connection {
                 let replication = &delivery.waiters.primary;
                 let mut history = replication.lock_if_active_unless(|| {
                     _admission.during_script()
-                        || crate::search_cluster::unlocked(waiters, args)
+                        || waiters.search_unlocked(args)
                         || crate::persistence::unlocked(args)
                         || crate::replication::is_wait(args.at(0))
                         || [
@@ -937,6 +943,7 @@ impl Connection {
                     || match self.session.wait.as_deref() {
                         #[cfg(feature = "timeseries")]
                         Some(session::Blocked::Timeseries(_)) => true,
+                        #[cfg(feature = "search")]
                         Some(session::Blocked::Search(_)) => true,
                         _ => false,
                     }

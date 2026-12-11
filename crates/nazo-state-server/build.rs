@@ -22,7 +22,9 @@ fn main() {
             #[cfg(any(
                 not(feature = "vector"),
                 not(feature = "timeseries"),
-                not(feature = "probabilistic")
+                not(feature = "probabilistic"),
+                not(feature = "search"),
+                not(feature = "json")
             ))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
@@ -38,6 +40,8 @@ fn main() {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),
                         Some("bf") => cfg!(feature = "probabilistic"),
+                        Some("search") => cfg!(feature = "search"),
+                        Some("ReJSON") => cfg!(feature = "json"),
                         _ => true,
                     }
                 });

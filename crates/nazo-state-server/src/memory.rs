@@ -7,9 +7,13 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn opaque_search_catalog(&self) -> bool {
+        self.native_opaque_search_catalog()
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self)
     }
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         Some(Memory::search_cache(self))
     }
@@ -42,7 +46,7 @@ impl Engine for Memory {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        nazo_state::native::search::order::move_between(self, keys, run)
+        crate::indexing::move_between(self, keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -51,7 +55,7 @@ impl Engine for Memory {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.native_indexed_rename(keys, run)
+        crate::indexing::rename(self, keys, run)
     }
     fn indexed_commit<R>(
         &self,
@@ -60,8 +64,9 @@ impl Engine for Memory {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.native_indexed_transaction(keys, run)
+        crate::indexing::transaction(self, keys, run)
     }
+    #[cfg(feature = "search")]
     fn search_matches(&self, key: &[u8]) -> bool {
         self.search_cache().matches(key)
     }
@@ -71,7 +76,7 @@ impl Engine for Memory {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.native_indexed_update(key, intent, edit)
+        crate::indexing::update(self, key, intent, edit)
     }
     fn set_active_expiry(&self, enabled: bool) {
         self.native_set_active_expiry(enabled);
@@ -95,6 +100,7 @@ impl Engine for Memory {
     ) -> io::Result<()> {
         Memory::replace_snapshot_with_publish(self, entries, published)
     }
+    #[cfg(feature = "search")]
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -175,7 +181,26 @@ impl Engine for Memory {
         Ok(Memory::contains_key(self, key))
     }
     fn replace_if_present(&self, key: &[u8], v: &[u8]) -> io::Result<bool> {
-        Ok(Memory::replace_if_present(self, key, v))
+        #[cfg(feature = "search")]
+        {
+            Ok(Memory::replace_if_present(self, key, v))
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::borrowed_update(self, key, |row| {
+                (
+                    if row.is_some() {
+                        Change::Put {
+                            value: v,
+                            expires_at: None,
+                        }
+                    } else {
+                        Change::Keep
+                    },
+                    row.is_some(),
+                )
+            })
+        }
     }
 
     #[inline]
@@ -198,7 +223,7 @@ impl Engine for Memory {
         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
-        nazo_state::native::search::order::borrowed_update(self, key, |_| {
+        crate::indexing::borrowed_update(self, key, |_| {
             (
                 Change::Put {
                     value: val,
@@ -218,21 +243,21 @@ impl Engine for Memory {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.native_indexed_byte_edit(key, intent, prepare)
+        crate::indexing::byte_edit(self, key, intent, prepare)
     }
     fn update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
+        crate::indexing::update(self, key, nazo_state::native::WriteIntent::All, f)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        nazo_state::native::search::order::borrowed_update(self, key, f)
+        crate::indexing::borrowed_update(self, key, f)
     }
     fn getdel(
         &self,
@@ -268,7 +293,7 @@ impl Engine for Memory {
         Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        self.native_indexed_update(key, nazo_state::native::WriteIntent::All, |old| {
+        crate::indexing::update(self, key, nazo_state::native::WriteIntent::All, |old| {
             (
                 if old.is_some() {
                     Change::Delete
@@ -305,26 +330,38 @@ impl Engine for Memory {
         })
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Memory::replace_many_slice(self, entries)
+        #[cfg(feature = "search")]
+        {
+            Memory::replace_many_slice(self, entries)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::replace_many(self, entries)
+        }
     }
-    fn remove_many<'a>(
-        &self,
-        mut keys: impl ExactSizeIterator<Item = &'a [u8]>,
-    ) -> io::Result<usize> {
-        if keys.len() == 2 {
-            let pair = [keys.next().unwrap(), keys.next().unwrap()];
-            return self.remove_many_borrowed(&pair);
+    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        #[cfg(feature = "search")]
+        {
+            let mut keys = keys;
+            if keys.len() == 2 {
+                let pair = [keys.next().unwrap(), keys.next().unwrap()];
+                return self.remove_many_borrowed(&pair);
+            }
+            // The RESP decoder limits argument count before handing out the iterator.
+            let mut views = [b"".as_slice(); nazo_state::MAX_WRITE_KEYS];
+            let count = keys.len();
+            let views = views
+                .get_mut(..count)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "too many keys"))?;
+            for (slot, key) in views.iter_mut().zip(keys) {
+                *slot = key;
+            }
+            self.remove_many_borrowed(views)
         }
-        // The RESP decoder limits argument count before handing out the iterator.
-        let mut views = [b"".as_slice(); nazo_state::MAX_WRITE_KEYS];
-        let count = keys.len();
-        let views = views
-            .get_mut(..count)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "too many keys"))?;
-        for (slot, key) in views.iter_mut().zip(keys) {
-            *slot = key;
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::remove_many(self, &keys.collect::<Vec<_>>())
         }
-        self.remove_many_borrowed(views)
     }
     fn read_many_dyn<R>(
         &self,

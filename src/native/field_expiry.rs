@@ -176,6 +176,8 @@ impl Scheduler {
         // expiry (including on replicas), at the one-second maintenance rate.
         let idmp_at = self.next_idmp.load(Ordering::Relaxed);
         let idmp_due = now >= idmp_at;
+        #[cfg(all(test, not(feature = "search")))]
+        let idmp_due = super::admission_test_hook::take_idmp_due() || idmp_due;
         let idmp_next = if idmp_due {
             now.saturating_add(1000)
         } else {

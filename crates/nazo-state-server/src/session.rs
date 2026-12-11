@@ -49,6 +49,7 @@ pub(super) struct Waiters {
     pub(super) failover: Arc<crate::replication::failover::Failover>,
     #[cfg(feature = "timeseries")]
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
+    #[cfg(feature = "search")]
     pub(super) search_cluster: Arc<crate::search_cluster::Coordinator>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
@@ -74,6 +75,31 @@ pub(super) struct Waiters {
 
 impl Waiters {
     #[inline]
+    pub(crate) fn search_distributed(&self) -> bool {
+        #[cfg(feature = "search")]
+        {
+            self.search_cluster.distributed()
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            false
+        }
+    }
+
+    #[inline]
+    pub(crate) fn search_unlocked(&self, args: Args<'_>) -> bool {
+        #[cfg(feature = "search")]
+        {
+            crate::search_cluster::unlocked(self, args)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            let _ = args;
+            false
+        }
+    }
+
+    #[inline]
     pub(crate) fn sentinel_mode(&self) -> bool {
         #[cfg(feature = "sentinel")]
         {
@@ -94,6 +120,7 @@ pub(super) enum Blocked {
     Shutdown(crate::shutdown::Wait),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
+    #[cfg(feature = "search")]
     Search(crate::search_cluster::Pending),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
@@ -124,6 +151,7 @@ impl Blocked {
             Self::ScriptRoute(_) | Self::Shutdown(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
+            #[cfg(feature = "search")]
             Self::Search(wait) => Some(wait.deadline()),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
@@ -145,6 +173,7 @@ impl Blocked {
             Self::Shutdown(w) => w.poll(out),
             #[cfg(feature = "timeseries")]
             Self::Timeseries(w) => Ok(w.poll(out)),
+            #[cfg(feature = "search")]
             Self::Search(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
@@ -546,6 +575,7 @@ impl Session {
             wait.poll(db, self.version, out)?
         };
         if ready {
+            #[cfg(feature = "search")]
             if let Blocked::Search(wait) = &**wait
                 && let Some(offset) = wait.offset()
             {
@@ -740,7 +770,7 @@ impl Session {
     }
     pub(super) fn may_write(&self, args: Args<'_>) -> bool {
         let args = if self.auth.internal() {
-            crate::search_cluster::operation_args(args).unwrap_or(args)
+            search_operation_args(args)
         } else {
             args
         };
@@ -752,7 +782,7 @@ impl Session {
     }
     pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
         let args = if self.auth.internal() {
-            crate::search_cluster::operation_args(args).unwrap_or(args)
+            search_operation_args(args)
         } else {
             args
         };
@@ -807,7 +837,7 @@ impl Session {
         args: Args<'_>,
     ) -> Option<crate::client::pause::Classification> {
         let args = if self.auth.internal() {
-            crate::search_cluster::operation_args(args).unwrap_or(args)
+            search_operation_args(args)
         } else {
             args
         };
@@ -1066,7 +1096,11 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let read = crate::client::tracking::read(a, false);
+        #[cfg(not(feature = "search"))]
+        let start = out.len();
         let result = self.control_inner(db, a, out, delivery, slot);
+        #[cfg(not(feature = "search"))]
+        let result = crate::indexing::reply(result, out, start, true);
         read.finish(result.as_ref().is_ok_and(|handled| *handled));
         result
     }
@@ -1081,6 +1115,7 @@ impl Session {
         use route::Route;
         match route::classify(a.at(0)) {
             Route::Native | Route::Transaction => Ok(false),
+            #[cfg(feature = "search")]
             Route::LocalCatalog => {
                 if !self.auth.internal() {
                     resp::unknown_command(out, a);
@@ -1091,6 +1126,7 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(feature = "search")]
             Route::LocalQuery => {
                 if !self.auth.internal() {
                     resp::unknown_command(out, a);
@@ -1111,6 +1147,7 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(feature = "search")]
             Route::Search => {
                 if crate::search_cluster::command(a.at(0)) {
                     match delivery.waiters.search_cluster.dispatch(
@@ -1161,6 +1198,7 @@ impl Session {
                     .command(delivery.waiters, a, out)?;
                 Ok(true)
             }
+            #[cfg(feature = "search")]
             Route::SearchInfo => {
                 if let Some(cluster) = &delivery.waiters.cluster {
                     cluster.search_info(out, self.version);
@@ -1169,6 +1207,7 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(feature = "search")]
             Route::SearchRefresh => {
                 // The native coordinator has no cached topology to invalidate.
                 out.extend_from_slice(resp::OK);
@@ -1641,5 +1680,17 @@ impl Session {
         }
         self.sync_record();
         Ok(true)
+    }
+}
+
+#[inline]
+fn search_operation_args<'a>(args: Args<'a>) -> Args<'a> {
+    #[cfg(feature = "search")]
+    {
+        crate::search_cluster::operation_args(args).unwrap_or(args)
+    }
+    #[cfg(not(feature = "search"))]
+    {
+        args
     }
 }

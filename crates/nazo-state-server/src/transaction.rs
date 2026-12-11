@@ -214,9 +214,13 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
         b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
         b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
+        #[cfg(feature = "search")]
         b"FT.SUGADD" => (one, (4..=7).contains(&n)),
+        #[cfg(feature = "search")]
         b"FT.SUGGET" => (one, (3..=10).contains(&n)),
+        #[cfg(feature = "search")]
         b"FT.SUGDEL" => (one, n == 3),
+        #[cfg(feature = "search")]
         b"FT.SUGLEN" => (one, n == 2),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
@@ -300,6 +304,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
         b"INFO" | b"FAILOVER" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "search")]
         b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
@@ -311,19 +316,33 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
         b"COPY" => (Keys::Transfer, n >= 3),
         b"SELECT" => (Keys::Select, n == 2),
+        #[cfg(feature = "json")]
         b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        #[cfg(feature = "json")]
         b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.MGET" => (Keys::AllButLast, n >= 3),
+        #[cfg(feature = "json")]
         b"JSON.MERGE" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.SET" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.ARRINDEX" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.CLEAR" | b"JSON.ARRPOP" => (one, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.TOGGLE" => (one, n == 3),
+        #[cfg(feature = "json")]
         b"JSON.STRAPPEND" => (one, n >= 3),
+        #[cfg(feature = "json")]
         b"JSON.ARRAPPEND" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => (one, n >= 5),
+        #[cfg(feature = "json")]
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => (one, n == 4),
+        #[cfg(feature = "json")]
         b"JSON.GET" | b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN"
         | b"JSON.STRLEN" | b"JSON.OBJLEN" => (one, n >= 2),
         b"WAIT" => (Keys::None, n == 3),
@@ -1080,7 +1099,7 @@ impl Transaction {
                                 &Staged::new(keys, &mut rows)
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
-                                    .with_search_cache(db.search_cache())
+                                    .with_index_state(db)
                                     .with_memory_view(db.memory_view())
                                     .with_stream_config(db.stream_config())
                                     .with_bitmap_roaring(db.bitmap_roaring())

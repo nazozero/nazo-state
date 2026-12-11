@@ -1,5 +1,8 @@
+mod json_capability;
 mod probabilistic_capability;
+#[cfg(feature = "search")]
 mod search;
+mod search_capability;
 mod sentinel;
 mod timeseries_capability;
 mod vector;

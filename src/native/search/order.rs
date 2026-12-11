@@ -15,7 +15,7 @@ use std::{
     },
 };
 
-pub const CATALOG: &[u8] = b"\xffFT";
+pub use crate::native::catalog::SEARCH as CATALOG;
 const DOCUMENT: &[u8] = b"\xffFD";
 const COUNTER: &[u8] = b"\xffFC";
 const FORMAT: &[u8] = b"FO\x02";
@@ -246,6 +246,12 @@ impl Cache {
             .flat_map(|keys| keys.iter().cloned())
             .collect();
         self.moved.store((!all.is_empty()).then(|| Arc::new(all)));
+    }
+
+    /// Presence is also available to consumers that compile no query commands
+    /// while another dependency enables the core Search feature.
+    pub(crate) fn has_catalog(&self) -> bool {
+        self.invalid.load(Ordering::Acquire) || self.registry.load().is_some()
     }
 
     pub fn generation(&self) -> u64 {

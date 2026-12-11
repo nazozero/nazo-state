@@ -1,3 +1,5 @@
+#![cfg(feature = "search")]
+
 //! Arbitrary destination replacement must retire the old document projection
 //! in the same publication as the new value. These tests use only APIs already
 //! present at PR #158 head 3207c15, so the regression runs before the capability

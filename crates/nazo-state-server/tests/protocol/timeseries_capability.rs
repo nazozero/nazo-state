@@ -87,10 +87,11 @@ fn timeseries_capability_inventory_matches_its_documented_module() {
                 .any(|row| contains_pair(row, b"name", b"timeseries")),
             cfg!(feature = "timeseries")
         );
-        assert!(
+        assert_eq!(
             modules
                 .iter()
-                .any(|row| contains_pair(row, b"name", b"search"))
+                .any(|row| contains_pair(row, b"name", b"search")),
+            cfg!(feature = "search")
         );
         // XREAD shares its wait broker with TS.READ. Its route stays available.
         expect(

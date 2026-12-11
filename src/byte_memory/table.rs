@@ -1548,7 +1548,7 @@ impl<L: LongStorage> Table<L> {
         self.read_at(h, k, Instant::now)
     }
 
-    pub(super) fn read_at(
+    pub(crate) fn read_at(
         &self,
         h: u64,
         k: &[u8],

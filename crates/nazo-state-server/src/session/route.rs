@@ -20,10 +20,15 @@ pub(super) enum Route {
     Himport,
     Transfer,
     Script,
+    #[cfg(feature = "search")]
     Search,
+    #[cfg(feature = "search")]
     LocalCatalog,
+    #[cfg(feature = "search")]
     LocalQuery,
+    #[cfg(feature = "search")]
     SearchInfo,
+    #[cfg(feature = "search")]
     SearchRefresh,
     #[cfg(feature = "timeseries")]
     TimeseriesTopology,
@@ -77,8 +82,11 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" => Route::Transfer,
         b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" | b"FUNCTION" | b"FCALL"
         | b"FCALL_RO" => Route::Script,
+        #[cfg(feature = "search")]
         b"_FT._LOCAL" => Route::LocalCatalog,
+        #[cfg(feature = "search")]
         b"_FT._QUERY" => Route::LocalQuery,
+        #[cfg(feature = "search")]
         b"FT.CREATE" | b"FT.CONFIG" | b"_FT.CONFIG" | b"_FT.DEBUG" | b"FT._CREATEIFNX"
         | b"FT._ALTERIFNX" | b"FT._DROPINDEXIFX" | b"FT._DROPIFX" | b"FT._ALIASADDIFNX"
         | b"FT._ALIASDELIFX" | b"FT.DROP" | b"FT.DROPINDEX" | b"FT._LIST" | b"FT.SEARCH"
@@ -89,7 +97,9 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         | b"FT.ALIASUPDATE" | b"FT.ALIASLIST" | b"FT.TAGVALS" | b"FT.INFO" | b"FT.ALTER" => {
             Route::Search
         }
+        #[cfg(feature = "search")]
         b"SEARCH.CLUSTERINFO" => Route::SearchInfo,
+        #[cfg(feature = "search")]
         b"SEARCH.CLUSTERREFRESH" => Route::SearchRefresh,
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.REFRESHCLUSTER" | b"TIMESERIES.CLUSTERSET" => Route::TimeseriesTopology,
@@ -126,6 +136,7 @@ mod tests {
                 names.insert(name.split('|').next().unwrap().to_owned());
             }
         }
+        #[cfg(feature = "search")]
         names.extend(["_FT._LOCAL".to_owned(), "_FT._QUERY".to_owned()]);
         for name in names {
             let mixed: Vec<_> = name
@@ -163,6 +174,7 @@ mod tests {
                     crate::timeseries_cluster::query(verb),
                     "time series {verb:?}"
                 );
+                #[cfg(feature = "search")]
                 assert_eq!(
                     route == Route::Search,
                     crate::search::is_command(verb) || crate::search_cluster::command(verb),
@@ -182,6 +194,7 @@ mod tests {
                         .any(|name| verb.eq_ignore_ascii_case(name)),
                     "blocking {verb:?}"
                 );
+                #[cfg(feature = "search")]
                 assert_eq!(
                     route == Route::LocalQuery,
                     verb.eq_ignore_ascii_case(crate::search_cluster::query::LOCAL),

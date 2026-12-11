@@ -311,7 +311,7 @@ fn dispatch_inner<E: Engine>(
             .as_ref()
             .is_some_and(crate::client::pause::Admission::during_script)
             && !crate::persistence::unlocked(args)
-            && !crate::search_cluster::unlocked(waiters, args)
+            && !waiters.search_unlocked(args)
             && !crate::replication::is_wait(args.at(0))
             && ![
                 b"ROLE".as_slice(),
@@ -388,7 +388,7 @@ mod memory_tests;
 #[cfg(test)]
 mod session_tests;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "search"))]
 mod search_tests;
 
 #[cfg(test)]

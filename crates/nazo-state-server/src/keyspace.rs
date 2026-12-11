@@ -47,13 +47,22 @@ pub(super) fn swap<E: Engine + ?Sized>(
                 edits.push((key, change));
             }
         }
-        let now_ms = crate::engine::clock()
-            .sample_at(read.command_time())
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-            .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok())
-            .ok_or_else(|| io::Error::other("database swap clock outside epoch milliseconds"))?;
-        let edits =
-            nazo_state::native::search::order::swap_changes(read, edits, first, second, now_ms)?;
+        #[cfg(feature = "search")]
+        let edits = {
+            let now_ms = crate::engine::clock()
+                .sample_at(read.command_time())
+                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok())
+                .ok_or_else(|| {
+                    io::Error::other("database swap clock outside epoch milliseconds")
+                })?;
+            let edits = nazo_state::native::search::order::swap_changes(
+                read, edits, first, second, now_ms,
+            )?;
+            edits
+        };
+        #[cfg(not(feature = "search"))]
+        nazo_state::native::catalog::scope(read, &edits)?;
         Ok((edits, changed))
     })?;
     // Ordinary backends notify key watches as part of publication. Staged
@@ -72,7 +81,19 @@ pub(super) fn flush(
     let _tracking = crate::client::tracking::atomic();
     let _ignore = crate::client::tracking::ignore();
     engine.command_scope(|read| {
+        #[cfg(feature = "search")]
         let mut edits = nazo_state::native::search::order::flush_changes(read, selected)?;
+        #[cfg(not(feature = "search"))]
+        let mut edits = {
+            let mut edits = Vec::new();
+            read.visit(&mut |key, _| {
+                if nazo_state::native::catalog::search_metadata(key) {
+                    edits.push((key.to_vec(), Change::Delete.into()));
+                }
+                Ok(())
+            })?;
+            edits
+        };
         read.visit(&mut |physical, _| {
             let visible = match selected {
                 Some(id) => id.logical_key(physical).is_some(),

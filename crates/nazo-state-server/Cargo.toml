@@ -7,7 +7,9 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
-default = ["sentinel", "vector", "timeseries", "probabilistic"]
+default = ["json", "search", "sentinel", "vector", "timeseries", "probabilistic"]
+json = ["nazo-state/json"]
+search = ["json", "nazo-state/search"]
 sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
@@ -30,7 +32,7 @@ getrandom = "0.3"
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 smallvec = "1.15"
-nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch", "json", "search"] }
+nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch"] }
 nazo-regex = { path = "../nazo-regex" }
 nazo-lua-libraries = { path = "../nazo-lua-libraries" }
 

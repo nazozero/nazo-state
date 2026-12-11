@@ -75,7 +75,7 @@ pub(crate) fn key(physical: &[u8]) -> bool {
     physical.first() != Some(&0xff)
         || physical.len() >= 9
         || physical == crate::script::library::CATALOG
-        || physical == nazo_state::native::search::order::CATALOG
+        || physical == nazo_state::native::catalog::SEARCH
 }
 
 /// Called only for a real value/deadline publication, or its private staged
@@ -349,20 +349,35 @@ fn verbatim(name: &[u8]) -> bool {
         b"ZDIFFSTORE",
         b"GEOADD",
         b"GEOSEARCHSTORE",
+        #[cfg(feature = "json")]
         b"JSON.SET",
+        #[cfg(feature = "json")]
         b"JSON.MSET",
+        #[cfg(feature = "json")]
         b"JSON.DEL",
+        #[cfg(feature = "json")]
         b"JSON.FORGET",
+        #[cfg(feature = "json")]
         b"JSON.CLEAR",
+        #[cfg(feature = "json")]
         b"JSON.TOGGLE",
+        #[cfg(feature = "json")]
         b"JSON.STRAPPEND",
+        #[cfg(feature = "json")]
         b"JSON.ARRAPPEND",
+        #[cfg(feature = "json")]
         b"JSON.ARRINSERT",
+        #[cfg(feature = "json")]
         b"JSON.ARRPOP",
+        #[cfg(feature = "json")]
         b"JSON.ARRTRIM",
+        #[cfg(feature = "json")]
         b"JSON.NUMINCRBY",
+        #[cfg(feature = "json")]
         b"JSON.NUMMULTBY",
+        #[cfg(feature = "json")]
         b"JSON.NUMPOWBY",
+        #[cfg(feature = "json")]
         b"JSON.MERGE",
         #[cfg(feature = "vector")]
         b"VADD",
@@ -412,6 +427,7 @@ fn encode(
         super::primary::wire(&mut frame, &args.tail(0).collect::<Vec<_>>());
         return Ok(frame);
     }
+    #[cfg(feature = "search")]
     if success && search(&mut frame, id, args, keys)? {
         return Ok(frame);
     }
@@ -425,6 +441,7 @@ fn encode(
     Ok(frame)
 }
 
+#[cfg(feature = "search")]
 fn search(
     out: &mut Vec<u8>,
     id: u64,
@@ -470,6 +487,7 @@ fn search(
     Ok(false)
 }
 
+#[cfg(feature = "search")]
 fn drop_frame(
     out: &mut Vec<u8>,
     id: u64,

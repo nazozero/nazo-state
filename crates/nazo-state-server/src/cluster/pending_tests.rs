@@ -174,6 +174,7 @@ impl Fixture {
             format!("-MOVED {} 127.0.0.1:6381\r\n", slot(KEY)).as_bytes()
         );
     }
+    #[cfg(feature = "search")]
     fn assert_search_fenced(&self, store: &impl Engine) {
         use crate::{cluster::RouteKeys, resp::Args, search_cluster};
         let expected = b"-CLUSTERDOWN The cluster is down\r\n";
@@ -418,6 +419,7 @@ fn committed_exec_shares_draft_with_metadata_and_nested_trim() {
 fn failed_configuration_publication_fences_committed_keyspace() {
     let fixture = Fixture::new();
     let store = store();
+    #[cfg(feature = "search")]
     assert_eq!(fixture.cluster().search_topology().unwrap().shards.len(), 1);
     let previous = fixture.image();
     let inspect = || {
@@ -446,6 +448,7 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     );
     assert!(out.is_empty());
     assert!(fixture.cluster().state.lock().unwrap().fenced);
+    #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(

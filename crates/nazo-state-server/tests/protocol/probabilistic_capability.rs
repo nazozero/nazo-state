@@ -98,15 +98,41 @@ fn probabilistic_capability_inventory_matches_its_documented_module() {
 fn probabilistic_capability_keeps_hyperloglog_sorted_merges_and_search_numeric_fields() {
     let server = Server::start(None);
     let mut socket = server.connect();
-    expect(&mut socket, &[
-        &[b"PFADD", b"hll", b"a", b"b", b"a"], &[b"PFCOUNT", b"hll"],
-        &[b"ZADD", b"first", b"1", b"a"], &[b"ZADD", b"second", b"2", b"a"],
-        &[b"MULTI"], &[b"ZUNIONSTORE", b"merged", b"2", b"first", b"second"],
-        &[b"EXEC"], &[b"ZSCORE", b"merged", b"a"],
-        &[b"FT.CREATE", b"numbers", b"ON", b"HASH", b"PREFIX", b"1", b"doc:", b"SCHEMA", b"n", b"NUMERIC"],
-        &[b"HSET", b"doc:1", b"n", b"3"],
-        &[b"FT.SEARCH", b"numbers", b"@n:[2 4]", b"NOCONTENT"],
-    ], b":1\r\n:2\r\n:1\r\n:1\r\n+OK\r\n+QUEUED\r\n*1\r\n:1\r\n$1\r\n3\r\n+OK\r\n:1\r\n*2\r\n:1\r\n$5\r\ndoc:1\r\n");
+    expect(
+        &mut socket,
+        &[
+            &[b"PFADD", b"hll", b"a", b"b", b"a"],
+            &[b"PFCOUNT", b"hll"],
+            &[b"ZADD", b"first", b"1", b"a"],
+            &[b"ZADD", b"second", b"2", b"a"],
+            &[b"MULTI"],
+            &[b"ZUNIONSTORE", b"merged", b"2", b"first", b"second"],
+            &[b"EXEC"],
+            &[b"ZSCORE", b"merged", b"a"],
+        ],
+        b":1\r\n:2\r\n:1\r\n:1\r\n+OK\r\n+QUEUED\r\n*1\r\n:1\r\n$1\r\n3\r\n",
+    );
+    #[cfg(feature = "search")]
+    expect(
+        &mut socket,
+        &[
+            &[
+                b"FT.CREATE",
+                b"numbers",
+                b"ON",
+                b"HASH",
+                b"PREFIX",
+                b"1",
+                b"doc:",
+                b"SCHEMA",
+                b"n",
+                b"NUMERIC",
+            ],
+            &[b"HSET", b"doc:1", b"n", b"3"],
+            &[b"FT.SEARCH", b"numbers", b"@n:[2 4]", b"NOCONTENT"],
+        ],
+        b"+OK\r\n:1\r\n*2\r\n:1\r\n$5\r\ndoc:1\r\n",
+    );
 }
 
 #[cfg(not(feature = "probabilistic"))]

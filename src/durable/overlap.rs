@@ -4,12 +4,22 @@ use super::*;
 use parking_lot::{Condvar, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
+#[cfg(all(test, not(feature = "search")))]
+mod admission_tests;
 type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
 struct Put {
     // Borrowed ordinary puts already own their serialized frame. Only the
     // last row in an overlapping group needs an allocation for publication.
     owned: Option<(Vec<u8>, Vec<u8>)>,
     frame: Vec<u8>,
+    // Only reduced builds distinguish the Native contract from physical
+    // restoration. These bits travel with an already prepared queued frame.
+    #[cfg(not(feature = "search"))]
+    native: bool,
+    #[cfg(not(feature = "search"))]
+    catalog: bool,
+    #[cfg(not(feature = "search"))]
+    subexpiry: bool,
 }
 impl Put {
     fn fields(&self) -> io::Result<(&[u8], &[u8])> {
@@ -137,6 +147,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: &[u8],
         value: &[u8],
         mut frame: Vec<u8>,
+        #[cfg(not(feature = "search"))] native_request: bool,
+        #[cfg(not(feature = "search"))] subexpiry: bool,
     ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
         let native = self.inner.write_table(id);
@@ -155,7 +167,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let lane = slot.get_or_init(|| Box::new(Lane::new()));
             let preparing = self.reserve_put(lane)?;
             return self
-                .contended_put(preparing, (hash, id), || Ok(Put { owned: None, frame }))
+                .contended_put(preparing, (hash, id), || {
+                    Ok(Put {
+                        owned: None,
+                        frame,
+                        #[cfg(not(feature = "search"))]
+                        native: native_request,
+                        #[cfg(not(feature = "search"))]
+                        catalog: key == crate::native::catalog::SEARCH,
+                        #[cfg(not(feature = "search"))]
+                        subexpiry,
+                    })
+                })
                 .map(drop);
         }
         // A full coordinator never delays admission to an unrelated shard.
@@ -166,6 +189,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return crate::native::search::order::borrowed_update(self, key, |_| {
                 (Change::set(value), ())
             });
+        }
+        #[cfg(not(feature = "search"))]
+        if native_request && self.opaque_search_catalog() {
+            crate::native::catalog::put(true, key, table.read_at(hash, key, Instant::now), value)?;
+        }
+        #[cfg(not(feature = "search"))]
+        if subexpiry {
+            self.native_expiry_note(key);
         }
         let protected = table.protected_at(hash, key, Instant::now());
         set_put_frame_metadata(&mut frame, protected);
@@ -204,9 +235,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return self.contended_put(preparing, (hash, id), || {
                 self.times()?;
                 let frame = encode_put(&key, &value, Vec::new(), 0)?;
+                #[cfg(not(feature = "search"))]
+                let catalog = key.as_slice() == crate::native::catalog::SEARCH;
                 Ok(Put {
                     owned: Some((key, value)),
                     frame,
+                    #[cfg(not(feature = "search"))]
+                    native: false,
+                    #[cfg(not(feature = "search"))]
+                    catalog,
+                    #[cfg(not(feature = "search"))]
+                    subexpiry: false,
                 })
             });
         };
@@ -268,6 +307,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             put,
             reply: reply.clone(),
         });
+        #[cfg(all(test, not(feature = "search")))]
+        {
+            // The notification observes a real queue entry. Do not hold the
+            // queue mutex while a deterministic test schedules its next writer.
+            drop(q);
+            crate::native::admission_test_hook::run(
+                crate::native::admission_test_hook::Point::Queued,
+            );
+            q = lane.queue.lock();
+        }
         loop {
             let done = reply.lock().take();
             if let Some(res) = done {
@@ -334,6 +383,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         mut first: Put,
         others: Vec<Waiting>,
     ) -> io::Result<Option<Vec<u8>>> {
+        #[cfg(not(feature = "search"))]
+        if std::iter::once(&first)
+            .chain(others.iter().map(|w| &w.put))
+            .any(|put| put.native)
+            && (self.opaque_search_catalog()
+                || std::iter::once(&first)
+                    .chain(others.iter().map(|w| &w.put))
+                    .any(|put| put.catalog))
+        {
+            return self.commit_opaque_overlapping(lane, locked, first, others);
+        }
         let (hash, mut table) = locked;
         #[cfg(feature = "search")]
         if self.search_cache().generation() != 0
@@ -356,10 +416,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             entries: others,
             armed: true,
         };
+        #[cfg(all(test, not(feature = "search")))]
+        crate::native::admission_test_hook::run(
+            crate::native::admission_test_hook::Point::BeforeAppend,
+        );
         let others = &mut followers.entries;
         let now = Instant::now();
         for put in std::iter::once(&mut first).chain(others.iter_mut().map(|w| &mut w.put)) {
             let (key, _) = put.fields()?;
+            #[cfg(not(feature = "search"))]
+            if put.subexpiry {
+                self.native_expiry_note(key);
+            }
             let (hash, _) = self.inner.write_route(key);
             let protected = table.protected_at(hash, key, now);
             set_put_frame_metadata(&mut put.frame, protected);
@@ -476,6 +544,100 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 None
             },
         ))
+    }
+
+    #[cfg(not(feature = "search"))]
+    fn commit_opaque_overlapping(
+        &self,
+        lane: &Lane,
+        locked: (u64, crate::byte_memory::TableWrite<'_>),
+        mut first: Put,
+        others: Vec<Waiting>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        // Keep every reply reachable until its result is installed, including
+        // a promoted first writer. An expected rejection never triggers a fence;
+        // an unwind while accepted frames are committing still fences all.
+        let mut followers = Followers {
+            lane,
+            journal: &self.journal,
+            entries: others,
+            armed: true,
+        };
+        let decisions = {
+            let mut present = self.opaque_search_catalog();
+            let now = Instant::now();
+            let mut previous = std::collections::BTreeMap::new();
+            let mut decisions = Vec::with_capacity(followers.entries.len() + 1);
+            for put in std::iter::once(&first).chain(followers.entries.iter().map(|w| &w.put)) {
+                let (key, value) = put.fields()?;
+                let error = if put.native && present {
+                    let (hash, _) = self.inner.write_route(key);
+                    let old = previous
+                        .get(key)
+                        .copied()
+                        .or_else(|| locked.1.read_at(hash, key, || now));
+                    crate::native::catalog::put(true, key, old, value).err()
+                } else {
+                    None
+                };
+                if error.is_none() {
+                    previous.insert(key, value);
+                    present |= put.catalog;
+                }
+                decisions.push(error);
+            }
+            decisions
+        };
+        // Retain the original reply owners until the accepted subgroup has
+        // committed. Rejections may depend on a preceding physical Put, so
+        // they must not acknowledge its virtual value before that commit.
+        let mut decisions = decisions.into_iter();
+        let first_error = decisions.next().unwrap();
+        let mut admitted = Vec::with_capacity(followers.entries.len());
+        for (waiter, error) in followers.entries.iter_mut().zip(decisions.as_slice()) {
+            if error.is_none() {
+                let mut put = std::mem::replace(
+                    &mut waiter.put,
+                    Put {
+                        owned: None,
+                        frame: Vec::new(),
+                        native: false,
+                        catalog: false,
+                        subexpiry: false,
+                    },
+                );
+                // Re-enter the original exact-frame batching body with an
+                // already admitted group, under the same source guard.
+                put.native = false;
+                admitted.push(Waiting {
+                    put,
+                    reply: waiter.reply.clone(),
+                });
+            }
+        }
+        let result = if let Some(error) = first_error {
+            if !admitted.is_empty() {
+                let promoted = admitted.remove(0);
+                let (key, _) = promoted.put.fields()?;
+                let (hash, _) = self.inner.write_route(key);
+                let result =
+                    self.commit_overlapping(lane, (hash, locked.1), promoted.put, admitted);
+                *promoted.reply.lock() = Some(result);
+            } else {
+                drop(locked.1);
+            }
+            self.healthy().and_then(|()| Err(error))
+        } else {
+            first.native = false;
+            self.commit_overlapping(lane, locked, first, admitted)
+        };
+        for (waiter, error) in followers.entries.iter().zip(decisions) {
+            if let Some(error) = error {
+                *waiter.reply.lock() = Some(Err(error));
+            }
+        }
+        followers.armed = false;
+        result
     }
 
     #[cfg(feature = "search")]

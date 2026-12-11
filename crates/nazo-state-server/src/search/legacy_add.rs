@@ -254,7 +254,7 @@ pub(super) fn execute<E: Engine>(
                 let mut rows = ScopeRows::new(read);
                 let stage = Staged::new(&[], &mut rows)
                     .with_memory_view(db.memory_view())
-                    .with_search_cache(db.search_cache())
+                    .with_index_state(db)
                     .with_lazy_expiry(db.lazy_expiry_enabled());
                 let result = mutation.apply(&stage, state, physical)?;
                 let (edits, _) = rows.finish();

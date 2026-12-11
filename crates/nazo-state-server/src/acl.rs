@@ -425,6 +425,7 @@ pub(crate) fn current_key_allowed(args: Args<'_>, key: &[u8], access: u8) -> boo
 }
 /// Search operates on an index's complete prefix domain. A matching literal
 /// key grant is insufficient: the grant must also admit every suffix.
+#[cfg(feature = "search")]
 pub(crate) fn current_prefixes_allowed(prefixes: &[Vec<u8>], access: u8) -> bool {
     CURRENT.with(|current| {
         current.borrow().as_ref().is_none_or(|user| {
