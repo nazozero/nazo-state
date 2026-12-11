@@ -1,0 +1,6 @@
+{
+  "maxclients_argument": 128,
+  "passed": true,
+  "ping_rounds": 2,
+  "simultaneous_connections": 5
+}

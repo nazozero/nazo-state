@@ -1,0 +1,43 @@
+[
+  {
+    "primary_clients": [
+      {
+        "addr": "127.0.0.1:49730",
+        "age": "0",
+        "cmd": "client|list",
+        "db": "0",
+        "flags": "N",
+        "id": "6",
+        "idle": "0",
+        "laddr": "127.0.0.1:45425",
+        "lib-name": "",
+        "lib-ver": "",
+        "name": "",
+        "psub": "0",
+        "redir": "-1",
+        "resp": "2",
+        "ssub": "0",
+        "sub": "0",
+        "user": "default"
+      }
+    ],
+    "primary_info": {
+      "connected_slaves": "0",
+      "master_failover_state": "no-failover",
+      "master_repl_offset": "0",
+      "master_replid": "7e58b861f2f62e78e11f66b768cfc9793fd07097",
+      "master_replid2": "0000000000000000000000000000000000000000",
+      "repl_backlog_active": "0",
+      "repl_backlog_first_byte_offset": "0",
+      "repl_backlog_histlen": "0",
+      "repl_backlog_size": "1048576",
+      "role": "master",
+      "second_repl_offset": "-1"
+    },
+    "primary_role": [
+      "master",
+      0,
+      []
+    ]
+  }
+]

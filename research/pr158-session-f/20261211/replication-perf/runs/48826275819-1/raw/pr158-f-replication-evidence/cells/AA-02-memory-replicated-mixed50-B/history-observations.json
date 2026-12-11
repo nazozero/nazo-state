@@ -1,0 +1,30 @@
+[
+  {
+    "connected_slaves": "1",
+    "master_failover_state": "no-failover",
+    "master_repl_offset": "4134848",
+    "master_replid": "9f259f276603b50a842d6b85dfb697447d077ffc",
+    "master_replid2": "0000000000000000000000000000000000000000",
+    "repl_backlog_active": "1",
+    "repl_backlog_first_byte_offset": "3086278",
+    "repl_backlog_histlen": "1048571",
+    "repl_backlog_size": "1048576",
+    "role": "master",
+    "second_repl_offset": "-1",
+    "slave0": "ip=127.0.0.1,port=40285,state=online,offset=4134848,lag=0"
+  },
+  {
+    "connected_slaves": "1",
+    "master_failover_state": "no-failover",
+    "master_repl_offset": "4134848",
+    "master_replid": "9f259f276603b50a842d6b85dfb697447d077ffc",
+    "master_replid2": "0000000000000000000000000000000000000000",
+    "repl_backlog_active": "1",
+    "repl_backlog_first_byte_offset": "3086278",
+    "repl_backlog_histlen": "1048571",
+    "repl_backlog_size": "1048576",
+    "role": "master",
+    "second_repl_offset": "-1",
+    "slave0": "ip=127.0.0.1,port=40285,state=online,offset=4134848,lag=0"
+  }
+]

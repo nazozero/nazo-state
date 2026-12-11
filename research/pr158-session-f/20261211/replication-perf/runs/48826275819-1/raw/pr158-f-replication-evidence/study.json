@@ -1,0 +1,114 @@
+{
+  "aa_cells": 96,
+  "aa_quality_passed": false,
+  "ab_cells": 0,
+  "complete": false,
+  "controller_actual_affinity": [
+    3
+  ],
+  "failed_utc": "2026-12-11T18:30:40.839495+00:00",
+  "failure": "RuntimeError('frozen AA median/dispersion quality gate failed: zero AB; no retry')",
+  "heavy_lock": "/tmp/pr158-research-heavy.lock",
+  "plan": {
+    "aa_bounds": {
+      "cpu": [
+        0.95,
+        1.05
+      ],
+      "p99": [
+        0.85,
+        1.15
+      ],
+      "throughput": [
+        0.95,
+        1.05
+      ]
+    },
+    "aa_dispersion": {
+      "cycle_p99": 1.5,
+      "local_p99": 1.5,
+      "throughput": 1.2,
+      "total_cpu": 1.2
+    },
+    "candidate": "03faf3de748948bbdf0a33b5de83edbedd969618",
+    "cases": [
+      {
+        "id": "memory-standalone-get",
+        "mode": "memory",
+        "replica": false,
+        "workload": "get"
+      },
+      {
+        "id": "memory-standalone-set",
+        "mode": "memory",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "memory-standalone-mixed50",
+        "mode": "memory",
+        "replica": false,
+        "workload": "mixed50"
+      },
+      {
+        "id": "memory-replicated-get",
+        "mode": "memory",
+        "replica": true,
+        "workload": "get"
+      },
+      {
+        "id": "memory-replicated-set",
+        "mode": "memory",
+        "replica": true,
+        "workload": "set"
+      },
+      {
+        "id": "memory-replicated-mixed50",
+        "mode": "memory",
+        "replica": true,
+        "workload": "mixed50"
+      },
+      {
+        "id": "sync-standalone-set",
+        "mode": "sync",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "sync-replicated-set",
+        "mode": "sync",
+        "replica": true,
+        "workload": "set"
+      }
+    ],
+    "global_prefix_poll_seconds": 5,
+    "global_prefix_poll_sleep_ms": 1,
+    "keys": 64,
+    "max_cell_seconds": 600,
+    "max_window_replication_bytes": 524288,
+    "max_window_request_bytes": 131072,
+    "memory_priming_writes": 32768,
+    "memory_seconds": 5,
+    "min_windows": 1000,
+    "pairs": 6,
+    "parent": "b266f875110e982443b9a03512973e52739253b2",
+    "pipeline": 16,
+    "profile": {
+      "codegen_units": 128,
+      "debug": 0,
+      "default_features": true,
+      "lto": "off",
+      "opt_level": 3
+    },
+    "schema": "pr158-f-real-replication-v2",
+    "sync_seconds": 10,
+    "total_seconds": 18000,
+    "value_bytes": 32,
+    "window_batches": 32
+  },
+  "plan_sha256": "e47d559e95845254e53afb576d213ccecfe815dc4b34207295ecdbaf38eb383a",
+  "scope": "new full service replication study; O3 LTO-off debug0 CGU128; six AA pairs before any AB",
+  "source_sha": "c4145451f85981c47856e42b0eff5b9dbb4d2ba1",
+  "started_utc": "2026-12-11T16:37:58.139809+00:00",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/run.py\", line 551, in main\n    require(state[\"aa_quality_passed\"], \"frozen AA median/dispersion quality gate failed: zero AB; no retry\")\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_replication_perf/build.py\", line 37, in require\n    raise RuntimeError(message)\nRuntimeError: frozen AA median/dispersion quality gate failed: zero AB; no retry\n"
+}

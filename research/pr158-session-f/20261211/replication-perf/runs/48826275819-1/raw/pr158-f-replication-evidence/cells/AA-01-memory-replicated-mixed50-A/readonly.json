@@ -1,0 +1,5 @@
+{
+  "error": "READONLY You can't write against a read only replica.",
+  "primary_absent": true,
+  "replica_absent": true
+}

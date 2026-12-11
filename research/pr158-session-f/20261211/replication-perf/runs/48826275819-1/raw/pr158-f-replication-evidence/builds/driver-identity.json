@@ -1,0 +1,35 @@
+{
+  "binary_sha256": "885c0bf3bae3c38496ffe79e9530ab5047bf6596e03b0a76f4ac2fe570b0de71",
+  "command_prefix": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "lto=off",
+    "-C",
+    "debuginfo=0",
+    "-C",
+    "codegen-units=128",
+    "-C",
+    "debug-assertions=off",
+    "-C",
+    "overflow-checks=off"
+  ],
+  "elf": {
+    "bytes": 4649760,
+    "path": "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver",
+    "sha256": "885c0bf3bae3c38496ffe79e9530ab5047bf6596e03b0a76f4ac2fe570b0de71"
+  },
+  "freshly_compiled": true,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "source_sha256": "1fc39a4ce25414dfb6d00f987572af68cf8a89871b5d771cf95288c8377d57ed",
+  "unit_test_count": 6,
+  "unit_test_elf": {
+    "bytes": 7232448,
+    "path": "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver-tests",
+    "sha256": "65f53fdf010fe0d85e0efc72df757d734efeabf9cdf1344b64f373beb272de08"
+  },
+  "unit_test_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "unit_test_stdout_sha256": "4da91769daeb5a8c6f1041cbd92f7a9bc00695d0202ba627f73cfe1ad2660287"
+}

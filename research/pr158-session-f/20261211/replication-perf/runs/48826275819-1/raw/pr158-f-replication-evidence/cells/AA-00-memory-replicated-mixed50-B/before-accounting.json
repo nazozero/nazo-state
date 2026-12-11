@@ -1,0 +1,80 @@
+{
+  "cpu_ns": {
+    "client": 2823177,
+    "controller": 6805386579,
+    "primary": 331156297,
+    "replica": 250717927
+  },
+  "memory": {
+    "client": {
+      "smaps_rollup_kib": {
+        "Private_Clean": 416,
+        "Private_Dirty": 1744,
+        "Pss": 2221,
+        "Rss": 3824,
+        "Shared_Clean": 1664,
+        "Shared_Dirty": 0,
+        "Swap": 0
+      },
+      "status": {
+        "Threads": 1,
+        "VmHWM": 3824,
+        "VmRSS": 3824,
+        "VmSize": 5004
+      }
+    },
+    "controller": {
+      "smaps_rollup_kib": {
+        "Private_Clean": 288,
+        "Private_Dirty": 17928,
+        "Pss": 19911,
+        "Rss": 28892,
+        "Shared_Clean": 10676,
+        "Shared_Dirty": 0,
+        "Swap": 0
+      },
+      "status": {
+        "Threads": 1,
+        "VmHWM": 28892,
+        "VmRSS": 28892,
+        "VmSize": 39308
+      }
+    },
+    "primary": {
+      "smaps_rollup_kib": {
+        "Private_Clean": 1432,
+        "Private_Dirty": 5668,
+        "Pss": 12781,
+        "Rss": 20480,
+        "Shared_Clean": 13380,
+        "Shared_Dirty": 0,
+        "Swap": 0
+      },
+      "status": {
+        "Threads": 3,
+        "VmHWM": 20480,
+        "VmRSS": 20480,
+        "VmSize": 186228
+      }
+    },
+    "replica": {
+      "smaps_rollup_kib": {
+        "Private_Clean": 2404,
+        "Private_Dirty": 3940,
+        "Pss": 12025,
+        "Rss": 19716,
+        "Shared_Clean": 13372,
+        "Shared_Dirty": 0,
+        "Swap": 0
+      },
+      "status": {
+        "Threads": 3,
+        "VmHWM": 19716,
+        "VmRSS": 19716,
+        "VmSize": 181712
+      }
+    }
+  },
+  "monotonic_ns": 697135115658,
+  "proc_stat": "cpu  111932 1 11374 148023 4518 0 1131 0 0 0\ncpu0 32634 0 4358 30751 803 0 768 0 0 0\ncpu1 24631 1 2180 41440 924 0 18 0 0 0\ncpu2 22256 0 2974 42127 1256 0 338 0 0 0\ncpu3 32409 0 1862 33704 1534 0 5 0 0 0\nintr 3778361 0 0 0 0 858 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 40 7529 10102 7533 7985 1346 3023 3767 53357 3835 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nctxt 3965178\nbtime 1797007034\nprocesses 9247\nprocs_running 1\nprocs_blocked 0\nsoftirq 4974275 0 61344 44 4281292 54 0 95562 404802 0 131177\n"
+}

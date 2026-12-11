@@ -1,0 +1,10 @@
+{
+  ".lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "state.wal": {
+    "bytes": 37390024,
+    "sha256": "d05be3215a5b16284b6e642752c31f8a471e0871bba242f300d73dda8f78a359"
+  }
+}

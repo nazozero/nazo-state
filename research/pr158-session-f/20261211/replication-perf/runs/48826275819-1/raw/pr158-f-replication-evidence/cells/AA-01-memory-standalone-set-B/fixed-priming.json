@@ -1,0 +1,392 @@
+{
+  "completed_writes": 32768,
+  "keys": 64,
+  "planned_writes": 32768,
+  "transcript_sha256": "66f2b70f55b93388fa0e2e6fe8bb254fa64bc47bc724ff7001d857359b794abb",
+  "windows": [
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    }
+  ]
+}

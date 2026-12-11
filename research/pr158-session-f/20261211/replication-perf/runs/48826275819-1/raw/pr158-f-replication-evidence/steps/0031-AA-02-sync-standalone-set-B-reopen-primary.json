@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver",
+    "verify",
+    "40875",
+    "set",
+    "512064",
+    "/home/runner/work/_temp/pr158-f-replication-evidence/cells/AA-02-sync-standalone-set-B",
+    "reopen-primary"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-evidence/cells/AA-02-sync-standalone-set-B",
+  "finished_utc": "2026-12-11T17:28:41.992625+00:00",
+  "pid": 9750,
+  "returncode": 0,
+  "started_utc": "2026-12-11T17:28:41.990319+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "1c9d5ae387f81c63f99c2394d6753c520ca18ad87c2b4941624d07e060edb565",
+  "timeout": 30
+}

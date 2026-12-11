@@ -1,0 +1,1135 @@
+{
+  "memory-replicated-get": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0102505350849014,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9962777459227468,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9942860421120028,
+          0.999620867392843,
+          0.9979905346719312,
+          0.9945649571735622,
+          1.0016706786020704,
+          0.991507199269031
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.209444813572626,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 0.9707759953964709,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9245282414250293,
+          0.993733208487096,
+          0.9505448044458595,
+          1.1181658865929223,
+          0.9910071863470822,
+          0.9370804853650684
+        ],
+        "raw_pair_outliers": []
+      },
+      "local_p99": {
+        "dispersion": 1.0468274330501874,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 0.9989695816481027,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0006566122909615,
+          0.9940396117469318,
+          0.9775424690899334,
+          1.023318273614957,
+          0.9972825510052439,
+          1.005362042603104
+        ],
+        "raw_pair_outliers": []
+      },
+      "service_cpu": {
+        "dispersion": 1.0233875312886038,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.001124254001567,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.004279211960296,
+          0.9992536572288788,
+          0.9898677373960373,
+          1.0130183000759665,
+          0.9961872106126072,
+          1.0029948507742552
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.0227193543084203,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.0005184269934295,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9996372743610723,
+          1.0013995796257866,
+          1.011768966721309,
+          0.9892928714598189,
+          1.0046426350453248,
+          0.998804482893637
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0172315236580018,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9998500118712382,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0020077889781784,
+          0.9993400362271945,
+          0.9917070571781629,
+          1.0087956807957357,
+          0.9974287929363053,
+          1.000359987515282
+        ],
+        "raw_pair_outliers": []
+      },
+      "wait_p99": {
+        "dispersion": 1.1229424485287294,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.987259219247856,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9445993133601338,
+          0.9652370606268044,
+          1.0607306658231852,
+          1.004950648225502,
+          0.9916129629058618,
+          0.9829054755898501
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "memory-replicated-mixed50": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0235923084923484,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0005312817083578,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9981195910063829,
+          0.9925328102644987,
+          1.0029429724103327,
+          0.9964684843367452,
+          1.0159489505130361,
+          1.0112990124946113
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.0711013164260044,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0003313452751648,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9993381866046367,
+          1.030695772082893,
+          1.0006626905503295,
+          1.0,
+          1.0013245033647955,
+          0.9622766364642942
+        ],
+        "raw_pair_outliers": []
+      },
+      "local_p99": {
+        "dispersion": 1.2977039996133493,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.037475745730232,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.8886202647150128,
+          1.1531660716581453,
+          1.0414280734949957,
+          1.0335234179654684,
+          1.0996731523888563,
+          1.0058140195087608
+        ],
+        "raw_pair_outliers": [
+          1
+        ]
+      },
+      "service_cpu": {
+        "dispersion": 1.0440327652992765,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9988917155772783,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9929743076377477,
+          1.0344823074795055,
+          1.0021671341883074,
+          1.0157073466606903,
+          0.9956162969662491,
+          0.9908523389904977
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.0331154750587697,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9985729540556869,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0051848119382039,
+          0.9875416447426831,
+          0.9985654921097422,
+          0.9788068762344592,
+          0.9985804160016317,
+          1.0112205309317537
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0398771645038094,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9995577715097412,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.993301016130883,
+          1.0317092756303723,
+          1.0022163663993715,
+          1.0144734497977426,
+          0.9968991766201111,
+          0.9921453329756168
+        ],
+        "raw_pair_outliers": []
+      },
+      "wait_p99": {
+        "dispersion": 1.077320637318233,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.999645390055572,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9992897726964853,
+          1.0345334328491942,
+          1.0,
+          0.9992907801111438,
+          1.0014194464773856,
+          0.9602836862240488
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "memory-replicated-set": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0355394540839042,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9981391587749258,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.001344561297014,
+          0.9833380097653976,
+          1.0182853058124128,
+          0.9949337562528375,
+          1.0173365720889287,
+          0.9907538081311744
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.0006544502879218,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0003272251439608,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0006544502879218,
+          1.0,
+          1.0006544502879218,
+          1.0006544502879218,
+          1.0,
+          1.0
+        ],
+        "raw_pair_outliers": []
+      },
+      "local_p99": {
+        "dispersion": 1.3639773039902734,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0317406993320821,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.2558755543209752,
+          0.9926009586738641,
+          1.0500309833643167,
+          0.9207451990930862,
+          1.174195304388149,
+          1.0134504152998476
+        ],
+        "raw_pair_outliers": [
+          0,
+          4
+        ]
+      },
+      "service_cpu": {
+        "dispersion": 1.0252822249706695,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0039418681936918,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.993447204861617,
+          1.007540239559256,
+          1.001363243705132,
+          1.0065204926822513,
+          0.9888660698181756,
+          1.0138668042611805
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.001536081431862,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9996403120192128,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9995345710312428,
+          0.9990051516843675,
+          0.9997460530071828,
+          0.9999982105737867,
+          1.0005397049482043,
+          0.9993300628400904
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0233139123596633,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.0040392163309342,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.993761330142491,
+          1.0066350890847127,
+          1.0019953156122507,
+          1.0060831170496178,
+          0.9899120302003552,
+          1.0129907525162227
+        ],
+        "raw_pair_outliers": []
+      },
+      "wait_p99": {
+        "dispersion": 1.003582691251491,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.000715051963867,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.00071530761349,
+          0.9985683607105367,
+          1.0014306152269798,
+          1.0007147963142442,
+          1.0021459228404699,
+          0.9985714285091478
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "memory-standalone-get": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0565531699551767,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9978093503889127,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9547696050530831,
+          0.9980121449791641,
+          1.008764852795687,
+          1.0054568940227868,
+          0.9948709542360048,
+          0.9976065557986612
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.4233387476735824,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 0.9671711386133994,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9314993884626446,
+          0.9896848022080971,
+          1.1885653481537635,
+          1.3142533564831635,
+          0.9233595014758668,
+          0.9446574750187019
+        ],
+        "raw_pair_outliers": [
+          2,
+          3
+        ]
+      },
+      "local_p99": {
+        "dispersion": 1.117089911278195,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0039567188899154,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9490648627138878,
+          1.0087875875326102,
+          1.0330731362362986,
+          1.0601907832863091,
+          0.9641016052779187,
+          0.9991258502472206
+        ],
+        "raw_pair_outliers": []
+      },
+      "service_cpu": {
+        "dispersion": 1.0283976048407613,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0007996144648152,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9787610574417753,
+          0.9993096375905637,
+          1.0065555271845326,
+          1.0028821843115912,
+          0.9990055019295472,
+          1.0022895913390666
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.0375398756208414,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.000049674921801,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0249701414615098,
+          0.9998547551199229,
+          0.9903334610219627,
+          0.9878850592110398,
+          1.000244594723679,
+          1.0005745250182116
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0356177095780725,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.000032867920636,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9724952924046518,
+          0.9989733120733523,
+          1.0071333472955635,
+          1.0035818689049116,
+          0.9978814334670782,
+          1.0010924237679197
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "memory-standalone-mixed50": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.053470584965146,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9999196045321318,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9576291963895193,
+          0.9973089237969537,
+          1.00253028526731,
+          1.0058843061475295,
+          0.9947288604705568,
+          1.0088341897001696
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.4667175795865615,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 0.9997427917516828,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.748212672052373,
+          0.9298418295317802,
+          1.0116861562740813,
+          1.0110558438880293,
+          0.9884297396153362,
+          1.0974166793686502
+        ],
+        "raw_pair_outliers": [
+          0
+        ]
+      },
+      "local_p99": {
+        "dispersion": 1.1064034510269571,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 0.994858556987521,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9357569600657909,
+          0.9628742810594653,
+          1.0059424326833797,
+          1.00082852186521,
+          0.988888592109832,
+          1.0353247299392856
+        ],
+        "raw_pair_outliers": []
+      },
+      "service_cpu": {
+        "dispersion": 1.01261175057174,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0011311578630897,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9935896570915338,
+          0.9936821304176725,
+          1.0053776838801336,
+          1.0047843515904895,
+          0.9974779641356897,
+          1.006120562017433
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.040474902396943,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9988460000868855,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.03070804751347,
+          1.0143446642609861,
+          0.9943423771547731,
+          0.9933173871028065,
+          1.0033496230189978,
+          0.9906130797956075
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0230061279746865,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.000713635617032,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9841663327227603,
+          0.9946096109369773,
+          1.0046587104204439,
+          1.0050653477676892,
+          0.9967685608136202,
+          1.006808189321758
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "memory-standalone-set": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0143381519430437,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0033316307048183,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9912706631320504,
+          1.0052661130743428,
+          0.997194639410829,
+          1.0040618679445552,
+          1.0026013934650817,
+          1.0054836525167195
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 1.4531710965582778,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0111217831774884,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.8850266378977951,
+          1.0738397385117295,
+          1.0100742416098905,
+          1.2860951298772247,
+          1.012169324745086,
+          0.9926931031987042
+        ],
+        "raw_pair_outliers": [
+          3
+        ]
+      },
+      "local_p99": {
+        "dispersion": 1.0384774452249939,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": true,
+        "median": 1.0095952591710056,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9968177410934043,
+          1.0064310297183912,
+          1.01275948862362,
+          1.0351727411256277,
+          1.02359701985913,
+          1.0016038894318724
+        ],
+        "raw_pair_outliers": []
+      },
+      "service_cpu": {
+        "dispersion": 1.0113617452887271,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.001752098992664,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0016402635399078,
+          1.0024119097699418,
+          0.9965309157450034,
+          1.0018639344454203,
+          1.006394698752381,
+          0.9950887537921181
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.0110930621851828,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 0.9984643098858763,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0004452799281291,
+          0.9963811339391031,
+          1.0036416206926984,
+          0.9964833398436234,
+          0.9932361316807778,
+          1.0042541618540832
+        ],
+        "raw_pair_outliers": []
+      },
+      "total_cpu": {
+        "dispersion": 1.0087897044911829,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.000761448413413,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9991157743408071,
+          1.0031012907813466,
+          0.9966914853661047,
+          1.0024071224860192,
+          1.0054521089913508,
+          0.9976369219782306
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": true
+  },
+  "sync-replicated-set": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.021393407466491,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9954662315116232,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0039804105308017,
+          0.9876930231769824,
+          0.9899835802929254,
+          0.9877828486371643,
+          1.0088231424736178,
+          1.0009488827303208
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 2.084611188625859,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": false,
+        "median": 0.8276053242935701,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": false,
+        "ratios": [
+          1.128589263573823,
+          0.733773377058423,
+          0.5615034165389651,
+          0.662991370736916,
+          1.170516304568773,
+          0.9214372715287171
+        ],
+        "raw_pair_outliers": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "local_p99": {
+        "dispersion": 4.847333278905084,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": false,
+        "median": 0.7019609773012894,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": false,
+        "ratios": [
+          1.5617433621586525,
+          0.36219080125771963,
+          0.40947751031511775,
+          0.32278868509407294,
+          1.5646643353105132,
+          0.994444444287461
+        ],
+        "raw_pair_outliers": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "service_cpu": {
+        "dispersion": 1.0353765342412822,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0011187365875953,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0210509747159082,
+          1.0088331662249008,
+          0.9910342215132601,
+          0.9934043069502896,
+          1.0130109100597728,
+          0.9861639132705748
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.3927248386451037,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": false,
+        "median": 1.1492010533965291,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": false,
+        "ratios": [
+          0.8952121281299488,
+          1.223044733484795,
+          1.2373352506997928,
+          1.2353005947219784,
+          0.8884276465576073,
+          1.0753573733082635
+        ],
+        "raw_pair_outliers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "total_cpu": {
+        "dispersion": 1.033528968089643,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.0003588852172947,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0200833904215498,
+          1.0076267046506415,
+          0.990975111780952,
+          0.9930910657839478,
+          1.0127762828824403,
+          0.9869906136322956
+        ],
+        "raw_pair_outliers": []
+      },
+      "wait_p99": {
+        "dispersion": 2.649499710028959,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.8246302750877934,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": false,
+        "ratios": [
+          1.3184676965207878,
+          0.7528517105785191,
+          0.4976289265215194,
+          0.610074626310654,
+          1.1280353203578453,
+          0.8964088395970677
+        ],
+        "raw_pair_outliers": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    "passed": false
+  },
+  "sync-standalone-set": {
+    "metrics": {
+      "client_cpu": {
+        "dispersion": 1.0370957225953834,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 0.9952292112976897,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.9922530417368131,
+          0.9908103803895949,
+          1.0026685894619538,
+          0.9982053808585665,
+          1.0254401919914387,
+          0.988761374336039
+        ],
+        "raw_pair_outliers": []
+      },
+      "cycle_p99": {
+        "dispersion": 2.6135740638197293,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": false,
+        "median": 0.9032903478557666,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": true,
+        "ratios": [
+          0.879213482930354,
+          0.6341176465114783,
+          1.1505088380150752,
+          0.9034416824243113,
+          1.6573134343328069,
+          0.9031390132872219
+        ],
+        "raw_pair_outliers": [
+          1,
+          2,
+          4
+        ]
+      },
+      "local_p99": {
+        "dispersion": 6.9983641771175735,
+        "dispersion_bound": 1.5,
+        "dispersion_passed": false,
+        "median": 0.6025258980029808,
+        "median_bounds": [
+          0.85,
+          1.15
+        ],
+        "median_passed": false,
+        "ratios": [
+          0.4138728220305306,
+          0.4603832126008299,
+          2.266068817096194,
+          0.32379978517058583,
+          1.954215554573253,
+          0.7446685834051316
+        ],
+        "raw_pair_outliers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "service_cpu": {
+        "dispersion": 1.0422530239929606,
+        "dispersion_bound": null,
+        "dispersion_passed": true,
+        "median": 1.0096643222321817,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0031483071757807,
+          1.0094890885447279,
+          1.0292751128649957,
+          0.9875482144650007,
+          1.0098395559196356,
+          1.021046813623106
+        ],
+        "raw_pair_outliers": []
+      },
+      "throughput": {
+        "dispersion": 1.5920440358309778,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": false,
+        "median": 1.1285115817367366,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": false,
+        "ratios": [
+          1.186123117807449,
+          1.2224358193434752,
+          0.8461634220512126,
+          1.2810360200696551,
+          0.8046486097358545,
+          1.0709000456660245
+        ],
+        "raw_pair_outliers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "total_cpu": {
+        "dispersion": 1.037503067857498,
+        "dispersion_bound": 1.2,
+        "dispersion_passed": true,
+        "median": 1.0094421402909215,
+        "median_bounds": [
+          0.95,
+          1.05
+        ],
+        "median_passed": true,
+        "ratios": [
+          1.0017982707048125,
+          1.0071392159601618,
+          1.0259582819492366,
+          0.9888725284137213,
+          1.011745064621681,
+          1.0170074236982156
+        ],
+        "raw_pair_outliers": []
+      }
+    },
+    "passed": false
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "actual_affinity": [
+    1
+  ],
+  "command": [
+    "/usr/bin/taskset",
+    "-c",
+    "1",
+    "/home/runner/work/_temp/pr158-f-replication-evidence/builds/parent/server",
+    "127.0.0.1:0",
+    "128",
+    "--replicaof",
+    "127.0.0.1",
+    "42817"
+  ],
+  "complete": true,
+  "cpu": 1,
+  "executable": "/home/runner/work/_temp/pr158-f-replication-evidence/builds/parent/server",
+  "executable_sha256": "a3e005337656a2c4ba392f299b656230b54251f9cb5ab1b7a91c81dece9ce67f",
+  "mode": "memory",
+  "native": "/home/runner/work/_temp/pr158-f-replication-evidence/cells/AA-02-memory-replicated-set-A/replica/native",
+  "pid": 9672,
+  "port": 45049,
+  "ready": true,
+  "ready_utc": "2026-12-11T17:22:12.204667+00:00",
+  "returncode": -9,
+  "started_utc": "2026-12-11T17:22:12.042559+00:00",
+  "stop": "SIGKILL without graceful save",
+  "stopped_utc": "2026-12-11T17:22:37.915929+00:00"
+}

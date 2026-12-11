@@ -1,0 +1,392 @@
+{
+  "completed_writes": 32768,
+  "keys": 64,
+  "planned_writes": 32768,
+  "transcript_sha256": "66f2b70f55b93388fa0e2e6fe8bb254fa64bc47bc724ff7001d857359b794abb",
+  "windows": [
+    {
+      "after": 68261,
+      "before": 0,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 132810,
+      "before": 68261,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 197359,
+      "before": 132810,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 261908,
+      "before": 197359,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 326457,
+      "before": 261908,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 391006,
+      "before": 326457,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 455555,
+      "before": 391006,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 520104,
+      "before": 455555,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 584653,
+      "before": 520104,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 649202,
+      "before": 584653,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 713751,
+      "before": 649202,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 778300,
+      "before": 713751,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 842849,
+      "before": 778300,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 907398,
+      "before": 842849,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 971947,
+      "before": 907398,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1036496,
+      "before": 971947,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1101045,
+      "before": 1036496,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1165594,
+      "before": 1101045,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1230143,
+      "before": 1165594,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1294692,
+      "before": 1230143,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1359241,
+      "before": 1294692,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1423790,
+      "before": 1359241,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1488339,
+      "before": 1423790,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1552888,
+      "before": 1488339,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1617437,
+      "before": 1552888,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1681986,
+      "before": 1617437,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1746535,
+      "before": 1681986,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1811084,
+      "before": 1746535,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1875633,
+      "before": 1811084,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 1940182,
+      "before": 1875633,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2004731,
+      "before": 1940182,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2069280,
+      "before": 2004731,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2133829,
+      "before": 2069280,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2198378,
+      "before": 2133829,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2262927,
+      "before": 2198378,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2327476,
+      "before": 2262927,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2392025,
+      "before": 2327476,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2456574,
+      "before": 2392025,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2521123,
+      "before": 2456574,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2585672,
+      "before": 2521123,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2650221,
+      "before": 2585672,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2714770,
+      "before": 2650221,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2779319,
+      "before": 2714770,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2843868,
+      "before": 2779319,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2908417,
+      "before": 2843868,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 2972966,
+      "before": 2908417,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3037515,
+      "before": 2972966,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3102064,
+      "before": 3037515,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3166613,
+      "before": 3102064,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3231162,
+      "before": 3166613,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3295711,
+      "before": 3231162,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3360260,
+      "before": 3295711,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3424809,
+      "before": 3360260,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3489358,
+      "before": 3424809,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3553907,
+      "before": 3489358,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3618456,
+      "before": 3553907,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3683005,
+      "before": 3618456,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3747554,
+      "before": 3683005,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3812103,
+      "before": 3747554,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3876652,
+      "before": 3812103,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 3941201,
+      "before": 3876652,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 4005750,
+      "before": 3941201,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 4070299,
+      "before": 4005750,
+      "request_bytes": 37888,
+      "writes": 512
+    },
+    {
+      "after": 4134848,
+      "before": 4070299,
+      "request_bytes": 37888,
+      "writes": 512
+    }
+  ]
+}

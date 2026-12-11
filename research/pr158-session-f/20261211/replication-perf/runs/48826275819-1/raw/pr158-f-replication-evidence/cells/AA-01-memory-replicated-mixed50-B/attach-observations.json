@@ -1,0 +1,130 @@
+[
+  {
+    "primary_clients": [
+      {
+        "addr": "127.0.0.1:58160",
+        "age": "0",
+        "cmd": "replconf",
+        "db": "0",
+        "flags": "S",
+        "id": "1",
+        "idle": "0",
+        "laddr": "127.0.0.1:35137",
+        "lib-name": "",
+        "lib-ver": "",
+        "name": "",
+        "psub": "0",
+        "redir": "-1",
+        "resp": "2",
+        "ssub": "0",
+        "sub": "0",
+        "user": "default"
+      },
+      {
+        "addr": "127.0.0.1:58216",
+        "age": "0",
+        "cmd": "client|list",
+        "db": "0",
+        "flags": "N",
+        "id": "7",
+        "idle": "0",
+        "laddr": "127.0.0.1:35137",
+        "lib-name": "",
+        "lib-ver": "",
+        "name": "",
+        "psub": "0",
+        "redir": "-1",
+        "resp": "2",
+        "ssub": "0",
+        "sub": "0",
+        "user": "default"
+      }
+    ],
+    "primary_info": {
+      "connected_slaves": "1",
+      "master_failover_state": "no-failover",
+      "master_repl_offset": "0",
+      "master_replid": "07e5351468859427f2f67603b7a63e3c18025ae6",
+      "master_replid2": "0000000000000000000000000000000000000000",
+      "repl_backlog_active": "1",
+      "repl_backlog_first_byte_offset": "0",
+      "repl_backlog_histlen": "0",
+      "repl_backlog_size": "1048576",
+      "role": "master",
+      "second_repl_offset": "-1",
+      "slave0": "ip=127.0.0.1,port=35559,state=online,offset=0,lag=0"
+    },
+    "primary_role": [
+      "master",
+      0,
+      [
+        [
+          "127.0.0.1",
+          "35559",
+          "0"
+        ]
+      ]
+    ],
+    "replica_clients": [
+      {
+        "addr": "127.0.0.1:35137",
+        "age": "0",
+        "cmd": "NULL",
+        "db": "0",
+        "flags": "M",
+        "id": "1",
+        "idle": "0",
+        "laddr": "127.0.0.1:58160",
+        "lib-name": "",
+        "lib-ver": "",
+        "name": "",
+        "psub": "0",
+        "redir": "-1",
+        "resp": "2",
+        "ssub": "0",
+        "sub": "0",
+        "user": "(superuser)"
+      },
+      {
+        "addr": "127.0.0.1:35468",
+        "age": "0",
+        "cmd": "client|list",
+        "db": "0",
+        "flags": "N",
+        "id": "7",
+        "idle": "0",
+        "laddr": "127.0.0.1:35559",
+        "lib-name": "",
+        "lib-ver": "",
+        "name": "",
+        "psub": "0",
+        "redir": "-1",
+        "resp": "2",
+        "ssub": "0",
+        "sub": "0",
+        "user": "default"
+      }
+    ],
+    "replica_info": {
+      "connected_slaves": "0",
+      "master_failover_state": "no-failover",
+      "master_host": "127.0.0.1",
+      "master_link_status": "up",
+      "master_port": "35137",
+      "master_replid": "07e5351468859427f2f67603b7a63e3c18025ae6",
+      "master_sync_in_progress": "0",
+      "replica_announced": "1",
+      "role": "slave",
+      "slave_priority": "100",
+      "slave_read_only": "1",
+      "slave_repl_offset": "0"
+    },
+    "replica_role": [
+      "slave",
+      "127.0.0.1",
+      35137,
+      "connected",
+      0
+    ]
+  }
+]

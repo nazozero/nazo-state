@@ -1,0 +1,14 @@
+{
+  "completed_writes": 64,
+  "keys": 64,
+  "planned_writes": 64,
+  "transcript_sha256": "db7e34e6128ca21600a1f77225a9a3c881ac3f42ebc72c87248034a8fb3ac4d3",
+  "windows": [
+    {
+      "after": 0,
+      "before": 0,
+      "request_bytes": 4736,
+      "writes": 64
+    }
+  ]
+}

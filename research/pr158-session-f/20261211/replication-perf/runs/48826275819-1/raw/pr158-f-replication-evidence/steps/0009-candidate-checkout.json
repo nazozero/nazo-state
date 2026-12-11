@@ -1,0 +1,16 @@
+{
+  "command": [
+    "git",
+    "checkout",
+    "--detach",
+    "03faf3de748948bbdf0a33b5de83edbedd969618"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T16:42:36.271996+00:00",
+  "pid": 5776,
+  "returncode": 0,
+  "started_utc": "2026-12-11T16:42:36.240198+00:00",
+  "stderr_sha256": "3515fffbee0a91092bc544713f00e77dfbef5cacb658b60396d768e44dac26f0",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "timeout": 180
+}
