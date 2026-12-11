@@ -14,6 +14,7 @@ use std::{borrow::Cow, cmp::Ordering, io, ops::Range, time::Instant};
 #[cfg(feature = "cluster")]
 use std::{sync::Mutex, time::Duration};
 
+#[cfg(feature = "cluster")]
 pub(crate) const LOCAL: &[u8] = b"_FT._QUERY";
 pub(crate) fn command(name: &[u8]) -> bool {
     name.eq_ignore_ascii_case(b"FT.SEARCH") || name.eq_ignore_ascii_case(b"FT.AGGREGATE")

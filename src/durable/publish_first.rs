@@ -65,9 +65,34 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
 }
 
 impl<const SYNC: bool> PublishFirstStore<SYNC> {
+    #[doc(hidden)]
+    pub fn opaque_search_catalog(&self) -> bool {
+        self.0.opaque_search_catalog()
+    }
     #[cfg(feature = "search")]
     pub fn search_cache(&self) -> &crate::native::search::order::Cache {
         self.0.search_cache()
+    }
+    /// A whole-keyspace atomic command uses the existing WAL-before-publication
+    /// scope. It is independent of document indexing and does not change the
+    /// early publication contract of ordinary ordered batches.
+    pub fn transaction_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.0.transaction_scope_with_publish(run, published)
+    }
+    pub fn transaction_replay_scope_with_publish<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.0.transaction_replay_scope_with_publish(run, published)
     }
     #[cfg(feature = "search")]
     pub fn search_transaction_scope<R>(
@@ -89,7 +114,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        self.0.transaction_scope_with_publish(run, published)
+        self.transaction_scope_with_publish(run, published)
     }
     /// Authoritative replay uses the same WAL-before-publication contract as
     /// the existing Search scope; ordinary ordered batches remain unchanged.
@@ -101,7 +126,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        self.0.transaction_replay_scope_with_publish(run, published)
+        self.transaction_replay_scope_with_publish(run, published)
     }
     #[cfg(feature = "key-watch")]
     #[doc(hidden)]

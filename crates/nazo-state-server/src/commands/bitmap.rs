@@ -256,7 +256,7 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic write exceeds limits for this storage mode",
             ));
         }
-        let length = engine.commit_commands(&keys, |original| {
+        let length = engine.indexed_commit(&keys, |original| {
             let inputs = source
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|entry| entry.value))

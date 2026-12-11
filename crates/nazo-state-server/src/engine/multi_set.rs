@@ -81,7 +81,7 @@ pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::
         let p = start + i * 2;
         values[keys.binary_search(&a.at(p)).unwrap()] = a.at(p + 1)
     }
-    let accepted = db.commit_commands(&keys, |original| {
+    let accepted = db.indexed_commit(&keys, |original| {
         if original
             .iter()
             .any(|v| opt.nx && v.is_some() || opt.xx && v.is_none())

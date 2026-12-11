@@ -25,6 +25,7 @@ struct Context {
 enum Replacement {
     Command(Vec<u8>),
     ForcedCommand(Vec<u8>),
+    #[cfg(feature = "search")]
     DropIndex(Vec<u8>),
 }
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
@@ -88,7 +89,7 @@ pub(crate) fn key(physical: &[u8]) -> bool {
     physical.first() != Some(&0xff)
         || physical.len() >= 9
         || physical == crate::function_catalog::KEY
-        || physical == nazo_state::native::search::order::CATALOG
+        || physical == nazo_state::native::catalog::SEARCH
 }
 
 /// Called only for a real value/deadline publication, or its private staged
@@ -141,6 +142,7 @@ pub(crate) fn force(args: &[&[u8]]) {
     });
 }
 
+#[cfg(feature = "search")]
 pub(crate) fn drop_index(canonical: &[u8]) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
@@ -255,6 +257,7 @@ impl Command {
                     frame.extend(replacement);
                     Ok(frame)
                 }
+                #[cfg(feature = "search")]
                 Some(Replacement::DropIndex(index)) => {
                     let mut frame = Vec::new();
                     drop_frame(&mut frame, id, &index, &keys).map(|()| frame)
@@ -441,6 +444,7 @@ fn encode(
         crate::resp::command(&mut frame, &args.tail(0).collect::<Vec<_>>());
         return Ok(frame);
     }
+    #[cfg(feature = "search")]
     if success && search(&mut frame, id, args, keys)? {
         return Ok(frame);
     }
@@ -454,6 +458,7 @@ fn encode(
     Ok(frame)
 }
 
+#[cfg(feature = "search")]
 fn search(
     out: &mut Vec<u8>,
     id: u64,
@@ -499,6 +504,7 @@ fn search(
     Ok(false)
 }
 
+#[cfg(feature = "search")]
 fn drop_frame(
     out: &mut Vec<u8>,
     id: u64,

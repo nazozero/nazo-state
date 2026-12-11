@@ -19,6 +19,7 @@ mod engine;
 mod hash_slot;
 mod himport;
 mod identity;
+mod indexing;
 mod keyspace;
 mod limits;
 mod lolwut;
@@ -41,12 +42,18 @@ pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod function_catalog;
 #[cfg(feature = "lua")]
 mod script;
+#[cfg(feature = "search")]
 mod search;
+#[cfg(not(feature = "search"))]
+#[path = "search_absent.rs"]
+mod search;
+#[cfg(feature = "search")]
 mod search_cluster;
 #[cfg(feature = "sentinel")]
 mod sentinel;
 mod session;
 mod shutdown;
+#[cfg(feature = "search")]
 mod sync_group;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
@@ -977,7 +984,7 @@ impl Connection {
                     || match self.session.wait.as_deref() {
                         #[cfg(feature = "timeseries")]
                         Some(session::Blocked::Timeseries(_)) => true,
-                        #[cfg(feature = "cluster")]
+                        #[cfg(all(feature = "search", feature = "cluster"))]
                         Some(session::Blocked::Search(_)) => true,
                         _ => false,
                     }

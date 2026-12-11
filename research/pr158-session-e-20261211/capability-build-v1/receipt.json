@@ -1,0 +1,32 @@
+{
+  "schema": "session-e-capability-build-v1",
+  "research_commit": "11d6568ba93e9d2a281d36d88c28e7e3d40af328",
+  "run": 48765452712,
+  "observations": [
+    {
+      "role": "parent",
+      "source": "393594989443cff933cd15f32743ec270824f2c1",
+      "artifact_sha256": "e66db14c07221aa4deb0a26d9c90d5bd4a1485431191fe67908ed1be77552005",
+      "compiler_stderr_bytes": 118541,
+      "compiler_stderr_sha256": "81d1740c949cfb5655d4f13cdc65e9ca6be88e3dbc0b09e9db5d9cf0e239abe8",
+      "full_build": "success",
+      "full_handoff_link": "success",
+      "reduced_build": "failed",
+      "admission_oracle_execution": false,
+      "handoff_execution": false
+    },
+    {
+      "role": "candidate",
+      "source": "02aa9828e274bd9276964c7a92989f77fd08aaff",
+      "artifact_sha256": "7a721e54b4cec015a4bbdcd8fef498cbdf51cf6e790054d2b0ec423136aa223a",
+      "compiler_stderr_bytes": 119348,
+      "compiler_stderr_sha256": "7c7d1358784656eb368fc80236051d0289fba6f230a2e2bdf999ee13e67b4a02",
+      "full_build": "success",
+      "full_handoff_link": "success",
+      "reduced_build": "failed",
+      "admission_oracle_execution": false,
+      "handoff_execution": false
+    }
+  ],
+  "common_patch_sha256": "a935d2174bfdbb3c96249c47445e87d543387ae9ee6cf8c906c7e35db83d874e"
+}

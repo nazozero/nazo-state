@@ -66,11 +66,13 @@ fn family_validation_preserves_exact_errors_and_subcommand_identity() {
             b"-ERR wrong number of arguments for 'config|get' command\r\n",
         ),
         (&[b"CONFIG", b"GET", b"*"], true, b""),
+        #[cfg(feature = "search")]
         (
             &[b"fT.cOnFiG", b"gEt"],
             false,
             b"-ERR wrong number of arguments for 'FT.CONFIG|GET' command\r\n",
         ),
+        #[cfg(feature = "search")]
         (&[b"FT.CONFIG", b"GET", b"*"], true, b""),
     ];
     for &(arguments, expected, response) in cases {

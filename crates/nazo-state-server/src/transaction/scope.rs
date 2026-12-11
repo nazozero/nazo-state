@@ -18,6 +18,9 @@ use std::{
 
 pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 
+#[cfg(all(test, not(feature = "search")))]
+mod opaque_tests;
+
 /// A script owns only keys and changed values. Untouched values remain borrowed
 /// under the storage scope, including keys discovered by a Lua callback.
 pub(crate) struct ScopeRows<'a> {
@@ -62,6 +65,20 @@ impl<'a> ScopeRows<'a> {
     ) -> Self {
         self.watches = Some(watches);
         self
+    }
+
+    /// Physical ownership follows the latest overlay, not its live deadline.
+    /// An explicit deletion wins over an expired predecessor; a replacement
+    /// remains stored even when its new deadline has already passed.
+    #[cfg(not(feature = "search"))]
+    fn retained(&self, index: usize) -> bool {
+        match self.rows.changes[index] {
+            TransactionEdit::Value(Change::Delete) => false,
+            TransactionEdit::Value(Change::Put { .. })
+            | TransactionEdit::Put { .. }
+            | TransactionEdit::Representation { .. } => true,
+            _ => self.rows.original[index].is_some() || self.expired.contains(&index),
+        }
     }
 
     #[cfg(feature = "lua")]
@@ -137,6 +154,16 @@ impl Rows for ScopeRows<'_> {
         match self.indexes.get(key) {
             Some(index) => self.rows.entry(*index),
             None => self.read.entry(key),
+        }
+    }
+    #[cfg(not(feature = "search"))]
+    fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        match self.indexes.get(key) {
+            Some(&index) => {
+                let entry = self.rows.entry(index);
+                (entry, entry.is_none() && self.retained(index))
+            }
+            None => self.read.observed_entry(key),
         }
     }
     fn dynamic_keys(&self) -> bool {
@@ -244,6 +271,22 @@ impl Rows for ScopeRows<'_> {
             #[cfg(feature = "lua")]
             self.changed(index, deleted);
         }
+        Ok(())
+    }
+    #[cfg(not(feature = "search"))]
+    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
+        if self.rows.entry(index).is_some() || !self.retained(index) {
+            return self.set(index, Change::Delete);
+        }
+        // Explicit metadata removal is physical, even with lazy expiry off.
+        // Ordinary DEL/UNLINK still use set and retain their live-row contract.
+        self.service_watches();
+        let tracking = self.tracked_change(index);
+        self.rows.patches.remove(&index);
+        self.rows.changes[index] = Change::Delete.into();
+        self.expired.remove(&index);
+        tracking.commit();
+        self.changed(index, true);
         Ok(())
     }
     fn put_object(
@@ -374,12 +417,7 @@ impl Transaction {
             .any(|command| {
                 command.keys.is_script() || crate::search::is_command(command.args().at(0))
             })
-            .then(|| {
-                waiters.search.scope(
-                    #[cfg(feature = "cluster")]
-                    waiters.search_cluster.distributed(),
-                )
-            });
+            .then(|| waiters.search.scope(waiters.search_distributed()));
         #[cfg(feature = "lua")]
         let watched = self
             .runs_script()
@@ -505,7 +543,7 @@ impl Transaction {
                                                 .with_publications(&publications)
                                                 .with_lazy_expiry(db.lazy_expiry_enabled())
                                                 .with_array_config(db.array_config())
-                                                .with_search_cache(db.search_cache())
+                                                .with_index_state(db)
                                                 .with_memory_view(db.memory_view())
                                                 .with_stream_config(db.stream_config())
                                                 .with_bitmap_roaring(db.bitmap_roaring())
@@ -534,7 +572,15 @@ impl Transaction {
                                                         values.changes,
                                                         !values.list_pushes.is_empty(),
                                                     ))
-                                                })?;
+                                                });
+                                            #[cfg(not(feature = "search"))]
+                                            let pushed = crate::indexing::reply(
+                                                pushed,
+                                                &mut reply,
+                                                reply_start,
+                                                false,
+                                            );
+                                            let pushed = pushed?;
                                             if pushed {
                                                 staged.list_pushed(destination);
                                             }
@@ -612,7 +658,7 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
-                    .with_search_cache(db.search_cache())
+                    .with_index_state(db)
                     .with_memory_view(db.memory_view())
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
@@ -716,7 +762,7 @@ impl Transaction {
             if let Some(search) = &search {
                 search.finish(
                     &Staged::new(&[], &mut rows)
-                        .with_search_cache(db.search_cache())
+                        .with_index_state(db)
                         .with_memory_view(db.memory_view()),
                 )?;
             }

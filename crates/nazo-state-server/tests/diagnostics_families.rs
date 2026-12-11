@@ -178,8 +178,11 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
             &[b"bf.add", b"bloom", b"b"],
             #[cfg(feature = "probabilistic")]
             &[b"BF.EXISTS", b"bloom", b"a"],
+            #[cfg(feature = "search")]
             &[b"FT._LIST"],
+            #[cfg(feature = "search")]
             &[b"fT._lIsT"],
+            #[cfg(feature = "search")]
             &[b"FT.SEARCH", b"missing-index", b"*"],
         ] {
             ask(&mut client, command);
@@ -196,11 +199,16 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
                 ("bf.add".into(), [2, 0, 0]),
                 #[cfg(feature = "probabilistic")]
                 ("bf.exists".into(), [1, 0, 0]),
+                #[cfg(feature = "search")]
                 ("FT._LIST".into(), [2, 0, 0]),
+                #[cfg(feature = "search")]
                 ("FT.SEARCH".into(), [1, 0, 1]),
             ])
         );
         let reply = String::from_utf8(ask(&mut client, &[b"INFO", b"ERRORSTATS"])).unwrap();
+        #[cfg(feature = "search")]
         assert!(reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:count=1\r\n"));
+        #[cfg(not(feature = "search"))]
+        assert!(!reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:"));
     }
 }

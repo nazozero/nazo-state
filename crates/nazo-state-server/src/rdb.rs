@@ -13,9 +13,11 @@ mod digest;
 mod json;
 #[cfg(test)]
 mod json_capability_tests;
+#[cfg(feature = "search")]
 pub(super) mod search;
 mod stream;
 mod subkeys;
+#[cfg(feature = "search")]
 mod suggestion;
 #[cfg(feature = "timeseries")]
 mod timeseries;
@@ -237,6 +239,7 @@ fn decode_prefix(
     let mut protected = BTreeSet::new();
     #[cfg(feature = "lua")]
     let mut functions = crate::script::library::Snapshot::default();
+    #[cfg(feature = "search")]
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
     let mut budget = bytes.len().saturating_mul(132);
@@ -253,10 +256,13 @@ fn decode_prefix(
                 #[cfg(not(feature = "lua"))]
                 return Err("Lua function RDB decoding requires the lua capability".into());
             }
+            #[cfg(feature = "search")]
             247 => {
                 let identity = length(&mut body)? as u64;
                 search.load(identity, &mut body, &mut budget)?;
             }
+            #[cfg(not(feature = "search"))]
+            247 => return Err("Search capability required for RDB module auxiliary data".into()),
             250 => {
                 let k = string(&mut body, &mut budget)?;
                 let v = string(&mut body, &mut budget)?;
@@ -343,6 +349,7 @@ fn decode_prefix(
                 if let Some(value) = functions.finish()? {
                     entries.insert(crate::function_catalog::KEY.to_vec(), Change::set(value));
                 }
+                #[cfg(feature = "search")]
                 search.finish(&mut entries)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));
             }
@@ -486,6 +493,7 @@ pub(crate) fn object_at(
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
         #[cfg(feature = "json")]
         "ReJSON-RL" => json::save(value, &mut out)?,
+        #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
         "vectorset" => vector::save(value, &mut out)?,
@@ -619,6 +627,7 @@ fn value(
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
         let id = length(s)? as u64;
+        #[cfg(feature = "search")]
         if suggestion::matches(id) {
             return suggestion::load(id, s, budget);
         }
@@ -1302,19 +1311,34 @@ pub(crate) fn snapshot_with(
     let catalog = if options.exclude_data {
         None
     } else {
-        read.entry(nazo_state::native::search::order::CATALOG)
+        read.entry(nazo_state::native::catalog::SEARCH)
     };
     if let Some(row) = catalog {
         if row.expires_at.is_some() {
             return Err(io::Error::other("Search metadata has an expiration"));
         }
+        #[cfg(feature = "search")]
         search::before(row.value, &mut out)?;
+        #[cfg(not(feature = "search"))]
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Search capability required to encode the persisted index catalog as RDB",
+        ));
     }
     let mut selected = None;
     if !options.exclude_data {
         read.visit(&mut |physical, row| {
-            if physical == crate::function_catalog::KEY || search::metadata(physical) {
+            if physical == crate::function_catalog::KEY {
                 return Ok(());
+            }
+            if nazo_state::native::catalog::search_metadata(physical) {
+                #[cfg(feature = "search")]
+                return Ok(());
+                #[cfg(not(feature = "search"))]
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "Search capability required to encode persisted index metadata as RDB",
+                ));
             }
             let (database, key) = crate::database::unpack(physical)?;
             if selected != Some(database) {
@@ -1344,6 +1368,7 @@ pub(crate) fn snapshot_with(
             Ok(())
         })?;
     }
+    #[cfg(feature = "search")]
     if let Some(row) = catalog {
         search::after(row.value, &mut out)?;
     }

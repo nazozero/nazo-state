@@ -76,6 +76,10 @@ impl Fieldsets {
                 Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
                     native_error(out, &error)
                 }
+                #[cfg(not(feature = "search"))]
+                Err(error) if nazo_state::native::catalog::missing_search(&error) => {
+                    native_error(out, &error)
+                }
                 Err(error) => return Err(error),
             }
         } else if sub.eq_ignore_ascii_case(b"DISCARD") {

@@ -404,7 +404,7 @@ mod memory_tests;
 #[cfg(test)]
 mod session_tests;
 
-#[cfg(all(test, feature = "lua"))]
+#[cfg(all(test, feature = "lua", feature = "search"))]
 mod search_tests;
 
 #[cfg(all(test, feature = "lua"))]

@@ -251,6 +251,7 @@ impl Config {
                 ),
             ];
             rows.extend(waiters.persistence.config_rows());
+            #[cfg(feature = "search")]
             rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
             rows.extend(waiters.clients.diagnostics.options().rows());
             rows.extend(waiters.memory.options().rows());
@@ -284,16 +285,20 @@ impl Config {
                 return Ok(true);
             }
             let mut values = self.values.lock().unwrap();
+            #[cfg(feature = "search")]
             let has_search = args.tail(2).step_by(2).any(|name| {
                 name.get(..7)
                     .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"search-"))
             });
+            #[cfg(feature = "search")]
             let mut search = if has_search {
                 *waiters.search.settings.lock().unwrap()
             } else {
                 Default::default()
             };
+            #[cfg(feature = "search")]
             let mut search_changes = Vec::new();
+            #[cfg(feature = "search")]
             let mut indexing_name = None;
             let mut next = self.current(db);
             let mut password = None;
@@ -327,6 +332,7 @@ impl Config {
                     failed(out, name, "duplicate parameter");
                     return Ok(true);
                 }
+                #[cfg(feature = "search")]
                 let search_result = search.modern_set(&lower, value);
                 let result = match lower.as_slice() {
                     #[cfg(feature = "replication")]
@@ -421,6 +427,7 @@ impl Config {
                     b"databases" | b"cluster-enabled" | b"enable-debug-command" | b"aclfile" => {
                         Err("can't set immutable config".to_owned())
                     }
+                    #[cfg(feature = "search")]
                     _ if search_result.is_some() => {
                         search_changes.push((name, value));
                         if matches!(
@@ -467,6 +474,7 @@ impl Config {
                 );
                 return Ok(true);
             }
+            #[cfg(feature = "search")]
             let indexing = if let Some(name) = indexing_name {
                 let Some(cache) = db.search_cache() else {
                     failed(out, name, "search indexing configuration is unavailable");
@@ -495,6 +503,7 @@ impl Config {
             if stream_changed {
                 db.set_stream_config(next.stream)?;
             }
+            #[cfg(feature = "search")]
             if !search_changes.is_empty() {
                 // Do not hold Search settings across snapshot or storage calls:
                 // an EXEC owner can hold those rows while changing settings.

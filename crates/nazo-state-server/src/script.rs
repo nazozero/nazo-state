@@ -754,10 +754,7 @@ pub(super) fn run<E: Engine>(
     let admission = Admission::capture(waiters);
     let mut reply = Vec::new();
     let publications = crate::pubsub::Pending::new(waiters);
-    let search = waiters.search.scope(
-        #[cfg(feature = "cluster")]
-        waiters.search_cluster.distributed(),
-    );
+    let search = waiters.search.scope(waiters.search_distributed());
     let watched = watch::Guard::new(&waiters.scripts, db)?;
     let _tracking = crate::client::tracking::atomic();
     let _capture = nazo_state::AccessSnapshot::enter();
@@ -767,7 +764,7 @@ pub(super) fn run<E: Engine>(
             .with_publications(&publications)
             .with_lazy_expiry(db.lazy_expiry_enabled())
             .with_array_config(db.array_config())
-            .with_search_cache(db.search_cache())
+            .with_index_state(db)
             .with_memory_view(db.memory_view())
             .with_stream_config(db.stream_config())
             .with_bitmap_roaring(db.bitmap_roaring())

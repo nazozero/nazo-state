@@ -53,7 +53,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     crate::replication::failover::bind(&db, &waiters)?;
     #[cfg(feature = "timeseries")]
     crate::timeseries_cluster::bind(&db, &waiters)?;
-    #[cfg(feature = "cluster")]
+    #[cfg(all(feature = "search", feature = "cluster"))]
     crate::search_cluster::bind(&db, &waiters)?;
     #[cfg(feature = "cluster")]
     if let Some(cluster) = waiters.cluster.as_ref() {
@@ -79,6 +79,8 @@ pub(crate) fn sweep(db: &impl Engine, waiters: &Waiters) -> io::Result<()> {
     {
         db.sweep()?;
         waiters.memory.admit(db, waiters, false)?;
-        waiters.search.sweep(db)
+        #[cfg(feature = "search")]
+        waiters.search.sweep(db)?;
+        Ok(())
     }
 }

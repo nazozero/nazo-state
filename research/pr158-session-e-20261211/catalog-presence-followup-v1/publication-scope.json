@@ -1,0 +1,15 @@
+{
+  "baseline_remote_commit": "393594989443cff933cd15f32743ec270824f2c1",
+  "baseline_local_equivalent_commit": "24753e5a21bc504190a8a4bfbd5dd912e38481b2",
+  "equivalent_tree": "1122a66bb9b9416d998c25a7615dc7226e50995f",
+  "baseline_failed_run": 48760010893,
+  "baseline_correctness_job": 149897194983,
+  "failure_log_sha256": "0cf7842529fe12a54d23cceb7dd23fb9771d60f65566d58991936c3fafbeb38a",
+  "failure_log_bytes": 152000,
+  "test_support_fix": "Restore two inherited cfg(test, Linux, not Search) Committer helpers used by the imported overlap oracle; no production feature is re-enabled.",
+  "adapter_fix": "Forward native_indexed_byte_edit to the existing Engine final-admission byte editor; avoid reborrowing Staged rows inside its prepare callback.",
+  "ci_followup": "Add set -o pipefail so a failed libtest cannot be hidden by tee before recording feature closure. Earlier ci.patch records the pre-pipefail snapshot.",
+  "raw_oracle_sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc",
+  "list_oracle_sha256": "28cda79ee98e2f832c99582ac4139f05ede335f1f1873f882e1cd6f1e608ddf9",
+  "scope": "Source checkpoint only; no new product build or runtime test claimed. Retained expired FT versus live whole-scope admission remains explicitly under investigation."
+}

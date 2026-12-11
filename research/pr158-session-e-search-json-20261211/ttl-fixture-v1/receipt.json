@@ -1,0 +1,22 @@
+{
+  "source_commit": "0de7232c79afeb8c8674bb2071d3c1ac1d22a296",
+  "source_tree": "be86405f5bf75802b62ba227eb3baf278c2d20e3",
+  "workflow_run": 48776479220,
+  "correctness_job": 149953545884,
+  "correctness_conclusion": "failure",
+  "release_job": 149953546365,
+  "release_conclusion": "success",
+  "failed_test": "expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission",
+  "original_log": {
+    "file": "original-correctness.log.gz",
+    "decoded_bytes": 291024,
+    "decoded_sha256": "95d460963d3903502621c373c8ac9657ae60b290acdcae96a6a72bb30651e9bb",
+    "gzip_bytes": 61903,
+    "gzip_sha256": "f1c4e1ed4c62d4a6858c4372f85eb7808c2c3ad8d1f20797f8d0802bf2d992bb"
+  },
+  "original_failure": "tests/ttl.rs:113: reader expected Some([118]), observed None; following acquired.recv() at line 123 failed with RecvError",
+  "capability_gates": "not executed; skipped after preceding workspace all-features ttl test failure",
+  "native_and_optimized_jobs": "skipped on branch push; not counted as passing",
+  "fixture_change": "read_entry_at with fixed pre-deadline observation; real deadline wait and expire remain unchanged",
+  "local_compilation": "not run; shared resource coordination; static validation only"
+}

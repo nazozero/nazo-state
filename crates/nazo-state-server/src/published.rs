@@ -36,7 +36,7 @@ impl<const SYNC: bool> Published<SYNC> {
                 &Staged::new(keys, batch)
                     .with_lazy_expiry(self.0.native_lazy_expiry_enabled())
                     .with_array_config(self.0.array_config())
-                    .with_search_cache(self.0.native_search_cache())
+                    .with_backend_index_state(&self.0)
                     .with_memory_view(self.0.native_memory())
                     .with_stream_config(self.0.stream_config())
                     .with_bitmap_roaring(self.0.bitmap_roaring())
@@ -57,9 +57,13 @@ impl<const SYNC: bool> Published<SYNC> {
 }
 
 impl<const SYNC: bool> Engine for Published<SYNC> {
+    fn opaque_search_catalog(&self) -> bool {
+        self.0.native_opaque_search_catalog()
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(&self.0)
     }
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.0.native_search_cache()
     }
@@ -96,7 +100,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        nazo_state::native::search::order::move_between(&self.0, keys, run)
+        crate::indexing::move_between(&self.0, keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -105,7 +109,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.0.native_indexed_rename(keys, run)
+        crate::indexing::rename(&self.0, keys, run)
     }
     fn indexed_commit<R>(
         &self,
@@ -114,8 +118,9 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.0.native_indexed_transaction(keys, run)
+        crate::indexing::transaction(&self.0, keys, run)
     }
+    #[cfg(feature = "search")]
     fn search_matches(&self, key: &[u8]) -> bool {
         self.0.search_cache().matches(key)
     }
@@ -125,7 +130,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.0.native_indexed_update(key, intent, edit)
+        crate::indexing::update(&self.0, key, intent, edit)
     }
     fn command_scope<R>(
         &self,
@@ -141,13 +146,11 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             Ok((edits, result))
         };
         if crate::replay::replaying() {
-            self.0.search_transaction_replay_scope_with_publish(
-                apply,
-                crate::client::tracking::published,
-            )
+            self.0
+                .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
         } else {
             self.0
-                .search_transaction_scope_with_publish(apply, crate::client::tracking::published)
+                .transaction_scope_with_publish(apply, crate::client::tracking::published)
         }
     }
     fn set_active_expiry(&self, enabled: bool) {
@@ -166,6 +169,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn lazy_expiry_enabled(&self) -> bool {
         self.0.native_lazy_expiry_enabled()
     }
+    #[cfg(feature = "search")]
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -237,18 +241,17 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.0.native_indexed_byte_edit(key, intent, prepare)
+        crate::indexing::byte_edit(&self.0, key, intent, prepare)
     }
     fn update<R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.0
-            .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
+        crate::indexing::update(&self.0, key, nazo_state::native::WriteIntent::All, f)
     }
     fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
-        nazo_state::native::search::order::borrowed_update(&self.0, key, |_| {
+        crate::indexing::borrowed_update(&self.0, key, |_| {
             (
                 Change::Put {
                     value,
@@ -285,24 +288,38 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
         self.single(&[key], |view| view.getex(key, at, out))
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        self.0.native_put_many(entries)
+        #[cfg(feature = "search")]
+        {
+            self.0.native_put_many(entries)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::replace_many(&self.0, entries)
+        }
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        let mut keys: Vec<_> = keys.collect();
-        keys.sort_unstable();
-        keys.dedup();
-        let direct = self.single(&keys, |view| {
-            if self.0.search_cache().generation() != 0
-                && keys.iter().any(|key| self.0.search_cache().matches(key))
-            {
-                return Ok(None);
-            }
-            view.remove_many(keys.iter().copied()).map(Some)
-        })?;
-        direct.map_or_else(
-            || nazo_state::native::search::order::remove_many(&self.0, &keys),
-            Ok,
-        )
+        #[cfg(feature = "search")]
+        {
+            let mut keys: Vec<_> = keys.collect();
+            keys.sort_unstable();
+            keys.dedup();
+            let direct = self.single(&keys, |view| {
+                if self.0.search_cache().generation() != 0
+                    && keys.iter().any(|key| self.0.search_cache().matches(key))
+                {
+                    return Ok(None);
+                }
+                view.remove_many(keys.iter().copied()).map(Some)
+            })?;
+            direct.map_or_else(
+                || nazo_state::native::search::order::remove_many(&self.0, &keys),
+                Ok,
+            )
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::remove_many(&self.0, &keys.collect::<Vec<_>>())
+        }
     }
     fn sweep(&self) -> io::Result<()> {
         self.0.native_sweep_expired(128)

@@ -5,7 +5,9 @@ mod lua_bootstrap;
 mod lua_capability;
 mod probabilistic_capability;
 mod replication_capability;
+#[cfg(feature = "search")]
 mod search;
+mod search_capability;
 mod sentinel;
 mod timeseries_capability;
 mod vector;

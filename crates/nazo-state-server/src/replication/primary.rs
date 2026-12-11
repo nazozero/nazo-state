@@ -286,7 +286,7 @@ impl State {
                 }
                 continue;
             }
-            if crate::rdb::search::metadata(physical) {
+            if nazo_state::native::catalog::search_metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
             }
             let (database, key) = unpack(physical)?;
@@ -580,6 +580,7 @@ impl Primary {
         if !self.active() {
             db.sweep()?;
             waiters.memory.admit(db, waiters, false)?;
+            #[cfg(feature = "search")]
             waiters.search.sweep(db, self)?;
             return Ok(());
         }
@@ -590,6 +591,7 @@ impl Primary {
         };
         db.sweep()?;
         waiters.memory.admit(db, waiters, false)?;
+        #[cfg(feature = "search")]
         waiters.search.sweep(db, self)?;
         self.capture(&mut history, db);
         Ok(())

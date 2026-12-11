@@ -167,7 +167,7 @@ fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
     }
 }
 
-#[cfg(feature = "json")]
+#[cfg(all(feature = "json", feature = "search"))]
 #[test]
 fn json_capability_linked_search_keeps_json_projection_in_exec() {
     let server = Server::start(None);

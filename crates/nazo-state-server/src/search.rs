@@ -104,14 +104,14 @@ impl Catalog {
     /// Acquire before the storage scope. Ordinary FT commands take these locks
     /// in the same order, so Lua/EXEC never wait for a catalog while holding a
     /// keyspace lock that an ordinary query needs.
-    pub(super) fn scope(&self, #[cfg(feature = "cluster")] distributed: bool) -> Scope<'_> {
+    pub(super) fn scope(&self, _distributed: bool) -> Scope<'_> {
         Scope {
             state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
             cursors: &self.cursors,
             settings: &self.settings,
             used: Cell::new(false),
             #[cfg(feature = "cluster")]
-            distributed,
+            distributed: _distributed,
         }
     }
 

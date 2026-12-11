@@ -17,6 +17,7 @@ fn observe(runtime: &EmbeddedCommands<'_>) -> Vec<Vec<u8>> {
         &[b"LRANGE", b"l:key", b"0", b"3"],
         &[b"BLESS", b"GET", b"l:key"],
         &[b"LRANGE", b"l:replaced", b"0", b"-1"],
+        #[cfg(feature = "search")]
         &[b"FT.SEARCH", b"idx", b"*", b"NOCONTENT"],
     ]
     .into_iter()
@@ -30,6 +31,7 @@ fn exercise(
     wal: Option<&Path>,
 ) -> Vec<Vec<u8>> {
     let mut c = runtime.connect(version);
+    #[cfg(feature = "search")]
     assert_eq!(
         c.command(&[
             b"FT.CREATE",

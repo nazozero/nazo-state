@@ -2,6 +2,8 @@
 #[test]
 fn module_type_identity_survives_reduced_builds() {
     for (tag, kind) in [
+        (b'q', "trietype0"),
+        (b'j', "ReJSON-RL"),
         (b't', "TSDB-TYPE"),
         (b'v', "vectorset"),
         (b'B', "MBbloom--"),

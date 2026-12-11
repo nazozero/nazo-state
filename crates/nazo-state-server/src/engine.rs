@@ -1,5 +1,6 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::resp_codec::RespVersion;
+#[cfg(feature = "search")]
 use crate::sync_group::SyncGroup;
 use nazo_state::native::NativeBackend;
 use nazo_state::native::{decode_string, encode_string};
@@ -32,6 +33,10 @@ pub fn clock() -> FixedClock {
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
+    #[doc(hidden)]
+    fn opaque_search_catalog(&self) -> bool {
+        false
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         None
     }
@@ -199,14 +204,39 @@ pub trait Engine {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.commit_commands(keys, run)
+        #[cfg(feature = "search")]
+        {
+            self.commit_commands(keys, run)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.commit_commands(keys, |rows| {
+                let (edits, result) = run(rows)?;
+                nazo_state::native::catalog::batch(
+                    self.opaque_search_catalog(),
+                    keys,
+                    rows,
+                    &edits,
+                )?;
+                Ok((edits, result))
+            })
+        }
     }
     fn search_matches(&self, _key: &[u8]) -> bool {
-        false
+        #[cfg(feature = "search")]
+        {
+            false
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.opaque_search_catalog()
+        }
     }
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         None
     }
+    #[cfg(feature = "search")]
     fn search_indexing_options(&self) -> nazo_state::native::search::IndexingOptions {
         self.search_cache()
             .map(|cache| cache.indexing_options())
@@ -218,7 +248,25 @@ pub trait Engine {
         _intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update(key, edit)
+        #[cfg(feature = "search")]
+        {
+            self.update(key, edit)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.update(key, |row| {
+                let (change, result) = edit(row);
+                match nazo_state::native::catalog::change(
+                    self.opaque_search_catalog(),
+                    key,
+                    row,
+                    &change,
+                ) {
+                    Ok(()) => (change, Ok(result)),
+                    Err(error) => (Change::Keep, Err(error)),
+                }
+            })?
+        }
     }
     fn replace_snapshot_with_publish(
         &self,
@@ -236,6 +284,7 @@ pub trait Engine {
             "consistent key scan",
         ))
     }
+    #[cfg(feature = "search")]
     fn index_snapshot(
         &self,
         _previous: &[nazo_state::native::search::ShardStamp],
@@ -345,17 +394,29 @@ pub trait Engine {
             &dyn nazo_state::TransactionRead,
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
-        self.command_scope(|read| {
-            let (changes, result) = run(read)?;
-            let changes = nazo_state::native::search::order::scope_changes(
-                read,
-                changes,
-                now_ms,
-                written_keys,
-                self.search_indexing_options(),
-            )?;
-            Ok((changes, result))
-        })
+        #[cfg(feature = "search")]
+        {
+            self.command_scope(|read| {
+                let (changes, result) = run(read)?;
+                let changes = nazo_state::native::search::order::scope_changes(
+                    read,
+                    changes,
+                    now_ms,
+                    written_keys,
+                    self.search_indexing_options(),
+                )?;
+                Ok((changes, result))
+            })
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            let _ = (now_ms, written_keys);
+            self.command_scope(|read| {
+                let (changes, result) = run(read)?;
+                nazo_state::native::catalog::scope(read, &changes)?;
+                Ok((changes, result))
+            })
+        }
     }
     fn watch_keys(&self, _keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "WATCH"))
@@ -578,13 +639,14 @@ impl<E: Engine> EngineSource for E {
 
 pub(super) struct Persisted<const SYNC: bool> {
     store: PersistentStore<SYNC>,
+    #[cfg(feature = "search")]
     group: Option<Box<SyncGroup>>,
     grouped_pipeline: bool,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
     pub(super) fn open(
         path: std::path::PathBuf,
-        clients: usize,
+        _clients: usize,
         grouped_pipeline: bool,
     ) -> io::Result<Self> {
         let store = PersistentStore::open_with_shards_and_clock(
@@ -592,19 +654,23 @@ impl<const SYNC: bool> Persisted<SYNC> {
             nazo_state::default_shard_count(),
             clock(),
         )?;
+        // The reduced service uses guarded document admission. Its existing
+        // exact path cannot delegate to the raw independent-put group.
+        #[cfg(feature = "search")]
         let group = (SYNC
-            && clients > 1
+            && _clients > 1
             && store.supports_independent_puts()
             && std::env::var_os("NAZO_TEST_DISABLE_GROUP").is_none())
         .then(|| {
             std::thread::available_parallelism()
                 .map_or(1, usize::from)
-                .min(clients)
+                .min(_clients)
         })
         .filter(|&workers| workers > 1)
         .map(|workers| Box::new(SyncGroup::new(workers)));
         Ok(Self {
             store,
+            #[cfg(feature = "search")]
             group,
             grouped_pipeline,
         })
@@ -620,6 +686,7 @@ impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
     fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
         run(&PersistedView {
             store: &self.store,
+            #[cfg(feature = "search")]
             group: self.group.as_deref(),
             grouped_pipeline: self.grouped_pipeline,
         })
@@ -630,6 +697,7 @@ impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
 /// Group state stays owned by `Persisted`; the embedded view has no group.
 pub(super) struct PersistedView<'a, const SYNC: bool> {
     store: &'a PersistentStore<SYNC>,
+    #[cfg(feature = "search")]
     group: Option<&'a SyncGroup>,
     grouped_pipeline: bool,
 }
@@ -638,6 +706,7 @@ impl<'a, const SYNC: bool> PersistedView<'a, SYNC> {
     pub(super) fn borrowed(store: &'a PersistentStore<SYNC>) -> Self {
         Self {
             store,
+            #[cfg(feature = "search")]
             group: None,
             grouped_pipeline: false,
         }
@@ -645,6 +714,9 @@ impl<'a, const SYNC: bool> PersistedView<'a, SYNC> {
 }
 
 impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
+    fn opaque_search_catalog(&self) -> bool {
+        self.store.native_opaque_search_catalog()
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self.store)
     }
@@ -655,7 +727,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        nazo_state::native::search::order::move_between(self.store, keys, run)
+        crate::indexing::move_between(self.store, keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -664,7 +736,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.native_indexed_rename(keys, run)
+        crate::indexing::rename(self.store, keys, run)
     }
     fn indexed_commit<R>(
         &self,
@@ -673,11 +745,13 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.native_indexed_transaction(keys, run)
+        crate::indexing::transaction(self.store, keys, run)
     }
+    #[cfg(feature = "search")]
     fn search_matches(&self, key: &[u8]) -> bool {
         self.store.search_cache().matches(key)
     }
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         Some(self.store.search_cache())
     }
@@ -687,7 +761,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.store.native_indexed_update(key, intent, edit)
+        crate::indexing::update(self.store, key, intent, edit)
     }
     fn bitmap_default_roaring(&self) -> bool {
         self.store.bitmap_default_roaring()
@@ -738,6 +812,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         self.store.replace_snapshot_with_publish(entries, published)
     }
 
+    #[cfg(feature = "search")]
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -830,10 +905,24 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         Ok(true)
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        self.store.native_put_many(entries)
+        #[cfg(feature = "search")]
+        {
+            self.store.native_put_many(entries)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::replace_many(self.store, entries)
+        }
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        self.store.remove_many_borrowed(keys.collect())
+        #[cfg(feature = "search")]
+        {
+            self.store.remove_many_borrowed(keys.collect())
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::remove_many(self.store, &keys.collect::<Vec<_>>())
+        }
     }
     fn read_many_dyn<R>(
         &self,
@@ -887,8 +976,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.store
-            .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
+        crate::indexing::update(self.store, key, nazo_state::native::WriteIntent::All, f)
     }
     fn byte_edit<R>(
         &self,
@@ -896,30 +984,45 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.store.native_indexed_byte_edit(key, intent, prepare)
+        crate::indexing::byte_edit(self.store, key, intent, prepare)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        nazo_state::native::search::order::borrowed_update(self.store, key, f)
+        crate::indexing::borrowed_update(self.store, key, f)
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
-        if SYNC
-            && deadline.is_none()
-            && (4096..=65536).contains(&val.len())
-            && key.len() <= 256
-            && let Some(group) = &self.group
+        #[cfg(feature = "search")]
         {
-            group.put(self.store, key, val)?;
-        } else {
-            self.store.put(key, val, deadline)?;
+            if SYNC
+                && deadline.is_none()
+                && (4096..=65536).contains(&val.len())
+                && key.len() <= 256
+                && let Some(group) = &self.group
+            {
+                group.put(self.store, key, val)?;
+            } else {
+                self.store.put(key, val, deadline)?;
+            }
+            if nazo_state::native::has_subexpiry(val) {
+                self.store.native_note_subexpiry(key);
+            }
+            Ok(())
         }
-        if nazo_state::native::has_subexpiry(val) {
-            self.store.native_note_subexpiry(key);
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::borrowed_update(self.store, key, |_| {
+                (
+                    Change::Put {
+                        value: val,
+                        expires_at: deadline,
+                    },
+                    (),
+                )
+            })
         }
-        Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.update(key, |row| {
@@ -1334,6 +1437,8 @@ pub fn execute_with_reply<E: Engine>(
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
     let result = execute_inner(db, args, out, version, emit);
+    #[cfg(not(feature = "search"))]
+    let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
     #[cfg(feature = "replication")]
     if result.is_ok() {

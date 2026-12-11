@@ -213,7 +213,7 @@ pub(super) fn run<E: Engine>(
         keys.push(a.at(1));
         keys.sort_unstable();
         keys.dedup();
-        let size = engine.commit_commands(&keys, |original| {
+        let size = engine.indexed_commit(&keys, |original| {
             let values: Vec<_> = source
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|row| row.value))

@@ -1,4 +1,6 @@
-use super::{Frame, Limits, RespVersion, Server, decode, expect, frame, hello, message};
+#[cfg(any(feature = "search", not(feature = "vector")))]
+use super::expect;
+use super::{Frame, Limits, RespVersion, Server, decode, frame, hello, message};
 use std::{collections::BTreeSet, io::Write, net::TcpStream};
 
 pub(super) fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
@@ -117,15 +119,17 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
                 .any(|row| contains_pair(row, b"name", b"vectorset")),
             cfg!(feature = "vector")
         );
-        for name in [
+        let other_modules: &[&[u8]] = &[
             #[cfg(feature = "json")]
             b"ReJSON".as_slice(),
-            b"search".as_slice(),
+            #[cfg(feature = "search")]
+            b"search",
             #[cfg(feature = "probabilistic")]
             b"bf",
             #[cfg(feature = "timeseries")]
             b"timeseries",
-        ] {
+        ];
+        for &name in other_modules {
             assert!(modules.iter().any(|row| contains_pair(row, b"name", name)));
         }
         let reply = request(
@@ -145,6 +149,7 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
 }
 
 #[test]
+#[cfg(feature = "search")]
 fn vector_capability_keeps_search_vector_indexes_available() {
     let server = Server::start(None);
     let mut socket = server.connect();

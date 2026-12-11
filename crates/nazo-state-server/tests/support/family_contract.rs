@@ -162,6 +162,7 @@ pub fn check(version: RespVersion, mut call: impl FnMut(&[&[u8]]) -> Vec<u8>) {
             &[b"CoNfIg", b"GeT"],
             b"-ERR wrong number of arguments for 'config|get' command\r\n",
         ),
+        #[cfg(feature = "search")]
         (
             &[b"fT.cOnFiG", b"gEt"],
             b"-ERR wrong number of arguments for 'FT.CONFIG|GET' command\r\n",

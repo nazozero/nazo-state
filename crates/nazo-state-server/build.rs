@@ -25,6 +25,7 @@ fn main() {
                 not(feature = "timeseries"),
                 not(feature = "probabilistic"),
                 not(feature = "json"),
+                not(feature = "search"),
                 not(feature = "replication"),
                 not(feature = "cluster")
             ))]
@@ -67,6 +68,7 @@ fn main() {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),
                         Some("bf") => cfg!(feature = "probabilistic"),
+                        Some("search") => cfg!(feature = "search"),
                         Some("ReJSON") => cfg!(feature = "json"),
                         _ => true,
                     }

@@ -47,14 +47,18 @@ mod tests {
             subscriber.command(&[b"SUBSCRIBE", b"events"])?,
             b"*3\r\n$9\r\nsubscribe\r\n$6\r\nevents\r\n:1\r\n"
         );
+        // Ordinary transactions remain available with optional service
+        // capabilities disabled. Publish and commit the value in the same EXEC.
+        assert_eq!(client.command(&[b"MULTI"])?, b"+OK\r\n");
         assert_eq!(
-            client.command(&[
-                b"EVAL",
-                b"redis.set_repl(0); redis.call('PUBLISH', 'events', 'payload'); return redis.call('SET', 'committed', 'value')",
-                b"0",
-            ])?,
-            b"+OK\r\n"
+            client.command(&[b"PUBLISH", b"events", b"payload"])?,
+            b"+QUEUED\r\n"
         );
+        assert_eq!(
+            client.command(&[b"SET", b"committed", b"value"])?,
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(client.command(&[b"EXEC"])?, b"*2\r\n:1\r\n+OK\r\n");
         assert_eq!(
             subscriber.drain_pushes()?,
             b"*3\r\n$7\r\nmessage\r\n$6\r\nevents\r\n$7\r\npayload\r\n"

@@ -239,9 +239,13 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
         b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
         b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
+        #[cfg(feature = "search")]
         b"FT.SUGADD" => (one, (4..=7).contains(&n)),
+        #[cfg(feature = "search")]
         b"FT.SUGGET" => (one, (3..=10).contains(&n)),
+        #[cfg(feature = "search")]
         b"FT.SUGDEL" => (one, n == 3),
+        #[cfg(feature = "search")]
         b"FT.SUGLEN" => (one, n == 2),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
@@ -333,7 +337,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"INFO" => (Keys::Scope, n >= 1),
         #[cfg(feature = "replication")]
         b"FAILOVER" => (Keys::Scope, n >= 1),
-        #[cfg(feature = "cluster")]
+        #[cfg(all(feature = "search", feature = "cluster"))]
         b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
@@ -1157,7 +1161,7 @@ impl Transaction {
                                 &Staged::new(keys, &mut rows)
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
-                                    .with_search_cache(db.search_cache())
+                                    .with_index_state(db)
                                     .with_memory_view(db.memory_view())
                                     .with_stream_config(db.stream_config())
                                     .with_bitmap_roaring(db.bitmap_roaring())

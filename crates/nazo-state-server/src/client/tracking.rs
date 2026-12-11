@@ -70,13 +70,17 @@ impl Drop for Ignore {
         IGNORE.set(IGNORE.get() - 1);
     }
 }
+#[cfg(feature = "search")]
 pub(crate) struct OriginScope(Origin);
+#[cfg(feature = "search")]
 pub(crate) fn origin() -> Origin {
     ORIGIN.get()
 }
+#[cfg(feature = "search")]
 pub(crate) fn origins(value: Origin) -> OriginScope {
     OriginScope(ORIGIN.replace(value))
 }
+#[cfg(feature = "search")]
 impl Drop for OriginScope {
     fn drop(&mut self) {
         ORIGIN.set(self.0);
@@ -219,6 +223,7 @@ pub(crate) fn flushed() {
         }
     });
 }
+#[cfg(feature = "search")]
 pub(crate) fn flush_broadcast() {
     CURRENT.with_borrow_mut(|current| {
         if let Some(current) = current {

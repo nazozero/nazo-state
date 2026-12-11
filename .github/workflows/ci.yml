@@ -41,20 +41,10 @@ jobs:
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
+      - name: Check reduced native document admission with both WAL modes
+        run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
-      - name: Check the disabled Sentinel capability on real TCP connections
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,vector,timeseries,probabilistic --test tcp sentinel_capability_ --locked -- --test-threads=1
-      - name: Check the disabled Vector capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,timeseries,probabilistic --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
-      - name: Check the disabled TimeSeries capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1
-      - name: Check the disabled Probabilistic capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1
-      - name: Check the disabled JSON capability on TCP, embedded commands and RDB images
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --lib --test tcp --test json_capability json_capability_ --locked -- --test-threads=1
-      - name: Check the combined reduced capability boundary
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands --test json_capability capability_ --locked -- --test-threads=1
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
@@ -66,7 +56,218 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/rust-dependencies.json
+          path: |
+            target/rust-dependencies.json
+          if-no-files-found: warn
+
+  capability-correctness:
+    # Independent runners retain reduced-build evidence even if the full suite
+    # fails. Every single-capability cell keeps the other default capabilities.
+    name: Capability ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: default
+            use_default: true
+            features: ''
+          - case: without-lua
+            features: json,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-json
+            features: lua,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-search
+            features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-replication
+            # Cluster requires replication; disabling its dependency also
+            # removes Cluster, while the other seven capabilities stay on.
+            features: lua,json,search,sentinel,vector,timeseries,probabilistic
+          - case: without-cluster
+            features: lua,json,search,replication,sentinel,vector,timeseries,probabilistic
+          - case: without-sentinel
+            features: lua,json,search,replication,cluster,vector,timeseries,probabilistic
+          - case: without-vector
+            features: lua,json,search,replication,cluster,sentinel,timeseries,probabilistic
+          - case: without-timeseries
+            features: lua,json,search,replication,cluster,sentinel,vector,probabilistic
+          - case: without-probabilistic
+            features: lua,json,search,replication,cluster,sentinel,vector,timeseries
+          - case: without-json-and-search
+            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: minimal
+            features: ''
+          - case: core-search-union
+            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      RUSTFLAGS: '-Dwarnings'
+      CAPABILITY_CASE: ${{ matrix.case }}
+      CAPABILITY_DEFAULT: ${{ matrix.use_default || false }}
+      CAPABILITY_FEATURES: ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: capability-${{ matrix.case }}
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Run the complete service suite for the selected capability set
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p target/capability
+          options=(--no-default-features)
+          if [[ "$CAPABILITY_DEFAULT" == true ]]; then
+            options=()
+          elif [[ -n "$CAPABILITY_FEATURES" ]]; then
+            options+=(--features "$CAPABILITY_FEATURES")
+          fi
+          cargo +1.100.0 test -p nazo-state-server "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/capability/service.log
+      - name: Verify actual core and service features and Lua dependency absence
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          import os
+          from pathlib import Path
+          import tomllib
+
+          defaults = {"lua", "json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
+          manifest = tomllib.loads(Path("crates/nazo-state-server/Cargo.toml").read_text())
+          assert set(manifest["features"]["default"]) == defaults, manifest["features"]["default"]
+          use_default = os.environ["CAPABILITY_DEFAULT"] == "true"
+          requested = set(filter(None, os.environ["CAPABILITY_FEATURES"].split(",")))
+          expected_service = defaults | {"default"} if use_default else {name for name in requested if "/" not in name}
+          assert "cluster" not in expected_service or "replication" in expected_service, expected_service
+          expected_core = {"fixed-clock", "key-watch", "persistence"}
+          expected_core |= expected_service & {"json", "search", "replication", "vector", "timeseries", "probabilistic"}
+          expected_core |= {name.removeprefix("nazo-state/") for name in requested if name.startswith("nazo-state/")}
+          if "search" in expected_core:
+              expected_core.add("json")
+          observed = {}
+          compiled = set()
+          for line in Path("target/capability/service.log").read_text().splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              target = item.get("target", {})
+              if item.get("reason") != "compiler-artifact":
+                  continue
+              name = target.get("name")
+              compiled.add(name)
+              if name in ("nazo_state", "nazo_state_server") and "lib" in target.get("kind", []):
+                  features = sorted(item["features"])
+                  assert name not in observed or observed[name] == features, (observed, item)
+                  observed[name] = features
+          expected = {"nazo_state": sorted(expected_core), "nazo_state_server": sorted(expected_service)}
+          receipt = {"case": os.environ["CAPABILITY_CASE"], "requested": sorted(requested), "expected": expected, "observed": observed, "compiled_targets": sorted(compiled)}
+          Path("target/capability/features.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+          assert observed == expected, receipt
+          if "lua" not in expected_service:
+              denied = {"omnilua", "nazo_lua_libraries", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+              assert compiled.isdisjoint(denied), sorted(compiled & denied)
+          PYCODE
+      - name: Retain capability test and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capability-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/capability/
+          if-no-files-found: warn
+
+  replication-feature-union:
+    name: Replication feature union ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: core-off
+            features: ''
+          - case: core-on
+            features: core-replication
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      RUSTFLAGS: '-Dwarnings'
+      UNION_FEATURES: ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: replication-union-${{ matrix.case }}
+          workspaces: tests/fixtures/replication_feature_union
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Run the isolated fixture with every service capability absent
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p target/replication-union
+          options=(--no-default-features)
+          if [[ -n "$UNION_FEATURES" ]]; then
+            options+=(--features "$UNION_FEATURES")
+          fi
+          cargo +1.100.0 test --manifest-path tests/fixtures/replication_feature_union/Cargo.toml "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/replication-union/fixture.log
+      - name: Verify the core feature cannot enable a service owner
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          import os
+          from pathlib import Path
+
+          observed = {}
+          compiled = set()
+          for line in Path("target/replication-union/fixture.log").read_text().splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              target = item.get("target", {})
+              if item.get("reason") != "compiler-artifact":
+                  continue
+              name = target.get("name")
+              compiled.add(name)
+              if name in ("nazo_state", "nazo_state_server", "nazo_replication_feature_union") and "lib" in target.get("kind", []):
+                  features = sorted(item["features"])
+                  assert name not in observed or observed[name] == features, (observed, item)
+                  observed[name] = features
+          core = {"fixed-clock", "key-watch", "persistence"}
+          fixture = set(filter(None, os.environ["UNION_FEATURES"].split(",")))
+          if "core-replication" in fixture:
+              core.add("replication")
+          expected = {"nazo_state": sorted(core), "nazo_state_server": [], "nazo_replication_feature_union": sorted(fixture)}
+          receipt = {"expected": expected, "observed": observed, "compiled_targets": sorted(compiled)}
+          Path("target/replication-union/features.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+          assert observed == expected, receipt
+          assert compiled.isdisjoint({"omnilua", "nazo_lua_libraries"}), receipt
+          PYCODE
+      - name: Retain feature-union test and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replication-union-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/replication-union/
           if-no-files-found: warn
 
   optimized-correctness:

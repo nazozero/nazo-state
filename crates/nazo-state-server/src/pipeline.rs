@@ -51,6 +51,7 @@ pub(super) fn run<'a, B: BatchStore>(
     let result = db.batch(physical, |batch| {
         // Catalog changes take every shard guard. Checking after this batch
         // locks its source keys closes the concurrent CREATE/ALTER race.
+        #[cfg(feature = "search")]
         if db
             .native_search_cache()
             .is_some_and(|cache| physical.iter().any(|key| cache.matches(key)))
@@ -60,7 +61,7 @@ pub(super) fn run<'a, B: BatchStore>(
         let mut engine = Staged::new(keys, batch)
             .with_lazy_expiry(db.native_lazy_expiry_enabled())
             .with_array_config(db.native_array_config())
-            .with_search_cache(db.native_search_cache())
+            .with_backend_index_state(db)
             .with_memory_view(db.native_memory())
             .with_stream_config(db.native_stream_config())
             .with_bitmap_roaring(db.native_bitmap_roaring());
@@ -138,6 +139,10 @@ pub(super) trait Rows {
     fn lookup(&self, _key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         None
     }
+    #[cfg(not(feature = "search"))]
+    fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        (self.lookup(key), false)
+    }
     fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
         Err(io::Error::other(UndeclaredKey::new(key)))
     }
@@ -165,6 +170,10 @@ pub(super) trait Rows {
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    #[cfg(not(feature = "search"))]
+    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
+        self.set(index, Change::Delete)
+    }
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
         let change = edit.into_change(self.entry(index))?;
         self.set(index, change)
@@ -268,7 +277,12 @@ impl std::error::Error for UndeclaredKey {}
 
 pub(super) struct Staged<'a, B> {
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
+    #[cfg(feature = "search")]
     search_cache: Option<&'a nazo_state::native::search::order::Cache>,
+    // Fixed-key batches cannot edit catalog metadata. Dynamic scopes must
+    // observe their current overlay instead of caching the initial hint.
+    #[cfg(not(feature = "search"))]
+    opaque_catalog: Option<bool>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
@@ -287,7 +301,10 @@ impl<'a, B: Rows> Staged<'a, B> {
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
             memory: None,
+            #[cfg(feature = "search")]
             search_cache: None,
+            #[cfg(not(feature = "search"))]
+            opaque_catalog: (!batch.dynamic_keys()).then_some(false),
             publications: None,
             keys,
             at: batch.command_time(),
@@ -314,13 +331,32 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.memory = memory;
         self
     }
-    pub(super) fn with_search_cache(
-        mut self,
-        cache: Option<&'a nazo_state::native::search::order::Cache>,
-    ) -> Self {
-        self.search_cache = cache;
+    pub(super) fn with_index_state(mut self, db: &'a (impl Engine + ?Sized)) -> Self {
+        #[cfg(feature = "search")]
+        {
+            self.search_cache = db.search_cache();
+        }
+        #[cfg(not(feature = "search"))]
+        if let Some(present) = &mut self.opaque_catalog {
+            *present = db.opaque_search_catalog();
+        }
         self
     }
+    pub(super) fn with_backend_index_state(
+        mut self,
+        db: &'a (impl NativeBackend + ?Sized),
+    ) -> Self {
+        #[cfg(feature = "search")]
+        {
+            self.search_cache = db.native_search_cache();
+        }
+        #[cfg(not(feature = "search"))]
+        if let Some(present) = &mut self.opaque_catalog {
+            *present = db.native_opaque_search_catalog();
+        }
+        self
+    }
+
     #[cfg(not(feature = "lua"))]
     #[inline]
     pub(super) fn with_script_mode(self, _enabled: bool) -> Self {
@@ -447,9 +483,21 @@ impl<'a, B: Rows> Staged<'a, B> {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. } => false,
             TransactionEdit::Value(Change::Put { .. }) | TransactionEdit::Put { .. } => true,
             TransactionEdit::Patch { patch, .. } => !patch.is_empty(),
+            #[cfg(not(feature = "search"))]
+            TransactionEdit::Value(Change::Delete)
+                if nazo_state::native::catalog::search_metadata(key) =>
+            {
+                rows.entry(index).is_some() || rows.observed_lookup(key).1
+            }
             _ => rows.entry(index).is_some(),
         };
         match edit {
+            #[cfg(not(feature = "search"))]
+            TransactionEdit::Value(Change::Delete)
+                if nazo_state::native::catalog::search_metadata(key) =>
+            {
+                rows.delete_retained(index)?;
+            }
             TransactionEdit::Value(change) => rows.set(index, change)?,
             TransactionEdit::Patch { patch, access } => {
                 rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
@@ -501,6 +549,19 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
                 .binary_search(&key)
                 .ok()
                 .and_then(|index| self.rows.entry(index))
+        }
+    }
+    #[cfg(not(feature = "search"))]
+    fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        if self.rows.dynamic_keys() {
+            self.rows.observed_lookup(key)
+        } else {
+            self.keys
+                .binary_search(&key)
+                .ok()
+                .map_or((None, false), |index| {
+                    (self.rows.entry(index), self.rows.expired(index))
+                })
         }
     }
     fn command_time(&self) -> Instant {
@@ -575,6 +636,16 @@ impl<B: Rows> Engine for Staged<'_, B> {
         ))
     }
 
+    #[cfg(not(feature = "search"))]
+    fn opaque_search_catalog(&self) -> bool {
+        if let Some(present) = self.opaque_catalog {
+            return present;
+        }
+        let rows = self.batch.borrow();
+        let (catalog, expired) = rows.observed_lookup(nazo_state::native::catalog::SEARCH);
+        catalog.is_some() || expired
+    }
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.search_cache
     }
@@ -633,24 +704,31 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        if !self.batch.borrow().dynamic_keys() {
-            return self.commit_commands(keys, run);
+        #[cfg(feature = "search")]
+        {
+            if !self.batch.borrow().dynamic_keys() {
+                return self.commit_commands(keys, run);
+            }
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            let plan = self.get(CATALOG, |raw| {
+                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+            })??;
+            let Some(plan) = plan else {
+                return self.commit_commands(keys, run);
+            };
+            let plan = plan.moving();
+            self.commit_commands(&plan.keys(), |entries| {
+                plan.apply(
+                    entries,
+                    crate::commands::Adapter(self).native_time_millis(),
+                    &mut Some(run),
+                )
+            })
         }
-        use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| {
-            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-        })??;
-        let Some(plan) = plan else {
-            return self.commit_commands(keys, run);
-        };
-        let plan = plan.moving();
-        self.commit_commands(&plan.keys(), |entries| {
-            plan.apply(
-                entries,
-                crate::commands::Adapter(self).native_time_millis(),
-                &mut Some(run),
-            )
-        })
+        #[cfg(not(feature = "search"))]
+        {
+            self.indexed_commit(keys, run)
+        }
     }
     fn indexed_rename<R>(
         &self,
@@ -659,24 +737,31 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        if !self.batch.borrow().dynamic_keys() {
-            return self.commit_commands(keys, run);
+        #[cfg(feature = "search")]
+        {
+            if !self.batch.borrow().dynamic_keys() {
+                return self.commit_commands(keys, run);
+            }
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            let plan = self.get(CATALOG, |raw| {
+                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+            })??;
+            let Some(plan) = plan else {
+                return self.commit_commands(keys, run);
+            };
+            let plan = plan.renaming();
+            self.commit_commands(&plan.keys(), |entries| {
+                plan.apply(
+                    entries,
+                    crate::commands::Adapter(self).native_time_millis(),
+                    &mut Some(run),
+                )
+            })
         }
-        use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| {
-            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-        })??;
-        let Some(plan) = plan else {
-            return self.commit_commands(keys, run);
-        };
-        let plan = plan.renaming();
-        self.commit_commands(&plan.keys(), |entries| {
-            plan.apply(
-                entries,
-                crate::commands::Adapter(self).native_time_millis(),
-                &mut Some(run),
-            )
-        })
+        #[cfg(not(feature = "search"))]
+        {
+            self.indexed_commit(keys, run)
+        }
     }
     fn command_scope<R>(
         &self,
@@ -720,23 +805,35 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        if !self.batch.borrow().dynamic_keys() {
-            return self.commit_commands(keys, run);
+        #[cfg(feature = "search")]
+        {
+            if !self.batch.borrow().dynamic_keys() {
+                return self.commit_commands(keys, run);
+            }
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            let plan = self.get(CATALOG, |raw| {
+                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+            })??;
+            let Some(plan) = plan else {
+                return self.commit_commands(keys, run);
+            };
+            self.commit_commands(&plan.keys(), |entries| {
+                plan.apply(
+                    entries,
+                    crate::commands::Adapter(self).native_time_millis(),
+                    &mut Some(run),
+                )
+            })
         }
-        use nazo_state::native::search::order::{BatchPlan, CATALOG};
-        let plan = self.get(CATALOG, |raw| {
-            BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-        })??;
-        let Some(plan) = plan else {
-            return self.commit_commands(keys, run);
-        };
-        self.commit_commands(&plan.keys(), |entries| {
-            plan.apply(
-                entries,
-                crate::commands::Adapter(self).native_time_millis(),
-                &mut Some(run),
-            )
-        })
+        #[cfg(not(feature = "search"))]
+        {
+            let present = self.opaque_search_catalog();
+            self.commit_commands(keys, |rows| {
+                let (edits, result) = run(rows)?;
+                nazo_state::native::catalog::batch(present, keys, rows, &edits)?;
+                Ok((edits, result))
+            })
+        }
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.lazy_expiry
@@ -747,30 +844,46 @@ impl<B: Rows> Engine for Staged<'_, B> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        if !self.batch.borrow().dynamic_keys() {
-            return self.update_raw(key, edit);
+        #[cfg(feature = "search")]
+        {
+            if !self.batch.borrow().dynamic_keys() {
+                return self.update_raw(key, edit);
+            }
+            use nazo_state::native::search::order::{CATALOG, Plan};
+            let plan = self.get(CATALOG, |raw| {
+                Plan::from_catalog(raw, key, self.search_indexing_options())
+            })??;
+            let Some(plan) = plan else {
+                return self.update_raw(key, edit);
+            };
+            self.commit_commands(&plan.keys(), |entries| {
+                plan.apply(
+                    entries,
+                    intent,
+                    crate::commands::Adapter(self).native_time_millis(),
+                    &mut Some(edit),
+                )
+            })
         }
-        use nazo_state::native::search::order::{CATALOG, Plan};
-        let plan = self.get(CATALOG, |raw| {
-            Plan::from_catalog(raw, key, self.search_indexing_options())
-        })??;
-        let Some(plan) = plan else {
-            return self.update_raw(key, edit);
-        };
-        self.commit_commands(&plan.keys(), |entries| {
-            plan.apply(
-                entries,
-                intent,
-                crate::commands::Adapter(self).native_time_millis(),
-                &mut Some(edit),
-            )
-        })
+        #[cfg(not(feature = "search"))]
+        {
+            let _ = intent;
+            let present = self.opaque_search_catalog();
+            self.update_raw(key, |row| {
+                let (change, result) = edit(row);
+                match nazo_state::native::catalog::change(present, key, row, &change) {
+                    Ok(()) => (change, Ok(result)),
+                    Err(error) => (Change::Keep, Err(error)),
+                }
+            })?
+        }
     }
     const STAGED: bool = true;
     const ATOMIC_COMMANDS: bool = true;
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.batch.borrow().visit(visit)
     }
+    #[cfg(feature = "search")]
     fn index_snapshot(
         &self,
         previous: &[nazo_state::native::search::ShardStamp],
@@ -998,31 +1111,41 @@ impl<B: Rows> Engine for Staged<'_, B> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        let needs_index = {
-            let rows = self.batch.borrow();
-            rows.dynamic_keys() && !intent.non_document(rows.lookup(key))
-        };
-        if needs_index {
-            use nazo_state::native::search::order::{CATALOG, Plan};
-            if self
-                .get(CATALOG, |raw| {
-                    Plan::from_catalog(raw, key, self.search_indexing_options())
-                })??
-                .is_some()
-            {
-                return self.indexed_update(key, intent, |entry| {
-                    match prepare(entry)
-                        .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
-                    {
-                        Ok((change, result)) => (change, Ok(result)),
-                        Err(error) => (Change::Keep, Err(error)),
-                    }
-                })?;
+        #[cfg(feature = "search")]
+        {
+            let needs_index = {
+                let rows = self.batch.borrow();
+                rows.dynamic_keys() && !intent.non_document(rows.lookup(key))
+            };
+            if needs_index {
+                use nazo_state::native::search::order::{CATALOG, Plan};
+                if self
+                    .get(CATALOG, |raw| {
+                        Plan::from_catalog(raw, key, self.search_indexing_options())
+                    })??
+                    .is_some()
+                {
+                    return self.indexed_update(key, intent, |entry| {
+                        match prepare(entry)
+                            .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
+                        {
+                            Ok((change, result)) => (change, Ok(result)),
+                            Err(error) => (Change::Keep, Err(error)),
+                        }
+                    })?;
+                }
             }
         }
+        #[cfg(not(feature = "search"))]
+        let present = self.opaque_search_catalog();
+        #[cfg(not(feature = "search"))]
+        let _ = intent;
         let index = self.access_index(key)?;
         let mut rows = self.batch.borrow_mut();
-        let (edit, result) = prepare(self.observe(rows.entry(index)))?;
+        let row = self.observe(rows.entry(index));
+        let (edit, result) = prepare(row)?;
+        #[cfg(not(feature = "search"))]
+        nazo_state::native::catalog::bytes(present, key, row, &edit)?;
         let changed = match &edit {
             nazo_state::ByteEdit::Value(Change::Keep) => false,
             nazo_state::ByteEdit::Value(Change::Delete) => rows.entry(index).is_some(),
@@ -1072,11 +1195,22 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        let present = self.opaque_search_catalog();
         let indexes: smallvec::SmallVec<[_; 8]> = entries
             .iter()
             .map(|(key, _)| self.index(key))
             .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
+        #[cfg(not(feature = "search"))]
+        for (&index, (key, value)) in indexes.iter().zip(entries) {
+            nazo_state::native::catalog::change(
+                present,
+                key,
+                batch.entry(index),
+                &Change::set(*value),
+            )?;
+        }
         for (index, (_key, value)) in indexes.into_iter().zip(entries) {
             self.track_access(&mut **batch, index)?;
             self.observe(batch.entry(index));
@@ -1089,6 +1223,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        #[cfg(not(feature = "search"))]
+        let present = self.opaque_search_catalog();
         let mut indexes: smallvec::SmallVec<[_; 8]> = keys
             .map(|key| self.index(key).map(|index| (index, key)))
             .collect::<io::Result<_>>()?;
@@ -1096,6 +1232,15 @@ impl<B: Rows> Engine for Staged<'_, B> {
         indexes.dedup_by_key(|pair| pair.0);
         let mut count = 0;
         let mut batch = self.batch.borrow_mut();
+        #[cfg(not(feature = "search"))]
+        for &(index, key) in &indexes {
+            nazo_state::native::catalog::change(
+                present,
+                key,
+                batch.entry(index),
+                &Change::<Vec<u8>>::Delete,
+            )?;
+        }
         for (index, _key) in indexes {
             let changed = batch.entry(index).is_some();
             count += usize::from(changed);

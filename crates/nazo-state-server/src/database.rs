@@ -197,6 +197,7 @@ impl<E: Engine> Engine for Database<'_, E> {
         ))
     }
 
+    #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.engine.search_cache()
     }
@@ -396,6 +397,9 @@ impl<E: Engine> Engine for Database<'_, E> {
                 Ok((edits, result))
             })
         })
+    }
+    fn opaque_search_catalog(&self) -> bool {
+        self.engine.opaque_search_catalog()
     }
     fn search_matches(&self, key: &[u8]) -> bool {
         self.id.with_key(key, |key| self.engine.search_matches(key))

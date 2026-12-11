@@ -1,6 +1,4 @@
 use super::NativeBackend;
-#[cfg(not(feature = "search"))]
-use crate::TooManyWriteKeys;
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, PublishFirstStore};
 use std::{
     collections::BTreeMap,
@@ -9,6 +7,9 @@ use std::{
 };
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.opaque_search_catalog()
+    }
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         Some(self)
     }
@@ -247,23 +248,53 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
         })
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        #[cfg(not(feature = "search"))]
+        {
+            let present = self.opaque_search_catalog();
+            #[cfg(test)]
+            super::admission_test_hook::run(super::admission_test_hook::Point::BeforeMany);
+            if present || pairs.len() > MAX_WRITE_KEYS {
+                return super::opaque_replace_many(self, pairs);
+            }
+        }
+        #[cfg(feature = "search")]
         if pairs.len() > MAX_WRITE_KEYS {
-            #[cfg(feature = "search")]
             return super::search::order::replace_many(self, pairs);
-            #[cfg(not(feature = "search"))]
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                TooManyWriteKeys,
-            ));
         }
         let final_values: BTreeMap<_, _> = pairs.iter().copied().collect();
         let keys: Vec<_> = final_values.keys().copied().collect();
+        #[cfg(not(feature = "search"))]
+        let subexpiry = {
+            const { assert!(MAX_WRITE_KEYS <= u64::BITS as usize) };
+            final_values
+                .values()
+                .enumerate()
+                .fold(0u64, |mask, (i, value)| {
+                    mask | (u64::from(super::has_subexpiry(value)) << i)
+                })
+        };
         let direct = self.ordered_batch(&keys, |batch| {
             #[cfg(feature = "search")]
             if self.search_cache().generation() != 0
                 && keys.iter().any(|key| self.search_cache().matches(key))
             {
                 return Ok(false);
+            }
+            #[cfg(not(feature = "search"))]
+            if self.opaque_search_catalog() {
+                // Validate the whole logical command before its first edit.
+                // PublishFirst must never expose an admitted prefix of MSET.
+                for (i, (key, value)) in final_values.iter().enumerate() {
+                    super::catalog::put(true, key, batch.entry(i).map(|row| row.value), value)?;
+                }
+            }
+            #[cfg(not(feature = "search"))]
+            {
+                let mut pending = subexpiry;
+                while pending != 0 {
+                    self.native_note_subexpiry(keys[pending.trailing_zeros() as usize]);
+                    pending &= pending - 1;
+                }
             }
             for (i, value) in final_values.values().enumerate() {
                 batch.set(i, Change::set(value.to_vec()))?;

@@ -56,6 +56,7 @@ mod sort;
 mod sorted;
 mod sorted_transfer;
 mod strings;
+#[cfg(feature = "search")]
 mod suggest;
 #[cfg(feature = "timeseries")]
 pub(crate) mod timeseries;
@@ -109,6 +110,9 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     }
     fn native_bitmap_roaring(&self) -> bool {
         self.0.bitmap_roaring() && !crate::replay::replaying()
+    }
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.0.opaque_search_catalog()
     }
     fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.array_config()
@@ -222,6 +226,17 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.get(key, f)
     }
+    fn native_indexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        // Engine::byte_edit owns service admission, including staged rows.
+        // The native default wrapper would query the Adapter's catalog from
+        // inside prepare, while Staged already holds its mutable row borrow.
+        self.native_byte_edit(key, intent, prepare)
+    }
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
@@ -318,6 +333,7 @@ impl<'a> Aggregate<'a> {
         self.out.extend_from_slice(line);
         Ok(())
     }
+    #[cfg(feature = "search")]
     fn score(&mut self, x: f64, ver: RespVersion) -> io::Result<()> {
         let rendered = nazo_state::native::format_float(x);
         let s = rendered.as_bytes();
@@ -1090,6 +1106,7 @@ fn dispatch<E: Engine>(
         {
             return probabilistic::execute(adapter.0, name, a, out, v);
         }
+        #[cfg(feature = "search")]
         name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v),
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {

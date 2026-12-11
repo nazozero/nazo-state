@@ -377,7 +377,9 @@ fn denied_commands_use_registered_module_and_core_names() {
                 .as_slice(),
                 "FT.ALTER",
             ),
+            #[cfg(feature = "json")]
             ([b"JSON.GET".as_slice(), b"key"].as_slice(), "json.get"),
+            #[cfg(feature = "json")]
             ([b"JsOn.GeT".as_slice(), b"key"].as_slice(), "json.get"),
             ([b"GET".as_slice(), b"key"].as_slice(), "get"),
             ([b"gEt".as_slice(), b"key"].as_slice(), "get"),
@@ -396,6 +398,14 @@ fn denied_commands_use_registered_module_and_core_names() {
                 ask(&mut caller, command),
                 format!("-NOPERM User denied has no permissions to run the '{name}' command\r\n")
                     .as_bytes()
+            );
+        }
+        #[cfg(not(feature = "json"))]
+        for name in [b"JSON.GET".as_slice(), b"JsOn.GeT"] {
+            let reply = ask(&mut caller, &[name, b"key"]);
+            assert!(
+                reply.starts_with(b"-ERR unknown command"),
+                "an absent JSON command must not acquire an ACL command identity: {reply:?}"
             );
         }
     }

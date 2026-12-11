@@ -138,6 +138,9 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.backend.native_opaque_search_catalog()
+    }
     fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
         self.backend.native_memory()
     }
@@ -158,7 +161,6 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
         self.id
             .with_keys(keys, |keys| self.backend.native_indexed_rename(keys, run))
     }
-    #[cfg(feature = "search")]
     fn native_update_borrowed<'a, R>(
         &self,
         key: &[u8],

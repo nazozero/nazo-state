@@ -583,14 +583,19 @@ fn receive(
             let _replay = crate::replay::Replay::enter();
             let _clock = crate::command_clock::CommandClock::enter();
             let original = decoder.command(&buf);
+            #[cfg(feature = "search")]
             let rewritten = replay_search(original);
+            #[cfg(feature = "search")]
             let mut command = resp::Decoder::default();
+            #[cfg(feature = "search")]
             let a = if let Some(bytes) = rewritten.as_ref() {
                 command.parse(bytes).map_err(io::Error::other)?;
                 command.command(bytes)
             } else {
                 original
             };
+            #[cfg(not(feature = "search"))]
+            let a = original;
             let verb = a.at(0);
             let _admission = loop {
                 match shared.clients.admit_replication(&record, || {
@@ -748,6 +753,7 @@ fn receive(
 /// Redis Search uses coordinator-only command names in its replication stream.
 /// Rewrite only the supported mutations, before MULTI queues command metadata.
 /// Client requests never pass through this path; ordinary frames stay borrowed.
+#[cfg(feature = "search")]
 fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
     if !crate::replay::replaying() {
         return None;

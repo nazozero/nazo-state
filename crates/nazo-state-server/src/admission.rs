@@ -237,6 +237,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                     .name(format!("nazo-io-{id}"))
                     .spawn_scoped(scope, move || {
                         if <E::View<'static> as Engine>::MAY_BLOCK {
+                            #[cfg(feature = "search")]
                             crate::sync_group::bind_worker(id);
                         }
                         let _stop = StopAccept(stop);

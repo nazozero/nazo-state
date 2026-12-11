@@ -205,6 +205,7 @@ impl Fixture {
             format!("-MOVED {} 127.0.0.1:6381\r\n", slot(KEY)).as_bytes()
         );
     }
+    #[cfg(feature = "search")]
     fn assert_search_fenced(&self, store: &impl Engine) {
         use crate::{cluster::RouteKeys, resp::Args, search_cluster};
         let expected = b"-CLUSTERDOWN The cluster is down\r\n";
@@ -449,6 +450,7 @@ fn committed_exec_shares_draft_with_metadata_and_nested_trim() {
 fn failed_configuration_publication_fences_committed_keyspace() {
     let fixture = Fixture::new();
     let store = store();
+    #[cfg(feature = "search")]
     assert_eq!(fixture.cluster().search_topology().unwrap().shards.len(), 1);
     let previous = fixture.image();
     let inspect = || {
@@ -477,6 +479,7 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     );
     assert!(out.is_empty());
     assert!(fixture.cluster().state.lock().unwrap().fenced);
+    #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(
@@ -511,6 +514,7 @@ fn shared_configuration_prepare_failure_fences_routing() {
         fixture.cluster().routing_fenced(),
         "shared routing changed before the configuration image could be prepared"
     );
+    #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
     assert!(
         fixture
@@ -547,6 +551,7 @@ fn shared_configuration_rename_failure_fences_routing() {
         fixture.cluster().routing_fenced(),
         "shared routing changed even though rename did not publish its image"
     );
+    #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
 }
 
@@ -700,8 +705,11 @@ mod save_current {
     use super::*;
     use crate::{resp::Args, session::Delivery};
 
+    #[cfg(feature = "search")]
     const DOC: &[u8] = b"{pending-slot}:doc:one";
+    #[cfg(feature = "search")]
     const PREFIX: &[u8] = b"{pending-slot}:doc:";
+    #[cfg(feature = "search")]
     const INDEX: &[u8] = b"saved-index";
     const PRIOR_REPLY: &[u8] = b"+previous reply\r\n";
 
@@ -759,6 +767,7 @@ mod save_current {
         Ok(())
     }
 
+    #[cfg(feature = "search")]
     fn seed_search(fixture: &Fixture, db: &impl Engine) {
         let mut connection = session(&fixture.waiters);
         let mut out = Vec::new();
@@ -831,10 +840,13 @@ mod save_current {
 
     fn assert_available(fixture: &Fixture, db: &impl Engine, expected: &[u8]) {
         assert!(!fixture.cluster().routing_fenced());
-        let topology = fixture.cluster().search_topology().unwrap();
-        assert_eq!(topology.own, fixture.own);
-        assert_eq!(topology.shards.len(), 1);
-        assert_eq!(topology.shards[0].id, fixture.own);
+        #[cfg(feature = "search")]
+        {
+            let topology = fixture.cluster().search_topology().unwrap();
+            assert_eq!(topology.own, fixture.own);
+            assert_eq!(topology.shards.len(), 1);
+            assert_eq!(topology.shards[0].id, fixture.own);
+        }
         let mut connection = session(&fixture.waiters);
         let mut out = Vec::new();
         direct(
@@ -851,65 +863,68 @@ mod save_current {
             .unwrap();
         assert_eq!(consumed, out.len());
         assert_eq!(reply, Frame::Bulk(expected));
-        out.clear();
-        let query = [b"FT.SEARCH".as_slice(), INDEX, b"fruit", b"NOCONTENT"];
-        direct(db, &mut connection, &fixture.waiters, &query, &mut out).unwrap();
-        let (reply, consumed) = Decoder::default()
-            .decode(&out, RespVersion::Resp2, Limits::default())
-            .unwrap()
-            .unwrap();
-        assert_eq!(consumed, out.len());
-        assert_eq!(
-            reply,
-            Frame::Array(vec![Frame::Integer(1), Frame::Bulk(DOC)])
-        );
+        #[cfg(feature = "search")]
+        {
+            out.clear();
+            let query = [b"FT.SEARCH".as_slice(), INDEX, b"fruit", b"NOCONTENT"];
+            direct(db, &mut connection, &fixture.waiters, &query, &mut out).unwrap();
+            let (reply, consumed) = Decoder::default()
+                .decode(&out, RespVersion::Resp2, Limits::default())
+                .unwrap()
+                .unwrap();
+            assert_eq!(consumed, out.len());
+            assert_eq!(
+                reply,
+                Frame::Array(vec![Frame::Integer(1), Frame::Bulk(DOC)])
+            );
 
-        // The RPC handler has its own fencing boundary. Check a real native
-        // shard result as well as the Session's keyless Search admission.
-        out.clear();
-        let (bytes, spans) = arguments(&query);
-        let _authority = connection.authority_scope();
-        crate::search_cluster::query::local(
-            db,
-            0,
-            Args::from_spans(&bytes, &spans),
-            RespVersion::Resp2,
-            5000,
-            &fixture.waiters,
-            &mut out,
-        )
-        .unwrap();
-        let (Frame::Array(envelope), consumed) = Decoder::default()
-            .decode(&out, RespVersion::Resp2, Limits::default())
-            .unwrap()
-            .unwrap()
-        else {
-            panic!("expected a Search shard envelope");
-        };
-        assert_eq!(consumed, out.len());
-        assert_eq!(envelope.len(), 2);
-        let Frame::Bulk(body) = &envelope[0] else {
-            panic!("expected the native shard result");
-        };
-        let (Frame::Array(fields), consumed) = Decoder::default()
-            .decode(body, RespVersion::Resp2, Limits::default())
-            .unwrap()
-            .unwrap()
-        else {
-            panic!("expected a Search candidate batch");
-        };
-        assert_eq!(consumed, body.len());
-        assert_eq!(fields.len(), 3);
-        assert_eq!(fields[0], Frame::Integer(1));
-        assert_eq!(fields[1], Frame::Integer(0));
-        let Frame::Array(rows) = &fields[2] else {
-            panic!("expected native Search candidates");
-        };
-        assert_eq!(rows.len(), 1);
-        let Frame::Array(row) = &rows[0] else {
-            panic!("expected one native Search candidate");
-        };
-        assert_eq!(row[0], Frame::Bulk(DOC));
+            // The RPC handler has its own fencing boundary. Check a real native
+            // shard result as well as the Session's keyless Search admission.
+            out.clear();
+            let (bytes, spans) = arguments(&query);
+            let _authority = connection.authority_scope();
+            crate::search_cluster::query::local(
+                db,
+                0,
+                Args::from_spans(&bytes, &spans),
+                RespVersion::Resp2,
+                5000,
+                &fixture.waiters,
+                &mut out,
+            )
+            .unwrap();
+            let (Frame::Array(envelope), consumed) = Decoder::default()
+                .decode(&out, RespVersion::Resp2, Limits::default())
+                .unwrap()
+                .unwrap()
+            else {
+                panic!("expected a Search shard envelope");
+            };
+            assert_eq!(consumed, out.len());
+            assert_eq!(envelope.len(), 2);
+            let Frame::Bulk(body) = &envelope[0] else {
+                panic!("expected the native shard result");
+            };
+            let (Frame::Array(fields), consumed) = Decoder::default()
+                .decode(body, RespVersion::Resp2, Limits::default())
+                .unwrap()
+                .unwrap()
+            else {
+                panic!("expected a Search candidate batch");
+            };
+            assert_eq!(consumed, body.len());
+            assert_eq!(fields.len(), 3);
+            assert_eq!(fields[0], Frame::Integer(1));
+            assert_eq!(fields[1], Frame::Integer(0));
+            let Frame::Array(rows) = &fields[2] else {
+                panic!("expected native Search candidates");
+            };
+            assert_eq!(rows.len(), 1);
+            let Frame::Array(row) = &rows[0] else {
+                panic!("expected one native Search candidate");
+            };
+            assert_eq!(row[0], Frame::Bulk(DOC));
+        }
     }
 
     fn queue_save(fixture: &Fixture, db: &impl Engine, connection: &mut Session, write: bool) {
@@ -971,6 +986,7 @@ mod save_current {
         for version in [RespVersion::Resp2, RespVersion::Resp3] {
             let mut fixture = Fixture::new();
             let db = store();
+            #[cfg(feature = "search")]
             seed_search(&fixture, &db);
             assert_available(&fixture, &db, b"retained");
             let previous = fixture.image();
@@ -1017,6 +1033,7 @@ mod save_current {
         for version in [RespVersion::Resp2, RespVersion::Resp3] {
             let fixture = Fixture::new();
             let db = store();
+            #[cfg(feature = "search")]
             seed_search(&fixture, &db);
             assert_available(&fixture, &db, b"retained");
             let previous = fixture.image();
@@ -1067,6 +1084,7 @@ mod save_current {
         for version in [RespVersion::Resp2, RespVersion::Resp3] {
             let fixture = Fixture::new();
             let db = store();
+            #[cfg(feature = "search")]
             seed_search(&fixture, &db);
             let previous = fixture.image();
             let routing = fixture.cluster().state.lock().unwrap().clone();
@@ -1124,6 +1142,7 @@ mod save_current {
             assert_eq!(fixture.prepared(), 0);
             assert_eq!(fixture.owner(), fixture.peer);
             assert!(fixture.cluster().routing_fenced());
+            #[cfg(feature = "search")]
             fixture.assert_search_fenced(&db);
         }
     }
@@ -1134,6 +1153,7 @@ mod save_current {
             for write in [false, true] {
                 let mut fixture = Fixture::new();
                 let db = store();
+                #[cfg(feature = "search")]
                 seed_search(&fixture, &db);
                 let previous = fixture.image();
                 let routing = fixture.cluster().state.lock().unwrap().clone();
@@ -1186,6 +1206,7 @@ mod save_current {
             for write in [false, true] {
                 let fixture = Fixture::new();
                 let db = store();
+                #[cfg(feature = "search")]
                 seed_search(&fixture, &db);
                 let previous = fixture.image();
                 let routing = fixture.cluster().state.lock().unwrap().clone();
@@ -1228,6 +1249,7 @@ mod save_current {
             for write in [false, true] {
                 let fixture = Fixture::new();
                 let db = store();
+                #[cfg(feature = "search")]
                 seed_search(&fixture, &db);
                 let previous = fixture.image();
                 let routing = fixture.cluster().state.lock().unwrap().clone();
@@ -1269,6 +1291,7 @@ mod save_current {
             for write in [false, true] {
                 let fixture = Fixture::new();
                 let db = store();
+                #[cfg(feature = "search")]
                 seed_search(&fixture, &db);
                 let previous = fixture.image();
                 let routing = fixture.cluster().state.lock().unwrap().clone();
@@ -1322,6 +1345,7 @@ mod save_current {
                 // conservative fail-closed contract; no pending policy change
                 // is hidden inside the direct-save correction.
                 assert!(fixture.cluster().routing_fenced());
+                #[cfg(feature = "search")]
                 fixture.assert_search_fenced(&db);
                 out = PRIOR_REPLY.to_vec();
                 assert!(

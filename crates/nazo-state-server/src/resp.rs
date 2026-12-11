@@ -217,6 +217,7 @@ impl<'a> Args<'a> {
     pub fn len(self) -> usize {
         self.spans.len()
     }
+    #[cfg(all(feature = "search", feature = "cluster"))]
     #[inline]
     pub(crate) fn skip(self, count: usize) -> Self {
         Self {
@@ -340,12 +341,15 @@ pub fn int(out: &mut Vec<u8>, value: i64) {
 
 pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     out.extend_from_slice(b"-ERR wrong number of arguments for '");
+    #[cfg(feature = "search")]
     let module = name
         .get(..3)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
         || name
             .get(..4)
             .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."));
+    #[cfg(not(feature = "search"))]
+    let module = false;
     #[cfg(feature = "vector")]
     let module = module
         || [
