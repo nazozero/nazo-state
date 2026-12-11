@@ -1,4 +1,5 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
+mod compiled;
 mod flags;
 pub(crate) mod library;
 #[cfg(feature = "cluster")]
@@ -19,7 +20,7 @@ use sha1::{Digest, Sha1};
 use std::{
     collections::{HashMap, VecDeque},
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::Instant,
 };
 
@@ -86,9 +87,10 @@ pub(super) struct Context<'scope, 'catalog> {
 #[derive(Default)]
 pub(super) struct Scripts {
     pub(crate) executor: work::Executor,
-    // All cached chunks are source text. An EVAL entry is eligible for Redis's
-    // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
+    // Source admission and its LRU remain authoritative. Encoded programs are
+    // optional derivatives, never persistence data or a retained VM graph.
     cache: Mutex<Cache>,
+    compiled_retention: OnceLock<Arc<compiled::Retention>>,
     lua_config: Arc<nazo_lua_libraries::Config>,
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
@@ -98,6 +100,18 @@ pub(super) struct Scripts {
 struct Cache {
     source: HashMap<String, Arc<[u8]>>,
     lru: VecDeque<String>,
+    // This indirection is intentional: an unused Scripts keeps only a nullable
+    // map owner. Admission pays for the boxed map and its entries.
+    #[allow(
+        clippy::box_collection,
+        reason = "Keep the optional encoded cache pointer-sized until first image admission"
+    )]
+    images: Option<Box<HashMap<String, Arc<compiled::Image>>>>,
+}
+struct CachedSource {
+    hash: String,
+    source: Arc<[u8]>,
+    image: Option<Arc<compiled::Image>>,
 }
 // A kill and the first write must agree on one order. Scripts with earlier
 // writes retain those effects on ordinary Lua errors (as in Redis).
@@ -313,17 +327,74 @@ impl Scripts {
                 && let Some(old) = cache.lru.pop_front()
             {
                 cache.source.remove(&old);
+                if let Some(images) = &mut cache.images {
+                    images.remove(&old);
+                }
             }
         }
     }
-    fn lookup(&self, raw: &[u8]) -> Option<Arc<[u8]>> {
+    fn lookup(&self, raw: &[u8]) -> Option<CachedSource> {
         let hash = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
         let mut c = self.cache.lock().unwrap();
         if let Some(i) = c.lru.iter().position(|v| v == &hash) {
             let h = c.lru.remove(i)?;
             c.lru.push_back(h);
         }
-        c.source.get(&hash).cloned()
+        Some(CachedSource {
+            source: c.source.get(&hash)?.clone(),
+            image: c
+                .images
+                .as_ref()
+                .and_then(|images| images.get(&hash).cloned()),
+            hash,
+        })
+    }
+    fn image_for_source(&self, hash: &str, code: &[u8]) -> (bool, Option<Arc<compiled::Image>>) {
+        let cache = self.cache.lock().unwrap();
+        let exact = cache
+            .source
+            .get(hash)
+            .is_some_and(|source| source.as_ref() == code);
+        let image = exact
+            .then(|| cache.images.as_ref()?.get(hash).cloned())
+            .flatten();
+        (exact, image)
+    }
+    fn image_limit(&self) -> usize {
+        self.compiled_retention
+            .get()
+            .map_or(compiled::MAX_IMAGE_BYTES, |owner| owner.available())
+    }
+    fn remember_image(&self, hash: &str, source: &[u8], bytes: Vec<u8>) {
+        let mut cache = self.cache.lock().unwrap();
+        if !cache
+            .source
+            .get(hash)
+            .is_some_and(|cached| cached.as_ref() == source)
+            || cache
+                .images
+                .as_ref()
+                .is_some_and(|images| images.contains_key(hash))
+        {
+            return;
+        }
+        let owner = self.compiled_retention.get_or_init(Arc::default);
+        if let Some(image) = owner.retain(bytes) {
+            cache
+                .images
+                .get_or_insert_with(Default::default)
+                .insert(hash.to_owned(), image);
+        }
+    }
+    fn forget_image(&self, hash: &str, failed: &Arc<compiled::Image>) {
+        let mut cache = self.cache.lock().unwrap();
+        if let Some(images) = &mut cache.images
+            && images
+                .get(hash)
+                .is_some_and(|image| Arc::ptr_eq(image, failed))
+        {
+            images.remove(hash);
+        }
     }
 }
 pub(super) fn invoked(verb: &[u8]) -> bool {
@@ -543,17 +614,17 @@ impl Prepared {
             });
         }
         let from_cache = verb.starts_with(b"EVALSHA");
-        let stored;
-        let code = if from_cache {
-            let Some(s) = cache.lookup(a.at(1)) else {
+        let mut stored = if from_cache {
+            let Some(source) = cache.lookup(a.at(1)) else {
                 error(out, "-NOSCRIPT No matching script. Please use EVAL.");
                 return None;
             };
-            stored = s;
-            &stored[..]
+            Some(source)
         } else {
-            a.at(1)
+            None
         };
+        let stored_image = stored.as_mut().and_then(|cached| cached.image.take());
+        let code = stored.as_ref().map_or(a.at(1), |cached| &cached.source[..]);
         let (body, flags) = match Flags::header(code) {
             Ok(value) => value,
             Err(message) => {
@@ -561,20 +632,52 @@ impl Prepared {
                 return None;
             }
         };
-        let result = vm::Vm::with_config(
-            cache.lua_config.clone(),
-            cache.functions.random(),
-            cache.functions.bootstrap(),
-        )
-        .and_then(|vm| {
+        let name = digest(code);
+        let (image_key, repeated, image) = if let Some(cached) = &stored {
+            (cached.hash.as_str(), true, stored_image)
+        } else {
+            let (repeated, image) = cache.image_for_source(&name, code);
+            (name.as_str(), repeated, image)
+        };
+        let create = || {
+            vm::Vm::with_config(
+                cache.lua_config.clone(),
+                cache.functions.random(),
+                cache.functions.bootstrap(),
+            )
+        };
+        let result = create().and_then(|mut vm| {
+            if let Some(image) = &image {
+                match vm.compile_image(image.bytes()) {
+                    Ok(func) => return Ok((vm, func, true)),
+                    Err(_) => {
+                        // An import may have a different temporary quota peak.
+                        // Never retry in its partially initialized VM.
+                        drop(vm);
+                        cache.forget_image(image_key, image);
+                        vm = create()?;
+                    }
+                }
+            }
             let func = vm.compile(body)?;
-            Ok((vm, func))
+            Ok((vm, func, false))
         });
         match result {
-            Ok((vm, func)) => {
-                let name = digest(code);
+            Ok((vm, func, imported)) => {
                 if !from_cache {
                     cache.remember(&name, code, false);
+                }
+                if repeated && !imported {
+                    let maximum = cache.image_limit();
+                    if maximum != 0
+                        && let Some((bytes, reservation)) = vm.export_image(func, maximum)
+                    {
+                        // Keep the producer's temporary heap charge until the
+                        // Vec is admitted or dropped. Retained bytes then have
+                        // the independent, service-wide live-image bound.
+                        cache.remember_image(image_key, code, bytes);
+                        drop(reservation);
+                    }
                 }
                 Some(Self {
                     program: Program::Eval(vm, func),

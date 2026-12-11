@@ -10,6 +10,8 @@ mod api;
 mod busy_tests;
 #[cfg(test)]
 mod compiled_body_tests;
+#[cfg(test)]
+mod compiled_image_tests;
 mod protected;
 mod random;
 use omnilua::{
@@ -341,12 +343,50 @@ impl Vm {
         self.lua
             .with_memory_budget(|| {
                 let function = self.compiled(source, "@user_script")?;
-                let mut functions = self.functions.borrow_mut();
-                let index = functions.len();
-                functions.push(function);
-                Ok(index)
+                Ok(self.store_function(function))
             })
             .map_err(Into::into)
+    }
+
+    fn store_function(&self, function: LuaFunction) -> Function {
+        let mut functions = self.functions.borrow_mut();
+        let index = functions.len();
+        functions.push(function);
+        index
+    }
+
+    /// Only internally exported bytes reach this path. User input still goes
+    /// through compiled(), whose text-only boundary remains unchanged.
+    pub(super) fn compile_image(&self, bytes: &[u8]) -> VmResult<Function> {
+        self.lua
+            .with_memory_budget(|| {
+                // V51 undump's string temporary is an ordinary Vec. A complete
+                // internally generated image bounds each sequential temporary;
+                // retain this conservative charge for the entire import as well
+                // as the loader's existing source-copy and fresh GC charges.
+                let _temporary = omnilua::MemoryReservation::for_current(bytes.len());
+                let function = self
+                    .lua
+                    .load(bytes)
+                    .set_name("@user_script")
+                    .set_environment(self.env.clone())
+                    .into_function()?;
+                Ok(self.store_function(function))
+            })
+            .map_err(Into::into)
+    }
+
+    pub(super) fn export_image(
+        &self,
+        function: Function,
+        maximum: usize,
+    ) -> Option<(Vec<u8>, omnilua::MemoryReservation)> {
+        // Export is optional. A refusal must not turn a successfully compiled
+        // original source into a new error or make a larger VM allowance.
+        self.functions.borrow()[function]
+            .try_dump_lua51(maximum)
+            .ok()
+            .flatten()
     }
 
     pub(super) fn invoke(
