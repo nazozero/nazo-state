@@ -1,0 +1,53 @@
+{
+  "name": "PR158 current immutable source recovery",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-current-source-20261211-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+            "path": "product",
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Export exact tree delta to available ff77 source",
+          "run": "python3 tools/research/pr158_current_source_recovery_r1/recover.py"
+        },
+        {
+          "name": "Retain immutable source recovery",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-current-source-r1-${{ github.run_id }}",
+            "path": "pr158-current-head-source-r1.tar.gz\npr158-current-head-source-r1-archive.json\ncurrent-source-recovery/recovery.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

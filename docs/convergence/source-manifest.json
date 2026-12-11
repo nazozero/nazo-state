@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-current-source-recovery-r1.yml": {
+      "bytes": 1448,
+      "sha256": "603d1956a9d81d0501092a5ee4a9c49707dec98fbc4a173de57ab378789d3e3c"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9704,6 +9708,10 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_current_source_recovery_r1/recover.py": {
+      "bytes": 3566,
+      "sha256": "15224023d5d71d7e033547e27a958788698d29d11bbf41a413a4151bae111287"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
