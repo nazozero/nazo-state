@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-a-followup.yml": {
+      "bytes": 1769,
+      "sha256": "0b678366ccfd7f2783fd361a22aa49f1e075f5e09bcb0c755fffeb7a4d0cba13"
+    },
     ".github/workflows/session-a-owner-study.yml": {
       "bytes": 1620,
       "sha256": "64f4836cd4f9e0720975f955335c75524ecf21580089d8f7f11e1e295594f7cd"
@@ -7136,6 +7140,22 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-a/owner-followup-20261211/README.md": {
+      "bytes": 10671,
+      "sha256": "80d1ed700923f3dd3a991029d0fde46ac6d53a298ca9d1c3708cf977a342c5a0"
+    },
+    "research/pr158-session-a/owner-followup-20261211/followup.py": {
+      "bytes": 23570,
+      "sha256": "d44aa178b62b2f679d584d23be36306d0ccc3cb5ccc36076dab5df580d0fe3a8"
+    },
+    "research/pr158-session-a/owner-followup-20261211/infrastructure-validation.json": {
+      "bytes": 2099,
+      "sha256": "c0c35ec10129e3ca7346252f6fbba7b44ee33c01f6d4c79f2699ce465fdd7d31"
+    },
+    "research/pr158-session-a/owner-followup-20261211/test_followup.py": {
+      "bytes": 11252,
+      "sha256": "7aa7b5b70d9dbecd3398c5f9aff8eecd5967a6af1ccd1ff6fce6f374644a9c20"
     },
     "research/pr158-session-a/owner-study-20261211/README.md": {
       "bytes": 12411,

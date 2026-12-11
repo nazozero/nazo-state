@@ -1,0 +1,55 @@
+name: Session A owner and clock follow-up
+
+on:
+  push:
+    branches: [work/pr158-a-owner-followup-20261211]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-a-followup-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  followup:
+    name: ${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [owner, clock]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check follow-up infrastructure
+        run: python3 -m unittest discover -s research/pr158-session-a/owner-followup-20261211 -p test_followup.py
+      - name: Run the independently preregistered mode
+        env:
+          RUSTUP_TOOLCHAIN: '1.100.0'
+          CARGO_BUILD_JOBS: '2'
+          CARGO_INCREMENTAL: '0'
+        run: >-
+          python3 research/pr158-session-a/owner-followup-20261211/followup.py
+          --mode ${{ matrix.mode }}
+          --work "$RUNNER_TEMP/session-a-followup-${{ matrix.mode }}-work"
+          --output "$RUNNER_TEMP/session-a-followup-${{ matrix.mode }}-results"
+          --budget-seconds 3120
+      - name: Retain original evidence and explicit cell exclusions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-a-followup-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/session-a-followup-${{ matrix.mode }}-results/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
