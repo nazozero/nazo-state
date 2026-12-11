@@ -147,6 +147,12 @@ impl<'a> View<'a> {
         let (_, _, total) = self.record_bounds(left)?;
         self.advance(left, total)
     }
+    pub(super) fn skip_many(&mut self, count: usize, left: bool) -> io::Result<()> {
+        for _ in 0..count {
+            self.skip(left)?;
+        }
+        Ok(())
+    }
     pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
         let (at, n, total) = self.record_bounds(left)?;
         let (a, b) = parts(self.raw, self.h.position(at + 4), n);
