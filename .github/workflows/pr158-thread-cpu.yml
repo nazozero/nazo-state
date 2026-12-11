@@ -18,6 +18,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check compiler-profile parsing and incremental failure retention
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s tools/research/pr158_thread_cpu -p test_controls.py -v
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'

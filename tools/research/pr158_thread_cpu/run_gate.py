@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import signal
 import subprocess
 import sys
@@ -60,6 +61,50 @@ def artifacts(path):
     return result
 
 
+def verify_compiler_profile(stderr, profile, *, unit_test):
+    """Verify actual first-party rustc flags, independently of requested Cargo args."""
+    commands = []
+    for line in stderr.splitlines():
+        if 'Running `' not in line:
+            continue
+        words = shlex.split(line.split('Running `', 1)[1].rsplit('`', 1)[0])
+        if '--crate-name' not in words:
+            continue
+        name = words[words.index('--crate-name')+1]
+        if name not in ('nazo_state', 'nazo_state_server'):
+            continue
+        flags = {}
+        for index, word in enumerate(words):
+            option = words[index+1] if word == '-C' else word[2:] if word.startswith('-C') else None
+            if option is not None:
+                key, _, value = option.partition('=')
+                flags[key] = value or True
+        expected_opt = '3' if profile == 'optimized' else '0'
+        if flags.get('opt-level', '0') != expected_opt or flags.get('debuginfo', '0') != '0':
+            raise ValueError('actual first-party optimization/debug info differs: '+name)
+        if flags.get('lto') not in (None, 'off', 'no') or flags.get('linker-plugin-lto') not in (None, 'off', 'no'):
+            raise ValueError('actual first-party compiler enabled LTO: '+name)
+        if profile == 'optimized' and flags.get('codegen-units') != '128':
+            raise ValueError('actual first-party codegen units differ: '+name)
+        expected_assertions = 'no' if profile == 'optimized' else 'yes'
+        asserted = flags.get('debug-assertions', expected_assertions)
+        if asserted not in ({'no', 'off'} if profile == 'optimized' else {'yes', 'on'}):
+            raise ValueError('actual debug assertion policy differs: '+name)
+        commands.append(dict(crate=name, unit_test='--test' in words, flags=flags, command=line))
+    if not commands or not any(c['crate'] == 'nazo_state_server' and c['unit_test'] == unit_test for c in commands):
+        raise ValueError('actual service rustc command absent for the required target')
+    return commands
+
+
+def verify_artifact_profile(artifact, profile, *, unit_test):
+    actual = artifact['profile']
+    expected = dict(opt_level='3' if profile == 'optimized' else '0', debuginfo=0,
+                    debug_assertions=profile != 'optimized', overflow_checks=profile != 'optimized',
+                    test=unit_test)
+    if any(actual.get(key) != value for key, value in expected.items()):
+        raise ValueError('actual executable Cargo profile differs')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--features', choices=['full', 'minimal'], required=True)
@@ -86,7 +131,7 @@ def main():
             target = output.parent/(output.name+'-'+arm+'-target')
             assert not source.exists() and not target.exists()
             subprocess.run(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(source), revision], check=True)
-            env = {k:v for k,v in os.environ.items() if not k.startswith(('CARGO_PROFILE_', 'NAZO_')) and 'RUSTFLAGS' not in k and k not in ('RUSTC','RUSTDOC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER')}
+            env = {k:v for k,v in os.environ.items() if not k.startswith(('CARGO_PROFILE_', 'NAZO_')) and 'RUSTFLAGS' not in k and k not in ('RUSTC','RUSTDOC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER','RUSTC_BOOTSTRAP','CARGO_BUILD_RUSTC','CARGO_BUILD_TARGET','CARGO_BUILD_RUSTC_WRAPPER','CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER')}
             env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='2', CARGO_INCREMENTAL='0', CARGO_TERM_COLOR='never', RUSTUP_TOOLCHAIN='1.100.0')
             flags = (['--release', '--config', 'profile.release.lto="off"', '--config', 'profile.release.codegen-units=128', '--config', 'profile.release.debug=0'] if args.profile == 'optimized' else ['--config', 'profile.dev.debug=0', '--config', 'profile.test.debug=0'])
             features = [] if args.features == 'full' else ['--no-default-features']
@@ -102,8 +147,8 @@ def main():
             artifact = matches[0]
             assert artifact['fresh'] is False
             assert sorted(artifact['features']) == plan['service_features'][args.features]
-            assert artifact['profile']['opt_level'] == ('3' if args.profile == 'optimized' else '0')
-            assert any('--crate-name nazo_state_server ' in line and '--test' in line for line in (directory/'build.stderr').read_text().splitlines())
+            verify_artifact_profile(artifact, args.profile, unit_test=True)
+            data['actual_test_compiler'] = verify_compiler_profile((directory/'build.stderr').read_text(), args.profile, unit_test=True)
             executable = Path(artifact['executable'])
             data['artifact'] = artifact
             data['binary'] = dict(path=str(executable), bytes=executable.stat().st_size, sha256=sha(executable))
@@ -118,6 +163,8 @@ def main():
                 services = [item for item in artifacts(service_build) if item['target']['name'] == 'nazo-state-server' and item.get('executable')]
                 assert len(services) == 1 and services[0]['fresh'] is False
                 assert sorted(services[0]['features']) == plan['service_features']['full']
+                verify_artifact_profile(services[0], args.profile, unit_test=False)
+                data['actual_server_compiler'] = verify_compiler_profile((directory/'server-build.stderr').read_text(), args.profile, unit_test=False)
                 service = Path(services[0]['executable'])
                 data['server'] = dict(artifact=services[0], bytes=service.stat().st_size, sha256=sha(service))
                 run([sys.executable, str(HERE/'protocol.py'), '--source', str(source), '--server', str(service), '--output', str(directory/'protocol.json')], source, env, directory, 'protocol', 180)

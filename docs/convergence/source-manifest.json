@@ -34,8 +34,8 @@
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
     ".github/workflows/pr158-thread-cpu.yml": {
-      "bytes": 1133,
-      "sha256": "5a09c47690e12e9a2cc1850bf95987861847521918ed5744b399565e64c22cea"
+      "bytes": 1364,
+      "sha256": "ce52be797f0604bc24dd1fccb959c2ec1f4fe50108f8c7a92a6f398556266c6c"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10762,20 +10762,24 @@
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
     "tools/research/pr158_thread_cpu/README.md": {
-      "bytes": 1559,
-      "sha256": "1f5715b6df70412792e092e4fd59cc18a558b2f459f474db05cc7b4405dc8f7b"
+      "bytes": 2133,
+      "sha256": "a6ba236e87c3e76936d3bb99ed1140a7d0b0e1bdbd129dce0cd84850ecf78041"
     },
     "tools/research/pr158_thread_cpu/pair.json": {
       "bytes": 824,
       "sha256": "7f6fb506088a5d767617ff1551be9eef875c497f43946c7684935433e12fbd37"
     },
     "tools/research/pr158_thread_cpu/protocol.py": {
-      "bytes": 1500,
-      "sha256": "19a5853cf9941cf3ac28403faaa19c28f47203bac791112c48cac83bf4a2e27d"
+      "bytes": 2425,
+      "sha256": "957d51aa6e2c27068ed5dabaabeba6244a8217c60368e0d063ee8f83446a1742"
     },
     "tools/research/pr158_thread_cpu/run_gate.py": {
-      "bytes": 8628,
-      "sha256": "469679eb38843cad91bb11054d60a2f91f6c3ab8f0170fef59ddc9f0980289d7"
+      "bytes": 11477,
+      "sha256": "501242ebf03742e4a6525ca6b411e5459008c1b69e038124fcc718c21ec29600"
+    },
+    "tools/research/pr158_thread_cpu/test_controls.py": {
+      "bytes": 3759,
+      "sha256": "3794fd2511625d5906328d6c5a9f2cf568408a17aee3d6d2b6ff3ba62f58d829"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

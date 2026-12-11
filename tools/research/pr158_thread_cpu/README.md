@@ -12,6 +12,15 @@ Every command, build, feature list, ELF digest, exact result and public response
 is retained in the CI artifact. Separate target directories prevent a fresh
 artifact from standing in for a candidate compilation.
 
+The gate verifies the actual first-party rustc commands for optimization level,
+debug info, LTO state and optimized CGU128, and independently verifies Cargo's
+executable profile and assertion policy. Four synthetic Python controls check
+profile drift rejection and failure retention without invoking Rust or a service.
+Public-protocol results are atomically checkpointed before and after each case.
+Each case's original server log stays in the artifact directory; a hard stop
+leaves the current case explicitly incomplete and preserves earlier completed
+case observations.
+
 Thread CPU clocks and rusage both describe CPU consumption, but kernel accounting
 and sampling points can differ. The two-microsecond bracket is a test on the
 observed kernel, not a portable numerical promise. A threshold-edge off-CPU
