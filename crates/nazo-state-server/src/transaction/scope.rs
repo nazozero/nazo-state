@@ -18,6 +18,9 @@ use std::{
 
 pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 
+#[cfg(all(test, not(feature = "search")))]
+mod opaque_tests;
+
 /// A script owns only keys and changed values. Untouched values remain borrowed
 /// under the storage scope, including keys discovered by a Lua callback.
 pub(crate) struct ScopeRows<'a> {
@@ -57,6 +60,20 @@ impl<'a> ScopeRows<'a> {
     ) -> Self {
         self.watches = Some(watches);
         self
+    }
+
+    /// Physical ownership follows the latest overlay, not its live deadline.
+    /// An explicit deletion wins over an expired predecessor; a replacement
+    /// remains stored even when its new deadline has already passed.
+    #[cfg(not(feature = "search"))]
+    fn retained(&self, index: usize) -> bool {
+        match self.rows.changes[index] {
+            TransactionEdit::Value(Change::Delete) => false,
+            TransactionEdit::Value(Change::Put { .. })
+            | TransactionEdit::Put { .. }
+            | TransactionEdit::Representation { .. } => true,
+            _ => self.rows.original[index].is_some() || self.expired.contains(&index),
+        }
     }
 
     fn service_watches(&self) {
@@ -124,6 +141,16 @@ impl Rows for ScopeRows<'_> {
         match self.indexes.get(key) {
             Some(index) => self.rows.entry(*index),
             None => self.read.entry(key),
+        }
+    }
+    #[cfg(not(feature = "search"))]
+    fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        match self.indexes.get(key) {
+            Some(&index) => {
+                let entry = self.rows.entry(index);
+                (entry, entry.is_none() && self.retained(index))
+            }
+            None => self.read.observed_entry(key),
         }
     }
     fn dynamic_keys(&self) -> bool {
@@ -228,6 +255,22 @@ impl Rows for ScopeRows<'_> {
         if changed {
             self.changed(index, deleted);
         }
+        Ok(())
+    }
+    #[cfg(not(feature = "search"))]
+    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
+        if self.rows.entry(index).is_some() || !self.retained(index) {
+            return self.set(index, Change::Delete);
+        }
+        // Explicit metadata removal is physical, even with lazy expiry off.
+        // Ordinary DEL/UNLINK still use set and retain their live-row contract.
+        self.service_watches();
+        let tracking = self.tracked_change(index);
+        self.rows.patches.remove(&index);
+        self.rows.changes[index] = Change::Delete.into();
+        self.expired.remove(&index);
+        tracking.commit();
+        self.changed(index, true);
         Ok(())
     }
     fn put_object(

@@ -139,6 +139,10 @@ pub(super) trait Rows {
     fn lookup(&self, _key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         None
     }
+    #[cfg(not(feature = "search"))]
+    fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        (self.lookup(key), false)
+    }
     fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
         Err(io::Error::other(UndeclaredKey(key.to_vec())))
     }
@@ -166,6 +170,10 @@ pub(super) trait Rows {
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
     fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    #[cfg(not(feature = "search"))]
+    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
+        self.set(index, Change::Delete)
+    }
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
         let change = edit.into_change(self.entry(index))?;
         self.set(index, change)
@@ -258,8 +266,10 @@ pub(super) struct Staged<'a, B> {
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
     #[cfg(feature = "search")]
     search_cache: Option<&'a nazo_state::native::search::order::Cache>,
+    // Fixed-key batches cannot edit catalog metadata. Dynamic scopes must
+    // observe their current overlay instead of caching the initial hint.
     #[cfg(not(feature = "search"))]
-    opaque_catalog: bool,
+    opaque_catalog: Option<bool>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
     batch: RefCell<&'a mut B>,
@@ -280,7 +290,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             #[cfg(feature = "search")]
             search_cache: None,
             #[cfg(not(feature = "search"))]
-            opaque_catalog: false,
+            opaque_catalog: (!batch.dynamic_keys()).then_some(false),
             publications: None,
             keys,
             at: batch.command_time(),
@@ -312,8 +322,8 @@ impl<'a, B: Rows> Staged<'a, B> {
             self.search_cache = db.search_cache();
         }
         #[cfg(not(feature = "search"))]
-        {
-            self.opaque_catalog = db.opaque_search_catalog();
+        if let Some(present) = &mut self.opaque_catalog {
+            *present = db.opaque_search_catalog();
         }
         self
     }
@@ -326,8 +336,8 @@ impl<'a, B: Rows> Staged<'a, B> {
             self.search_cache = db.native_search_cache();
         }
         #[cfg(not(feature = "search"))]
-        {
-            self.opaque_catalog = db.native_opaque_search_catalog();
+        if let Some(present) = &mut self.opaque_catalog {
+            *present = db.native_opaque_search_catalog();
         }
         self
     }
@@ -449,9 +459,21 @@ impl<'a, B: Rows> Staged<'a, B> {
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. } => false,
             TransactionEdit::Value(Change::Put { .. }) | TransactionEdit::Put { .. } => true,
             TransactionEdit::Patch { patch, .. } => !patch.is_empty(),
+            #[cfg(not(feature = "search"))]
+            TransactionEdit::Value(Change::Delete)
+                if nazo_state::native::catalog::search_metadata(key) =>
+            {
+                rows.entry(index).is_some() || rows.observed_lookup(key).1
+            }
             _ => rows.entry(index).is_some(),
         };
         match edit {
+            #[cfg(not(feature = "search"))]
+            TransactionEdit::Value(Change::Delete)
+                if nazo_state::native::catalog::search_metadata(key) =>
+            {
+                rows.delete_retained(index)?;
+            }
             TransactionEdit::Value(change) => rows.set(index, change)?,
             TransactionEdit::Patch { patch, access } => {
                 rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
@@ -502,6 +524,19 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
                 .binary_search(&key)
                 .ok()
                 .and_then(|index| self.rows.entry(index))
+        }
+    }
+    #[cfg(not(feature = "search"))]
+    fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        if self.rows.dynamic_keys() {
+            self.rows.observed_lookup(key)
+        } else {
+            self.keys
+                .binary_search(&key)
+                .ok()
+                .map_or((None, false), |index| {
+                    (self.rows.entry(index), self.rows.expired(index))
+                })
         }
     }
     fn command_time(&self) -> Instant {
@@ -578,11 +613,12 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     #[cfg(not(feature = "search"))]
     fn opaque_search_catalog(&self) -> bool {
-        if !self.opaque_catalog {
-            return false;
+        if let Some(present) = self.opaque_catalog {
+            return present;
         }
         let rows = self.batch.borrow();
-        !rows.dynamic_keys() || rows.lookup(nazo_state::native::catalog::SEARCH).is_some()
+        let (catalog, expired) = rows.observed_lookup(nazo_state::native::catalog::SEARCH);
+        catalog.is_some() || expired
     }
     #[cfg(feature = "search")]
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {

@@ -173,7 +173,8 @@ pub fn scope(
     read: &dyn crate::TransactionRead,
     edits: &[(Vec<u8>, crate::TransactionEdit)],
 ) -> std::io::Result<()> {
-    if read.entry(SEARCH).is_some() {
+    let (catalog, expired) = read.observed_entry(SEARCH);
+    if catalog.is_some() || expired {
         for (key, next) in edits {
             edit(true, key, read.entry(key), next)?;
         }

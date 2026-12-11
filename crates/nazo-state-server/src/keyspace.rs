@@ -83,7 +83,7 @@ pub(super) fn flush(
         #[cfg(not(feature = "search"))]
         let mut edits = {
             let mut edits = Vec::new();
-            read.visit(&mut |key, _| {
+            read.visit_stored_keys(&mut |key| {
                 if nazo_state::native::catalog::search_metadata(key) {
                     edits.push((key.to_vec(), Change::Delete.into()));
                 }

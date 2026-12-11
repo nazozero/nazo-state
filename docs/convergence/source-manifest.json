@@ -946,8 +946,8 @@
       "sha256": "dd88a0553bbd0b6a54f8c67a9051eaa225a04bc56f8334895c2fc7dae74cdb3a"
     },
     "crates/nazo-state-server/src/keyspace.rs": {
-      "bytes": 4104,
-      "sha256": "32f2cc3cda4189fcbda42deeea27763a1072823a27e0f9dd5341524cb7af73bb"
+      "bytes": 4113,
+      "sha256": "ebb077bef44253c8f3df809cdd8c7850129b57d655c13d8c1712b6333dea198d"
     },
     "crates/nazo-state-server/src/lib.rs": {
       "bytes": 68039,
@@ -1026,8 +1026,8 @@
       "sha256": "7c49976ef9c4e64f85a818cc9e44d58cc3df7a772d815f2a1189df425f7abf07"
     },
     "crates/nazo-state-server/src/pipeline.rs": {
-      "bytes": 44911,
-      "sha256": "4ce825f57d126005a68af4add3627d28d8a47f41dcf52a367482da66d4d72ea4"
+      "bytes": 46506,
+      "sha256": "54cd8eb2cd3d1cc1ffdac1697b9c6284aaa243e80bb0e026ae111fef5384c8c6"
     },
     "crates/nazo-state-server/src/published.rs": {
       "bytes": 11023,
@@ -1366,8 +1366,12 @@
       "sha256": "b4fd40f7ace7edaed7a6e8e0318361ec8cfa7c98a5e84704e9aa4e2e62ac7571"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 31023,
-      "sha256": "257a83938212dea35a565cef5fdd933aebfff073f71421eaa679fd6b62821f60"
+      "bytes": 32840,
+      "sha256": "d6d35757cd713e5ef9633b26af8d7bc3b2a1a37e0dacd9d6b70612cbac622092"
+    },
+    "crates/nazo-state-server/src/transaction/scope/opaque_tests.rs": {
+      "bytes": 9768,
+      "sha256": "8d303582d586dec693b718dc74ff4ce94e18d08cb547b692aa7d9a81d014aafc"
     },
     "crates/nazo-state-server/src/transaction/test_support.rs": {
       "bytes": 4898,
@@ -1480,6 +1484,10 @@
     "crates/nazo-state-server/tests/search_capability.rs": {
       "bytes": 14070,
       "sha256": "befc99b996bd5d38e90f3fd0d8aa1e75a6d75e68f1cc7d1e28544b1a7f707cc6"
+    },
+    "crates/nazo-state-server/tests/search_catalog_expiry.rs": {
+      "bytes": 20138,
+      "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53"
     },
     "crates/nazo-state-server/tests/search_catalog_raw.rs": {
       "bytes": 18057,
@@ -7221,6 +7229,10 @@
       "bytes": 3260,
       "sha256": "a71d88b4d32a971a7aafd8ff8fea584b866c352333658a512983ad8381866b8c"
     },
+    "research/pr158-session-e-20261211/expired-scope-v1/README.md": {
+      "bytes": 3526,
+      "sha256": "d8a5edeb88c2d3978f606420e17542e7398586b24da5bb6d34c6c9178a6ce6cd"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8286,8 +8298,8 @@
       "sha256": "0c9bea1e1eb273536f7a7601ddf71a5e28e00f8f466d0dcaf55c6a7abe9507ab"
     },
     "src/native/catalog.rs": {
-      "bytes": 6197,
-      "sha256": "55fa25968078504cddd44b3fdcd2ef5bf49f50fad6c2aa6cfeb347785f5b555e"
+      "bytes": 6255,
+      "sha256": "4bf002f3e1028c5ebed77563a612c359276ac03dc1f7d0a7bc88339ca44a1c87"
     },
     "src/native/field_expiry.rs": {
       "bytes": 16807,
