@@ -139,9 +139,12 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
     use std::io::IoSlice;
 
     debug_assert!(pending.is_empty());
-    let mut headers = vec![[0; 24]; values.len()];
+    // Keep small reply directories within a bounded temporary stack budget.
+    // Wider arrays retain the same heap-backed directory and send algorithm.
+    let mut headers = smallvec::SmallVec::<[[u8; 24]; 8]>::with_capacity(values.len());
+    headers.resize(values.len(), [0; 24]);
     let mut prefix = [0; 24];
-    let mut parts = Vec::with_capacity(1 + 3 * values.len());
+    let mut parts = smallvec::SmallVec::<[IoSlice<'_>; 25]>::with_capacity(1 + 3 * values.len());
     parts.push(IoSlice::new(resp::numeric_line(
         &mut prefix,
         b'*',
@@ -1491,8 +1494,7 @@ mod tests {
         assert_eq!(connection.rx, b"bcd");
     }
 
-    #[test]
-    fn partial_array_writes_own_exactly_the_unsent_frame() {
+    fn check_partial_array_writes(values: &[Option<&[u8]>], version: resp_codec::RespVersion) {
         struct Sink {
             result: io::Result<usize>,
             bytes: Vec<u8>,
@@ -1515,10 +1517,17 @@ mod tests {
             }
         }
 
-        let values: [Option<&[u8]>; 4] = [Some(b"abc"), None, Some(b""), Some(b"xyz")];
         let mut frame = Vec::new();
-        resp::bulk_array(&mut frame, &values);
-        let size = resp::array_size(&values).unwrap();
+        let size = match version {
+            resp_codec::RespVersion::Resp2 => {
+                resp::bulk_array(&mut frame, values);
+                resp::array_size(values).unwrap()
+            }
+            resp_codec::RespVersion::Resp3 => {
+                resp::bulk_array_version(&mut frame, values, version);
+                resp::array_size_version(values, version).unwrap()
+            }
+        };
         assert_eq!(size, frame.len());
 
         for n in 1..=size {
@@ -1527,14 +1536,7 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            send_large_array(
-                &mut sock,
-                &mut pending,
-                &values,
-                size,
-                resp_codec::RespVersion::Resp2,
-            )
-            .unwrap();
+            send_large_array(&mut sock, &mut pending, values, size, version).unwrap();
             assert_eq!(sock.bytes, &frame[..n]);
             assert_eq!(pending, &frame[n..]);
         }
@@ -1544,14 +1546,7 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            send_large_array(
-                &mut sock,
-                &mut pending,
-                &values,
-                size,
-                resp_codec::RespVersion::Resp2,
-            )
-            .unwrap();
+            send_large_array(&mut sock, &mut pending, values, size, version).unwrap();
             assert!(sock.bytes.is_empty());
             assert_eq!(pending, frame);
         }
@@ -1567,16 +1562,40 @@ mod tests {
                 bytes: Vec::new(),
             };
             let mut pending = Vec::new();
-            let err = send_large_array(
-                &mut sock,
-                &mut pending,
-                &values,
-                size,
-                resp_codec::RespVersion::Resp2,
-            )
-            .unwrap_err();
+            let err = send_large_array(&mut sock, &mut pending, values, size, version).unwrap_err();
             assert_eq!(err.kind(), expected);
             assert!(pending.is_empty());
+        }
+    }
+
+    #[test]
+    fn partial_array_writes_own_exactly_the_unsent_frame() {
+        let values: [Option<&[u8]>; 4] = [Some(b"abc"), None, Some(b""), Some(b"xyz")];
+        check_partial_array_writes(&values, resp_codec::RespVersion::Resp2);
+    }
+
+    #[test]
+    fn partial_array_writes_preserve_protocols_across_inline_directory_limit() {
+        use resp_codec::RespVersion::{Resp2, Resp3};
+
+        for count in [8, 9] {
+            let dense = vec![Some(b"a\0\r\n".as_slice()); count];
+            let mixed: Vec<_> = (0..count)
+                .map(|index| match index % 3 {
+                    0 => Some(b"a\0\r\n".as_slice()),
+                    1 => None,
+                    _ => Some(b"".as_slice()),
+                })
+                .collect();
+            let missing = vec![None; count];
+            for version in [Resp2, Resp3] {
+                // Dense arrays fill every I/O slot on either side of the
+                // inline limit. Missing and empty values exercise different
+                // frame shapes and both protocol versions' null encodings.
+                for values in [&dense, &mixed, &missing] {
+                    check_partial_array_writes(values, version);
+                }
+            }
         }
     }
 
