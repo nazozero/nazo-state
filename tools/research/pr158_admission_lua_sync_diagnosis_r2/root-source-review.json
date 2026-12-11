@@ -1,0 +1,32 @@
+{
+  "schema": "pr158-admission-lua-sync-root-source-review-r2",
+  "script": {
+    "bytes": 24185,
+    "sha256": "352f3e9bbe0169336b6d42433b9545efa7f481f55520bb4e7518b1dc8920bfb2"
+  },
+  "download_tool": {
+    "bytes": 7944,
+    "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+  },
+  "original_helper": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+  "original_run": 48889534556,
+  "original_job": 150352166565,
+  "artifact": {
+    "id": 16578199603,
+    "bytes": 3749733,
+    "sha256": "ff6907633bc607f49d33cf239e7016b186f49b99cdf4a0daa776de88c02804b6"
+  },
+  "source_checks": [
+    "Read full script; no subprocess/compiler/product/network execution from diagnosis itself.",
+    "Exact original source pins and 8-term predicate AST shapes are required; no import/exec/eval of original helper.",
+    "All 180 original rows must match frozen order/limits/cases and exact original failed execution.",
+    "Original raw and source inventory are rehashed before and after read-only diagnosis.",
+    "Count/time/cap flags, raw histograms, protocol/phase/exits and reopen observations are exposed separately."
+  ],
+  "limits": [
+    "This is new reconstructed revision 2; not the lost draft's bytes.",
+    "A green diagnostic means the old failed predicate was explained, not that the product gate passes.",
+    "Other original validator gates are not certified; detailed observation booleans remain available.",
+    "Ordinary metadata correction is excluded; budgets/data are unchanged."
+  ]
+}

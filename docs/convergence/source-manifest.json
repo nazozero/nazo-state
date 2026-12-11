@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15277,
+      "sha256": "083d5f5d995e11aeb354058a5ac1aeafabe406acc50aad534ebb9b0658068273"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-admission-lua-sync-diagnosis-r2.yml": {
+      "bytes": 2514,
+      "sha256": "e474671a337132d3b0a50b8f8d93e91844636b4cd04b6c0949b578fc00e610c4"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,22 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_admission_lua_sync_diagnosis_r2/README.md": {
+      "bytes": 536,
+      "sha256": "c590a6d640c7e72f65ce100a1001d41dfa5f10a319bb59f6b620cf62b34768ed"
+    },
+    "tools/research/pr158_admission_lua_sync_diagnosis_r2/diagnose.py": {
+      "bytes": 24185,
+      "sha256": "352f3e9bbe0169336b6d42433b9545efa7f481f55520bb4e7518b1dc8920bfb2"
+    },
+    "tools/research/pr158_admission_lua_sync_diagnosis_r2/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_admission_lua_sync_diagnosis_r2/root-source-review.json": {
+      "bytes": 1516,
+      "sha256": "d66dc3407a5088c0780eab7e8f775eaf34c828227690ea66af5c59ecc6f32d61"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

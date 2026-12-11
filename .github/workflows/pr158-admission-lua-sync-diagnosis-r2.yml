@@ -1,0 +1,64 @@
+{
+  "name": "PR158 Admission Lua Sync: read original failed predicate",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-admission-lua-sync-diagnosis-r2"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "read-original-failure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_admission_ci_measure_r1"
+          }
+        },
+        {
+          "name": "Parse new diagnosis source",
+          "run": "python3 -m py_compile tools/research/pr158_admission_lua_sync_diagnosis_r2/diagnose.py tools/research/pr158_admission_lua_sync_diagnosis_r2/download.py"
+        },
+        {
+          "name": "Read the exact original failed Lua Sync ZIP",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_admission_lua_sync_diagnosis_r2/download.py --id 16578199603 --run 48889534556 --head e6e3781c49d433de8d5238ec592ab940ea445cce --bytes 3749733 --sha256 ff6907633bc607f49d33cf239e7016b186f49b99cdf4a0daa776de88c02804b6 --output \"$RUNNER_TEMP/original\""
+        },
+        {
+          "name": "Observe every raw row and split the exact original predicate",
+          "run": "python3 -B tools/research/pr158_admission_lua_sync_diagnosis_r2/diagnose.py --artifact-zip \"$RUNNER_TEMP/original/original.zip\" --archive-dir \"$RUNNER_TEMP/original/archive\" --source-kit original-source/tools/research/pr158_admission_ci_measure_r1 --output \"$RUNNER_TEMP/diagnosis\""
+        },
+        {
+          "name": "Retain unchanged source evidence and new read-only diagnosis",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "admission-lua-sync-diagnosis-r2-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original/original.zip\n${{ runner.temp }}/original/acquisition.json\n${{ runner.temp }}/diagnosis/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
