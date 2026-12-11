@@ -776,7 +776,13 @@ impl Decoder {
         input: &[u8],
         version: RespVersion,
     ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
-        self.normalize_request_with(input, version, |_| {})
+        self.normalize_request_with(input, version, |args, encoder| {
+            for arg in args {
+                encoder.request_argument(&without_attributes(arg))?;
+            }
+            Ok(())
+        })
+        .map(|request| request.map(|(wire, (), used)| (wire, used)))
     }
 
     pub(crate) fn normalize_command(
@@ -784,17 +790,30 @@ impl Decoder {
         input: &[u8],
         version: RespVersion,
     ) -> Result<Option<(NormalizedRequest, usize)>, CodecError> {
-        let mut spans = Vec::new();
-        self.normalize_request_with(input, version, |span| spans.push((span.start, span.end)))
-            .map(|request| request.map(|(wire, used)| (NormalizedRequest { wire, spans }, used)))
+        self.normalize_request_with(input, version, |args, encoder| {
+            let mut spans = args
+                .map(|arg| {
+                    let span = encoder.request_argument(&without_attributes(arg))?;
+                    Ok((span.start, span.end))
+                })
+                .collect::<Result<Vec<_>, CodecError>>()?;
+            // Consuming collection can reuse the larger Frame allocation.
+            // Retain only the completed command's offset directory afterward.
+            spans.shrink_to_fit();
+            Ok(spans)
+        })
+        .map(|request| request.map(|(wire, spans, used)| (NormalizedRequest { wire, spans }, used)))
     }
 
-    fn normalize_request_with(
+    fn normalize_request_with<'input, T>(
         &mut self,
-        input: &[u8],
+        input: &'input [u8],
         version: RespVersion,
-        mut record: impl FnMut(Range<usize>),
-    ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
+        encode: impl FnOnce(
+            std::vec::IntoIter<Frame<'input>>,
+            &mut Encoder<'_>,
+        ) -> Result<T, CodecError>,
+    ) -> Result<Option<(Vec<u8>, T, usize)>, CodecError> {
         let limits = Limits {
             max_items: crate::limits::MAX_COMMAND_ARGS + 1,
             ..Limits::default()
@@ -819,12 +838,8 @@ impl Decoder {
             items: 0,
         };
         encoder.number(b'*', args.len())?;
-        for arg in args {
-            // The encoder already knows the payload boundaries. Keep them for
-            // the service without parsing its own generated RESP2 wire again.
-            record(encoder.request_argument(&without_attributes(arg))?);
-        }
-        Ok(Some((out, used)))
+        let encoded = encode(args.into_iter(), &mut encoder)?;
+        Ok(Some((out, encoded, used)))
     }
 }
 
