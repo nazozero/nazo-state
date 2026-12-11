@@ -142,6 +142,7 @@ impl<'a> View<'a> {
     }
     // Skipping still validates both record lengths and the final cursor. It
     // does not need a contiguous payload, even when that payload wraps.
+    #[inline]
     pub(super) fn skip(&mut self, left: bool) -> io::Result<()> {
         let (_, _, total) = self.record_bounds(left)?;
         self.advance(left, total)

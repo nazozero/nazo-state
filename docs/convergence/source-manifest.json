@@ -8234,8 +8234,8 @@
       "sha256": "90a9297f13fd7a18f20f32ccb6a9d9023032f405e7bd5612a7f13067a10b3f17"
     },
     "src/native/list/ring.rs": {
-      "bytes": 16126,
-      "sha256": "c149ed0f5e987ac617b15366170f000658488b8753e7ec4b6cc522b3c69e1ca0"
+      "bytes": 16140,
+      "sha256": "485885c1ef9e9ec2cf27b49d2da27842ca9bccb89e5c1a5698aa5cd263f0aea3"
     },
     "src/native/list/single_read_tests.rs": {
       "bytes": 10081,
