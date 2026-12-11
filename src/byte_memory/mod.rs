@@ -57,6 +57,8 @@ pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
 pub use watch::{KeyObserver, KeyPublication, KeyWatch};
 #[cfg(test)]
+mod read_tests;
+#[cfg(test)]
 mod tests;
 pub(crate) use table::Table;
 
