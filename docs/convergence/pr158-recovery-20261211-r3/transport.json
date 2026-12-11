@@ -1,0 +1,131 @@
+{
+  "schema": "pr158-frozen-evidence-checkpoint-r3-parts",
+  "archive": "evidence.tar.xz",
+  "bytes": 4756020,
+  "sha256": "dc4133a6d1a07ec5ae1587d4d0830dbb342967bd4ecfca3b222a5b6f5c0f4148",
+  "parts": [
+    {
+      "path": "evidence.tar.xz.part-000",
+      "offset": 0,
+      "bytes": 262144,
+      "sha256": "46c6f90d19335ffbc2913800654052be3c8250976592e2e381b1f821ab02d772"
+    },
+    {
+      "path": "evidence.tar.xz.part-001",
+      "offset": 262144,
+      "bytes": 262144,
+      "sha256": "6bd22841f1c3ef451237e65031390a5edf94648fc01ff621fb65ff29a4b4ce56"
+    },
+    {
+      "path": "evidence.tar.xz.part-002",
+      "offset": 524288,
+      "bytes": 262144,
+      "sha256": "09e4d0bc4f089fb1b7e49614f2a29395deb36206cddb73034f1d82d87ba43500"
+    },
+    {
+      "path": "evidence.tar.xz.part-003",
+      "offset": 786432,
+      "bytes": 262144,
+      "sha256": "6d5eb71a793f6d9b71f11d5a027f5aa0c86a9c5c2bb68b314996dc072c401e95"
+    },
+    {
+      "path": "evidence.tar.xz.part-004",
+      "offset": 1048576,
+      "bytes": 262144,
+      "sha256": "ab7f4d60bac93bf3cadbf97fd96069099ecb3306ed3ce320107166c697980da6"
+    },
+    {
+      "path": "evidence.tar.xz.part-005",
+      "offset": 1310720,
+      "bytes": 262144,
+      "sha256": "8a374122c84e3567b70afd11dc21a5732fc5712525adb8dede047aa86a802b4b"
+    },
+    {
+      "path": "evidence.tar.xz.part-006",
+      "offset": 1572864,
+      "bytes": 262144,
+      "sha256": "fa7192f3c413eaf711b0c0d74cf1e44d802c5cb058f1abcfaf1468ffcd283f04"
+    },
+    {
+      "path": "evidence.tar.xz.part-007",
+      "offset": 1835008,
+      "bytes": 262144,
+      "sha256": "0cd56df68fad8f129e067e29c34a58af37b526c9a42a91207e54c68bf0c5fb87"
+    },
+    {
+      "path": "evidence.tar.xz.part-008",
+      "offset": 2097152,
+      "bytes": 262144,
+      "sha256": "808fdc4bff67f6390bd2671875fd02e30431c136cfaddd893dc8e584a61ac466"
+    },
+    {
+      "path": "evidence.tar.xz.part-009",
+      "offset": 2359296,
+      "bytes": 262144,
+      "sha256": "daaa9521ec0c852c92fef5b5b76b78177b5bb1601eab53c1b8485ee9337430c4"
+    },
+    {
+      "path": "evidence.tar.xz.part-010",
+      "offset": 2621440,
+      "bytes": 262144,
+      "sha256": "2057610aa4d9d11c9087a7e1d1c70642f24b7fa5e4b40688ca983320a1dee2f3"
+    },
+    {
+      "path": "evidence.tar.xz.part-011",
+      "offset": 2883584,
+      "bytes": 262144,
+      "sha256": "a7d3f26381201068864fae71149163854b57d590fea415016293206710fbf424"
+    },
+    {
+      "path": "evidence.tar.xz.part-012",
+      "offset": 3145728,
+      "bytes": 262144,
+      "sha256": "7a7be98223703e0ff34916816b96a87026617ecbe47225206638ba0e7fcc84ce"
+    },
+    {
+      "path": "evidence.tar.xz.part-013",
+      "offset": 3407872,
+      "bytes": 262144,
+      "sha256": "80af826acdd81631e2ab225a92424e6d50aa1d125cfeb01615316315f21797ad"
+    },
+    {
+      "path": "evidence.tar.xz.part-014",
+      "offset": 3670016,
+      "bytes": 262144,
+      "sha256": "8ada30f32583076e98eb1ab3b12eb0b826443fc909a8108aa6a65dacc85defd0"
+    },
+    {
+      "path": "evidence.tar.xz.part-015",
+      "offset": 3932160,
+      "bytes": 262144,
+      "sha256": "3b81721c519d3a6cc0016fa13738aaa06ff3e0f7637d9dae84ac6953708384ce"
+    },
+    {
+      "path": "evidence.tar.xz.part-016",
+      "offset": 4194304,
+      "bytes": 262144,
+      "sha256": "060f2f5e17dc1ad5267edebb11cd928894665fc803abd6a0a6279a72f850030b"
+    },
+    {
+      "path": "evidence.tar.xz.part-017",
+      "offset": 4456448,
+      "bytes": 262144,
+      "sha256": "ecf41e6c1269f07649ec044bbe514921349ce51796678caba392389d8d01a548"
+    },
+    {
+      "path": "evidence.tar.xz.part-018",
+      "offset": 4718592,
+      "bytes": 37428,
+      "sha256": "bd9f4a6f8ed8de8a346445712fac40e2dc5ef18b3f1b0321e6bd54ffeb1e6913"
+    }
+  ],
+  "raw_cells": 933,
+  "counts": {
+    "historical_main_head_native": 81,
+    "bootstrap_ci": 144,
+    "bootstrap_local_adverse": 144,
+    "lua_four_arm_ci": 240,
+    "native_totals_ci": 324
+  },
+  "status": "research checkpoint; PR158 task incomplete; no adoption claim"
+}

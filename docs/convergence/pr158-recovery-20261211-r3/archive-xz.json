@@ -1,0 +1,10 @@
+{
+  "schema": "pr158-evidence-archive-xz-r3",
+  "bytes": 4756020,
+  "sha256": "dc4133a6d1a07ec5ae1587d4d0830dbb342967bd4ecfca3b222a5b6f5c0f4148",
+  "uncompressed_tar_bytes": 91187200,
+  "uncompressed_tar_sha256": "d2b551b635aa95b3bc9897abcbdba775bc2b3ea0102e12a23c5c1ace47919ec8",
+  "equivalent_to_original_gzip_sha256": "fbe3c2ba61f995059eadb4e3c05530e296e8f9a103b715a72c4bf2e82c657b55",
+  "seconds": 15.095582853999076,
+  "reason": "Smaller transport of identical original frozen tar bytes; no input data changed"
+}
