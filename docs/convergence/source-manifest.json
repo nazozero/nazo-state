@@ -8798,8 +8798,8 @@
       "sha256": "0710327a529ec3b0c4b563ace0535b3e7eebe02c83abf80562b480ccda0d6073"
     },
     "tools/redis_compat/cluster.py": {
-      "bytes": 17798,
-      "sha256": "e142c1ff3a0e4cac8988761c42870d333bbd60cd02687c9bd42fe49a037dbf62"
+      "bytes": 18414,
+      "sha256": "a0ebbd420f16c550ed49756dffb8813e5345d84f5c54b0feba7ea7f2e68d093f"
     },
     "tools/redis_compat/cluster_asm_boundary.py": {
       "bytes": 7080,

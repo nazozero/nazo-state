@@ -260,6 +260,18 @@ def failover(candidate, cli, reference=None, master_index=0):
                                       "nodes": request(ports[3], "CLUSTER", "NODES"),
                                       "replication": request(master, "INFO", "REPLICATION"),
                                       "logs": {p.name: p.read_text()[-6000:] for p in root.glob("*.log")}})
+            replica_id = bytes.fromhex(request(ports[3], "CLUSTER", "MYID")[1]).decode()
+
+            def redis_knows_replica():
+                nodes = bytes.fromhex(request(master, "CLUSTER", "NODES")[1]).decode()
+                for line in nodes.splitlines():
+                    node, _, flags, parent, *_ = line.split()
+                    if node == replica_id:
+                        return "slave" in flags.split(",") and parent == master_id
+                return False
+
+            # Redis ignores MFSTART until its cluster view names the sender as its replica.
+            wait_for(redis_knows_replica)
             assert request(ports[3], "CLUSTER", "FAILOVER") == ["+", "OK"]
             wait_for(lambda: request(ports[3], "ROLE")[1][0] == ["$", b"master".hex()]
                      and request(master, "ROLE")[1][0] == ["$", b"slave".hex()], 15)
