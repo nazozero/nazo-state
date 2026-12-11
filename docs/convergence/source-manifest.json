@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-e-handoff.yml": {
+      "bytes": 3634,
+      "sha256": "d457d42a0f34eda4f47744bb39311ecb399dd72ec619adcfa931296324675370"
+    },
     ".github/workflows/session-e-study.yml": {
       "bytes": 2580,
       "sha256": "71e311e0ac64f0b4ba67167d0709c5415b278a4286b310a4ae988f2cd4a8bf3b"
@@ -7117,6 +7121,10 @@
       "bytes": 16769,
       "sha256": "6742eb6f90f9dcfc363cb0474731bb07702336acfd93975a843c9f03ce035d05"
     },
+    "research/pr158-session-e-20261211/README-handoff.md": {
+      "bytes": 16148,
+      "sha256": "341a680ada3843648106e764ca64d9a239ac7c01ceafa1dc4c838ebaef8d67c9"
+    },
     "research/pr158-session-e-20261211/README.md": {
       "bytes": 9463,
       "sha256": "2f604bef518ff48dc46c645b160c7a6e5eef37311cf77bad806e4d82863eae41"
@@ -7125,6 +7133,10 @@
       "bytes": 6262,
       "sha256": "42249d58c21c35d5878b4c0b825485439e8634df22544745d1190cec2c5267dd"
     },
+    "research/pr158-session-e-20261211/capability_study.py": {
+      "bytes": 66942,
+      "sha256": "7ee84daa689e7d07b26c2d14e0a8945b548804f7e6275ad39b4c26d3997652a0"
+    },
     "research/pr158-session-e-20261211/ci_study.py": {
       "bytes": 51171,
       "sha256": "3774f24a22ea6a3246b42ecf6b6c99f5d63e6b1265db7de591e69bf7d0adbb4f"
@@ -7132,6 +7144,18 @@
     "research/pr158-session-e-20261211/cluster_oracle.py": {
       "bytes": 35414,
       "sha256": "951de3ee858f439476fb4c25531e7c2b46e63fe6e3e439965c38cd14c1d4a869"
+    },
+    "research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs": {
+      "bytes": 18057,
+      "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc"
+    },
+    "research/pr158-session-e-20261211/common-admission/search_list_admission.rs": {
+      "bytes": 9647,
+      "sha256": "28cda79ee98e2f832c99582ac4139f05ede335f1f1873f882e1cd6f1e608ddf9"
+    },
+    "research/pr158-session-e-20261211/common-admission/source-identity.json": {
+      "bytes": 900,
+      "sha256": "6a1f2a438016248bdcb72598f3bc294b5898efd9eef08465fb4cfadd5c019632"
     },
     "research/pr158-session-e-20261211/core_tests.py": {
       "bytes": 4892,
@@ -7205,6 +7229,22 @@
       "bytes": 11690,
       "sha256": "6501b4450cd23794e24d42e73c787cab9fc2a7144e53295512d38550d75a29be"
     },
+    "research/pr158-session-e-20261211/evidence/handoff-plan-only/declaration.json": {
+      "bytes": 6585,
+      "sha256": "2bc132f4258e807270de20ab38fd732fa7a841be0a0ae0a90578552bbc89b126"
+    },
+    "research/pr158-session-e-20261211/evidence/handoff-plan-only/result.json": {
+      "bytes": 925,
+      "sha256": "988e498b46c52ef148cb8ab19263412d13152cac77810b5615e9b451bcb0f775"
+    },
+    "research/pr158-session-e-20261211/evidence/handoff-workflow-plan/declaration.json": {
+      "bytes": 7234,
+      "sha256": "b64056d4619a63c2a62349212cd8e4488f8c8c4f6d145c501b4123a5f24914e6"
+    },
+    "research/pr158-session-e-20261211/evidence/handoff-workflow-plan/result.json": {
+      "bytes": 925,
+      "sha256": "7e8f7900e39c97177bd55baa5b5e98fb0807476e5ea5d7e20320caebdf9a088c"
+    },
     "research/pr158-session-e-20261211/evidence/latest-ci-receipt.json": {
       "bytes": 5559,
       "sha256": "a37d96c4d233bd12d2518918f191b868a249ec27c897bf0a4ca0221f53df0b81"
@@ -7216,6 +7256,10 @@
     "research/pr158-session-e-20261211/evidence/parent-preflight-v1/result.json": {
       "bytes": 8929,
       "sha256": "5bbbb0a099e66150d3cb65467933bbbcab9aa4fc665a3bb3fa8b2bd3a06d1747"
+    },
+    "research/pr158-session-e-20261211/expired_catalog_scope_oracle.rs": {
+      "bytes": 9785,
+      "sha256": "faf72c2bc14e162dc524cd7f1e12fb3fe6ef1843330464e85ffd2929fced9ec1"
     },
     "research/pr158-session-e-20261211/harness-copy-receipt.json": {
       "bytes": 2451,

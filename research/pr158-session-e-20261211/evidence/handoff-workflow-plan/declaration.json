@@ -1,0 +1,213 @@
+{
+  "schema": "pr158-session-e-capability-study-v1",
+  "declared_at": "2026-12-11T10:36:58.222108+00:00",
+  "correctness_only": true,
+  "performance_result": false,
+  "requested_ref": "02aa9828e274bd9276964c7a92989f77fd08aaff",
+  "source_selection": "one exact 40-hex commit, never a moving branch/tag; resolved only on execution",
+  "repo": "/workspace/scratch/8723926469fb/nazo-state-e-study",
+  "source_worktree": "/workspace/scratch/8723926469fb/validation/e-handoff-workflow-plan-v1/worktrees/source",
+  "one_source_path_for_all_builds": true,
+  "profile": {
+    "name": "dev",
+    "opt_level": 0,
+    "debug": 0,
+    "lto": "off",
+    "codegen_units": 128,
+    "jobs": 2,
+    "incremental": false,
+    "debug_assertions": true,
+    "overflow_checks": true
+  },
+  "toolchain": {
+    "rust_version": "1.100.0",
+    "cargo_requested": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "rustc_requested": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "target": "explicit native Linux GNU triple from validated rustc -Vv"
+  },
+  "builds": {
+    "full": {
+      "cargo_features": "service defaults",
+      "core_features_exact": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "service_features": "committed default closure"
+    },
+    "reduced": {
+      "cargo_features": "--no-default-features --features sentinel,vector,timeseries,probabilistic",
+      "core_features_exact": [
+        "fixed-clock",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "timeseries",
+        "vector"
+      ],
+      "service_features_exact": [
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "union": {
+      "cargo_features": "--no-default-features --features nazo-state/search,sentinel,vector,timeseries,probabilistic",
+      "core_features_exact": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "service_features_exact": [
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    }
+  },
+  "build_target": "nazo-state-server library; execute linked embedded/native oracles, no service listener",
+  "dependency_identity": "Cargo JSON target-triple path disambiguation; copied CAS rlibs/proc-macros/native link dirs before linking",
+  "handoff_order": [
+    {
+      "mode": "write",
+      "phase": "seed",
+      "flavor": "full"
+    },
+    {
+      "mode": "write",
+      "phase": "reduced",
+      "flavor": "reduced"
+    },
+    {
+      "mode": "write",
+      "phase": "verify",
+      "flavor": "full"
+    },
+    {
+      "mode": "sync",
+      "phase": "seed",
+      "flavor": "full"
+    },
+    {
+      "mode": "sync",
+      "phase": "reduced",
+      "flavor": "reduced"
+    },
+    {
+      "mode": "sync",
+      "phase": "verify",
+      "flavor": "full"
+    }
+  ],
+  "protocol": "phase_ack -> one stdin newline -> done(store_closed) -> process exit 0 -> next opener",
+  "fixture": {
+    "hash_documents": 2,
+    "json_documents": 2,
+    "indexes": 2,
+    "ordinary_strings": 1,
+    "shards": 4,
+    "resp": 2,
+    "deadline": "seed wall now + 48 hours, exact UNIX milliseconds"
+  },
+  "native_scope": "all physical bytes, real FT/FD/FC, no_evict and exact absolute expiry before queries on reopen",
+  "failure_policy": "all raw logs/rows retained; no retries, tolerance, repair, trimming or deletion",
+  "failed_mode": "stop that dependent chain; try the other fresh mode if the fixed wall budget remains",
+  "durability_scope": "normal checkpoint and clean-process handoff; no crash/SIGKILL/power-loss guarantee",
+  "shared_oracles": [
+    {
+      "id": "admission-000",
+      "input": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e-study/research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs",
+        "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc",
+        "bytes": 18057
+      },
+      "frozen_filename": "oracle-000-search_catalog_raw.rs",
+      "flavors": [
+        "reduced",
+        "union"
+      ],
+      "self_contained_rust_test": true,
+      "cfg": "handoff_reduced or handoff_union; feature=actual service features; core_feature=actual core features"
+    },
+    {
+      "id": "admission-001",
+      "input": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e-study/research/pr158-session-e-20261211/common-admission/search_list_admission.rs",
+        "sha256": "28cda79ee98e2f832c99582ac4139f05ede335f1f1873f882e1cd6f1e608ddf9",
+        "bytes": 9647
+      },
+      "frozen_filename": "oracle-001-search_list_admission.rs",
+      "flavors": [
+        "reduced",
+        "union"
+      ],
+      "self_contained_rust_test": true,
+      "cfg": "handoff_reduced or handoff_union; feature=actual service features; core_feature=actual core features"
+    },
+    {
+      "id": "admission-002",
+      "input": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e-study/research/pr158-session-e-20261211/expired_catalog_scope_oracle.rs",
+        "sha256": "faf72c2bc14e162dc524cd7f1e12fb3fe6ef1843330464e85ffd2929fced9ec1",
+        "bytes": 9785
+      },
+      "frozen_filename": "oracle-002-expired_catalog_scope_oracle.rs",
+      "flavors": [
+        "reduced",
+        "union"
+      ],
+      "self_contained_rust_test": true,
+      "cfg": "handoff_reduced or handoff_union; feature=actual service features; core_feature=actual core features"
+    }
+  ],
+  "shared_oracle_execution": {
+    "order": "before handoff, source order then reduced/union order; discovery then all tests serially",
+    "failure": "retain assertion/panic and continue other common tests; final status still fails",
+    "counterexample": "only complete libtest FAILED+101+actual panic is a candidate for manual attribution",
+    "invalid": "build/link/timeout/zero/ignored/filtered/incomplete outputs never establish a counterexample",
+    "data_environment": "TMPDIR=output/owned-test-dirs/<oracle>/<flavor>; NAZO_CAPABILITY_OUTPUT per run"
+  },
+  "budgets_seconds": {
+    "whole_job": 1080,
+    "one_build": 480,
+    "one_link": 180,
+    "one_handoff_phase": 60,
+    "union_tests": 120
+  },
+  "workflow": "20-minute correctness job; always upload output even on failure; never add to perf results",
+  "cleanup": "only child process groups started by this script; keep all files and the owned detached worktree",
+  "artifact_upload": {
+    "include": [
+      "root JSON receipts",
+      "harness",
+      "commands",
+      "builds/*/manifest.json",
+      "builds/*/cargo*",
+      "builds/*/source-*.json",
+      "handoff",
+      "shared-oracles",
+      "owned-test-dirs"
+    ],
+    "exclude": [
+      "private-target",
+      "dependency-cas",
+      "builds/*/deps",
+      "builds/*/native-link",
+      "worktrees"
+    ],
+    "note": "the runner retains all files; workflow uploads focused receipts/data, not mutable targets or dependency copies"
+  },
+  "plan_only": true
+}

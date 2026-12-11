@@ -1,0 +1,28 @@
+{
+  "schema": "pr158-session-e-capability-study-v1",
+  "started": "2026-12-11T10:29:41.447023+00:00",
+  "status": "planned_only",
+  "plan_only": true,
+  "requested_ref": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "correctness_only": true,
+  "performance_result": false,
+  "finished": "2026-12-11T10:29:41.450744+00:00",
+  "declaration": {
+    "path": "/workspace/scratch/8723926469fb/capability-plan-static-final-20261211/declaration.json",
+    "sha256": "2bc132f4258e807270de20ab38fd732fa7a841be0a0ae0a90578552bbc89b126",
+    "bytes": 6585
+  },
+  "harness": {
+    "path": "/workspace/scratch/8723926469fb/capability-plan-static-final-20261211/harness-manifest.json",
+    "sha256": "fc7e850c5453372c6e2ebbc63e0aad08afee3a6ba0bb48eee428a968fe580d9d",
+    "bytes": 1897
+  },
+  "not_executed": [
+    "Git source resolution",
+    "toolchain version validation",
+    "build",
+    "link",
+    "handoff",
+    "union tests"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "pr158-session-e-capability-study-v1",
+  "started": "2026-12-11T10:36:58.221993+00:00",
+  "status": "planned_only",
+  "plan_only": true,
+  "requested_ref": "02aa9828e274bd9276964c7a92989f77fd08aaff",
+  "correctness_only": true,
+  "performance_result": false,
+  "finished": "2026-12-11T10:36:58.227223+00:00",
+  "declaration": {
+    "path": "/workspace/scratch/8723926469fb/validation/e-handoff-workflow-plan-v1/declaration.json",
+    "sha256": "b64056d4619a63c2a62349212cd8e4488f8c8c4f6d145c501b4123a5f24914e6",
+    "bytes": 7234
+  },
+  "harness": {
+    "path": "/workspace/scratch/8723926469fb/validation/e-handoff-workflow-plan-v1/harness-manifest.json",
+    "sha256": "772b0f2cc909cdc5d11a57c4746da625ba3b2c431fc3526990197585f1a0a64b",
+    "bytes": 2381
+  },
+  "not_executed": [
+    "Git source resolution",
+    "toolchain version validation",
+    "build",
+    "link",
+    "handoff",
+    "union tests"
+  ]
+}

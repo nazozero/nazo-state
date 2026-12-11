@@ -1,0 +1,19 @@
+{
+  "search_catalog_raw.rs": {
+    "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc",
+    "bytes": 18057,
+    "source_commit": "02aa9828e274bd9276964c7a92989f77fd08aaff",
+    "scope": "same frozen source linked against parent and candidate with reduced and union dependencies"
+  },
+  "search_list_admission.rs": {
+    "sha256": "28cda79ee98e2f832c99582ac4139f05ede335f1f1873f882e1cd6f1e608ddf9",
+    "bytes": 9647,
+    "source_commit": "02aa9828e274bd9276964c7a92989f77fd08aaff",
+    "scope": "same frozen source linked against parent and candidate with reduced and union dependencies"
+  },
+  "expired_catalog_scope_oracle.rs": {
+    "sha256": "faf72c2bc14e162dc524cd7f1e12fb3fe6ef1843330464e85ffd2929fced9ec1",
+    "bytes": 9785,
+    "scope": "pending direct versus dynamic expiry admission consistency, including live/deleted controls; no runtime result at freeze"
+  }
+}

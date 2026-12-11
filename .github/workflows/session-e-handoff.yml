@@ -1,0 +1,79 @@
+name: Session E capability handoff and shared admission
+
+on:
+  push:
+    branches: [research/pr158-session-e-handoff-20261211]
+    paths:
+      - 'research/pr158-session-e-20261211/**'
+      - '.github/workflows/session-e-handoff.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-e-capability-handoff
+  cancel-in-progress: false
+
+jobs:
+  capability-correctness:
+    name: Capability correctness (${{ matrix.role }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: parent
+            ref: '393594989443cff933cd15f32743ec270824f2c1'
+          - role: candidate
+            ref: '02aa9828e274bd9276964c7a92989f77fd08aaff'
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the exact common research sources
+        run: python3 tools/source_manifest.py check
+      - name: Build actual closures and execute every common oracle and handoff
+        run: >-
+          python3 research/pr158-session-e-20261211/capability_study.py
+          --repo "$GITHUB_WORKSPACE"
+          --ref "${{ matrix.ref }}"
+          --output "$RUNNER_TEMP/pr158-session-e-handoff-${{ matrix.role }}"
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+          --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs"
+          --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/common-admission/search_list_admission.rs"
+          --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/expired_catalog_scope_oracle.rs"
+      - name: Preserve successful and failed observations and owned data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-e-handoff-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/*.json
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/harness/**
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/commands/**
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/builds/*/manifest.json
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/builds/*/cargo*
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/builds/*/source-*.json
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/handoff/**
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/shared-oracles/**
+            ${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/owned-test-dirs/**
+            !${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/private-target/**
+            !${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/dependency-cas/**
+            !${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/builds/*/deps/**
+            !${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/builds/*/native-link/**
+            !${{ runner.temp }}/pr158-session-e-handoff-${{ matrix.role }}/worktrees/**
