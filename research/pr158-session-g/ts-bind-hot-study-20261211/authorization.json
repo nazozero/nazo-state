@@ -1,8 +1,9 @@
 {
-  "activation_policy": "Prepared immutable code with two matching completed static reviews; execution remains disabled until root creates the separate active child. Frozen contract/README describe preparation; this authorization is the runtime gate.",
+  "activated_at_utc": "2026-12-11T18:48:46.352829+00:00",
+  "activation_policy": "Root enables this first isolated hot24 study after two exact runtime reviews, ordinary correctness and completed independently verified caller/all-thread facets. All frozen measurements/gates remain unchanged; activation is not product adoption.",
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
   "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-  "execution_enabled": false,
+  "execution_enabled": true,
   "independent_reviews": [
     {
       "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-root-hot-v2.json",
@@ -16,11 +17,18 @@
     }
   ],
   "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "prepared_commit": "5950aba8d9a92b95bd8e4cbab60d0c9dcca761e5",
   "prerequisites": {
     "all_thread_resource_facet": {
+      "actual_ELF_aliases": 4,
+      "actual_ledger_processes": 24,
+      "actual_trace_processes": 16,
+      "audit_assertions": 138117,
+      "audit_sha256": "ee1cb75eeaccab24712479331bf09f01ab833834380ea3858a82dd83c44438aa",
       "does_not_replace_hot": true,
       "run_id": 48844910011,
-      "status": "original run48844910011 completed/success; independent original-data audit in progress, no acceptance yet"
+      "scope": "Seven-phase all-thread requested allocations only; positive slot-count/free deltas and nonzero equal terminal residuals preserved. No automatic resource adoption threshold.",
+      "status": "complete independently audited private wrong-arity requested-allocation scope; no hot/cold/valid-query/PSS acceptance"
     },
     "caller_resource_review": {
       "assertions": 41871,
