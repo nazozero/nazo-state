@@ -1,0 +1,162 @@
+{
+  "failover_rejoin-wire.json": {
+    "bytes": 40870,
+    "sha256": "8a857fa03e8acbe5d830867ce7160c5356e37fbb057ba58805b1bc2e4580e267"
+  },
+  "failover_rejoin/db0/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/db0/state.wal": {
+    "bytes": 1028,
+    "sha256": "e88d17b5b5cfb89ae5cfd697ea8d084696cf929b139cb679f3f366d55e4537f5"
+  },
+  "failover_rejoin/db1/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/db1/state.wal": {
+    "bytes": 657,
+    "sha256": "530f656c72782cb47c4ed12c701c1586dc8f627282922c7fb63cdb416aa5128f"
+  },
+  "failover_rejoin/db2/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/db2/state.wal": {
+    "bytes": 622,
+    "sha256": "adb9fe9ab0a1ecaf5628b1800deb0e739e692266e6abbc219a3ed13d5299de84"
+  },
+  "failover_rejoin/db3/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/db3/state.wal": {
+    "bytes": 1078,
+    "sha256": "e8cad3137394c73d526353e448860590cb1abc97c313bc42831d7ab8d0d6f292"
+  },
+  "failover_rejoin/node-0-generation-0.log": {
+    "bytes": 16,
+    "sha256": "5a8f55cb3b33306a84f3a6b448479e84900f1817a572219f172efdb539f74b33"
+  },
+  "failover_rejoin/node-0-generation-1.log": {
+    "bytes": 16,
+    "sha256": "5a8f55cb3b33306a84f3a6b448479e84900f1817a572219f172efdb539f74b33"
+  },
+  "failover_rejoin/node-1-generation-0.log": {
+    "bytes": 16,
+    "sha256": "5ef1ed9d7e5252e76497a84ad0e574bc4b3f8a81ad9a7526d7ef64cc646a0102"
+  },
+  "failover_rejoin/node-2-generation-0.log": {
+    "bytes": 16,
+    "sha256": "40f116915eaae9d9581128de366167c9979f4eff2e09b458b7f75f51c8b3a027"
+  },
+  "failover_rejoin/node-3-generation-0.log": {
+    "bytes": 538,
+    "sha256": "e14ef1ee599c4c117398c7f6596c9bf1e4b25437b06eb70c834989aa272377f6"
+  },
+  "failover_rejoin/node0.conf": {
+    "bytes": 114226,
+    "sha256": "259a606aa862397038191e9ec5d080bbf8b5e3049c69a539b160c2aaf7fb05ac"
+  },
+  "failover_rejoin/node0.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/node1.conf": {
+    "bytes": 114226,
+    "sha256": "eb03d4c3af1b2d1b88390abae044d489a5272f92e2c2e8ededcab3e55c51e4a5"
+  },
+  "failover_rejoin/node1.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/node2.conf": {
+    "bytes": 114226,
+    "sha256": "c655787dd464e3875ffd65540c4c133fdcf857ec48237690fd44c4a5a0f2ab1a"
+  },
+  "failover_rejoin/node2.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "failover_rejoin/node3.conf": {
+    "bytes": 114226,
+    "sha256": "6d15f6c465c3d3a96fd1e4ea693297f25a3b2f116910f37a82dfe55291ea0d2f"
+  },
+  "failover_rejoin/node3.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "receipt.json": {
+    "bytes": 3085,
+    "sha256": "464c76a73853269a22384abc37823459f15e345cd8e5cf659aa2875afe56db0e"
+  },
+  "result.json": {
+    "bytes": 1918,
+    "sha256": "a389af127cbf1a566ef72891fe93998cd0c024e71f40e3514994ed7e14bbde76"
+  },
+  "routing_restart-wire.json": {
+    "bytes": 28408,
+    "sha256": "f366999776c9ba181a170275743a72caa55bf23c95605282466abb80b24c89ae"
+  },
+  "routing_restart/db0/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "routing_restart/db0/state.wal": {
+    "bytes": 174,
+    "sha256": "76336898556e403239d5240447a48d567b5da1e9f7fcbe317e168cbb26663e87"
+  },
+  "routing_restart/db1/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "routing_restart/db1/state.wal": {
+    "bytes": 8,
+    "sha256": "e713e778d5dab612149a7d07357cbe181abcd3c28a2c156391542788979af3a9"
+  },
+  "routing_restart/db2/.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "routing_restart/db2/state.wal": {
+    "bytes": 96,
+    "sha256": "7f84b577615b9b91ca0a6e2d588fa9c48e6a7fd4a486f7104ca494fdc3a1db1b"
+  },
+  "routing_restart/nazo-state-server.log": {
+    "bytes": 64,
+    "sha256": "be2b5139147501cff31ee041932a76c472b420f7d46e1378f55b50170b11bf34"
+  },
+  "routing_restart/node0.conf": {
+    "bytes": 87815,
+    "sha256": "30c45e4d1fd77ceae88415d2f56a8dd4be3e136e974e01af799257a4761286f0"
+  },
+  "routing_restart/node0.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "routing_restart/node1.conf": {
+    "bytes": 87815,
+    "sha256": "da98d9a65b8ed5e81814fd32681b05e521b4856887b6c8ab3123062dd3686111"
+  },
+  "routing_restart/node1.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "routing_restart/node2.conf": {
+    "bytes": 87815,
+    "sha256": "dad300a3da3a4700f61c085a87ce7f18d05f54c597ca82e79b92129ca7faa88c"
+  },
+  "routing_restart/node2.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

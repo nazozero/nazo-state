@@ -1,0 +1,31 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/target/frozen/debug/parent.elf",
+      "cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/sources/parent",
+    "elapsed_seconds": 0.1140546459999996,
+    "ended_utc": "2026-12-11T15:44:34.785323+00:00",
+    "returncode": 101,
+    "started_utc": "2026-12-11T15:44:34.671283+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "counterexample",
+  "matched_marker": "CLUSTER_PROMOTION_EXPIRED_MANUAL",
+  "name": "cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain",
+  "passed": true,
+  "summary": {
+    "failed": 1,
+    "filtered_out": 197,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 0,
+    "status": "FAILED"
+  }
+}

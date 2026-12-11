@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "sparse-checkout",
+    "disable"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/sources/candidate",
+  "elapsed_seconds": 0.6650616589999991,
+  "ended_utc": "2026-12-11T15:44:55.106509+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:44:54.441467+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

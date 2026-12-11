@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/target/frozen/debug/candidate.elf",
+    "cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/sources/candidate",
+  "elapsed_seconds": 0.11397761500001025,
+  "ended_utc": "2026-12-11T15:45:37.713483+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:45:37.599515+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

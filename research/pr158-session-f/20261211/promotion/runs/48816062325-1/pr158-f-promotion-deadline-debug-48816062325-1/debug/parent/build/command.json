@@ -1,0 +1,24 @@
+{
+  "command": [
+    "cargo",
+    "+1.100.0",
+    "test",
+    "-p",
+    "nazo-state-server",
+    "--lib",
+    "--all-features",
+    "--no-run",
+    "--locked",
+    "--message-format=json",
+    "--verbose",
+    "--target-dir",
+    "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/target/build/debug/parent"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/sources/parent",
+  "elapsed_seconds": 65.784092644,
+  "ended_utc": "2026-12-11T15:44:34.187792+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:43:28.403711+00:00",
+  "timed_out": false,
+  "timeout_seconds": 1500
+}

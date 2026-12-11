@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "status",
+    "--porcelain=v1",
+    "--untracked-files=all"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/sources/parent",
+  "elapsed_seconds": 0.016590688999997383,
+  "ended_utc": "2026-12-11T15:44:53.919157+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:44:53.902585+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

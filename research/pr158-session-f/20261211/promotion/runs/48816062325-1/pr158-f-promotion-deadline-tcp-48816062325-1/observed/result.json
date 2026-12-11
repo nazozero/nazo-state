@@ -1,0 +1,65 @@
+{
+  "candidate_nodes_only": true,
+  "clock_source": "ci-runner",
+  "durability": "native Sync",
+  "ended_utc": "2026-12-11T15:42:57.319058+00:00",
+  "passed": true,
+  "scenarios": {
+    "failover_rejoin": {
+      "passed": true,
+      "result": {
+        "client_protocols": [
+          2,
+          3
+        ],
+        "client_routing_pipeline_and_failover": true,
+        "coordinated_manual_failover": true,
+        "failover_seconds": 1.786,
+        "initial_master": "Nazo",
+        "majority_election_promoted_replica": true,
+        "manual_failover_retained_values": true,
+        "master_process_killed": true,
+        "nodes": 4,
+        "official_cli_check_after_manual_failover": true,
+        "official_cli_check_after_promotion": true,
+        "old_master_rejoined_as_replica": true,
+        "promoted_replica_retained_value": true,
+        "readonly_replica_read": true,
+        "real_psync_and_wait_before_failure": true,
+        "redis_py": "8.2.0",
+        "reference_voters": 0
+      }
+    },
+    "routing_restart": {
+      "passed": true,
+      "result": {
+        "ask_import": true,
+        "cluster_bus": "Redis RCmb protocol v1",
+        "crossslot_rejected": true,
+        "global_publish_cross_node": true,
+        "moved": [
+          {
+            "owner": 59185,
+            "protocol": 2,
+            "slot": 14041
+          },
+          {
+            "owner": 59185,
+            "protocol": 3,
+            "slot": 14041
+          }
+        ],
+        "node_id_slots_and_data_after_restart": true,
+        "nodes": 3,
+        "official_cli_check": true,
+        "official_cli_create": true,
+        "reference_nodes": 0,
+        "restore_asking_implicit_import_and_no_session_flag_leak": true,
+        "sharded_pubsub": true,
+        "slots": 16384,
+        "swapdb_rejected_in_cluster_before_index_parsing": true
+      }
+    }
+  },
+  "started_utc": "2026-12-11T15:42:50.195800+00:00"
+}

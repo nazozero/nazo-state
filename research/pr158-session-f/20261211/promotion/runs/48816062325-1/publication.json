@@ -1,0 +1,9 @@
+{
+  "session": "F",
+  "recorded_at": "2026-12-11T15:55:12.972810+00:00",
+  "workflow_head": "1165f59b601128f7c2172afa6d7375c2baf7ea07",
+  "run_id": "48816062325",
+  "attempt": "1",
+  "files": 208,
+  "scope": "Complete original logs and observations; results require independent review. No source tree or ELF archive."
+}

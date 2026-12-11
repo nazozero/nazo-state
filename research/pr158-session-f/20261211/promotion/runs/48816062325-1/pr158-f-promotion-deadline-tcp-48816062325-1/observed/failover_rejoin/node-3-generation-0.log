@@ -1,0 +1,9 @@
+127.0.0.1:43127
+replica upstream 127.0.0.1:43985: unexpected end of file
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: Connection refused (os error 111)
+replica upstream 127.0.0.1:43985: unexpected end of file

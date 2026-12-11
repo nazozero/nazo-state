@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/target/frozen/optimized/candidate.elf",
+      "cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/sources/candidate",
+    "elapsed_seconds": 0.11411197400002493,
+    "ended_utc": "2026-12-11T15:53:28.679862+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T15:53:28.565773+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 197,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

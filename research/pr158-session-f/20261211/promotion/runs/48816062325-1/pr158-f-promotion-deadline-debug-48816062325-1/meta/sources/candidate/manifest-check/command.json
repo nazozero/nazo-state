@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-deadline-debug/sources/candidate",
+  "elapsed_seconds": 0.2642869290000007,
+  "ended_utc": "2026-12-11T15:43:28.337551+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:43:28.073282+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

@@ -1,0 +1,11 @@
+
+thread 'cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain' (8003) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:740:9:
+CLUSTER_PROMOTION_EXPIRED_MANUAL: admission drain consumed an expired manual certificate or changed the durable/native role
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::promotion_tests::manual_deadline_after_admission_drain
+   3: nazo_state_server::cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain
+   4: nazo_state_server::cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain::{closure#0}
+   5: <nazo_state_server::cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
