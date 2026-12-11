@@ -8230,12 +8230,12 @@
       "sha256": "78a0ac0c77a033fd28132ece92820d2497e2bbff0cb0cbcef605e5c73e08372c"
     },
     "src/native/list.rs": {
-      "bytes": 7514,
-      "sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      "bytes": 7518,
+      "sha256": "622e2a9a64d44d312afff8f1e950d528b23ecc16b2c00fbfc0e469c4944b4036"
     },
     "src/native/list/ring.rs": {
-      "bytes": 9613,
-      "sha256": "e073bdd1773c505708a123a762c339452cd4960f855013c979e4bc951049614a"
+      "bytes": 16126,
+      "sha256": "c149ed0f5e987ac617b15366170f000658488b8753e7ec4b6cc522b3c69e1ca0"
     },
     "src/native/list/tests.rs": {
       "bytes": 8372,

@@ -105,7 +105,8 @@ impl<'a> View<'a> {
             remaining: h.count,
         })
     }
-    pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
+    #[inline]
+    fn record_bounds(&self, left: bool) -> io::Result<(usize, usize, usize)> {
         if self.remaining == 0 || self.back - self.front < 8 {
             return Err(corrupt());
         }
@@ -124,15 +125,10 @@ impl<'a> View<'a> {
         {
             return Err(corrupt());
         }
-        let (a, b) = parts(self.raw, self.h.position(at + 4), n);
-        let value = if b.is_empty() {
-            Cow::Borrowed(a)
-        } else {
-            let mut out = Vec::with_capacity(n);
-            out.extend(a);
-            out.extend(b);
-            Cow::Owned(out)
-        };
+        Ok((at, n, total))
+    }
+    #[inline]
+    fn advance(&mut self, left: bool, total: usize) -> io::Result<()> {
         if left {
             self.front += total;
         } else {
@@ -142,6 +138,26 @@ impl<'a> View<'a> {
         if self.remaining == 0 && self.front != self.back {
             return Err(corrupt());
         }
+        Ok(())
+    }
+    // Skipping still validates both record lengths and the final cursor. It
+    // does not need a contiguous payload, even when that payload wraps.
+    pub(super) fn skip(&mut self, left: bool) -> io::Result<()> {
+        let (_, _, total) = self.record_bounds(left)?;
+        self.advance(left, total)
+    }
+    pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
+        let (at, n, total) = self.record_bounds(left)?;
+        let (a, b) = parts(self.raw, self.h.position(at + 4), n);
+        let value = if b.is_empty() {
+            Cow::Borrowed(a)
+        } else {
+            let mut out = Vec::with_capacity(n);
+            out.extend(a);
+            out.extend(b);
+            Cow::Owned(out)
+        };
+        self.advance(left, total)?;
         Ok(value)
     }
     pub fn remaining_head(&self) -> Head {
@@ -297,4 +313,149 @@ pub(super) fn retain(raw: &[u8], mut h: Head) -> io::Result<ByteEdit> {
     let mut patch = BytePatch::new(raw.len());
     patch.replace(0, &h.bytes())?;
     Ok(ByteEdit::Patch(patch))
+}
+
+#[cfg(test)]
+mod skip_tests {
+    use super::*;
+    use crate::{ByteStore, native::Native};
+    use std::collections::VecDeque;
+
+    fn rotate(raw: &mut [u8], head: usize) -> io::Result<()> {
+        let mut h = Head::open(Some(raw))?;
+        assert_eq!(h.head, 0);
+        h.head = head;
+        raw[HEADER..].rotate_right(head);
+        raw[..HEADER].copy_from_slice(&h.bytes());
+        Ok(())
+    }
+
+    #[test]
+    fn skipped_records_follow_both_ends_at_every_wrap_offset() -> io::Result<()> {
+        let long = [b'x'; 71];
+        let values = [b"".as_slice(), b"abc", &long, b"tail"];
+        let original = encode(&values)?;
+        let capacity = Head::open(Some(&original))?.capacity;
+        for head in 0..capacity {
+            let mut raw = original.clone();
+            rotate(&mut raw, head)?;
+            for directions in [0u8, 0b1111, 0b0101, 0b1010] {
+                for skips in [0b1111u8, 0b0101, 0b1010] {
+                    let mut view = View::open(Some(&raw))?;
+                    let mut expected = VecDeque::from(values);
+                    for step in 0..values.len() {
+                        let left = directions & (1 << step) != 0;
+                        let value = if left {
+                            expected.pop_front().unwrap()
+                        } else {
+                            expected.pop_back().unwrap()
+                        };
+                        if skips & (1 << step) != 0 {
+                            view.skip(left)?;
+                        } else {
+                            assert_eq!(view.one(left)?.as_ref(), value);
+                        }
+                        let remaining = view.remaining_head();
+                        assert_eq!(remaining.count, expected.len());
+                        assert_eq!(
+                            remaining.used,
+                            expected.iter().map(|v| v.len() + 8).sum::<usize>()
+                        );
+                    }
+                    assert_eq!(view.front, view.back);
+                    assert!(view.skip(true).is_err());
+                    assert!(view.skip(false).is_err());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn range_and_trim_skip_wrapped_payloads_from_either_end() -> io::Result<()> {
+        let store = ByteStore::new(1);
+        let db = Native::new(&store);
+        let large = vec![b'x'; 32 * 1024];
+        for large_at in [0, 4] {
+            let mut values = [b"a".as_slice(), b"b", b"c", b"d", b"e"];
+            values[large_at] = &large;
+            let mut raw = encode(&values)?;
+            let capacity = Head::open(Some(&raw))?.capacity;
+            let prefix: usize = values[..large_at].iter().map(|v| v.len() + 8).sum();
+            let head = (capacity - (prefix + 4 + large.len() / 2) % capacity) % capacity;
+            rotate(&mut raw, head)?;
+            // The excluded element really crosses the physical boundary.
+            let mut view = View::open(Some(&raw))?;
+            assert!(matches!(view.one(large_at == 0)?, Cow::Owned(_)));
+            store.set(b"list", &raw);
+            let (first, last) = if large_at == 0 { (1, 2) } else { (2, 3) };
+            assert_eq!(
+                db.lrange(b"list", first, last)?,
+                values[first as usize..=last as usize]
+                    .iter()
+                    .map(|v| v.to_vec())
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(store.get_owned(b"list"), Some(raw));
+            db.ltrim(b"list", 1, 3)?;
+            assert_eq!(
+                db.lrange(b"list", 0, -1)?,
+                values[1..4].iter().map(|v| v.to_vec()).collect::<Vec<_>>()
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn skipped_records_reject_bad_lengths_before_moving_the_cursor() -> io::Result<()> {
+        let original = encode(&[b"payload"])?;
+        let capacity = Head::open(Some(&original))?.capacity;
+        for head in [0, capacity - 2, capacity - 12] {
+            for offset in [0, 4 + b"payload".len()] {
+                for bad_length in [0u32, u32::MAX] {
+                    let mut raw = original.clone();
+                    rotate(&mut raw, head)?;
+                    for (i, byte) in bad_length.to_le_bytes().into_iter().enumerate() {
+                        raw[HEADER + (head + offset + i) % capacity] = byte;
+                    }
+                    for left in [false, true] {
+                        let mut view = View::open(Some(&raw))?;
+                        assert!(view.skip(left).is_err());
+                        assert_eq!((view.front, view.back, view.remaining), (0, 15, 1));
+                        assert!(view.one(left).is_err());
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn skipped_records_require_count_and_final_cursor_to_agree() -> io::Result<()> {
+        let original = encode(&[b"first-one", b"last-one!"])?;
+        for count in [1, 3] {
+            let mut raw = original.clone();
+            let mut h = Head::open(Some(&raw))?;
+            h.count = count;
+            raw[..HEADER].copy_from_slice(&h.bytes());
+            for left in [false, true] {
+                let mut view = View::open(Some(&raw))?;
+                if count == 1 {
+                    assert!(view.skip(left).is_err());
+                    assert_eq!(view.remaining, 0);
+                    assert!(view.front < view.back);
+                } else {
+                    view.skip(left)?;
+                    view.skip(!left)?;
+                    assert_eq!(view.front, view.back);
+                    assert_eq!(view.remaining, 1);
+                    assert!(view.skip(left).is_err());
+                }
+            }
+        }
+        for left in [false, true] {
+            assert!(View::open(None)?.skip(left).is_err());
+        }
+        Ok(())
+    }
 }

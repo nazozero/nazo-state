@@ -46,14 +46,14 @@ impl<B: NativeBackend> Native<B> {
             let bounds = range(view.h.count, start, stop);
             if bounds.start <= view.h.count - bounds.end {
                 for _ in 0..bounds.start {
-                    view.one(true)?;
+                    view.skip(true)?;
                 }
                 for _ in bounds.clone() {
                     visit(&view.one(true)?)?;
                 }
             } else {
                 for _ in bounds.end..view.h.count {
-                    view.one(false)?;
+                    view.skip(false)?;
                 }
                 let mut values = Vec::with_capacity(bounds.len());
                 for _ in bounds.clone() {
@@ -126,10 +126,10 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Delete.into(), ()));
             }
             for _ in 0..keep.start {
-                view.one(true)?;
+                view.skip(true)?;
             }
             for _ in keep.end..view.h.count {
-                view.one(false)?;
+                view.skip(false)?;
             }
             Ok((ring::retain(raw.unwrap(), view.remaining_head())?, ()))
         })
