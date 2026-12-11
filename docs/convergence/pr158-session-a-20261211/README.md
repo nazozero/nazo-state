@@ -24,8 +24,20 @@ E 已有 Search-off 写入选择 guarded exact admission，不能交给 raw inde
 
 ## 真实实验断点与负面
 
-A owner/clock 原跟进停在本地发布前。本轮发布 `e78b4c70d58c34c569d12c05744161e6ae5d072b`，研究 run [48786895760](https://github.com/nazozero/nazo-state/actions/runs/48786895760) 实际执行 owner、clock 两个隔离 runner。旧 96 行 A/A、没有 A/B 的结论完整保留；原 ZIP 仅分段运输，拼接 SHA256 仍为 `3b9050a096421501f65cc29e448d0f0e95f8e3d5c309b8693d822118edfd8088`。新 run 结果尚待读取，不预判成功。
+A owner/clock 原跟进停在本地发布前。本轮发布 `e78b4c70d58c34c569d12c05744161e6ae5d072b`，研究 run [48786895760](https://github.com/nazozero/nazo-state/actions/runs/48786895760) 实际执行 owner、clock 两个隔离 runner。旧 96 行 A/A、没有 A/B 的结论完整保留；原 ZIP 仅分段运输，拼接 SHA256 仍为 `3b9050a096421501f65cc29e448d0f0e95f8e3d5c309b8693d822118edfd8088`。新 run 已完成独立复核：496 条观测、856 份直方图、296 次重开、五次真实完整特性 O3/LTO-off/CGU128 构建及各自 48 项恢复组合均对应原工件，0 不一致。owner 的 parent→neutral 两格因 A/A P99 不稳没有 A/B，不能补推其结果。
+
+neutral→view 的 Commands Memory 吞吐/CPU/P99 配对中位分别为 0.973506/1.027445/1.016906，request Memory 为 0.968163/1.032927/1.018794，TCP4 Memory 为 0.989398/1.010766/1.007398。共享视图的收益尚未成立；原 5% 描述阈值不是采用许可。clock 的 Commands Memory 四对均轻微不利，request/TCP4 Sync 局部改善也不能外推全链路；Native GET 控制不能归因服务时钟。旧 TCP 仅计服务 CPU，不冒称含客户端。不得把顺序实验的比率相乘当作直接对照。
 
 B 继续只取 pop9282；skip/inline/skip_many 整链有 A/A 合格的普通 Native SET/mixed 吞吐约 0.935×、CPU约1.07×，不采用。C repeat 原三 ZIP 已独立核对504性能行、36smoke、96重开；其失败由 A/A/每客户端时长门产生，SMT none 与 array n9 的反面仍阻止整体采用。E JSON/KNN 独立候选待组合，Box 整链因普通KV和重建反面保留。源码优化、正确性通过和性能采用分别记录。
 
 最终 main→组合完整功能验收仍未完成。main 无 EmbeddedCommands API，Native/TCP 可直接比较；Commands/request 必须用真实存在该 API 的原 PR 基线另列。Native driver 必须链接完整 service 同次构建的 rlib，不能用 fixed-clock-only 产物冒充完整功能。O3/LTO-off 研究 profile 与默认 ThinLTO 发布 profile 不混算。吞吐、CPU、批 P99、RSS/PSS、A/A 漂移、每个不利 pair、WAL 预算/样本不足及 ACK 后重开均保留。
+
+## 增量恢复点：2026-12-11 14:22 UTC
+
+- main 与 PR head 仍为本文开头两 SHA；PR 保持 open/draft，未合并。A 组合远端已发布 `63ff75ec94f43473c6c7fe9829adb04473638aea`，完整 tree `4014857aec93682e7940b0fd65048d4349f73ab8` 与原本地 `891b25ee25bdd2f8f5ced67c045fec67df4782ed` 一致。完整父子映射见同目录 `publication-63ff.json`，不再重新集成此前九个提交。
+- 首轮组合 [CI 48799076819](https://github.com/nazozero/nazo-state/actions/runs/48799076819) 的 13 格服务矩阵及 workspace 在实际编译阶段暴露 cfg/dead-code 闭包问题；replication union 因 fixture 旧 lockfile 无法满足 `--locked` 尚未编译。失败保留。release-correctness 成功，但实际为 ThinLTO 加 service CGU128 覆盖，**不是全默认 CGU1**；optimized/native-service 被 push 条件跳过，不能算通过。
+- 已修根共享边界：Search-off opaque pipeline key、Lua/Search 共同 scope、Lua 交集观察者、TimeSeries/Cluster 专属 ACL/config/topology、Replication-only 内部服务入口、Follower/Primary 各自测试边界，并移除无消费者的重复 role predicate（有效 pause barrier 保留）。fixture lock 经离线 Cargo metadata 正常解析更新；没有运行本地编译。
+- Search 远程数据修订来自 `fea61d7873b721130944836791b9aeece3ed73ef`，仅 Cluster gate 远程 Plan/Hit/Batch 列、distributed reducer 与专属 helpers。共享 Shape、Batch 的 total/prefix_limited/timed_out/deadline、本地查询与聚合保持。没有 blanket dead-code suppression。
+- B 最终证据 `49b76dd23321eb41585f926c20ba6b8a3636ea42` 共 6,174 格（6,100 性能、74 分配），继续只取已入树 pop9282。没有重新运行六项研究；Sync 没有一致加速。C framing `63b30d9` 因失败 A/A 与 n511/n512 普通路径、客户端 CPU/P99 反例继续 HOLD，证据分支 `6d7f5ae020a0b040c88f0b4b07f39333fc856e26`。
+- 下一步：实际复验当前组合；适配 F d32 health 与 cb6109a5 transition/UPDATE，E JSON7f65/KNN1395；D TTL724 只在 exact parent/candidate 门核实后接入。独立诊断 outer-owner `de48a75a`、共享精确摘要缓存都仍为未编译候选，不能记成性能成果。默认发布直接 main 对照工具正在静态审查。
+- 性能资源：本地 heavy.lock 仍被其它研究占用，A 没有绕过锁运行编译、服务或性能。CI 使用独立 runner。此前被自动审查阻止的 Search retry 复现继续停止，不重启或换路径重试。

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15192,
-      "sha256": "1898a4748db913a5d850634ed30d57c24fcd1c90afe4ae3ede04b91e8f575fe7"
+      "bytes": 15207,
+      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -1254,20 +1254,20 @@
       "sha256": "077943543ca2115c3dad09b4a908e5c2125182e0404b790af32f19d7525c6759"
     },
     "crates/nazo-state-server/src/search/aggregate.rs": {
-      "bytes": 34965,
-      "sha256": "0a03b57b11c7625e0f1f962a65483c625cd2f4f804ee51dec562f872117e6323"
+      "bytes": 35442,
+      "sha256": "42b0173c177a2c57b895356a6bf53f27e03f892240bdb0d6bbd552cd8b657b70"
     },
     "crates/nazo-state-server/src/search/aggregate/continuation.rs": {
       "bytes": 13967,
       "sha256": "a083548104ccb868878dc468852119e19642bb4c03e5d31e90307fe7a388abb5"
     },
     "crates/nazo-state-server/src/search/aggregate/distributed.rs": {
-      "bytes": 11053,
-      "sha256": "5bf9d43f7bd8d6b44af455a1df64e5363ffe203988a7a729d2a0cfa720e1b2ac"
+      "bytes": 11192,
+      "sha256": "314784f9c634b4eb877a8441804b2d13e24b7329cd0996bcffe74e2275d2afa8"
     },
     "crates/nazo-state-server/src/search/aggregate/reducer.rs": {
-      "bytes": 32657,
-      "sha256": "99b9e0b59fd79c0bca6711ab424c1c270798680a0b22f927807032e0c5c47639"
+      "bytes": 32801,
+      "sha256": "7567fe18fe6b9948b5416dd94dd6a8b8aa0c59bb825369ea6411650bdc356745"
     },
     "crates/nazo-state-server/src/search/catalog.rs": {
       "bytes": 12120,
@@ -1326,20 +1326,20 @@
       "sha256": "024a424de327a3047d74a52008fb758ee954fe5af86bed65b8094c6bf5240049"
     },
     "crates/nazo-state-server/src/search/query.rs": {
-      "bytes": 56958,
-      "sha256": "0fb7337e77c2595c169f1bfead2eaf1c73d1354e6ef44745d8b1b10b4d6f7039"
+      "bytes": 57162,
+      "sha256": "2f5c4dc43c7a3fe27e7805540dc4276646ca1a734372105ff6bf95f177c84411"
     },
     "crates/nazo-state-server/src/search_absent.rs": {
       "bytes": 1112,
       "sha256": "8136e036f10b8f5c2f07033aed802f3a40f4a4aa4aff85450dcaf2e24948240f"
     },
     "crates/nazo-state-server/src/search_cluster.rs": {
-      "bytes": 21156,
-      "sha256": "d0013011ebfa05a0bec806c95cf31c30f53348d9b948586ffed91bafb2569820"
+      "bytes": 21184,
+      "sha256": "8be9db78378dfad1dc75bbb1b4acfd2659b669c5f96f4825bb60b8750ca19a87"
     },
     "crates/nazo-state-server/src/search_cluster/query.rs": {
-      "bytes": 22924,
-      "sha256": "bbbedb43b3595741825950ffc403e66add15c0188221d77e9d4fed917030c715"
+      "bytes": 23326,
+      "sha256": "8fc946f381dbfeaf4432787406760ad03ffe6ae01f2b8c0f3e28440ae560d527"
     },
     "crates/nazo-state-server/src/search_cluster/query/tests.rs": {
       "bytes": 20729,
@@ -1350,8 +1350,8 @@
       "sha256": "6fe9e1c134bf320e9ad87ac719985ccdb1ec7803f56f64acb0e6bc3858aadb3f"
     },
     "crates/nazo-state-server/src/search_cluster/transport.rs": {
-      "bytes": 3235,
-      "sha256": "bc09ad79e2897ad78b0473792531f769eebba8fd0ddca799977d72081c5445ec"
+      "bytes": 3291,
+      "sha256": "9eb452e3528b7cfe4ec5a0e8e29be019642c208475848c406ad71f367cb6e0a7"
     },
     "crates/nazo-state-server/src/sentinel.rs": {
       "bytes": 46639,
@@ -1418,8 +1418,8 @@
       "sha256": "1ddf437569470d14b8911024e04663c772cbabeab3ac1be7a8adb61fb64c7dbd"
     },
     "crates/nazo-state-server/src/session/route.rs": {
-      "bytes": 9300,
-      "sha256": "d0812b53d84ac7a555d626a815af0e5077f1b42bcfde97c1442edadcb6f56732"
+      "bytes": 9392,
+      "sha256": "f7df97c7097d64037d95fa1d519c682dbec3823f657286cb97163861c5562333"
     },
     "crates/nazo-state-server/src/shutdown.rs": {
       "bytes": 9841,
@@ -1970,8 +1970,12 @@
       "sha256": "cf51a7d108950597cf806d373a1c33e088032b1c970736d9fb5b8f5b94ebf0be"
     },
     "docs/convergence/pr158-session-a-20261211/README.md": {
-      "bytes": 4638,
-      "sha256": "9472cb2e6d76b6efeea4c2082c05fdb7781f99c5ddeaac1bd45106ec5729343b"
+      "bytes": 7916,
+      "sha256": "79d0867d4a38f98e44b887eb79ccbb5a2e56064250b8149b2196ceed6784e3a0"
+    },
+    "docs/convergence/pr158-session-a-20261211/publication-63ff.json": {
+      "bytes": 4045,
+      "sha256": "08ae4b3c8cdeed6540a0806eae37d5eeef43b926faaef64c7495f736bf34dfed"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,

@@ -261,7 +261,7 @@ jobs:
           cache-on-failure: true
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Build the default release with ThinLTO
+      - name: Build ThinLTO correctness profile with service CGU128
         run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
