@@ -1,0 +1,92 @@
+name: Session D Lua bridge studies
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-lua-bridge-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-bridge-study-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bridge:
+    name: Lua bridge ${{ matrix.study }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - study: metadata
+            parent: 646642035c36eba606498fa7ecc3f091f1c7af98
+            candidate: 3275445c947e484031b6cca34f038b63c3541c50
+            workloads: fcall_calls,fcall_acl,fcall_loop,get
+            durable: fcall_calls,get
+          - study: arguments
+            parent: a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7
+            candidate: da4ba03a734aa79ebba27f974d9ea5832514dad0
+            workloads: fcall_calls,fcall_bytes_small,fcall_bytes_large,eval_loop,get
+            durable: fcall_calls,fcall_bytes_small,get
+    env:
+      STUDY: ${{ matrix.study }}
+      PARENT_SHA: ${{ matrix.parent }}
+      CANDIDATE_SHA: ${{ matrix.candidate }}
+      MEMORY_WORKLOADS: ${{ matrix.workloads }}
+      DURABLE_WORKLOADS: ${{ matrix.durable }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and fetch the predeclared exact pair
+        shell: bash
+        run: |
+          python3 -c 'import os, re, sys; assert sys.version_info[:2] == (3, 12); assert all(re.fullmatch(r"[0-9a-f]{40}", os.environ[name]) for name in ("PARENT_SHA", "CANDIDATE_SHA"))'
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA" "$CANDIDATE_SHA"
+          git cat-file -e "$PARENT_SHA^{commit}"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+          rustup toolchain install 1.100.0 --profile minimal
+          python3 tools/source_manifest.py check
+      - name: Build both full-feature roles and retain all paired observations
+        shell: bash
+        run: |
+          metadata_gate=()
+          if [[ "$STUDY" == metadata ]]; then
+            metadata_gate+=(--metadata-oracle-gate)
+          fi
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent "$PARENT_SHA" --candidate "$CANDIDATE_SHA" --label "$STUDY" \
+            --output "$RUNNER_TEMP/lua-bridge-$STUDY-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory,write,sync \
+            --workloads "$MEMORY_WORKLOADS" --durable-workloads "$DURABLE_WORKLOADS" \
+            --blocks 6 --seconds 1.5 --min-samples 1000 --warmup-samples 32 \
+            "${metadata_gate[@]}"
+      - name: Retain all source identities, failures, and raw measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-bridge-${{ matrix.study }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/**
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/parent/server
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/parent/driver
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/parent/startup
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/candidate/server
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/candidate/driver
+            !${{ runner.temp }}/lua-bridge-${{ matrix.study }}-evidence/candidate/startup
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14
