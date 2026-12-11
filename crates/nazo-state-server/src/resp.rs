@@ -498,7 +498,7 @@ mod tests {
             (b"00000000000000042", 42),
             (b"99999999999999999", 99_999_999_999_999_999),
         ] {
-            for marker in [b'*', b'$'] {
+            for marker in *b"*$" {
                 let mut wire = b"already consumed\r\n".to_vec();
                 let cursor = wire.len();
                 wire.push(marker);
