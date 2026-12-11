@@ -1,0 +1,51 @@
+{
+  "cell_exact_counts": {
+    "core-local-recovery": 16,
+    "core-no-default": 15,
+    "core-replication": 16,
+    "core-replication-durable": 1,
+    "feature-union-positive": 2,
+    "server-cluster": 19,
+    "server-local-modules": 13,
+    "server-no-default": 32,
+    "server-probabilistic-only": 14,
+    "server-replication-only": 19,
+    "server-sentinel-only": 15,
+    "server-timeseries-only": 15,
+    "server-vector-only": 14
+  },
+  "checks": 3309,
+  "diagnostic_transport_is_product_coverage": false,
+  "executed_exact_tests": 191,
+  "limitations": [
+    "The recorded binaries are not in this artifact; hashes are linked receipts, not a new ELF recomputation.",
+    "The final product API-negative gate still requires the focused two-cell remote execution.",
+    "F-only service tree has no Search/JSON/Lua feature selectors; combined A/D/E capability closure remains separate."
+  ],
+  "negative_api_runtime_gate_completed": false,
+  "negative_predicate_unchanged": true,
+  "original_job_state": "failed",
+  "original_required_matrix_complete": false,
+  "original_run": 48775007041,
+  "original_zip_sha256": "f078f1b6bdae55306eb1ad6a34cbf619228d6a4704294eca1027a6da30a631d8",
+  "positive_cells": 13,
+  "probe_check_counts": {
+    "server-cluster/cluster-catalog": 66,
+    "server-local-modules/cluster-catalog": 158,
+    "server-no-default/cluster-catalog": 158,
+    "server-probabilistic-only/cluster-catalog": 158,
+    "server-replication-only/cluster-catalog": 158,
+    "server-sentinel-only/cluster-catalog": 158,
+    "server-timeseries-only/cluster-catalog": 158,
+    "server-timeseries-only/timeseries-async": 91,
+    "server-timeseries-only/timeseries-explicit": 14,
+    "server-vector-only/cluster-catalog": 158
+  },
+  "probe_checks": 1277,
+  "probe_count": 10,
+  "schema": "nazo-capability-negative-continuation-review/v1",
+  "scope": "Offline original evidence review. No compilation, runtime test, benchmark or network executed.",
+  "source": "b266f875110e982443b9a03512973e52739253b2",
+  "source_tree": "fdb8ed7628d349d3f605cf721b0860a52cf4f99a",
+  "state": "passed"
+}

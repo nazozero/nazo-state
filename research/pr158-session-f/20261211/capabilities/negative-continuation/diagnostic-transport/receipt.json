@@ -1,0 +1,191 @@
+{
+  "cleared_environment_names": [],
+  "clock_source": "local-runner-utc",
+  "finished_utc": "2026-12-11T12:12:53.590652+00:00",
+  "fixture_package_id": "path+file:///workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture#cargo-diagnostic-transport-probe@0.0.0",
+  "harness_sha256": "8830fcec74960b0bf8541061411291e8d4ba34efc85ba1d27a6db899be9c4b19",
+  "modes": {
+    "json": {
+      "accepted_error": {
+        "$message_type": "diagnostic",
+        "children": [],
+        "code": {
+          "code": "E0599",
+          "explanation": "This error occurs when a method is used on a type which doesn't implement it:\n\nErroneous code example:\n\n```compile_fail,E0599\nstruct Mouth;\n\nlet x = Mouth;\nx.chocolate(); // error: no method named `chocolate` found for type `Mouth`\n               //        in the current scope\n```\n\nIn this case, you need to implement the `chocolate` method to fix the error:\n\n```\nstruct Mouth;\n\nimpl Mouth {\n    fn chocolate(&self) { // We implement the `chocolate` method here.\n        println!(\"Hmmm! I love chocolate!\");\n    }\n}\n\nlet x = Mouth;\nx.chocolate(); // ok!\n```\n"
+        },
+        "level": "error",
+        "message": "no method named `missing_diagnostic_probe_method` found for reference `&DiagnosticProbe` in the current scope",
+        "rendered": "error[E0599]: no method named `missing_diagnostic_probe_method` found for reference `&DiagnosticProbe` in the current scope\n --> src/lib.rs:6:11\n  |\n6 |     probe.missing_diagnostic_probe_method();\n  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&DiagnosticProbe`\n\n",
+        "spans": [
+          {
+            "byte_end": 209,
+            "byte_start": 178,
+            "column_end": 42,
+            "column_start": 11,
+            "expansion": null,
+            "file_name": "src/lib.rs",
+            "is_primary": true,
+            "label": "method not found in `&DiagnosticProbe`",
+            "line_end": 6,
+            "line_start": 6,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 42,
+                "highlight_start": 11,
+                "text": "    probe.missing_diagnostic_probe_method();"
+              }
+            ]
+          }
+        ]
+      },
+      "build_finished": [
+        {
+          "reason": "build-finished",
+          "success": false
+        }
+      ],
+      "gate_accepted": true,
+      "returncode": 101,
+      "stderr_error_codes": [],
+      "stdout_reason_counts": {
+        "build-finished": 1,
+        "compiler-message": 3
+      },
+      "warning_count": 1
+    },
+    "json-render-diagnostics": {
+      "build_finished": [
+        {
+          "reason": "build-finished",
+          "success": false
+        }
+      ],
+      "gate_accepted": false,
+      "gate_error": "negative API expected one compiler error, got 0",
+      "returncode": 101,
+      "stderr_error_codes": [
+        "E0599"
+      ],
+      "stdout_reason_counts": {
+        "build-finished": 1
+      }
+    }
+  },
+  "product_build_executed": false,
+  "schema": "nazo-cargo-diagnostic-mode-review/v1",
+  "started_utc": "2026-12-11T12:12:52.466575+00:00",
+  "state": "passed",
+  "steps": [
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "--version",
+        "--verbose"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.023696446000030846,
+      "name": "cargo-version",
+      "returncode": 0,
+      "stderr": "cargo-version.stderr",
+      "stdout": "cargo-version.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "--version",
+        "--verbose"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.11995083299916587,
+      "name": "rustc-version",
+      "returncode": 0,
+      "stderr": "rustc-version.stderr",
+      "stdout": "rustc-version.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "check",
+        "--help"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.0058990100005757995,
+      "name": "cargo-check-help",
+      "returncode": 0,
+      "stderr": "cargo-check-help.stderr",
+      "stdout": "cargo-check-help.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "generate-lockfile",
+        "--offline"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.15972056500140752,
+      "name": "generate-lockfile",
+      "returncode": 0,
+      "stderr": "generate-lockfile.stderr",
+      "stdout": "generate-lockfile.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "metadata",
+        "--format-version",
+        "1",
+        "--no-deps",
+        "--locked",
+        "--offline"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.027517504999195808,
+      "name": "metadata",
+      "returncode": 0,
+      "stderr": "metadata.stderr",
+      "stdout": "metadata.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "check",
+        "--lib",
+        "--locked",
+        "--offline",
+        "--jobs",
+        "1",
+        "--target-dir",
+        "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/cargo-target",
+        "--message-format=json-render-diagnostics"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.737296803999925,
+      "name": "json-render-diagnostics",
+      "returncode": 101,
+      "stderr": "json-render-diagnostics.stderr",
+      "stdout": "json-render-diagnostics.stdout"
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+        "check",
+        "--lib",
+        "--locked",
+        "--offline",
+        "--jobs",
+        "1",
+        "--target-dir",
+        "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/cargo-target",
+        "--message-format=json"
+      ],
+      "cwd": "/workspace/scratch/7762e8fd4970/validation/capability-negative-review/cargo-mode-check/fixture",
+      "elapsed_seconds": 0.04819415399833815,
+      "name": "json",
+      "returncode": 101,
+      "stderr": "json.stderr",
+      "stdout": "json.stdout"
+    }
+  ]
+}

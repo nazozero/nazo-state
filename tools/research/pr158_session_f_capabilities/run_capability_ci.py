@@ -515,7 +515,9 @@ def execute(args, matrix, preflight):
                     row["union_metadata"] = metadata_step["stdout"]
                 if case["kind"] == "compile-fail":
                     require(case["requires"] in passed, "positive fixture must pass before negative API compilation")
-                    command = cargo_command(matrix, "check", args, case) + ["--lib", "--message-format=json-render-diagnostics"]
+                    # The strict oracle consumes compiler-message records from stdout.
+                    # json-render-diagnostics renders them to stderr instead.
+                    command = cargo_command(matrix, "check", args, case) + ["--lib", "--message-format=json"]
                     step = runner.run(case["id"], command, args.build_seconds, allow_failure=True)
                     messages = json_lines(step["stdout_path"])
                     fixture_ids = [key for key, name in package_names.items() if name == FIXTURE]
