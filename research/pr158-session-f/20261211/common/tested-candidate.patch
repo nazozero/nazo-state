@@ -1,0 +1,1837 @@
+diff --git a/crates/nazo-state-server/src/cluster.rs b/crates/nazo-state-server/src/cluster.rs
+index bb2fb21..6e35108 100644
+--- a/crates/nazo-state-server/src/cluster.rs
++++ b/crates/nazo-state-server/src/cluster.rs
+@@ -1,6 +1,8 @@
+ //! Cluster slots and interoperable Redis cluster-bus membership.
+ mod bus;
+ pub(crate) mod failover;
++#[cfg(test)]
++mod health_tests;
+ mod pending;
+ #[cfg(test)]
+ mod pending_tests;
+@@ -435,22 +437,27 @@ impl State {
+         }
+     }
+     fn healthy(&self, timeout: Duration) -> bool {
+-        !self.fenced
+-            && self.covered() == 16384
+-            && self
+-                .nodes()
+-                .filter(|n| {
+-                    n.master.is_none()
+-                        && n.slots.iter().any(|b| *b != 0)
+-                        && (n.id == self.own.id || (!n.failed && n.last.elapsed() < timeout))
+-                })
+-                .count()
+-                >= self.quorum()
+-            && self
+-                .owners
+-                .iter()
+-                .flatten()
+-                .all(|id| id == &self.own.id || self.nodes.get(id).is_some_and(|n| !n.failed))
++        if self.fenced || self.covered() != 16384 {
++            return false;
++        }
++        // Primary slot bitmaps mirror owners after refresh/observe. Checking
++        // their failure flags once is equivalent to looking up every slot owner.
++        let mut primaries = 0_usize;
++        let mut live = 0_usize;
++        for node in self
++            .nodes()
++            .filter(|node| node.master.is_none() && node.slots.iter().any(|byte| *byte != 0))
++        {
++            primaries += 1;
++            if node.id == self.own.id {
++                live += 1;
++            } else if node.failed {
++                return false;
++            } else if node.last.elapsed() < timeout {
++                live += 1;
++            }
++        }
++        live >= primaries / 2 + 1
+     }
+     fn covered(&self) -> usize {
+         self.owners.iter().filter(|o| o.is_some()).count()
+@@ -486,7 +493,16 @@ impl Cluster {
+     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
+         Self::primary_topology(&self.state_source().lock().unwrap())
+     }
++    #[cfg(feature = "timeseries")]
++    pub(crate) fn checked_timeseries_topology(
++        &self,
++    ) -> Option<crate::timeseries_cluster::Topology> {
++        self.checked_primary_topology()
++    }
+     pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
++        self.checked_primary_topology()
++    }
++    fn checked_primary_topology(&self) -> Option<topology::Topology> {
+         let source = self.state_source();
+         let state = source.lock().unwrap();
+         (!state.fenced).then(|| Self::primary_topology(&state))
+@@ -738,9 +754,12 @@ impl Cluster {
+         if self.defer_save() {
+             return Ok(());
+         }
+-        let mut prepared = pending::PreparedConfig::new(&self.file, state)?;
+-        if let Err(error) = prepared.publish() {
+-            state.fenced |= prepared.renamed;
++        // Callers may have already changed shared routing. Even a failure before
++        // rename must fence that view; private drafts returned above.
++        if let Err(error) = pending::PreparedConfig::new(&self.file, state)
++            .and_then(|mut prepared| prepared.publish())
++        {
++            state.fenced = true;
+             return Err(error);
+         }
+         Ok(())
+diff --git a/crates/nazo-state-server/src/cluster/pending_tests.rs b/crates/nazo-state-server/src/cluster/pending_tests.rs
+index 7dbd47e..5ba89d1 100644
+--- a/crates/nazo-state-server/src/cluster/pending_tests.rs
++++ b/crates/nazo-state-server/src/cluster/pending_tests.rs
+@@ -117,6 +117,37 @@ impl Fixture {
+             .id
+             .clone()
+     }
++    fn set_config_path(&mut self, path: PathBuf) -> PathBuf {
++        std::mem::replace(
++            &mut Arc::get_mut(self.waiters.cluster.as_mut().unwrap())
++                .unwrap()
++                .file,
++            path,
++        )
++    }
++    fn transfer(&self, db: &impl Engine, out: &mut Vec<u8>) -> io::Result<()> {
++        let target = slot(KEY).to_string();
++        let mut bytes = Vec::new();
++        let mut spans = Vec::new();
++        for argument in [
++            b"CLUSTER".as_slice(),
++            b"SETSLOT",
++            target.as_bytes(),
++            b"NODE",
++            self.peer.as_bytes(),
++        ] {
++            let start = bytes.len();
++            bytes.extend_from_slice(argument);
++            spans.push((start, bytes.len()));
++        }
++        assert!(self.cluster().command(
++            db,
++            crate::resp::Args::from_spans(&bytes, &spans),
++            RespVersion::Resp2,
++            out,
++        )?);
++        Ok(())
++    }
+     fn queue(&self, db: &impl Engine, connection: &mut Session) {
+         let target = slot(KEY).to_string();
+         let mut out = Vec::new();
+@@ -456,6 +487,127 @@ fn failed_configuration_publication_fences_committed_keyspace() {
+     Engine::get(&store, KEY, |value| assert!(value.is_none())).unwrap();
+ }
+ 
++#[test]
++fn shared_configuration_prepare_failure_fences_routing() {
++    let mut fixture = Fixture::new();
++    let store = Memory::new(4);
++    let previous = fixture.image();
++    // A missing configuration parent rejects the real create_new call, before
++    // rename is possible. Preserve the last committed image for comparison.
++    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
++    let original = fixture.set_config_path(missing);
++    let mut out = Vec::new();
++    let error = fixture.transfer(&store, &mut out).unwrap_err();
++    fixture.set_config_path(original);
++    assert_eq!(error.kind(), io::ErrorKind::NotFound);
++    assert!(
++        out.is_empty(),
++        "a failed save must not acknowledge the transfer"
++    );
++    assert_eq!(fixture.image(), previous);
++    assert_eq!(fixture.prepared(), 0);
++    assert_eq!(fixture.owner(), fixture.peer);
++    assert!(
++        fixture.cluster().routing_fenced(),
++        "shared routing changed before the configuration image could be prepared"
++    );
++    fixture.assert_search_fenced(&store);
++    assert!(
++        fixture
++            .cluster()
++            .save(&mut fixture.cluster().state.lock().unwrap())
++            .is_err(),
++        "repairing the path must not silently resume unpublished routing"
++    );
++}
++
++#[test]
++fn shared_configuration_rename_failure_fences_routing() {
++    let fixture = Fixture::new();
++    let store = Memory::new(4);
++    let previous = fixture.image();
++    let target = fixture.cluster().file.clone();
++    let saved = fixture.directory.join("previous.conf");
++    std::fs::rename(&target, &saved).unwrap();
++    std::fs::create_dir(&target).unwrap();
++    let mut out = Vec::new();
++    assert!(fixture.transfer(&store, &mut out).is_err());
++    // The prepared file could not replace a directory. Restoring the last
++    // committed path must leave the failed shared-state transition fenced.
++    std::fs::remove_dir(&target).unwrap();
++    std::fs::rename(&saved, &target).unwrap();
++    assert!(
++        out.is_empty(),
++        "a failed save must not acknowledge the transfer"
++    );
++    assert_eq!(fixture.image(), previous);
++    assert_eq!(fixture.prepared(), 0);
++    assert_eq!(fixture.owner(), fixture.peer);
++    assert!(
++        fixture.cluster().routing_fenced(),
++        "shared routing changed even though rename did not publish its image"
++    );
++    fixture.assert_search_fenced(&store);
++}
++
++#[test]
++fn private_configuration_prepare_failure_preserves_live_routing() {
++    let mut fixture = Fixture::new();
++    let store = store();
++    let previous = fixture.image();
++    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
++    let original = fixture.set_config_path(missing);
++    let mut connection = session(&fixture.waiters);
++    fixture.queue(&store, &mut connection);
++    let mut out = Vec::new();
++    let error = command(
++        &store,
++        &mut connection,
++        &fixture.waiters,
++        &[b"EXEC"],
++        &mut out,
++    )
++    .unwrap_err();
++    fixture.set_config_path(original);
++    assert_eq!(error.kind(), io::ErrorKind::NotFound);
++    assert!(out.is_empty());
++    assert_eq!(fixture.image(), previous);
++    assert_eq!(fixture.prepared(), 0);
++    assert_eq!(fixture.owner(), fixture.own);
++    assert!(!fixture.cluster().routing_fenced());
++    Engine::get(&store, KEY, |value| {
++        assert_eq!(value, Some(b"retained".as_slice()))
++    })
++    .unwrap();
++}
++
++#[test]
++fn shared_configuration_save_publishes_before_success() {
++    let fixture = Fixture::new();
++    let store = Memory::new(4);
++    let previous = fixture.image();
++    let mut out = Vec::new();
++    fixture.transfer(&store, &mut out).unwrap();
++    assert_eq!(out, crate::resp::OK);
++    assert_ne!(fixture.image(), previous);
++    assert_eq!(fixture.prepared(), 0);
++    assert_eq!(fixture.owner(), fixture.peer);
++    assert!(!fixture.cluster().routing_fenced());
++    let saved: serde_json::Value = serde_json::from_slice(&fixture.image()).unwrap();
++    let peer = saved["nodes"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|node| node["id"] == fixture.peer)
++        .unwrap();
++    assert!(
++        peer["slots"]
++            .as_array()
++            .unwrap()
++            .contains(&serde_json::json!(slot(KEY)))
++    );
++}
++
+ #[test]
+ fn watched_abort_does_not_prepare_cluster_configuration() {
+     for version in [RespVersion::Resp2, RespVersion::Resp3] {
+@@ -539,3 +691,37 @@ fn rejected_durable_exec_reopens_with_original_key_and_slot_owner() {
+     assert_eq!(fixture.image(), previous);
+     assert_eq!(fixture.prepared(), 0);
+ }
++
++#[cfg(feature = "timeseries")]
++#[test]
++fn checked_timeseries_topology_observes_shared_and_private_save_failure() {
++    let mut fixture = Fixture::new();
++    let memory = Memory::new(4);
++    assert!(fixture.cluster().checked_timeseries_topology().is_some());
++    let original = fixture.set_config_path(fixture.directory.join("missing").join("nodes.conf"));
++    let mut out = Vec::new();
++    assert!(fixture.transfer(&memory, &mut out).is_err());
++    fixture.set_config_path(original);
++    assert!(fixture.cluster().checked_timeseries_topology().is_none());
++
++    // A private draft rejected before the native commit has not changed the
++    // published topology and must not disable the committed TimeSeries view.
++    let mut fixture = Fixture::new();
++    let memory = store();
++    let original = fixture.set_config_path(fixture.directory.join("missing").join("nodes.conf"));
++    let mut connection = session(&fixture.waiters);
++    fixture.queue(&memory, &mut connection);
++    out.clear();
++    assert!(
++        command(
++            &memory,
++            &mut connection,
++            &fixture.waiters,
++            &[b"EXEC"],
++            &mut out,
++        )
++        .is_err()
++    );
++    fixture.set_config_path(original);
++    assert!(fixture.cluster().checked_timeseries_topology().is_some());
++}
+diff --git a/crates/nazo-state-server/src/replication.rs b/crates/nazo-state-server/src/replication.rs
+index 59ea583..c1c99d3 100644
+--- a/crates/nazo-state-server/src/replication.rs
++++ b/crates/nazo-state-server/src/replication.rs
+@@ -61,6 +61,9 @@ impl Wait {
+ pub(super) fn is_wait(word: &[u8]) -> bool {
+     word.eq_ignore_ascii_case(b"WAIT") || word.eq_ignore_ascii_case(b"WAITAOF")
+ }
++pub(super) fn changes_role(word: &[u8]) -> bool {
++    word.eq_ignore_ascii_case(b"REPLICAOF") || word.eq_ignore_ascii_case(b"SLAVEOF")
++}
+ pub(super) fn wait(
+     a: Args<'_>,
+     allow_block: bool,
+diff --git a/crates/nazo-state-server/src/replication/follower_tests.rs b/crates/nazo-state-server/src/replication/follower_tests.rs
+index e22ce4c..c4f8555 100644
+--- a/crates/nazo-state-server/src/replication/follower_tests.rs
++++ b/crates/nazo-state-server/src/replication/follower_tests.rs
+@@ -279,3 +279,189 @@ fn configure_keeps_the_previous_metadata_visible_until_storage_role_changes() {
+     assert_eq!(follower.role_view().upstream(), None);
+     assert!(!follower.active());
+ }
++
++fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'static str> {
++    use crate::{client::pause::Admission, transaction::test_support};
++
++    let db = Arc::new(Memory::new(1));
++    let shared = Arc::new(Waiters::default());
++    let order = Arc::new(Mutex::new(Vec::new()));
++    assert!(shared.follower.start.set(Box::new(|_, _| Ok(()))).is_ok());
++    let role_db = db.clone();
++    let role_order = order.clone();
++    assert!(
++        shared
++            .follower
++            .set_role
++            .set(Box::new(move |replica| {
++                Engine::set_replica_mode(&*role_db, replica);
++                if replica {
++                    role_order.lock().unwrap().push("role");
++                }
++            }))
++            .is_ok()
++    );
++
++    let writer = test_support::session(&shared);
++    let writing = Args::from_spans(b"SETkeyvalue", &[(0, 3), (3, 6), (6, 11)]);
++    let activity =
++        shared
++            .clients
++            .admit_command(&writer.record, writer.pause_barrier(writing), false, || {
++                writer.pause_classification(writing)
++            });
++    assert!(matches!(activity, Admission::Active { .. }));
++    assert!(!shared.follower.active());
++
++    let role_db = db.clone();
++    let role_waiters = shared.clone();
++    let (completed, completion) = mpsc::channel();
++    let role_worker = thread::spawn(move || {
++        let mut session = test_support::session(&role_waiters);
++        if transaction {
++            let mut queued = Vec::new();
++            test_support::command(
++                &*role_db,
++                &mut session,
++                &role_waiters,
++                &[b"MULTI"],
++                &mut queued,
++            )
++            .unwrap();
++            assert_eq!(queued, b"+OK\r\n");
++            queued.clear();
++            test_support::command(
++                &*role_db,
++                &mut session,
++                &role_waiters,
++                &[verb, b"127.0.0.1", b"1"],
++                &mut queued,
++            )
++            .unwrap();
++            assert_eq!(queued, b"+QUEUED\r\n");
++        }
++        let mut bytes = Vec::new();
++        let mut spans = Vec::new();
++        let role_words = [verb, b"127.0.0.1".as_slice(), b"1".as_slice()];
++        let exec_words = [b"EXEC".as_slice()];
++        let words = if transaction {
++            &exec_words[..]
++        } else {
++            &role_words[..]
++        };
++        for word in words {
++            let start = bytes.len();
++            bytes.extend_from_slice(word);
++            spans.push((start, bytes.len()));
++        }
++        let args = Args::from_spans(&bytes, &spans);
++        let record = session.record.clone();
++        let _admission = role_waiters.clients.admit_command(
++            &record,
++            session.pause_barrier(args),
++            crate::client::pause::interrupt(args),
++            || session.pause_classification(args),
++        );
++        assert!(matches!(
++            _admission,
++            Admission::Active { .. } | Admission::Exclusive { .. }
++        ));
++        let mut reply = Vec::new();
++        if transaction {
++            test_support::command(
++                &*role_db,
++                &mut session,
++                &role_waiters,
++                &[b"EXEC"],
++                &mut reply,
++            )
++            .unwrap();
++        } else {
++            assert!(role_waiters.follower.command(args, &mut reply));
++        }
++        completed.send(reply).unwrap();
++    });
++
++    // Wait for an actual closed admission boundary, or for the old code to
++    // finish the role command while this admitted writer still owns activity.
++    // Neither branch uses elapsed time as evidence of the ordering.
++    let until = Instant::now() + Duration::from_secs(5);
++    let early = loop {
++        match completion.try_recv() {
++            Ok(reply) => break Some(Ok(reply)),
++            Err(mpsc::TryRecvError::Disconnected) => break Some(Err(())),
++            Err(mpsc::TryRecvError::Empty) => {}
++        }
++        if shared.clients.pause_active() || Instant::now() >= until {
++            break None;
++        }
++        thread::yield_now();
++    };
++    let boundary_observed = early.is_some() || shared.clients.pause_active();
++    let write = Engine::put(
++        &*db,
++        b"key",
++        &nazo_state::native::encode_string(b"value"),
++        None,
++    );
++    order.lock().unwrap().push("write");
++    drop(activity);
++    let reply = early.unwrap_or_else(|| {
++        completion
++            .recv_timeout(Duration::from_secs(5))
++            .map_err(|_| ())
++    });
++    role_worker.join().unwrap();
++    write.unwrap();
++    let role = shared.follower.role_view();
++    shared.follower.configure(None).unwrap();
++    assert!(
++        boundary_observed,
++        "role worker never reached admission or completion"
++    );
++    assert_eq!(
++        reply.unwrap(),
++        if transaction {
++            b"*1\r\n+OK\r\n".as_slice()
++        } else {
++            b"+OK\r\n"
++        },
++    );
++    assert_eq!(role.upstream(), Some(([127, 0, 0, 1], 1).into()));
++    let observed = order.lock().unwrap().clone();
++    observed
++}
++
++#[test]
++fn direct_role_changes_wait_for_an_admitted_write_to_publish() {
++    let orders =
++        [b"REPLICAOF".as_slice(), b"SLAVEOF"].map(|verb| admitted_write_role_order(verb, false));
++    assert!(
++        orders.iter().all(|order| order == &["write", "role"]),
++        "role publication overtook an admitted native write: {orders:?}"
++    );
++}
++
++#[test]
++fn exec_role_changes_wait_for_an_admitted_write_to_publish() {
++    let orders =
++        [b"REPLICAOF".as_slice(), b"SLAVEOF"].map(|verb| admitted_write_role_order(verb, true));
++    assert!(
++        orders.iter().all(|order| order == &["write", "role"]),
++        "EXEC role publication overtook an admitted native write: {orders:?}"
++    );
++}
++
++#[test]
++fn ordinary_reads_keep_nonexclusive_replication_admission() {
++    let session = Session::default();
++    for args in [
++        Args::from_spans(b"GETkey", &[(0, 3), (3, 6)]),
++        Args::from_spans(b"INFOreplication", &[(0, 4), (4, 15)]),
++    ] {
++        assert!(matches!(
++            session.pause_barrier(args),
++            crate::client::pause::Barrier::None
++        ));
++    }
++}
+diff --git a/crates/nazo-state-server/src/replication/primary.rs b/crates/nazo-state-server/src/replication/primary.rs
+index e923a49..e843b33 100644
+--- a/crates/nazo-state-server/src/replication/primary.rs
++++ b/crates/nazo-state-server/src/replication/primary.rs
+@@ -15,6 +15,54 @@ use std::{
+     time::{Duration, UNIX_EPOCH},
+ };
+ const BACKLOG: usize = 1 << 20;
++
++#[cfg(test)]
++#[path = "primary/tests.rs"]
++mod tests;
++
++fn spawn_worker(work: impl FnOnce() + Send + 'static) -> io::Result<thread::JoinHandle<()>> {
++    #[cfg(test)]
++    tests::reject_if_armed()?;
++    thread::Builder::new()
++        .name("nazo-primary-replica".into())
++        .spawn(work)
++}
++
++struct PeerRegistration {
++    primary: Arc<Primary>,
++    token: u64,
++}
++impl Drop for PeerRegistration {
++    fn drop(&mut self) {
++        let peer = self
++            .primary
++            .replicas
++            .lock()
++            .unwrap_or_else(std::sync::PoisonError::into_inner)
++            .remove(&self.token);
++        // Peer retirement closes the client and wakes its reactor. Keep those
++        // callbacks outside the registration lock, including during unwind.
++        drop(peer);
++    }
++}
++
++fn spawn_peer(
++    primary: &Arc<Primary>,
++    token: u64,
++    work: impl FnOnce() + Send + 'static,
++) -> io::Result<thread::JoinHandle<()>> {
++    let registration = PeerRegistration {
++        primary: primary.clone(),
++        token,
++    };
++    // Ownership precedes launch: a rejected spawn drops the same registration
++    // that normal completion and worker unwind release.
++    spawn_worker(move || {
++        let _registration = registration;
++        work();
++    })
++}
++
+ #[derive(Clone, Copy)]
+ struct Ownership {
+     last: u64,
+@@ -811,29 +859,22 @@ impl Primary {
+         }
+         let stop_after = (options.rdb_only && offset.is_some()).then_some(s.offset);
+         let primary = self.clone();
+-        let launch = thread::Builder::new()
+-            .name("nazo-primary-replica".into())
+-            .spawn(move || {
+-                let result = (|| -> io::Result<()> {
+-                    peer.set_nonblocking(false)?;
+-                    peer.set_read_timeout(Some(Duration::from_millis(20)))?;
+-                    peer.set_write_timeout(Some(Duration::from_secs(5)))?;
+-                    peer.write_all(&initial)?;
+-                    if one_shot {
+-                        return peer.shutdown(Shutdown::Both);
+-                    }
+-                    feedback.online.store(true, Ordering::Release);
+-                    primary.send(&mut peer, token, &feedback, start, stop_after)
+-                })();
+-                primary.replicas.lock().unwrap().remove(&token);
+-                if let Err(e) = result {
+-                    eprintln!("downstream {addr}: {e}");
++        drop(spawn_peer(self, token, move || {
++            let result = (|| -> io::Result<()> {
++                peer.set_nonblocking(false)?;
++                peer.set_read_timeout(Some(Duration::from_millis(20)))?;
++                peer.set_write_timeout(Some(Duration::from_secs(5)))?;
++                peer.write_all(&initial)?;
++                if one_shot {
++                    return peer.shutdown(Shutdown::Both);
+                 }
+-            });
+-        if let Err(e) = launch {
+-            self.replicas.lock().unwrap().remove(&token);
+-            return Err(e);
+-        }
++                feedback.online.store(true, Ordering::Release);
++                primary.send(&mut peer, token, &feedback, start, stop_after)
++            })();
++            if let Err(e) = result {
++                eprintln!("downstream {addr}: {e}");
++            }
++        })?);
+         client.set_replica();
+         Ok(())
+     }
+diff --git a/crates/nazo-state-server/src/sentinel/monitor.rs b/crates/nazo-state-server/src/sentinel/monitor.rs
+index f77db8a..51287b7 100644
+--- a/crates/nazo-state-server/src/sentinel/monitor.rs
++++ b/crates/nazo-state-server/src/sentinel/monitor.rs
+@@ -10,6 +10,13 @@ use std::{
+     time::{Duration, Instant, SystemTime},
+ };
+ 
++#[cfg(test)]
++#[path = "timeout_tests.rs"]
++mod timeout_tests;
++#[cfg(test)]
++#[path = "transition_tests.rs"]
++mod transition_tests;
++
+ struct Peer {
+     command: Option<Link>,
+     subscription: Option<Link>,
+@@ -660,6 +667,66 @@ fn follow(
+     }
+     Ok(())
+ }
++
++fn same_failover(current: &Master, observed: &Failover) -> bool {
++    current.failover.as_ref().is_some_and(|next| {
++        next.epoch == observed.epoch
++            && next.target == observed.target
++            && next.started == observed.started
++            && next.forced == observed.forced
++            && next.promoted == observed.promoted
++            && next.phase == observed.phase
++    })
++}
++
++fn abort_observed_failover(current: &mut Master, observed: &Failover) -> bool {
++    if observed.promoted || !same_failover(current, observed) {
++        return false;
++    }
++    current.failover = None;
++    true
++}
++
++fn complete_observed_failover(current: &mut Master, observed: &Failover) -> Option<Address> {
++    if !observed.promoted
++        || !same_failover(current, observed)
++        || current.config_epoch != observed.epoch
++        || current.promoted_address.as_ref() != Some(&observed.target)
++    {
++        return None;
++    }
++    let promoted = current
++        .replicas
++        .iter()
++        .find(|(_, n)| n.address == observed.target)
++        .map(|(key, _)| key.clone())
++        .and_then(|key| current.replicas.remove(&key))
++        .unwrap_or_else(|| Instance::new(observed.target.clone()));
++    let old = std::mem::replace(&mut current.node, promoted);
++    let old_address = old.address.clone();
++    current.replicas.insert(old.address.label(), old);
++    current.node.down_since = None;
++    current.objective_down = None;
++    current.failover = None;
++    current.promoted_address = None;
++    Some(old_address)
++}
++
++fn finish_failover(this: &Sentinel, name: &str, observed: &Failover) {
++    let mut state = this.state.lock().unwrap();
++    let Some(current) = state.masters.get_mut(name) else {
++        return;
++    };
++    let Some(old_address) = complete_observed_failover(current, observed) else {
++        return;
++    };
++    this_event_switch(this, name, current, &old_address, true);
++    // The old durable representation already contains promoted_address. A
++    // failed rewrite must retain the same committed target in memory; recovery
++    // chooses it from either the old marker or the completed node record.
++    let _ = this.save(&state);
++}
++
+ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
+     let (s, m) = {
+         let state = this.state.lock().unwrap();
+@@ -698,9 +765,16 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
+         m.failover_timeout
+     };
+     if elapsed(f.started) > phase_timeout {
++        // Promotion is already durable. The deadline bounds reconfiguration,
++        // and cannot turn that committed decision back into an aborted vote.
++        if f.promoted {
++            finish_failover(this, name, &f);
++            return;
++        }
+         let mut state = this.state.lock().unwrap();
+-        if let Some(current) = state.masters.get_mut(name) {
+-            current.failover = None;
++        if let Some(current) = state.masters.get_mut(name)
++            && abort_observed_failover(current, &f)
++        {
+             this.event(
+                 if f.phase == "wait_start" {
+                     "-failover-abort-not-elected"
+@@ -788,28 +862,6 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
+         }
+     }
+     if pending == 0 || elapsed(f.started) > s.debug["SLAVE-RECONF-TIMEOUT"] {
+-        let mut state = this.state.lock().unwrap();
+-        let Some(current) = state.masters.get_mut(name) else {
+-            return;
+-        };
+-        if current.failover.as_ref().is_none_or(|n| n.epoch != f.epoch) {
+-            return;
+-        }
+-        let promoted = current
+-            .replicas
+-            .iter()
+-            .find(|(_, n)| n.address == f.target)
+-            .map(|(k, _)| k.clone())
+-            .and_then(|k| current.replicas.remove(&k))
+-            .unwrap_or_else(|| Instance::new(f.target));
+-        let old = std::mem::replace(&mut current.node, promoted);
+-        let old_address = old.address.clone();
+-        current.replicas.insert(old.address.label(), old);
+-        current.node.down_since = None;
+-        current.objective_down = None;
+-        current.failover = None;
+-        current.promoted_address = None;
+-        this_event_switch(this, name, current, &old_address, true);
+-        let _ = this.save(&state);
++        finish_failover(this, name, &f);
+     }
+ }
+diff --git a/crates/nazo-state-server/src/session.rs b/crates/nazo-state-server/src/session.rs
+index 12ee61a..d0ec151 100644
+--- a/crates/nazo-state-server/src/session.rs
++++ b/crates/nazo-state-server/src/session.rs
+@@ -795,6 +795,7 @@ impl Session {
+             Barrier::Script
+         } else if crate::client::pause::control(args)
+             || crate::cluster::changes_slots(args)
++            || crate::replication::changes_role(args.at(0))
+             || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
+         {
+             Barrier::Pause
+diff --git a/crates/nazo-state-server/src/transaction.rs b/crates/nazo-state-server/src/transaction.rs
+index c5c40c9..d3349c0 100644
+--- a/crates/nazo-state-server/src/transaction.rs
++++ b/crates/nazo-state-server/src/transaction.rs
+@@ -529,6 +529,7 @@ impl Transaction {
+         self.commands.iter().any(|command| {
+             crate::client::pause::control(command.args())
+                 || crate::cluster::changes_slots(command.args())
++                || crate::replication::changes_role(command.args().at(0))
+         })
+     }
+     pub(super) fn writes(&self) -> bool {
+diff --git a/crates/nazo-state-server/src/cluster/health_tests.rs b/crates/nazo-state-server/src/cluster/health_tests.rs
+new file mode 100644
+index 0000000..d0b443c
+--- /dev/null
++++ b/crates/nazo-state-server/src/cluster/health_tests.rs
+@@ -0,0 +1,308 @@
++//! Compare routing health with the pre-optimization rule on normalized slot maps.
++use super::{Node, State, owns};
++use std::{
++    collections::{BTreeMap, BTreeSet},
++    time::{Duration, Instant},
++};
++
++const SLOTS: usize = 16384;
++const TIMEOUT: Duration = Duration::from_millis(10);
++
++// Keep both liveness classes far from the timeout during slow debug test runs.
++// A future Instant has zero elapsed duration; this test does not model clocks.
++fn live_times() -> (Instant, Instant) {
++    let now = Instant::now();
++    (
++        now + Duration::from_secs(3600),
++        now - Duration::from_secs(1),
++    )
++}
++
++fn topology(count: usize, primary_mask: u8, interleaved: bool, missing: bool) -> State {
++    let (fresh, _) = live_times();
++    let primary_indices = (0..count)
++        .filter(|index| primary_mask & (1 << index) != 0)
++        .collect::<Vec<_>>();
++    let parent = primary_indices.first().map_or_else(
++        || format!("{:040x}", 99),
++        |index| format!("{:040x}", index + 1),
++    );
++    let mut nodes = (0..count)
++        .map(|index| Node {
++            id: format!("{:040x}", index + 1),
++            shard_id: format!("{:040x}", index + 1),
++            address: ([127, 0, 0, 1], 6379 + index as u16).into(),
++            bus: 16379 + index as u16,
++            epoch: 1,
++            offset: 0,
++            slots: vec![0; SLOTS / 8],
++            last: fresh,
++            master: (primary_mask & (1 << index) == 0).then(|| parent.clone()),
++            failed: false,
++        })
++        .collect::<Vec<_>>();
++    if !primary_indices.is_empty() {
++        for slot in 0..SLOTS {
++            if missing && slot == SLOTS / 2 {
++                continue;
++            }
++            let partition = if interleaved {
++                slot % primary_indices.len()
++            } else {
++                slot * primary_indices.len() / SLOTS
++            };
++            claim(&mut nodes[primary_indices[partition]], slot as u16);
++        }
++        let inherited = nodes[primary_indices[0]].slots.clone();
++        for node in nodes.iter_mut().filter(|node| node.master.is_some()) {
++            node.slots.clone_from(&inherited);
++        }
++    }
++    let own = nodes.remove(0);
++    let mut state = State {
++        own,
++        internal_secret: [0; 40],
++        nodes: nodes
++            .into_iter()
++            .map(|node| (node.id.clone(), node))
++            .collect(),
++        seeds: BTreeSet::new(),
++        importing: BTreeMap::new(),
++        migrating: BTreeMap::new(),
++        owners: vec![None; SLOTS],
++        unclaimed: BTreeSet::new(),
++        epoch: 1,
++        voted_epoch: 0,
++        election: None,
++        manual: None,
++        paused_until: None,
++        paused_offset: None,
++        reports: BTreeMap::new(),
++        sent: 0,
++        received: 0,
++        fenced: false,
++    };
++    state.refresh();
++    state
++}
++
++// Frozen from 3207c15: deliberately retain the slot-by-slot owner lookup and
++// separate quorum calculation so the oracle does not use the optimized rule.
++fn reference_health(state: &State) -> bool {
++    !state.fenced
++        && state.covered() == SLOTS
++        && state
++            .nodes()
++            .filter(|node| {
++                node.master.is_none()
++                    && node.slots.iter().any(|byte| *byte != 0)
++                    && (node.id == state.own.id || (!node.failed && node.last.elapsed() < TIMEOUT))
++            })
++            .count()
++            >= state.quorum()
++        && state
++            .owners
++            .iter()
++            .flatten()
++            .all(|id| id == &state.own.id || state.nodes.get(id).is_some_and(|node| !node.failed))
++}
++
++fn assert_normalized(state: &State) {
++    assert_eq!(state.owners.len(), SLOTS);
++    for (slot, owner) in state.owners.iter().enumerate() {
++        assert_eq!(
++            state.owner(slot as u16).map(|node| node.id.as_str()),
++            owner.as_deref(),
++            "slot owner must name an existing node"
++        );
++        if let Some(node) = state.owner(slot as u16) {
++            assert!(node.master.is_none(), "a replica cannot own a slot");
++        }
++    }
++    for node in state.nodes().filter(|node| node.master.is_none()) {
++        for (slot, owner) in state.owners.iter().enumerate() {
++            assert_eq!(
++                owns(node, slot as u16),
++                owner.as_deref() == Some(node.id.as_str()),
++                "primary bitmap and owner map differ for {} at {slot}",
++                node.id
++            );
++        }
++    }
++}
++
++fn status(state: &mut State, failed: u8, fresh: u8, times: (Instant, Instant)) {
++    for (index, node) in std::iter::once(&mut state.own)
++        .chain(state.nodes.values_mut())
++        .enumerate()
++    {
++        node.failed = failed & (1 << index) != 0;
++        node.last = if fresh & (1 << index) != 0 {
++            times.0
++        } else {
++            times.1
++        };
++    }
++}
++
++fn claim(node: &mut Node, slot: u16) {
++    node.slots[usize::from(slot) / 8] |= 1 << (slot % 8);
++}
++
++fn stage(state: &mut State, label: &str) {
++    // Production slot/role changes normalize while holding cluster control,
++    // including private transaction state before defer_save returns.
++    state.refresh();
++    assert_normalized(state);
++    assert_eq!(state.healthy(TIMEOUT), reference_health(state), "{label}");
++}
++
++#[test]
++fn health_matches_reference_across_roles_failures_and_liveness() {
++    let times = live_times();
++    for primary in 0..8 {
++        for interleaved in [false, true] {
++            for missing in [false, true] {
++                let mut state = topology(3, primary, interleaved, missing);
++                assert_normalized(&state);
++                for failed in 0..8 {
++                    for fresh in 0..8 {
++                        status(&mut state, failed, fresh, times);
++                        for fenced in [false, true] {
++                            state.fenced = fenced;
++                            assert_eq!(
++                                state.healthy(TIMEOUT),
++                                reference_health(&state),
++                                "primary={primary:03b} failed={failed:03b} fresh={fresh:03b} interleaved={interleaved} missing={missing} fenced={fenced}"
++                            );
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
++
++#[test]
++fn health_matches_reference_with_five_primaries() {
++    let times = live_times();
++    for interleaved in [false, true] {
++        let mut state = topology(5, 0b11111, interleaved, false);
++        assert_normalized(&state);
++        for failed in 0..32 {
++            for fresh in 0..32 {
++                status(&mut state, failed, fresh, times);
++                assert_eq!(
++                    state.healthy(TIMEOUT),
++                    reference_health(&state),
++                    "failed={failed:05b} fresh={fresh:05b} interleaved={interleaved}"
++                );
++            }
++        }
++    }
++}
++
++#[test]
++fn health_ignores_replica_slot_copies_and_slotless_failed_primaries() {
++    let mut state = topology(4, 0b0001, false, false);
++    let (_, stale) = live_times();
++    state.own.failed = true;
++    state.own.last = stale;
++    for node in state.nodes.values_mut() {
++        node.failed = true;
++        node.last = stale;
++    }
++    let empty = state.nodes.values_mut().next().unwrap();
++    empty.master = None;
++    empty.slots.fill(0);
++    stage(&mut state, "slotless primary and replica copies");
++    assert!(state.healthy(TIMEOUT));
++}
++
++#[test]
++fn health_matches_reference_during_slot_and_role_transitions() {
++    let mut state = topology(4, 0b0111, false, false);
++    let peer = format!("{:040x}", 2);
++    let other = format!("{:040x}", 3);
++    let target = 100_u16;
++    state.nodes.get_mut(&peer).unwrap().epoch = 8;
++    state.nodes.get_mut(&other).unwrap().epoch = 2;
++    state.epoch = 8;
++    stage(&mut state, "initial");
++    assert!(state.healthy(TIMEOUT));
++
++    state.assign_slot(target, &peer);
++    stage(&mut state, "explicit assignment");
++    let mut withdrawal = state.nodes[&peer].clone();
++    withdrawal.slots[usize::from(target) / 8] &= !(1 << (target % 8));
++    state.observe(withdrawal);
++    assert!(state.unclaimed.contains(&target));
++    stage(&mut state, "withdrawal retains the old owner");
++    assert_eq!(state.owner(target).unwrap().id, peer);
++    assert!(state.healthy(TIMEOUT));
++
++    let mut arrival = state.nodes[&other].clone();
++    claim(&mut arrival, target);
++    state.observe(arrival);
++    stage(&mut state, "lower epoch takes an unclaimed slot");
++    assert_eq!(state.owner(target).unwrap().id, other);
++    assert!(!state.unclaimed.contains(&target));
++
++    let mut withdrawal = state.nodes[&other].clone();
++    withdrawal.slots[usize::from(target) / 8] &= !(1 << (target % 8));
++    state.observe(withdrawal);
++    stage(&mut state, "second withdrawal");
++    state.observe(state.nodes[&other].clone());
++    stage(&mut state, "owner reaffirms its claim");
++    assert!(!state.unclaimed.contains(&target));
++
++    state.importing.insert(target, other.clone());
++    let mut arrival = state.nodes[&peer].clone();
++    arrival.epoch = 9;
++    claim(&mut arrival, target);
++    state.observe(arrival.clone());
++    stage(&mut state, "import shields the published owner");
++    assert_eq!(state.owner(target).unwrap().id, other);
++    state.importing.remove(&target);
++    state.observe(arrival);
++    stage(&mut state, "newer epoch replaces the owner");
++    assert_eq!(state.owner(target).unwrap().id, peer);
++
++    let mut arrival = state.nodes[&other].clone();
++    arrival.epoch = 9;
++    claim(&mut arrival, target);
++    state.observe(arrival.clone());
++    stage(&mut state, "equal epoch cannot steal a claimed slot");
++    assert_eq!(state.owner(target).unwrap().id, peer);
++    arrival.epoch = 10;
++    state.observe(arrival);
++    stage(&mut state, "later epoch takes the slot");
++    assert_eq!(state.owner(target).unwrap().id, other);
++    let mut stale = state.nodes[&peer].clone();
++    stale.epoch = 8;
++    claim(&mut stale, target);
++    state.observe(stale);
++    stage(&mut state, "stale peer epoch is ignored");
++    assert_eq!(state.owner(target).unwrap().id, other);
++
++    let primary_image = state.nodes[&other].clone();
++    let mut replica = primary_image.clone();
++    replica.master = Some(peer.clone());
++    replica.slots = state.nodes[&peer].slots.clone();
++    state.observe(replica);
++    stage(&mut state, "former primary becomes a replica");
++    assert!(!state.healthy(TIMEOUT));
++    let mut promoted = primary_image;
++    promoted.epoch = 11;
++    state.observe(promoted);
++    stage(&mut state, "replica resumes primary ownership");
++    assert!(state.healthy(TIMEOUT));
++
++    let (_, stale) = live_times();
++    state.nodes.get_mut(&peer).unwrap().last = stale;
++    stage(&mut state, "one stale primary retains the majority");
++    assert!(state.healthy(TIMEOUT));
++    state.nodes.get_mut(&other).unwrap().last = stale;
++    stage(&mut state, "two stale primaries lose the majority");
++    assert!(!state.healthy(TIMEOUT));
++}
+diff --git a/crates/nazo-state-server/src/replication/primary/tests.rs b/crates/nazo-state-server/src/replication/primary/tests.rs
+new file mode 100644
+index 0000000..fc999c7
+--- /dev/null
++++ b/crates/nazo-state-server/src/replication/primary/tests.rs
+@@ -0,0 +1,262 @@
++//! Drive the real downstream launcher and attach path through each exit.
++use super::*;
++use crate::engine::Memory;
++use std::{
++    cell::Cell,
++    io::{BufRead, BufReader},
++    net::TcpListener,
++    sync::{Weak, mpsc},
++    time::Instant,
++};
++
++thread_local! {
++    static REJECT_NEXT: Cell<bool> = const { Cell::new(false) };
++}
++
++pub(super) fn reject_if_armed() -> io::Result<()> {
++    if REJECT_NEXT.replace(false) {
++        Err(io::Error::other(
++            "injected downstream worker spawn rejection",
++        ))
++    } else {
++        Ok(())
++    }
++}
++
++fn rejecting<R>(run: impl FnOnce() -> R) -> R {
++    struct Reset;
++    impl Drop for Reset {
++        fn drop(&mut self) {
++            REJECT_NEXT.set(false);
++        }
++    }
++    assert!(!REJECT_NEXT.replace(true));
++    let _reset = Reset;
++    run()
++}
++
++fn peer(record: Arc<crate::client::Record>) -> Arc<Peer> {
++    Arc::new(Peer {
++        ip: b"127.0.0.1".to_vec(),
++        port: 1,
++        client: record,
++        online: AtomicBool::new(true),
++        feedback: Mutex::new(Feedback {
++            ack: Some(73),
++            last_ack: Instant::now(),
++        }),
++    })
++}
++
++fn registered(primary: &Primary, token: u64) -> Arc<Peer> {
++    let peer = peer(crate::client::Record::new(token as i64));
++    assert!(
++        primary
++            .replicas
++            .lock()
++            .unwrap()
++            .insert(token, peer.clone())
++            .is_none()
++    );
++    peer
++}
++
++fn assert_released(
++    primary: Arc<Primary>,
++    weak_peer: Weak<Peer>,
++    record: Arc<crate::client::Record>,
++) {
++    let unregistered = primary.replicas.lock().unwrap().is_empty();
++    let observed = (
++        unregistered,
++        primary.acked(73),
++        weak_peer.upgrade().is_none(),
++        record.closed.load(Ordering::Acquire),
++    );
++    // The original launcher leaks only its registration on unwind. Clean that
++    // registration before asserting, so its negative result leaks no fixture.
++    primary.disconnect_replicas();
++    let weak_primary = Arc::downgrade(&primary);
++    let weak_record = Arc::downgrade(&record);
++    drop(primary);
++    drop(record);
++    assert!(
++        weak_primary.upgrade().is_none(),
++        "worker retained its primary"
++    );
++    assert!(
++        weak_record.upgrade().is_none(),
++        "worker retained its client"
++    );
++    assert_eq!(
++        observed,
++        (true, 0, true, true),
++        "retired peer remains registered, acknowledged or open"
++    );
++}
++
++#[test]
++fn normal_worker_exit_releases_registration_ack_and_client() {
++    let primary = Arc::new(Primary::default());
++    let feedback = registered(&primary, 1);
++    let weak_peer = Arc::downgrade(&feedback);
++    let record = feedback.client.clone();
++    let (started, ready) = mpsc::sync_channel(1);
++    let (release, released) = mpsc::sync_channel(1);
++    let worker = spawn_peer(&primary, 1, move || {
++        let _feedback = feedback;
++        started.send(()).unwrap();
++        let _ = released.recv();
++    })
++    .unwrap();
++    ready.recv_timeout(Duration::from_secs(5)).unwrap();
++    let while_live = primary.acked(73);
++    release.send(()).unwrap();
++    worker.join().unwrap();
++    assert_eq!(while_live, 1);
++    assert_released(primary, weak_peer, record);
++}
++
++#[test]
++fn spawn_failure_releases_registration_ack_and_client() {
++    let primary = Arc::new(Primary::default());
++    let feedback = registered(&primary, 1);
++    let weak_peer = Arc::downgrade(&feedback);
++    let record = feedback.client.clone();
++    let ran = Arc::new(AtomicBool::new(false));
++    let child = ran.clone();
++    let result = rejecting(|| {
++        spawn_peer(&primary, 1, move || {
++            let _feedback = feedback;
++            child.store(true, Ordering::Release);
++        })
++    });
++    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Other);
++    assert!(!ran.load(Ordering::Acquire));
++    assert_released(primary, weak_peer, record);
++}
++
++#[test]
++fn worker_unwind_releases_registration_ack_and_client() {
++    let primary = Arc::new(Primary::default());
++    let feedback = registered(&primary, 1);
++    let weak_peer = Arc::downgrade(&feedback);
++    let record = feedback.client.clone();
++    assert_eq!(primary.acked(73), 1);
++    let worker = spawn_peer(&primary, 1, move || {
++        let _feedback = feedback;
++        panic!("downstream worker unwind oracle");
++    })
++    .unwrap();
++    assert!(worker.join().is_err());
++    assert_released(primary, weak_peer, record);
++}
++
++fn sockets() -> (TcpStream, TcpStream) {
++    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
++    let remote = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
++    remote
++        .set_read_timeout(Some(Duration::from_secs(5)))
++        .unwrap();
++    let (local, _) = listener.accept().unwrap();
++    (local, remote)
++}
++
++fn full_attach(
++    primary: &Arc<Primary>,
++    db: &Memory,
++    socket: &TcpStream,
++    rdb_only: bool,
++    record: Arc<crate::client::Record>,
++) -> io::Result<()> {
++    primary.attach(
++        db,
++        socket,
++        1,
++        Args::from_spans(b"PSYNC?-1", &[(0, 5), (5, 6), (6, 8)]),
++        Options {
++            rdb_only,
++            ..Default::default()
++        },
++        None,
++        record,
++    )
++}
++
++fn await_closed(record: &crate::client::Record) {
++    let until = Instant::now() + Duration::from_secs(5);
++    while !record.closed.load(Ordering::Acquire) && Instant::now() < until {
++        thread::park_timeout(Duration::from_millis(1));
++    }
++    assert!(
++        record.closed.load(Ordering::Acquire),
++        "worker did not release its client"
++    );
++}
++
++#[test]
++fn attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered() {
++    let primary = Arc::new(Primary::default());
++    let db = Memory::new(1);
++    for token in 0..64 {
++        drop(registered(&primary, token));
++    }
++    let (local, mut remote) = sockets();
++    let record = crate::client::Record::new(100);
++    for rdb_only in [false, true] {
++        let error = full_attach(&primary, &db, &local, rdb_only, record.clone()).unwrap_err();
++        assert_eq!(error.to_string(), "replica connection limit exceeded");
++        assert_eq!(primary.replicas.lock().unwrap().len(), 64);
++        assert!(!record.closed.load(Ordering::Acquire));
++    }
++    primary.disconnect_replicas();
++    full_attach(&primary, &db, &local, true, record.clone()).unwrap();
++    let mut initial = Vec::new();
++    remote.read_to_end(&mut initial).unwrap();
++    await_closed(&record);
++    assert!(initial.starts_with(b"+FULLRESYNC "));
++    assert!(initial.windows(9).any(|bytes| bytes == b"REDIS0017"));
++    assert!(primary.replicas.lock().unwrap().is_empty());
++    assert_eq!(primary.acked(0), 0);
++}
++
++#[test]
++fn partial_rdb_only_stays_registered_until_its_transport_exits() {
++    let primary = Arc::new(Primary::default());
++    let db = Memory::new(1);
++    primary.enable(&db).unwrap();
++    let (id, offset) = primary.failover_cursor(&db);
++    let requested = (offset + 1).to_string();
++    let mut request = Vec::new();
++    wire(
++        &mut request,
++        &[b"PSYNC", id.as_bytes(), requested.as_bytes()],
++    );
++    let mut decoder = resp::Decoder::default();
++    decoder.parse(&request).unwrap().unwrap();
++    let (local, remote) = sockets();
++    let record = crate::client::Record::new(101);
++    primary
++        .attach(
++            &db,
++            &local,
++            1,
++            decoder.command(&request),
++            Options {
++                rdb_only: true,
++                ..Default::default()
++            },
++            None,
++            record.clone(),
++        )
++        .unwrap();
++    let mut remote = BufReader::new(remote);
++    let mut header = String::new();
++    remote.read_line(&mut header).unwrap();
++    let live = primary.replicas.lock().unwrap().len();
++    drop(remote);
++    await_closed(&record);
++    assert_eq!(header, "+CONTINUE\r\n");
++    assert_eq!(live, 1);
++    assert!(primary.replicas.lock().unwrap().is_empty());
++}
+diff --git a/crates/nazo-state-server/src/sentinel/timeout_tests.rs b/crates/nazo-state-server/src/sentinel/timeout_tests.rs
+new file mode 100644
+index 0000000..2decc34
+--- /dev/null
++++ b/crates/nazo-state-server/src/sentinel/timeout_tests.rs
+@@ -0,0 +1,392 @@
++//! A committed promotion cannot become an aborted election when reconfiguration expires.
++use super::*;
++use crate::{
++    resp::{self, Args},
++    resp_codec::RespVersion,
++    sentinel::{CONFIG, Options},
++};
++use std::{
++    fs::{self, File},
++    net::TcpListener,
++    path::PathBuf,
++    process::Command,
++    sync::{
++        Arc, Mutex,
++        atomic::{AtomicBool, Ordering},
++    },
++};
++
++// CONFIG is process-wide and enables Sentinel mode. Give each oracle its own
++// process so an all-library run cannot change unrelated service tests' mode.
++fn isolated(name: &str, run: impl FnOnce()) {
++    const KEY: &str = "NAZO_SENTINEL_TIMEOUT_ORACLE";
++    if std::env::var(KEY).as_deref() == Ok(name) {
++        run();
++        return;
++    }
++    let status = Command::new(std::env::current_exe().unwrap())
++        .args([
++            "--exact",
++            &format!("sentinel::monitor::timeout_tests::{name}"),
++            "--nocapture",
++        ])
++        .env(KEY, name)
++        .env("RUST_TEST_THREADS", "1")
++        .status()
++        .unwrap();
++    assert!(
++        status.success(),
++        "isolated Sentinel oracle {name}: {status}"
++    );
++}
++
++struct Fixture {
++    sentinel: Option<Sentinel>,
++    directory: PathBuf,
++    listeners: [TcpListener; 3],
++    old: Address,
++    target: Address,
++    waiting: Address,
++}
++
++impl Fixture {
++    fn new(promoted: bool, expired: bool) -> Self {
++        let directory = std::env::temp_dir().join(format!(
++            "nazo-sentinel-timeout-{}-{}",
++            std::process::id(),
++            SystemTime::now()
++                .duration_since(SystemTime::UNIX_EPOCH)
++                .unwrap()
++                .as_nanos()
++        ));
++        fs::create_dir(&directory).unwrap();
++        let file = directory.join("state.json");
++        assert!(
++            CONFIG
++                .set(Options {
++                    file: file.clone(),
++                    deny_scripts: true,
++                })
++                .is_ok()
++        );
++        // Reserve every address. An expired phase must finish without sending
++        // another reconfiguration command to the available, still-pending peer.
++        let listeners: [TcpListener; 3] = std::array::from_fn(|_| {
++            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++            listener.set_nonblocking(true).unwrap();
++            listener
++        });
++        let [old, target, waiting] = listeners.each_ref().map(|listener| {
++            let address = listener.local_addr().unwrap();
++            Address::new(address.ip().to_string(), address.port()).unwrap()
++        });
++        let now = Instant::now();
++        let node = |address: Address, role: &str| {
++            let mut n = Instance::new(address);
++            n.last_ok = Some(now);
++            n.info_at = Some(now);
++            n.disconnected = false;
++            n.role = role.into();
++            n
++        };
++        let mut slave = node(waiting.clone(), "slave");
++        slave.master = Some(old.clone());
++        slave.link_up = true;
++        let m = Master {
++            node: node(old.clone(), "master"),
++            quorum: 1,
++            down_after: 60_000,
++            failover_timeout: if expired { 1_000 } else { 60_000 },
++            parallel_syncs: 1,
++            config_epoch: if promoted { 7 } else { 6 },
++            promoted_address: promoted.then(|| target.clone()),
++            vote_epoch: 7,
++            voted_for: "a".repeat(40),
++            auth_user: String::new(),
++            auth_pass: String::new(),
++            renamed: BTreeMap::new(),
++            notification_script: String::new(),
++            reconfig_script: String::new(),
++            replicas: [
++                (
++                    target.label(),
++                    node(target.clone(), if promoted { "master" } else { "slave" }),
++                ),
++                (waiting.label(), slave),
++            ]
++            .into_iter()
++            .collect(),
++            sentinels: BTreeMap::new(),
++            objective_down: Some(now),
++            failover: Some(Failover {
++                epoch: 7,
++                target: target.clone(),
++                started: if expired {
++                    now - Duration::from_secs(2)
++                } else {
++                    now
++                },
++                forced: false,
++                promoted,
++                phase: if promoted {
++                    "reconf_slaves"
++                } else {
++                    "wait_promotion"
++                },
++            }),
++            last_attempt: Some(now),
++        };
++        let mut state = State {
++            id: "a".repeat(40),
++            epoch: 7,
++            masters: [("group".into(), m)].into_iter().collect(),
++            ..State::default()
++        };
++        state.debug.insert("SLAVE-RECONF-TIMEOUT".into(), 60_000);
++        let sentinel = Sentinel {
++            state: Mutex::new(state),
++            address: "127.0.0.1:26379".parse().unwrap(),
++            channels: Default::default(),
++            scripts: Default::default(),
++            unsynced: AtomicBool::new(false),
++            _file_lock: File::create(file.with_extension("lock")).unwrap(),
++        };
++        sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
++        Self {
++            sentinel: Some(sentinel),
++            directory,
++            listeners,
++            old,
++            target,
++            waiting,
++        }
++    }
++
++    fn sentinel(&self) -> &Sentinel {
++        self.sentinel.as_ref().unwrap()
++    }
++
++    fn no_network_commands(&self) {
++        for listener in &self.listeners {
++            assert_eq!(
++                listener.accept().unwrap_err().kind(),
++                io::ErrorKind::WouldBlock,
++                "an expired or already completed phase must not send another command"
++            );
++        }
++    }
++
++    fn persisted(&self) -> State {
++        serde_json::from_slice(&fs::read(self.directory.join("state.json")).unwrap()).unwrap()
++    }
++}
++
++impl Drop for Fixture {
++    fn drop(&mut self) {
++        self.sentinel.take();
++        let _ = fs::remove_dir_all(&self.directory);
++    }
++}
++
++fn assert_advertised(this: &Sentinel, target: &Address, epoch: u64) {
++    let hello = this.hello_message("group").expect("durable hello");
++    let fields = hello.split(',').collect::<Vec<_>>();
++    assert_eq!(
++        (fields[5], fields[6], fields[7]),
++        (
++            target.host.as_str(),
++            target.port.to_string().as_str(),
++            epoch.to_string().as_str()
++        )
++    );
++    assert_master_lookup(this, target);
++}
++
++fn assert_master_lookup(this: &Sentinel, target: &Address) {
++    let bytes = b"SENTINELGET-MASTER-ADDR-BY-NAMEgroup";
++    let spans = [(0, 8), (8, 31), (31, 36)];
++    let mut expected = b"*2\r\n".to_vec();
++    resp::bulk(&mut expected, Some(target.host.as_bytes()));
++    resp::bulk(&mut expected, Some(target.port.to_string().as_bytes()));
++    for version in [RespVersion::Resp2, RespVersion::Resp3] {
++        let mut reply = Vec::new();
++        assert!(this.command(Args::from_spans(bytes, &spans), version, &mut reply));
++        assert_eq!(reply, expected, "master lookup and HELLO must agree");
++    }
++}
++
++fn assert_reopened(fixture: &mut Fixture, target: &Address, epoch: u64) {
++    // Reopen through production recovery. Its monitor owns only a Weak
++    // reference; empty the live catalog afterward and wait for release
++    // before deleting the temporary state, including on Windows.
++    fixture.sentinel.take();
++    let reopened = Sentinel::open("127.0.0.1:26379".parse().unwrap(), Default::default())
++        .unwrap()
++        .unwrap();
++    assert_advertised(&reopened, target, epoch);
++    {
++        let mut state = reopened.state.lock().unwrap();
++        assert_eq!(state.masters["group"].node.address, *target);
++        assert_eq!(state.masters["group"].config_epoch, epoch);
++        assert!(state.masters["group"].promoted_address.is_none());
++        state.masters.clear();
++    }
++    let weak = Arc::downgrade(&reopened);
++    drop(reopened);
++    let deadline = Instant::now() + Duration::from_secs(5);
++    while weak.strong_count() != 0 && Instant::now() < deadline {
++        thread::sleep(Duration::from_millis(1));
++    }
++    assert_eq!(
++        weak.strong_count(),
++        0,
++        "reopened monitor must release its owner"
++    );
++}
++
++#[test]
++fn promoted_timeout_keeps_committed_topology_and_reopen_agreement() {
++    isolated(
++        "promoted_timeout_keeps_committed_topology_and_reopen_agreement",
++        || {
++            let mut fixture = Fixture::new(true, true);
++            let this = fixture.sentinel();
++            assert_advertised(this, &fixture.target, 7);
++            advance(this, "group", &mut BTreeMap::new());
++            {
++                let state = this.state.lock().unwrap();
++                let m = &state.masters["group"];
++                assert_eq!(
++                    m.node.address, fixture.target,
++                    "a durable promotion cannot be aborted by the later reconfiguration deadline"
++                );
++                assert!(m.failover.is_none());
++                assert!(m.promoted_address.is_none());
++                assert_eq!(m.config_epoch, 7);
++                assert!(m.replicas.values().any(|n| n.address == fixture.old));
++                assert!(m.replicas.values().any(|n| {
++                    n.address == fixture.waiting && n.master.as_ref() == Some(&fixture.old)
++                }));
++            }
++            fixture.no_network_commands();
++            assert_advertised(this, &fixture.target, 7);
++            let saved = fixture.persisted();
++            assert_eq!(saved.masters["group"].node.address, fixture.target);
++            assert_eq!(saved.masters["group"].config_epoch, 7);
++            assert!(saved.masters["group"].promoted_address.is_none());
++
++            let target = fixture.target.clone();
++            assert_reopened(&mut fixture, &target, 7);
++        },
++    );
++}
++
++#[test]
++fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
++    isolated(
++        "promoted_timeout_save_failure_preserves_durable_recovery_target",
++        || {
++            let mut fixture = Fixture::new(true, true);
++            let this = fixture.sentinel();
++            let temporary_path = fixture.directory.join("state.tmp");
++            fs::create_dir(&temporary_path).unwrap();
++            advance(this, "group", &mut BTreeMap::new());
++            {
++                let state = this.state.lock().unwrap();
++                let m = &state.masters["group"];
++                assert_eq!(
++                    m.node.address, fixture.target,
++                    "failure to rewrite the completed topology cannot revoke its durable promotion"
++                );
++                assert!(m.failover.is_none());
++                assert!(m.promoted_address.is_none());
++                assert_eq!(m.config_epoch, 7);
++            }
++            assert!(this.unsynced.load(Ordering::Acquire));
++            assert!(this.hello_message("group").is_none());
++            assert_master_lookup(this, &fixture.target);
++            fixture.no_network_commands();
++
++            // The failed rewrite left the committed promotion marker intact.
++            // Recovery must choose the same target from either representation.
++            let saved = fixture.persisted();
++            assert_eq!(saved.masters["group"].node.address, fixture.old);
++            assert_eq!(saved.masters["group"].config_epoch, 7);
++            assert_eq!(
++                saved.masters["group"].promoted_address.as_ref(),
++                Some(&fixture.target)
++            );
++            fs::remove_dir(&temporary_path).unwrap();
++            let target = fixture.target.clone();
++            assert_reopened(&mut fixture, &target, 7);
++        },
++    );
++}
++
++#[test]
++fn unpromoted_timeout_aborts_without_publishing_candidate() {
++    isolated(
++        "unpromoted_timeout_aborts_without_publishing_candidate",
++        || {
++            let fixture = Fixture::new(false, true);
++            let this = fixture.sentinel();
++            let initial = this.state.lock().unwrap().clone();
++            for phase in ["wait_start", "wait_promotion"] {
++                {
++                    let mut state = this.state.lock().unwrap();
++                    *state = initial.clone();
++                    state
++                        .masters
++                        .get_mut("group")
++                        .unwrap()
++                        .failover
++                        .as_mut()
++                        .unwrap()
++                        .phase = phase;
++                }
++                advance(this, "group", &mut BTreeMap::new());
++                let state = this.state.lock().unwrap();
++                let m = &state.masters["group"];
++                assert!(m.failover.is_none());
++                assert!(m.promoted_address.is_none());
++                assert_eq!(m.node.address, fixture.old);
++                assert_eq!(m.config_epoch, 6);
++                drop(state);
++                assert_advertised(this, &fixture.old, 6);
++            }
++            fixture.no_network_commands();
++        },
++    );
++}
++
++#[test]
++fn promoted_reconfiguration_completes_before_timeout() {
++    isolated("promoted_reconfiguration_completes_before_timeout", || {
++        let fixture = Fixture::new(true, false);
++        let this = fixture.sentinel();
++        {
++            let mut state = this.state.lock().unwrap();
++            let m = state.masters.get_mut("group").unwrap();
++            for n in std::iter::once(&mut m.node).chain(m.replicas.values_mut()) {
++                if n.address != fixture.target {
++                    n.role = "slave".into();
++                    n.master = Some(fixture.target.clone());
++                    n.link_up = true;
++                }
++            }
++        }
++        advance(this, "group", &mut BTreeMap::new());
++        let state = this.state.lock().unwrap();
++        let m = &state.masters["group"];
++        assert!(m.failover.is_none());
++        assert!(m.promoted_address.is_none());
++        assert_eq!(m.node.address, fixture.target);
++        assert_eq!(m.config_epoch, 7);
++        drop(state);
++        fixture.no_network_commands();
++        assert_advertised(this, &fixture.target, 7);
++        let saved = fixture.persisted();
++        assert_eq!(saved.masters["group"].node.address, fixture.target);
++        assert!(saved.masters["group"].promoted_address.is_none());
++    });
++}
+diff --git a/crates/nazo-state-server/src/sentinel/transition_tests.rs b/crates/nazo-state-server/src/sentinel/transition_tests.rs
+new file mode 100644
+index 0000000..39391c3
+--- /dev/null
++++ b/crates/nazo-state-server/src/sentinel/transition_tests.rs
+@@ -0,0 +1,83 @@
++//! Candidate-only checks of the production state transitions after snapshots become stale.
++use super::*;
++
++fn master(promoted: bool) -> Master {
++    let mut m: Master = serde_json::from_value(serde_json::json!({
++        "node": { "address": { "host": "127.0.0.1", "port": 10001 } },
++        "quorum": 1,
++        "down_after": 30000,
++        "failover_timeout": 180000,
++        "parallel_syncs": 1,
++        "config_epoch": if promoted { 7 } else { 6 }
++    }))
++    .unwrap();
++    let target = Address::new("127.0.0.1".into(), 10002).unwrap();
++    m.replicas
++        .insert(target.label(), Instance::new(target.clone()));
++    m.promoted_address = promoted.then(|| target.clone());
++    m.failover = Some(Failover {
++        epoch: 7,
++        target,
++        started: Instant::now() - Duration::from_secs(2),
++        forced: false,
++        promoted,
++        phase: if promoted {
++            "reconf_slaves"
++        } else {
++            "wait_start"
++        },
++    });
++    m
++}
++
++#[test]
++fn stale_timeout_cannot_abort_a_later_election_or_phase() {
++    let initial = master(false);
++    let observed = initial.failover.clone().unwrap();
++    for kind in ["new_epoch", "elected", "promoted"] {
++        let mut current = initial.clone();
++        let next = current.failover.as_mut().unwrap();
++        match kind {
++            "new_epoch" => next.epoch += 1,
++            "elected" => next.phase = "send_slaveof_noone",
++            "promoted" => {
++                next.promoted = true;
++                next.phase = "reconf_slaves";
++                current.config_epoch = next.epoch;
++                current.promoted_address = Some(next.target.clone());
++            }
++            _ => unreachable!(),
++        }
++        let expected = current.failover.clone().unwrap();
++        assert!(!abort_observed_failover(&mut current, &observed), "{kind}");
++        assert!(same_failover(&current, &expected), "{kind}");
++    }
++}
++
++#[test]
++fn stale_completion_cannot_replace_a_newer_master_or_decision() {
++    let initial = master(true);
++    let observed = initial.failover.clone().unwrap();
++    for kind in ["new_epoch", "new_target", "new_config", "new_start"] {
++        let mut current = initial.clone();
++        match kind {
++            "new_epoch" => current.failover.as_mut().unwrap().epoch += 1,
++            "new_target" => {
++                let target = Address::new("127.0.0.1".into(), 10003).unwrap();
++                current.failover.as_mut().unwrap().target = target.clone();
++                current.promoted_address = Some(target);
++            }
++            "new_config" => current.config_epoch += 1,
++            "new_start" => current.failover.as_mut().unwrap().started = Instant::now(),
++            _ => unreachable!(),
++        }
++        let before = serde_json::to_vec(&current).unwrap();
++        let expected = current.failover.clone().unwrap();
++        assert!(
++            complete_observed_failover(&mut current, &observed).is_none(),
++            "{kind}"
++        );
++        assert_eq!(serde_json::to_vec(&current).unwrap(), before, "{kind}");
++        assert!(same_failover(&current, &expected), "{kind}");
++    }
++}

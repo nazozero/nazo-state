@@ -1,0 +1,62 @@
+{
+  "source_base": "d8260af048dfd801becb3e0546abaf9bea29afc6",
+  "harness_head": "52ea182e20f56c5331f0e74312735bd9cf291bd7",
+  "run_id": 48764510112,
+  "job_id": 149912655443,
+  "artifact_id": 16512398528,
+  "artifact_sha256": "fc8e3724e42a82822d1b87d3d901c9e6a20d3168acd0b0f6cead815d74e8390f",
+  "parent": {
+    "passed": 11,
+    "expected_failed": 12,
+    "binary_sha256": "b070b5bfb7ae975e23bc9f9f1ff0af395eeb76abc97ce97bf1cf25a008d4bdff"
+  },
+  "candidate": {
+    "passed": 23,
+    "failed": 0,
+    "all_lib_passed": 164,
+    "binary_sha256": "4d9c6455bed00857a0478f5827edb5c03a809f397adad1eca49146d945777bec"
+  },
+  "groups": {
+    "cluster-election": {
+      "parent": {
+        "pass": 3,
+        "fail": 6
+      },
+      "candidate": {
+        "pass": 9,
+        "fail": 0
+      }
+    },
+    "cluster-save-current": {
+      "parent": {
+        "pass": 6,
+        "fail": 2
+      },
+      "candidate": {
+        "pass": 8,
+        "fail": 0
+      }
+    },
+    "replication-failover-lock": {
+      "parent": {
+        "pass": 2,
+        "fail": 2
+      },
+      "candidate": {
+        "pass": 4,
+        "fail": 0
+      }
+    },
+    "sentinel-peer-identity": {
+      "parent": {
+        "pass": 0,
+        "fail": 2
+      },
+      "candidate": {
+        "pass": 2,
+        "fail": 0
+      }
+    }
+  },
+  "scope": "The four independent groups ran separately against two common composed libtest ELFs. Intermediate publication commits were not separately compiled by this experiment; the production source moves are checked against the tested candidate. No performance inference from O0 oracle durations."
+}

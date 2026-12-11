@@ -117,6 +117,37 @@ impl Fixture {
             .id
             .clone()
     }
+    fn set_config_path(&mut self, path: PathBuf) -> PathBuf {
+        std::mem::replace(
+            &mut Arc::get_mut(self.waiters.cluster.as_mut().unwrap())
+                .unwrap()
+                .file,
+            path,
+        )
+    }
+    fn transfer(&self, db: &impl Engine, out: &mut Vec<u8>) -> io::Result<()> {
+        let target = slot(KEY).to_string();
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        for argument in [
+            b"CLUSTER".as_slice(),
+            b"SETSLOT",
+            target.as_bytes(),
+            b"NODE",
+            self.peer.as_bytes(),
+        ] {
+            let start = bytes.len();
+            bytes.extend_from_slice(argument);
+            spans.push((start, bytes.len()));
+        }
+        assert!(self.cluster().command(
+            db,
+            crate::resp::Args::from_spans(&bytes, &spans),
+            RespVersion::Resp2,
+            out,
+        )?);
+        Ok(())
+    }
     fn queue(&self, db: &impl Engine, connection: &mut Session) {
         let target = slot(KEY).to_string();
         let mut out = Vec::new();
@@ -457,6 +488,127 @@ fn failed_configuration_publication_fences_committed_keyspace() {
 }
 
 #[test]
+fn shared_configuration_prepare_failure_fences_routing() {
+    let mut fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    // A missing configuration parent rejects the real create_new call, before
+    // rename is possible. Preserve the last committed image for comparison.
+    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+    let original = fixture.set_config_path(missing);
+    let mut out = Vec::new();
+    let error = fixture.transfer(&store, &mut out).unwrap_err();
+    fixture.set_config_path(original);
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert!(
+        out.is_empty(),
+        "a failed save must not acknowledge the transfer"
+    );
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(
+        fixture.cluster().routing_fenced(),
+        "shared routing changed before the configuration image could be prepared"
+    );
+    fixture.assert_search_fenced(&store);
+    assert!(
+        fixture
+            .cluster()
+            .save(&mut fixture.cluster().state.lock().unwrap())
+            .is_err(),
+        "repairing the path must not silently resume unpublished routing"
+    );
+}
+
+#[test]
+fn shared_configuration_rename_failure_fences_routing() {
+    let fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    let target = fixture.cluster().file.clone();
+    let saved = fixture.directory.join("previous.conf");
+    std::fs::rename(&target, &saved).unwrap();
+    std::fs::create_dir(&target).unwrap();
+    let mut out = Vec::new();
+    assert!(fixture.transfer(&store, &mut out).is_err());
+    // The prepared file could not replace a directory. Restoring the last
+    // committed path must leave the failed shared-state transition fenced.
+    std::fs::remove_dir(&target).unwrap();
+    std::fs::rename(&saved, &target).unwrap();
+    assert!(
+        out.is_empty(),
+        "a failed save must not acknowledge the transfer"
+    );
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(
+        fixture.cluster().routing_fenced(),
+        "shared routing changed even though rename did not publish its image"
+    );
+    fixture.assert_search_fenced(&store);
+}
+
+#[test]
+fn private_configuration_prepare_failure_preserves_live_routing() {
+    let mut fixture = Fixture::new();
+    let store = store();
+    let previous = fixture.image();
+    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+    let original = fixture.set_config_path(missing);
+    let mut connection = session(&fixture.waiters);
+    fixture.queue(&store, &mut connection);
+    let mut out = Vec::new();
+    let error = command(
+        &store,
+        &mut connection,
+        &fixture.waiters,
+        &[b"EXEC"],
+        &mut out,
+    )
+    .unwrap_err();
+    fixture.set_config_path(original);
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert!(out.is_empty());
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.own);
+    assert!(!fixture.cluster().routing_fenced());
+    Engine::get(&store, KEY, |value| {
+        assert_eq!(value, Some(b"retained".as_slice()))
+    })
+    .unwrap();
+}
+
+#[test]
+fn shared_configuration_save_publishes_before_success() {
+    let fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    let mut out = Vec::new();
+    fixture.transfer(&store, &mut out).unwrap();
+    assert_eq!(out, crate::resp::OK);
+    assert_ne!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(!fixture.cluster().routing_fenced());
+    let saved: serde_json::Value = serde_json::from_slice(&fixture.image()).unwrap();
+    let peer = saved["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|node| node["id"] == fixture.peer)
+        .unwrap();
+    assert!(
+        peer["slots"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(slot(KEY)))
+    );
+}
+
+#[test]
 fn watched_abort_does_not_prepare_cluster_configuration() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let fixture = Fixture::new();
@@ -538,4 +690,653 @@ fn rejected_durable_exec_reopens_with_original_key_and_slot_owner() {
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(fixture.image(), previous);
     assert_eq!(fixture.prepared(), 0);
+}
+
+// SAVECONFIG rewrites an already published image. Its direct I/O failure must
+// not poison unchanged routing; transactional publication keeps its separate
+// native-commit boundary. These tests intentionally call the real Session
+// handlers and the real filesystem, without a production injection hook.
+mod save_current {
+    use super::*;
+    use crate::{resp::Args, session::Delivery};
+
+    const DOC: &[u8] = b"{pending-slot}:doc:one";
+    const PREFIX: &[u8] = b"{pending-slot}:doc:";
+    const INDEX: &[u8] = b"saved-index";
+    const PRIOR_REPLY: &[u8] = b"+previous reply\r\n";
+
+    fn arguments(parts: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        for part in parts {
+            let start = bytes.len();
+            bytes.extend_from_slice(part);
+            spans.push((start, bytes.len()));
+        }
+        (bytes, spans)
+    }
+
+    // Use Session admission, live routing, transaction dispatch and the
+    // ordinary control handler. The older test_support::command deliberately
+    // accepts only MULTI/EXEC/queued commands, so cannot test a direct SAVE.
+    fn direct(
+        db: &impl Engine,
+        connection: &mut Session,
+        waiters: &Waiters,
+        parts: &[&[u8]],
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let (bytes, spans) = arguments(parts);
+        let args = Args::from_spans(&bytes, &spans);
+        if !connection.authorize(&waiters.acl, args, out) {
+            return Ok(());
+        }
+        let _authority = connection.authority_scope();
+        if let Some(cluster) = &waiters.cluster {
+            let before = out.len();
+            let route = cluster.route(
+                args,
+                connection.asking,
+                connection.readonly,
+                connection.route_keys(args),
+                out,
+            );
+            assert!(matches!(route, crate::cluster::Route::Local));
+            connection.asking = false;
+            if out.len() != before {
+                connection.reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
+                return Ok(());
+            }
+        }
+        let mut delivery = Delivery::new(&waiters.channels, waiters);
+        if let Some(result) = connection.transaction(db, args, out, &mut delivery, 0) {
+            return result;
+        }
+        if !connection.control(db, args, out, &mut delivery, 0)? {
+            let named = crate::database::Database::new(db, connection.db).with_waiters(waiters);
+            crate::engine::execute_version(&named, args, out, connection.version)?;
+        }
+        Ok(())
+    }
+
+    fn seed_search(fixture: &Fixture, db: &impl Engine) {
+        let mut connection = session(&fixture.waiters);
+        let mut out = Vec::new();
+        direct(
+            db,
+            &mut connection,
+            &fixture.waiters,
+            &[b"HSET", DOC, b"body", b"fruit"],
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(out, b":1\r\n");
+        out.clear();
+        direct(
+            db,
+            &mut connection,
+            &fixture.waiters,
+            &[
+                b"FT.CREATE",
+                INDEX,
+                b"PREFIX",
+                b"1",
+                PREFIX,
+                b"SCHEMA",
+                b"body",
+                b"TEXT",
+            ],
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(out, crate::resp::OK);
+    }
+
+    fn assert_routing_unchanged(fixture: &Fixture, before: &State) {
+        let actual = fixture.cluster().state.lock().unwrap();
+        assert_eq!(actual.owners, before.owners);
+        assert_eq!(actual.unclaimed, before.unclaimed);
+        assert_eq!(actual.importing, before.importing);
+        assert_eq!(actual.migrating, before.migrating);
+        assert_eq!(actual.epoch, before.epoch);
+        assert_eq!(actual.voted_epoch, before.voted_epoch);
+        assert_eq!(actual.nodes.len(), before.nodes.len());
+        for (actual, before) in actual.nodes().zip(before.nodes()) {
+            assert_eq!(
+                (
+                    &actual.id,
+                    &actual.shard_id,
+                    actual.address,
+                    actual.bus,
+                    actual.epoch,
+                    &actual.master,
+                    &actual.slots,
+                    actual.failed,
+                ),
+                (
+                    &before.id,
+                    &before.shard_id,
+                    before.address,
+                    before.bus,
+                    before.epoch,
+                    &before.master,
+                    &before.slots,
+                    before.failed,
+                )
+            );
+        }
+        // offset/last are observational runtime fields, not the saved routing
+        // image. CLUSTER's ordinary handler may refresh its current offset.
+    }
+
+    fn assert_available(fixture: &Fixture, db: &impl Engine, expected: &[u8]) {
+        assert!(!fixture.cluster().routing_fenced());
+        let topology = fixture.cluster().search_topology().unwrap();
+        assert_eq!(topology.own, fixture.own);
+        assert_eq!(topology.shards.len(), 1);
+        assert_eq!(topology.shards[0].id, fixture.own);
+        let mut connection = session(&fixture.waiters);
+        let mut out = Vec::new();
+        direct(
+            db,
+            &mut connection,
+            &fixture.waiters,
+            &[b"GET", KEY],
+            &mut out,
+        )
+        .unwrap();
+        let (reply, consumed) = Decoder::default()
+            .decode(&out, RespVersion::Resp2, Limits::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(consumed, out.len());
+        assert_eq!(reply, Frame::Bulk(expected));
+        out.clear();
+        let query = [b"FT.SEARCH".as_slice(), INDEX, b"fruit", b"NOCONTENT"];
+        direct(db, &mut connection, &fixture.waiters, &query, &mut out).unwrap();
+        let (reply, consumed) = Decoder::default()
+            .decode(&out, RespVersion::Resp2, Limits::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(consumed, out.len());
+        assert_eq!(
+            reply,
+            Frame::Array(vec![Frame::Integer(1), Frame::Bulk(DOC)])
+        );
+
+        // The RPC handler has its own fencing boundary. Check a real native
+        // shard result as well as the Session's keyless Search admission.
+        out.clear();
+        let (bytes, spans) = arguments(&query);
+        let _authority = connection.authority_scope();
+        crate::search_cluster::query::local(
+            db,
+            0,
+            Args::from_spans(&bytes, &spans),
+            RespVersion::Resp2,
+            5000,
+            &fixture.waiters,
+            &mut out,
+        )
+        .unwrap();
+        let (Frame::Array(envelope), consumed) = Decoder::default()
+            .decode(&out, RespVersion::Resp2, Limits::default())
+            .unwrap()
+            .unwrap()
+        else {
+            panic!("expected a Search shard envelope");
+        };
+        assert_eq!(consumed, out.len());
+        assert_eq!(envelope.len(), 2);
+        let Frame::Bulk(body) = &envelope[0] else {
+            panic!("expected the native shard result");
+        };
+        let (Frame::Array(fields), consumed) = Decoder::default()
+            .decode(body, RespVersion::Resp2, Limits::default())
+            .unwrap()
+            .unwrap()
+        else {
+            panic!("expected a Search candidate batch");
+        };
+        assert_eq!(consumed, body.len());
+        assert_eq!(fields.len(), 3);
+        assert_eq!(fields[0], Frame::Integer(1));
+        assert_eq!(fields[1], Frame::Integer(0));
+        let Frame::Array(rows) = &fields[2] else {
+            panic!("expected native Search candidates");
+        };
+        assert_eq!(rows.len(), 1);
+        let Frame::Array(row) = &rows[0] else {
+            panic!("expected one native Search candidate");
+        };
+        assert_eq!(row[0], Frame::Bulk(DOC));
+    }
+
+    fn queue_save(fixture: &Fixture, db: &impl Engine, connection: &mut Session, write: bool) {
+        let mut out = Vec::new();
+        direct(db, connection, &fixture.waiters, &[b"MULTI"], &mut out).unwrap();
+        assert_eq!(out, crate::resp::OK);
+        if write {
+            out.clear();
+            direct(
+                db,
+                connection,
+                &fixture.waiters,
+                &[b"SET", KEY, b"changed"],
+                &mut out,
+            )
+            .unwrap();
+            assert_eq!(out, b"+QUEUED\r\n");
+        }
+        out.clear();
+        direct(
+            db,
+            connection,
+            &fixture.waiters,
+            &[b"CLUSTER", b"SAVECONFIG"],
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(out, b"+QUEUED\r\n");
+    }
+
+    fn assert_exec_ok(out: &[u8], version: RespVersion, write: bool) {
+        let (Frame::Array(replies), consumed) = Decoder::default()
+            .decode(out, version, Limits::default())
+            .unwrap()
+            .unwrap()
+        else {
+            panic!("expected an EXEC array");
+        };
+        assert_eq!(consumed, out.len());
+        assert_eq!(replies.len(), 1 + usize::from(write));
+        for reply in replies {
+            assert_eq!(reply, Frame::Simple(b"OK"));
+        }
+    }
+
+    fn assert_save_prepared(fixture: &Fixture, previous: &[u8]) {
+        assert_eq!(fixture.image(), previous);
+        assert_eq!(fixture.prepared(), 1);
+        assert!(fixture.cluster().state.try_lock().is_err());
+        let source = fixture.cluster().state_source();
+        assert_eq!(
+            source.lock().unwrap().owner(slot(KEY)).unwrap().id,
+            fixture.own
+        );
+    }
+
+    #[test]
+    fn direct_saveconfig_prepare_failure_keeps_service_and_can_retry() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut fixture = Fixture::new();
+            let db = store();
+            seed_search(&fixture, &db);
+            assert_available(&fixture, &db, b"retained");
+            let previous = fixture.image();
+            let routing = fixture.cluster().state.lock().unwrap().clone();
+            let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+            let original = fixture.set_config_path(missing);
+            let mut connection = session(&fixture.waiters);
+            connection.version = version;
+            let mut out = PRIOR_REPLY.to_vec();
+            let error = direct(
+                &db,
+                &mut connection,
+                &fixture.waiters,
+                &[b"CLUSTER", b"SAVECONFIG"],
+                &mut out,
+            )
+            .unwrap_err();
+            fixture.set_config_path(original);
+            assert_eq!(error.kind(), io::ErrorKind::NotFound);
+            assert_eq!(out, PRIOR_REPLY);
+            assert_eq!(fixture.image(), previous);
+            assert_eq!(fixture.prepared(), 0);
+            assert_routing_unchanged(&fixture, &routing);
+            assert_available(&fixture, &db, b"retained");
+            out.clear();
+            direct(
+                &db,
+                &mut connection,
+                &fixture.waiters,
+                &[b"CLUSTER", b"SAVECONFIG"],
+                &mut out,
+            )
+            .unwrap();
+            assert_eq!(out, crate::resp::OK);
+            assert_eq!(fixture.image(), previous);
+            assert_eq!(fixture.prepared(), 0);
+            assert_routing_unchanged(&fixture, &routing);
+            assert_available(&fixture, &db, b"retained");
+        }
+    }
+
+    #[test]
+    fn direct_saveconfig_rename_failure_keeps_service_and_can_retry() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let fixture = Fixture::new();
+            let db = store();
+            seed_search(&fixture, &db);
+            assert_available(&fixture, &db, b"retained");
+            let previous = fixture.image();
+            let routing = fixture.cluster().state.lock().unwrap().clone();
+            let target = fixture.cluster().file.clone();
+            let saved = fixture.directory.join("previous.conf");
+            std::fs::rename(&target, &saved).unwrap();
+            std::fs::create_dir(&target).unwrap();
+            let mut connection = session(&fixture.waiters);
+            connection.version = version;
+            let mut out = PRIOR_REPLY.to_vec();
+            assert!(
+                direct(
+                    &db,
+                    &mut connection,
+                    &fixture.waiters,
+                    &[b"CLUSTER", b"SAVECONFIG"],
+                    &mut out,
+                )
+                .is_err()
+            );
+            assert_eq!(out, PRIOR_REPLY);
+            assert_eq!(std::fs::read(&saved).unwrap(), previous);
+            std::fs::remove_dir(&target).unwrap();
+            std::fs::rename(&saved, &target).unwrap();
+            assert_eq!(fixture.prepared(), 0);
+            assert_routing_unchanged(&fixture, &routing);
+            assert_available(&fixture, &db, b"retained");
+            out.clear();
+            direct(
+                &db,
+                &mut connection,
+                &fixture.waiters,
+                &[b"CLUSTER", b"SAVECONFIG"],
+                &mut out,
+            )
+            .unwrap();
+            assert_eq!(out, crate::resp::OK);
+            assert_eq!(fixture.image(), previous);
+            assert_eq!(fixture.prepared(), 0);
+            assert_routing_unchanged(&fixture, &routing);
+            assert_available(&fixture, &db, b"retained");
+        }
+    }
+
+    #[test]
+    fn direct_saveconfig_success_keeps_routing_and_native_search() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let fixture = Fixture::new();
+            let db = store();
+            seed_search(&fixture, &db);
+            let previous = fixture.image();
+            let routing = fixture.cluster().state.lock().unwrap().clone();
+            let mut connection = session(&fixture.waiters);
+            connection.version = version;
+            let mut out = Vec::new();
+            direct(
+                &db,
+                &mut connection,
+                &fixture.waiters,
+                &[b"CLUSTER", b"SAVECONFIG"],
+                &mut out,
+            )
+            .unwrap();
+            assert_eq!(out, crate::resp::OK);
+            assert_eq!(fixture.image(), previous);
+            assert_eq!(fixture.prepared(), 0);
+            assert_routing_unchanged(&fixture, &routing);
+            assert_available(&fixture, &db, b"retained");
+        }
+    }
+
+    #[test]
+    fn saveconfig_cannot_clear_an_existing_mutation_fence() {
+        let mut fixture = Fixture::new();
+        let db = Memory::new(4);
+        let previous = fixture.image();
+        let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+        let original = fixture.set_config_path(missing);
+        let mut out = Vec::new();
+        assert!(fixture.transfer(&db, &mut out).is_err());
+        fixture.set_config_path(original);
+        assert!(out.is_empty());
+        assert!(fixture.cluster().routing_fenced());
+        assert_eq!(fixture.owner(), fixture.peer);
+        let mut connection = session(&fixture.waiters);
+        for exec in [false, true] {
+            if exec {
+                queue_save(&fixture, &db, &mut connection, false);
+            }
+            out = PRIOR_REPLY.to_vec();
+            let parts = if exec {
+                &[b"EXEC".as_slice()][..]
+            } else {
+                &[b"CLUSTER".as_slice(), b"SAVECONFIG"][..]
+            };
+            let error =
+                direct(&db, &mut connection, &fixture.waiters, parts, &mut out).unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                "cluster configuration publication failed; reopen the server"
+            );
+            assert_eq!(out, PRIOR_REPLY);
+            assert_eq!(fixture.image(), previous);
+            assert_eq!(fixture.prepared(), 0);
+            assert_eq!(fixture.owner(), fixture.peer);
+            assert!(fixture.cluster().routing_fenced());
+            fixture.assert_search_fenced(&db);
+        }
+    }
+
+    #[test]
+    fn exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            for write in [false, true] {
+                let mut fixture = Fixture::new();
+                let db = store();
+                seed_search(&fixture, &db);
+                let previous = fixture.image();
+                let routing = fixture.cluster().state.lock().unwrap().clone();
+                let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+                let original = fixture.set_config_path(missing);
+                let inspected = Cell::new(false);
+                let inspect = || {
+                    inspected.set(true);
+                    Ok(())
+                };
+                let gate = RejectScope {
+                    inner: &db,
+                    before_commit: &inspect,
+                };
+                let mut connection = session(&fixture.waiters);
+                connection.version = version;
+                queue_save(&fixture, &gate, &mut connection, write);
+                let mut out = PRIOR_REPLY.to_vec();
+                let error = direct(
+                    &gate,
+                    &mut connection,
+                    &fixture.waiters,
+                    &[b"EXEC"],
+                    &mut out,
+                )
+                .unwrap_err();
+                fixture.set_config_path(original);
+                assert_eq!(error.kind(), io::ErrorKind::NotFound);
+                assert!(!inspected.get(), "native commit must not be attempted");
+                assert_eq!(out, PRIOR_REPLY);
+                assert_eq!(fixture.image(), previous);
+                assert_eq!(fixture.prepared(), 0);
+                assert_routing_unchanged(&fixture, &routing);
+                assert_available(&fixture, &db, b"retained");
+                queue_save(&fixture, &db, &mut connection, write);
+                out.clear();
+                direct(&db, &mut connection, &fixture.waiters, &[b"EXEC"], &mut out).unwrap();
+                assert_exec_ok(&out, version, write);
+                assert_eq!(fixture.image(), previous);
+                assert_eq!(fixture.prepared(), 0);
+                assert_routing_unchanged(&fixture, &routing);
+                assert_available(&fixture, &db, if write { b"changed" } else { b"retained" });
+            }
+        }
+    }
+
+    #[test]
+    fn exec_saveconfig_storage_rejection_discards_the_prepared_image() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            for write in [false, true] {
+                let fixture = Fixture::new();
+                let db = store();
+                seed_search(&fixture, &db);
+                let previous = fixture.image();
+                let routing = fixture.cluster().state.lock().unwrap().clone();
+                let inspected = Cell::new(false);
+                let inspect = || {
+                    assert_save_prepared(&fixture, &previous);
+                    inspected.set(true);
+                    Err(io::Error::other("test rejected SAVECONFIG scope"))
+                };
+                let gate = RejectScope {
+                    inner: &db,
+                    before_commit: &inspect,
+                };
+                let mut connection = session(&fixture.waiters);
+                connection.version = version;
+                queue_save(&fixture, &gate, &mut connection, write);
+                let mut out = PRIOR_REPLY.to_vec();
+                let error = direct(
+                    &gate,
+                    &mut connection,
+                    &fixture.waiters,
+                    &[b"EXEC"],
+                    &mut out,
+                )
+                .unwrap_err();
+                assert_eq!(error.to_string(), "test rejected SAVECONFIG scope");
+                assert!(inspected.get());
+                assert_eq!(out, PRIOR_REPLY);
+                assert_eq!(fixture.image(), previous);
+                assert_eq!(fixture.prepared(), 0);
+                assert_routing_unchanged(&fixture, &routing);
+                assert_available(&fixture, &db, b"retained");
+            }
+        }
+    }
+
+    #[test]
+    fn exec_saveconfig_success_respects_the_prepared_commit_boundary() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            for write in [false, true] {
+                let fixture = Fixture::new();
+                let db = store();
+                seed_search(&fixture, &db);
+                let previous = fixture.image();
+                let routing = fixture.cluster().state.lock().unwrap().clone();
+                let inspected = Cell::new(false);
+                let inspect = || {
+                    assert_save_prepared(&fixture, &previous);
+                    inspected.set(true);
+                    Ok(())
+                };
+                let gate = RejectScope {
+                    inner: &db,
+                    before_commit: &inspect,
+                };
+                let mut connection = session(&fixture.waiters);
+                connection.version = version;
+                queue_save(&fixture, &gate, &mut connection, write);
+                let mut out = Vec::new();
+                direct(
+                    &gate,
+                    &mut connection,
+                    &fixture.waiters,
+                    &[b"EXEC"],
+                    &mut out,
+                )
+                .unwrap();
+                assert!(inspected.get());
+                assert_exec_ok(&out, version, write);
+                assert_eq!(fixture.image(), previous);
+                assert_eq!(fixture.prepared(), 0);
+                assert_routing_unchanged(&fixture, &routing);
+                assert_available(&fixture, &db, if write { b"changed" } else { b"retained" });
+            }
+        }
+    }
+
+    #[test]
+    fn exec_saveconfig_postcommit_publish_failure_keeps_existing_fence() {
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            for write in [false, true] {
+                let fixture = Fixture::new();
+                let db = store();
+                seed_search(&fixture, &db);
+                let previous = fixture.image();
+                let routing = fixture.cluster().state.lock().unwrap().clone();
+                let target = fixture.cluster().file.clone();
+                let saved = fixture.directory.join("previous.conf");
+                let inspected = Cell::new(false);
+                let inspect = || {
+                    assert_save_prepared(&fixture, &previous);
+                    std::fs::rename(&target, &saved)?;
+                    std::fs::create_dir(&target)?;
+                    inspected.set(true);
+                    Ok(())
+                };
+                let gate = RejectScope {
+                    inner: &db,
+                    before_commit: &inspect,
+                };
+                let mut connection = session(&fixture.waiters);
+                connection.version = version;
+                queue_save(&fixture, &gate, &mut connection, write);
+                let mut out = PRIOR_REPLY.to_vec();
+                assert!(
+                    direct(
+                        &gate,
+                        &mut connection,
+                        &fixture.waiters,
+                        &[b"EXEC"],
+                        &mut out,
+                    )
+                    .is_err()
+                );
+                assert!(inspected.get());
+                assert_eq!(out, PRIOR_REPLY);
+                assert_eq!(std::fs::read(&saved).unwrap(), previous);
+                std::fs::remove_dir(&target).unwrap();
+                std::fs::rename(&saved, &target).unwrap();
+                assert_eq!(fixture.image(), previous);
+                assert_eq!(fixture.prepared(), 0);
+                assert_routing_unchanged(&fixture, &routing);
+                Engine::get(&db, KEY, |value| {
+                    let expected = if write {
+                        b"changed".as_slice()
+                    } else {
+                        b"retained"
+                    };
+                    assert_eq!(value, Some(expected));
+                })
+                .unwrap();
+                // Pending publication follows native commit even for a SAVE-
+                // only EXEC. This control intentionally preserves its current
+                // conservative fail-closed contract; no pending policy change
+                // is hidden inside the direct-save correction.
+                assert!(fixture.cluster().routing_fenced());
+                fixture.assert_search_fenced(&db);
+                out = PRIOR_REPLY.to_vec();
+                assert!(
+                    direct(
+                        &db,
+                        &mut connection,
+                        &fixture.waiters,
+                        &[b"CLUSTER", b"SAVECONFIG"],
+                        &mut out,
+                    )
+                    .is_err()
+                );
+                assert_eq!(out, PRIOR_REPLY);
+                assert!(fixture.cluster().routing_fenced());
+            }
+        }
+    }
 }

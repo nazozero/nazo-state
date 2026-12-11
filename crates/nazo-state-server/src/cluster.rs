@@ -1,5 +1,7 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
+#[cfg(test)]
+mod election_tests;
 pub(crate) mod failover;
 mod pending;
 #[cfg(test)]
@@ -684,15 +686,26 @@ impl Cluster {
             self.primary.offset()
         }
     }
+    /// Rewrite current routing without treating an I/O error as a mutation.
+    fn save_current(&self, state: &State) -> io::Result<()> {
+        state.check_persistence()?;
+        if self.defer_save() {
+            return Ok(());
+        }
+        pending::PreparedConfig::new(&self.file, state).and_then(|mut prepared| prepared.publish())
+    }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
         state.refresh();
         if self.defer_save() {
             return Ok(());
         }
-        let mut prepared = pending::PreparedConfig::new(&self.file, state)?;
-        if let Err(error) = prepared.publish() {
-            state.fenced |= prepared.renamed;
+        // Callers may have already changed shared routing. Even a failure before
+        // rename must fence that view; private drafts returned above.
+        if let Err(error) = pending::PreparedConfig::new(&self.file, state)
+            .and_then(|mut prepared| prepared.publish())
+        {
+            state.fenced = true;
             return Err(error);
         }
         Ok(())
@@ -1258,7 +1271,7 @@ impl Cluster {
             s.election = Some((epoch, BTreeSet::new(), Instant::now()));
             if takeover {
                 drop(s);
-                self.promote()?;
+                self.promote(failover::Promotion::Takeover(epoch))?;
             } else {
                 self.save(&mut s)?;
                 drop(s);
@@ -1267,7 +1280,7 @@ impl Cluster {
             out.extend_from_slice(resp::OK);
             return Ok(true);
         } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
-            self.save(&mut s)?;
+            self.save_current(&s)?;
             out.extend_from_slice(resp::OK);
         } else {
             resp::unknown_command(out, a);

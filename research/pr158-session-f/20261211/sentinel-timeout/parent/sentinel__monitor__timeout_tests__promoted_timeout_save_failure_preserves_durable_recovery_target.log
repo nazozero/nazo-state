@@ -1,0 +1,32 @@
+
+running 1 test
+test sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target ... 
+running 1 test
+test sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target ... 
+thread 'sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target' (19) panicked at crates/nazo-state-server/src/sentinel/timeout_tests.rs:297:17:
+assertion `left == right` failed: failure to rewrite the completed topology cannot revoke its durable promotion
+  left: Address { host: "127.0.0.1", port: 35057, hostname: None }
+ right: Address { host: "127.0.0.1", port: 33911, hostname: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.00s
+
+
+thread 'sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target' (17) panicked at crates/nazo-state-server/src/sentinel/timeout_tests.rs:37:5:
+isolated Sentinel oracle promoted_timeout_save_failure_preserves_durable_recovery_target: exit status: 101
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.00s
+

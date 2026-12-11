@@ -529,6 +529,7 @@ impl Transaction {
         self.commands.iter().any(|command| {
             crate::client::pause::control(command.args())
                 || crate::cluster::changes_slots(command.args())
+                || crate::replication::changes_role(command.args().at(0))
         })
     }
     pub(super) fn writes(&self) -> bool {

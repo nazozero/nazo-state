@@ -1,0 +1,85 @@
+{
+  "variant": "parent",
+  "binary_sha256": "7923f60224f1568721d9857ea55e72684f7b74da5b3a6e2d79a769d730365c6c",
+  "clock_reference_utc": "2026-12-11 09:20:03 UTC",
+  "results": [
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "timeout": false,
+      "seconds": 0.030331896000006964,
+      "passed": false,
+      "expected_passed": false,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_prepare_failure_fences_routing.log",
+      "output_sha256": "286e4c2503f0d48313ad1e480410966738305265dab11c5b3a468340b0134628"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "timeout": false,
+      "seconds": 0.03926734700007728,
+      "passed": false,
+      "expected_passed": false,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_rename_failure_fences_routing.log",
+      "output_sha256": "629ac5299fba26fb4beb7fbc0bd292bd5571a17dd231318e953cc80a6e5e1344"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.04015180499982307,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__private_configuration_prepare_failure_preserves_live_routing.log",
+      "output_sha256": "bcb7c38f0f24e8b0cd69ea1577ad5164eb368f0168cae532a06de2f81e2a6683"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_save_publishes_before_success",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "cluster::pending_tests::shared_configuration_save_publishes_before_success",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.04003554500013706,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_save_publishes_before_success.log",
+      "output_sha256": "75d5fb4113ce6f7c01b043918818ae96cf55a9ef3fb1a54d205ab59f61f7fd78"
+    }
+  ],
+  "passed": 2,
+  "failed": 2
+}

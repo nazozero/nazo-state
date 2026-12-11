@@ -1,0 +1,15 @@
+
+running 1 test
+test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... 
+thread 'cluster::pending_tests::shared_configuration_prepare_failure_fences_routing' (5) panicked at crates/nazo-state-server/src/cluster/pending_tests.rs:510:5:
+shared routing changed before the configuration image could be prepared
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    cluster::pending_tests::shared_configuration_prepare_failure_fences_routing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.03s
+

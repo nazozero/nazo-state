@@ -1,0 +1,104 @@
+{
+  "variant": "parent",
+  "binary_sha256": "7923f60224f1568721d9857ea55e72684f7b74da5b3a6e2d79a769d730365c6c",
+  "clock_reference_utc": "2026-12-11 09:20:03 UTC",
+  "results": [
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0032309539999459957,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__normal_worker_exit_releases_registration_ack_and_client.log",
+      "output_sha256": "65db3f06ae7fe5af68e88b82e0c645e5a005d93b316441c884de4b4eb6226754"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.002555447000077038,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__spawn_failure_releases_registration_ack_and_client.log",
+      "output_sha256": "d0dacfc49a658810eff793337a26f4abba1a27b9f859220f8c3ad2176c56aff6"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::worker_unwind_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "replication::primary::tests::worker_unwind_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "timeout": false,
+      "seconds": 0.003030546999980288,
+      "passed": false,
+      "expected_passed": false,
+      "matches_expected": true,
+      "output": "replication__primary__tests__worker_unwind_releases_registration_ack_and_client.log",
+      "output_sha256": "e6691b1fe8cb317421030e4c2546cfcbd266ff812c7d4e12b7275026605948db"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.003997914999899876,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered.log",
+      "output_sha256": "831277d8958b97d8dd2966d57fc8c39286599bfe66103d1ea31b341206fcefff"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+        "replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.00412650900011613,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__partial_rdb_only_stays_registered_until_its_transport_exits.log",
+      "output_sha256": "af2fbc177f35dbbcee1812687d851dc42074b1f592c2c6f2bee1b7c5a59219dc"
+    }
+  ],
+  "passed": 4,
+  "failed": 1
+}
