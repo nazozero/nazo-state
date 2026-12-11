@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-lua-bootstrap-artifacts.yml": {
+      "bytes": 2565,
+      "sha256": "5f4cae5b7a4abf20cbe414b9844bfadbe5168df55b6afa991446722a8d4879c1"
+    },
     ".github/workflows/pr158-service-artifacts-ubuntu2404.yml": {
       "bytes": 2815,
       "sha256": "3acce96ee66d269150ec7a70137158525b23f22973ae1031245c5b27004192a4"
