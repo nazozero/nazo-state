@@ -1,0 +1,346 @@
+{
+  "artifact_provenance": {
+    "archive_bytes": 145248349,
+    "archive_members": 4603,
+    "archive_sha256": "c787f2c6f8242def7c989f707ffb0065a8bcb6cc46b0a98612cc95a8d285c59c",
+    "artifact_id": 16546492237,
+    "artifact_name": "completion-count-full-feature-lifecycle",
+    "audit_run": {
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_RUN_ID": "48837758987",
+      "GITHUB_SHA": "86f8a3e51d7529a281a29c55e40c126b8b061ab1",
+      "RUNNER_ARCH": "X64",
+      "RUNNER_OS": "Linux"
+    },
+    "expanded_bytes": 685257659,
+    "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+    "finished_utc": "2026-12-11T17:36:53.750432+00:00",
+    "head_branch": "research/pr158-session-d-completion-study-20261211",
+    "head_sha": "9a43a86c39b691f3a05aa5b045ea42990ca7da20",
+    "repository": "nazozero/nazo-state",
+    "run_id": 48813408572,
+    "schema": "pr158.independent-evidence-download.v1",
+    "source-artifact.json_sha256": "91612a779408fecd836b022a3ffb767811eaa8aff48668378433e874e715bb90",
+    "source-run.json_sha256": "a8a473722adbd1c1ee22c0c8f7af7b4baad1d90e2e9b5142de111823d7f5bb67",
+    "started_utc": "2026-12-11T17:36:43.986169+00:00",
+    "status": "verified"
+  },
+  "artifact_provenance_sha256": "6cf3bd61cf32ce3e573ad8a2524dc7007e479d8b58d9803792cb077a44fb215c",
+  "audit_runner": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48837758987",
+    "GITHUB_SHA": "86f8a3e51d7529a281a29c55e40c126b8b061ab1",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "audit_source": {
+    "bytes": 25736,
+    "commit": "86f8a3e51d7529a281a29c55e40c126b8b061ab1",
+    "path": "tools/redis_compat/independent_evidence_audit/completion.py",
+    "tree": "e60c5bfad8ef975ce680036839cc1465056b1e57"
+  },
+  "audited_utc": "2026-12-11T17:36:56.686574+00:00",
+  "auditor_sha256": "854b1bcd38cc92a76496ec55761bf98087facddb84a714cb5da8b1b2728f1164",
+  "checks": 7282,
+  "common_files": [
+    {
+      "path": "rustc-wrapper.py",
+      "sha256": "fd8639a732a92d032ca24143dd8574bf09819b099f8f241d11591ae5d7a703c8"
+    },
+    {
+      "path": "lua_remote_ci.py",
+      "sha256": "21dfb7fd01638e36b702ccb8f3a4f2081831353a8a225d252bb8bc2d3533a8f5"
+    },
+    {
+      "path": "completion_protocol.json",
+      "sha256": "4233fc837443d70f524c37b610a5451b605ecc1f47a5d965386fa8779d535ae1"
+    },
+    {
+      "path": "lua_research.py",
+      "sha256": "48fdf7e78ff5540da2076d2e87ec3e8e2ff43a2a81e1b0dbfdca7f7771a50fd8"
+    },
+    {
+      "path": "lua_evalsha_gate.py",
+      "sha256": "eaa8a53d77fb1e9061c88127547a942e458af8729a58ad31eb6a7c6ff267d533"
+    },
+    {
+      "path": "lua_completion_analyze.py",
+      "sha256": "83b92ee3b6693101d70a3440066c068570069713903539bdb288792e8f063500"
+    },
+    {
+      "path": "lua_research_analyze.py",
+      "sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a"
+    },
+    {
+      "path": "lua_evalsha_ci.py",
+      "sha256": "7cac0efbcc8232c59190420f4e3af76f5b46f9edda7dceb0d2d6bbb6c835cd10"
+    },
+    {
+      "path": "lua_evalsha_sources.py",
+      "sha256": "5d3e987c70b00f07d8c8a347c6062bb525a04ac31275fedb1aa7ff2b61df010e"
+    },
+    {
+      "path": "lua_completion_panel.py",
+      "sha256": "c5238f09ebcb60b3aeb9ef739d3a3f08651c78bea784f4325cb53984ddc461e8"
+    },
+    {
+      "path": "runner_adapter.py",
+      "sha256": "0fdff34ccfde2d66c9ba9fea978edd5ed7419d4b769fd5fce7dc466367db15d6"
+    },
+    {
+      "path": "lua_completion_ci.py",
+      "sha256": "f829650e8319598b934bf793752f8d72c87a1b767fc271b1d381c3e11ef03067"
+    },
+    {
+      "path": "lua_startup_probe.rs",
+      "sha256": "da3fc8cdb57cf180572b4fa8231857f3be671be771c353955b34e75f5ac8935a"
+    },
+    {
+      "path": "lua_path_bench.rs",
+      "sha256": "5829806b4896e34b58ee1bc52ebe577c2ae4200ff165389dafdfbc6beccbad10"
+    },
+    {
+      "path": "lua_path_bench/evalsha.rs",
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
+    },
+    {
+      "path": "lua_path_bench/completion.rs",
+      "sha256": "59b903d8ccbdd5975a10b2ad8d53d6a30b380d1b7cf39e18b716cf6e3d1bee5c"
+    }
+  ],
+  "failures": [],
+  "invocations_and_lifecycle": {
+    "AA": {
+      "concurrent": {
+        "driver_commands_verified": 72,
+        "durable_reopens_verified": 48,
+        "normal_server_closes_verified": 72,
+        "reopened_server_closes_verified": 48,
+        "rows": 72
+      },
+      "identities_exact": {
+        "parent": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+        "peer": "e87a0011000a51d958f6ed5e1c817c24e2a9faba"
+      },
+      "main": {
+        "driver_commands_verified": 360,
+        "embedded_durable_reopen_verified": 120,
+        "rows": 360,
+        "tcp_durable_cells_without_reopen": 120,
+        "tcp_server_commands_verified": 180
+      }
+    },
+    "AB": {
+      "concurrent": {
+        "driver_commands_verified": 72,
+        "durable_reopens_verified": 48,
+        "normal_server_closes_verified": 72,
+        "reopened_server_closes_verified": 48,
+        "rows": 72
+      },
+      "identities_exact": {
+        "parent": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+        "peer": "d5d228eece661e71526b4154a62ac390d3458260"
+      },
+      "main": {
+        "driver_commands_verified": 360,
+        "embedded_durable_reopen_verified": 120,
+        "rows": 360,
+        "tcp_durable_cells_without_reopen": 120,
+        "tcp_server_commands_verified": 180
+      }
+    }
+  },
+  "limits": [
+    "No performance metrics or histograms are recomputed here.",
+    "Four actual public oracle names and successful outputs are verified; their ELF bodies and rlib bodies were not retained in this artifact.",
+    "Raw source semantic scope is inherited from the prior independent e87/d5 audit after rechecking all common source hashes.",
+    "Main TCP performance cells do not reopen, including Write/Sync cells; main embedded durable cells and the separate concurrent TCP cells check normal reopen.",
+    "Main TCP rows do not retain an owned-server close journal. Their successful driver/runner exits are not relabelled as independently observed server EOF/exit0.",
+    "The public TCP oracle checks recovered FCALL; the public embedded oracle checks recovered data but does not invoke FCALL after reopen.",
+    "Normal acknowledged close/reopen is not a crash/power-loss experiment; raw durable-store directories are not retained.",
+    "No internal pending-count instrumentation exists in this performance artifact, so it does not itself observe pending > 1."
+  ],
+  "producer_tool_head": "9a43a86c39b691f3a05aa5b045ea42990ca7da20",
+  "raw_public_oracles": [
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-414d6adaa4652304",
+        "lto": "off",
+        "metadata": "3ed93e2d9cd0285a",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "f65d4dd758cec405ae98fb2da263d08603ab294a65869c46c525236689088fe5",
+      "role": "parent",
+      "stdout_sha256": "84493f7dccd44be0fbcf4a54d6f13aae732ea2b748f0a5e5f740112645aed00b",
+      "target": "tcp"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-28e45ee0d22c6dcf",
+        "lto": "off",
+        "metadata": "922efd72e6727d31",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "d5f06f635f30527f3ed46bf9d108e098d5e50f8bfe2e498163d4a1b8a68a1638",
+      "role": "parent",
+      "stdout_sha256": "a9691845671263ee5adf3450b1e358bcd37e33861575ad30217c33c4cd14e6f8",
+      "target": "lua_runtime"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-414d6adaa4652304",
+        "lto": "off",
+        "metadata": "3ed93e2d9cd0285a",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "e0e46cb11071f196a8d6134eadd449cb4f8b65bdf6bc536bc3abe854e85417fa",
+      "role": "candidate",
+      "stdout_sha256": "84493f7dccd44be0fbcf4a54d6f13aae732ea2b748f0a5e5f740112645aed00b",
+      "target": "tcp"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-28e45ee0d22c6dcf",
+        "lto": "off",
+        "metadata": "922efd72e6727d31",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "e179fbf922b132083e337339120d40f2b46da5ea22bf9c2a86742932dd204b92",
+      "role": "candidate",
+      "stdout_sha256": "a9691845671263ee5adf3450b1e358bcd37e33861575ad30217c33c4cd14e6f8",
+      "target": "lua_runtime"
+    }
+  ],
+  "retained_ELFs": [
+    {
+      "bytes": 75775432,
+      "kind": "server",
+      "role": "parent",
+      "sha256": "1f319e0ff74e75a46bebf4a52dead50ecb00b819dc65da01d5ef03ae47d6e78c"
+    },
+    {
+      "bytes": 67250328,
+      "kind": "driver",
+      "role": "parent",
+      "sha256": "5f650d7092b4d66d8e164af6f81933f5b0218169de72b5b675452ee806662100"
+    },
+    {
+      "bytes": 66852944,
+      "kind": "startup",
+      "role": "parent",
+      "sha256": "34e6676c28b7aaf77c20397d5245fdc7ae8b98d77fb069607f806dc80d155dfb"
+    },
+    {
+      "bytes": 75775688,
+      "kind": "server",
+      "role": "candidate",
+      "sha256": "ba3f689e5c22ff48e1309b4ccf227011f12bcdd2669a38d52abdefe07a71d094"
+    },
+    {
+      "bytes": 67250200,
+      "kind": "driver",
+      "role": "candidate",
+      "sha256": "635191c85982efe30f6a22df86a902275cf51550d35b20af432347e537220049"
+    },
+    {
+      "bytes": 66852816,
+      "kind": "startup",
+      "role": "candidate",
+      "sha256": "4a9171ded8e1b24328c58c196321efff17fdb76dc2caf4eff4fa5e686df74c37"
+    }
+  ],
+  "schema": "pr158.independent-completion-source-profile-audit.v1",
+  "source_pair": {
+    "candidate": [
+      "d5d228eece661e71526b4154a62ac390d3458260",
+      "158a4ff5f953822dd5df6d0c9a37b31086a3e5fc"
+    ],
+    "parent": [
+      "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+      "cfcf69bb1b6d30200ec33f9b8e11e880e1bd67bf"
+    ]
+  },
+  "started_utc": "2026-12-11T17:36:53.822258+00:00",
+  "status": "verified"
+}

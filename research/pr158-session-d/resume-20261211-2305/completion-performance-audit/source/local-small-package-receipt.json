@@ -1,0 +1,93 @@
+{
+  "ELFs": [
+    {
+      "bytes": 75775432,
+      "kind": "server",
+      "role": "parent",
+      "sha256": "1f319e0ff74e75a46bebf4a52dead50ecb00b819dc65da01d5ef03ae47d6e78c"
+    },
+    {
+      "bytes": 67250328,
+      "kind": "driver",
+      "role": "parent",
+      "sha256": "5f650d7092b4d66d8e164af6f81933f5b0218169de72b5b675452ee806662100"
+    },
+    {
+      "bytes": 66852944,
+      "kind": "startup",
+      "role": "parent",
+      "sha256": "34e6676c28b7aaf77c20397d5245fdc7ae8b98d77fb069607f806dc80d155dfb"
+    },
+    {
+      "bytes": 75775688,
+      "kind": "server",
+      "role": "candidate",
+      "sha256": "ba3f689e5c22ff48e1309b4ccf227011f12bcdd2669a38d52abdefe07a71d094"
+    },
+    {
+      "bytes": 67250200,
+      "kind": "driver",
+      "role": "candidate",
+      "sha256": "635191c85982efe30f6a22df86a902275cf51550d35b20af432347e537220049"
+    },
+    {
+      "bytes": 66852816,
+      "kind": "startup",
+      "role": "candidate",
+      "sha256": "4a9171ded8e1b24328c58c196321efff17fdb76dc2caf4eff4fa5e686df74c37"
+    }
+  ],
+  "artifact_id": 16551613869,
+  "artifact_sha256": "9e1960b3ca1718946b0c7659beff9c26f8521a5e8d0f22cab417b7b807d21fd3",
+  "audit_run_id": 48837758987,
+  "checked_utc": "2026-12-11T17:45:40.091276+00:00",
+  "checks": 7282,
+  "findings": [],
+  "independent_receipt": "/workspace/scratch/62d50354bee5/completion-performance-source-audit/independent-run48837758987/independent-completion-audit/receipt.json",
+  "independent_receipt_bytes": 11977,
+  "independent_receipt_sha256": "548587e369c2f48ef28bdf951efd34523d20dd44d94fbe191b2b84ad0d4e3fa1",
+  "invocations_and_lifecycle": {
+    "AA": {
+      "concurrent": {
+        "driver_commands_verified": 72,
+        "durable_reopens_verified": 48,
+        "normal_server_closes_verified": 72,
+        "reopened_server_closes_verified": 48,
+        "rows": 72
+      },
+      "identities_exact": {
+        "parent": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+        "peer": "e87a0011000a51d958f6ed5e1c817c24e2a9faba"
+      },
+      "main": {
+        "driver_commands_verified": 360,
+        "embedded_durable_reopen_verified": 120,
+        "rows": 360,
+        "tcp_durable_cells_without_reopen": 120,
+        "tcp_server_commands_verified": 180
+      }
+    },
+    "AB": {
+      "concurrent": {
+        "driver_commands_verified": 72,
+        "durable_reopens_verified": 48,
+        "normal_server_closes_verified": 72,
+        "reopened_server_closes_verified": 48,
+        "rows": 72
+      },
+      "identities_exact": {
+        "parent": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+        "peer": "d5d228eece661e71526b4154a62ac390d3458260"
+      },
+      "main": {
+        "driver_commands_verified": 360,
+        "embedded_durable_reopen_verified": 120,
+        "rows": 360,
+        "tcp_durable_cells_without_reopen": 120,
+        "tcp_server_commands_verified": 180
+      }
+    }
+  },
+  "schema": "pr158.downloaded-independent-completion-source-check.v1",
+  "status": "verified"
+}

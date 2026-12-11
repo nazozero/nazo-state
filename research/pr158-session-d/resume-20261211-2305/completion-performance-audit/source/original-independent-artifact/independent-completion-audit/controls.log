@@ -1,0 +1,10 @@
+test_actual_process_selection (test_completion.CompletionControls.test_actual_process_selection) ... ok
+test_original_completion_codegen_is_distinct_from_native_thin_lto (test_completion.CompletionControls.test_original_completion_codegen_is_distinct_from_native_thin_lto) ... ok
+test_owned_close_requires_every_observed_boundary (test_completion.CompletionControls.test_owned_close_requires_every_observed_boundary) ... ok
+test_recovered_get_uses_exact_bulk_bytes (test_completion.CompletionControls.test_recovered_get_uses_exact_bulk_bytes) ... ok
+test_streaming_rows_and_immutable_byte_hash (test_completion.CompletionControls.test_streaming_rows_and_immutable_byte_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK

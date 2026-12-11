@@ -1,0 +1,224 @@
+{
+  "audited_utc": "2026-12-11T17:11:49.853710+00:00",
+  "checks": 131,
+  "common_files": [
+    {
+      "path": "rustc-wrapper.py",
+      "sha256": "fd8639a732a92d032ca24143dd8574bf09819b099f8f241d11591ae5d7a703c8"
+    },
+    {
+      "path": "lua_remote_ci.py",
+      "sha256": "21dfb7fd01638e36b702ccb8f3a4f2081831353a8a225d252bb8bc2d3533a8f5"
+    },
+    {
+      "path": "completion_protocol.json",
+      "sha256": "4233fc837443d70f524c37b610a5451b605ecc1f47a5d965386fa8779d535ae1"
+    },
+    {
+      "path": "lua_research.py",
+      "sha256": "48fdf7e78ff5540da2076d2e87ec3e8e2ff43a2a81e1b0dbfdca7f7771a50fd8"
+    },
+    {
+      "path": "lua_evalsha_gate.py",
+      "sha256": "eaa8a53d77fb1e9061c88127547a942e458af8729a58ad31eb6a7c6ff267d533"
+    },
+    {
+      "path": "lua_completion_analyze.py",
+      "sha256": "83b92ee3b6693101d70a3440066c068570069713903539bdb288792e8f063500"
+    },
+    {
+      "path": "lua_research_analyze.py",
+      "sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a"
+    },
+    {
+      "path": "lua_evalsha_ci.py",
+      "sha256": "7cac0efbcc8232c59190420f4e3af76f5b46f9edda7dceb0d2d6bbb6c835cd10"
+    },
+    {
+      "path": "lua_evalsha_sources.py",
+      "sha256": "5d3e987c70b00f07d8c8a347c6062bb525a04ac31275fedb1aa7ff2b61df010e"
+    },
+    {
+      "path": "lua_completion_panel.py",
+      "sha256": "c5238f09ebcb60b3aeb9ef739d3a3f08651c78bea784f4325cb53984ddc461e8"
+    },
+    {
+      "path": "runner_adapter.py",
+      "sha256": "0fdff34ccfde2d66c9ba9fea978edd5ed7419d4b769fd5fce7dc466367db15d6"
+    },
+    {
+      "path": "lua_completion_ci.py",
+      "sha256": "f829650e8319598b934bf793752f8d72c87a1b767fc271b1d381c3e11ef03067"
+    },
+    {
+      "path": "lua_startup_probe.rs",
+      "sha256": "da3fc8cdb57cf180572b4fa8231857f3be671be771c353955b34e75f5ac8935a"
+    },
+    {
+      "path": "lua_path_bench.rs",
+      "sha256": "5829806b4896e34b58ee1bc52ebe577c2ae4200ff165389dafdfbc6beccbad10"
+    },
+    {
+      "path": "lua_path_bench/evalsha.rs",
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
+    },
+    {
+      "path": "lua_path_bench/completion.rs",
+      "sha256": "59b903d8ccbdd5975a10b2ad8d53d6a30b380d1b7cf39e18b716cf6e3d1bee5c"
+    }
+  ],
+  "failures": [
+    "parent: exact invocation differs: tcp",
+    "parent: exact invocation differs: lua_runtime",
+    "candidate: exact invocation differs: tcp",
+    "candidate: exact invocation differs: lua_runtime"
+  ],
+  "limits": [
+    "No performance metrics or histograms are recomputed here.",
+    "Four actual public oracle names and successful outputs are verified; their ELF bodies and rlib bodies were not retained in this artifact.",
+    "Raw source semantic scope is inherited from the prior independent e87/d5 audit after rechecking all common source hashes.",
+    "ELF byte rehashing of six retained server/driver/startup executables is a separate locked audit."
+  ],
+  "raw_public_oracles": [
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-414d6adaa4652304",
+        "lto": "off",
+        "metadata": "3ed93e2d9cd0285a",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "f65d4dd758cec405ae98fb2da263d08603ab294a65869c46c525236689088fe5",
+      "role": "parent",
+      "stdout_sha256": "84493f7dccd44be0fbcf4a54d6f13aae732ea2b748f0a5e5f740112645aed00b",
+      "target": "tcp"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-28e45ee0d22c6dcf",
+        "lto": "off",
+        "metadata": "922efd72e6727d31",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "d5f06f635f30527f3ed46bf9d108e098d5e50f8bfe2e498163d4a1b8a68a1638",
+      "role": "parent",
+      "stdout_sha256": "a9691845671263ee5adf3450b1e358bcd37e33861575ad30217c33c4cd14e6f8",
+      "target": "lua_runtime"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-414d6adaa4652304",
+        "lto": "off",
+        "metadata": "3ed93e2d9cd0285a",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "e0e46cb11071f196a8d6134eadd449cb4f8b65bdf6bc536bc3abe854e85417fa",
+      "role": "candidate",
+      "stdout_sha256": "84493f7dccd44be0fbcf4a54d6f13aae732ea2b748f0a5e5f740112645aed00b",
+      "target": "tcp"
+    },
+    {
+      "ELF_body_retained": false,
+      "actual_codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-28e45ee0d22c6dcf",
+        "lto": "off",
+        "metadata": "922efd72e6727d31",
+        "opt-level": "3",
+        "strip": "debuginfo"
+      },
+      "actual_exit_code": 0,
+      "actual_features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "exact": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reported_ELF_sha256": "e179fbf922b132083e337339120d40f2b46da5ea22bf9c2a86742932dd204b92",
+      "role": "candidate",
+      "stdout_sha256": "a9691845671263ee5adf3450b1e358bcd37e33861575ad30217c33c4cd14e6f8",
+      "target": "lua_runtime"
+    }
+  ],
+  "schema": "pr158.independent-completion-source-profile-audit.v1",
+  "source_pair": {
+    "candidate": [
+      "d5d228eece661e71526b4154a62ac390d3458260",
+      "158a4ff5f953822dd5df6d0c9a37b31086a3e5fc"
+    ],
+    "parent": [
+      "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+      "cfcf69bb1b6d30200ec33f9b8e11e880e1bd67bf"
+    ]
+  },
+  "status": "failed"
+}

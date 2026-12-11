@@ -62,6 +62,14 @@ for c in st:
 P=[]
 for i,order in enumerate(orders):
  P.append(f"| {i+1} | {order} | {O['panels']['aa']['metrics']['commands_per_second']['paired_ratios'][i]:.6f} | {O['panels']['ab']['metrics']['commands_per_second']['paired_ratios'][i]:.6f} |")
+sens=[]
+for c in R['panels']['aa']['main']['cases']:
+ for metric,limit in [('commands_per_second',.05),('cpu_ns_per_op',.05),('p99_us',.15)]:
+  vals=c['paired_ratios'][metric]; groups=[statistics.median(vals[0::2]),statistics.median(vals[1::2])]
+  if any(abs(x-1)>limit for x in groups):
+   sens.append({'path':c['path'],'mode':c['mode'],'workload':c['workload'],'metric':metric,'pooled':statistics.median(vals),'even_index_stratum_median':groups[0],'odd_index_stratum_median':groups[1]})
+(D/'all-main-order-sensitivity.json').write_text(json.dumps({'cases_screened':30,'metrics_screened':90,'original_gate_altered':False,'scope':'Posthoc descriptive sensitivity only; no reclassification or removal of original measurements. Index strata map to opposite execution orders under the frozen case plan.','observations':sens},indent=2)+'\n')
+
 report='''# Session D — completion-count full-feature performance audit
 
 ## 结论与交付范围
@@ -130,7 +138,7 @@ Memory/Write 普通连接 P99 有升有降；Sync RESP3 普通吞吐 −1.830%�
 
 ## 正确性、恢复及证据边界
 
-此文件仅为独立指标审计；另附 source/build/oracle 审计，保留其实际 ELF 库存和缺失界限。已有源审计确认原包有六个性能 ELF（每 arm server/driver/startup），四个公共 oracle ELF 与 runtime rlib 本体不在原包，不能将 runner 记载的 hash 宣称为本地重算的字节证明。
+此文件为独立指标审计；另附 source/build/oracle 审计已由隔离原件审计 run 48837758987 闭合：7,282 检查、0 failures，原 ZIP 及六个性能 ELF（每 arm server/driver/startup）均在隔离 runner 逐字节重算。四个公共 oracle 的实际输出与源码均核验，但其 ELF 与 runtime rlib 本体不在原包，不能将 runner 记载的 hash 宣称为独立字节证明。本机仅取 9,595 字节独审小包，未在共享实验机器读这六个大 ELF。原独立收据 SHA256 为 548587e369c2f48ef28bdf951efd34523d20dd44d94fbe191b2b84ad0d4e3fa1，详见相邻 source/REPORT.md。
 
 主性能 Embedded Write/Sync 包含正常 native-store close/reopen；**主 TCP durable 格由外部 owner 管理服务，没有逐格重开，两个 reopen 字段均为 null**。额外 concurrent Write/Sync 包含 owned server 的正常 shutdown/reopen 与原始回复核验。公共 oracle 含 RESP2/3×Memory/Write/Sync 正常脚本/函数回复及正常关闭/重开；不覆盖物理断电/崩溃持久化，也不能以这些测试推断所有错误、read-only 或任意 completion 交错均已验证。
 
@@ -142,8 +150,9 @@ FCALL calls 主格每脚本 32 次 INCR，最终值按 `(samples+33)*32`；EVALS
 
 `render_report.py` 仅从最终独立收据渲染 CSV、完整表及顺序反例，不重复采样。原始失败的 ordinary study Clippy 8-argument 证据及纯工具维护分支保留；实际性能 run 仍归属原 study SHA，不伪装为维护 SHA 的重跑。
 '''
+report += "\n## 补充：完整主格顺序敏感性与观测 CPU 分区\n\n为避免只挑一个反例，对原 AA 的全部 30 主格、吞吐/服务 CPU/P99 共 90 个指标做同一后验描述检查。只有 TCP GET 的 Memory/Write/Sync 三格、共九项出现至少一个轮次奇偶分组 median 超出原 pooled gate 的数值界限；它们的原 pooled gate 仍通过。分组仅解释稳健性，不改写原验收、不删数据。完整值在 `all-main-order-sensitivity.json`。\n\n原 manifest 的 guest cpuinfo 显示 CPUs 0/1 属于 package 0 / core 0，CPUs 2/3 属于 package 0 / core 1；原 server 使用 0/1/2、driver 使用 3，跨角色共享后一个观测核心组。`observed-cpu-partition.json` 和可复现提取器记录原字段摘要及逐 CPU 映射。这不证明它是执行顺序现象的原因，也不证明云宿主的实际物理布局。尚未采样的 on-demand 协议事前改为按实际 sysfs 整核心组分区，并保留独立 AA 顺序层门。旧 completion/cache 数据及协议保持原样。\n"
 (D/'REPORT.md').write_text(report)
-summary={'rows':{'main':len(rows),'concurrent':len(con),'startup':len(st)},'counterexample':{'aa_second_execution_faster_pairs':O['panels']['aa']['second_execution_faster_pairs'],'aa_pooled_median':O['panels']['aa']['metrics']['commands_per_second']['pooled_median']},'files':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [D/'REPORT.md',D/'main-30-cases.csv',D/'concurrent-6-cases.csv',D/'startup-6-cases.csv',D/'order-counterexample.json']}}
+summary={'rows':{'main':len(rows),'concurrent':len(con),'startup':len(st)},'counterexample':{'aa_second_execution_faster_pairs':O['panels']['aa']['second_execution_faster_pairs'],'aa_pooled_median':O['panels']['aa']['metrics']['commands_per_second']['pooled_median']},'files':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [D/'REPORT.md',D/'main-30-cases.csv',D/'concurrent-6-cases.csv',D/'startup-6-cases.csv',D/'order-counterexample.json',D/'all-main-order-sensitivity.json']}}
 assert (len(rows),len(con),len(st))==(30,6,6)
 (D/'render-receipt.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
 print(json.dumps(summary))

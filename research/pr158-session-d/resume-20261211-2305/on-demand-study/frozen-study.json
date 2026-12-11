@@ -1,0 +1,28 @@
+{
+  "status": "original isolated run in progress; no performance conclusion",
+  "recorded_utc": "2026-12-11 17:47 UTC",
+  "study_sha": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "study_tree": "653aa1efce9faac6f3ee02dad00109a9cbda3939",
+  "run_id": 48839008374,
+  "ordinary_run_id": 48839008508,
+  "protocol_canonical_sha256": "36d61da03bdc14f3827687b8d34282173dbc319417ca6b4a49e282bf813a8cfd",
+  "protocol_path": "tools/redis_compat/demand_protocol.json",
+  "parent": "f7ca67585c30881278bb97f2153fb146707bac0a",
+  "candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "production_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "logical_cases": 54,
+  "cells_per_panel": 1728,
+  "all_aa_before_any_ab": true,
+  "actual_completed_steps": [
+    "frozen private receipts, full source-manifest, Python controls",
+    "immutable native product pair fetch"
+  ],
+  "unresolved": "actual product compile/public exact/AA and AB outcome; long wrapper in progress",
+  "prospective_quality": "whole observed guest core groups, pooled and both order-stratum AA medians, actual identity binding, full AA+AB joint re-audit, unique whole-family CPU ledger",
+  "light_controls": {
+    "analyzer": 134,
+    "runner": 43,
+    "unchanged_inputs": 210
+  },
+  "scope": "E/T x Memory/Write/Sync; C18 first business ACK, S24 5s AND 10k, I12 30k fixed-schedule GET plus first/hot activation; no cold P99; actual native A full-feature default O3/thin/debug1/CGU1 required"
+}

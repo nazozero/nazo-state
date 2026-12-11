@@ -1,0 +1,81 @@
+{
+  "actual_observations": {
+    "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch": {
+      "busy_released": true,
+      "config_accepted": true,
+      "failure_reply_verified": true,
+      "lua_reply_verified": true,
+      "lua_views_entered": 1,
+      "lua_views_exited": 1,
+      "permit_returned": true,
+      "save_target_remained_directory": true,
+      "shutdown_stopped": false,
+      "shutdown_views_entered": 1,
+      "shutdown_views_exited": 1,
+      "socket_eof": true,
+      "source_dropped": 1,
+      "spawn_attempts": 1,
+      "temporary_file_removed": true,
+      "waiters_released": true
+    },
+    "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker": {
+      "actual_step_claimed": true,
+      "busy_released": true,
+      "closed_record_before_dispatch": true,
+      "completion_empty": true,
+      "dispatch_rejected": true,
+      "lua_views_entered": 0,
+      "lua_views_exited": 0,
+      "permit_returned": true,
+      "sender_uninitialized": true,
+      "shutdown_stopped_before_dispatch": true,
+      "shutdown_views_entered": 1,
+      "shutdown_views_exited": 1,
+      "socket_eof": true,
+      "source_dropped": 1,
+      "spawn_attempts": 0,
+      "waiters_released": true
+    }
+  },
+  "artifact_id": 16552018143,
+  "artifact_sha256": "0b53e79e271f726e514392ae233bc86015c8ccceabdaceb242ad3ec5037a3a8c",
+  "audit_run_id": 48836224319,
+  "checked_utc": "2026-12-11T17:30:54.003051+00:00",
+  "findings": [],
+  "independent_checks": 857,
+  "independent_receipt": "/workspace/scratch/62d50354bee5/on-demand-evidence-audit/independent-run48836224319/independent-on-demand-audit/receipt.json",
+  "independent_receipt_sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+  "native_Git_verified_inputs": 567,
+  "passed_exacts": 11,
+  "producer_receipt": "/workspace/scratch/62d50354bee5/on-demand-evidence-audit/independent-run48836224319/independent-on-demand-audit/producer-receipt.json",
+  "producer_receipt_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+  "retained_ELFs": {
+    "normal": {
+      "actual_codegen": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      },
+      "bytes": 335483608,
+      "sha256": "41978beee6bfbf510007a7b4cee6872be1f97ae2d2d4cc0acb517f21753304cd"
+    },
+    "without-stopped-check": {
+      "actual_codegen": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      },
+      "bytes": 335482848,
+      "sha256": "8d41054b034e2cc948bee057c6366c45d4c6755560ee3172bb39a6b084efc51a"
+    }
+  },
+  "schema": "pr158.downloaded-independent-audit-receipt-check.v1",
+  "source_candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "status": "verified"
+}

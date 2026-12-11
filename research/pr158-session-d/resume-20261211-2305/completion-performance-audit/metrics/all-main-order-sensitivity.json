@@ -1,0 +1,89 @@
+{
+  "cases_screened": 30,
+  "metrics_screened": 90,
+  "original_gate_altered": false,
+  "scope": "Posthoc descriptive sensitivity only; no reclassification or removal of original measurements. Index strata map to opposite execution orders under the frozen case plan.",
+  "observations": [
+    {
+      "path": "tcp",
+      "mode": "memory",
+      "workload": "get",
+      "metric": "commands_per_second",
+      "pooled": 1.0056112559817758,
+      "even_index_stratum_median": 0.847882014654167,
+      "odd_index_stratum_median": 1.246040172465995
+    },
+    {
+      "path": "tcp",
+      "mode": "memory",
+      "workload": "get",
+      "metric": "cpu_ns_per_op",
+      "pooled": 1.0145528446649625,
+      "even_index_stratum_median": 1.2078114402122848,
+      "odd_index_stratum_median": 0.7560767882708466
+    },
+    {
+      "path": "tcp",
+      "mode": "memory",
+      "workload": "get",
+      "metric": "p99_us",
+      "pooled": 0.9283880191381877,
+      "even_index_stratum_median": 1.3639325091881058,
+      "odd_index_stratum_median": 0.7423113370089592
+    },
+    {
+      "path": "tcp",
+      "mode": "sync",
+      "workload": "get",
+      "metric": "commands_per_second",
+      "pooled": 1.00669881788338,
+      "even_index_stratum_median": 0.7358954378829606,
+      "odd_index_stratum_median": 1.2448382640422577
+    },
+    {
+      "path": "tcp",
+      "mode": "sync",
+      "workload": "get",
+      "metric": "cpu_ns_per_op",
+      "pooled": 0.9897939728960308,
+      "even_index_stratum_median": 1.4495993049774156,
+      "odd_index_stratum_median": 0.7677626584683297
+    },
+    {
+      "path": "tcp",
+      "mode": "sync",
+      "workload": "get",
+      "metric": "p99_us",
+      "pooled": 0.9781608769541116,
+      "even_index_stratum_median": 1.5382627708209105,
+      "odd_index_stratum_median": 0.6749274521183982
+    },
+    {
+      "path": "tcp",
+      "mode": "write",
+      "workload": "get",
+      "metric": "commands_per_second",
+      "pooled": 1.0319596705461225,
+      "even_index_stratum_median": 1.1143320630141864,
+      "odd_index_stratum_median": 0.9390781679108227
+    },
+    {
+      "path": "tcp",
+      "mode": "write",
+      "workload": "get",
+      "metric": "cpu_ns_per_op",
+      "pooled": 0.9679756963766171,
+      "even_index_stratum_median": 0.8991960777271735,
+      "odd_index_stratum_median": 1.0270332818461
+    },
+    {
+      "path": "tcp",
+      "mode": "write",
+      "workload": "get",
+      "metric": "p99_us",
+      "pooled": 1.0055666600470436,
+      "even_index_stratum_median": 0.8178103613525921,
+      "odd_index_stratum_median": 1.068140163681565
+    }
+  ]
+}

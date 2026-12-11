@@ -1,0 +1,67 @@
+{
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "cross_role_guest_core_groups": [
+    {
+      "core_id": 1,
+      "driver_cpus": [
+        3
+      ],
+      "physical_package_id": 0,
+      "server_cpus": [
+        2
+      ]
+    }
+  ],
+  "driver_cpus": [
+    3
+  ],
+  "interpretation": "Observed guest topology only. This records a cross-role sharing boundary, not a proved cause of the order effect or a claim about cloud-host physical exclusivity. Original data and gates are unchanged. The unstarted demand study prospectively partitions complete observed core groups and still requires its full AA quality gates.",
+  "observed_cpus": [
+    {
+      "core_id": 0,
+      "cpu": 0,
+      "physical_package_id": 0,
+      "reported_cpu_cores": 2,
+      "reported_siblings": 4
+    },
+    {
+      "core_id": 0,
+      "cpu": 1,
+      "physical_package_id": 0,
+      "reported_cpu_cores": 2,
+      "reported_siblings": 4
+    },
+    {
+      "core_id": 1,
+      "cpu": 2,
+      "physical_package_id": 0,
+      "reported_cpu_cores": 2,
+      "reported_siblings": 4
+    },
+    {
+      "core_id": 1,
+      "cpu": 3,
+      "physical_package_id": 0,
+      "reported_cpu_cores": 2,
+      "reported_siblings": 4
+    }
+  ],
+  "server_cpus": [
+    0,
+    1,
+    2
+  ],
+  "source": {
+    "artifact": 16546492237,
+    "field": "cpuinfo",
+    "field_bytes": 5580,
+    "field_sha256": "8861cdc7d8827397cc8817dd5db9ebd5db19a22d76c2edb6dac49bbf52f7c417",
+    "member": "completion-count-performance-evidence/manifest.json",
+    "run": 48813408572
+  }
+}

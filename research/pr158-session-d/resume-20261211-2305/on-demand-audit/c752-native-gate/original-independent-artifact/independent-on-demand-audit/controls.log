@@ -1,0 +1,10 @@
+test_frozen_run_artifact_binding (test_on_demand.EvidenceControls.test_frozen_run_artifact_binding) ... ok
+test_named_pass_and_named_failure (test_on_demand.EvidenceControls.test_named_pass_and_named_failure) ... ok
+test_native_lto_forms_are_kept_distinct (test_on_demand.EvidenceControls.test_native_lto_forms_are_kept_distinct) ... ok
+test_original_bytes_are_hashed (test_on_demand.EvidenceControls.test_original_bytes_are_hashed) ... ok
+test_regular_archive_preserves_bytes_and_rejects_escape (test_on_demand.EvidenceControls.test_regular_archive_preserves_bytes_and_rejects_escape) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.009s
+
+OK

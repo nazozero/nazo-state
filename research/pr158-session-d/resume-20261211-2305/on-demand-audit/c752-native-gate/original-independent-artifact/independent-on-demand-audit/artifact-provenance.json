@@ -1,0 +1,26 @@
+{
+  "archive_bytes": 121956212,
+  "archive_members": 67,
+  "archive_sha256": "bf18f0e8935b0bfa19b1223f16fc963e04b2e1848bbccfea9c5464bf914c2515",
+  "artifact_id": 16548156600,
+  "artifact_name": "on-demand-resource-correctness-48827854234-1",
+  "audit_run": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48836224319",
+    "GITHUB_SHA": "ae76b6e73cf28248b086f572e0ce979097645d37",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "expanded_bytes": 678778496,
+  "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+  "finished_utc": "2026-12-11T17:28:21.371223+00:00",
+  "head_branch": "research/pr158-session-d-on-demand-candidate-20261211",
+  "head_sha": "c75287c813c0bd89055128c993192cf76de910c5",
+  "repository": "nazozero/nazo-state",
+  "run_id": 48827854234,
+  "schema": "pr158.independent-evidence-download.v1",
+  "source-artifact.json_sha256": "bf532fd3fcaa3caa5f55256d1fc35b23f6c001356adc31fae6a33e9f7b9b123a",
+  "source-run.json_sha256": "c373d0606839ee4017b4454c26d6612149e780ec3bb4bc6673c598aeba19ab84",
+  "started_utc": "2026-12-11T17:28:16.023174+00:00",
+  "status": "verified"
+}

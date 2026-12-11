@@ -1,0 +1,26 @@
+{
+  "archive_bytes": 145248349,
+  "archive_members": 4603,
+  "archive_sha256": "c787f2c6f8242def7c989f707ffb0065a8bcb6cc46b0a98612cc95a8d285c59c",
+  "artifact_id": 16546492237,
+  "artifact_name": "completion-count-full-feature-lifecycle",
+  "audit_run": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48837758987",
+    "GITHUB_SHA": "86f8a3e51d7529a281a29c55e40c126b8b061ab1",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "expanded_bytes": 685257659,
+  "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+  "finished_utc": "2026-12-11T17:36:53.750432+00:00",
+  "head_branch": "research/pr158-session-d-completion-study-20261211",
+  "head_sha": "9a43a86c39b691f3a05aa5b045ea42990ca7da20",
+  "repository": "nazozero/nazo-state",
+  "run_id": 48813408572,
+  "schema": "pr158.independent-evidence-download.v1",
+  "source-artifact.json_sha256": "91612a779408fecd836b022a3ffb767811eaa8aff48668378433e874e715bb90",
+  "source-run.json_sha256": "a8a473722adbd1c1ee22c0c8f7af7b4baad1d90e2e9b5142de111823d7f5bb67",
+  "started_utc": "2026-12-11T17:36:43.986169+00:00",
+  "status": "verified"
+}

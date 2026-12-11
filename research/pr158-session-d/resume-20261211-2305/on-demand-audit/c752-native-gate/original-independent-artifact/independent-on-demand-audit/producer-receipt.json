@@ -1,0 +1,956 @@
+{
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)\n",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:35.029170+00:00",
+      "name": "source-sha",
+      "started": "2026-12-11T16:46:35.027563+00:00",
+      "stderr": "source-sha.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-sha.stdout",
+      "stdout_sha256": "495138d0eaf2f28e5a5eb85402434b079424f1e07363ebacd7f59f766d122da1",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:35.031128+00:00",
+      "name": "source-tree",
+      "started": "2026-12-11T16:46:35.029625+00:00",
+      "stderr": "source-tree.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-tree.stdout",
+      "stdout_sha256": "1b3aa9b5fe7ab91fedbfddcb1623054d3e116e74f3ff6c01552650d0668d7e5b",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:35.245717+00:00",
+      "name": "source-clean",
+      "started": "2026-12-11T16:46:35.031377+00:00",
+      "stderr": "source-clean.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-clean.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:35.560889+00:00",
+      "name": "source-manifest-before",
+      "started": "2026-12-11T16:46:35.246425+00:00",
+      "stderr": "source-manifest-before.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-manifest-before.stdout",
+      "stdout_sha256": "d956e4668fa23a9937d8ccb33bb6b132dac1a06f66b9c395df134055220012f1",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "rustc",
+        "-vV"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:36.677708+00:00",
+      "name": "rustc-version",
+      "started": "2026-12-11T16:46:35.561466+00:00",
+      "stderr": "rustc-version.stderr",
+      "stderr_sha256": "8a013a7f22e3a9e3a7f397c83d77ba319a1f29ea47963062993317ee95a20038",
+      "stdout": "rustc-version.stdout",
+      "stdout_sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "cargo",
+        "-V"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:36.710380+00:00",
+      "name": "cargo-version",
+      "started": "2026-12-11T16:46:36.678480+00:00",
+      "stderr": "cargo-version.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "cargo-version.stdout",
+      "stdout_sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-z"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:46:36.714634+00:00",
+      "name": "source-files",
+      "started": "2026-12-11T16:46:36.710986+00:00",
+      "stderr": "source-files.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-files.stdout",
+      "stdout_sha256": "c4158addd95c9a6df06686483929830dba6ab4fce81d16554ed487a8ebc7ea9c",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--release",
+        "--locked",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:59:35.548771+00:00",
+      "name": "normal-build",
+      "started": "2026-12-11T16:46:36.740440+00:00",
+      "stderr": "normal-build.stderr",
+      "stderr_sha256": "70a55a7c1e2d608eb808e5884f0035a299a0bdfcae8bea6f7468f4a76d185b63",
+      "stdout": "normal-build.stdout",
+      "stdout_sha256": "03a8bb10ff0fe759feb47cade66972e7e49790feb3612cfb688e885d192e99c8",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "--list"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:59:36.242793+00:00",
+      "name": "normal-list",
+      "started": "2026-12-11T16:59:36.238984+00:00",
+      "stderr": "normal-list.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "normal-list.stdout",
+      "stdout_sha256": "536fc4f6616c5b0a1a624a524f88db1ff6247eb045fdf9326e33c268b086447f",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:59:36.534803+00:00",
+      "name": "negative-diff-names",
+      "started": "2026-12-11T16:59:36.526842+00:00",
+      "stderr": "negative-diff-names.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "negative-diff-names.stdout",
+      "stdout_sha256": "34234d6ad5d5fe0d428aac6d5541cce007de69480f9d3b58631cb0dcdb7fa49f",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--",
+        "crates/nazo-state-server/src/shutdown.rs"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:59:36.539201+00:00",
+      "name": "negative-diff",
+      "started": "2026-12-11T16:59:36.535549+00:00",
+      "stderr": "negative-diff.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "negative-diff.stdout",
+      "stdout_sha256": "e3fe1d557785d49263327fafa1dffcb9b6c67a4658b564c6df1a76c29e98eeae",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--release",
+        "--locked",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:13.843368+00:00",
+      "name": "without-stopped-check-build",
+      "started": "2026-12-11T16:59:36.539877+00:00",
+      "stderr": "without-stopped-check-build.stderr",
+      "stderr_sha256": "86942c0a2d772be28a6ffe1cca9ccefbe401bb53237709b9160bb18566a87d52",
+      "stdout": "without-stopped-check-build.stdout",
+      "stdout_sha256": "9ade1a2a9b348af28fdde0691086d53c3d36bfd290e3534d4c892a499be568c4",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/without-stopped-check.elf",
+        "--list"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:14.536302+00:00",
+      "name": "without-stopped-check-list",
+      "started": "2026-12-11T17:11:14.532534+00:00",
+      "stderr": "without-stopped-check-list.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "without-stopped-check-list.stdout",
+      "stdout_sha256": "536fc4f6616c5b0a1a624a524f88db1ff6247eb045fdf9326e33c268b086447f",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/without-stopped-check.elf",
+        "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 101,
+      "finished": "2026-12-11T17:11:15.040170+00:00",
+      "name": "negative-exact",
+      "started": "2026-12-11T17:11:15.036393+00:00",
+      "stderr": "negative-exact.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "negative-exact.stdout",
+      "stdout_sha256": "8ac32db1b714a960d4d6c4ff4731dbc6641c7443d3a128b7660a777c867287da",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:15.618847+00:00",
+      "name": "source-manifest-restored",
+      "started": "2026-12-11T17:11:15.304255+00:00",
+      "stderr": "source-manifest-restored.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-manifest-restored.stdout",
+      "stdout_sha256": "d956e4668fa23a9937d8ccb33bb6b132dac1a06f66b9c395df134055220012f1",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:15.635766+00:00",
+      "name": "source-clean-restored",
+      "started": "2026-12-11T17:11:15.619888+00:00",
+      "stderr": "source-clean-restored.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-clean-restored.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:15.879708+00:00",
+      "name": "positive-0",
+      "started": "2026-12-11T17:11:15.875797+00:00",
+      "stderr": "positive-0.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-0.stdout",
+      "stdout_sha256": "d5314b52f89c17312046ffdf94a5e9be53cc0d20d9074b4bf395b8421f993f0e",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:16.369321+00:00",
+      "name": "positive-1",
+      "started": "2026-12-11T17:11:16.365571+00:00",
+      "stderr": "positive-1.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-1.stdout",
+      "stdout_sha256": "bf2ae00c0b792b5e38f4d7c2f2039a263e27cab09d5dcc940d832131625ce0b8",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:16.855305+00:00",
+      "name": "positive-2",
+      "started": "2026-12-11T17:11:16.847255+00:00",
+      "stderr": "positive-2.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-2.stdout",
+      "stdout_sha256": "462a62fefbe3916486238e2f4583f800991cda116e2cfd4f5857d211a883fb49",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:17.345532+00:00",
+      "name": "positive-3",
+      "started": "2026-12-11T17:11:17.341714+00:00",
+      "stderr": "positive-3.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-3.stdout",
+      "stdout_sha256": "7bf1fabb556b4522d29d6240dd3686d97ff72399e799f2d77d49a00ddb2f3644",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:17.832868+00:00",
+      "name": "positive-4",
+      "started": "2026-12-11T17:11:17.829079+00:00",
+      "stderr": "positive-4.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-4.stdout",
+      "stdout_sha256": "421ba5471f6300223c16dadcb1166006f1326b4bbdf1a2852bbe7783149fa29d",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:18.328662+00:00",
+      "name": "positive-5",
+      "started": "2026-12-11T17:11:18.312686+00:00",
+      "stderr": "positive-5.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-5.stdout",
+      "stdout_sha256": "93b2e4dd5ce78476e964fc4dd229c7b257085e3424611fe4a0eb9757f10dc4ee",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:18.815512+00:00",
+      "name": "positive-6",
+      "started": "2026-12-11T17:11:18.811713+00:00",
+      "stderr": "positive-6.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-6.stdout",
+      "stdout_sha256": "61135a8c656c076824f74c931f5822a75bd9ea37ce089d81114bbc64be1acfd0",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:19.304828+00:00",
+      "name": "positive-7",
+      "started": "2026-12-11T17:11:19.296907+00:00",
+      "stderr": "positive-7.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-7.stdout",
+      "stdout_sha256": "9735e1e487b9214e61fbe7c209381b8a6632882753c97e3913e84bc567dab9ea",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:19.788889+00:00",
+      "name": "positive-8",
+      "started": "2026-12-11T17:11:19.784980+00:00",
+      "stderr": "positive-8.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-8.stdout",
+      "stdout_sha256": "8ccc4928a8e965af755ae2bb97c8cbe4531ba2402e54e0503e9d708067c71d52",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:20.271832+00:00",
+      "name": "positive-9",
+      "started": "2026-12-11T17:11:20.267909+00:00",
+      "stderr": "positive-9.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-9.stdout",
+      "stdout_sha256": "0a45f09dfd0a56582cd9dc307bce54aaa83b5b66c4145f75db12c2d454bedcf9",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:20.755924+00:00",
+      "name": "positive-10",
+      "started": "2026-12-11T17:11:20.752102+00:00",
+      "stderr": "positive-10.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "positive-10.stdout",
+      "stdout_sha256": "f5550f3874e8611b9c44b3a14673f375d2a351a907a759116c9f8ab26d096f3c",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T17:11:21.310486+00:00",
+      "name": "source-manifest-after",
+      "started": "2026-12-11T17:11:20.995835+00:00",
+      "stderr": "source-manifest-after.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-manifest-after.stdout",
+      "stdout_sha256": "d956e4668fa23a9937d8ccb33bb6b132dac1a06f66b9c395df134055220012f1",
+      "timed_out": false
+    }
+  ],
+  "exacts": [
+    "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+    "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+    "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+    "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+    "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+    "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+    "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+    "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+    "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+    "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+    "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
+  ],
+  "final_inputs_match": true,
+  "native_release": {
+    "codegen_units": 1,
+    "debuginfo": 1,
+    "lto": "thin",
+    "opt_level": "3"
+  },
+  "negative_assertion_lines": [
+    416,
+    417,
+    418,
+    419
+  ],
+  "negative_binary": {
+    "actual_codegen": {
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "flags": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      }
+    },
+    "artifact": {
+      "executable": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state-server/a61fab954068e5b7/out/nazo_state_server-a61fab954068e5b7",
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state-server/a61fab954068e5b7/out/nazo_state_server-a61fab954068e5b7"
+      ],
+      "fresh": false,
+      "manifest_path": "/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml",
+      "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-state-server#0.1.0",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 1,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reason": "compiler-artifact",
+      "target": {
+        "crate_types": [
+          "lib"
+        ],
+        "doc": true,
+        "doctest": true,
+        "edition": "2024",
+        "kind": [
+          "lib"
+        ],
+        "name": "nazo_state_server",
+        "src_path": "/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/src/lib.rs",
+        "test": true
+      }
+    },
+    "bytes": 335482848,
+    "cargo_parser": {
+      "JSON_messages": 1183,
+      "blank_lines": 0,
+      "build_finished": {
+        "reason": "build-finished",
+        "success": true
+      },
+      "prefixed_build_script_lines": 0
+    },
+    "listed_tests": 214,
+    "path": "without-stopped-check.elf",
+    "runtime_libraries": {
+      "lua_stdlib": {
+        "bytes": 3224948,
+        "features": [
+          "coroutine",
+          "debug"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-stdlib#lua-stdlib@0.7.6",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "c466c3cd4a349cc771764db69d38bde526fcd071914126efb94d8fbfc5b6ef81"
+      },
+      "nazo_lua_libraries": {
+        "bytes": 1970012,
+        "features": [],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries#0.1.0",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "c357670f2658036de9fd5d7475d834ced68f99001d47cbc7931d2e9da4906c25"
+      },
+      "nazo_state": {
+        "bytes": 72817362,
+        "features": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state#0.1.0",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "4a92785ddb24abd40df896ac00589a335c9c8bd176e3514aa6f2d04d64709255"
+      },
+      "omnilua": {
+        "bytes": 3023874,
+        "features": [
+          "coroutine",
+          "debug"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-runtime#omnilua@0.7.6",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "630078342dc0c0b28cfbda22a806f7541838e675901d85cbf7b494fb96b9699d"
+      }
+    },
+    "sha256": "8d41054b034e2cc948bee057c6366c45d4c6755560ee3172bb39a6b084efc51a"
+  },
+  "negative_result": {
+    "command": "negative-exact",
+    "expected_failure": true,
+    "marker": "D_LUA_STOPPED_COLD_START_FENCE: a stopped runtime accepted its first dispatch",
+    "panic": [
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "crates/nazo-state-server/src/script/work/resource_tests.rs",
+      "416",
+      "5"
+    ]
+  },
+  "negative_source": {
+    "negative": {
+      "bytes": 10199,
+      "sha256": "d0adcf815c646f2a05d09a1f457eb4bd2f4bd3b1180d1ba7840a53891ae80cd1"
+    },
+    "normal": {
+      "bytes": 10297,
+      "sha256": "e53d618b6878bbefe717f98744461702951ddeeb782a445862ea07019d891014"
+    },
+    "path": "crates/nazo-state-server/src/shutdown.rs"
+  },
+  "normal_binary": {
+    "actual_codegen": {
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "flags": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      }
+    },
+    "artifact": {
+      "executable": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state-server/a61fab954068e5b7/out/nazo_state_server-a61fab954068e5b7",
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state-server/a61fab954068e5b7/out/nazo_state_server-a61fab954068e5b7"
+      ],
+      "fresh": false,
+      "manifest_path": "/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml",
+      "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-state-server#0.1.0",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 1,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "reason": "compiler-artifact",
+      "target": {
+        "crate_types": [
+          "lib"
+        ],
+        "doc": true,
+        "doctest": true,
+        "edition": "2024",
+        "kind": [
+          "lib"
+        ],
+        "name": "nazo_state_server",
+        "src_path": "/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/src/lib.rs",
+        "test": true
+      }
+    },
+    "bytes": 335483608,
+    "cargo_parser": {
+      "JSON_messages": 1183,
+      "blank_lines": 0,
+      "build_finished": {
+        "reason": "build-finished",
+        "success": true
+      },
+      "prefixed_build_script_lines": 182
+    },
+    "listed_tests": 214,
+    "path": "normal.elf",
+    "runtime_libraries": {
+      "lua_stdlib": {
+        "bytes": 3224948,
+        "features": [
+          "coroutine",
+          "debug"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-stdlib#lua-stdlib@0.7.6",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/lua-stdlib/c786e3b2f2a00be0/out/liblua_stdlib-c786e3b2f2a00be0.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "c466c3cd4a349cc771764db69d38bde526fcd071914126efb94d8fbfc5b6ef81"
+      },
+      "nazo_lua_libraries": {
+        "bytes": 1970012,
+        "features": [],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries#0.1.0",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-lua-libraries/6527bb41ba9237f8/out/libnazo_lua_libraries-6527bb41ba9237f8.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "c357670f2658036de9fd5d7475d834ced68f99001d47cbc7931d2e9da4906c25"
+      },
+      "nazo_state": {
+        "bytes": 72817362,
+        "features": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state#0.1.0",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "4a92785ddb24abd40df896ac00589a335c9c8bd176e3514aa6f2d04d64709255"
+      },
+      "omnilua": {
+        "bytes": 3023874,
+        "features": [
+          "coroutine",
+          "debug"
+        ],
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/crates/nazo-lua-runtime#omnilua@0.7.6",
+        "path": "/home/runner/work/_temp/on-demand-resource-target/release/build/omnilua/0c1a57ce64b6771f/out/libomnilua-0c1a57ce64b6771f.rlib",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "sha256": "630078342dc0c0b28cfbda22a806f7541838e675901d85cbf7b494fb96b9699d"
+      }
+    },
+    "sha256": "41978beee6bfbf510007a7b4cee6872be1f97ae2d2d4cc0acb517f21753304cd"
+  },
+  "positive_results": [
+    {
+      "command": "positive-0",
+      "exact": "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+      "passed": true
+    },
+    {
+      "command": "positive-1",
+      "exact": "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+      "passed": true
+    },
+    {
+      "command": "positive-2",
+      "exact": "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+      "passed": true
+    },
+    {
+      "command": "positive-3",
+      "exact": "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+      "passed": true
+    },
+    {
+      "command": "positive-4",
+      "exact": "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+      "passed": true
+    },
+    {
+      "command": "positive-5",
+      "exact": "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+      "passed": true
+    },
+    {
+      "actual_observation": {
+        "actual_step_claimed": true,
+        "busy_released": true,
+        "closed_record_before_dispatch": true,
+        "completion_empty": true,
+        "dispatch_rejected": true,
+        "lua_views_entered": 0,
+        "lua_views_exited": 0,
+        "permit_returned": true,
+        "sender_uninitialized": true,
+        "shutdown_stopped_before_dispatch": true,
+        "shutdown_views_entered": 1,
+        "shutdown_views_exited": 1,
+        "socket_eof": true,
+        "source_dropped": 1,
+        "spawn_attempts": 0,
+        "waiters_released": true
+      },
+      "command": "positive-6",
+      "exact": "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "passed": true
+    },
+    {
+      "actual_observation": {
+        "busy_released": true,
+        "config_accepted": true,
+        "failure_reply_verified": true,
+        "lua_reply_verified": true,
+        "lua_views_entered": 1,
+        "lua_views_exited": 1,
+        "permit_returned": true,
+        "save_target_remained_directory": true,
+        "shutdown_stopped": false,
+        "shutdown_views_entered": 1,
+        "shutdown_views_exited": 1,
+        "socket_eof": true,
+        "source_dropped": 1,
+        "spawn_attempts": 1,
+        "temporary_file_removed": true,
+        "waiters_released": true
+      },
+      "command": "positive-7",
+      "exact": "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+      "passed": true
+    },
+    {
+      "command": "positive-8",
+      "exact": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "passed": true
+    },
+    {
+      "command": "positive-9",
+      "exact": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "passed": true
+    },
+    {
+      "command": "positive-10",
+      "exact": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "passed": true
+    }
+  ],
+  "profile_environment": {
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "restored_inputs_match": true,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "schema": "pr158.on-demand-resource-correctness.v1",
+  "scope": "Eight resource/semantic exacts and three inherited worker exacts; one STOPPED negative; no performance claims.",
+  "shutdown_source_restored": true,
+  "source_boundary": {
+    "concurrent_scope": "Shared-mutex source proof only; this exact does not dynamically exercise overlapping check/spawn order.",
+    "negative_scope": "Only the STOPPED rejection is removed; active mutex and with_start call remain."
+  },
+  "source_inputs_match_after_normal_build": true,
+  "source_sha": "c75287c813c0bd89055128c993192cf76de910c5",
+  "source_tree": "51d8cd635cafd775f97609b33b158a21bdb2473c",
+  "status": "complete"
+}
