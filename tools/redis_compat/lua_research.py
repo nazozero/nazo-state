@@ -34,11 +34,25 @@ def now():
 
 
 def host_counters():
+    # Diagnostic reads stay outside every driver measurement. Fixed cgroup
+    # root paths are labelled as such; /proc/self/cgroup records membership.
+    # Missing files remain explicit and never filter or adjust observations.
+    diagnostics = {}
+    for path in (
+        "/proc/self/cgroup", "/proc/pressure/cpu", "/proc/pressure/io",
+        "/sys/fs/cgroup/cpu.stat", "/sys/fs/cgroup/cpu.max",
+        "/sys/fs/cgroup/cpuset.cpus.effective",
+    ):
+        try:
+            diagnostics[path] = {"text": Path(path).read_text()}
+        except OSError as error:
+            diagnostics[path] = {"error": str(error)}
     return {
         "utc": now(),
         "stat": Path("/proc/stat").read_text(),
         "loadavg": Path("/proc/loadavg").read_text().strip(),
         "meminfo": Path("/proc/meminfo").read_text(),
+        "outside_timer_diagnostics": diagnostics,
     }
 
 
@@ -148,6 +162,7 @@ def main():
             "filesystem": subprocess.check_output(["df", "-T", str(args.data_root)], text=True),
             "latency": "individual acknowledged commands, no pipelining, exact nanosecond histogram retained",
             "calibration": "same-ELF A/A is retained separately; no subtraction or adverse-sample exclusion",
+            "order_contract": "shuffled cases; each canonical case alternates AB/BA across blocks; even blocks have exact within-case balance",
         }
         for label, path in (("parent", args.parent_identity), ("peer", args.parent_identity if args.aa else args.candidate_identity)):
             if path is not None:
@@ -156,10 +171,12 @@ def main():
         rng = random.Random(args.seed)
         plan = []
         cases = [(path, mode, workload) for path in paths for mode in modes for workload in workloads]
+        canonical_ordinal = {case: index for index, case in enumerate(cases)}
         for block in range(args.blocks):
             shuffled = cases.copy()
             rng.shuffle(shuffled)
-            for ordinal, (path, mode, workload) in enumerate(shuffled):
+            for path, mode, workload in shuffled:
+                ordinal = canonical_ordinal[(path, mode, workload)]
                 ordered = ["parent", "peer"] if (block + ordinal) % 2 == 0 else ["peer", "parent"]
                 plan.extend({"block": block, "path": path, "mode": mode, "workload": workload, "role": role} for role in ordered)
         (args.output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")

@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-hook-repeat-d.yml": {
+      "bytes": 2394,
+      "sha256": "264809a95a58bb147baca3984a5a0a18d2d5ce333a22042edbe6b703968099ae"
+    },
     ".github/workflows/lua-study-d.yml": {
       "bytes": 4466,
       "sha256": "f9e1531ca9dc7d26564b680a50a625e79a220de9522a05a1a4c4a505b16c2b59"
@@ -7141,6 +7145,10 @@
       "bytes": 1750,
       "sha256": "5376556a8790390dbcd678556414eb670cc790cad7c2a88f7cf826b22189b3f2"
     },
+    "research/pr158-session-d/hook-repeat-protocol.md": {
+      "bytes": 3265,
+      "sha256": "067c3fa51f21d7dd359ec7dac9c74edfe847e9f39fb19bb631e1545d4295fda5"
+    },
     "research/pr158-session-d/remote-ci.md": {
       "bytes": 8085,
       "sha256": "364fb3227df13165e92ec43196506ed85b7c612d52c4d2056807433a0850a16f"
@@ -9194,8 +9202,8 @@
       "sha256": "68ea88178f9113436cb74d39ff78222edf3c14a456f524cf9e64555016bc0e96"
     },
     "tools/redis_compat/lua_research.py": {
-      "bytes": 11680,
-      "sha256": "dc243681457050274c9f4d193ca259c726e08d300a4b473f7d27ee4e3ba7a51b"
+      "bytes": 12619,
+      "sha256": "42d53407784eaf123a3ee18c630b5bc29ff816bf4cc0b652d588577219122caa"
     },
     "tools/redis_compat/lua_research_analyze.py": {
       "bytes": 24615,

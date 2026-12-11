@@ -1,0 +1,61 @@
+name: Session D focused Lua hook repeat
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-lua-hook-repeat-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-hook-repeat-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the unchanged pair
+        run: >-
+          git fetch --no-tags --depth=1 origin
+          3207c15d75d926846fde6d3e368d4de81a4dca3d
+          f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d
+      - name: Rebuild and retain every A/A and A/B observation
+        run: >-
+          python3 tools/redis_compat/lua_remote_ci.py
+          --repository "$GITHUB_WORKSPACE"
+          --candidate f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d --label hooks
+          --output "$RUNNER_TEMP/lua-hook-repeat-evidence"
+          --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs"
+          --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py"
+          --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py"
+          --modes memory --workloads fcall_loop,fcall_calls,eval_loop,get
+          --blocks 6 --seconds 1.5 --min-samples 1000 --warmup-samples 32
+      - name: Retain exact source identities, failures, and raw measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-hooks-repeat-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-hook-repeat-evidence/**
+            !${{ runner.temp }}/lua-hook-repeat-evidence/parent/server
+            !${{ runner.temp }}/lua-hook-repeat-evidence/parent/driver
+            !${{ runner.temp }}/lua-hook-repeat-evidence/parent/startup
+            !${{ runner.temp }}/lua-hook-repeat-evidence/candidate/server
+            !${{ runner.temp }}/lua-hook-repeat-evidence/candidate/driver
+            !${{ runner.temp }}/lua-hook-repeat-evidence/candidate/startup
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14
