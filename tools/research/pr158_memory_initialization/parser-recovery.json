@@ -1,0 +1,24 @@
+{
+  "run": 48825083471,
+  "job": 150124005757,
+  "artifact": 16544756679,
+  "artifact_sha256": "b1b3403b1771dd074f87d404afe5124d57e4cfb23e1de833b09632b894ea6849",
+  "source_parent": "956350d0de34cc32e5a506ec6aa14365403a4df0",
+  "source_candidate": "653314e631efa3d5116f3dcc4b6ab08d153ea6c6",
+  "observed": {
+    "parent_compilation_exit": 0,
+    "source_manifest_passed": true,
+    "executed_tests": 0,
+    "candidate_compiled": false,
+    "classification": "gate parser failure, no product result"
+  },
+  "cause": "shlex.split ran on third-party Cargo verbose command first lines whose CARGO_PKG_DESCRIPTION spans physical lines. 25 malformed first lines in this original build.stderr have no --crate-name.",
+  "correction": "Filter frozen target crate names before shell tokenizing; selected target parse errors remain fatal and both actual targets remain required.",
+  "offline_original_log_checks": {
+    "memory_debug_commands": 2,
+    "cpu_debug_commands": 2,
+    "cpu_different_codegen_profile_rejected": true
+  },
+  "product_delta_changed": false,
+  "oracle_changed": false
+}

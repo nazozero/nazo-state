@@ -10733,9 +10733,13 @@
       "bytes": 1027,
       "sha256": "a19b0201a2dbdf65555e2ef63ca261a8803215ce8419c3994cba9b86b480c25d"
     },
+    "tools/research/pr158_memory_initialization/parser-recovery.json": {
+      "bytes": 1084,
+      "sha256": "d5ba2beddf51ada918080b3403f9ad57c6cab793e1103823aacd408e743666a7"
+    },
     "tools/research/pr158_memory_initialization/run_gate.py": {
-      "bytes": 12468,
-      "sha256": "6fa848729bc80f72d6b78483c57ca3463f477c4c4c763acff52830ba75f6ec10"
+      "bytes": 12906,
+      "sha256": "0221fe453390128e993cd08a712442d28c60fc72449d59ea554de2060a2f1af9"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

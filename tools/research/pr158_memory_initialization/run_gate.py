@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import shlex
 import signal
@@ -91,6 +92,12 @@ def verify_compiler_profile(stderr, profile):
     commands = []
     for line in stderr.splitlines():
         if 'Running `' not in line:
+            continue
+        # Dependency package descriptions may span physical log lines. Select
+        # the frozen first-party compiler invocations before shell tokenizing;
+        # their package descriptions are single-line. A selected command must
+        # still parse, and both required target commands must be present.
+        if not re.search(r'(?:^|\s)--crate-name (?:nazo_state|nazo_state_server)(?:\s|$)', line):
             continue
         words = shlex.split(line.split('Running `', 1)[1].rsplit('`', 1)[0])
         if '--crate-name' not in words:
