@@ -1,0 +1,99 @@
+{
+  "adapter_ready_for_evidence_resume_review": true,
+  "adopt": false,
+  "at_utc": "2026-12-11T20:18:09.776070+00:00",
+  "bindings": {
+    "compiler-view-difference.json": {
+      "bytes": 1528,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/compiler-view-difference.json",
+      "sha256": "59cec1e2e5a70c504e2f09e2530d2a6655d2b46aa56bafb3761aeaa655097250"
+    },
+    "diagnostic-receipt.json": {
+      "bytes": 3876,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/diagnostic-receipt.json",
+      "sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9"
+    },
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "hot_source_view_models_v1.py": {
+      "bytes": 9051,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_models_v1.py",
+      "sha256": "dc199b32b48d2fa7336eeb30cf44ccfb661c093606e5b21c5a41252f4b827eee"
+    },
+    "hot_source_view_v2.py": {
+      "bytes": 32674,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    },
+    "source-producer-view-v2.diff": {
+      "bytes": 1301,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-producer-view-v2.diff",
+      "sha256": "45589c475bdff54a20c5a8db61eb734987f73fc205d671b8549ec4d617ec036a"
+    },
+    "source-view-models-first-invocation.json": {
+      "bytes": 1333,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-view-models-first-invocation.json",
+      "sha256": "1b0a3eb109911cb214c2fbc90406a4b847426ad2229da8cdf23d34629b9e7e79"
+    },
+    "source-view-models-first.json": {
+      "bytes": 6031,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-view-models-first.json",
+      "sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8"
+    }
+  },
+  "blocking_findings": [],
+  "changed_functions": [
+    "Sources.actual_compiler"
+  ],
+  "evidence_overlay_or_coordinator_review_complete": false,
+  "focused_first_run": {
+    "authorship": "This independent reviewer authored and first-ran these focused checks; they do not constitute product compilation or whole-reader result acceptance.",
+    "cases": 10,
+    "failures": 0,
+    "positives": 2,
+    "receipt_sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8",
+    "required_semantic_rejections": 8,
+    "scope": "One narrow actual_compiler call using the exact retained baseline/core JSON bytes plus in-memory mutations; one synthetic server control and its linked-LTO mutation. No complete source run or closed model suite repeated."
+  },
+  "observed_cause": {
+    "direct_input_scope": "Read only the two small diagnostic receipts and already extracted core compiler JSON (16,121 B) and baseline manifest (207,981 B), with exact original-inventory-bound body hashes checked. Did not open the ZIP or large original inventory/report.",
+    "independent_full_value": "yes",
+    "original_producer_derived_view_omits_key": true,
+    "original_producer_view_independently_rebuilt_equal": true,
+    "raw_options_cfg_features_equal": true,
+    "role": "baseline/core",
+    "sole_bare_option": "linker-plugin-lto"
+  },
+  "original_failed_report": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+    "replaced_or_modified": false,
+    "reread_by_this_review": false,
+    "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "preservation": {
+    "ELF_body_read": false,
+    "complete_audit_rerun": false,
+    "compressed_archive_read": false,
+    "first_failure_unchanged": true,
+    "frozen_reader_6c6b_unchanged": true,
+    "metrics_read_or_rerun": false,
+    "original_inventory_read": false,
+    "original_raw_data_unchanged": true,
+    "producer_product_contract_metrics_unchanged": true,
+    "product_executed": false
+  },
+  "remaining_scope": "Separately review the supplemental Evidence/overlay/coordinator proof inheritance. Keep first numeric results and unresolved/negative states unchanged; the original whole-study failure is not overwritten.",
+  "review_findings": [
+    "The producer e0a66de8 records complete raw -C options but historically derives effective_codegen from equals-bearing options only. The independent reader must validate that exact stored representation separately from actual compiler behavior.",
+    "Candidate8dcc adds an independently reconstructed equals-only producer map immediately before the existing summary comparison. It does not trust a producer value to derive the actual compiler profile.",
+    "All earlier full last-effective options, bare-flag handling, exact features/cfg, raw option list, source/Cargo/body/path/PGID/affinity and profile gates remain unchanged. Full raw options and all other summary fields are still compared exactly.",
+    "The complete textual delta was read; AST comparison finds only Sources.actual_compiler changed, with the parser and every other method identical.",
+    "A producer summary that substitutes the full map, omits equals entries, omits/reorders raw options is still rejected. Bare debug assertions, actual later opt-level, bare linked LTO and unsupported bare options cannot disappear through the representation adapter."
+  ],
+  "reviewer": "session G / hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.compiler-producer-view-adapter-review.v1",
+  "source_or_functional_or_performance_globally_accepted": false
+}

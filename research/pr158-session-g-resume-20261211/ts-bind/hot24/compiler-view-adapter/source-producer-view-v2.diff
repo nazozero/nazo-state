@@ -1,0 +1,16 @@
+--- a/hot_source_v1.py
++++ b/hot_source_view_v2.py
+@@ -256,7 +256,12 @@
+         self.check(proof["actual_rustc_output"] == emitted and proof["cargo_output"] == output
+                    and proof["actual_body"] == proof["cargo_body"] and type(proof["same_inode"]) is bool,
+                    "source-bound actual rustc emission and Cargo body identity")
+-        self.check(summary["actual_codegen_options"] == options and summary["effective_codegen"] == effective
++        # The frozen producer records every raw -C option above, but its
++        # derived effective view keeps only options containing '='. Rebuild
++        # that exact representation independently. All actual profile gates
++        # above still use the full last-effective map, including bare booleans.
++        producer_effective = dict(option.split("=", 1) for option in options if "=" in option)
++        self.check(summary["actual_codegen_options"] == options and summary["effective_codegen"] == producer_effective
+                    and summary["actual_cfg"] == cfg and summary["exact_features"] == sorted(features)
+                    and summary["resolved_source"] == expected_source and summary["linked"] is (role == "server"),
+                    "producer compiler view agrees with independent original argv parse")

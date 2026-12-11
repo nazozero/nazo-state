@@ -1,0 +1,58 @@
+{
+  "actual_full_effective_constraints_unchanged": true,
+  "adopt": false,
+  "all_measurement_gates_unchanged": true,
+  "at_utc": "2026-12-11T20:19:39.352281+00:00",
+  "candidate": {
+    "bytes": 32674,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+    "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+  },
+  "diagnostic_difference": {
+    "bytes": 1528,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/compiler-view-difference.json",
+    "sha256": "59cec1e2e5a70c504e2f09e2530d2a6655d2b46aa56bafb3761aeaa655097250"
+  },
+  "diagnostic_receipt": {
+    "bytes": 3876,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/diagnostic-receipt.json",
+    "sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9"
+  },
+  "exact_diff": {
+    "bytes": 1301,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-producer-view-v2.diff",
+    "sha256": "45589c475bdff54a20c5a8db61eb734987f73fc205d671b8549ec4d617ec036a"
+  },
+  "first_model_result": {
+    "bytes": 6031,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-view-models-first.json",
+    "sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8"
+  },
+  "focused_first_cases": 10,
+  "focused_first_positives": 2,
+  "focused_first_semantic_negatives": 8,
+  "model": {
+    "bytes": 9051,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_models_v1.py",
+    "sha256": "dc199b32b48d2fa7336eeb30cf44ccfb661c093606e5b21c5a41252f4b827eee"
+  },
+  "original_first_failure_unchanged": true,
+  "original_frozen_source_sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057",
+  "pending": "SupplementalEvidence, outer gate overlay, coordinator/launcher and their independent prospective review; no second complete original audit authorized",
+  "producer_view_still_compared_exactly": true,
+  "real_supplemental_audit_executed": false,
+  "reviewed_no_blocker": true,
+  "reviews": {
+    "static-review-hll-source-view-v2.json": {
+      "bytes": 5889,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-source-view-v2.json",
+      "sha256": "d8c1c0381ff82ffb7cee79d676d850f3486b1bf0e2c866b81711586906b2b3cc"
+    },
+    "static-review-root-source-view-v2.json": {
+      "bytes": 2171,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-root-source-view-v2.json",
+      "sha256": "2e6bd42cfbccc74727b48fe288af208e29be1f1efd684cdf34c364dced57d6d1"
+    }
+  },
+  "schema": "session-g.ts-hot.source-producer-view-final.v2"
+}

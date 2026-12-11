@@ -1,0 +1,16 @@
+{
+  "EOF_CRC_checked": true,
+  "bytes": 207981,
+  "bytes_read": 207981,
+  "compressed_bytes": 13545,
+  "member": "builds/baseline/manifest.json",
+  "original_inventory_entry": {
+    "bytes": 207981,
+    "path": "builds/baseline/manifest.json",
+    "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244"
+  },
+  "read_at_utc": "2026-12-11T20:13:28.982893+00:00",
+  "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/manifest.json",
+  "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244",
+  "zip_crc32": 2367087810
+}

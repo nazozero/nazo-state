@@ -7242,16 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 24211,
-      "sha256": "06479d4a12ae387cc1b9bd4cdeaaf34b18b9adc7b86e28ef4bccc85a06ae08f5"
+      "bytes": 25136,
+      "sha256": "5f8d74457d4646de8648a46adaf3a49c1783f47dc43194cebe4772456bb738d7"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 7096,
-      "sha256": "63c56dd732b4a00464203fbd7d449a0d17d729a09f792217d320df80b6de5cea"
+      "bytes": 7616,
+      "sha256": "36137b93f135a288c2e06db3f2b934b7e2213b5917ed8fa754a6192366452e3f"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7668,6 +7668,94 @@
     "research/pr158-session-g-resume-20261211/ts-bind/first-study-static-review.json": {
       "bytes": 2467,
       "sha256": "ad2b9f262f15b762de9734cad4feeec4474483bcc48f64a60a684e8c964f03ac"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/adapter-diagnostic-delivery.json": {
+      "bytes": 9396,
+      "sha256": "e4b729a5fd98f5d640b4a34c5461857a8f80ee8a537d7d4b45090c9c723877ae"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnose_compiler_first.py": {
+      "bytes": 9331,
+      "sha256": "3d7a0df49d078a260ce5c2611e2bb397919908b0c5eb70b19c1b961f1e6931cc"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/README.md": {
+      "bytes": 3633,
+      "sha256": "9a342723d955e466fc272f00877c4b1ed492c11cbcdf9d460bdc2ffcd38fccad"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/compiler-view-difference.json": {
+      "bytes": 1528,
+      "sha256": "59cec1e2e5a70c504e2f09e2530d2a6655d2b46aa56bafb3761aeaa655097250"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/diagnostic-receipt.json": {
+      "bytes": 3876,
+      "sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/read-plan-1.json": {
+      "bytes": 687,
+      "sha256": "6b915ef83bbf741ee8ec0709d1c31fb387f9526a8e57bf06c2b6f48df5b86bdb"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/read-plan-2.json": {
+      "bytes": 682,
+      "sha256": "21d77c5964db3631225fb32abbb3087c7eb7c2092dec5dee77d717bb04e57a07"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/read-receipt-1.json": {
+      "bytes": 455,
+      "sha256": "4811cabdfb584a104959c1ef020ba123ceb2559d73626f180ee165d39625fb4e"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/read-receipt-2.json": {
+      "bytes": 627,
+      "sha256": "5de194d345d0385df19bbea807d2e73ccf6e3f00faa05a7b676e292e0d34758b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/read-receipt-3.json": {
+      "bytes": 899,
+      "sha256": "a5c6ef00a587c66201680b26d3a1b4be9890f8f4f4018741f29a19a45f401f91"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/diagnostic/selected-producer-core-view.json": {
+      "bytes": 3879,
+      "sha256": "740056c202d9166d438294193676240a24bffd2c9025fea968d155b8fea954e2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/hot_source_view_models_v1.py": {
+      "bytes": 9051,
+      "sha256": "dc199b32b48d2fa7336eeb30cf44ccfb661c093606e5b21c5a41252f4b827eee"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/hot_source_view_v2.py": {
+      "bytes": 32674,
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-producer-view-candidate-v1.json": {
+      "bytes": 1807,
+      "sha256": "f697c18d74c3027ff58d1991cb370e1ab43d3f462c07e1a46b8ff47f3b91c901"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-producer-view-final-v2.json": {
+      "bytes": 2827,
+      "sha256": "5ce163def6bf475d727085c0d38a00cd88b6f40c3a45e3379f02ac29efa1074c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-producer-view-v2.diff": {
+      "bytes": 1301,
+      "sha256": "45589c475bdff54a20c5a8db61eb734987f73fc205d671b8549ec4d617ec036a"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-view-models-first-invocation.json": {
+      "bytes": 1333,
+      "sha256": "1b0a3eb109911cb214c2fbc90406a4b847426ad2229da8cdf23d34629b9e7e79"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-view-models-first.json": {
+      "bytes": 6031,
+      "sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-view-models-first.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/source-view-models-first.stdout.log": {
+      "bytes": 78,
+      "sha256": "abe0ca308e85ad8fd262dc2d532a9d68fb91f1666ceafecc2e35c9331f78075d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/static-review-hll-source-view-v2.json": {
+      "bytes": 5889,
+      "sha256": "d8c1c0381ff82ffb7cee79d676d850f3486b1bf0e2c866b81711586906b2b3cc"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/static-review-root-source-view-v2.json": {
+      "bytes": 2171,
+      "sha256": "2e6bd42cfbccc74727b48fe288af208e29be1f1efd684cdf34c364dced57d6d1"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/HANDOFF.first.md": {
       "bytes": 4186,

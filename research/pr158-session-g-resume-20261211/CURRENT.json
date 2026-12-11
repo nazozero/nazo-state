@@ -88,7 +88,16 @@
     "metrics_reader_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
     "ordinary_jobs": "16success/2original push skips",
     "ordinary_run": 48835111480,
-    "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705"
+    "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
+    "source_adapter": {
+      "directory": "ts-bind/hot24/compiler-view-adapter",
+      "focused_first_controls": 10,
+      "freeze_sha256": "5ce163def6bf475d727085c0d38a00cd88b6f40c3a45e3379f02ac29efa1074c",
+      "positive_controls": 2,
+      "required_rejections": 8,
+      "source_sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a",
+      "status": "minimal representation-only candidate independently reviewed; not yet executed in actual supplemental audit; first failure unchanged"
+    }
   },
   "anchors": {
     "last_pr_read_utc": "2026-12-11T19:53:15Z",
@@ -106,7 +115,7 @@
     "Native packed8c6:354441checks;19AB including7sameELFcontrols,17unknown;HOLD"
   ],
   "coordination": {
-    "A_comment_latest_G": 7632710221,
+    "A_comment_latest_G": 7633378634,
     "local_execution": "light reads/hashes/Python CPU6-8;shared heavy.lock released;real builds/services/measurement isolatedCI",
     "native_shared_ABI_request": 7630619640,
     "native_status": "feasibility delivered;A/C caller ACL/snapshot/double budgets/owned buffer and peer ABI coordination pending;no new measured codec claim"
@@ -127,5 +136,5 @@
     "Apply original stopping rule; keep cold unverified if candidate is disqualified. Deliver accepted leaf and all retained negative/unknown scopes to A."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T20:15:46.195433+00:00"
+  "updated_at_utc": "2026-12-11T20:20:34.069731+00:00"
 }

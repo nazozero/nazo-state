@@ -1,0 +1,35 @@
+{
+  "AST_parse_only": true,
+  "adopt": false,
+  "at_utc": "2026-12-11T20:15:06.708425+00:00",
+  "candidate": {
+    "bytes": 32674,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+    "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+  },
+  "candidate_models_executed": false,
+  "candidate_real_audit_executed": false,
+  "change": "Independently rebuild equals-only effective map for precise producer-view comparison; keep complete actual raw argv and full last-effective profile constraints unchanged",
+  "diagnostic_scope": "baseline/core exact original rustc JSON 82e68486 and source-bound manifest 4e232c6c, both verified against original inventory; one bare linker-plugin-lto differs only in producer derived map representation",
+  "exact_diff": {
+    "bytes": 1301,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-producer-view-v2.diff",
+    "sha256": "45589c475bdff54a20c5a8db61eb734987f73fc205d671b8549ec4d617ec036a"
+  },
+  "independent_review_pending": true,
+  "original_frozen_reader": {
+    "bytes": 32265,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+    "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+  },
+  "schema": "session-g.ts-hot.producer-view-adapter-candidate.v1",
+  "unchanged": [
+    "codegen parser including bare flags and --cfg=",
+    "all true effective opt-level/LTO/CGU/debuginfo/debug assertions checks",
+    "all exact actual feature/cfg gates",
+    "all original raw options equality",
+    "source/Cargo/ELF/path/group/affinity gates",
+    "every measurement/threshold/roster/product/producer byte",
+    "original first report and frozen reader"
+  ]
+}

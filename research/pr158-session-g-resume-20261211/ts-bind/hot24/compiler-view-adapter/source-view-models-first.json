@@ -1,0 +1,168 @@
+{
+  "ELF_body_read": false,
+  "adopt": false,
+  "at_utc": "2026-12-11T20:17:31.504683+00:00",
+  "author": "session G / hll_topk_checkpoint",
+  "candidate_complete_audit": false,
+  "cases": [
+    {
+      "name": "exact retained baseline core bare linker-plugin-lto record",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "actual_full_effective": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-521a0d9ad625e788",
+          "linker-plugin-lto": "yes",
+          "metadata": "9d419541b5e99fd2",
+          "opt-level": "3"
+        },
+        "checks": 25,
+        "role": "baseline/core",
+        "unchanged_producer_view": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-521a0d9ad625e788",
+          "metadata": "9d419541b5e99fd2",
+          "opt-level": "3"
+        }
+      }
+    },
+    {
+      "name": "ordinary synthetic linked server control",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "actual_output_identity": {
+          "bytes": 16,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "checks": 26
+      }
+    },
+    {
+      "error": "ValueError('producer compiler view agrees with independent original argv parse')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "producer compiler view agrees with independent original argv parse"
+      ],
+      "name": "producer summary falsely substitutes full map for its original equals-only representation",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('producer compiler view agrees with independent original argv parse')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "producer compiler view agrees with independent original argv parse"
+      ],
+      "name": "producer summary omits an original equals option",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('producer compiler view agrees with independent original argv parse')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "producer compiler view agrees with independent original argv parse"
+      ],
+      "name": "producer full raw options silently omit bare flag",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('producer compiler view agrees with independent original argv parse')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "producer compiler view agrees with independent original argv parse"
+      ],
+      "name": "producer full raw option sequence reordered",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual release debug assertions disabled')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "actual release debug assertions disabled"
+      ],
+      "name": "actual bare debug assertions remain rejected despite equals-only producer map",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual last-effective default release option: opt-level')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "actual last-effective default release option: opt-level"
+      ],
+      "name": "actual later opt-level remains rejected even with self-consistent producer map",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual linked service thin LTO')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "actual linked service thin LTO"
+      ],
+      "name": "actual later bare linked LTO cannot hide behind earlier producer thin",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('unsupported bare actual codegen option cannot be ignored')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "unsupported bare actual codegen option cannot be ignored"
+      ],
+      "name": "unknown bare codegen option cannot disappear in producer reconstruction",
+      "passed": true,
+      "rejected": true
+    }
+  ],
+  "complete_source_pipeline_rerun": false,
+  "compressed_archive_read": false,
+  "expected_rejections": 8,
+  "failures": [],
+  "inventory_read": false,
+  "metrics_read_or_rerun": false,
+  "model_source": {
+    "bytes": 9051,
+    "sha256": "dc199b32b48d2fa7336eeb30cf44ccfb661c093606e5b21c5a41252f4b827eee"
+  },
+  "original_inputs": {
+    "build_manifest": {
+      "bytes": 207981,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/manifest.json",
+      "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244"
+    },
+    "core_compiler_json": {
+      "bytes": 16121,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+      "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7"
+    }
+  },
+  "original_inventory_proof_inherited": true,
+  "original_suites_rerun": false,
+  "passed": true,
+  "product_executed": false,
+  "schema": "session-g.ts-hot.producer-view-focused-models.v1",
+  "scope": "Only the retained baseline/core actual_compiler fragment plus in-memory mutations and a synthetic server control. Full functional/source/metrics acceptance remains unperformed.",
+  "source_bindings": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_source_guard_models_v1.py": {
+      "bytes": 13925,
+      "sha256": "99c288e81f0836faf30e9e751d480079ae929810e743225dcc2a8f8924c579a6"
+    },
+    "hot_source_view_v2.py": {
+      "bytes": 32674,
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    }
+  },
+  "total_cases": 10
+}

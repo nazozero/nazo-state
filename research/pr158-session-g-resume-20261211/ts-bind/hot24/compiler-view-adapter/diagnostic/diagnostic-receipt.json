@@ -1,0 +1,86 @@
+{
+  "ELF_or_metric_body_read": false,
+  "archive_hash_inherited": true,
+  "complete": true,
+  "data_read": [
+    {
+      "EOF_CRC_checked": true,
+      "bytes": 23366843,
+      "bytes_read": 23366843,
+      "compressed_bytes": 3371668,
+      "member": "inventory.json",
+      "original_inventory_entry": null,
+      "read_at_utc": "2026-12-11T20:13:28.709012+00:00",
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/inventory.json",
+      "sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04",
+      "zip_crc32": 2113121667
+    },
+    {
+      "EOF_CRC_checked": true,
+      "bytes": 207981,
+      "bytes_read": 207981,
+      "compressed_bytes": 13545,
+      "member": "builds/baseline/manifest.json",
+      "original_inventory_entry": {
+        "bytes": 207981,
+        "path": "builds/baseline/manifest.json",
+        "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244"
+      },
+      "read_at_utc": "2026-12-11T20:13:28.982893+00:00",
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/manifest.json",
+      "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244",
+      "zip_crc32": 2367087810
+    },
+    {
+      "EOF_CRC_checked": true,
+      "bytes": 16121,
+      "bytes_read": 16121,
+      "compressed_bytes": 2941,
+      "member": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+      "original_inventory_entry": {
+        "bytes": 16121,
+        "path": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+        "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7"
+      },
+      "read_at_utc": "2026-12-11T20:13:32.620647+00:00",
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+      "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7",
+      "zip_crc32": 3336858310
+    }
+  ],
+  "diagnostic_source_sha256": "3d7a0df49d078a260ce5c2611e2bb397919908b0c5eb70b19c1b961f1e6931cc",
+  "difference_file": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/compiler-view-difference.json",
+  "finished_at": "2026-12-11T20:13:32.621372+00:00",
+  "full_members_rescanned": false,
+  "member_count": 3,
+  "original_artifact": {
+    "artifact_id": 16564281902,
+    "bytes": 516496450,
+    "head_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "job": 150234400138,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+    "run": 48856166807,
+    "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8"
+  },
+  "original_first_report": {
+    "bytes": 20312006,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+    "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "original_inventory_pass_inherited": {
+    "files": 110561,
+    "members": 110562,
+    "scope": {
+      "compressed_archive_hash_independently_verified": true,
+      "every_member_streamed_to_EOF_once": true,
+      "original_archive_reopened": false,
+      "zip_crc_checked_by_stream": true
+    },
+    "verified_members": 110562
+  },
+  "permitted_total_body_bytes": 67108864,
+  "schema": "session-g.ts-hot.compiler-diagnostic-first.v1",
+  "source_reader_sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057",
+  "started_at": "2026-12-11T20:13:19.870997+00:00",
+  "total_body_bytes": 23590945
+}

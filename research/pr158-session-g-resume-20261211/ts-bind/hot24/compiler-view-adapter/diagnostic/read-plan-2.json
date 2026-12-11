@@ -1,0 +1,17 @@
+{
+  "at_utc": "2026-12-11T20:13:28.984979+00:00",
+  "exact_member": {
+    "bytes": 16121,
+    "compressed_bytes": 2941,
+    "member": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+    "zip_crc32": 3336858310
+  },
+  "expected_inventory": {
+    "bytes": 16121,
+    "path": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+    "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7"
+  },
+  "hard_total_bytes": 67108864,
+  "manifest_selected_role": "baseline/core",
+  "total_body_bytes_after_this": 23590945
+}

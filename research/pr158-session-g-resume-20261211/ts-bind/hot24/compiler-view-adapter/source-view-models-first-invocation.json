@@ -1,0 +1,36 @@
+{
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_models_v1.py",
+    "--diagnostic",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-view-models-first.json"
+  ],
+  "candidate_sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a",
+  "compressed_archive_opened": false,
+  "ended_at_utc": "2026-12-11T20:17:31.512177+00:00",
+  "exit_code": 0,
+  "files": {
+    "source-view-models-first.json": {
+      "bytes": 6031,
+      "sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8"
+    },
+    "source-view-models-first.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-view-models-first.stdout.log": {
+      "bytes": 78,
+      "sha256": "abe0ca308e85ad8fd262dc2d532a9d68fb91f1666ceafecc2e35c9331f78075d"
+    }
+  },
+  "model_sha256": "dc199b32b48d2fa7336eeb30cf44ccfb661c093606e5b21c5a41252f4b827eee",
+  "old_model_suite_rerun": false,
+  "started_at_utc": "2026-12-11T20:17:31.431789+00:00"
+}

@@ -1,0 +1,21 @@
+{
+  "at_utc": "2026-12-11T20:13:20.519074+00:00",
+  "exact_members": [
+    {
+      "bytes": 23366843,
+      "compressed_bytes": 3371668,
+      "member": "inventory.json",
+      "zip_crc32": 2113121667
+    },
+    {
+      "bytes": 207981,
+      "compressed_bytes": 13545,
+      "member": "builds/baseline/manifest.json",
+      "zip_crc32": 2367087810
+    }
+  ],
+  "hard_total_bytes": 67108864,
+  "initial_total_bytes": 23574824,
+  "inventory_scope": "Metadata index only; no traversal or reread of referenced member bodies",
+  "next_member_policy": "Only the baseline core compiler receipt named by this verified manifest; its exact name and size will be planned separately before read"
+}

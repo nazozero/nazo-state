@@ -1,0 +1,39 @@
+{
+  "at_utc": "2026-12-11T20:19:12.031001+00:00",
+  "bindings": {
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "hot_source_view_v2.py": {
+      "bytes": 32674,
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    },
+    "source-producer-view-v2.diff": {
+      "bytes": 1301,
+      "sha256": "45589c475bdff54a20c5a8db61eb734987f73fc205d671b8549ec4d617ec036a"
+    },
+    "source-view-models-first.json": {
+      "bytes": 6031,
+      "sha256": "d8f11b53d77239d0e28bc82aedafe9649c2b0d00ba0807c30b3246374fc6a1a8"
+    },
+    "static-review-hll-source-view-v2.json": {
+      "bytes": 5889,
+      "sha256": "d8c1c0381ff82ffb7cee79d676d850f3486b1bf0e2c866b81711586906b2b3cc"
+    }
+  },
+  "blocking_findings": [],
+  "findings": [
+    "Only producer effective_codegen representation comparison changes; raw options, full independent last-effective map and actual default profile gates remain required.",
+    "Bare linker-plugin-lto is not erased from actual compiler semantics; independent equals-only reconstruction must match the original producer summary exactly.",
+    "First report83057878 remains the failed first audit. Neither original producer, product, measurement contract nor original data is modified.",
+    "The source adapter alone does not close either arm source/ELF binding or functional/schedule evidence. A distinct frozen supplementary coordinator is still required.",
+    "AA15/16/17 skipped AB slots remain absent/unknown. Completing all observed evidence cannot be labelled all frozen Hot gates passed, nor authorize cold execution."
+  ],
+  "product_adopted": false,
+  "review_scope": "Read complete 1301B exact textual delta and HLL independent source review/actual diagnostic receipt; read frozen outer/source gate flow and metrics completion rules. No Rust build, product experiment, actual ELF rehash, numeric recomputation or whole-audit rerun.",
+  "reviewer": "session G / root",
+  "schema": "session-g.ts-hot.root-source-view-review.v1",
+  "source_adapter_reviewed": true,
+  "supplemental_coordinator_reviewed": false
+}

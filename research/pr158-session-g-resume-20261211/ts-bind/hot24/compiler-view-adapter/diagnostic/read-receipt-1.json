@@ -1,0 +1,12 @@
+{
+  "EOF_CRC_checked": true,
+  "bytes": 23366843,
+  "bytes_read": 23366843,
+  "compressed_bytes": 3371668,
+  "member": "inventory.json",
+  "original_inventory_entry": null,
+  "read_at_utc": "2026-12-11T20:13:28.709012+00:00",
+  "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/inventory.json",
+  "sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04",
+  "zip_crc32": 2113121667
+}

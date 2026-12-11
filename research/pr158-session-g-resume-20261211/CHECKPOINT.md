@@ -140,3 +140,9 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 数值层0算术错误，540有效观测、24AA/21AB。AA15 coordinator PSS1.056518603；AA16 coordinator PSS0.936978221且其他peer/total RSS/PSS越界；AA17 P990.768649894，原规则均只跳本格AB。条件数值负面：AB11 TCP Sync KV SET P991.161908657；AB21 two-node Write large-irregular MRANGE P991.155388765，均超1.15。来源/功能尚未完成，暂不称完整性能否决；所有小幅不利median及逐对值完整保留。
 
 20:14UTC窄诊断只必要补取3成员23,590,945B（包括原inventory索引），没有重扫其110561指向body、ELF或数值。baseline/core确实含裸-C linker-plugin-lto，真实effective=yes，原producer仅带等号视图缺该键；原opts/cfg/features相同。首失败不改写。后续仅允许独立最小表示适配，并补未完成来源/功能/全局生命周期门，继承首次hash与数值，不重跑产品、整个审计或已闭合指标。candidate仍HOLD；cold未启用。
+
+## 原编译摘要的最小表示适配（真实补审前公开）
+
+新Sources8dccb7fe只改actual_compiler末尾：从同一完整原argv独立重建producer原等号-only摘要，再与原summary逐项精确比较；完整actual last-effective map、裸flag真实含义、默认profile/features/source/body/路径/进程门全部不动。1301B精确diff、freeze5ce163de、诊断3成员原计划/收据和模型均在ts-bind/hot24/compiler-view-adapter；23MB inventory及原manifest/JSON仅外部hash/path，不重复存。
+
+HLL独立窄审d8c1c038、root2e6bd42c无adapter阻断。10个必要定向控制首次通过（2正、8必须拒），不是重新执行全读者或产品。旧6c6b和首失败83057878均原样保留。补审Evidence/overlay/coordinator还在终审，实际补审未启动；不得以本适配宣布source/ELF/功能/性能完成。三格原AB跳过始终未验证；0a仍HOLD，cold未执行。

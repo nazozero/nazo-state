@@ -1,0 +1,93 @@
+{
+  "at_utc": "2026-12-11T20:16:03.925479+00:00",
+  "json_pointer": "/compiler_receipts/core",
+  "original_artifact": {
+    "artifact_id": 16564281902,
+    "bytes": 516496450,
+    "head_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "job": 150234400138,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+    "run": 48856166807,
+    "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8"
+  },
+  "original_manifest": {
+    "bytes": 207981,
+    "member": "builds/baseline/manifest.json",
+    "original_inventory_entry": {
+      "bytes": 207981,
+      "path": "builds/baseline/manifest.json",
+      "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244"
+    },
+    "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/manifest.json",
+    "sha256": "4e232c6cb0a237f1259ce58cbdaade9d8a06d906650eac18f98985f0b7af0244"
+  },
+  "schema": "session-g.ts-hot.selected-original-producer-core-view.v1",
+  "scope": "Exact JSON selection from inventory-verified original manifest; full original manifest remains external, no fabricated or adapted producer fields",
+  "value": {
+    "actual_cfg": [
+      "feature=\"fixed-clock\"",
+      "feature=\"json\"",
+      "feature=\"key-watch\"",
+      "feature=\"persistence\"",
+      "feature=\"probabilistic\"",
+      "feature=\"replication\"",
+      "feature=\"search\"",
+      "feature=\"timeseries\"",
+      "feature=\"vector\""
+    ],
+    "actual_codegen_options": [
+      "opt-level=3",
+      "linker-plugin-lto",
+      "codegen-units=1",
+      "debuginfo=1",
+      "metadata=9d419541b5e99fd2",
+      "extra-filename=-521a0d9ad625e788"
+    ],
+    "bytes": 16121,
+    "effective_codegen": {
+      "codegen-units": "1",
+      "debuginfo": "1",
+      "extra-filename": "-521a0d9ad625e788",
+      "metadata": "9d419541b5e99fd2",
+      "opt-level": "3"
+    },
+    "exact_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "linked": false,
+    "receipt": "/home/runner/work/_temp/g-ts-hot24-results/builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+    "resolved_source": "/home/runner/work/_temp/g-ts-hot24-work/source/src/lib.rs",
+    "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7",
+    "source_binding": {
+      "actual_cwd": "/home/runner/work/_temp/g-ts-hot24-work/source",
+      "actual_out_dir": "/home/runner/work/_temp/g-ts-hot24-work/target/release/build/nazo-state/521a0d9ad625e788/out",
+      "actual_source": "/home/runner/work/_temp/g-ts-hot24-work/source/src/lib.rs",
+      "original_manifest": "/home/runner/work/_temp/g-ts-hot24-work/source/Cargo.toml",
+      "output": {
+        "actual_body": {
+          "bytes": 72818270,
+          "sha256": "7d0dff85626b0add4b09dab66416b75a93315cdff175864916f52aa1599d785c"
+        },
+        "actual_rustc_output": "/home/runner/work/_temp/g-ts-hot24-work/target/release/build/nazo-state/521a0d9ad625e788/out/libnazo_state-521a0d9ad625e788.rlib",
+        "binding": "actual rustc output path plus identical Cargo published bytes",
+        "cargo_body": {
+          "bytes": 72818270,
+          "sha256": "7d0dff85626b0add4b09dab66416b75a93315cdff175864916f52aa1599d785c"
+        },
+        "cargo_output": "/home/runner/work/_temp/g-ts-hot24-work/target/release/build/nazo-state/521a0d9ad625e788/out/libnazo_state-521a0d9ad625e788.rlib",
+        "same_inode": true
+      },
+      "role": "core",
+      "source_root": "/home/runner/work/_temp/g-ts-hot24-work/source",
+      "target_root": "/home/runner/work/_temp/g-ts-hot24-work/target"
+    }
+  }
+}

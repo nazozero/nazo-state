@@ -1,0 +1,16 @@
+{
+  "EOF_CRC_checked": true,
+  "bytes": 16121,
+  "bytes_read": 16121,
+  "compressed_bytes": 2941,
+  "member": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+  "original_inventory_entry": {
+    "bytes": 16121,
+    "path": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+    "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7"
+  },
+  "read_at_utc": "2026-12-11T20:13:32.620647+00:00",
+  "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+  "sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7",
+  "zip_crc32": 3336858310
+}

@@ -1,0 +1,52 @@
+{
+  "acceptance_conclusion": false,
+  "actual_options_agree": true,
+  "bare_options": [
+    "linker-plugin-lto"
+  ],
+  "cfg_agrees_with_full": true,
+  "cfg_agrees_with_producer_semantics": true,
+  "corrected_audit_executed": false,
+  "differing_effective": {
+    "linker-plugin-lto": {
+      "actual_full": "yes",
+      "producer_view": null
+    }
+  },
+  "exact_features_agree": true,
+  "full_effective": {
+    "codegen-units": "1",
+    "debuginfo": "1",
+    "extra-filename": "-521a0d9ad625e788",
+    "linker-plugin-lto": "yes",
+    "metadata": "9d419541b5e99fd2",
+    "opt-level": "3"
+  },
+  "full_options": [
+    "opt-level=3",
+    "linker-plugin-lto",
+    "codegen-units=1",
+    "debuginfo=1",
+    "metadata=9d419541b5e99fd2",
+    "extra-filename=-521a0d9ad625e788"
+  ],
+  "independently_rebuilt_producer_equals_only": {
+    "codegen-units": "1",
+    "debuginfo": "1",
+    "extra-filename": "-521a0d9ad625e788",
+    "metadata": "9d419541b5e99fd2",
+    "opt-level": "3"
+  },
+  "original_effective_agrees_with_full": false,
+  "original_effective_agrees_with_producer_semantics": true,
+  "original_producer_effective": {
+    "codegen-units": "1",
+    "debuginfo": "1",
+    "extra-filename": "-521a0d9ad625e788",
+    "metadata": "9d419541b5e99fd2",
+    "opt-level": "3"
+  },
+  "raw_member": "builds/baseline/rustc-argv/1797016570545132937-3903-82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7.json",
+  "raw_sha256": "82e68486f2bfac3b39d88cd2c73e7b3c309cbfa443e63c0b2248ecaa3f5ce8f7",
+  "role": "baseline/core"
+}
