@@ -328,7 +328,7 @@ def build(args, source, mode, role, output, work):
     env, selected = build_environment(mode, args.jobs)
     command = ["cargo", "+" + TOOLCHAIN, "test", "-p", PACKAGE, "--lib", "--all-features",
                "--no-run", "--locked", "--message-format=json", "--verbose",
-               "--target-dir", str(output / "target" / "build" / mode)]
+               "--target-dir", str(output / "target" / "build" / mode / role)]
     if mode == "optimized":
         command.append("--release")
     receipt = run(command, cwd=source, directory=directory, timeout=args.build_timeout, env=env)

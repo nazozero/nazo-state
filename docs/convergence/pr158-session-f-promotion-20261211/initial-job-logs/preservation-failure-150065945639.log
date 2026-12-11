@@ -1,0 +1,192 @@
+﻿2026-12-11T15:01:04.7281559Z Current runner version: '2.338.2'
+2026-12-11T15:01:04.7301324Z ##[group]Runner Image Provisioner
+2026-12-11T15:01:04.7301890Z Hosted Compute Agent
+2026-12-11T15:01:04.7302275Z Version: 20261111.635
+2026-12-11T15:01:04.7302701Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T15:01:04.7303143Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T15:01:04.7303581Z Worker ID: {cbff1d33-16af-43fc-bbae-c2912e383069}
+2026-12-11T15:01:04.7304021Z Region: eastus
+2026-12-11T15:01:04.7304393Z Cloud: Azure
+2026-12-11T15:01:04.7304757Z ##[endgroup]
+2026-12-11T15:01:04.7305595Z ##[group]Operating System
+2026-12-11T15:01:04.7305951Z Ubuntu
+2026-12-11T15:01:04.7306380Z 26.04.1
+2026-12-11T15:01:04.7306689Z LTS
+2026-12-11T15:01:04.7307037Z ##[endgroup]
+2026-12-11T15:01:04.7307368Z ##[group]Runner Image
+2026-12-11T15:01:04.7307706Z Image: ubuntu-26.04
+2026-12-11T15:01:04.7308435Z Version: 20261129.15.1
+2026-12-11T15:01:04.7309173Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T15:01:04.7310329Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T15:01:04.7310892Z ##[endgroup]
+2026-12-11T15:01:04.7311683Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T15:01:04.7313020Z Actions: read
+2026-12-11T15:01:04.7313429Z Contents: write
+2026-12-11T15:01:04.7313772Z Metadata: read
+2026-12-11T15:01:04.7314133Z ##[endgroup]
+2026-12-11T15:01:04.7315480Z Secret source: Actions
+2026-12-11T15:01:04.7316064Z Cache mode: write
+2026-12-11T15:01:04.7316649Z Prepare workflow directory
+2026-12-11T15:01:04.7662486Z Prepare all required actions
+2026-12-11T15:01:04.7727307Z Getting action download info
+2026-12-11T15:01:05.0611271Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T15:01:05.1272506Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-11T15:01:05.3322394Z Complete job name: preserve-observations
+2026-12-11T15:01:05.3839248Z ##[group]Run actions/checkout@v4
+2026-12-11T15:01:05.3839935Z with:
+2026-12-11T15:01:05.3840213Z   fetch-depth: 1
+2026-12-11T15:01:05.3840487Z   repository: nazozero/nazo-state
+2026-12-11T15:01:05.3842682Z   token: ***
+2026-12-11T15:01:05.3842927Z   ssh-strict: true
+2026-12-11T15:01:05.3843178Z   ssh-user: git
+2026-12-11T15:01:05.3843436Z   persist-credentials: true
+2026-12-11T15:01:05.3843711Z   clean: true
+2026-12-11T15:01:05.3843970Z   sparse-checkout-cone-mode: true
+2026-12-11T15:01:05.3844275Z   fetch-tags: false
+2026-12-11T15:01:05.3844530Z   show-progress: true
+2026-12-11T15:01:05.3844787Z   lfs: false
+2026-12-11T15:01:05.3845023Z   submodules: false
+2026-12-11T15:01:05.3845282Z   set-safe-directory: true
+2026-12-11T15:01:05.3845569Z   allow-unsafe-pr-checkout: false
+2026-12-11T15:01:05.3845943Z ##[endgroup]
+2026-12-11T15:01:05.5590283Z Syncing repository: nazozero/nazo-state
+2026-12-11T15:01:05.5591429Z ##[group]Getting Git version info
+2026-12-11T15:01:05.5591916Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T15:01:05.5592796Z [command]/usr/bin/git version
+2026-12-11T15:01:05.5603661Z git version 2.56.1
+2026-12-11T15:01:05.5615839Z ##[endgroup]
+2026-12-11T15:01:05.5626446Z Temporarily overriding HOME='/home/runner/work/_temp/9745bb56-7bed-476c-9888-d2b9f2409eef' before making global git config changes
+2026-12-11T15:01:05.5628026Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T15:01:05.5629946Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T15:01:05.5680433Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T15:01:05.5683498Z ##[group]Initializing the repository
+2026-12-11T15:01:05.5686744Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T15:01:05.5756623Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T15:01:05.5758447Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T15:01:05.5759895Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T15:01:05.5760744Z hint: call:
+2026-12-11T15:01:05.5761243Z hint:
+2026-12-11T15:01:05.5761851Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T15:01:05.5762557Z hint:
+2026-12-11T15:01:05.5763229Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T15:01:05.5764247Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T15:01:05.5765075Z hint:
+2026-12-11T15:01:05.5765588Z hint: 	git branch -m <name>
+2026-12-11T15:01:05.5766204Z hint:
+2026-12-11T15:01:05.5766923Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T15:01:05.5768036Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T15:01:05.5771644Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T15:01:05.5824306Z ##[endgroup]
+2026-12-11T15:01:05.5828443Z ##[group]Disabling automatic garbage collection
+2026-12-11T15:01:05.5829341Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T15:01:05.5850027Z ##[endgroup]
+2026-12-11T15:01:05.5850447Z ##[group]Setting up auth
+2026-12-11T15:01:05.5855511Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T15:01:05.5890297Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T15:01:05.6258909Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T15:01:05.6287652Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T15:01:05.6511633Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T15:01:05.6539022Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T15:01:05.6755278Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T15:01:05.6787556Z ##[endgroup]
+2026-12-11T15:01:05.6788254Z ##[group]Fetching the repository
+2026-12-11T15:01:05.6794964Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +7abb361ac9cf6ad30bf0cde64c34b09710d8fc4f:refs/remotes/origin/research/pr158-session-f-cluster-promotion-20261211
+2026-12-11T15:01:10.5423332Z From https://github.com/nazozero/nazo-state
+2026-12-11T15:01:10.5424424Z  * [new ref]         7abb361ac9cf6ad30bf0cde64c34b09710d8fc4f -> origin/research/pr158-session-f-cluster-promotion-20261211
+2026-12-11T15:01:10.5426250Z ##[endgroup]
+2026-12-11T15:01:10.5426860Z ##[group]Determining the checkout info
+2026-12-11T15:01:10.5428180Z ##[endgroup]
+2026-12-11T15:01:10.5433043Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T15:01:10.5473548Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T15:01:10.5498578Z ##[group]Checking out the ref
+2026-12-11T15:01:10.5501930Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-f-cluster-promotion-20261211 refs/remotes/origin/research/pr158-session-f-cluster-promotion-20261211
+2026-12-11T15:01:11.0217789Z Switched to a new branch 'research/pr158-session-f-cluster-promotion-20261211'
+2026-12-11T15:01:11.0250706Z branch 'research/pr158-session-f-cluster-promotion-20261211' set up to track 'origin/research/pr158-session-f-cluster-promotion-20261211'.
+2026-12-11T15:01:11.0275240Z ##[endgroup]
+2026-12-11T15:01:11.0315711Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T15:01:11.0337190Z 7abb361ac9cf6ad30bf0cde64c34b09710d8fc4f
+2026-12-11T15:01:11.0528459Z ##[group]Run actions/download-artifact@v4
+2026-12-11T15:01:11.0528836Z with:
+2026-12-11T15:01:11.0529001Z   pattern: pr158-f-promotion-*
+2026-12-11T15:01:11.0529225Z   path: /home/runner/work/_temp/f-promotion-observations
+2026-12-11T15:01:11.0529457Z   merge-multiple: false
+2026-12-11T15:01:11.0529768Z   repository: nazozero/nazo-state
+2026-12-11T15:01:11.0529951Z   run-id: 48807632102
+2026-12-11T15:01:11.0530115Z ##[endgroup]
+2026-12-11T15:01:11.1649155Z (node:2201) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T15:01:11.1650088Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T15:01:11.2730477Z Found 3 artifact(s)
+2026-12-11T15:01:11.2740622Z Filtering artifacts by pattern 'pr158-f-promotion-*'
+2026-12-11T15:01:11.2743439Z Preparing to download the following artifacts:
+2026-12-11T15:01:11.2744257Z - pr158-f-promotion-optimized-48807632102-1 (ID: 16535685542, Size: 192367, Expected Digest: sha256:adbbbd282e5834dc39c72c7d77358d2338e9c3f60cd0f255c0082123604420de)
+2026-12-11T15:01:11.2745358Z - pr158-f-promotion-debug-48807632102-1 (ID: 16535405588, Size: 190974, Expected Digest: sha256:6e8829b89fbaa8419f6df57fd86bd2b50dd0074dff6ab0e8873938abdb0c4e72)
+2026-12-11T15:01:11.2746461Z - pr158-f-promotion-tcp-48807632102-1 (ID: 16532414786, Size: 289550, Expected Digest: sha256:4176c57fa020fd886eabeb07746f1237ff6032c8343be94dff6ccf7066870edb)
+2026-12-11T15:01:11.4200406Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/4e7b843a-a0de-863d-b93e-61487570a794/workflow-job-run-7e4cc09d-9743-5460-982e-ebad9bba33c4/artifacts/071506fc38863263eb7e395b72b6611b5995ae48349b66ce96fbffb8b7f66b9a.zip
+2026-12-11T15:01:11.4201833Z Starting download of artifact to: /home/runner/work/_temp/f-promotion-observations/pr158-f-promotion-debug-48807632102-1
+2026-12-11T15:01:11.4486768Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/4e7b843a-a0de-863d-b93e-61487570a794/workflow-job-run-67904d2a-a9ae-5f46-87ff-f7081d2ddcd8/artifacts/97bf41ccdddf6c57aa42536c14aeb142c63435863a8896850549916d165082b8.zip
+2026-12-11T15:01:11.4488071Z Starting download of artifact to: /home/runner/work/_temp/f-promotion-observations/pr158-f-promotion-tcp-48807632102-1
+2026-12-11T15:01:11.4593813Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/4e7b843a-a0de-863d-b93e-61487570a794/workflow-job-run-ac71236b-8fca-51b9-90b6-57410c667a3f/artifacts/14824413dfb0070798d88d4b073e13fde8d12d8debeb2256464d40a2978d51f3.zip
+2026-12-11T15:01:11.4595179Z Starting download of artifact to: /home/runner/work/_temp/f-promotion-observations/pr158-f-promotion-optimized-48807632102-1
+2026-12-11T15:01:11.4708228Z (node:2201) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-11T15:01:11.5139480Z SHA256 digest of downloaded artifact is 6e8829b89fbaa8419f6df57fd86bd2b50dd0074dff6ab0e8873938abdb0c4e72
+2026-12-11T15:01:11.5140065Z Artifact download completed successfully.
+2026-12-11T15:01:11.5604503Z SHA256 digest of downloaded artifact is adbbbd282e5834dc39c72c7d77358d2338e9c3f60cd0f255c0082123604420de
+2026-12-11T15:01:11.5604973Z Artifact download completed successfully.
+2026-12-11T15:01:11.5725366Z SHA256 digest of downloaded artifact is 4176c57fa020fd886eabeb07746f1237ff6032c8343be94dff6ccf7066870edb
+2026-12-11T15:01:11.5725935Z Artifact download completed successfully.
+2026-12-11T15:01:11.5726235Z Total of 3 artifact(s) downloaded
+2026-12-11T15:01:11.5730611Z Download artifact has finished successfully
+2026-12-11T15:01:11.5962812Z ##[group]Run if git ls-remote --exit-code --heads origin "$F_EVIDENCE_BRANCH" > /dev/null; then
+2026-12-11T15:01:11.5963272Z [36;1mif git ls-remote --exit-code --heads origin "$F_EVIDENCE_BRANCH" > /dev/null; then[0m
+2026-12-11T15:01:11.5963570Z [36;1m  git fetch --no-tags origin "$F_EVIDENCE_BRANCH"[0m
+2026-12-11T15:01:11.5963983Z [36;1m  git checkout -B "$F_EVIDENCE_BRANCH" FETCH_HEAD[0m
+2026-12-11T15:01:11.5964172Z [36;1melse[0m
+2026-12-11T15:01:11.5964326Z [36;1m  git checkout -b "$F_EVIDENCE_BRANCH"[0m
+2026-12-11T15:01:11.5964500Z [36;1mfi[0m
+2026-12-11T15:01:11.5964637Z [36;1mpython3 - <<'PY'[0m
+2026-12-11T15:01:11.5964815Z [36;1mimport datetime, json, os, pathlib, shutil[0m
+2026-12-11T15:01:11.5965083Z [36;1mroot = pathlib.Path('research/pr158-session-f/20261211/promotion/runs')[0m
+2026-12-11T15:01:11.5965409Z [36;1mdest = root / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])[0m
+2026-12-11T15:01:11.5965781Z [36;1mincoming = pathlib.Path(os.environ['RUNNER_TEMP']) / 'f-promotion-observations'[0m
+2026-12-11T15:01:11.5966080Z [36;1mfiles = [p for p in incoming.rglob('*') if p.is_file()][0m
+2026-12-11T15:01:11.5966332Z [36;1massert files, 'No observed results were produced'[0m
+2026-12-11T15:01:11.5966682Z [36;1massert all(len(p.relative_to(incoming).parts) < 2 or p.relative_to(incoming).parts[1] not in ('target', 'sources') for p in files)[0m
+2026-12-11T15:01:11.5967026Z [36;1mshutil.copytree(incoming, dest)[0m
+2026-12-11T15:01:11.5967241Z [36;1m(dest / 'publication.json').write_text(json.dumps({[0m
+2026-12-11T15:01:11.5967541Z [36;1m    'session': 'F', 'recorded_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),[0m
+2026-12-11T15:01:11.5967889Z [36;1m    'workflow_head': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],[0m
+2026-12-11T15:01:11.5968187Z [36;1m    'attempt': os.environ['GITHUB_RUN_ATTEMPT'], 'files': len(files),[0m
+2026-12-11T15:01:11.5968567Z [36;1m    'scope': 'Complete original logs and observations; results require independent review. No source tree or ELF archive.'[0m
+2026-12-11T15:01:11.5968886Z [36;1m}, indent=2) + '\n')[0m
+2026-12-11T15:01:11.5969041Z [36;1mPY[0m
+2026-12-11T15:01:11.5969192Z [36;1mpython3 tools/source_manifest.py freeze[0m
+2026-12-11T15:01:11.5969498Z [36;1mgit add research/pr158-session-f/20261211/promotion/runs docs/convergence/source-manifest.json[0m
+2026-12-11T15:01:11.5970388Z [36;1mgit -c user.name='Nazo-State Session F' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(F): preserve promotion run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT [skip ci]"[0m
+2026-12-11T15:01:11.5970890Z [36;1mgit push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"[0m
+2026-12-11T15:01:11.5971099Z [36;1mgit rev-parse HEAD HEAD^{tree}[0m
+2026-12-11T15:01:11.6003027Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T15:01:11.6003236Z env:
+2026-12-11T15:01:11.6003451Z   F_EVIDENCE_BRANCH: research/pr158-session-f-promotion-evidence-20261211
+2026-12-11T15:01:11.6003683Z ##[endgroup]
+2026-12-11T15:01:11.8656195Z Switched to a new branch 'research/pr158-session-f-promotion-evidence-20261211'
+2026-12-11T15:01:12.1364830Z fatal: ambiguous argument 'refs/remotes/origin/main': unknown revision or path not in the working tree.
+2026-12-11T15:01:12.1365437Z Use '--' to separate paths from revisions, like this:
+2026-12-11T15:01:12.1365827Z 'git <command> [<revision>...] -- [<file>...]'
+2026-12-11T15:01:12.1367134Z {"passed": false, "error": "Command '['git', '-C', '/home/runner/work/nazo-state/nazo-state', 'rev-parse', 'refs/remotes/origin/main']' returned non-zero exit status 128."}
+2026-12-11T15:01:12.1450684Z ##[error]Process completed with exit code 1.
+2026-12-11T15:01:12.1544258Z Post job cleanup.
+2026-12-11T15:01:12.2100490Z [command]/usr/bin/git version
+2026-12-11T15:01:12.2124921Z git version 2.56.1
+2026-12-11T15:01:12.2149817Z Temporarily overriding HOME='/home/runner/work/_temp/abe508c0-a9cf-4a40-a980-085efb92f07c' before making global git config changes
+2026-12-11T15:01:12.2150617Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T15:01:12.2151793Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T15:01:12.2184501Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T15:01:12.2212842Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T15:01:12.2474293Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T15:01:12.2495659Z http.https://github.com/.extraheader
+2026-12-11T15:01:12.2509750Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T15:01:12.2548847Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T15:01:12.2793646Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T15:01:12.2822366Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T15:01:12.3160634Z Cleaning up orphan processes
+2026-12-11T15:01:12.3410070Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

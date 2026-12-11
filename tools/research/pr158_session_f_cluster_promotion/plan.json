@@ -113,5 +113,28 @@
     "exact_seconds": 45,
     "cluster_regression_seconds": 600
   },
-  "claims": "Correctness only; optimized means O3/LTO-off/CGU128, not default ThinLTO. Pending oracle covers real EXEC lock/publication context, not full Session/TCP EXEC."
+  "claims": "Correctness only; optimized means O3/LTO-off/CGU128, not default ThinLTO. Pending oracle covers real EXEC lock/publication context, not full Session/TCP EXEC.",
+  "prior_attempt": {
+    "run_id": 48807632102,
+    "study": "7abb361ac9cf6ad30bf0cde64c34b09710d8fc4f",
+    "profiles": {
+      "debug": {
+        "job": 150062193967,
+        "artifact": 16535405588
+      },
+      "optimized": {
+        "job": 150062193372,
+        "artifact": 16535685542
+      }
+    },
+    "result": "Both profiles accept the expected 5 parent counterexamples and 13 parent passes; candidate rejected before tests because Cargo reported fresh=true. Independent arm targets correct the harness; source/oracle/profile/assertions unchanged.",
+    "inherited_tcp": {
+      "job": 150062193960,
+      "artifact": 16532414786,
+      "conclusion": "success",
+      "scope": "Unchanged candidate source: real native Sync routing/restart and failover/rejoin/manual gate. Do not repeat."
+    },
+    "failed_preservation_job": 150065945639,
+    "preservation_fix": "Fetch origin/main before source_manifest.py freeze."
+  }
 }

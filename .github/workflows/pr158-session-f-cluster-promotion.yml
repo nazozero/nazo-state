@@ -64,7 +64,7 @@ jobs:
 
   preserve-observations:
     if: always()
-    needs: [common-oracle, local-native-sync-topology]
+    needs: [common-oracle]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -78,6 +78,13 @@ jobs:
         with:
           pattern: pr158-f-promotion-*
           path: ${{ runner.temp }}/f-promotion-observations
+      - name: Preserve original build rejection and completed TCP gate
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 48807632102
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: pr158-f-promotion-*
+          path: ${{ runner.temp }}/f-promotion-observations/initial-48807632102
       - name: Save full observations with native Git on the F evidence branch
         env:
           F_EVIDENCE_BRANCH: research/pr158-session-f-promotion-evidence-20261211
@@ -104,58 +111,9 @@ jobs:
               'scope': 'Complete original logs and observations; results require independent review. No source tree or ELF archive.'
           }, indent=2) + '\n')
           PY
+          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
           python3 tools/source_manifest.py freeze
           git add research/pr158-session-f/20261211/promotion/runs docs/convergence/source-manifest.json
           git -c user.name='Nazo-State Session F' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(F): preserve promotion run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT [skip ci]"
           git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"
           git rev-parse HEAD HEAD^{tree}
-
-  local-native-sync-topology:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      PYTHONDONTWRITEBYTECODE: '1'
-      CARGO_BUILD_JOBS: '2'
-      CARGO_INCREMENTAL: '0'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: '1.100.0'
-      - uses: Swatinem/rust-cache@v2
-      - name: Check frozen source identity
-        run: |
-          mkdir -p "$RUNNER_TEMP/pr158-f-promotion-tcp"
-          python3 tools/source_manifest.py check
-          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/pr158-f-promotion-tcp/source.txt"
-      - name: Install the pinned public clients
-        run: |
-          mkdir -p "$RUNNER_TEMP/pr158-f-redis-tools"
-          cd "$RUNNER_TEMP/pr158-f-redis-tools"
-          curl --fail --location --retry 3 -o redis-tools.deb 'https://packages.redis.io/deb/pool/bookworm/r/re/redis-tools_8.12.0-1rl1~bookworm1_amd64.deb'
-          echo '8ebc914a129641551e5d29dafc654cea7d7947f67aa09f58bd4530fdde108937  redis-tools.deb' | sha256sum -c -
-          dpkg-deb -x redis-tools.deb .
-          python3 -m pip install --target "$RUNNER_TEMP/pr158-f-cluster-python" redis==8.2.0
-          echo "PYTHONPATH=$RUNNER_TEMP/pr158-f-cluster-python" >> "$GITHUB_ENV"
-          echo "F_CLUSTER_CLI=$RUNNER_TEMP/pr158-f-redis-tools/usr/bin/redis-cli" >> "$GITHUB_ENV"
-      - name: Build the default-feature functional executable
-        run: |
-          cargo +1.100.0 build --locked -p nazo-state-server --bin nazo-state-server --message-format=json > "$RUNNER_TEMP/pr158-f-promotion-tcp/build.jsonl"
-      - name: Run normal routing and failover through real local TCP
-        timeout-minutes: 6
-        run: |
-          python3 -B tools/research/pr158_session_f_cluster_transition/ci_network.py \
-            --candidate "$GITHUB_WORKSPACE/target/debug/nazo-state-server" \
-            --cli "$F_CLUSTER_CLI" \
-            --build-receipt "$RUNNER_TEMP/pr158-f-promotion-tcp/build.jsonl" \
-            --output "$RUNNER_TEMP/pr158-f-promotion-tcp/observed"
-      - name: Retain complete successful or failed observations
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pr158-f-promotion-tcp-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/pr158-f-promotion-tcp
-          if-no-files-found: error
-          retention-days: 90
