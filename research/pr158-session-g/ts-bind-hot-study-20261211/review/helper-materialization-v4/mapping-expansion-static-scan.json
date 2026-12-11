@@ -1,0 +1,71 @@
+{
+  "confirmed_collision": {
+    "declared_and_actual_bytes": 926,
+    "descriptor": "default_release_observer",
+    "file": "build.py",
+    "fix": "dict(value, local_path=str(path), bytes=len(body))",
+    "line": 36,
+    "overlap": [
+      "bytes"
+    ]
+  },
+  "no_product_execution": true,
+  "other_source_changes": false,
+  "schema": "session-g.ts-hot.mapping-expansion-static-scan.v1",
+  "scope": "All dict calls with expanded keyword mappings in the six runtime Python files; only proven collisions changed. Positional mapping merges are intentionally allowed.",
+  "source_head": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+  "unchanged_safe_sites": [
+    {
+      "additional_keys": [
+        "local_path",
+        "bytes",
+        "sha256"
+      ],
+      "mapping_keys": [
+        "commit",
+        "path",
+        "function",
+        "adaptation"
+      ],
+      "reason": "default_release_profile_logic has no conflicting declared field in exact f429 contract",
+      "sites": [
+        "build.py:42"
+      ]
+    },
+    {
+      "mapping_keys": [
+        "bytes",
+        "sha256"
+      ],
+      "reason": "digest() or previously proven cargo_body has only those two keys; explicit keyword sets are disjoint",
+      "sites": [
+        "build.py:144",
+        "build.py:163",
+        "build.py:195",
+        "build.py:227",
+        "common.py:100",
+        "observe.py:124",
+        "observe.py:462",
+        "study.py:63"
+      ]
+    },
+    {
+      "mapping_keys": [
+        "cpu_ns",
+        "rss_kib",
+        "pss_kib",
+        "peak_rss_kib"
+      ],
+      "reason": "Exact cf95 process sampler source lines48-56 independently read; it does not return pid/sample_begin_ns/sample_end_ns/executable",
+      "sites": [
+        "common.py:221"
+      ]
+    },
+    {
+      "reason": "dict(processes, **one_role) uses a positional mapping and therefore has defined update semantics; no expanded-key duplicate call collision",
+      "sites": [
+        "observe.py:148"
+      ]
+    }
+  ]
+}

@@ -33,7 +33,7 @@ def materialize_helpers(repo, work, evidence):
         require(hashlib.sha256(body).hexdigest() == value["sha256"], "inherited source digest differs: " + name)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
-        receipts[name] = dict(**value, local_path=str(path), bytes=len(body))
+        receipts[name] = dict(value, local_path=str(path), bytes=len(body))
     # Original default profile selector is kept for transparent review of its
     # generalized binary/library selector below; it is never used to run tests.
     value = bindings["default_release_profile_logic"]

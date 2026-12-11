@@ -8133,6 +8133,10 @@
       "bytes": 1432,
       "sha256": "d2e577e647e7b6be355b416a7af5122370f25b77a53750670933659946afa2e0"
     },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/HELPER-ASSEMBLY-FIX.md": {
+      "bytes": 1489,
+      "sha256": "4104115fa6eab8f486e5dd03a81a8ae6f1eb302cadd389bba9f0f7b971b611b8"
+    },
     "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": {
       "bytes": 8088,
       "sha256": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4"
@@ -8142,12 +8146,12 @@
       "sha256": "223309b9b34e12b629c9e2672ffdfa3f60d3a87be7e88b5987ba912c0e7174e5"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json": {
-      "bytes": 4894,
-      "sha256": "25b641d4d4ad3f39bccd57e8598d51936e262d605cb25bc501e3cccfc8cfae25"
+      "bytes": 5659,
+      "sha256": "ecc71d9613bf8cc7fbd85b91accdd8bdd9fdc2d42fb3b2860abcdcd81f2a8109"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": {
-      "bytes": 17656,
-      "sha256": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182"
+      "bytes": 17654,
+      "sha256": "e0a66de8b5e6d3783005698102cb02734d96d05f9367cdb90d518916036f49e6"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": {
       "bytes": 5736,
@@ -8180,6 +8184,54 @@
     "research/pr158-session-g/ts-bind-hot-study-20261211/review/delivery-v2.json": {
       "bytes": 12433,
       "sha256": "0c1411e5f8c7536d79b1280efa5785355cdcc4c602f47c35d947da7a267c7bdc"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/actual-materialization-receipt.json": {
+      "bytes": 6997,
+      "sha256": "4ed887a0dab0218b63faa8e7a6425c7a3e03b11ca7486d30c17410b3303f57b2"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/build-dict-collision.diff": {
+      "bytes": 768,
+      "sha256": "ceff780352b6346e8b9809753ce80e9a7134850f6d1920ea0c157f193d1ba498"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/inherited-sources.json": {
+      "bytes": 3919,
+      "sha256": "79ae17045c7f10f4646807d4c8e050fca92cb9ed5d62835677bfa88f99a88c9d"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/mapping-expansion-static-scan.json": {
+      "bytes": 1991,
+      "sha256": "55b8d23e79d6b61d9364681af986baa78d6050c8a8e194b9930e33a244459537"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/original-download-receipt.json": {
+      "bytes": 577,
+      "sha256": "0fd251182549ace151e372a76c74fc5aa7350916972d2e0c277ca8ac6b004a04"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/original-failed-result.json": {
+      "bytes": 1867,
+      "sha256": "a92c67ad0472499163bbb209172feee8abda5c1007fd2363da83c0b29902f535"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/original-failure.log": {
+      "bytes": 603,
+      "sha256": "bd0f4a13da7d245aee3c5e78f94e9f03372fa6d25c5bd636774c696ffd752417"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/original-member-stream-proof.json": {
+      "bytes": 3354,
+      "sha256": "8bb388e73a40935ae0e49db221877b39d531a97076c43920dccb796aaf205b0e"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/original-source-preflight-completion.json": {
+      "bytes": 683,
+      "sha256": "da7093f191257f5d92bbcc0e900488e9ea3482a8e3a0c79acc2b9700030f044b"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/runtime-static-freeze-v4-helper-materialization.json": {
+      "bytes": 5810,
+      "sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/static-review-hll-hot-v4-helper-materialization.json": {
+      "bytes": 8742,
+      "sha256": "4f01c94ab9dd7c07c0674dd73cefdba2c6bd1ea0acbfb0b38e7caddcb5f35638"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/static-review-root-hot-v4-helper-materialization.json": {
+      "bytes": 3831,
+      "sha256": "1e382d61addc9763a458fe06d766dd3bbed13383e9d0f60e1bdfaa4fd27c29dc"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-manifest-check.receipt.json": {
       "bytes": 628,

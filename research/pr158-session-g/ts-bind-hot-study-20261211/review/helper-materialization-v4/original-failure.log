@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/runner/work/nazo-state/nazo-state/research/pr158-session-g/ts-bind-hot-study-20261211/study.py", line 111, in run
+    materialize_helpers(repo, work, out)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/nazo-state/nazo-state/research/pr158-session-g/ts-bind-hot-study-20261211/build.py", line 36, in materialize_helpers
+    receipts[name] = dict(**value, local_path=str(path), bytes=len(body))
+                     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: dict() got multiple values for keyword argument 'bytes'

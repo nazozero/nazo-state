@@ -1,0 +1,107 @@
+{
+  "scope": "Original input-failure inventory/body stream and CRC only, not full hot source/semantic/metrics audit",
+  "artifact_id": 16559278097,
+  "archive_sha256": "c4c145e2c68d228ff11fa5a9054ac71c882eeed57f2e48e471c6d81e40b40c05",
+  "members_read_once": 14,
+  "all_members": [
+    {
+      "name": "authorization.json",
+      "bytes": 4894,
+      "sha256": "25b641d4d4ad3f39bccd57e8598d51936e262d605cb25bc501e3cccfc8cfae25",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "cpu-topology.json",
+      "bytes": 1037,
+      "sha256": "7dea5a883e4b7947300526527d9a3ee85caa1f3d5b4052bcfdad7506e7a1ae22",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "cpuinfo.txt",
+      "bytes": 6852,
+      "sha256": "f4e1159442d247eb5b2e6b240e2e554b66771e50555afdd824e43d3795aa399c",
+      "first4_hex": "70726f63",
+      "retained_text": true
+    },
+    {
+      "name": "failure.log",
+      "bytes": 603,
+      "sha256": "bd0f4a13da7d245aee3c5e78f94e9f03372fa6d25c5bd636774c696ffd752417",
+      "first4_hex": "54726163",
+      "retained_text": true
+    },
+    {
+      "name": "inventory.json",
+      "bytes": 2130,
+      "sha256": "9d86806d5fa9f4e5b9aca3a9843d33b440830ea95f687d5881a29ed4d1ca5446",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "measurement-contract.json",
+      "bytes": 17959,
+      "sha256": "118c7e29d75e61e6d8ba83152f3bccc8e6096c75ccd7a6c6db094ca6d7ab55cf",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "meminfo.before.txt",
+      "bytes": 1671,
+      "sha256": "aaf8ab1c9bc0350e9e717555bda5a4f1122df80b16ea0d3ca6fb52b2d44efa7e",
+      "first4_hex": "4d656d54",
+      "retained_text": true
+    },
+    {
+      "name": "result.json",
+      "bytes": 1867,
+      "sha256": "a92c67ad0472499163bbb209172feee8abda5c1007fd2363da83c0b29902f535",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "source-preflight-command/command.json",
+      "bytes": 588,
+      "sha256": "b55962975829332f9fc1810e4d51f88bf245976b07f4240903074e9e75dc1bad",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "source-preflight-command/completion.json",
+      "bytes": 683,
+      "sha256": "da7093f191257f5d92bbcc0e900488e9ea3482a8e3a0c79acc2b9700030f044b",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "source-preflight-command/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "first4_hex": "",
+      "retained_text": true
+    },
+    {
+      "name": "source-preflight.json",
+      "bytes": 4009,
+      "sha256": "58212200a70009795eddfeac81f38bad30b34d021ef770a8880605f3288241fa",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    },
+    {
+      "name": "source-preflight-command/stdout.log",
+      "bytes": 41,
+      "sha256": "b78313bbcd70b0c471ac30644142d5d9ee7b2d04bab86afe5116d10f75ece209",
+      "first4_hex": "7b227061",
+      "retained_text": true
+    },
+    {
+      "name": "study-source.json",
+      "bytes": 754634,
+      "sha256": "4b21235b56cc402f86dedc4910765f522493eea2a083277d33ef7526a5fc97df",
+      "first4_hex": "7b0a2020",
+      "retained_text": true
+    }
+  ],
+  "actual_elf_bodies": 0
+}

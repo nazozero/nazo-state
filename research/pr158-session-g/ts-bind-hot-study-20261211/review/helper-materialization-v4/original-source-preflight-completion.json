@@ -1,0 +1,22 @@
+{
+  "affinity_cpus": null,
+  "argv": [
+    "/usr/bin/python3",
+    "/home/runner/work/nazo-state/nazo-state/research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py",
+    "--repo",
+    "/home/runner/work/nazo-state/nazo-state",
+    "--output",
+    "/home/runner/work/_temp/g-ts-hot24-results/source-preflight.json"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "ended_at": "2026-12-11T19:02:34.550529+00:00",
+  "ended_ns": 70713855577,
+  "environment": {},
+  "exit_code": 0,
+  "inherited_process_group": null,
+  "own_process_group": true,
+  "pid": 2423,
+  "started_at": "2026-12-11T19:02:34.185770+00:00",
+  "started_ns": 70349104593,
+  "timeout_seconds": 180
+}

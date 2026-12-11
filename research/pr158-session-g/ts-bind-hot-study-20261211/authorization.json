@@ -1,22 +1,41 @@
 {
   "activated_at_utc": "2026-12-11T18:59:08.701908+00:00",
-  "activation_policy": "Root enables the first actual product execution after preserving original fetch failure48851457700 and two exact-map reviews of four same-tree published helper refs. All original product, measurement and gates remain unchanged; no prior performance window is repeated.",
+  "activation_policy": "Prepared one-line helper receipt construction repair; execution disabled until separately published active child. Actual native Git materialization9 receipts and two exact-map reviews are complete; all products/measurements/gates unchanged.",
+  "actual_helper_materialization_sha256": "4ed887a0dab0218b63faa8e7a6425c7a3e03b11ca7486d30c17410b3303f57b2",
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
   "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-  "execution_enabled": true,
+  "execution_enabled": false,
   "independent_reviews": [
     {
-      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/source-ref-v3/static-review-hll-hot-v3-source-ref.json",
-      "reviewer": "/root/hll_topk_checkpoint",
-      "sha256": "2f157187f140ec05c34a1da7ffd4a73066a9eda048b3719c9eccb2464bd64801"
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/static-review-root-hot-v4-helper-materialization.json",
+      "reviewer": "/root",
+      "sha256": "1e382d61addc9763a458fe06d766dd3bbed13383e9d0f60e1bdfaa4fd27c29dc"
     },
     {
-      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/source-ref-v3/static-review-twa-hot-v3-source-ref.json",
-      "reviewer": "/root/twa_capacity_closeout",
-      "sha256": "e31962f88ee86e8355f739a114be5795c6f0cb18e298fc8723e48638d3dc8a1b"
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/static-review-hll-hot-v4-helper-materialization.json",
+      "reviewer": "/root/hll_topk_checkpoint",
+      "sha256": "4f01c94ab9dd7c07c0674dd73cefdba2c6bd1ea0acbfb0b38e7caddcb5f35638"
     }
   ],
   "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "original_input_failures": [
+    {
+      "actual_ELF_bodies": 0,
+      "builds_launched": 0,
+      "head_sha": "62842f7929a201ac77bd74ade664c5cb31ee885a",
+      "measurement_stages": 0,
+      "run_id": 48851457700,
+      "status": "failed before builds at unavailable historical helper ref; original13-member prefix preserved"
+    },
+    {
+      "actual_ELF_bodies": 0,
+      "builds_launched": 0,
+      "head_sha": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+      "measurement_stages": 0,
+      "run_id": 48853300568,
+      "status": "helper receipt dict duplicate bytes after successful pure source preflight;14-member original preserved"
+    }
+  ],
   "prepared_commit": "19287b6d09b1f0f65ae3abe7898171de6128afac",
   "prerequisites": {
     "all_thread_resource_facet": {
@@ -59,7 +78,7 @@
   "runtime_sources": {
     ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
     "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
-    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "e0a66de8b5e6d3783005698102cb02734d96d05f9367cdb90d518916036f49e6",
     "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
     "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
     "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",

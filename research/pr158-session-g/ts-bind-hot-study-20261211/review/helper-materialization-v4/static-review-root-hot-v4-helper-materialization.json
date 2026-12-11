@@ -1,0 +1,51 @@
+{
+  "blocking_findings": [],
+  "freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
+  "mapping_scan": {
+    "bytes": 1991,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/mapping-expansion-static-scan.json",
+    "sha256": "55b8d23e79d6b61d9364681af986baa78d6050c8a8e194b9930e33a244459537"
+  },
+  "original_failure": "Original48853300568 duplicate-bytes input-only failure and14-member zero-ELF prefix retained; not reclassified as product correctness/performance.",
+  "original_function_receipt": {
+    "bytes": 3919,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/inherited-sources.json",
+    "sha256": "79ae17045c7f10f4646807d4c8e050fca92cb9ed5d62835677bfa88f99a88c9d"
+  },
+  "ready_for_activation": true,
+  "real_lightweight_execution_receipt": {
+    "bytes": 6997,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/actual-materialization-receipt.json",
+    "sha256": "4ed887a0dab0218b63faa8e7a6425c7a3e03b11ca7486d30c17410b3303f57b2"
+  },
+  "reviewed_at_utc": "2026-12-11T19:11:26.183724+00:00",
+  "reviewer": "/root",
+  "root_verification": {
+    "actual_materialized_file_bodies_and_recorded_hashes": 9,
+    "contract_f429_and_measurement_29da_unchanged": true,
+    "did_not_rerun_materialization": true,
+    "did_not_rerun_models_or_source_gate": true,
+    "existing_observer_bytes_field": 926,
+    "no_performance_results_read": true,
+    "no_product_execution": true,
+    "other_11_runtime_identical": true,
+    "runtime_source_hashes": 12
+  },
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "e0a66de8b5e6d3783005698102cb02734d96d05f9367cdb90d518916036f49e6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.root-helper-materialization-review.v4",
+  "scope": "Only preparation correctness; future actual default release builds and unchanged full hot study still required.",
+  "source_delta": "Exact single dict constructor line, mapping positional instead of keyword expansion; current explicit observed length replaces identical existing length without duplicate keyword error. No other runtime file changed."
+}

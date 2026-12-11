@@ -1,0 +1,15 @@
+{
+  "at_utc": "2026-12-11T19:06:22.488173+00:00",
+  "run": 48853300568,
+  "job": 150224286840,
+  "head_sha": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+  "artifact_id": 16559278097,
+  "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-second-failure/session-g-ts-bind-hot24-default-release-48853300568.zip",
+  "bytes": 223102,
+  "sha256": "c4c145e2c68d228ff11fa5a9054ac71c882eeed57f2e48e471c6d81e40b40c05",
+  "downloaded_once": true,
+  "decoded_job_log": {
+    "bytes": 74149,
+    "sha256": "90c5785551205f6eba72af6ac4de29995fcd25f2590459dccb6d251f5b5bf108"
+  }
+}

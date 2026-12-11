@@ -1,0 +1,100 @@
+{
+  "actual_materialization": {
+    "bytes": 6997,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/actual-materialization-receipt.json",
+    "sha256": "4ed887a0dab0218b63faa8e7a6425c7a3e03b11ca7486d30c17410b3303f57b2"
+  },
+  "authorization": {
+    "bytes": 4343,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+    "sha256": "7c2f1b077da1a084dec0980188e9ab7db3c4d3bedd64c1abc1e9f729121165f9"
+  },
+  "committed_or_published_by_this_agent": false,
+  "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "created_at_utc": "2026-12-11T19:09:19.482008+00:00",
+  "diff": {
+    "bytes": 768,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/build-dict-collision.diff",
+    "sha256": "ceff780352b6346e8b9809753ce80e9a7134850f6d1920ea0c157f193d1ba498"
+  },
+  "execution_enabled": false,
+  "independent_reviews": [],
+  "mapping_scan": {
+    "bytes": 1991,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/mapping-expansion-static-scan.json",
+    "sha256": "55b8d23e79d6b61d9364681af986baa78d6050c8a8e194b9930e33a244459537"
+  },
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "original_failure_reference": {
+    "artifact_id": 16559278097,
+    "bytes": 223102,
+    "preserved_by": "root original artifact and prefix; not reread or rearchived here",
+    "reason": "materialize_helpers repeated bytes keyword before any product build",
+    "run_id": 48853300568,
+    "sha256": "c4c145e2c68d228ff11fa5a9054ac71c882eeed57f2e48e471c6d81e40b40c05"
+  },
+  "original_function_receipt": {
+    "bytes": 3919,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/helper-materialization-fix-v1/inherited-sources.json",
+    "sha256": "79ae17045c7f10f4646807d4c8e050fca92cb9ed5d62835677bfa88f99a88c9d"
+  },
+  "previous_authorization": {
+    "bytes": 4894,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+    "sha256": "25b641d4d4ad3f39bccd57e8598d51936e262d605cb25bc501e3cccfc8cfae25"
+  },
+  "prior_active_sha": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+  "prior_source_ref_freeze": {
+    "bytes": 2576,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v3-source-ref.json",
+    "sha256": "201fbd9d7c4c6296fa367cf4771952ca0daf1662fe5ec89b43f71c2c31177f38"
+  },
+  "review_required_before_activation": true,
+  "runtime_code_change": "Exactly one source line in build.materialize_helpers: dict(**value,...) -> dict(value,...). Only the proven existing bytes-key collision is corrected.",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "e0a66de8b5e6d3783005698102cb02734d96d05f9367cdb90d518916036f49e6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.helper-materialization-freeze.v4",
+  "source_manifest": {
+    "all_other_entries_and_metadata_preserved": true,
+    "bytes": 480078,
+    "entry_count": 2746,
+    "full_manifest_gate_rerun": false,
+    "only_refreshed_entries": [
+      "research/pr158-session-g/ts-bind-hot-study-20261211/build.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json"
+    ],
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/docs/convergence/source-manifest.json",
+    "sha256": "457cfb729c29150acbae1f73534eaf66f29dd2574d43ce2bf01cedf5e6cedd21"
+  },
+  "validation_scope": {
+    "benchmark_executed": false,
+    "bytecode_writes": false,
+    "cargo_rustc_or_services_executed": false,
+    "measurement_definitions_changed": false,
+    "native_source_materialization_completed": true,
+    "network_fetch_repeated": false,
+    "original_345_models_repeated": false,
+    "python_affinity": [
+      6,
+      7,
+      8
+    ],
+    "receipt_rows": 9,
+    "runtime_helpers": 8,
+    "source_gate_repeated": false,
+    "transparent_profile_reference": 1
+  },
+  "worktree": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study"
+}
