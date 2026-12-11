@@ -18,6 +18,9 @@ use std::{
 const BACKLOG: usize = 1 << 20;
 
 #[cfg(test)]
+#[path = "primary/backlog_tests.rs"]
+mod backlog_tests;
+#[cfg(test)]
 #[path = "primary/tests.rs"]
 mod tests;
 
@@ -242,6 +245,15 @@ impl State {
         {
             self.backlog.pop_front();
         }
+    }
+    fn backlog_after(&self, offset: i64) -> impl Iterator<Item = &(i64, Arc<[u8]>)> {
+        // Nonempty appends have increasing end offsets. Eviction only removes
+        // a prefix; an omitted publication or identity reset clears the deque.
+        // Search its logical order, including when its allocation wraps.
+        let first = self
+            .backlog
+            .partition_point(|(start, bytes)| *start + bytes.len() as i64 <= offset);
+        self.backlog.range(first..)
     }
     fn refresh(
         &mut self,
@@ -795,9 +807,7 @@ impl Primary {
                     if s.backlog.front().is_some_and(|(at, _)| *at > offset) {
                         return Err(io::Error::other("replica exceeded backlog"));
                     }
-                    s.backlog
-                        .iter()
-                        .filter(|(start, b)| *start + b.len() as i64 > offset)
+                    s.backlog_after(offset)
                         .filter(|(start, _)| stop_after.is_none_or(|end| *start < end))
                         .cloned()
                         .collect::<Vec<_>>()
