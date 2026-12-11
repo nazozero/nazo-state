@@ -7337,6 +7337,18 @@
       "bytes": 384,
       "sha256": "1c9a74edbb6d16956e78d58adcda3b5f754d5c8dc16e9c208fc51acac26fd7c0"
     },
+    "research/pr158-session-f/20261211/topology-handoff/README.md": {
+      "bytes": 965,
+      "sha256": "d90e446ff4a5dd34ca30431e51b98185a276a97d7a7dce8875b9a988c39026d1"
+    },
+    "research/pr158-session-f/20261211/topology-handoff/checked-topology.patch": {
+      "bytes": 2396,
+      "sha256": "8eddd8d845799603e6141ab6578df029a8b75369ca1ee9b4244fad3fe4ed8ce5"
+    },
+    "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
+      "bytes": 236,
+      "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
