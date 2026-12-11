@@ -104,6 +104,12 @@ class Server:
             self.err.close()
 
 
+# Preserve the original catalog spelling on the wire. These two native
+# management commands have always used mixed case in the frozen catalog.
+CLUSTER_CATALOG_NAMES = {"search.clusterinfo": "search.CLUSTERINFO",
+                         "search.clusterrefresh": "search.CLUSTERREFRESH"}
+
+
 CLUSTER_CONTROLS = (("CLUSTER", "INFO"), ("ASKING",), ("READONLY",), ("READWRITE",),
                     ("SEARCH.CLUSTERINFO",), ("SEARCH.CLUSTERREFRESH",))
 
@@ -121,13 +127,16 @@ def cluster_catalog_surface(client, evidence, enabled, protocol):
     # The six top-level commands and one named child exercise both generated
     # metadata lookup and the filtered JSON catalog/documentation surfaces.
     for name in [command[0].lower() for command in CLUSTER_CONTROLS] + ["cluster|info"]:
+        wire_name = CLUSTER_CATALOG_NAMES.get(name, name)
+        present = wire_name in names
+        valid = present if enabled else not any(item.lower() == name for item in names)
         evidence.check(f"{label} COMMAND LIST {name} follows service feature",
-                       (name in names) == enabled, present=name in names)
+                       valid, present=present, expected_wire_name=wire_name)
         reply = client.request("COMMAND", "INFO", name)
         if enabled:
             valid = (reply[0] == "*" and isinstance(reply[1], list) and len(reply[1]) == 1
                      and reply[1][0][0] == "*" and isinstance(reply[1][0][1], list)
-                     and len(reply[1][0][1]) == 10 and plain(reply[1][0][1][0]) == name)
+                     and len(reply[1][0][1]) == 10 and plain(reply[1][0][1][0]) == wire_name)
         else:
             null = ["$", None] if protocol == 2 else ["_", ""]
             valid = reply == ["*", [null]]
@@ -138,11 +147,11 @@ def cluster_catalog_surface(client, evidence, enabled, protocol):
             valid = reply == [tag, []]
         elif protocol == 3:
             valid = (reply[0] == tag and isinstance(reply[1], list) and len(reply[1]) == 1
-                     and plain(reply[1][0][0]) == name and reply[1][0][1][0] == "%"
+                     and plain(reply[1][0][0]) == wire_name and reply[1][0][1][0] == "%"
                      and bool(reply[1][0][1][1]))
         else:
             valid = (reply[0] == tag and isinstance(reply[1], list) and len(reply[1]) == 2
-                     and plain(reply[1][0]) == name and reply[1][1][0] == "*"
+                     and plain(reply[1][0]) == wire_name and reply[1][1][0] == "*"
                      and bool(reply[1][1][1]))
         evidence.check(f"{label} COMMAND DOCS {name} follows service feature", valid, reply=reply)
 

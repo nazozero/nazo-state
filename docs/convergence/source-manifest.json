@@ -7234,8 +7234,8 @@
       "sha256": "a394fda616895bfbd0e2fa880053eb042033dbfe80792dc2db13535bca2fbba3"
     },
     "research/pr158-session-f/20261211/capabilities/README.md": {
-      "bytes": 2465,
-      "sha256": "bd9afc485e2d32055b55abf6f85768a8fd6d0dd33912dec3e8387f28aa37310a"
+      "bytes": 3295,
+      "sha256": "5eac64cade3d0d72c2b631cf6cd7cf42b745856f3d7a87480968d23ceca36967"
     },
     "research/pr158-session-f/20261211/capabilities/ci-preparation/manifest.json": {
       "bytes": 4258,
@@ -7320,6 +7320,14 @@
     "research/pr158-session-f/20261211/capabilities/second-matrix-receipt.json": {
       "bytes": 1662,
       "sha256": "4721e78410389f555914a4c8d731f7ec1ad9067fd0627fce058cf34ec1bc8549"
+    },
+    "research/pr158-session-f/20261211/capabilities/third-matrix-run-48773190912.json": {
+      "bytes": 1447,
+      "sha256": "7bac530009b90b48126b66f258308c2f249cb86ac348f800fc6a8205376a1b02"
+    },
+    "research/pr158-session-f/20261211/capabilities/third-matrix-run-48773190912.zip": {
+      "bytes": 329492,
+      "sha256": "f7eb411527aebbe2109d9d885398f67c586570acfe9e490d4994f56ccb3db854"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
@@ -9894,8 +9902,8 @@
       "sha256": "fa198c44b272dbf101c4c133908729701fb184d684f5bee0313450c87ae55de6"
     },
     "tools/research/pr158_session_f_capabilities/capability_probe.py": {
-      "bytes": 19025,
-      "sha256": "d3cdb78d4f4b288ec72e836382b031bac143900ed529c5b8fe81d660334db06e"
+      "bytes": 19516,
+      "sha256": "830f3e2def58f6a6d8bcc3bea029c1caab6f88eda7a66fcc810f1e550003c6d5"
     },
     "tools/research/pr158_session_f_capabilities/matrix.json": {
       "bytes": 53706,
