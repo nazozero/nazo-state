@@ -7162,8 +7162,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-f/20261211/CHECKPOINT.md": {
-      "bytes": 6114,
-      "sha256": "7a0663632c8eafa143b4978a624439e758f3078beaa2604b4b85b93cfdc92339"
+      "bytes": 7650,
+      "sha256": "d8d58a3fb0c835c3c0124612aa427a3ec9524507f8b4e1b3dfd88ded3ff6c6b2"
     },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
@@ -7524,6 +7524,10 @@
     "research/pr158-session-f/20261211/review/replication/FOLLOWER_CALLBACK_FEASIBILITY.md": {
       "bytes": 5165,
       "sha256": "e0c5368292f6a656cdef60440860e02732990449ec7e9a06a8163ae0ab325f34"
+    },
+    "research/pr158-session-f/20261211/review/replication/WEAK_BINDING_DESIGN_REVIEW.md": {
+      "bytes": 8920,
+      "sha256": "38d1398a3d74b2b1100e3461094a3a173697359942b92fc7cda6994e1ca7c334"
     },
     "research/pr158-session-f/20261211/role-admission/README.md": {
       "bytes": 630,

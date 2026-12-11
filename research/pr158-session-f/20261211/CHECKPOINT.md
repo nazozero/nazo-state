@@ -1,10 +1,10 @@
 # Session F continuation checkpoint
 
-Actual checkpoint: 2026-12-11T16:34:55.061622+00:00. Current state only; Git preserves prior checkpoints and failures. A integrates; F does not merge PR #158 or update main/PR head.
+Actual checkpoint: 2026-12-11T16:56:43.937713+00:00. Current state only; Git preserves prior checkpoints and failures. A integrates; F does not merge PR #158 or update main/PR head.
 
 ## Identity and ownership
 
-- Root's latest check: main `6b95449d`; PR #158 `7b434a55`, open/draft. A owns neutral runtime/identity/EngineSource/View, shared owner design and combined/default-profile acceptance.
+- Root's API check at 2026-12-11 16:56:17 UTC: main `6b95449d`; PR #158 `7b434a55`, open/draft. A owns neutral runtime/identity/EngineSource/View, shared owner design and combined/default-profile acceptance.
 - A's 2026-12-11 16:18 UTC request opened F's independent `replication-binding` worktree at `7b434a55`. Research private callback weak binding; preserve Weak disappearance, partial binding and role-before-start rollback. No new product/performance acceptance. The original backlog pair stays frozen.
 
 ## Promotion: correctness delivered, scope explicit
@@ -21,8 +21,14 @@ Frozen products: `b266f875110e982443b9a03512973e52739253b2` -> `03faf3de748948bb
 - Run `48815681613`, study `9a055e56`: parent Cargo exit zero, then 182 Cargo-vv lines were incorrectly parsed as JSON; **AA=0/AB=0**. Artifact `16539997228`; all 35 originals retained at `e1dd318381bdb57a1242662475e06a0bbda60183`. Repair `2cd50c4b` classifies/retains those lines while preserving source/profile/fresh/real-rustc and malformed/unknown-output rejection gates.
 - Run `48818523513`, study `822e2cef`: both builds/identities pass, fourteen AA cells complete, **AB=0**. Next parent-ELF cell `AA-00-sync-replicated-set-B` hits 180s with 696 windows / 356352 commands / 22272 P16 batches. Partial offsets satisfy observed bounds; after-CPU, final-state and independent Sync reopen did not complete. This is a sample-budget rejection, not a protocol failure or accepted comparison. Companion `48818523437` correctness/release pass.
 - Second artifact `16542867501` contains 508 files and four actual ELFs; native `ebe64615f4a9e7548b76aa99475d03833c4f2ad2` preserves 504 non-ELF files with exact committed-blob hashes, including both failed stores. `replication-perf/audits/48818523513/` saves the read-only script/report: 500 inventory checks, four ELF identities, parent 530/candidate 531 native Git source hashes, unique two-file delta, actual full features/profile/fresh compilation, fourteen raw protocol/histogram/offset/CPU/RSS/PSS checks, and both completed Sync standalone reopens. Original failures remain failures.
-- New registration `60ae21e829f3666f8f6567e2a41f4bd7889a2f58` independently reviewed/published. Separate trigger `c4145451f85981c47856e42b0eff5b9dbb4d2ba1`, tree `d22a4847c1c8237e620984c5fbc234b1c5b9134e`. At **2026-12-11 16:33:48 UTC** study `48826275819` / job `150128233073` and companion `48826276069` were queued. No new result is claimed.
+- New registration `60ae21e829f3666f8f6567e2a41f4bd7889a2f58` independently reviewed/published. Separate trigger `c4145451f85981c47856e42b0eff5b9dbb4d2ba1`, tree `d22a4847c1c8237e620984c5fbc234b1c5b9134e`. At **2026-12-11 16:53 UTC** study `48826275819` / job `150128233073` is executing the full build/study step; companion `48826276069` correctness/release-correctness are success. No completed study/measurement outcome is yet available; do not infer AA or AB counts from elapsed time.
 - New budgets: cell600s, total18000s, step330min/job360min. All eight cases, 1000 windows/32000 P16 minimum, six AA + six AB pairs, quality/dispersion gates and persistence/protocol/reopen semantics remain. **All 192 cells start fresh; do not reuse fourteen prior observations.** Independent capacity estimate: 11747.650s including fixed work, per-cell/total margins 2.32x/1.532x; 1.5x slowdown projects 17621.475s, 1.75x exceeds budget. This is planning, not measured candidate performance or guaranteed completion.
+
+## Current private binding and lifecycle review
+
+F is preparing a separate common-oracle/private candidate at the frozen 7b base: one weak inline binding instead of two callback Box owners, no shared interface or frozen-backlog changes. Planned oracles cover initialization races, expired weak sources, role/start separation, rollback, real receiver cancellation and measured requested-layout/cold-drop resources. This work is not yet accepted or measured. See `review/replication/WEAK_BINDING_DESIGN_REVIEW.md`; initialization allocation counts are not throughput/RSS proof.
+
+Independent source review also found a separate old receiver-lifetime boundary: successful shutdown closes clients but does not generally revoke the receive epoch, while the worker retains its source/shared context. A controlled real TCP probe plus explicit-revoke control is being prepared on a separate F branch; no observed failure is claimed yet. A/D were notified in comment7627695291; D7627762098 confirms its cold helper does not add an active-to-follower lock edge or attempt replication cleanup. Shared final owner cleanup remains A's coordination responsibility, and the private binding will preserve the old active worker lifecycle. A reported promotion combined study d3493173/run48824801077 in comment7627258331; F inherits its own completed proofs rather than rerunning them.
 
 ## Inheritance, environment and next actions
 
