@@ -1421,6 +1421,10 @@
       "bytes": 5469,
       "sha256": "c88c10f8a767eb4638f73125f568050ff93f148a92aaff82c9ff931b1be21ed6"
     },
+    "crates/nazo-state-server/tests/lua_selection.rs": {
+      "bytes": 10247,
+      "sha256": "7d4ed10a66ac7dd4c5cb8d8780a0e69c6bcbe643a59641af05a76fc8dce055d9"
+    },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
       "bytes": 81172,
       "sha256": "6b0f7363187a1afe3338dd7fabaeb78c8394832855d0510b7be054a3f2595ee0"
