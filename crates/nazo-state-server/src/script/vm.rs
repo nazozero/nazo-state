@@ -14,6 +14,7 @@ use omnilua::{
     BudgetBuffer, Error as LuaError, Function as LuaFunction, Lua, LuaString, Result, Table, Value,
     Variadic,
 };
+pub(super) use protected::Bootstrap;
 pub(super) use random::Random;
 use std::{io::Write, sync::Arc};
 type MultiValue = Variadic<Value>;
@@ -120,16 +121,21 @@ pub(super) struct Mode<'scope, 'catalog> {
 }
 
 impl Vm {
-    pub(super) fn new() -> VmResult<Self> {
-        Self::with_config(Arc::default(), Arc::default())
+    pub(super) fn new(bootstrap: &Bootstrap) -> VmResult<Self> {
+        Self::with_config(Arc::default(), Arc::default(), bootstrap)
     }
     pub(super) fn with_config(
         config: Arc<nazo_lua_libraries::Config>,
         random: Arc<Random>,
+        bootstrap: &Bootstrap,
     ) -> VmResult<Self> {
-        memory_boundary(|| Self::create(config, random)).map_err(Into::into)
+        memory_boundary(|| Self::create(config, random, bootstrap)).map_err(Into::into)
     }
-    fn create(config: Arc<nazo_lua_libraries::Config>, random: Arc<Random>) -> Result<Self> {
+    fn create(
+        config: Arc<nazo_lua_libraries::Config>,
+        random: Arc<Random>,
+        bootstrap: &Bootstrap,
+    ) -> Result<Self> {
         let running = Arc::<super::Running>::default();
         let stop = running.clone();
         let mut runtime = omnilua::LuaRuntime::with_hooks_versioned(
@@ -301,7 +307,7 @@ impl Vm {
         )?;
         #[cfg(test)]
         busy_tests::install(&lua, &base)?;
-        let (env, loading) = protected::install(&lua, &base, &api)?;
+        let (env, loading) = protected::install(&lua, &base, &api, bootstrap)?;
         let functions = lua.with_memory_budget(|| Ok(BudgetBuffer::new()))?;
         Ok(Self {
             lua,

@@ -5178,6 +5178,10 @@ impl Lua {
     }
 }
 
+mod bounded_dump;
+#[cfg(test)]
+mod bounded_dump_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;

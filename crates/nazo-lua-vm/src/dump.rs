@@ -323,11 +323,13 @@ impl<'a> DumpState<'a> {
 
         // lineinfo is Vec<i8> (ls_byte in C). C writes them as raw bytes (sizeof(i8)=1).
         // Cast each i8 to u8 (same bit pattern) before writing.
-        let lineinfo_bytes: Vec<u8> = proto.lineinfo[..n_lineinfo]
-            .iter()
-            .map(|&b| b as u8)
-            .collect();
-        self.dump_block(&lineinfo_bytes)?;
+        let mut lineinfo_bytes = [0u8; 128];
+        for chunk in proto.lineinfo[..n_lineinfo].chunks(lineinfo_bytes.len()) {
+            for (out, &line) in lineinfo_bytes.iter_mut().zip(chunk) {
+                *out = line as u8;
+            }
+            self.dump_block(&lineinfo_bytes[..chunk.len()])?;
+        }
 
         let n_absline = if self.strip {
             0
@@ -496,7 +498,7 @@ impl<'a> DumpState<'a> {
 /// into a single `impl FnMut(&[u8]) -> Result<(), LuaError>` closure here —
 /// the callback + context pair. Return type changes from `int` (0 = ok,
 /// non-zero = writer error) to `Result<(), LuaError>`.
-pub(crate) fn dump(
+pub fn dump(
     state: &LuaState,
     proto: &GcRef<LuaProto>,
     writer: &mut dyn FnMut(&[u8]) -> Result<(), LuaError>,
