@@ -41,7 +41,7 @@ fn raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation() {
 fn raw_borrowed_pair_and_field_edit_publish_catalog_post_images() {
     let store = crate::ByteStore::new(4);
     let valid = b"[[],[],[]]".as_slice();
-    let invalid = vec![b'?'; valid.len()];
+    let invalid = [b'?'; b"[[],[],[]]".len()];
     store.set(CATALOG, valid);
     store.set(b"ordinary", b"unchanged");
     assert!(!store.search_cache().matches(b"doc"));
@@ -49,7 +49,7 @@ fn raw_borrowed_pair_and_field_edit_publish_catalog_post_images() {
     // apply_change. Compare the cache's semantic decision with the raw image.
     store
         .try_transaction(&[CATALOG, b"ordinary"], |_| {
-            Ok(([Change::set(invalid.as_slice()), Change::Keep], ()))
+            Ok(([Change::set(invalid), Change::Keep], ()))
         })
         .unwrap();
     assert_eq!(

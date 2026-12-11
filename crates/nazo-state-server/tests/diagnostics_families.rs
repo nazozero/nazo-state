@@ -206,6 +206,9 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
             ])
         );
         let reply = String::from_utf8(ask(&mut client, &[b"INFO", b"ERRORSTATS"])).unwrap();
+        #[cfg(feature = "search")]
         assert!(reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:count=1\r\n"));
+        #[cfg(not(feature = "search"))]
+        assert!(!reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:"));
     }
 }

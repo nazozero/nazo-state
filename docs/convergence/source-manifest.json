@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 10843,
-      "sha256": "bf75386673921707004c1caecec56d96e4f88e7d15470d24c10cad19824376bc"
+      "bytes": 10516,
+      "sha256": "e56a9608d4dccdd293ac1314549d5df2b354c5768a2093e41d71460adceeee84"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -1398,8 +1398,8 @@
       "sha256": "42be1ab29bd99285af1dd3bb98fb9b6d89d98e8380ee544338d03b8199156ed5"
     },
     "crates/nazo-state-server/tests/diagnostics_families.rs": {
-      "bytes": 6862,
-      "sha256": "e30f4648e2c5e153cc14f67a1503bbcfe8781d0fead9274271fe8291c28f9997"
+      "bytes": 7008,
+      "sha256": "c7f5003cc048b56283065f3b00a395f652c63be9a0161fe0b6c171da269988ce"
     },
     "crates/nazo-state-server/tests/embedded_commands.rs": {
       "bytes": 18625,
@@ -7157,6 +7157,18 @@
       "bytes": 3244,
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
     },
+    "research/pr158-session-e-20261211/capability-suite-v1/README.md": {
+      "bytes": 2712,
+      "sha256": "1118a1f53aebcb0a76a39c6a1beec40b6eff09b895b1cb1b285a6bbcb48a3061"
+    },
+    "research/pr158-session-e-20261211/capability-suite-v1/compile-failure-excerpt.txt": {
+      "bytes": 1959,
+      "sha256": "a8217670b8a52ed409e4119b9c18523d2906d104af37e75f7e38e5df10bf0a91"
+    },
+    "research/pr158-session-e-20261211/capability-suite-v1/receipt.json": {
+      "bytes": 463,
+      "sha256": "7fecff8aea7306b5e71394f5bed8d8d70bf656ebccd85f8f3841233fc2f10678"
+    },
     "research/pr158-session-e-20261211/catalog-presence-followup-v1/README.md": {
       "bytes": 8955,
       "sha256": "045c05a48084d9ca74a100560e2ab37f03de85499bd9babc5d9bbea9c2d5b4ac"
@@ -8438,8 +8450,8 @@
       "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
     },
     "src/native/search/order/tests.rs": {
-      "bytes": 52653,
-      "sha256": "277470a87d4d42edafadeba7433795abca281c4421849d93a8260222092554f0"
+      "bytes": 52646,
+      "sha256": "a7e10b05a7ee82d138f21ae032945a3118581726196810a4ceafd3ab7000301d"
     },
     "src/native/search/positions.rs": {
       "bytes": 3292,
