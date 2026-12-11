@@ -1,0 +1,191 @@
+{
+  "utc": "2026-12-11T16:15:36.355782+00:00",
+  "read_receipt": "native-manifest-binding-read.json",
+  "all_passed": true,
+  "audits": [
+    {
+      "prefix": "debug-48812436412",
+      "returncode": 0,
+      "passed": true,
+      "output": "debug-48812436412-native-manifests-audit.json",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/audit_promotion_archive.py",
+        "--archive",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/debug-48812436412.zip",
+        "--metadata",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/debug-48812436412-artifact.json",
+        "--repository",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline",
+        "--runner-source",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline/tools/research/pr158_session_f_promotion_deadline/run_gate.py",
+        "--parent",
+        "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+        "--candidate",
+        "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+        "--mode",
+        "debug",
+        "--exact-count",
+        "18",
+        "--parent-counterexamples",
+        "5",
+        "--regression-count",
+        "86",
+        "--native-manifests",
+        "--output",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/debug-48812436412-native-manifests-audit.json"
+      ],
+      "stdout": "debug-48812436412-native-manifests-audit.stdout.log",
+      "stderr": "debug-48812436412-native-manifests-audit.stderr.log",
+      "native_manifest_binding": true,
+      "bound_source_receipts": {
+        "parent": 686,
+        "candidate": 686
+      },
+      "manifest_checked_files": {
+        "parent": 2497,
+        "candidate": 2497
+      },
+      "errors": []
+    },
+    {
+      "prefix": "optimized-48812436412",
+      "returncode": 0,
+      "passed": true,
+      "output": "optimized-48812436412-native-manifests-audit.json",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/audit_promotion_archive.py",
+        "--archive",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/optimized-48812436412.zip",
+        "--metadata",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/optimized-48812436412-artifact.json",
+        "--repository",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline",
+        "--runner-source",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline/tools/research/pr158_session_f_promotion_deadline/run_gate.py",
+        "--parent",
+        "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+        "--candidate",
+        "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+        "--mode",
+        "optimized",
+        "--exact-count",
+        "18",
+        "--parent-counterexamples",
+        "5",
+        "--regression-count",
+        "86",
+        "--native-manifests",
+        "--output",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/optimized-48812436412-native-manifests-audit.json"
+      ],
+      "stdout": "optimized-48812436412-native-manifests-audit.stdout.log",
+      "stderr": "optimized-48812436412-native-manifests-audit.stderr.log",
+      "native_manifest_binding": true,
+      "bound_source_receipts": {
+        "parent": 686,
+        "candidate": 686
+      },
+      "manifest_checked_files": {
+        "parent": 2497,
+        "candidate": 2497
+      },
+      "errors": []
+    },
+    {
+      "prefix": "deadline-debug-48816062325",
+      "returncode": 0,
+      "passed": true,
+      "output": "deadline-debug-48816062325-native-manifests-audit.json",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/audit_promotion_archive.py",
+        "--archive",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-debug-48816062325.zip",
+        "--metadata",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-debug-48816062325-artifact.json",
+        "--repository",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline",
+        "--runner-source",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline/tools/research/pr158_session_f_promotion_deadline/run_gate.py",
+        "--parent",
+        "d62dd44c325c1c6a578d222aff7b7eda427a7122",
+        "--candidate",
+        "04696970fbf48684bc75c698ea501b3d358fc1a6",
+        "--mode",
+        "debug",
+        "--exact-count",
+        "2",
+        "--parent-counterexamples",
+        "1",
+        "--regression-count",
+        "88",
+        "--native-manifests",
+        "--output",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-debug-48816062325-native-manifests-audit.json"
+      ],
+      "stdout": "deadline-debug-48816062325-native-manifests-audit.stdout.log",
+      "stderr": "deadline-debug-48816062325-native-manifests-audit.stderr.log",
+      "native_manifest_binding": true,
+      "bound_source_receipts": {
+        "parent": 686,
+        "candidate": 686
+      },
+      "manifest_checked_files": {
+        "parent": 2497,
+        "candidate": 2497
+      },
+      "errors": []
+    },
+    {
+      "prefix": "deadline-optimized-48816062325",
+      "returncode": 0,
+      "passed": true,
+      "output": "deadline-optimized-48816062325-native-manifests-audit.json",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/audit_promotion_archive.py",
+        "--archive",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-optimized-48816062325.zip",
+        "--metadata",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-optimized-48816062325-artifact.json",
+        "--repository",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline",
+        "--runner-source",
+        "/workspace/scratch/a19b17ee0d24/promotion-deadline/tools/research/pr158_session_f_promotion_deadline/run_gate.py",
+        "--parent",
+        "d62dd44c325c1c6a578d222aff7b7eda427a7122",
+        "--candidate",
+        "04696970fbf48684bc75c698ea501b3d358fc1a6",
+        "--mode",
+        "optimized",
+        "--exact-count",
+        "2",
+        "--parent-counterexamples",
+        "1",
+        "--regression-count",
+        "88",
+        "--native-manifests",
+        "--output",
+        "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-optimized-48816062325-native-manifests-audit.json"
+      ],
+      "stdout": "deadline-optimized-48816062325-native-manifests-audit.stdout.log",
+      "stderr": "deadline-optimized-48816062325-native-manifests-audit.stderr.log",
+      "native_manifest_binding": true,
+      "bound_source_receipts": {
+        "parent": 686,
+        "candidate": 686
+      },
+      "manifest_checked_files": {
+        "parent": 2497,
+        "candidate": 2497
+      },
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "pr158-f-single-native-metadata-read-v1",
+  "utc": "2026-12-11T16:14:32.239321+00:00",
+  "command": [
+    "git",
+    "-C",
+    "/workspace/scratch/a19b17ee0d24/promotion-deadline",
+    "-c",
+    "http.lowSpeedLimit=1",
+    "-c",
+    "http.lowSpeedTime=20",
+    "show",
+    "90e8903944216a7baa6a19cdaa44ac0c41026c92:docs/convergence/source-manifest.json"
+  ],
+  "lazy_fetch_scope": "One explicit committed parent source-manifest metadata blob only; no source/worktree/archive recovery",
+  "returncode": 0,
+  "timed_out": false,
+  "seconds": 6.392,
+  "metadata_file": "native-manifest-binding-parent.json",
+  "stderr_file": "native-manifest-binding-read.stderr.log",
+  "metadata_bytes": 432040,
+  "metadata_sha256": "d7bbc7717b1a5244b285eafdc834d653a49b92c95a34238d04689a7eea45923a",
+  "manifest_files": 2497,
+  "passed": true
+}

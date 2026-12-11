@@ -1,0 +1,44 @@
+{
+  "audit": "/workspace/scratch/a19b17ee0d24/promotion-observations/deadline-debug-48816062325-native-manifests-audit.json",
+  "passed": true,
+  "mode": "debug",
+  "archive": {
+    "artifact_id": 16538374368,
+    "run_id": 48816062325,
+    "job_id": 150091968858,
+    "bytes": 216359,
+    "sha256": "cbdc3d76f3cef7025b15381870410bff7025ef659bb266a9bfdcd42844915002",
+    "members": 86,
+    "crc_ok": true
+  },
+  "inventory": {
+    "verified": 85,
+    "mismatches": [],
+    "unlisted": []
+  },
+  "counts": {
+    "parent": {
+      "exact_executed": 2,
+      "expected_marked_failures": 1,
+      "passes": 1,
+      "timeouts": 0,
+      "fresh": false
+    },
+    "candidate": {
+      "exact_executed": 2,
+      "expected_marked_failures": 0,
+      "passes": 2,
+      "timeouts": 0,
+      "fresh": false
+    }
+  },
+  "regression": {
+    "passed": 88,
+    "failed": 0,
+    "ignored": 0,
+    "selected": 88,
+    "cluster_namespace": 71,
+    "search_cluster_substring": 17
+  },
+  "errors": []
+}

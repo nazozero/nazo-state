@@ -1,0 +1,173 @@
+{
+  "schema": "pr158-f-promotion-independent-archive-audit-v1",
+  "reviewer": "Session F independent read-only review",
+  "reviewed_utc": "2026-12-11T16:15:35.629492+00:00",
+  "auditor_sha256": "4789e3d18d50ff1b840c2938f5e1683cee6de1b37917cb8f11c93a53e587297f",
+  "mode": "debug",
+  "expected": {
+    "commits": {
+      "parent": "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+      "candidate": "c1d5c02e95384f30f037295e9aad9ecb622ce59b"
+    },
+    "exact_per_arm": 18,
+    "parent_counterexamples": 5,
+    "candidate_regression": 86
+  },
+  "arms": {
+    "parent": {
+      "exact_executed": 18,
+      "expected_marked_failures": 5,
+      "passes": 13,
+      "timeouts": 0,
+      "counterexamples": [
+        {
+          "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history",
+          "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+        },
+        {
+          "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+          "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+        },
+        {
+          "name": "cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain",
+          "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER"
+        },
+        {
+          "name": "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+          "marker": "CLUSTER_PROMOTION_UNWIND_FENCE"
+        },
+        {
+          "name": "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+          "marker": "CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED"
+        }
+      ],
+      "fresh": false,
+      "actual_compile_source": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent/crates/nazo-state-server/src/lib.rs",
+      "target_dir": "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/parent",
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "codegen": {
+        "lto": "off",
+        "embed-bitcode": "no",
+        "codegen-units": "128",
+        "metadata": "1a768fab75c0e6ca",
+        "extra-filename": "-a5592316441fd77e",
+        "strip": "debuginfo"
+      },
+      "elf_receipt": {
+        "bytes": 194678232,
+        "sha256": "9d01eae7e1e82d6b1974c82759eaa0457ace7f6f935746d50aa3e74d4c26a77d"
+      },
+      "listed_tests": 196
+    },
+    "candidate": {
+      "exact_executed": 18,
+      "expected_marked_failures": 0,
+      "passes": 18,
+      "timeouts": 0,
+      "counterexamples": [],
+      "fresh": false,
+      "actual_compile_source": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/candidate/crates/nazo-state-server/src/lib.rs",
+      "target_dir": "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/candidate",
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "codegen": {
+        "lto": "off",
+        "embed-bitcode": "no",
+        "codegen-units": "128",
+        "metadata": "1a768fab75c0e6ca",
+        "extra-filename": "-a5592316441fd77e",
+        "strip": "debuginfo"
+      },
+      "elf_receipt": {
+        "bytes": 194681648,
+        "sha256": "ebd84ccc2b512b5ceab601b43985bba93952977dbea1fd568fad68a06326c530"
+      },
+      "listed_tests": 196
+    }
+  },
+  "archive": {
+    "artifact_id": 16537493998,
+    "run_id": 48812436412,
+    "job_id": 150079105450,
+    "bytes": 273833,
+    "sha256": "550ae04f21518b0753de77cb1810e536019290e6b5746bffe4b1c79b3c5bdae6",
+    "members": 214,
+    "crc_ok": true
+  },
+  "inventory": {
+    "verified": 213,
+    "mismatches": [],
+    "unlisted": []
+  },
+  "source": {
+    "commits": {
+      "parent": "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+      "candidate": "c1d5c02e95384f30f037295e9aad9ecb622ce59b"
+    },
+    "trees": {
+      "parent": "50637db6e4c39e9b83129210a10357362736443e",
+      "candidate": "c1cf36aa201f79f23d55dec235fb6c9ac54ffbc2"
+    },
+    "common_oracle_blobs": 4,
+    "source_input_receipts": {
+      "parent": 686,
+      "candidate": 686
+    },
+    "manifest_checked_files": {
+      "parent": 2497,
+      "candidate": 2497
+    },
+    "additional_native_manifest_binding_requested": true,
+    "production_delta": [
+      "crates/nazo-state-server/src/cluster/bus.rs",
+      "crates/nazo-state-server/src/cluster/failover.rs"
+    ]
+  },
+  "study": {
+    "commit": "dbd5cb0f9c65c7df7d06bc4907b8c90240e7c1fd",
+    "runner_sha256": "9cf676b542c3e13c86d054924d8016315b4870e111531d746a8508a682237162",
+    "local_runner_source_verified": true
+  },
+  "cluster_regression": {
+    "passed": 86,
+    "failed": 0,
+    "ignored": 0,
+    "selected": 86,
+    "cluster_namespace": 69,
+    "search_cluster_substring": 17
+  },
+  "passed": true,
+  "errors": [],
+  "limits": [
+    "The original artifact excludes ELF bytes: ELF digests are runner receipts; actual compilation and exact output are independently checked.",
+    "Native Git trees/common oracles/production files are checked. Other source-input receipts are compared across arms. Full raw-file manifest checks are verified from original runner logs; additional native manifest binding requires --native-manifests.",
+    "Optimized means O3/LTO-off/CGU128; this review makes no default ThinLTO, performance, deadline-successor or A-adapted acceptance claim."
+  ]
+}

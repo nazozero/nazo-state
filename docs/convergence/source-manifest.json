@@ -7337,6 +7337,78 @@
       "bytes": 259,
       "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
     },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/NATIVE_MANIFEST_BINDING_ADDENDUM.md": {
+      "bytes": 3311,
+      "sha256": "c6bcc93e3aa2b3648a87c52f4226bd06a14fef87958e82bd126dd91e99255f6a"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-debug-48816062325-native-manifests-audit.json": {
+      "bytes": 5012,
+      "sha256": "a2142496eadd34d9a2d3731fc7eb1cb25fc9441cfaf6f188164c9dcffba0170d"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-debug-48816062325-native-manifests-audit.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-debug-48816062325-native-manifests-audit.stdout.log": {
+      "bytes": 988,
+      "sha256": "dc21d6fb363258e69a76596ef384b47f61af63e2d3bfda43e3b77f7f457a16ea"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-optimized-48816062325-native-manifests-audit.json": {
+      "bytes": 5094,
+      "sha256": "15d6e0ccd35134ab4262c4041dc9cca15c440e7e60107178f21f7d4ed854f14f"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-optimized-48816062325-native-manifests-audit.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/deadline-optimized-48816062325-native-manifests-audit.stdout.log": {
+      "bytes": 996,
+      "sha256": "e9b8843128410244215f733922462483daadae85fe6501cd1eb3cf57e888770b"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/debug-48812436412-native-manifests-audit.json": {
+      "bytes": 5784,
+      "sha256": "bb904d027563303da71f7e956b1e6d1c5aefdbe27cb94c155c8f2aece8b7b5b8"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/debug-48812436412-native-manifests-audit.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/debug-48812436412-native-manifests-audit.stdout.log": {
+      "bytes": 985,
+      "sha256": "6c32d69b688b03193fccb6bd4b3a40c779795c9d24f042d79c4ab589cae65267"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/native-manifest-binding-parent.json": {
+      "bytes": 432040,
+      "sha256": "d7bbc7717b1a5244b285eafdc834d653a49b92c95a34238d04689a7eea45923a"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/native-manifest-binding-read.json": {
+      "bytes": 841,
+      "sha256": "3baca1cb28df0b699e76434533ace6ed011c3dc58d25088d74662ea406c25e1f"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/native-manifest-binding-read.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/native-manifest-binding-summary.json": {
+      "bytes": 3649,
+      "sha256": "8cfd715fa2587e2245b5ee8a185d4e7b70c67c8ce65bf14fb00d011ec7f9df30"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/native-manifest-enhanced-commands.json": {
+      "bytes": 7147,
+      "sha256": "ab86b1bcaa12dd7fa7742cc8c3e7264fa95bdcec06523fb0bdc5083dd48e91d5"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/optimized-48812436412-native-manifests-audit.json": {
+      "bytes": 5866,
+      "sha256": "527d25a1d0dd1fd6ea02f9c1e0c5c0b057e60efd7490180faeb55bd6764acc4e"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/optimized-48812436412-native-manifests-audit.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/review/native-manifest-binding/optimized-48812436412-native-manifests-audit.stdout.log": {
+      "bytes": 993,
+      "sha256": "e10c5316ad3d81f628ae06cb7419c611725ea39b9d005f5cfbb1cea8f87ee637"
+    },
     "research/pr158-session-f/20261211/review/promotion-admission/.gitattributes": {
       "bytes": 8,
       "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"

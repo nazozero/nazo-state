@@ -1,0 +1,105 @@
+{
+  "schema": "pr158-f-native-manifest-binding-addendum-v1",
+  "utc": "2026-12-11T16:17:18.664574+00:00",
+  "passed": true,
+  "permitted_native_reads": 1,
+  "read_receipt": "native-manifest-binding-read.json",
+  "audits_passed": 4,
+  "arm_bindings_passed": 8,
+  "unique_source_commits": 4,
+  "source_receipts_verified_per_arm": 686,
+  "commits": {
+    "90e8903944216a7baa6a19cdaa44ac0c41026c92": {
+      "tree": "50637db6e4c39e9b83129210a10357362736443e",
+      "manifest": {
+        "bytes": 432040,
+        "sha256": "d7bbc7717b1a5244b285eafdc834d653a49b92c95a34238d04689a7eea45923a"
+      },
+      "manifest_files": 2497,
+      "bound_source_receipts": 686,
+      "audits": [
+        {
+          "profile": "debug",
+          "audit": "debug-48812436412-native-manifests-audit.json",
+          "role": "parent"
+        },
+        {
+          "profile": "optimized",
+          "audit": "optimized-48812436412-native-manifests-audit.json",
+          "role": "parent"
+        }
+      ]
+    },
+    "c1d5c02e95384f30f037295e9aad9ecb622ce59b": {
+      "tree": "c1cf36aa201f79f23d55dec235fb6c9ac54ffbc2",
+      "manifest": {
+        "bytes": 432040,
+        "sha256": "ee6d4588ae910a7d9a406b9523fd938411a0605b6504731c0a1e484d84a08deb"
+      },
+      "manifest_files": 2497,
+      "bound_source_receipts": 686,
+      "audits": [
+        {
+          "profile": "debug",
+          "audit": "debug-48812436412-native-manifests-audit.json",
+          "role": "candidate"
+        },
+        {
+          "profile": "optimized",
+          "audit": "optimized-48812436412-native-manifests-audit.json",
+          "role": "candidate"
+        }
+      ]
+    },
+    "d62dd44c325c1c6a578d222aff7b7eda427a7122": {
+      "tree": "782066e347c2aa38b43d9fc8bf94ba475b603dc2",
+      "manifest": {
+        "bytes": 432040,
+        "sha256": "079f5b048ba1d4938beb1724d40aa5fc53b7d3d05a163c6e0a2aa78b78edc9a4"
+      },
+      "manifest_files": 2497,
+      "bound_source_receipts": 686,
+      "audits": [
+        {
+          "profile": "debug",
+          "audit": "deadline-debug-48816062325-native-manifests-audit.json",
+          "role": "parent"
+        },
+        {
+          "profile": "optimized",
+          "audit": "deadline-optimized-48816062325-native-manifests-audit.json",
+          "role": "parent"
+        }
+      ]
+    },
+    "04696970fbf48684bc75c698ea501b3d358fc1a6": {
+      "tree": "7d924153ff2dd4a15edac50cd5ee777b53a54ef1",
+      "manifest": {
+        "bytes": 432040,
+        "sha256": "26554200fa8f26001f6c1f51612cb45eb1f44d55c58e8d40e97c4b1ee692bd04"
+      },
+      "manifest_files": 2497,
+      "bound_source_receipts": 686,
+      "audits": [
+        {
+          "profile": "debug",
+          "audit": "deadline-debug-48816062325-native-manifests-audit.json",
+          "role": "candidate"
+        },
+        {
+          "profile": "optimized",
+          "audit": "deadline-optimized-48816062325-native-manifests-audit.json",
+          "role": "candidate"
+        }
+      ]
+    }
+  },
+  "original_observations_unchanged": true,
+  "original_failed_and_basic_audits_preserved": true,
+  "limits": [
+    "The new check binds all archived source hashes to committed manifests; it does not independently fetch/rehash all 686 raw source files. Full 2497-file checks remain the recorded original runner checks.",
+    "Executable bytes remain absent from archived test observations; executable identities are runner SHA receipts.",
+    "The TCP upload still omits seven zero-byte native db/.lock files and its inventory completeness remains false.",
+    "No product execution, benchmark, source/worktree restoration, or A-adapted acceptance was performed."
+  ]
+}
