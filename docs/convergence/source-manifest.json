@@ -25,6 +25,10 @@
       "bytes": 2985,
       "sha256": "1383481a14ab633b58d4f53fcf2f0ccbb91fa5053cc34675c63d7bc86be28e35"
     },
+    ".github/workflows/pr158-session-f-promotion-deadline.yml": {
+      "bytes": 7388,
+      "sha256": "fdf6df6e1db756d0f0e56f574fb57bfd165f9bccc84785e27f4f10ba0429ad82"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -1848,6 +1852,14 @@
     "docs/convergence/pr158-resume-20261211/vector-roundtrip-remaining.json": {
       "bytes": 100881,
       "sha256": "cf51a7d108950597cf806d373a1c33e088032b1c970736d9fb5b8f5b94ebf0be"
+    },
+    "docs/convergence/pr158-session-f-promotion-deadline-20261211/CHECKPOINT.md": {
+      "bytes": 5021,
+      "sha256": "ad892cb88f3ae10b9a33365260872af48d679c0417f43c14d189ee211f0cb47d"
+    },
+    "docs/convergence/pr158-session-f-promotion-deadline-20261211/prior-debug-independent-audit.json": {
+      "bytes": 5408,
+      "sha256": "8b8fd7ec2eae229d77ecb1375237ff04a139f46a2ceb69735e188cb271bbc1d9"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,
@@ -9984,6 +9996,14 @@
     "tools/research/pr158_session_f_cluster_transition/ci_network.py": {
       "bytes": 7913,
       "sha256": "4a7bb47655704630d8bbdbc20bac2b7417cc709972d5c7c3ded2cb1c259f1214"
+    },
+    "tools/research/pr158_session_f_promotion_deadline/plan.json": {
+      "bytes": 1532,
+      "sha256": "af27438d167fc45e3e57bc3d87a1e7889ef0c4b07c667848517860c5dda505d5"
+    },
+    "tools/research/pr158_session_f_promotion_deadline/run_gate.py": {
+      "bytes": 28619,
+      "sha256": "9cf676b542c3e13c86d054924d8016315b4870e111531d746a8508a682237162"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

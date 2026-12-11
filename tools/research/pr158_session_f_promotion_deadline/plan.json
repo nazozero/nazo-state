@@ -1,0 +1,36 @@
+{
+  "schema": "pr158-f-promotion-oracle-v1",
+  "base": "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+  "parent": "d62dd44c325c1c6a578d222aff7b7eda427a7122",
+  "candidate": "04696970fbf48684bc75c698ea501b3d358fc1a6",
+  "production_delta": [
+    "crates/nazo-state-server/src/cluster/failover.rs"
+  ],
+  "oracle_files": [
+    "crates/nazo-state-server/src/cluster.rs",
+    "crates/nazo-state-server/src/cluster/promotion_tests.rs",
+    "crates/nazo-state-server/src/cluster/election_tests.rs",
+    "crates/nazo-state-server/src/replication/follower.rs"
+  ],
+  "minimum_cluster_tests": 88,
+  "cases": [
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain",
+      "parent": "counterexample",
+      "marker": "CLUSTER_PROMOTION_EXPIRED_MANUAL"
+    },
+    {
+      "name": "cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain",
+      "parent": "pass",
+      "marker": ""
+    }
+  ],
+  "limits": {
+    "expected_parent_failures": 1,
+    "new_oracles": 2,
+    "existing_election_oracles": 0,
+    "exact_seconds": 45,
+    "cluster_regression_seconds": 600
+  },
+  "claims": "Correctness only. Existing manual expiry rule revalidated after real admission drain; no wall-clock sleep assertion or wire manual-start claim. Optimized is O3/LTO-off/CGU128. Inherit completed 90e89039 to c1d5c02e evidence; do not repeat its 18 exact paired tests. New candidate runs necessary full cluster regressions and actual native Sync TCP manual control."
+}

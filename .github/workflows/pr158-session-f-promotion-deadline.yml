@@ -1,0 +1,163 @@
+name: Session F manual promotion deadline contracts
+
+on:
+  push:
+    branches: [research/pr158-session-f-promotion-deadline-20261211]
+    paths:
+      - 'crates/nazo-state-server/src/**'
+      - 'tools/redis_compat/cluster.py'
+      - 'tools/research/pr158_session_f_cluster_transition/**'
+      - 'tools/research/pr158_session_f_promotion_deadline/**'
+      - '.github/workflows/pr158-session-f-promotion-deadline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-promotion-deadline
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  common-oracle:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, optimized]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify workflow source identity
+        run: python3 tools/source_manifest.py check
+      - name: Compare identical parent and candidate oracles
+        run: |
+          python3 -B tools/research/pr158_session_f_promotion_deadline/run_gate.py \
+            --plan tools/research/pr158_session_f_promotion_deadline/plan.json \
+            --profile '${{ matrix.profile }}' \
+            --output "$RUNNER_TEMP/pr158-f-promotion-deadline-${{ matrix.profile }}"
+      - name: Retain all observations including expected parent failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-promotion-deadline-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-f-promotion-deadline-${{ matrix.profile }}
+            !${{ runner.temp }}/pr158-f-promotion-deadline-${{ matrix.profile }}/target/**
+            !${{ runner.temp }}/pr158-f-promotion-deadline-${{ matrix.profile }}/sources/**
+          if-no-files-found: error
+          retention-days: 90
+
+  preserve-observations:
+    if: always()
+    needs: [common-oracle, local-native-sync-topology]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pr158-f-promotion-deadline-*
+          path: ${{ runner.temp }}/f-promotion-observations
+      - name: Save full observations with native Git on the F evidence branch
+        env:
+          F_EVIDENCE_BRANCH: research/pr158-session-f-promotion-evidence-20261211
+        run: |
+          if git ls-remote --exit-code --heads origin "$F_EVIDENCE_BRANCH" > /dev/null; then
+            git fetch --no-tags origin "$F_EVIDENCE_BRANCH"
+            git checkout -B "$F_EVIDENCE_BRANCH" FETCH_HEAD
+          else
+            git checkout -b "$F_EVIDENCE_BRANCH"
+          fi
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, shutil
+          root = pathlib.Path('research/pr158-session-f/20261211/promotion/runs')
+          dest = root / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+          incoming = pathlib.Path(os.environ['RUNNER_TEMP']) / 'f-promotion-observations'
+          files = [p for p in incoming.rglob('*') if p.is_file()]
+          assert files, 'No observed results were produced'
+          assert all(len(p.relative_to(incoming).parts) < 2 or p.relative_to(incoming).parts[1] not in ('target', 'sources') for p in files)
+          shutil.copytree(incoming, dest)
+          (dest / '.gitattributes').write_text('* -text\n')
+          (dest / 'publication.json').write_text(json.dumps({
+              'session': 'F', 'recorded_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'workflow_head': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+              'attempt': os.environ['GITHUB_RUN_ATTEMPT'], 'files': len(files),
+              'scope': 'Complete original logs and observations; results require independent review. No source tree or ELF archive.'
+          }, indent=2) + '\n')
+          PY
+          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          python3 tools/source_manifest.py freeze
+          git add research/pr158-session-f/20261211/promotion/runs docs/convergence/source-manifest.json
+          git -c user.name='Nazo-State Session F' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(F): preserve manual-deadline run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT [skip ci]"
+          git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"
+          git rev-parse HEAD HEAD^{tree}
+
+  local-native-sync-topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+      - name: Check frozen source identity
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr158-f-promotion-deadline-tcp"
+          python3 tools/source_manifest.py check
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/pr158-f-promotion-deadline-tcp/source.txt"
+      - name: Install the pinned public clients
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr158-f-redis-tools"
+          cd "$RUNNER_TEMP/pr158-f-redis-tools"
+          curl --fail --location --retry 3 -o redis-tools.deb 'https://packages.redis.io/deb/pool/bookworm/r/re/redis-tools_8.12.0-1rl1~bookworm1_amd64.deb'
+          echo '8ebc914a129641551e5d29dafc654cea7d7947f67aa09f58bd4530fdde108937  redis-tools.deb' | sha256sum -c -
+          dpkg-deb -x redis-tools.deb .
+          python3 -m pip install --target "$RUNNER_TEMP/pr158-f-cluster-python" redis==8.2.0
+          echo "PYTHONPATH=$RUNNER_TEMP/pr158-f-cluster-python" >> "$GITHUB_ENV"
+          echo "F_CLUSTER_CLI=$RUNNER_TEMP/pr158-f-redis-tools/usr/bin/redis-cli" >> "$GITHUB_ENV"
+      - name: Build the default-feature functional executable
+        run: |
+          cargo +1.100.0 build --locked -p nazo-state-server --bin nazo-state-server --message-format=json > "$RUNNER_TEMP/pr158-f-promotion-deadline-tcp/build.jsonl"
+      - name: Run normal routing and failover through real local TCP
+        timeout-minutes: 6
+        run: |
+          python3 -B tools/research/pr158_session_f_cluster_transition/ci_network.py \
+            --candidate "$GITHUB_WORKSPACE/target/debug/nazo-state-server" \
+            --cli "$F_CLUSTER_CLI" \
+            --build-receipt "$RUNNER_TEMP/pr158-f-promotion-deadline-tcp/build.jsonl" \
+            --output "$RUNNER_TEMP/pr158-f-promotion-deadline-tcp/observed"
+      - name: Retain complete successful or failed observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-promotion-deadline-tcp-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-f-promotion-deadline-tcp
+          if-no-files-found: error
+          retention-days: 90
