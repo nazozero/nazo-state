@@ -229,12 +229,16 @@ fn linux_worker_keeps_runtime_affinity_after_the_first_reactor_is_pinned() {
     drop(sender);
     drop(wake);
     reactor.join().unwrap().unwrap();
-    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+    // The reactor can exit before the worker drops its last Completions Arc.
+    // Clearing busy precedes that Task tail, so wait for the permits as well.
     let deadline = std::time::Instant::now() + Duration::from_secs(3);
-    while waiters.scripts.executor.busy.load(Ordering::Acquire) {
+    while waiters.scripts.executor.busy.load(Ordering::Acquire)
+        || waiters.clients.active.load(Ordering::Acquire) != 0
+    {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
     }
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
     drop(waiters);
     assert!(matches!(
         observed.recv_timeout(Duration::from_secs(3)).unwrap(),
