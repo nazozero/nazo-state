@@ -1,0 +1,88 @@
+{
+  "auth": {
+    "caller": "viewer allowed only first ordinary key",
+    "snapshot": "existing MULTI ACL GETUSER EVAL_RO EXEC remains product source; finite probe does not prove arbitrary concurrent snapshot races",
+    "transport": "requirepass on both real peers"
+  },
+  "builds": {
+    "full": {
+      "arguments": [],
+      "core": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "service": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "timeseries": {
+      "arguments": [
+        "--no-default-features",
+        "--features",
+        "timeseries"
+      ],
+      "core": [
+        "fixed-clock",
+        "key-watch",
+        "persistence",
+        "timeseries"
+      ],
+      "service": [
+        "timeseries"
+      ]
+    }
+  },
+  "configurations": 2,
+  "coordinators_per_configuration": 2,
+  "diagnostic_queries_per_coordinator": 7,
+  "main_contract_database": 0,
+  "new_endpoint": false,
+  "normal_build": true,
+  "outcome_codes": {
+    "0": "hypothesis refuted and all finite product contracts passed",
+    "1": "specific counterexample or independent characterized contract failure",
+    "2": "unexpected/incomplete result; review required"
+  },
+  "performance_claim": false,
+  "product_changed": false,
+  "profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "debug_assertions": true,
+    "lto": "off",
+    "opt_level": 0,
+    "overflow_checks": true
+  },
+  "protocol": "RESP2 exact original tags and scalar text; only outer shard completion order normalized",
+  "root_owns_execution": true,
+  "schema": "timeseries-no-lua-peer-diagnostic-plan/v1",
+  "selected_database_characterization": 7,
+  "source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "status": "source-only-not-executed",
+  "timeouts_seconds": {
+    "connection": 8,
+    "normal_build": 1800,
+    "service_KILL": 3,
+    "service_TERM": 3,
+    "startup": 15,
+    "two_peer_probe": 240
+  },
+  "total_remote_contract_observations": 28,
+  "tree": "882c9214b327023a414b7ddd898910a3977a2c79"
+}

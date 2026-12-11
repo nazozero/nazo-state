@@ -1,0 +1,78 @@
+{
+  "schema": "pr158-timeseries-no-lua-peer-root-source-review/v1",
+  "product_source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "product_tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+  "root_read": [
+    "run.py",
+    "probe.py",
+    "owned.py",
+    "wire.py",
+    "plan.json",
+    "source-pins.json",
+    "pr158-timeseries-no-lua-peer-r1.yml"
+  ],
+  "runtime_hashes": [
+    {
+      "path": "run.py",
+      "bytes": 14906,
+      "sha256": "f7d877565ab357c9f740cf89807cd674a93697f9dd6061e956edda804f8a4662",
+      "blob": "73846e49b8d8bc7e69c0a27a384f0a230e2af3e9"
+    },
+    {
+      "path": "probe.py",
+      "bytes": 19401,
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
+      "blob": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c"
+    },
+    {
+      "path": "owned.py",
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+      "blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936"
+    },
+    {
+      "path": "wire.py",
+      "bytes": 4088,
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
+      "blob": "305b972feb975837d0ee9215b2260d47c47be5e7"
+    },
+    {
+      "path": "plan.json",
+      "bytes": 2297,
+      "sha256": "f19b5ed6c876ce03c62deb3ada0c17cb2cac36c6f4f47575e5f1c7548527a793",
+      "blob": "3421d5624258f5dc9fc5fb760998de9d8b2f71ac"
+    },
+    {
+      "path": "source-pins.json",
+      "bytes": 2685,
+      "sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106",
+      "blob": "dc527b9424f59f2666974352b4837d5631257f00"
+    },
+    {
+      "path": "pr158-timeseries-no-lua-peer-r1.yml",
+      "bytes": 1836,
+      "sha256": "3732d49c64e862279e1f3d54fb1db857c4400f17d4c909ce3d7c3cabff2e30b2",
+      "blob": "9c53ba94a391f95d4970ad21b5aad07da6f5a29e"
+    }
+  ],
+  "source_identity": {
+    "fixed_product_files": 18,
+    "all_match_frozen_e08_manifest": true,
+    "engine_workflow_inverse_exact": true
+  },
+  "checks": [
+    "Fresh separate normal O0 targets; actual three product artifacts and exact features required; no Lua targets in reduced compiler stream.",
+    "Exact RESP2 tags, samples and timestamps retained; only outer shard completion order normalized.",
+    "Two coordinators times seven queries; local baselines precede distribution; AUTH, ACL, context, DUMP, live TTL and framing checks remain mandatory.",
+    "DB7 characterized independently; its failure remains a product failure and cannot establish Lua dependency.",
+    "Complete full DB0 control and exact missing-EVAL_RO failures required for causal counterexample; arbitrary errors, partial result, build failure or timeout remain invalid/unexpected.",
+    "Only owned Cargo/probe groups and direct service children are supervised; unknown quiescence publishes receipt only."
+  ],
+  "limitations": [
+    "No runtime/product execution in this source review; Python AST success before disconnect is author evidence, not a new root execution.",
+    "Correctness-only O0 diagnosis; no throughput/P99, persistence, arbitrary race or mixed Redis peer acceptance.",
+    "Original pre-offline packet final source-receipt/deployment never existed; this is a new reviewed deployment containing the exact recovered runtime files.",
+    "Five historical archive subset files and one original static proof remain outside this deployment; no claim of full historical packet restoration."
+  ],
+  "local_executor": "offline; source review and publication performed through fixed Git objects"
+}

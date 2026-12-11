@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15271,
+      "sha256": "dfe1845b4a2f97c49f469d048b58c6f8cde74777cd0b8ca3a69a466e84bae502"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-timeseries-no-lua-peer-r1.yml": {
+      "bytes": 1836,
+      "sha256": "3732d49c64e862279e1f3d54fb1db857c4400f17d4c909ce3d7c3cabff2e30b2"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -8140,6 +8144,42 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/README.md": {
+      "bytes": 1270,
+      "sha256": "c638679b561af2c4c6f9a65847fe94f67f6f60023a2a9c132adf18da3ef1973f"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/plan.json": {
+      "bytes": 2297,
+      "sha256": "f19b5ed6c876ce03c62deb3ada0c17cb2cac36c6f4f47575e5f1c7548527a793"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/pr158-timeseries-no-lua-peer-r1.yml": {
+      "bytes": 1836,
+      "sha256": "3732d49c64e862279e1f3d54fb1db857c4400f17d4c909ce3d7c3cabff2e30b2"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/probe.py": {
+      "bytes": 19401,
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/root-source-review.json": {
+      "bytes": 3519,
+      "sha256": "336ba1ebff0d46f69d5e6bfd8acaca8a31cd989bb039a61924918be0c2d3143e"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/run.py": {
+      "bytes": 14906,
+      "sha256": "f7d877565ab357c9f740cf89807cd674a93697f9dd6061e956edda804f8a4662"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/source-pins.json": {
+      "bytes": 2685,
+      "sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106"
+    },
+    "research/pr158-timeseries-no-lua-peer-r1/wire.py": {
+      "bytes": 4088,
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
