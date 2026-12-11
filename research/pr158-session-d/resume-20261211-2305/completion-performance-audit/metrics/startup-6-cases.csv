@@ -1,0 +1,7 @@
+mode,path,wall_scope,wall_delta_pct,cpu_scope,cpu_delta_pct,pss_scope,pss_delta_pct,thread_ratio,paired_observations,reported_p99
+memory,embedded,runtime_construction.wall_ns,-3.4882173563385743,runtime_construction.cpu_ns,-4.717630959691399,memory_after_runtime.pss_kib,-0.8012202336405316,1.0,6,False
+sync,embedded,runtime_construction.wall_ns,-12.506523958387605,runtime_construction.cpu_ns,-12.40751935752471,memory_after_runtime.pss_kib,-1.726764817511639,1.0,6,False
+write,embedded,runtime_construction.wall_ns,1.5712776676470863,runtime_construction.cpu_ns,1.6026887655982147,memory_after_runtime.pss_kib,-0.6511668449755481,1.0,6,False
+memory,tcp,spawn_to_public_ready_ns,2.3309569313274325,lifetime_children_cpu_seconds,0.03092418187022883,pss_kib,-0.3052596904721594,1.0,6,False
+sync,tcp,spawn_to_public_ready_ns,-1.9427864918076576,lifetime_children_cpu_seconds,-1.4572559379615213,pss_kib,-0.8972471189735653,1.0,6,False
+write,tcp,spawn_to_public_ready_ns,-1.5708357495194836,lifetime_children_cpu_seconds,-2.141208079596968,pss_kib,-0.7024571569750448,1.0,6,False

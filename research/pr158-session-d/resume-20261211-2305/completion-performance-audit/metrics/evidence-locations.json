@@ -1,0 +1,20 @@
+{
+  "raw_archive": {
+    "run": 48813408572,
+    "artifact": 16546492237,
+    "name": "completion-count-full-feature-lifecycle",
+    "bytes": 145248349,
+    "sha256": "c787f2c6f8242def7c989f707ffb0065a8bcb6cc46b0a98612cc95a8d285c59c",
+    "local_path": "/workspace/scratch/62d50354bee5/evidence/completion-48813408572.zip"
+  },
+  "original_pretty_receipt": {
+    "sha256": "27c2d0948c8f417521d11e036b23e00f099526c0a1c663f14489e2b81e1f36e6",
+    "bytes": 1039797
+  },
+  "published_whitespace_minified_receipt": {
+    "sha256": "462b2bf9a0269b9fd632cee349b7b9b16eaec294527d39f90d7b54864b1387c5",
+    "bytes": 583680,
+    "parsed_semantics_equal": true
+  },
+  "source_audit_status": "separate independent audit in progress; metrics valid does not mean source and retained ELF audit closed"
+}

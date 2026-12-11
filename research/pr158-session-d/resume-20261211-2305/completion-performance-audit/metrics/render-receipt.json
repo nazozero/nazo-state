@@ -1,0 +1,33 @@
+{
+  "counterexample": {
+    "aa_pooled_median": 1.0056112559817758,
+    "aa_second_execution_faster_pairs": 6
+  },
+  "files": {
+    "REPORT.md": {
+      "bytes": 11850,
+      "sha256": "c0a13c2384d33506a784c81d668405baf3581dcaa232d6a5697397c0ed4df0aa"
+    },
+    "concurrent-6-cases.csv": {
+      "bytes": 1416,
+      "sha256": "c31855785adf5ed18c43cabef8cce9f851841ef51bfd7f53d08cd29856a627b0"
+    },
+    "main-30-cases.csv": {
+      "bytes": 7949,
+      "sha256": "88848dc69717bdc592ded4699b0501488bd266631fa2e04f74e15df8c8b0db36"
+    },
+    "order-counterexample.json": {
+      "bytes": 4139,
+      "sha256": "c14817979a9fe4965cf0a05d969e07880c3d77af07a8a783d03fc948a658a1c4"
+    },
+    "startup-6-cases.csv": {
+      "bytes": 1077,
+      "sha256": "42f0e8ee82165af9232da172b84b8e458d09291b5f4fff164e1d4abfcebb51eb"
+    }
+  },
+  "rows": {
+    "concurrent": 6,
+    "main": 30,
+    "startup": 6
+  }
+}

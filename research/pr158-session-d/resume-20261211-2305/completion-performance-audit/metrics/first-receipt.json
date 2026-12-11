@@ -1,0 +1,8 @@
+{
+  "checks": 3975613,
+  "errors": [
+    "AssertionError('lane duration and responses')"
+  ],
+  "scope": "Independent histogram/CPU/timing/paired/AA/lifecycle metrics only; separate source/oracle audit required",
+  "valid": false
+}

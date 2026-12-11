@@ -1,0 +1,134 @@
+{
+  "case": {
+    "mode": "memory",
+    "path": "tcp",
+    "workload": "get"
+  },
+  "interpretation": "The original frozen pooled-median AA gate passed; actual same-ELF throughput follows execution order in all six pairs. This is not reliable evidence for a code-causal GET gain. No old gates or data were changed; the unstarted demand study adds both order-stratum medians prospectively.",
+  "orders": [
+    "peer-first",
+    "parent-first",
+    "peer-first",
+    "parent-first",
+    "peer-first",
+    "parent-first"
+  ],
+  "panels": {
+    "aa": {
+      "faster_peer_pairs": 3,
+      "metrics": {
+        "commands_per_second": {
+          "paired_ratios": [
+            0.8870327477555868,
+            1.124189764207965,
+            0.719062730879956,
+            1.246040172465995,
+            0.847882014654167,
+            1.3201898376515904
+          ],
+          "parent_first_median": 1.246040172465995,
+          "peer_first_median": 0.847882014654167,
+          "pooled_median": 1.0056112559817758
+        },
+        "cpu_ns_per_op": {
+          "paired_ratios": [
+            1.1644910646895046,
+            0.8646146246404203,
+            1.5024995984260372,
+            0.7560767882708466,
+            1.2078114402122848,
+            0.7072145244930643
+          ],
+          "parent_first_median": 0.7560767882708466,
+          "peer_first_median": 1.2078114402122848,
+          "pooled_median": 1.0145528446649625
+        },
+        "p99_us": {
+          "paired_ratios": [
+            1.0872347460758953,
+            0.7423113370089592,
+            1.5761934963099629,
+            0.7695412922004802,
+            1.3639325091881058,
+            0.7231047307866106
+          ],
+          "parent_first_median": 0.7423113370089592,
+          "peer_first_median": 1.3639325091881058,
+          "pooled_median": 0.9283880191381877
+        },
+        "total_cpu_ns_per_op": {
+          "paired_ratios": [
+            1.114904764576616,
+            0.9101870908520164,
+            1.320786767376574,
+            0.833593529863592,
+            1.1327782118528766,
+            0.7828520910075543
+          ],
+          "parent_first_median": 0.833593529863592,
+          "peer_first_median": 1.1327782118528766,
+          "pooled_median": 1.0125459277143163
+        }
+      },
+      "second_execution_faster_pairs": 6
+    },
+    "ab": {
+      "faster_peer_pairs": 3,
+      "metrics": {
+        "commands_per_second": {
+          "paired_ratios": [
+            0.9357835332546878,
+            1.3591411226327916,
+            0.9433585809183741,
+            1.2793750133681137,
+            0.8114016382329569,
+            1.2519914156984384
+          ],
+          "parent_first_median": 1.2793750133681137,
+          "peer_first_median": 0.9357835332546878,
+          "pooled_median": 1.0976749983084062
+        },
+        "cpu_ns_per_op": {
+          "paired_ratios": [
+            1.0697594227394756,
+            0.6872763103041741,
+            1.0654406688248226,
+            0.7437216323083788,
+            1.3006888194025987,
+            0.7661433076469168
+          ],
+          "parent_first_median": 0.7437216323083788,
+          "peer_first_median": 1.0697594227394756,
+          "pooled_median": 0.9157919882358697
+        },
+        "p99_us": {
+          "paired_ratios": [
+            1.3431765516377527,
+            0.7011973906082336,
+            1.2923925577336615,
+            0.7412259194395796,
+            1.465429768155271,
+            0.8438823146238194
+          ],
+          "parent_first_median": 0.7412259194395796,
+          "peer_first_median": 1.3431765516377527,
+          "pooled_median": 1.0681374361787404
+        },
+        "total_cpu_ns_per_op": {
+          "paired_ratios": [
+            1.049631286746616,
+            0.7701493508158851,
+            1.0442462798917422,
+            0.810471057699973,
+            1.1898264702826566,
+            0.8286455181501314
+          ],
+          "parent_first_median": 0.810471057699973,
+          "peer_first_median": 1.049631286746616,
+          "pooled_median": 0.9364458990209368
+        }
+      },
+      "second_execution_faster_pairs": 6
+    }
+  }
+}
