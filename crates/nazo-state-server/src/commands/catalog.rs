@@ -514,16 +514,15 @@ pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::wrong_arity(out, a.at(0));
         return false;
     }
-    let mut name = a.at(0).to_ascii_lowercase();
-    name.push(b'|');
-    name.extend(a.at(1).iter().map(u8::to_ascii_lowercase));
-    let Some((_, row)) = named(&name) else {
+    let Some((_, metadata)) = super::metadata::named(a.at(0))
+        .and_then(|(_, family)| super::metadata::child(family, a.at(1)))
+    else {
         resp::unknown_command(out, a);
         return false;
     };
-    let arity = row[1].as_i64().expect("command arity");
+    let arity = metadata.arity;
     if (arity > 0 && a.len() != arity as usize) || (arity < 0 && a.len() < (-arity) as usize) {
-        resp::wrong_arity(out, &name);
+        resp::wrong_arity(out, metadata.lookup.as_bytes());
         false
     } else {
         true

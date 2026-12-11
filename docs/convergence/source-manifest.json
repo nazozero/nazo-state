@@ -742,8 +742,8 @@
       "sha256": "1eed09b6b73a31de605a0ec224de23da58a9193259cda446d9bc60b1c90ea24c"
     },
     "crates/nazo-state-server/src/commands/catalog.rs": {
-      "bytes": 19175,
-      "sha256": "f3c22c8bedee852f49e40810d2b1e981db74bca20a6b848e957f0922202a1619"
+      "bytes": 19141,
+      "sha256": "77b657eaf6e09e61211196b1f20e4d7daeeb43f5a7bbb7f6f32871e493799074"
     },
     "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs": {
       "bytes": 5127,
