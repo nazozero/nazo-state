@@ -51,6 +51,25 @@ jobs:
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1
       - name: Check the disabled Probabilistic capability on TCP and embedded commands
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1
+      - name: Check Lua disabled with all other service capabilities retained
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --test tcp --test embedded_commands lua_capability_ --locked -- --test-threads=1
+      - name: Check unsupported function snapshots and Lua dependency closure
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          flags = ['-p', 'nazo-state-server', '--no-default-features', '--features', 'sentinel,vector,timeseries,probabilistic', '--locked']
+          name = 'replication::rdb::function_snapshot_tests::unsupported_function_snapshot_keeps_live_native_rows'
+          result = subprocess.run(['cargo', '+1.100.0', 'test', *flags, '--lib', name, '--', '--exact', '--test-threads=1'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          print(result.stdout, flush=True)
+          if result.returncode or f'test {name} ... ok' not in result.stdout:
+              raise SystemExit('the exact no-Lua RDB oracle did not pass')
+          tree = subprocess.check_output(['cargo', '+1.100.0', 'tree', *flags, '--edges', 'normal', '--prefix', 'none', '--format', '{p}'], text=True)
+          print(tree, flush=True)
+          lua = {'omnilua', 'lua-parse', 'lua-gc', 'lua-types', 'lua-vm', 'lua-stdlib', 'lua-lex', 'nazo-lua-libraries'}
+          found = {line.split()[0] for line in tree.splitlines() if line.split()} & lua
+          if found:
+              raise SystemExit(f'Lua runtime dependencies remain: {sorted(found)}')
+          PY
       - name: Check the combined reduced capability boundary
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1
       - name: Check acceptance tools

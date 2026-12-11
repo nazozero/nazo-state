@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 8321,
-      "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+      "bytes": 9905,
+      "sha256": "cac1e635643ebe2e2dce76a0d130aafbe79127bc26f74834f2d64b78b6baded4"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -1430,8 +1430,8 @@
       "sha256": "041c0cb5db47c745f8431c6cd32bc0e0f689affe0c6903593b1e3236677ee35f"
     },
     "crates/nazo-state-server/tests/protocol/lua.rs": {
-      "bytes": 9219,
-      "sha256": "190ce8cea970cc78b77cac28fedc0302f69470a6a862e2b1920b45f459f7790b"
+      "bytes": 10010,
+      "sha256": "0a4da7bad2a3fe653da47bb215cd35b52847cb54e5ce7563bd3121976c8a4252"
     },
     "crates/nazo-state-server/tests/protocol/lua_capability.rs": {
       "bytes": 9250,

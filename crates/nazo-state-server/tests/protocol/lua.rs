@@ -1,7 +1,7 @@
 use super::{Directory, RespVersion, Server, expect, frame, hello, message};
 use std::io::{Read, Write};
 use std::net::Shutdown;
-use std::sync::Barrier;
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -20,13 +20,18 @@ fn cold_concurrent_lua_dispatches_and_unused_lua_both_allow_shutdown() {
                 // No preceding Lua command or FUNCTION LOAD has started or
                 // prepared a worker before these simultaneous first calls.
                 let peers: Vec<_> = (0..4).map(|_| server.connect()).collect();
-                let start = Barrier::new(peers.len());
                 let mut replies = std::thread::scope(|scope| {
+                    // Drop unsent gates before scope joins if a later spawn
+                    // fails; existing workers can then leave their wait.
+                    let mut starts = Vec::new();
                     let mut joins = Vec::new();
                     for mut socket in peers {
-                        let start = &start;
+                        let (start, ready) = mpsc::channel();
+                        starts.push(start);
                         joins.push(scope.spawn(move || {
-                            start.wait();
+                            if ready.recv().is_err() {
+                                return Vec::new();
+                            }
                             socket
                                 .write_all(&frame(&[
                                     b"EVAL",
@@ -37,6 +42,9 @@ fn cold_concurrent_lua_dispatches_and_unused_lua_both_allow_shutdown() {
                                 .unwrap();
                             message(&mut socket, RespVersion::Resp2)
                         }));
+                    }
+                    for start in starts {
+                        start.send(()).unwrap();
                     }
                     joins
                         .into_iter()
@@ -96,14 +104,17 @@ fn lua_worker_handoffs_preserve_pipeline_order_and_reused_connections() {
                     socket
                 })
                 .collect();
-            let start = Barrier::new(peers.len());
             std::thread::scope(|scope| {
+                let mut starts = Vec::new();
                 for (id, mut socket) in peers.into_iter().enumerate() {
                     let server = &server;
-                    let start = &start;
+                    let (start, ready) = mpsc::channel();
+                    starts.push(start);
                     scope.spawn(move || {
                         let key = format!("handoff-{protocol}-{id}");
-                        start.wait();
+                        if ready.recv().is_err() {
+                            return;
+                        }
                         for turn in 0..8 {
                             let first = 2 * turn + 1;
                             let second = first + 1;
@@ -134,6 +145,11 @@ fn lua_worker_handoffs_preserve_pipeline_order_and_reused_connections() {
                         expect(&mut socket, &[&[b"QUIT"]], b"+OK\r\n");
                         assert_eq!(socket.read(&mut [0]).unwrap(), 0);
                     });
+                }
+                // All peers exist before any gate opens. On a spawn panic,
+                // these senders drop before the scope joins waiting peers.
+                for start in starts {
+                    start.send(()).unwrap();
                 }
             });
         }
