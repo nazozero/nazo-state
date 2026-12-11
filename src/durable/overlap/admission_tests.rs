@@ -2,7 +2,7 @@
 //! of physical and Native callers. Scheduling does not depend on a sleep.
 use super::*;
 use crate::native::{
-    Native, NativeBackend, admission_test_hook as hook,
+    Native, admission_test_hook as hook,
     reduced_search_tests::{Directory, SEARCH, WAIT, catalog, document, image as fixture_image},
 };
 use std::{
@@ -176,7 +176,7 @@ fn group(
             original.test_fail_writes();
         }
         drop(held);
-        let results = handles
+        let results: Vec<Outcome> = handles
             .into_iter()
             .map(|handle| handle.unwrap().join().unwrap())
             .collect();
