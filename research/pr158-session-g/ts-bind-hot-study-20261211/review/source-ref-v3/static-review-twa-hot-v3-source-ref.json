@@ -1,0 +1,149 @@
+{
+  "activation_state": {
+    "authorization": {
+      "bytes": 4106,
+      "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+      "sha256": "b1621e3317fe9caeb89c0a8dba57ef67ca3f3e33c624d84705a0ed6af35a3eb7"
+    },
+    "execution_enabled": false,
+    "independent_reviews": []
+  },
+  "authorship_boundary": "Reviewer authored the unchanged hot runtime producer; root authored this contract reference correction. This receipt independently checks the reference/body/map correction and does not claim a newly independent review of the entire producer.",
+  "blocking_findings": [],
+  "candidate_accepted": false,
+  "freeze": {
+    "bytes": 2576,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v3-source-ref.json",
+    "sha256": "201fbd9d7c4c6296fa367cf4771952ca0daf1662fe5ec89b43f71c2c31177f38"
+  },
+  "new_measurement": false,
+  "new_product_execution": false,
+  "original_archive_reopened": false,
+  "original_failure": {
+    "actual_ELF_bodies": 0,
+    "archive_sha256": "02d99b917dac813a767f9b2188867ae35e45ce847ceb89341d74421af41da934",
+    "artifact_id": 16559725229,
+    "fetch_exit_code": 128,
+    "interpretation": "Unpublished historical input ref failed before source preflight/build; no performance data or product failure was produced. Original failed result and artifact identity remain preserved.",
+    "job_id": 150217718822,
+    "original_stream_proof": {
+      "bytes": 3284,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-member-stream-proof.json",
+      "sha256": "4469c6abbd17eef699848a4f602e29e885ab49e2a79439cbaea013d849b16121"
+    },
+    "product_build_started": false,
+    "product_correctness_or_measurement_failure": false,
+    "run_id": 48851457700,
+    "small_cached_original_text_verified": [
+      {
+        "bytes": 1919,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-text-cache/result.json",
+        "sha256": "2ee3b67ee7271f635718087e86bd14f3358be7458459823937bc71aa744cdddc"
+      },
+      {
+        "bytes": 2063,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-text-cache/inventory.json",
+        "sha256": "f24ee2c7bbb93700d545f89883946e07644543673554a214c782a32025f193d4"
+      },
+      {
+        "bytes": 407,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-text-cache/fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/command.json",
+        "sha256": "f30ab76b7ce32011dca5ed2d485e3afb11676cf991e077607e2a4f27b37c8772"
+      },
+      {
+        "bytes": 505,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-text-cache/fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json",
+        "sha256": "ccf07bb5ef7a524772b1812e4db426584812517a81a40574700378cd913e9cfa"
+      },
+      {
+        "bytes": 87,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-text-cache/fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/stderr.log",
+        "sha256": "9a0c02a3e35d0bdcdb8c7f2ce8bb2170968e03f188f5df94bbba2e9fc603a5b0"
+      }
+    ],
+    "source_acquisition_failure": true,
+    "stages": []
+  },
+  "publication_fix": {
+    "bytes": 3611,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/source-publication-fix.json",
+    "sha256": "62c9f5ea80f71b1bf9238651baa5f93b3530d6df114c0e4ae9fb15a8b4de525f"
+  },
+  "remote_availability_evidence": {
+    "independent_scope": "Root executed the one native fetch of the three public source refs. This reviewer independently resolves both exact Git trees and original/new helper object IDs, hashes the four available published bodies, and does not repeat a network fetch.",
+    "root_native_fetch_receipt": {
+      "all_three_remote_refs_fetched": true,
+      "command": "git fetch --no-tags origin 4a2befe954171448f301977b6ca7b74d7938fdfa cf95c20ee92f00dc7ee46ec387b15a048a8bea16 c847e20f48c6efda07362f6c823f10a352cf8e9f",
+      "exit_code": 0
+    }
+  },
+  "reviewed_at_utc": "2026-12-11T18:57:00.821316+00:00",
+  "reviewer": "/root/twa_capacity_closeout",
+  "runtime_path_review": "Controller gathers the commits from contract.inheritance, completes native availability checks/fetches before source-preflight/helper materialization and every product build. materialize_helpers retains exact byte SHA checks. No hard-coded 713 reference in the runtime logic prevents using the identical public tree.",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.source-publication-static-review.v3",
+  "scope": "Independent narrow review of four inherited commit references and full 12-file runtime map only. No unchanged runtime algorithm re-review, no 345-model rerun, no source gate rerun, no original ZIP read or old audit replay.",
+  "unchanged_measurement_and_gates": true,
+  "verified_change": {
+    "actual_helpers": [
+      {
+        "bytes": 6964,
+        "git_blob": "a18c683a795bc1a3f8af46dc98c2755ae79ac806",
+        "name": "network_driver",
+        "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+        "path": "tools/redis_compat/pr158_native_ts/driver.rs",
+        "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+        "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
+      },
+      {
+        "bytes": 44831,
+        "git_blob": "4024ba763b55945bf5d82f27128543e6fee6113c",
+        "name": "ts_fixture_and_measurement",
+        "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+        "path": "tools/redis_compat/pr158_native_ts/run.py",
+        "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+        "sha256": "5bc5e656489af6aa83c2f0eb11e326882f79d587b5eb8280e8c72c2c9ab2e770"
+      },
+      {
+        "bytes": 18946,
+        "git_blob": "96a88a8239bea76cdc57cd2222bf56ba477221f7",
+        "name": "transparent_connection_observer",
+        "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+        "path": "tools/redis_compat/pr158_native_ts/compatibility.py",
+        "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+        "sha256": "51f80da05aa417d2585275375306327c08160c1ae999f87ba674f6b56741feb7"
+      },
+      {
+        "bytes": 4088,
+        "git_blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
+        "name": "resp_reader",
+        "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+        "path": "tools/redis_compat/wire.py",
+        "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+        "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+      }
+    ],
+    "all_other_contract_bytes_identical": true,
+    "exact_byte_replacement_count": 4,
+    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+    "new_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "old_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+    "old_contract_sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+    "unchanged_runtime_files": 11,
+    "whole_git_tree": "dfa4907ceafbcbce01760807b0b113944e572e89"
+  }
+}

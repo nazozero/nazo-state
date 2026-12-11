@@ -1,0 +1,31 @@
+{
+  "created_at_utc": "2026-12-11T18:55:32.508549+00:00",
+  "execution_enabled": false,
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "no_new_metrics_read": true,
+  "no_product_execution": true,
+  "only_runtime_change": "contract.json: four inheritance.commit strings; all other runtime body hashes identical to v2",
+  "prior_runtime_freeze_sha256": "65a7aa0c3c4c79f1aebc6785a24b2c18b138da88caef833be708a3129150e0dd",
+  "prior_study": "62842f7929a201ac77bd74ade664c5cb31ee885a",
+  "review_required": true,
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.source-publication-freeze.v3",
+  "source_fix": {
+    "bytes": 3611,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/source-publication-fix.json",
+    "sha256": "62c9f5ea80f71b1bf9238651baa5f93b3530d6df114c0e4ae9fb15a8b4de525f"
+  }
+}

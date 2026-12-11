@@ -1,19 +1,19 @@
 {
   "activated_at_utc": "2026-12-11T18:48:46.352829+00:00",
-  "activation_policy": "Root enables this first isolated hot24 study after two exact runtime reviews, ordinary correctness and completed independently verified caller/all-thread facets. All frozen measurements/gates remain unchanged; activation is not product adoption.",
+  "activation_policy": "Prepared correction only: two source-bound independent reviews accept four published identical-tree helper refs; execution remains disabled until the next separate active child.",
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
   "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-  "execution_enabled": true,
+  "execution_enabled": false,
   "independent_reviews": [
     {
-      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-root-hot-v2.json",
-      "reviewer": "/root",
-      "sha256": "25d4eee86231e85d6a648ef88b5c56ac70452b24fcc8f5078f8f60c83cc1dfd2"
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/source-ref-v3/static-review-hll-hot-v3-source-ref.json",
+      "reviewer": "/root/hll_topk_checkpoint",
+      "sha256": "2f157187f140ec05c34a1da7ffd4a73066a9eda048b3719c9eccb2464bd64801"
     },
     {
-      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-hll-hot-v2.json",
-      "reviewer": "/root/hll_topk_checkpoint",
-      "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/source-ref-v3/static-review-twa-hot-v3-source-ref.json",
+      "reviewer": "/root/twa_capacity_closeout",
+      "sha256": "e31962f88ee86e8355f739a114be5795c6f0cb18e298fc8723e48638d3dc8a1b"
     }
   ],
   "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
@@ -48,13 +48,21 @@
       "scope": "ordinary CI including 9 common and 2 private exact tests; not hot default-release build proof"
     }
   },
+  "previous_original_run": {
+    "actual_ELF_bodies": 0,
+    "builds_launched": 0,
+    "head_sha": "62842f7929a201ac77bd74ade664c5cb31ee885a",
+    "measurement_stages": 0,
+    "run_id": 48851457700,
+    "status": "failed before builds at unavailable historical helper ref; original13-member prefix preserved"
+  },
   "runtime_sources": {
     ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
     "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
     "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
     "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
     "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
-    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
     "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
     "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
     "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
@@ -62,5 +70,6 @@
     "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
     "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
   },
-  "schema": "pr158.g.ts-hot.execution-authorization.v1"
+  "schema": "pr158.g.ts-hot.execution-authorization.v1",
+  "source_publication_fix_sha256": "62c9f5ea80f71b1bf9238651baa5f93b3530d6df114c0e4ae9fb15a8b4de525f"
 }

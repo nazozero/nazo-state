@@ -1,0 +1,17 @@
+{
+  "at_utc": "2026-12-11T18:52:59.494671+00:00",
+  "run": 48851457700,
+  "job": 150217718822,
+  "head_sha": "62842f7929a201ac77bd74ade664c5cb31ee885a",
+  "artifact_id": 16559725229,
+  "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/session-g-ts-bind-hot24-default-release-48851457700.zip",
+  "bytes": 220863,
+  "sha256": "02d99b917dac813a767f9b2188867ae35e45ce847ceb89341d74421af41da934",
+  "downloaded_once": true,
+  "archive_opened": false,
+  "decoded_job_log": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure/original-job.log",
+    "bytes": 76163,
+    "sha256": "2bbc72b5c33cc8287acd909b92525a339a511ff533508fe07575dd97914d76d8"
+  }
+}

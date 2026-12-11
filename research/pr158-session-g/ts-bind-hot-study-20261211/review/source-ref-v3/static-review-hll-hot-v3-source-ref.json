@@ -1,0 +1,97 @@
+{
+  "authorization_at_review": "Disabled, reviews empty, full 12-entry map equals this v3 freeze.",
+  "blocking_findings": [],
+  "exact_contract_delta": "Actual new bytes equal original db5 bytes with exactly four 713a2bcc... commit strings replaced by c847e20f...; no other byte changed.",
+  "four_helper_bodies_and_git_blobs_independently_checked": [
+    {
+      "bytes": 6964,
+      "git_blob": "a18c683a795bc1a3f8af46dc98c2755ae79ac806",
+      "name": "network_driver",
+      "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/driver.rs",
+      "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+      "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
+    },
+    {
+      "bytes": 44831,
+      "git_blob": "4024ba763b55945bf5d82f27128543e6fee6113c",
+      "name": "ts_fixture_and_measurement",
+      "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/run.py",
+      "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+      "sha256": "5bc5e656489af6aa83c2f0eb11e326882f79d587b5eb8280e8c72c2c9ab2e770"
+    },
+    {
+      "bytes": 18946,
+      "git_blob": "96a88a8239bea76cdc57cd2222bf56ba477221f7",
+      "name": "transparent_connection_observer",
+      "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/compatibility.py",
+      "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+      "sha256": "51f80da05aa417d2585275375306327c08160c1ae999f87ba674f6b56741feb7"
+    },
+    {
+      "bytes": 4088,
+      "git_blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "name": "resp_reader",
+      "original_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/wire.py",
+      "published_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    }
+  ],
+  "freeze_receipt": {
+    "bytes": 2576,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v3-source-ref.json",
+    "sha256": "201fbd9d7c4c6296fa367cf4771952ca0daf1662fe5ec89b43f71c2c31177f38"
+  },
+  "inherited_v2_review": {
+    "bytes": 14280,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-hll-hot-v2.json",
+    "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+  },
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "new_contract": {
+    "bytes": 17959,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+    "sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6"
+  },
+  "not_done": [
+    "No Rust build, service, measurement or product execution",
+    "No model rerun, archive download, ELF reading or failure-package reading",
+    "No worktree edit, approval activation, push or PR comment"
+  ],
+  "original_failure_scope": "Original 48851457700 and its zero-build/zero-metric failure remain a separate retained result. This review read the bounded source-fix metadata, not that artifact or any measurement output.",
+  "other_11_runtime_files": "Rehashed against v2 and v3 maps; all identical. Their completed v2 static reviews are inherited without reopening their algorithms.",
+  "product_or_performance_accepted": false,
+  "public_fetch_scope": "Root source-publication-fix receipt reports successful native fetch of 4a2, cf95 and c847. This reviewer checked the local exact Git objects/tree/blobs, did not repeat network fetch.",
+  "ready_for_root_activation": true,
+  "reviewed_at_utc": "2026-12-11T18:56:11.655706+00:00",
+  "reviewer": "/root/hll_topk_checkpoint",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.independent-static-review.source-ref-v3",
+  "source_body_mismatches": [],
+  "source_fix_receipt": {
+    "bytes": 3611,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/source-publication-fix.json",
+    "sha256": "62c9f5ea80f71b1bf9238651baa5f93b3530d6df114c0e4ae9fb15a8b4de525f"
+  },
+  "whole_git_trees_independently_checked": {
+    "local_original": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+    "public_replacement": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+    "tree": "dfa4907ceafbcbce01760807b0b113944e572e89"
+  }
+}

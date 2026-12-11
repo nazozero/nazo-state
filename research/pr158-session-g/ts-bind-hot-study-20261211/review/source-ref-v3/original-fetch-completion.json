@@ -1,0 +1,21 @@
+{
+  "affinity_cpus": null,
+  "argv": [
+    "git",
+    "fetch",
+    "--no-tags",
+    "origin",
+    "713a2bccf162bc90810b81d910f7ec45e80174b0"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "ended_at": "2026-12-11T18:49:58.540015+00:00",
+  "ended_ns": 291810171721,
+  "environment": {},
+  "exit_code": 128,
+  "inherited_process_group": null,
+  "own_process_group": true,
+  "pid": 2487,
+  "started_at": "2026-12-11T18:49:58.275314+00:00",
+  "started_ns": 291545473983,
+  "timeout_seconds": 180
+}
