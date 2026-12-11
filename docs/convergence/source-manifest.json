@@ -9058,8 +9058,8 @@
       "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
     },
     "src/byte_memory/usage.rs": {
-      "bytes": 4825,
-      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+      "bytes": 6309,
+      "sha256": "bae68b05efdce2aad0460b67ae4264e096d06348e58bd4c5a643fa372c04da6e"
     },
     "src/byte_memory/watch.rs": {
       "bytes": 11824,

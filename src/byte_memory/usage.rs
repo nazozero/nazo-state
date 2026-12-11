@@ -40,22 +40,6 @@ impl Totals {
             target.load(Ordering::Relaxed)
         }
     }
-    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
-        if before.allocated_bytes != after.allocated_bytes {
-            let current = Self::delta(
-                &self.allocated,
-                before.allocated_bytes,
-                after.allocated_bytes,
-            );
-            self.peak.fetch_max(current, Ordering::Relaxed);
-        }
-        if before.payload_bytes != after.payload_bytes {
-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
-        }
-        if before.keys != after.keys {
-            Self::delta(&self.keys, before.keys, after.keys);
-        }
-    }
     pub(super) fn read(&self) -> MemoryUsage {
         MemoryUsage {
             allocated_bytes: self.allocated.load(Ordering::Relaxed),
@@ -66,15 +50,72 @@ impl Totals {
     }
 }
 
+// The last exact table summary is accessed only while the corresponding
+// table write guard (or exclusive get_mut borrow) is held. Atomics keep the
+// owner Sync without UnsafeCell or a second lock; they are not an unlocked
+// snapshot API and no read-side path consults them.
+struct Accounting {
+    totals: Arc<Totals>,
+    allocated: AtomicUsize,
+    payload: AtomicUsize,
+    keys: AtomicUsize,
+}
+impl Accounting {
+    fn new(totals: Arc<Totals>) -> Self {
+        // Table::default has no owned allocation, payload, or resident keys.
+        Self {
+            totals,
+            allocated: AtomicUsize::new(0),
+            payload: AtomicUsize::new(0),
+            keys: AtomicUsize::new(0),
+        }
+    }
+    fn publish(&self, after: MemoryUsage) {
+        let before = MemoryUsage {
+            allocated_bytes: self.allocated.load(Ordering::Relaxed),
+            payload_bytes: self.payload.load(Ordering::Relaxed),
+            keys: self.keys.load(Ordering::Relaxed),
+            peak_bytes: 0,
+        };
+        // Each existing delta condition also guards its private cache store.
+        // Unchanged counts need neither store, while exact post-images and
+        // global totals still publish before releasing the same table guard.
+        // Callback unwinding reaches this boundary as before; a failed internal
+        // accounting invariant is not a recoverable publication protocol.
+        if before.allocated_bytes != after.allocated_bytes {
+            self.allocated
+                .store(after.allocated_bytes, Ordering::Relaxed);
+            let current = Totals::delta(
+                &self.totals.allocated,
+                before.allocated_bytes,
+                after.allocated_bytes,
+            );
+            self.totals.peak.fetch_max(current, Ordering::Relaxed);
+        }
+        if before.payload_bytes != after.payload_bytes {
+            self.payload.store(after.payload_bytes, Ordering::Relaxed);
+            Totals::delta(
+                &self.totals.payload,
+                before.payload_bytes,
+                after.payload_bytes,
+            );
+        }
+        if before.keys != after.keys {
+            self.keys.store(after.keys, Ordering::Relaxed);
+            Totals::delta(&self.totals.keys, before.keys, after.keys);
+        }
+    }
+}
+
 pub(crate) struct TableLock {
     inner: RwLock<Table>,
-    totals: Arc<Totals>,
+    accounting: Accounting,
 }
 impl TableLock {
     pub(super) fn new(totals: Arc<Totals>) -> Self {
         Self {
             inner: RwLock::new(Table::default()),
-            totals,
+            accounting: Accounting::new(totals),
         }
     }
     pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
@@ -96,36 +137,29 @@ impl TableLock {
     }
     pub(crate) fn write(&self) -> TableWrite<'_> {
         let guard = self.inner.write();
-        let before = guard.memory_usage();
         TableWrite {
             guard,
-            totals: &self.totals,
-            before,
+            accounting: &self.accounting,
         }
     }
     pub(crate) fn try_write(&self) -> Option<TableWrite<'_>> {
         let guard = self.inner.try_write()?;
-        let before = guard.memory_usage();
         Some(TableWrite {
             guard,
-            totals: &self.totals,
-            before,
+            accounting: &self.accounting,
         })
     }
     pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
         let table = self.inner.get_mut();
-        let before = table.memory_usage();
         TableEdit {
             table,
-            totals: &self.totals,
-            before,
+            accounting: &self.accounting,
         }
     }
 }
 pub(crate) struct TableWrite<'a> {
     guard: RwLockWriteGuard<'a, Table>,
-    totals: &'a Totals,
-    before: MemoryUsage,
+    accounting: &'a Accounting,
 }
 impl Deref for TableWrite<'_> {
     type Target = Table;
@@ -140,13 +174,12 @@ impl DerefMut for TableWrite<'_> {
 }
 impl Drop for TableWrite<'_> {
     fn drop(&mut self) {
-        self.totals.publish(self.before, self.guard.memory_usage());
+        self.accounting.publish(self.guard.memory_usage());
     }
 }
 pub(super) struct TableEdit<'a> {
     table: &'a mut Table,
-    totals: &'a Totals,
-    before: MemoryUsage,
+    accounting: &'a Accounting,
 }
 impl Deref for TableEdit<'_> {
     type Target = Table;
@@ -161,6 +194,6 @@ impl DerefMut for TableEdit<'_> {
 }
 impl Drop for TableEdit<'_> {
     fn drop(&mut self) {
-        self.totals.publish(self.before, self.table.memory_usage());
+        self.accounting.publish(self.table.memory_usage());
     }
 }
