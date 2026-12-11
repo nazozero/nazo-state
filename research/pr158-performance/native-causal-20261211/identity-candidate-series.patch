@@ -1,0 +1,447 @@
+From 7cd79e74cc036d2967b0592487d2a3b5af3021de Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Fri, 11 Dec 2026 09:02:06 +0900
+Subject: [PATCH 1/2] Test admitted command identity across nested execution
+ and errors
+
+---
+ .../tests/diagnostics_families.rs             | 82 +++++++++++++++++++
+ 1 file changed, 82 insertions(+)
+
+diff --git a/crates/nazo-state-server/tests/diagnostics_families.rs b/crates/nazo-state-server/tests/diagnostics_families.rs
+index b81661f..14b340f 100644
+--- a/crates/nazo-state-server/tests/diagnostics_families.rs
++++ b/crates/nazo-state-server/tests/diagnostics_families.rs
+@@ -199,3 +199,85 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
+         assert!(reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:count=1\r\n"));
+     }
+ }
++
++#[test]
++fn admitted_identity_preserves_children_errors_rename_and_database_controls() {
++    for version in [RespVersion::Resp2, RespVersion::Resp3] {
++        let store = ByteStore::new(4);
++        let runtime = EmbeddedCommands::memory(&store);
++        let mut client = runtime.connect(version);
++        let mut observer = runtime.connect(version);
++        assert_eq!(
++            ask(&mut client, &[b"HSET", b"typed", b"field", b"value"]),
++            b":1\r\n"
++        );
++        assert_eq!(ask(&mut client, &[b"CONFIG", b"RESETSTAT"]), b"+OK\r\n");
++
++        assert_eq!(ask(&mut client, &[b"SET", b"base", b"v"]), b"+OK\r\n");
++        assert_eq!(ask(&mut client, &[b"gEt", b"base"]), b"$1\r\nv\r\n");
++        assert!(ask(&mut client, &[b"GET", b"typed"]).starts_with(b"-WRONGTYPE "));
++        assert_eq!(
++            ask(&mut client, &[b"SET"]),
++            b"-ERR wrong number of arguments for 'set' command\r\n"
++        );
++        assert_eq!(
++            ask(&mut client, &[b"ReNaMe", b"base", b"renamed"]),
++            b"+OK\r\n"
++        );
++        assert_eq!(ask(&mut client, &[b"GET", b"renamed"]), b"$1\r\nv\r\n");
++
++        assert_eq!(ask(&mut client, &[b"MULTI"]), b"+OK\r\n");
++        assert_eq!(ask(&mut client, &[b"SET", b"tx", b"t"]), b"+QUEUED\r\n");
++        assert_eq!(ask(&mut client, &[b"GET", b"tx"]), b"+QUEUED\r\n");
++        // Queued commands are admitted but have not acquired execution counts.
++        assert_eq!(
++            counters(&mut observer, &["get", "set"]),
++            BTreeMap::from([("get".into(), [3, 0, 1]), ("set".into(), [1, 1, 0])])
++        );
++        assert_eq!(ask(&mut client, &[b"EXEC"]), b"*2\r\n+OK\r\n$1\r\nt\r\n");
++        assert_eq!(
++            ask(
++                &mut client,
++                &[
++                    b"EVAL",
++                    b"redis.call('SET','lua','l');return redis.call('GET','lua')",
++                    b"0",
++                ],
++            ),
++            b"$1\r\nl\r\n"
++        );
++
++        assert_eq!(ask(&mut client, &[b"SELECT", b"2"]), b"+OK\r\n");
++        assert_eq!(ask(&mut client, &[b"SET", b"selected", b"s"]), b"+OK\r\n");
++        assert_eq!(ask(&mut client, &[b"GET", b"selected"]), b"$1\r\ns\r\n");
++        assert_eq!(ask(&mut client, &[b"SELECT", b"0"]), b"+OK\r\n");
++        assert_eq!(
++            ask(&mut client, &[b"GET", b"selected"]),
++            match version {
++                RespVersion::Resp2 => b"$-1\r\n".as_slice(),
++                RespVersion::Resp3 => b"_\r\n",
++            }
++        );
++        assert_eq!(
++            counters(
++                &mut observer,
++                &["get", "set", "rename", "multi", "exec", "eval", "select"],
++            ),
++            BTreeMap::from([
++                ("get".into(), [7, 0, 1]),
++                ("set".into(), [4, 1, 0]),
++                ("rename".into(), [1, 0, 0]),
++                ("multi".into(), [1, 0, 0]),
++                ("exec".into(), [1, 0, 0]),
++                ("eval".into(), [1, 0, 0]),
++                ("select".into(), [2, 0, 0]),
++            ])
++        );
++        let errors = String::from_utf8(ask(&mut observer, &[b"INFO", b"ERRORSTATS"])).unwrap();
++        assert!(errors.contains("errorstat_ERR:count=1\r\n"), "{errors}");
++        assert!(
++            errors.contains("errorstat_WRONGTYPE:count=1\r\n"),
++            "{errors}"
++        );
++    }
++}
+-- 
+2.56.1
+
+
+From b2c0c7742c13c0f7bfcc82cfc78f65a81e690f6f Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Fri, 11 Dec 2026 09:02:06 +0900
+Subject: [PATCH 2/2] Reuse admitted short-command identities in owner
+ observations
+
+Keep the existing short-name classification and CLIENT LIST publication. Carry its generated catalog identity on the command stack into the owning diagnostic scope, retaining full lookup for children, slow names and Sentinel. No TLS or session identity cache is introduced. Source candidate only; runtime and performance validation pending.
+---
+ crates/nazo-state-server/build.rs             | 26 ++++++++
+ crates/nazo-state-server/src/client.rs        | 60 ++-----------------
+ .../src/commands/metadata.rs                  | 21 +++++++
+ crates/nazo-state-server/src/diagnostics.rs   | 27 +++++++--
+ crates/nazo-state-server/src/embedded.rs      |  6 +-
+ crates/nazo-state-server/src/lib.rs           | 15 ++---
+ crates/nazo-state-server/src/session.rs       |  9 +--
+ 7 files changed, 91 insertions(+), 73 deletions(-)
+
+diff --git a/crates/nazo-state-server/build.rs b/crates/nazo-state-server/build.rs
+index 6d5f7d8..a350e10 100644
+--- a/crates/nazo-state-server/build.rs
++++ b/crates/nazo-state-server/build.rs
+@@ -3,6 +3,15 @@
+ use serde_json::Value;
+ use std::{collections::BTreeMap, env, fmt::Write, fs, path::PathBuf};
+ 
++// Preserve the existing CLIENT LIST short-command set and match order.
++const INLINE_COMMANDS: &[&str] = &[
++    "get", "set", "mget", "mset", "del", "unlink", "exists", "incr", "decr", "incrby", "decrby",
++    "getset", "getdel", "getex", "setex", "psetex", "setnx", "strlen", "expire", "pexpire",
++    "expireat", "persist", "ttl", "pttl", "lpush", "rpush", "lpop", "rpop", "lrange", "llen",
++    "hset", "hget", "hmget", "hdel", "hgetall", "sadd", "srem", "scard", "zadd", "zrem", "zrange",
++    "zscore", "zcard", "xadd", "xrange", "xread", "blpop", "brpop", "ping", "echo",
++];
++
+ fn main() {
+     let mut generated = String::new();
+     for (constant, path) in [
+@@ -37,6 +46,23 @@ fn main() {
+             .unwrap();
+         }
+         writeln!(generated, "];\n").unwrap();
++        if constant == "COMMANDS" {
++            writeln!(generated, "#[inline] pub(crate) fn short_identity(raw: &[u8]) -> Option<Identity> {{ Some(Identity(match raw {{").unwrap();
++            for name in INLINE_COMMANDS {
++                let index = catalog
++                    .keys()
++                    .position(|key| key == name)
++                    .expect("inline command identity");
++                assert!(name.len() <= 8);
++                assert!(
++                    !catalog
++                        .keys()
++                        .any(|key| key.starts_with(&format!("{name}|")))
++                );
++                writeln!(generated, "b{name:?} => {index},", name = name).unwrap();
++            }
++            writeln!(generated, "_ => return None, }})) }}").unwrap();
++        }
+         assert!(catalog.len() < u16::MAX as usize);
+         let mut slots = vec![u16::MAX; (catalog.len() * 2).next_power_of_two()];
+         for (index, name) in catalog.keys().enumerate() {
+diff --git a/crates/nazo-state-server/src/client.rs b/crates/nazo-state-server/src/client.rs
+index b1e992c..3039e06 100644
+--- a/crates/nazo-state-server/src/client.rs
++++ b/crates/nazo-state-server/src/client.rs
+@@ -241,74 +241,24 @@ impl Record {
+             );
+         }
+     }
+-    pub(crate) fn note_command(&self, args: Args<'_>) {
++    pub(crate) fn note_command(&self, args: Args<'_>) -> crate::commands::metadata::Identity {
+         let verb = args.at(0);
+         if verb.len() <= 8 {
+             let mut packed = [0u8; 8];
+             packed[..verb.len()].copy_from_slice(verb);
+             packed.make_ascii_lowercase();
+-            if matches!(
+-                &packed[..verb.len()],
+-                b"get"
+-                    | b"set"
+-                    | b"mget"
+-                    | b"mset"
+-                    | b"del"
+-                    | b"unlink"
+-                    | b"exists"
+-                    | b"incr"
+-                    | b"decr"
+-                    | b"incrby"
+-                    | b"decrby"
+-                    | b"getset"
+-                    | b"getdel"
+-                    | b"getex"
+-                    | b"setex"
+-                    | b"psetex"
+-                    | b"setnx"
+-                    | b"strlen"
+-                    | b"expire"
+-                    | b"pexpire"
+-                    | b"expireat"
+-                    | b"persist"
+-                    | b"ttl"
+-                    | b"pttl"
+-                    | b"lpush"
+-                    | b"rpush"
+-                    | b"lpop"
+-                    | b"rpop"
+-                    | b"lrange"
+-                    | b"llen"
+-                    | b"hset"
+-                    | b"hget"
+-                    | b"hmget"
+-                    | b"hdel"
+-                    | b"hgetall"
+-                    | b"sadd"
+-                    | b"srem"
+-                    | b"scard"
+-                    | b"zadd"
+-                    | b"zrem"
+-                    | b"zrange"
+-                    | b"zscore"
+-                    | b"zcard"
+-                    | b"xadd"
+-                    | b"xrange"
+-                    | b"xread"
+-                    | b"blpop"
+-                    | b"brpop"
+-                    | b"ping"
+-                    | b"echo"
+-            ) {
++            if let Some(identity) = crate::commands::metadata::short_identity(&packed[..verb.len()])
++            {
+                 self.last_command
+                     .store(u64::from_le_bytes(packed), Ordering::Release);
+-                return;
++                return identity;
+             }
+         }
+         if let Some((_, metadata)) = crate::commands::metadata::resolve(args) {
+             self.fields.lock().unwrap().command = metadata.lookup;
+             self.last_command.store(1 << 63, Ordering::Release);
+         }
++        crate::commands::metadata::Identity::UNKNOWN
+     }
+     pub(crate) fn reset_options(&self) {
+         self.no_touch.store(false, Ordering::Release);
+diff --git a/crates/nazo-state-server/src/commands/metadata.rs b/crates/nazo-state-server/src/commands/metadata.rs
+index f965227..9bc6ced 100644
+--- a/crates/nazo-state-server/src/commands/metadata.rs
++++ b/crates/nazo-state-server/src/commands/metadata.rs
+@@ -14,6 +14,27 @@ pub(crate) struct Metadata {
+     pub(crate) no_script: bool,
+ }
+ 
++// This value is carried by the command's stack frame, never in client/TLS
++// state that a nested Lua or EXEC command could overwrite. Only generated
++// short-name matches can construct a known ordinary-server identity.
++#[derive(Clone, Copy)]
++pub(crate) struct Identity(u16);
++impl Identity {
++    pub(crate) const UNKNOWN: Self = Self(u16::MAX);
++
++    #[inline]
++    pub(crate) fn resolve(self, args: Args<'_>) -> Option<(usize, &'static Metadata)> {
++        if self.0 != u16::MAX && !crate::sentinel::enabled() {
++            let index = usize::from(self.0);
++            Some((index, &COMMANDS[index]))
++        } else {
++            // Sentinel can be initialized after admission. Its different
++            // catalog must never interpret an ordinary-server ordinal.
++            resolve(args)
++        }
++    }
++}
++
+ include!(concat!(env!("OUT_DIR"), "/command_metadata.rs"));
+ 
+ #[inline]
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index f7d121d..11956a3 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -127,7 +127,21 @@ impl Probe {
+         });
+         self
+     }
+-    pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
++    pub(crate) fn finish(self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
++        self.finish_identified(
++            args,
++            reply,
++            extra_bytes,
++            crate::commands::metadata::Identity::UNKNOWN,
++        );
++    }
++    pub(crate) fn finish_identified(
++        mut self,
++        args: Args<'_>,
++        reply: &[u8],
++        extra_bytes: usize,
++        identity: crate::commands::metadata::Identity,
++    ) {
+         if let Some(start) = self.start.take() {
+             let duration = start.elapsed();
+             let rejected = ACTIVE.get().is_some_and(|active| {
+@@ -155,6 +169,7 @@ impl Probe {
+                             self.hot,
+                             self.cpu,
+                             ACTIVE.get().map_or(0, |active| active.reply_errors),
++                            identity,
+                         );
+                     }
+                 });
+@@ -521,9 +536,11 @@ impl Stats {
+         hot: bool,
+         cpu_start: Option<cpu::Sample>,
+         reply_errors: u64,
++        identity: crate::commands::metadata::Identity,
+     ) {
++        let resolved = identity.resolve(args);
+         if reply.first() == Some(&b'-')
+-            && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
++            && resolved.is_some_and(|(_, metadata)| {
+                 let arity = metadata.arity;
+                 arity > 0 && args.len() != arity as usize
+                     || arity < 0 && args.len() < arity.unsigned_abs() as usize
+@@ -535,7 +552,9 @@ impl Stats {
+         if reply_errors == 0 {
+             self.error(reply);
+         }
+-        let Some(index) = command_index(args) else {
++        let Some((index, metadata)) = resolved.filter(|(_, metadata)| {
++            !metadata.family || metadata.lookup.contains('|') || args.len() == 1
++        }) else {
+             return;
+         };
+         let counters = self
+@@ -561,7 +580,7 @@ impl Stats {
+             }
+         });
+         let threshold = self.slow_us.load(Relaxed);
+-        if !names()[index].skip_slowlog
++        if !metadata.skip_slowlog
+             && threshold >= 0
+             && micros >= threshold as u64
+             && self.slow_len.load(Relaxed) != 0
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+index 5f6bb22..0e13906 100644
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -204,11 +204,11 @@ fn dispatch_inner<E: Engine>(
+ ) -> io::Result<Vec<u8>> {
+     let mut out = Vec::new();
+     delivery.waiters.clients.observe(&session.record);
+-    if !session.authorize(&delivery.waiters.acl, args, &mut out) {
++    let Some(identity) = session.authorize(&delivery.waiters.acl, args, &mut out) else {
+         session.poison();
+         crate::diagnostics::rejected(args, &out);
+         return Ok(out);
+-    }
++    };
+     let waiters = delivery.waiters;
+     let record = session.record.clone();
+     let mut admission = Some(loop {
+@@ -362,7 +362,7 @@ fn dispatch_inner<E: Engine>(
+     if out.as_slice() == b"+QUEUED\r\n" {
+         observation.cancel();
+     } else {
+-        observation.finish(args, &out, 0);
++        observation.finish_identified(args, &out, 0, identity);
+     }
+     if session.wait.is_some() {
+         drop(admission.take());
+diff --git a/crates/nazo-state-server/src/lib.rs b/crates/nazo-state-server/src/lib.rs
+index 8607ef8..9d4eec1 100644
+--- a/crates/nazo-state-server/src/lib.rs
++++ b/crates/nazo-state-server/src/lib.rs
+@@ -537,17 +537,17 @@ impl Connection {
+                     None => self.decoder.command(&self.rx),
+                 };
+                 let _clock = command_clock::CommandClock::enter();
+-                if !self
+-                    .session
+-                    .authorize(&delivery.waiters.acl, args, &mut self.tx)
+-                {
++                let Some(identity) =
++                    self.session
++                        .authorize(&delivery.waiters.acl, args, &mut self.tx)
++                else {
+                     self.session.poison();
+                     diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
+                     self.session.finish_command(&mut self.tx, response_start);
+                     self.decoder.consumed(end);
+                     self.buffered = end < self.rx.len();
+                     continue;
+-                }
++                };
+                 let _authority = self.session.authority_scope();
+                 let asking = self.session.asking;
+                 let waiters = delivery.waiters;
+@@ -940,12 +940,13 @@ impl Connection {
+                     observation.cancel();
+                 } else {
+                     if direct_reply_bytes != 0 {
+-                        observation.finish(args, &[], direct_reply_bytes);
++                        observation.finish_identified(args, &[], direct_reply_bytes, identity);
+                     } else {
+-                        observation.finish(
++                        observation.finish_identified(
+                             args,
+                             self.tx.get(response_start..).unwrap_or_default(),
+                             0,
++                            identity,
+                         );
+                     }
+                 }
+diff --git a/crates/nazo-state-server/src/session.rs b/crates/nazo-state-server/src/session.rs
+index 0685cc4..a3a43cd 100644
+--- a/crates/nazo-state-server/src/session.rs
++++ b/crates/nazo-state-server/src/session.rs
+@@ -599,15 +599,16 @@ impl Session {
+         acl: &crate::acl::Acl,
+         args: Args<'_>,
+         out: &mut Vec<u8>,
+-    ) -> bool {
+-        self.record.note_command(args);
++    ) -> Option<crate::commands::metadata::Identity> {
++        let identity = self.record.note_command(args);
+         if crate::sentinel::enabled() && crate::commands::metadata::resolve(args).is_none() {
+             resp::unknown_command(out, args);
+-            return false;
++            return None;
+         }
+         self.last_client = args.at(0).eq_ignore_ascii_case(b"CLIENT");
+         self.auth.set_client_id(self.id);
+-        self.auth.authorize(acl, args, out) && self.subscribed_admission(args, out)
++        (self.auth.authorize(acl, args, out) && self.subscribed_admission(args, out))
++            .then_some(identity)
+     }
+     pub(super) fn authority_scope(&self) -> Option<crate::acl::Current> {
+         self.auth.enter()
+-- 
+2.56.1
+

@@ -1,0 +1,124 @@
+{
+  "head": "c1c7e8d0186b18839f3dc64fe8519ccc2185335a",
+  "tree": "7f08683e1ba28a3b667242a2826b325a31851afb",
+  "source_clean": true,
+  "source_identity_basis": "full Git tree; inherited source manifest is not used",
+  "scope": "Actual O0 service correctness; not release performance or release CI completion",
+  "filter": null,
+  "target": "lib",
+  "complete": true,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "env": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "512",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "512"
+  },
+  "stages": [
+    {
+      "label": "clean",
+      "command": [
+        "cargo",
+        "clean",
+        "--offline",
+        "--locked",
+        "--profile",
+        "dev",
+        "-p",
+        "nazo-state-server",
+        "-p",
+        "nazo-state",
+        "-p",
+        "nazo-linux-io"
+      ],
+      "exit_code": 0,
+      "seconds": 0.15273364699987724,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/clean.log",
+      "sha256": "4a9d46106a600c2d6e390fd331500aa0f7d65bf47a55249d9bc607a4cb1498c9"
+    },
+    {
+      "label": "build",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--no-run",
+        "--message-format=json-render-diagnostics"
+      ],
+      "exit_code": 0,
+      "seconds": 93.29734113899985,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/build.log",
+      "sha256": "1db0b2070861dca36b17aaec09ce8fa4bf0034b477c86e2508725374a3a68939"
+    },
+    {
+      "label": "list",
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/tests",
+        "--list"
+      ],
+      "exit_code": 0,
+      "seconds": 0.004544753000118362,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/list.log",
+      "sha256": "135d35b079a861bce90cbdd8414578853239fca05a63ea5bb9c1c9e2bef6fd08"
+    },
+    {
+      "label": "tests",
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/tests",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 2.304589350000242,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/tests.log",
+      "sha256": "a65d1fc557632757da0289bf7319ce58f3d47180c42da4ea51b938a6700ba969"
+    }
+  ],
+  "artifact": {
+    "reason": "compiler-artifact",
+    "package_id": "path+file:///workspace/scratch/9b095fa4a08b/dispatch-parent-oracle/crates/nazo-state-server#0.1.0",
+    "manifest_path": "/workspace/scratch/9b095fa4a08b/dispatch-parent-oracle/crates/nazo-state-server/Cargo.toml",
+    "target": {
+      "kind": [
+        "lib"
+      ],
+      "crate_types": [
+        "lib"
+      ],
+      "name": "nazo_state_server",
+      "src_path": "/workspace/scratch/9b095fa4a08b/dispatch-parent-oracle/crates/nazo-state-server/src/lib.rs",
+      "edition": "2024",
+      "doc": true,
+      "doctest": true,
+      "test": true
+    },
+    "profile": {
+      "opt_level": "0",
+      "debuginfo": 0,
+      "debug_assertions": true,
+      "overflow_checks": true,
+      "test": true
+    },
+    "features": [],
+    "filenames": [
+      "/workspace/scratch/9b095fa4a08b/dev-target/debug/build/nazo-state-server/b15d18ae70c2e82c/out/nazo_state_server-b15d18ae70c2e82c"
+    ],
+    "executable": "/workspace/scratch/9b095fa4a08b/dev-target/debug/build/nazo-state-server/b15d18ae70c2e82c/out/nazo_state_server-b15d18ae70c2e82c",
+    "fresh": false
+  },
+  "binary": "/workspace/scratch/9b095fa4a08b/validation/dispatch-parent-tests-v2/tests",
+  "binary_sha256": "cbae472d766474572599245d0914b512daa2c52723e6bac5cbac332a625803f8",
+  "counts": {
+    "passed": 121,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  "source_still_clean": true
+}

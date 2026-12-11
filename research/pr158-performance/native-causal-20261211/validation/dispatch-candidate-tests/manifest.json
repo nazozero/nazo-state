@@ -1,0 +1,124 @@
+{
+  "head": "98d0b7abb8a413df4aec03913f7cbbfae4fe778b",
+  "tree": "1fb2cea63cc1e9d4d38a91853b1b1b95b4a21a4b",
+  "source_clean": true,
+  "source_identity_basis": "full Git tree; inherited source manifest is not used",
+  "scope": "Actual O0 service correctness; not release performance or release CI completion",
+  "filter": null,
+  "target": "lib",
+  "complete": true,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "env": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "512",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "512"
+  },
+  "stages": [
+    {
+      "label": "clean",
+      "command": [
+        "cargo",
+        "clean",
+        "--offline",
+        "--locked",
+        "--profile",
+        "dev",
+        "-p",
+        "nazo-state-server",
+        "-p",
+        "nazo-state",
+        "-p",
+        "nazo-linux-io"
+      ],
+      "exit_code": 0,
+      "seconds": 0.10423268099975758,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/clean.log",
+      "sha256": "61e0af7707ed7bd362c652fc6e1c8ead0b33c5e99daeceb9b4788c655bd207ee"
+    },
+    {
+      "label": "build",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--no-run",
+        "--message-format=json-render-diagnostics"
+      ],
+      "exit_code": 0,
+      "seconds": 94.60079226500011,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/build.log",
+      "sha256": "6712030c8aea70501c5891691348446355d2fb24082e242a16831bdf1f8f1f2a"
+    },
+    {
+      "label": "list",
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/tests",
+        "--list"
+      ],
+      "exit_code": 0,
+      "seconds": 0.012993675999950938,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/list.log",
+      "sha256": "135d35b079a861bce90cbdd8414578853239fca05a63ea5bb9c1c9e2bef6fd08"
+    },
+    {
+      "label": "tests",
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/tests",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 2.377767618999769,
+      "log": "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/tests.log",
+      "sha256": "13c1907d58eab097f5224076678160cd379336012d2864695842c9cd974d4b88"
+    }
+  ],
+  "artifact": {
+    "reason": "compiler-artifact",
+    "package_id": "path+file:///workspace/scratch/9b095fa4a08b/dispatch-read-boundary/crates/nazo-state-server#0.1.0",
+    "manifest_path": "/workspace/scratch/9b095fa4a08b/dispatch-read-boundary/crates/nazo-state-server/Cargo.toml",
+    "target": {
+      "kind": [
+        "lib"
+      ],
+      "crate_types": [
+        "lib"
+      ],
+      "name": "nazo_state_server",
+      "src_path": "/workspace/scratch/9b095fa4a08b/dispatch-read-boundary/crates/nazo-state-server/src/lib.rs",
+      "edition": "2024",
+      "doc": true,
+      "doctest": true,
+      "test": true
+    },
+    "profile": {
+      "opt_level": "0",
+      "debuginfo": 0,
+      "debug_assertions": true,
+      "overflow_checks": true,
+      "test": true
+    },
+    "features": [],
+    "filenames": [
+      "/workspace/scratch/9b095fa4a08b/dev-target/debug/build/nazo-state-server/b15d18ae70c2e82c/out/nazo_state_server-b15d18ae70c2e82c"
+    ],
+    "executable": "/workspace/scratch/9b095fa4a08b/dev-target/debug/build/nazo-state-server/b15d18ae70c2e82c/out/nazo_state_server-b15d18ae70c2e82c",
+    "fresh": false
+  },
+  "binary": "/workspace/scratch/9b095fa4a08b/validation/dispatch-candidate-tests/tests",
+  "binary_sha256": "b3ae964ac14539fedc0034ae30851c3fb43615d62fae46a6b51eca2c97fb6fa8",
+  "counts": {
+    "passed": 121,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  "source_still_clean": true
+}

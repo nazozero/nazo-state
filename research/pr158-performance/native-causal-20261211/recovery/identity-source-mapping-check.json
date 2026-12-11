@@ -1,0 +1,268 @@
+{
+  "parent": "d99565f4b2d8b5b09371f5dc658427fe01b2c6f0",
+  "exact_existing_order": true,
+  "inline_names": 50,
+  "ordinary_catalog_len": 693,
+  "all_short_identities_are_nonfamily": true,
+  "mapping": [
+    {
+      "name": "get",
+      "index": 330,
+      "arity": 2
+    },
+    {
+      "name": "set",
+      "index": 516,
+      "arity": -3
+    },
+    {
+      "name": "mget",
+      "index": 439,
+      "arity": -2
+    },
+    {
+      "name": "mset",
+      "index": 449,
+      "arity": -3
+    },
+    {
+      "name": "del",
+      "index": 243,
+      "arity": -2
+    },
+    {
+      "name": "unlink",
+      "index": 610,
+      "arity": -2
+    },
+    {
+      "name": "exists",
+      "index": 254,
+      "arity": -2
+    },
+    {
+      "name": "incr",
+      "index": 376,
+      "arity": 2
+    },
+    {
+      "name": "decr",
+      "index": 241,
+      "arity": 2
+    },
+    {
+      "name": "incrby",
+      "index": 377,
+      "arity": 3
+    },
+    {
+      "name": "decrby",
+      "index": 242,
+      "arity": 3
+    },
+    {
+      "name": "getset",
+      "index": 335,
+      "arity": 3
+    },
+    {
+      "name": "getdel",
+      "index": 332,
+      "arity": 2
+    },
+    {
+      "name": "getex",
+      "index": 333,
+      "arity": -2
+    },
+    {
+      "name": "setex",
+      "index": 518,
+      "arity": 4
+    },
+    {
+      "name": "psetex",
+      "index": 469,
+      "arity": 4
+    },
+    {
+      "name": "setnx",
+      "index": 519,
+      "arity": 3
+    },
+    {
+      "name": "strlen",
+      "index": 551,
+      "arity": 2
+    },
+    {
+      "name": "expire",
+      "index": 255,
+      "arity": -3
+    },
+    {
+      "name": "pexpire",
+      "index": 460,
+      "arity": -3
+    },
+    {
+      "name": "expireat",
+      "index": 256,
+      "arity": -3
+    },
+    {
+      "name": "persist",
+      "index": 459,
+      "arity": 2
+    },
+    {
+      "name": "ttl",
+      "index": 608,
+      "arity": 2
+    },
+    {
+      "name": "pttl",
+      "index": 472,
+      "arity": 2
+    },
+    {
+      "name": "lpush",
+      "index": 426,
+      "arity": -3
+    },
+    {
+      "name": "rpush",
+      "index": 496,
+      "arity": -3
+    },
+    {
+      "name": "lpop",
+      "index": 424,
+      "arity": -2
+    },
+    {
+      "name": "rpop",
+      "index": 494,
+      "arity": -2
+    },
+    {
+      "name": "lrange",
+      "index": 428,
+      "arity": 4
+    },
+    {
+      "name": "llen",
+      "index": 419,
+      "arity": 2
+    },
+    {
+      "name": "hset",
+      "index": 370,
+      "arity": -4
+    },
+    {
+      "name": "hget",
+      "index": 342,
+      "arity": 3
+    },
+    {
+      "name": "hmget",
+      "index": 355,
+      "arity": -3
+    },
+    {
+      "name": "hdel",
+      "index": 336,
+      "arity": -3
+    },
+    {
+      "name": "hgetall",
+      "index": 343,
+      "arity": 2
+    },
+    {
+      "name": "sadd",
+      "index": 498,
+      "arity": -3
+    },
+    {
+      "name": "srem",
+      "index": 548,
+      "arity": -3
+    },
+    {
+      "name": "scard",
+      "index": 502,
+      "arity": 2
+    },
+    {
+      "name": "zadd",
+      "index": 659,
+      "arity": -4
+    },
+    {
+      "name": "zrem",
+      "index": 681,
+      "arity": -3
+    },
+    {
+      "name": "zrange",
+      "index": 676,
+      "arity": -4
+    },
+    {
+      "name": "zscore",
+      "index": 690,
+      "arity": 3
+    },
+    {
+      "name": "zcard",
+      "index": 660,
+      "arity": 2
+    },
+    {
+      "name": "xadd",
+      "index": 631,
+      "arity": -5
+    },
+    {
+      "name": "xrange",
+      "index": 653,
+      "arity": -4
+    },
+    {
+      "name": "xread",
+      "index": 654,
+      "arity": -4
+    },
+    {
+      "name": "blpop",
+      "index": 146,
+      "arity": -3
+    },
+    {
+      "name": "brpop",
+      "index": 147,
+      "arity": -3
+    },
+    {
+      "name": "ping",
+      "index": 468,
+      "arity": -1
+    },
+    {
+      "name": "echo",
+      "index": 248,
+      "arity": 2
+    }
+  ],
+  "compiled": false,
+  "tested": false,
+  "same_oracle_parent": "569bd926ac7345c242983889bbab49af3d3a79ec",
+  "same_oracle_parent_worktree": "/workspace/scratch/9b095fa4a08b/command-identity-parent",
+  "oracle_patch_sha256": "71a589162fcbf3857fd94b3cfe9af96a528502f664ecd645ff70c826f4864534",
+  "oracle_file": "crates/nazo-state-server/tests/diagnostics_families.rs",
+  "oracle_blob": "14b340fc4422f964b2a90e412544445994cef956",
+  "oracle_command": "cargo test --locked --release -p nazo-state-server --test diagnostics_families",
+  "peer": "No new source-level semantic blocker. Existing concurrent catalog switch/counter-array issue remains outside this candidate. No compilation or runtime validation performed."
+}
