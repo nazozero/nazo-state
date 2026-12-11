@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15271,
+      "sha256": "f5eec4828000727bda97d8b6d0553ec3887ae5f5049ceb6d8dc4e7be053c4968"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-timeseries-r2-readback-r1.yml": {
+      "bytes": 1436,
+      "sha256": "8cb2c78aa6670e95e8339b8d1dce0d40c470a4cfb5c412c84399b1d2dfaba35f"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10816,6 +10820,14 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_timeseries_r2_readback_r1/README.md": {
+      "bytes": 375,
+      "sha256": "63a48a9bc29345c2391dac5768de286bd04993c16416bf076de05ab5b49272ab"
+    },
+    "tools/research/pr158_timeseries_r2_readback_r1/read.py": {
+      "bytes": 7992,
+      "sha256": "b7f961f3ab53de70f985da587ea9ed5e324dcefc0b68bbdf092c50d97fd93537"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
