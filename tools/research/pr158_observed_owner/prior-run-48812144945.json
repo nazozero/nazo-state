@@ -1,0 +1,109 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": 16536208128,
+      "bytes": 46014,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "full",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "parent",
+      "runtime_passed": false,
+      "sha256": "6ee06f88425084c4fa407e0c89b910feb85c92bc870acc58757e0b7635b558d4",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    },
+    {
+      "artifact_id": 16537102601,
+      "bytes": 43596,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "no-lua",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "parent",
+      "runtime_passed": false,
+      "sha256": "e4a3610a8955c9b6b6c76477c5d59a247d37aec1261aedac14ee111f8a2fd265",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    },
+    {
+      "artifact_id": 16536873071,
+      "bytes": 26145,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "minimal",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "parent",
+      "runtime_passed": false,
+      "sha256": "81f4df8f9c3639be35de038086ea9e0bc973d96785320f14f97e5fdd9ecc247b",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    },
+    {
+      "artifact_id": 16536323291,
+      "bytes": 46092,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "full",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "candidate",
+      "runtime_passed": false,
+      "sha256": "c109d9dc95d03936b1267b22614c9834de96db75455db88822c4e9c239e68da9",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    },
+    {
+      "artifact_id": 16536073730,
+      "bytes": 43694,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "no-lua",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "candidate",
+      "runtime_passed": false,
+      "sha256": "8856239373d91c25c7d5c7962613e04339395c4cdec82864d769acf6c946ced8",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    },
+    {
+      "artifact_id": 16537469296,
+      "bytes": 26146,
+      "checksummed_members": 25,
+      "completed_tests": 0,
+      "configuration": "minimal",
+      "error_code": "E0308",
+      "file": "crates/nazo-state-server/src/diagnostics/owner_tests.rs",
+      "line": 70,
+      "role": "candidate",
+      "runtime_passed": false,
+      "sha256": "20cbd2be9b00b43cf919573247bb9ff2416e544331accefc36eb0c1b699d2870",
+      "stop": "compile-tests exit 101; shared encode() match returns bool, expected ()"
+    }
+  ],
+  "candidate": "6e73acabd6a5e2cb562e01fe5ff3f5713b381f2b",
+  "correction": "add one semicolon to shared unit-returning encoder in both arms; no assertions or product delta changed",
+  "head_sha": "3c87ceb2f5cbaf32a1770e1a26c7b437cf8f459b",
+  "ordinary_engine": {
+    "files": [
+      "crates/nazo-state-server/src/diagnostics/owner_error_tests.rs",
+      "crates/nazo-state-server/src/diagnostics.rs"
+    ],
+    "format_job": 150078071951,
+    "not_default_cgu1": true,
+    "release_cgu128_job": 150078071552,
+    "release_cgu128_result": "success",
+    "repair": "exact rustfmt call wrapping and test-module order, identical in both arms",
+    "run_id": 48812144855,
+    "stop": "cargo fmt --all -- --check"
+  },
+  "parent": "296a5981ea3807a17f0558a27a2b66382969013e",
+  "raw_artifacts": "retained in original GitHub Actions run, not rearchived",
+  "run_id": 48812144945,
+  "schema": 1,
+  "status": "all-six-failed-before-runtime"
+}

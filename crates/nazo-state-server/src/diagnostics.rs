@@ -3,6 +3,10 @@
 //! the configured duration is reached. No process-global allocator is changed.
 mod cpu;
 mod hotkeys;
+#[cfg(test)]
+mod owner_error_tests;
+#[cfg(test)]
+mod owner_tests;
 
 use crate::{
     client::{Record, Registry},

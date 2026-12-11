@@ -1,0 +1,18 @@
+{
+  "schema": "pr158-observed-owner-pair-v1",
+  "status": "not-frozen",
+  "profile": "test",
+  "base": {
+    "sha": null,
+    "tree": null
+  },
+  "parent": {
+    "sha": null,
+    "tree": null
+  },
+  "candidate": {
+    "sha": null,
+    "tree": null
+  },
+  "note": "Root fills published commit IDs and independently verified complete tree IDs for this unexecuted pair on actual published base 5e8c32034265a12b35a156f99495fdf901088594, including the inherited embedded/TCP Lua-dependent fixture expectation correction. Local migration IDs are not remote fetch assumptions."
+}
