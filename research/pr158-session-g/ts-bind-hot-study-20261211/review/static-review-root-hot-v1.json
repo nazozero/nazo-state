@@ -1,0 +1,62 @@
+{
+  "schema": "pr158.g.ts-hot.independent-static-review.v1",
+  "reviewer": "session-G-root",
+  "reviewed_at_utc": "2026-12-11T18:24:30.879493+00:00",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "b6e0a040fd238064bf055aeb37988c44584f49cb062377c70f1d6fad3824da92",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "04ac73092d78b3c06b5cfcbeee4eeed2c3f9e6fd72af1b5ba9679311ea29cb07",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "d80e30107db9e772aa8e5810acf01cf8f06a408ecb8c1fb1be250e5bd135744b",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "6485a15bfaa91eeb364cfd91bd92a36c0430d60650c9ddb775bfb1b9340bcd76",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "6a7d39f421c826b1b0551bb2affa993632047553b003b9b2b0ecb024f6726ebe",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "freeze_sha256": "294f7402aeb9acb36d2ff6900cad22568c207d57a8dc97598387381dfdf27039",
+  "product_execution": false,
+  "real_measurement_results_read": false,
+  "ready_for_activation": false,
+  "blocking_findings": [
+    {
+      "id": "root-build-group",
+      "source": "common.command/build.build",
+      "finding": "Inner build commands create new sessions beneath the outer build worker. An outer/global timeout can kill only the outer group and leave inner compiler groups alive.",
+      "required_change": "Keep inner build commands in the group controlled by the outer stage, propagate internal failures, and retain prefix/completion evidence before outer group cleanup."
+    },
+    {
+      "id": "root-source-output-binding",
+      "source": "build.actual_compiler",
+      "finding": "Matching Cargo source to rustc source alone does not independently bind both to the declared active Git source, manifest and target.",
+      "required_change": "Validate concrete per-role original source/cwd/manifest, target environment/outdir and Cargo/rustc output body connection without hard-coding deps layout."
+    },
+    {
+      "id": "root-response-prefix",
+      "source": "observe.snapshot/oracle/direct/reopen capture",
+      "finding": "A semantic ERR assertion or capture exception can occur before raw bytes are saved.",
+      "required_change": "Save exact request and actual Tap response/prefix before assertion, retain complete versus partial status and error metadata. Preserve helper exception Tap data too."
+    },
+    {
+      "id": "peer-wal-before",
+      "source": "observe.kv_observation/ts_observation",
+      "finding": "WAL-before length/hash/stat exists only in a transient row until reopen completes; a failed or mutating reopen loses the original receipt.",
+      "required_change": "Persist each original before/after WAL receipt at its observation point, before reopen or successful state deletion."
+    }
+  ],
+  "confirmed_boundaries": [
+    "24 frozen cells, six exact balanced AA/AB pairs and own-cell AA skip; all unknown and signed raw pair ratios remain.",
+    "All required role CPU/memory metrics and service/complete sums derive from exact workload denominators; KV SET is two commands per batch with batch latency.",
+    "Original immutable clients use ready/measured barriers; endpoint/worker CPU and process residency are separate real PID snapshots, not fabricated zeros.",
+    "Actual service/client /proc executable inode/stat binding uses prehashed binaries outside timed windows.",
+    "Independent baseline standalone oracle and deterministic TS sample bits/full DUMPs; candidate is not its own oracle.",
+    "TS transport verifies current EVAL_RO and real ACL transaction roster, three closed connections, full requests/responses, then direct timing after proxy shutdown.",
+    "Idle KV enters only DEL/SET/GET setup/measurement/final checks; no TS/TopK/HLL seed.",
+    "Native identity/functional controls are untimed; no causality from identical ELF noise.",
+    "Persistent data is reopened same mode/path after actual service SIGKILL; successful body deletion is explicit and failure state remains.",
+    "Cold is a disabled separate proposal; instrumented all-thread private error tasks are not hot/valid-query results."
+  ],
+  "scope": "First root static code/contract review; findings must be closed against a new exact runtime map before activation. No product or statistical threshold change requested."
+}

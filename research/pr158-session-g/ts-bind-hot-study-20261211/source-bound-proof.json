@@ -1,0 +1,101 @@
+{
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "driver_sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15",
+  "files": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+      "identical_between_arms": true,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "crates/nazo-state-server/src/commands/timeseries/query.rs": {
+      "bytes": 22843,
+      "git_blob": "d8e59182b8e9f48cee27e238324bd183f3e48361",
+      "identical_between_arms": true,
+      "sha256": "c5d4cbfe16cd46de7d6d3552f1a5485e3743155fa59dfaebeabf57e6b2ce8ce0"
+    },
+    "crates/nazo-state-server/src/engine.rs": {
+      "bytes": 62311,
+      "git_blob": "27da9bad15f0f67c5404a0fabcc955885194ef39",
+      "identical_between_arms": true,
+      "sha256": "d630c6066574df06324a551a9b726d4bca2b434c6ca2576c89944f8c35860b82"
+    },
+    "crates/nazo-state-server/src/indexing.rs": {
+      "bytes": 5067,
+      "git_blob": "a587e2c9b5de73c4bd8bb4314110eddb4e97fcca",
+      "identical_between_arms": true,
+      "sha256": "dd88a0553bbd0b6a54f8c67a9051eaa225a04bc56f8334895c2fc7dae74cdb3a"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/query.lua": {
+      "bytes": 2470,
+      "git_blob": "c7e2a7cabfbdaba32e38dfb2825c31d2dd6ca9fa",
+      "identical_between_arms": true,
+      "sha256": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee"
+    },
+    "src/commit.rs": {
+      "bytes": 36347,
+      "git_blob": "6ca33a46a3f84838573a310b4e7b54623106ccd2",
+      "identical_between_arms": true,
+      "sha256": "73e1852c1c656580feae38da4bf38fbbadc9518318fe20e1f7afbbd5a07747e1"
+    },
+    "src/database.rs": {
+      "bytes": 12348,
+      "git_blob": "3fb05df93d6ce1ed00a573e6a3d181bf42c8dbf5",
+      "identical_between_arms": true,
+      "sha256": "127c7144d8a8ad18e340f71d9470e8825dd95c9cb71195fda0d2fbe958240073"
+    },
+    "src/durable.rs": {
+      "bytes": 87761,
+      "git_blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+      "identical_between_arms": true,
+      "sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+    },
+    "src/journal.rs": {
+      "bytes": 32768,
+      "git_blob": "e1dafd9d69e51428a28efdc5ecce35453fec433d",
+      "identical_between_arms": true,
+      "sha256": "887dfd2428e761d4bc11a4941c1f29507b24444bbdddfa366c56c1c2dc5a2018"
+    },
+    "src/native/mod.rs": {
+      "bytes": 54545,
+      "git_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+      "identical_between_arms": true,
+      "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+    },
+    "src/native/search/order.rs": {
+      "bytes": 66369,
+      "git_blob": "bc7248a4ceb405e227146c2b1ccba7d3f2ef99bf",
+      "identical_between_arms": true,
+      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+    },
+    "src/route.rs": {
+      "bytes": 7589,
+      "git_blob": "d9779f1234614075b033d6d9443585061e47c74a",
+      "identical_between_arms": true,
+      "sha256": "22249349e63887d427b4b29279ca5d15be5525e70b89e85f0b3831e8e7841425"
+    }
+  },
+  "kv_shape": {
+    "batch_put_bytes": 124,
+    "batch_sets": 2,
+    "database": 0,
+    "declared_get_per_batch": 0,
+    "declared_get_setup": 8192,
+    "declared_set_per_batch": 256,
+    "declared_set_setup": 1048576,
+    "file_magic_bytes": 8,
+    "indexes": 0,
+    "key_bytes": 4,
+    "key_hex": "673a6b76",
+    "missing_delete_conservative_bytes": 27,
+    "ordinary_frame_header_bytes": 20,
+    "setup_plus_missing_delete_and_three_wire_batches_max_bytes": 469,
+    "single_put_bytes": 62,
+    "ttl": null,
+    "value_bytes": 32
+  },
+  "not_performance": true,
+  "schema": "pr158.g.ts-hot.source-bound-ordinary-wal.v1",
+  "scope": "source derivation for fixed empty ordinary-WAL KV fixture; additional three untimed SET-Y/SET-X batches count inside conservative setup allowance. No generic workload, I/O amplification or power-loss claim."
+}

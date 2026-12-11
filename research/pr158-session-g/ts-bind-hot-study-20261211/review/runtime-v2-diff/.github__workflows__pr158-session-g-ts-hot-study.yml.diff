@@ -1,0 +1,23 @@
+--- v1/.github/workflows/pr158-session-g-ts-hot-study.yml
++++ v2/.github/workflows/pr158-session-g-ts-hot-study.yml
+@@ -1,6 +1,9 @@
+ name: PR158 G default-release TS binding hot24 (review gated)
+ 
+ on:
++  push:
++    branches:
++      - research/pr158-session-g-ts-hot-study-20261211
+   workflow_dispatch:
+     inputs:
+       execute:
+@@ -18,7 +21,9 @@
+ 
+ jobs:
+   hot24:
+-    if: inputs.execute == true
++    if: >-
++      (github.event_name == 'push' && github.ref == 'refs/heads/research/pr158-session-g-ts-hot-study-20261211') ||
++      (github.event_name == 'workflow_dispatch' && inputs.execute == true)
+     runs-on: ubuntu-latest
+     timeout-minutes: 200
+     steps:

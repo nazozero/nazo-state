@@ -1,0 +1,64 @@
+name: PR158 G default-release TS binding hot24 (review gated)
+
+on:
+  push:
+    branches:
+      - research/pr158-session-g-ts-hot-study-20261211
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: Explicitly request the independently reviewed enabled hot24 contract
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-g-heavy-research
+  cancel-in-progress: false
+
+jobs:
+  hot24:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/research/pr158-session-g-ts-hot-study-20261211') ||
+      (github.event_name == 'workflow_dispatch' && inputs.execute == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the exact declared Rust toolchain
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Require reviewed activation before any product build
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          root = Path.cwd()
+          sys.path.insert(0, str(root / 'research/pr158-session-g/ts-bind-hot-study-20261211'))
+          from study import authorized
+          authorized(root)
+          PY
+      - name: Run the original frozen 24-cell plan once
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 research/pr158-session-g/ts-bind-hot-study-20261211/study.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/g-ts-hot24-results" \
+            --work "$RUNNER_TEMP/g-ts-hot24-work" \
+            --lock "$RUNNER_TEMP/pr158-session-g-heavy.lock" \
+            --execute
+      - name: Preserve every produced raw record, failed state and each unique ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-ts-bind-hot24-default-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/g-ts-hot24-results/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,166 @@
+--- v1/research/pr158-session-g/ts-bind-hot-study-20261211/build.py
++++ v2/research/pr158-session-g/ts-bind-hot-study-20261211/build.py
+@@ -5,6 +5,7 @@
+ import json
+ import os
+ from pathlib import Path
++import re
+ import shutil
+ import subprocess
+ import sys
+@@ -55,15 +56,30 @@
+     return result
+ 
+ 
+-def actual_compiler(receipts, artifact, expected_rustc, features, *, linked):
++def actual_compiler(receipts, artifact, expected_rustc, features, *, linked, source_root, target_root, role):
+     """Generalize 4a2 actual_compiler selection; preserve actual argv/last -C/cfg logic.
+ 
+     Cargo may defer LTO for an rlib to its final linker. We require the unchanged
+     root release declaration and actual thin LTO on every linked ELF, while
+     recording rlib LTO/bitcode flags exactly instead of inventing --test/--lto.
+     """
+-    name = artifact["target"]["name"].replace("-", "_")
+-    target = Path(artifact["target"]["src_path"]).resolve()
++    source_root, target_root = Path(source_root).resolve(), Path(target_root).resolve()
++    expected = {
++        "core": ("nazo_state", "src/lib.rs", "Cargo.toml", "lib"),
++        "service-library": ("nazo_state_server", "crates/nazo-state-server/src/lib.rs", "crates/nazo-state-server/Cargo.toml", "lib"),
++        "server": ("nazo-state-server", "crates/nazo-state-server/src/main.rs", "crates/nazo-state-server/Cargo.toml", "bin"),
++    }
++    require(role in expected, "unknown actual compiler role")
++    cargo_name, relative_source, relative_manifest, kind = expected[role]
++    name = cargo_name.replace("-", "_")
++    target = source_root / relative_source
++    manifest = source_root / relative_manifest
++    require(artifact["target"]["name"] == cargo_name and kind in artifact["target"]["kind"]
++            and Path(artifact["target"]["src_path"]).is_absolute()
++            and Path(artifact["target"]["src_path"]).resolve() == target
++            and Path(artifact["manifest_path"]).is_absolute()
++            and Path(artifact["manifest_path"]).resolve() == manifest,
++            "Cargo target source/manifest is not the declared original product path")
+     found = []
+     for path in sorted(Path(receipts).glob("*.json")):
+         value = load(path)
+@@ -76,6 +92,11 @@
+     require(len(found) == 1, f"need one actual rustc invocation for {target}: {len(found)}")
+     path, value = found[0]
+     argv = value["argv"]
++    require(Path(value["cwd"]).is_absolute() and Path(value["cwd"]).resolve().is_relative_to(source_root),
++            "actual rustc cwd must be inside the declared original source worktree")
++    require(Path(value["environment"]["CARGO_TARGET_DIR"]).is_absolute()
++            and Path(value["environment"]["CARGO_TARGET_DIR"]).resolve() == target_root,
++            "actual rustc target environment differs from declared target")
+     require(Path(argv[0]).resolve() == Path(expected_rustc).resolve(), "actual rustc is not pinned 1.100.0")
+     opts = []
+     for index, word in enumerate(argv):
+@@ -95,9 +116,37 @@
+     require(artifact["profile"]["opt_level"] == "3" and artifact["profile"]["debuginfo"] == 1
+             and not artifact["profile"]["debug_assertions"] and not artifact["profile"]["test"],
+             "Cargo artifact profile disagrees")
++    outdirs = [argv[i + 1] for i, word in enumerate(argv[:-1]) if word == "--out-dir"]
++    outdirs += [word[len("--out-dir="):] for word in argv if word.startswith("--out-dir=")]
++    require(len(outdirs) == 1 and Path(outdirs[0]).is_absolute()
++            and Path(outdirs[0]).resolve().is_relative_to(target_root / "release"),
++            "actual rustc output must remain in the declared release target (no deps-layout assumption)")
++    require(not any(word == "-o" or word.startswith("-o=") for word in argv), "undeclared direct rustc output")
++    extra = effective.get("extra-filename", "")
++    require(extra == "" or re.fullmatch(r"-[0-9a-f]+", extra), "unexpected actual Cargo extra-filename")
++    emitted = Path(outdirs[0]).resolve() / (("lib" if kind == "lib" else "") + name + extra + (".rlib" if kind == "lib" else ""))
++    if kind == "lib":
++        files = [Path(x) for x in artifact["filenames"] if x.endswith(".rlib")]
++        require(len(files) == 1, "one Cargo rlib output required")
++        cargo_output = files[0]
++    else:
++        cargo_output = Path(artifact["executable"])
++        require(str(cargo_output) in artifact["filenames"], "Cargo ELF missing from actual filenames")
++    require(cargo_output.is_absolute() and cargo_output.resolve().is_relative_to(target_root / "release"),
++            "Cargo output escaped original release target")
++    emitted_body = digest(emitted)
++    same_inode = os.path.samefile(emitted, cargo_output)
++    cargo_body = emitted_body if same_inode else digest(cargo_output)
++    require(cargo_body == emitted_body, "Cargo published output is not byte-identical to actual rustc emission")
++    output_proof = dict(actual_rustc_output=str(emitted), cargo_output=str(cargo_output),
++                        actual_body=emitted_body, cargo_body=cargo_body, same_inode=same_inode,
++                        binding="actual rustc output path plus identical Cargo published bytes")
+     return dict(receipt=str(path), **digest(path), actual_codegen_options=opts,
+                 effective_codegen=effective, actual_cfg=cfg, resolved_source=str(target),
+-                exact_features=sorted(observed), linked=linked)
++                exact_features=sorted(observed), linked=linked,
++                source_binding=dict(role=role, actual_cwd=value["cwd"], source_root=str(source_root),
++                                    actual_source=str(target), original_manifest=str(manifest),
++                                    target_root=str(target_root), actual_out_dir=outdirs[0], output=output_proof))
+ 
+ 
+ def preserve_elf(path, evidence, original_path, arm, role):
+@@ -133,13 +182,13 @@
+     inherited = load(out / "inherited-sources.json")
+     try:
+         require(not active.exists() and not target.exists(), "common build paths must start empty")
+-        command(["git", "worktree", "add", "--detach", str(active), sha], repo, env, folder / "checkout", 180)
++        command(["git", "worktree", "add", "--detach", str(active), sha], repo, env, folder / "checkout", 180, own_group=False)
+         before = source_receipt(active)
+         require(not before["ignored_files"], "original product checkout contains ignored input files")
+         require(before["sha"] == sha and before["tree"] == contract()["products"][arm]["tree"], "wrong original source")
+         write(folder / "original-source.json", before)
+         shutil.copyfile(active / "docs/convergence/source-manifest.json", folder / "original-source-manifest.json")
+-        command([sys.executable, "tools/source_manifest.py", "check"], active, env, folder / "original-manifest-check", 180)
++        command([sys.executable, "tools/source_manifest.py", "check"], active, env, folder / "original-manifest-check", 180, own_group=False)
+         compiler = subprocess.check_output(["rustup", "which", "--toolchain", "1.100.0", "rustc"], text=True).strip()
+         version = subprocess.check_output([compiler, "-vV"], text=True)
+         require("release: 1.100.0\n" in version and "host: x86_64-unknown-linux-gnu\n" in version, "wrong Rust compiler")
+@@ -152,7 +201,7 @@
+                            "G_RUSTC_RECEIPTS": str(receipts), "CARGO_INCREMENTAL": "0"}
+         argv = ["cargo", "+1.100.0", "build", "--release", "--locked", "-p", "nazo-state-server",
+                 "--lib", "--bin", "nazo-state-server", "--message-format=json-render-diagnostics", "-j", "2"]
+-        raw = command(argv, active, build_env, folder / "cargo-build", 3600)
++        raw = command(argv, active, build_env, folder / "cargo-build", 3600, own_group=False)
+         built = artifacts(raw)
+         state["cargo_artifacts"] = built
+ 
+@@ -166,7 +215,8 @@
+         for name, item, features, linked in (("core", native, products["core_features_exact_for_server_dependency"], False),
+                                              ("service-library", service, products["server_features_exact_default"], False),
+                                              ("server", binary, products["server_features_exact_default"], True)):
+-            state.setdefault("compiler_receipts", {})[name] = actual_compiler(receipts, item, compiler, features, linked=linked)
++            state.setdefault("compiler_receipts", {})[name] = actual_compiler(receipts, item, compiler, features, linked=linked,
++                source_root=active, target_root=target, role=name)
+ 
+         def rlib(item):
+             values = [Path(x) for x in item["filenames"] if x.endswith(".rlib")]
+@@ -174,7 +224,9 @@
+             return values[0]
+ 
+         libs = {"nazo_state": rlib(native), "nazo_state_server": rlib(service)}
+-        state["libraries"] = {name: dict(path=str(path), **digest(path)) for name, path in libs.items()}
++        state["libraries"] = {name: dict(path=str(path), **state["compiler_receipts"][role]["source_binding"]["output"]["cargo_body"])
++                              for name, path, role in (("nazo_state", libs["nazo_state"], "core"),
++                                                       ("nazo_state_server", libs["nazo_state_server"], "service-library"))}
+         dirs = sorted({str(Path(f).parent) for row in built for f in row["filenames"]})
+         shared = Path(inherited["shared_driver"]["local_path"])
+         jobs = [("native-driver", shared, None), ("commands-driver", shared, "embedded_commands")]
+@@ -197,7 +249,7 @@
+             cmd += [str(source), "-o", str(output)]
+             # Direct rustc argv is itself the actual launched command. The pinned
+             # workspace wrapper is not misrepresented as observing external drivers.
+-            command(cmd, active, env, folder / ("build-" + role), 600)
++            command(cmd, active, env, folder / ("build-" + role), 600, own_group=False)
+             receipt = preserve_elf(output, out, output, arm, role)
+             receipt.update(source=str(source), source_sha256=digest(source)["sha256"],
+                            actual_command=str(folder / ("build-" + role) / "command.json"),
+@@ -205,11 +257,14 @@
+             state["binaries"][role] = receipt
+             output.unlink()
+         state["binaries"]["server"] = preserve_elf(binary["executable"], out, binary["executable"], arm, "server")
++        require({k: state["binaries"]["server"][k] for k in ("bytes", "sha256")}
++                == state["compiler_receipts"]["server"]["source_binding"]["output"]["cargo_body"],
++                "retained server ELF differs from actual compiler/Cargo output")
+         after = source_receipt(active)
+         write(folder / "source-after-build.json", after)
+         require(before == after, "product source changed during build")
+         moved_source, moved_target = work / ("finished-source-" + arm), work / ("finished-target-" + arm)
+-        command(["git", "worktree", "move", str(active), str(moved_source)], repo, env, folder / "move-source", 180)
++        command(["git", "worktree", "move", str(active), str(moved_source)], repo, env, folder / "move-source", 180, own_group=False)
+         target.rename(moved_target)
+         write(folder / "relocation.json", dict(source_before=str(active), source_after=str(moved_source),
+                 target_before=str(target), target_after=str(moved_target),

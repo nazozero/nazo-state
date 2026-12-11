@@ -1,0 +1,16 @@
+{
+  "executed_product": false,
+  "execution_authorized": false,
+  "finished_at": "2026-12-11T18:31:10.292347+00:00",
+  "measured": false,
+  "passed": true,
+  "preflight_sha256": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+  "preparation_affinity": [
+    6,
+    7,
+    8
+  ],
+  "pure_assertions": 345,
+  "schema": "pr158.g.ts-hot.runtime-preflight.v1",
+  "started_at": "2026-12-11T18:31:10.214897+00:00"
+}

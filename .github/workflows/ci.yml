@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - research/pr158-session-g-ts-hot-study-20261211
   pull_request:
   workflow_dispatch:
 

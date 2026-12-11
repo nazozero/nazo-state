@@ -1,0 +1,509 @@
+{
+  "schema": "pr158.session-g.ts-bind.hot-measurement-freeze.v1",
+  "prepared_at_utc": "2026-12-11T17:36:44.943835+00:00",
+  "execution_enabled": false,
+  "status": "measurement dimensions frozen; execution disabled until implementation and independent source/functional reviews",
+  "scope_counts": {
+    "idle_kv": 12,
+    "distributed_hot": 12,
+    "native_timed": 0
+  },
+  "products": {
+    "baseline": {
+      "sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+    },
+    "candidate": {
+      "sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "tree": "b41bcea0478c1f4f5d6b47a397b7eed027243897",
+      "direct_parent": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "production_module_git_blob": "86b5ebb96136850da0d1253d2d251e0510d37eb7"
+    },
+    "old_failed_fixture_candidate": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+    "existing_resource_study": {
+      "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+      "product_sha": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+      "not_silently_substituted_with_checked_product": true
+    },
+    "unchanged_release_profile": {
+      "rust_toolchain": "1.100.0",
+      "target": "x86_64-unknown-linux-gnu",
+      "opt_level": 3,
+      "lto": "thin",
+      "codegen_units": 1,
+      "debuginfo": 1,
+      "debug_assertions": false
+    },
+    "server_features_exact_default": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "core_features_exact_for_server_dependency": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "inheritance": {
+    "default_release_observer": {
+      "commit": "4a2befe954171448f301977b6ca7b74d7938fdfa",
+      "path": "research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py",
+      "sha256": "4f5599753e0b63fd8d35a176170fe764392a387ca87867057e7369abc23fa610",
+      "bytes": 926
+    },
+    "default_release_profile_logic": {
+      "commit": "4a2befe954171448f301977b6ca7b74d7938fdfa",
+      "path": "research/pr158-session-g/ts-bind-study-20261211/study.py",
+      "function": "actual_compiler",
+      "adaptation": "Keep actual argv, last-effective-codegen and feature validation. Generalize only --test selection to actual service binary/library and direct research driver; do not invent --test or rewrite receipts."
+    },
+    "shared_driver": {
+      "commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+      "path": "tools/redis_compat/pr158_session_g/driver.rs",
+      "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
+    },
+    "source_v1_runner": {
+      "commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+      "path": "tools/redis_compat/pr158_session_g/run.py",
+      "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
+    },
+    "process_sampler": {
+      "commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    "network_driver": {
+      "commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/driver.rs",
+      "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
+    },
+    "ts_fixture_and_measurement": {
+      "commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/run.py",
+      "sha256": "5bc5e656489af6aa83c2f0eb11e326882f79d587b5eb8280e8c72c2c9ab2e770"
+    },
+    "transparent_connection_observer": {
+      "commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/pr158_native_ts/compatibility.py",
+      "sha256": "51f80da05aa417d2585275375306327c08160c1ae999f87ba674f6b56741feb7"
+    },
+    "resp_reader": {
+      "commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+      "path": "tools/redis_compat/wire.py",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    }
+  },
+  "measurement": {
+    "cells_in_order": [
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "memory",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "memory",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "write",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "write",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "sync",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "commands",
+        "mode": "sync",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "memory",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "memory",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "write",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "write",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "sync",
+        "workload": "kv-get",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "idle-kv",
+        "surface": "tcp",
+        "mode": "sync",
+        "workload": "kv-set",
+        "timed_commands_per_sample": 2
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "queryindex",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mget",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-regular",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-aggregate",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-latest",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-large-regular",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-short-raw",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "memory",
+        "workload": "mrange-large-irregular",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "write",
+        "workload": "mrange-short-raw",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "write",
+        "workload": "mrange-large-irregular",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "sync",
+        "workload": "mrange-short-raw",
+        "timed_commands_per_sample": 1
+      },
+      {
+        "facet": "distributed-hot",
+        "surface": "tcp-two-nodes",
+        "mode": "sync",
+        "workload": "mrange-large-irregular",
+        "timed_commands_per_sample": 1
+      }
+    ],
+    "aa_pairs": 6,
+    "ab_pairs": 6,
+    "pair_order": [
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "control",
+        "candidate"
+      ]
+    ],
+    "aa_roles": {
+      "control": "baseline",
+      "candidate": "baseline"
+    },
+    "ab_roles": {
+      "control": "baseline",
+      "candidate": "candidate"
+    },
+    "seed": 15807,
+    "aa_ms": 1000,
+    "ab_ms": 1500,
+    "minimum_samples": 1000,
+    "max_window_ms": 15000,
+    "maximum_samples": {
+      "shared_kv_driver": 100000000,
+      "network_query_driver": 1000000
+    },
+    "warmup": {
+      "shared_kv_driver_batches": 4,
+      "network_query_driver_ms": 200
+    },
+    "thresholds_inclusive": {
+      "throughput": [
+        0.95,
+        1.05
+      ],
+      "cpu_per_command_or_query": [
+        0.95,
+        1.05
+      ],
+      "rss_kib": [
+        0.95,
+        1.05
+      ],
+      "pss_kib": [
+        0.95,
+        1.05
+      ],
+      "p99_us": [
+        0.85,
+        1.15
+      ]
+    },
+    "raw_pair_math": "Keep all six C/B ratios; median of those exact six. Null/nonpositive/nonfinite required denominator makes that metric unknown. Do not delete pairs, compensate AA or pool another run.",
+    "aa_rule": "Complete every predeclared AA cell once. A failed/unknown AA skips only that same AB cell with an explicit record; no favorable rerun.",
+    "ab_rule": "All sample/time/function/original-ELF gates required. Valid adverse cells remain adverse. Unknown and skipped cells remain unresolved. No automatic acceptance.",
+    "unused_scope": "Each idle-kv observation has a fresh independent store/runtime and performs only DEL/SET setup, GET or SET-Y+SET-X timed batches, GET final/reopen. No TS/TopK/HLL seed, warmup, capture or query; compiled features remain full.",
+    "ts_fixture": {
+      "series": 4,
+      "points": 1024,
+      "short_points": 2,
+      "indices_local": [
+        0,
+        2
+      ],
+      "indices_peer": [
+        1,
+        3
+      ],
+      "point_generator": "exact frozen point_rows/seed, finite f64 bit checks via TS.RANGE and all DUMP snapshots, original large timestamps and compaction LATEST fixture"
+    },
+    "ts_oracle": "An independent baseline standalone fixture with all four series supplies canonical and full raw oracle. Verify deterministic timestamp/f64 bits before any comparison; every timed complete public reply equals that frozen raw oracle. Candidate output is not its own oracle.",
+    "transport": {
+      "implementation": "Unchanged existing EVAL_RO plus ACL/MULTI/EXEC where required; each real peer call connects a new TcpStream. No packed candidate or v1/v2 negotiation assertion.",
+      "untimed_repetitions_per_cell_and_observation": 3,
+      "record": "Every connection, full request/response bytes, frame roster, close events, timestamps, raw SHA256 and totals. Timed route is direct, observer costs never included in direct latency claim.",
+      "client_wire": "Keep exact request/oracle files and returned byte denominators. KV GET/SET transfer is separately derived from actual batch commands and confirmed through untimed raw captures.",
+      "scope_exclusions": [
+        "IP/TCP framing overhead",
+        "retransmissions",
+        "kernel socket-buffer peak"
+      ]
+    },
+    "persistence": {
+      "modes": [
+        "memory",
+        "write",
+        "sync"
+      ],
+      "group_modes_allowed": false,
+      "wal_budget_mib": 512,
+      "kv_bounds": {
+        "kv-get": {
+          "setup": 8192,
+          "per_batch": 0
+        },
+        "kv-set": {
+          "setup": 1048576,
+          "per_batch": 256
+        }
+      },
+      "proof_requirement": "Independently bind/recheck source-v1 KV frame bounds at exact 7b/0a4; do not silently label old bound proofs as new source proofs.",
+      "reopen": "Every persistent observation closes its actual store; TCP/TS services use recorded SIGKILL then same mode/directory reopen, no reseeding. Repeat final KV value or all TS raw DUMP/sample bits and selected full public reply after restoring topology only.",
+      "retain": "Original WAL length/hash/stat receipts and reopen commands/results. If successful WAL body is deliberately deleted, record absence explicitly; failed state is retained. Not a power-loss test."
+    },
+    "process_costs": {
+      "embedded": "One actual embedded driver process includes loop/timer/histogram and product execution. No separate client CPU or fake zero value is invented.",
+      "tcp_idle": "Service and immutable shared wire client CPU, RSS/PSS and VmHWM, individually and summed.",
+      "tcp_distributed": "Coordinator, peer and immutable shared client CPU/RSS/PSS individually, service sum and complete execution sum. Include startup/setup/warmup absolute samples and timed before/after samples.",
+      "gate_review": "The exact per-surface metric roster is frozen. Each required metric uses the original inclusive tolerance, all six paired ratios, and explicit unknown handling. Per-role as well as aggregate CPU/memory prevents hiding transfer to the peer or client.",
+      "memory_scope": "Concurrent process RSS/PSS at stated phase boundaries; VmHWM is lifetime RSS. Do not add PSS across time phases or call snapshots an allocation/true PSS peak."
+    },
+    "native_control": {
+      "timed": false,
+      "scope": "Only exact source/actual ELF identity and untimed Native functional control. Identical Native ELF is an identity negative control; no performance attribution from its noise.",
+      "functional_cases": [
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "kv-get",
+          "points": 17,
+          "minimum_samples": 1,
+          "maximum_samples": 1,
+          "warmup_batches": 1,
+          "ms": 1,
+          "not_performance": true
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "ts-upsert-irregular",
+          "points": 17,
+          "minimum_samples": 1,
+          "maximum_samples": 1,
+          "warmup_batches": 1,
+          "ms": 1,
+          "not_performance": true
+        }
+      ]
+    },
+    "resource_isolation": {
+      "cooperative_heavy_lock": "nonblocking exclusive flock; same inherited inode validated; whole subprocess groups cleaned on timeout/error",
+      "role_affinity": "disjoint declared coordinator/peer/client/controller logical CPU sets; record topology; no physical-host-exclusive claim",
+      "no_build_overlap": true
+    },
+    "budgets": {
+      "service_startup_timeout_seconds": 90,
+      "driver_invocation_timeout_seconds": 90,
+      "uncompleted_windows": "remain explicit missing data; no budget-based deletion/reclassification",
+      "overall_seconds": 10800,
+      "ordinary_per_comparison_stage_seconds": 360
+    },
+    "archive": "Save new raw records and each actual ELF once by digest. Exact source/harness via native Git refs. Exclude target/worktree/source copies and any old artifacts; no archive transfer through model context.",
+    "gate_metrics_by_surface": {
+      "commands": [
+        "commands_per_second",
+        "cpu_ns_per_command",
+        "p99_us",
+        "rss_kib",
+        "pss_kib"
+      ],
+      "tcp": [
+        "commands_per_second",
+        "service_cpu_ns_per_command",
+        "client_cpu_ns_per_command",
+        "total_cpu_ns_per_command",
+        "p99_us",
+        "service_rss_kib",
+        "service_pss_kib",
+        "client_rss_kib",
+        "client_pss_kib",
+        "total_rss_kib",
+        "total_pss_kib"
+      ],
+      "tcp-two-nodes": [
+        "requests_per_second",
+        "coordinator_cpu_ns_per_op",
+        "peer_cpu_ns_per_op",
+        "service_cpu_ns_per_op",
+        "client_cpu_ns_per_op",
+        "total_cpu_ns_per_op",
+        "p99_us",
+        "coordinator_rss_kib",
+        "coordinator_pss_kib",
+        "peer_rss_kib",
+        "peer_pss_kib",
+        "service_rss_kib",
+        "service_pss_kib",
+        "client_rss_kib",
+        "client_pss_kib",
+        "total_rss_kib",
+        "total_pss_kib"
+      ]
+    }
+  },
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "prerequisites": [
+    "exact checked 0a4 ordinary correctness must pass",
+    "source-bound existing two-profile 7c6/8ca resource results independently reviewed; preserve identity and establish unchanged production/common fixture before any reuse",
+    "new all-thread resource facet remains separate",
+    "both actual default-release arms/drivers must compile and pass exact untimed functional/source/ELF gates",
+    "root reviews frozen runnable contract and two independent static receipts before enabling"
+  ],
+  "stopping": "A confirmed disqualifying correctness/resource/hot result can terminate not-yet-executed facets. Record each unexecuted facet as unverified; no claim from omitted work.",
+  "runtime_source_hashes": null,
+  "runtime_source_status": "not implemented or reviewed; this document alone cannot authorize execution",
+  "supersedes_proposal": {
+    "path": "hot-contract.proposal-v1.json",
+    "sha256": "07d95a5b14b0ccfefb652d748bd2a389e2f283dc42780b48a26d3d2c515b3ad9"
+  }
+}

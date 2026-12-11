@@ -1,0 +1,220 @@
+{
+  "base_directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation",
+  "created_at_utc": "2026-12-11T18:41:11.824254+00:00",
+  "excluded_from_duplicate_git_attachment": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v1-source",
+      "reason": "Do not copy entire old runtime. The reviewed v2 Git source plus exact reverse patches reconstruct the 12 v1 runtime files and can be checked against the old freeze."
+    },
+    {
+      "paths": [
+        "cold-contract.proposal-v1.json",
+        "hot-contract.freeze-v1.json",
+        "hot-contract.proposal-v1.json",
+        "prospective-plan.v1.json",
+        "preflight.py"
+      ],
+      "reason": "Canonical contract/helper/cold proposal are included in the study Git payload. Large deterministic prospective plan and earlier preparation copies are not needed to validate the final frozen 24-cell contract."
+    },
+    {
+      "paths": [
+        "runtime-preflight.source-first.json",
+        "runtime-preflight.v2.json",
+        "HANDOFF.runtime-v1.md",
+        "preflight-self-check.first.json",
+        "preflight-source.first.json"
+      ],
+      "reason": "Intermediate passed preparation copies remain locally preserved; primary list retains the original pure check, final v1 source gate, both v1 blocking reviews and final v2 evidence without repeated narrative or identical gate output."
+    },
+    {
+      "path": "all previous Native packed / TWA / capacity / TopK / caller resource / all-thread raw artifacts and source digest caches",
+      "reason": "Existing independently preserved objects remain referenced by their prior exact receipts; this hot preparation creates no new performance artifact or ELF and must not duplicate those records."
+    }
+  ],
+  "execution_at_handoff": "disabled; no product build/service/measurement from this preparation task",
+  "file_count": 23,
+  "final_reviews": [
+    {
+      "bytes": 4818,
+      "path": "static-review-root-hot-v2.json",
+      "reviewer": "/root",
+      "sha256": "25d4eee86231e85d6a648ef88b5c56ac70452b24fcc8f5078f8f60c83cc1dfd2"
+    },
+    {
+      "bytes": 14280,
+      "path": "static-review-hll-hot-v2.json",
+      "reviewer": "/root/hll_topk_checkpoint",
+      "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+    }
+  ],
+  "not_done": [
+    "No activation, Git commit or publication by this preparation agent.",
+    "No hot performance, cold first-use P99 or physical-memory acceptance claim."
+  ],
+  "preserved_v1_findings": "The two original v1 reviews retain all four blocking findings; v1 source hashes and exact inverse v2 patches preserve independent reconstruction after v2 Git publication.",
+  "primary_files": [
+    {
+      "bytes": 4851,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v1.json",
+      "relative_path": "runtime-static-freeze-v1.json",
+      "sha256": "294f7402aeb9acb36d2ff6900cad22568c207d57a8dc97598387381dfdf27039"
+    },
+    {
+      "bytes": 5337,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-root-hot-v1.json",
+      "relative_path": "static-review-root-hot-v1.json",
+      "sha256": "68b21a64545eaf27875bb9dabd822d81bc6691994129b60fc5195ac0daf9f467"
+    },
+    {
+      "bytes": 7472,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-hll-hot-v1.json",
+      "relative_path": "static-review-hll-hot-v1.json",
+      "sha256": "fdc3574867a95aaf015d5c89e5268adb94fb0f6c6194561fae8517a125558e02"
+    },
+    {
+      "bytes": 429,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-preflight.first.json",
+      "relative_path": "runtime-preflight.first.json",
+      "sha256": "1e5255514338d3a904d469e1c817f4fe4e25a7241f884e7c7272ce3c80daded3"
+    },
+    {
+      "bytes": 4002,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-preflight.freeze-v1.json",
+      "relative_path": "runtime-preflight.freeze-v1.json",
+      "sha256": "b4b51304fab7d13819ca116dca59cef32fbcdb6ee4904e238764a6e4bc27bc70"
+    },
+    {
+      "bytes": 628,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-manifest-check.receipt.json",
+      "relative_path": "runtime-manifest-check.receipt.json",
+      "sha256": "0b7cf9c36e6daa687b2cd4757f42249dde9e094d0e9e7aeda9c750e608a72cc0"
+    },
+    {
+      "bytes": 6479,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v2.json",
+      "relative_path": "runtime-static-freeze-v2.json",
+      "sha256": "65a7aa0c3c4c79f1aebc6785a24b2c18b138da88caef833be708a3129150e0dd"
+    },
+    {
+      "bytes": 4818,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-root-hot-v2.json",
+      "relative_path": "static-review-root-hot-v2.json",
+      "sha256": "25d4eee86231e85d6a648ef88b5c56ac70452b24fcc8f5078f8f60c83cc1dfd2"
+    },
+    {
+      "bytes": 14280,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-hll-hot-v2.json",
+      "relative_path": "static-review-hll-hot-v2.json",
+      "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+    },
+    {
+      "bytes": 950,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-activation-workflow.json",
+      "relative_path": "runtime-v2-activation-workflow.json",
+      "sha256": "d24e93657427a067f5200c2813735e2a722fdff117d7a04ec01de72972e66df6"
+    },
+    {
+      "bytes": 1693,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff-index.json",
+      "relative_path": "runtime-v2-diff-index.json",
+      "sha256": "b818bc33ff1a6584511b0066c80b4295ef7b0d66fb07e0ff3006c3cb64b76679"
+    },
+    {
+      "bytes": 429,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.first.json",
+      "relative_path": "runtime-v2-preflight.first.json",
+      "sha256": "dc15110f590d592c7d2daa0e45cbb0a44c42262f95e7d81ac25827b33e5545de"
+    },
+    {
+      "bytes": 4002,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.final-source.json",
+      "relative_path": "runtime-v2-preflight.final-source.json",
+      "sha256": "af7d074026b67efb731c4d102e5c449288faeec4ecab8f527d00d58a3a35c18b"
+    },
+    {
+      "bytes": 683,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-manifest-check.json",
+      "relative_path": "runtime-v2-manifest-check.json",
+      "sha256": "2b1ed7162bcaa93a5701e25b40f4e880d7b7472734f42386698feb5a61b98a31"
+    },
+    {
+      "bytes": 56,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-manifest-check.stdout.log",
+      "relative_path": "runtime-v2-manifest-check.stdout.log",
+      "sha256": "70b3363b139f719d7239d3e5257e022733a1b7d588ea974c1e1a017f9f0d40e5"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-manifest-check.stderr.log",
+      "relative_path": "runtime-v2-manifest-check.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4637,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/HANDOFF.runtime-v2.md",
+      "relative_path": "HANDOFF.runtime-v2.md",
+      "sha256": "0d58d388ccea37931b24a53de2d171929b535fa9ac536d76e077f00d7c1f3647"
+    },
+    {
+      "bytes": 673,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/.github__workflows__pr158-session-g-ts-hot-study.yml.diff",
+      "relative_path": "runtime-v2-diff/.github__workflows__pr158-session-g-ts-hot-study.yml.diff",
+      "sha256": "517e819423d6fecd49fd24722f32da6e645818269faf3828f994942a4f846ccd"
+    },
+    {
+      "bytes": 253,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/ordinary-ci-activation-only.diff",
+      "relative_path": "runtime-v2-diff/ordinary-ci-activation-only.diff",
+      "sha256": "2a70b82a84cb66d9d357b1c7802bbc050456879fa7d336d7ecc94b0ba162b8d3"
+    },
+    {
+      "bytes": 11465,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__build.py.diff",
+      "relative_path": "runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__build.py.diff",
+      "sha256": "bdfb8f1ebbdb344a2f54fb3964012b5ede66147688b49548c3f66cf99a9491ca"
+    },
+    {
+      "bytes": 3221,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__common.py.diff",
+      "relative_path": "runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__common.py.diff",
+      "sha256": "a7067a5371b495da947bf7379e2415ef26ce521ff7981c75220875d659ee7dc4"
+    },
+    {
+      "bytes": 14937,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__observe.py.diff",
+      "relative_path": "runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__observe.py.diff",
+      "sha256": "e489b53b905b69a933e6b8502c313281f49976ad284c3f0e621fb17988ec35a9"
+    },
+    {
+      "bytes": 15803,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__preflight.py.diff",
+      "relative_path": "runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__preflight.py.diff",
+      "sha256": "492a9f7ab66023184253ad4202e8bccffa0059248f71e035e2b47a1f36bc1fe9"
+    }
+  ],
+  "runtime_branch": "research/pr158-session-g-ts-hot-study-20261211",
+  "runtime_repo": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.compact-git-delivery.v2",
+  "source_manifest_scope": "At freeze, 2711 entries passed; preserve all original metadata/entries except exact ci.yml push-ignore. Root adds only declared review/authorization entries before prepared and active commits.",
+  "study_git_payload_additionally_includes": [
+    "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+    ".github/workflows/ci.yml",
+    "docs/convergence/source-manifest.json",
+    "the two accepted review bodies at root-selected paths referenced by authorization"
+  ],
+  "total_bytes": 107098
+}

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15283,
+      "sha256": "3c98a4f5d59b3e689e05c8ed00a71102fdf6138c916ccf9b9ad7d5d5a209d22a"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": {
+      "bytes": 2150,
+      "sha256": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -8124,6 +8128,154 @@
     "research/pr158-session-g/ts-bind-20261211/static_preflight.py": {
       "bytes": 7838,
       "sha256": "08a752a9887d4736830b35e4831689069c5c5064a85b3161fbb3b158515f46a9"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/ACTIVATION.md": {
+      "bytes": 1432,
+      "sha256": "d2e577e647e7b6be355b416a7af5122370f25b77a53750670933659946afa2e0"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": {
+      "bytes": 8088,
+      "sha256": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json": {
+      "bytes": 3810,
+      "sha256": "a55db3c12ac62f4b0e7125185a4b0280486167d927ed360c7d0b21de0938570d"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": {
+      "bytes": 17656,
+      "sha256": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": {
+      "bytes": 5736,
+      "sha256": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": {
+      "bytes": 13796,
+      "sha256": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": {
+      "bytes": 17959,
+      "sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": {
+      "bytes": 15051,
+      "sha256": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": {
+      "bytes": 43952,
+      "sha256": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": {
+      "bytes": 19391,
+      "sha256": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/HANDOFF.runtime-v2.md": {
+      "bytes": 4637,
+      "sha256": "0d58d388ccea37931b24a53de2d171929b535fa9ac536d76e077f00d7c1f3647"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/delivery-v2.json": {
+      "bytes": 12433,
+      "sha256": "0c1411e5f8c7536d79b1280efa5785355cdcc4c602f47c35d947da7a267c7bdc"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-manifest-check.receipt.json": {
+      "bytes": 628,
+      "sha256": "0b7cf9c36e6daa687b2cd4757f42249dde9e094d0e9e7aeda9c750e608a72cc0"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-preflight.first.json": {
+      "bytes": 429,
+      "sha256": "1e5255514338d3a904d469e1c817f4fe4e25a7241f884e7c7272ce3c80daded3"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-preflight.freeze-v1.json": {
+      "bytes": 4002,
+      "sha256": "b4b51304fab7d13819ca116dca59cef32fbcdb6ee4904e238764a6e4bc27bc70"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-static-freeze-v1.json": {
+      "bytes": 4851,
+      "sha256": "294f7402aeb9acb36d2ff6900cad22568c207d57a8dc97598387381dfdf27039"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-static-freeze-v2.json": {
+      "bytes": 6479,
+      "sha256": "65a7aa0c3c4c79f1aebc6785a24b2c18b138da88caef833be708a3129150e0dd"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-activation-workflow.json": {
+      "bytes": 950,
+      "sha256": "d24e93657427a067f5200c2813735e2a722fdff117d7a04ec01de72972e66df6"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff-index.json": {
+      "bytes": 1693,
+      "sha256": "b818bc33ff1a6584511b0066c80b4295ef7b0d66fb07e0ff3006c3cb64b76679"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/.github__workflows__pr158-session-g-ts-hot-study.yml.diff": {
+      "bytes": 673,
+      "sha256": "517e819423d6fecd49fd24722f32da6e645818269faf3828f994942a4f846ccd"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/ordinary-ci-activation-only.diff": {
+      "bytes": 253,
+      "sha256": "2a70b82a84cb66d9d357b1c7802bbc050456879fa7d336d7ecc94b0ba162b8d3"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__build.py.diff": {
+      "bytes": 11465,
+      "sha256": "bdfb8f1ebbdb344a2f54fb3964012b5ede66147688b49548c3f66cf99a9491ca"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__common.py.diff": {
+      "bytes": 3221,
+      "sha256": "a7067a5371b495da947bf7379e2415ef26ce521ff7981c75220875d659ee7dc4"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__observe.py.diff": {
+      "bytes": 14937,
+      "sha256": "e489b53b905b69a933e6b8502c313281f49976ad284c3f0e621fb17988ec35a9"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__preflight.py.diff": {
+      "bytes": 15803,
+      "sha256": "492a9f7ab66023184253ad4202e8bccffa0059248f71e035e2b47a1f36bc1fe9"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-manifest-check.json": {
+      "bytes": 683,
+      "sha256": "2b1ed7162bcaa93a5701e25b40f4e880d7b7472734f42386698feb5a61b98a31"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-manifest-check.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-manifest-check.stdout.log": {
+      "bytes": 56,
+      "sha256": "70b3363b139f719d7239d3e5257e022733a1b7d588ea974c1e1a017f9f0d40e5"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-preflight.final-source.json": {
+      "bytes": 4002,
+      "sha256": "af7d074026b67efb731c4d102e5c449288faeec4ecab8f527d00d58a3a35c18b"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/runtime-v2-preflight.first.json": {
+      "bytes": 429,
+      "sha256": "dc15110f590d592c7d2daa0e45cbb0a44c42262f95e7d81ac25827b33e5545de"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-hll-hot-v1.json": {
+      "bytes": 7472,
+      "sha256": "fdc3574867a95aaf015d5c89e5268adb94fb0f6c6194561fae8517a125558e02"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-hll-hot-v2.json": {
+      "bytes": 14280,
+      "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-root-hot-v1.json": {
+      "bytes": 5337,
+      "sha256": "68b21a64545eaf27875bb9dabd822d81bc6691994129b60fc5195ac0daf9f467"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-root-hot-v2.json": {
+      "bytes": 4818,
+      "sha256": "25d4eee86231e85d6a648ef88b5c56ac70452b24fcc8f5078f8f60c83cc1dfd2"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": {
+      "bytes": 4043,
+      "sha256": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": {
+      "bytes": 4372,
+      "sha256": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": {
+      "bytes": 12484,
+      "sha256": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

@@ -1,0 +1,22 @@
+{
+  "after": {
+    "bytes": 15283,
+    "sha256": "3c98a4f5d59b3e689e05c8ed00a71102fdf6138c916ccf9b9ad7d5d5a209d22a"
+  },
+  "authorized_by": "root exact research push path request, 2026-12-11",
+  "before": {
+    "bytes": 15207,
+    "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+  },
+  "diff": {
+    "bytes": 253,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/ordinary-ci-activation-only.diff",
+    "sha256": "2a70b82a84cb66d9d357b1c7802bbc050456879fa7d336d7ecc94b0ba162b8d3"
+  },
+  "exact_change": "Only exclude push on research/pr158-session-g-ts-hot-study-20261211; all other branches, pull_request/manual triggers and product CI jobs unchanged.",
+  "measurement_changed": false,
+  "path": ".github/workflows/ci.yml",
+  "product_base": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "product_execution": false,
+  "schema": "pr158.g.ts-hot.activation-workflow-only.v2"
+}

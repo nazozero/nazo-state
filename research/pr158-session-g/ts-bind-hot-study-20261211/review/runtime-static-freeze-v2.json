@@ -1,0 +1,98 @@
+{
+  "activation_metadata": {
+    "bytes": 3193,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+    "sha256": "d2393aa5ab1120b0a468a492033e5db4efe5d015ad2b1f27b9707217456031eb"
+  },
+  "activation_only_workflow": {
+    "bytes": 950,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-activation-workflow.json",
+    "sha256": "d24e93657427a067f5200c2813735e2a722fdff117d7a04ec01de72972e66df6"
+  },
+  "additional_root_authorized_execution_path": "Hot workflow accepts exact study branch push as well as manual execute; separate ordinary CI only ignores that same study branch push. Runtime remains disabled.",
+  "branch": "research/pr158-session-g-ts-hot-study-20261211",
+  "closed_v1_findings": [
+    "Nested build Git/Cargo/rustc inherit outer stage process group; owner cleanup runs even when its leader already exited.",
+    "Exact Cargo source/manifest, workspace-or-crate cwd, actual rustc target/outdir/emission and Cargo published bytes bind all three product roles; retained server ELF agrees with emission proof.",
+    "Every original before/after WAL receipt is written independently before validation/reopen; rejected bodies retain original observed hash/stat/magic/size.",
+    "Untimed single-response and unchanged verify_samples helper request/response sequence saved before semantic assertions, including exceptional Tap prefixes."
+  ],
+  "contract_sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+  "created_at_utc": "2026-12-11T18:35:05.531505+00:00",
+  "diff_index": {
+    "bytes": 1693,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff-index.json",
+    "sha256": "b818bc33ff1a6584511b0066c80b4295ef7b0d66fb07e0ff3006c3cb64b76679"
+  },
+  "execution_enabled": false,
+  "first_pure_preflight": {
+    "bytes": 429,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.first.json",
+    "sha256": "dc15110f590d592c7d2daa0e45cbb0a44c42262f95e7d81ac25827b33e5545de"
+  },
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "not_done": [
+    "No Cargo/rustc execution, product/service start, measurement, actual runtime result, activation, commit or publication.",
+    "Final two static review receipts and root activation still required.",
+    "All-thread independent actual result remains a separate prerequisite facet."
+  ],
+  "preserved_prior_sources": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v1-source",
+  "prior_freeze": {
+    "bytes": 4851,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v1.json",
+    "sha256": "294f7402aeb9acb36d2ff6900cad22568c207d57a8dc97598387381dfdf27039"
+  },
+  "product_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "product_candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "review_receipt_required_fields": [
+    "reviewer",
+    "blocking_findings (empty only if no static blocker)",
+    "runtime_sources (exact frozen mapping)"
+  ],
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.runtime-static-freeze.v2",
+  "source_manifest": {
+    "all_original_entries_unchanged_except_exact_ci_push_ignore": true,
+    "bytes": 472351,
+    "check": {
+      "bytes": 683,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-manifest-check.json",
+      "sha256": "2b1ed7162bcaa93a5701e25b40f4e880d7b7472734f42386698feb5a61b98a31"
+    },
+    "entries": 2711,
+    "old_entries": 2698,
+    "original_metadata_preserved": true,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/docs/convergence/source-manifest.json",
+    "sha256": "15281874a3b32b56496a8ed6b67f8a58e9d8a7358f42efc5d6853dbbab3dd4e9"
+  },
+  "static_preflight": {
+    "bytes": 4002,
+    "exit_code": 0,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.final-source.json",
+    "product_execution": false,
+    "pure_assertions": 345,
+    "sha256": "af7d074026b67efb731c4d102e5c449288faeec4ecab8f527d00d58a3a35c18b",
+    "source_proof_paths": 12
+  },
+  "unchanged_scope": [
+    "24 original cells, six balanced AA/AB pairs, all denominators, sample/duration/global budgets and threshold gates",
+    "common.metrics and common.comparison exact source bodies unchanged",
+    "full default release product pair and all inherited measurement helpers unchanged",
+    "separate cold proposal remains disabled/unapproved",
+    "README, study controller, contract and source bound proof unchanged"
+  ],
+  "worktree": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study"
+}

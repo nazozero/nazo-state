@@ -1,0 +1,246 @@
+--- v1/research/pr158-session-g/ts-bind-hot-study-20261211/observe.py
++++ v2/research/pr158-session-g/ts-bind-hot-study-20261211/observe.py
+@@ -187,23 +187,127 @@
+                 memory_scope="same-phase process snapshots; lifetime VmHWM auxiliary; no peak PSS claim")
+ 
+ 
+-def wal_receipt(storage, mode, budget, setup_bound=None, per_batch=None, batches=None):
++def wal_receipt(storage, mode, budget, setup_bound=None, per_batch=None, batches=None, *, receipt_path):
++    """Persist the observed file before any validation or later reopen mutation."""
+     wal = storage / "state.wal"
+-    if mode == "memory":
+-        require(not wal.exists(), "Memory unexpectedly created WAL")
+-        return dict(mode=mode, exists=False, not_a_power_loss_test=True)
+-    require(wal.is_file(), "persistent observation lacks ordinary WAL")
+-    with wal.open("rb") as stream:
+-        require(stream.read(8) == b"NZSTATE1", "unexpected WAL format")
+-    item = dict(mode=mode, path=str(wal), **digest(wal), stat=executable_stat(wal),
+-                not_a_power_loss_test=True, budget_bytes=budget)
+-    require(item["bytes"] <= budget, "WAL exceeds frozen budget")
+-    if setup_bound is not None:
+-        bound = setup_bound + per_batch * batches
+-        item.update(source_v1_setup_bound=setup_bound, source_v1_per_batch=per_batch,
+-                    completed_batches=batches, calculated_bound=bound)
+-        require(item["bytes"] <= bound, "WAL exceeds independently bound source-v1 limit")
+-    return item
++    item = dict(mode=mode, path=str(wal), exists=wal.exists(), observed_at=utc(),
++                not_a_power_loss_test=True, budget_bytes=budget, validation_passed=False)
++    write(receipt_path, item)
++    try:
++        if wal.is_file():
++            with wal.open("rb") as stream:
++                item["magic_hex"] = stream.read(8).hex()
++            item.update(digest(wal))
++            item["stat"] = executable_stat(wal)
++        if setup_bound is not None:
++            item.update(source_v1_setup_bound=setup_bound, source_v1_per_batch=per_batch,
++                        completed_batches=batches, calculated_bound=setup_bound + per_batch * batches)
++        # This original receipt is already saved in the evidence directory
++        # when a validation fails or reopening repairs/truncates the WAL.
++        write(receipt_path, item)
++        if mode == "memory":
++            require(not item["exists"], "Memory unexpectedly created WAL")
++        else:
++            require("sha256" in item, "persistent observation lacks ordinary WAL")
++            require(item["magic_hex"] == b"NZSTATE1".hex(), "unexpected WAL format")
++            require(item["bytes"] <= budget, "WAL exceeds frozen budget")
++            if setup_bound is not None:
++                require(item["bytes"] <= item["calculated_bound"], "WAL exceeds independently bound source-v1 limit")
++        item["validation_passed"] = True
++        return item
++    except BaseException as error:
++        item["error"] = repr(error)
++        raise
++    finally:
++        write(receipt_path, item)
++
++
++def untimed_exchange(ctx, client, query, stem):
++    """Save an attempted request and every captured byte before caller assertions."""
++    request = Path(str(stem) + ".request.bin")
++    response = Path(str(stem) + ".response.bin")
++    receipt = Path(str(stem) + ".capture.json")
++    request.write_bytes(ctx.ts.argv_wire(query))
++    item = dict(request_file=str(request), request=digest(request), response_file=str(response),
++                started_at=utc(), response_parse_complete=False, not_performance=True,
++                request_scope="attempted full RESP request; not proof all bytes reached peer",
++                response_scope="actual Tap bytes; may be a truncated response prefix",
++                semantic_assertions="performed by caller after raw evidence is saved")
++    client.reader.data.clear()
++    write(receipt, item)
++    try:
++        reply, raw = ctx.ts.capture(client, query)
++        item["response_parse_complete"] = True
++        return reply, raw
++    except BaseException as error:
++        item["error"] = repr(error)
++        raise
++    finally:
++        response.write_bytes(bytes(client.reader.data))
++        item.update(response=digest(response), finished_at=utc())
++        write(receipt, item)
++
++
++def untimed_helper(ctx, client, stem, helper):
++    """Record the unchanged verify_samples helper's actual request/response sequence.
++
++    The helper does not use capture(), so a failing bit check or DUMP must retain
++    the original Tap sequence too. This wrapper is outside every timed window.
++    """
++    request = Path(str(stem) + ".request.bin")
++    response = Path(str(stem) + ".response.bin")
++    receipt = Path(str(stem) + ".capture.json")
++    request.write_bytes(b"")
++    response.write_bytes(b"")
++    item = dict(request_file=str(request), response_file=str(response), requests=[],
++                started_at=utc(), helper_complete=False, not_performance=True,
++                request_scope="concatenated attempted RESP requests, not proof of delivery",
++                response_scope="actual unchanged helper Tap response sequence, possibly partial")
++    client.reader.data.clear()
++    original = client.request
++    had_override = "request" in vars(client)
++    previous_override = vars(client).get("request")
++
++    def recorded_request(*args):
++        raw = ctx.ts.argv_wire(args)
++        row = dict(request_offset=request.stat().st_size, request_bytes=len(raw),
++                   response_start=len(client.reader.data), response_parse_complete=False)
++        item["requests"].append(row)
++        with request.open("ab") as stream:
++            stream.write(raw)
++        write(receipt, item)
++        try:
++            result = original(*args)
++            row["response_parse_complete"] = True
++            return result
++        except BaseException as error:
++            row["error"] = repr(error)
++            raise
++        finally:
++            row["response_end"] = len(client.reader.data)
++            with response.open("ab") as stream:
++                stream.write(client.reader.data[row["response_start"]:])
++            write(receipt, item)
++
++    write(receipt, item)
++    client.request = recorded_request
++    try:
++        result = helper()
++        item["helper_complete"] = True
++        return result
++    except BaseException as error:
++        item["error"] = repr(error)
++        raise
++    finally:
++        if had_override:
++            client.request = previous_override
++        else:
++            del client.request
++        # Preserve the entire actual helper sequence even for an assertion
++        # between requests, and identify it as a sequence rather than one reply.
++        response.write_bytes(bytes(client.reader.data))
++        item.update(request=digest(request), response=digest(response), finished_at=utc())
++        write(receipt, item)
+ 
+ 
+ def run_reopen(ctx, binary, argv, env, cpus, folder, checksum):
+@@ -256,8 +360,7 @@
+             batches.append(dict(repetition=repeat, request=digest(rq), response=digest(rp),
+                                 request_file=str(rq), response_file=str(rp), replies=observed,
+                                 started_ns=began, completed_ns=time.monotonic_ns(), not_performance=True))
+-        reply, final_raw = ctx.ts.capture(client, ["GET", KEY_KV])
+-        (folder / "final.response.bin").write_bytes(final_raw)
++        reply, final_raw = untimed_exchange(ctx, client, ["GET", KEY_KV], folder / "final")
+         require(reply == ["$", VALUE_X.hex()], "KV controls left wrong final state")
+     write(folder / "result.json", dict(batches=batches, timed_commands_per_batch=len(commands),
+         interval_denominator="sum actual command/reply frames per batch; SET is two operations",
+@@ -313,7 +416,8 @@
+             if surface == "tcp":
+                 row["wire_control"] = kv_capture(ctx, port, workload, folder / "wire-control")
+                 phases["after_untimed_wire_control"] = samples(ctx.sampler, processes)
+-        row["wal_before_reopen"] = wal_receipt(storage, mode, budget, setup, batch, raw["completed_batches"])
++        row["wal_before_reopen"] = wal_receipt(storage, mode, budget, setup, batch, raw["completed_batches"],
++                                               receipt_path=folder / "wal-before-reopen.json")
+         if mode != "memory":
+             with ExitStack() as stack:
+                 if surface == "tcp":
+@@ -322,7 +426,8 @@
+                 argv = [binary["path"], "tcp" if surface == "tcp" else mode,
+                         str(port) if surface == "tcp" else str(storage), workload, "1", str(raw["completed_batches"])]
+                 row["reopen"] = run_reopen(ctx, binary, argv, env, cpus, folder / "reopen-driver", raw["final_checksum"])
+-            row["wal_after_reopen"] = wal_receipt(storage, mode, budget, setup, batch, raw["completed_batches"])
++            row["wal_after_reopen"] = wal_receipt(storage, mode, budget, setup, batch, raw["completed_batches"],
++                                                  receipt_path=folder / "wal-after-reopen.json")
+             require(row["wal_before_reopen"]["sha256"] == row["wal_after_reopen"]["sha256"], "read-only reopen changed WAL")
+         row.update(cell=cell, actual_arm=arm, binary=binary, mode=mode, maximum_samples=maximum,
+                    phases=phases, not_performance=untimed,
+@@ -343,17 +448,17 @@
+ def snapshot(ctx, client, indices, folder, expected=None):
+     """Four fixture cohorts bit-checked, plus full DUMP and range of all six keys."""
+     folder.mkdir(parents=True, exist_ok=False)
+-    checked = ctx.ts.verify_samples(client, indices, ctx.m["ts_fixture"]["points"])
++    checked = untimed_helper(ctx, client, folder / "verify-samples-helper",
++                             lambda: ctx.ts.verify_samples(client, indices, ctx.m["ts_fixture"]["points"]))
+     values = {}
+     for index in indices:
+         for key in ctx.ts.names(index):
+             safe = key.replace(":", "_")
+             item = {}
+             for kind, query in (("dump", ["DUMP", key]), ("range", ["TS.RANGE", key, "-", "+"])):
+-                reply, raw = ctx.ts.capture(client, query)
++                reply, raw = untimed_exchange(ctx, client, query, folder / (safe + "." + kind))
+                 require(reply[0] not in ("-", "!"), "TS snapshot error")
+-                path = folder / (safe + "." + kind + ".bin")
+-                path.write_bytes(raw)
++                path = folder / (safe + "." + kind + ".response.bin")
+                 item[kind] = dict(file=str(path), **digest(path))
+                 if expected is not None:
+                     require(raw == Path(expected[key][kind]["file"]).read_bytes(), "TS snapshot differs from independent baseline: " + key + "/" + kind)
+@@ -376,10 +481,9 @@
+                 if name not in selected:
+                     continue
+                 query = value["command"]
+-                reply, raw = ctx.ts.capture(client, query)
++                reply, raw = untimed_exchange(ctx, client, query, folder / name)
+                 require(reply[0] not in ("-", "!"), "baseline oracle failed")
+                 request, response = folder / (name + ".request.bin"), folder / (name + ".response.bin")
+-                request.write_bytes(ctx.ts.argv_wire(query)); response.write_bytes(raw)
+                 responses[name] = dict(command=query, parsed=reply, request_file=str(request), response_file=str(response),
+                                        request=digest(request), response=digest(response))
+             after = samples(ctx.sampler, {"oracle": (child, binary)})
+@@ -489,8 +593,7 @@
+                 snapshot(ctx, connection, indices, folder / (role + "-seed-snapshot"), expected["states"])
+             phases["seeded"] = samples(ctx.sampler, processes)
+             control = ts_capture(ctx, client, local_port, peer_port, workload, oracle_query, folder / "transport")
+-            reply, raw = ctx.ts.capture(client, query)
+-            (folder / "direct-preflight.response.bin").write_bytes(raw)
++            reply, raw = untimed_exchange(ctx, client, query, folder / "direct-preflight")
+             require(raw == raw_oracle and reply == oracle_query["parsed"], "direct full oracle mismatch before timing")
+             phases["direct_setup_verified"] = samples(ctx.sampler, processes)
+             target = folder / "measurement"
+@@ -521,7 +624,8 @@
+             for role, connection, indices in (("coordinator", client, [0, 2]), ("peer", remote, [1, 3])):
+                 snapshot(ctx, connection, indices, folder / (role + "-final-snapshot"), expected["states"])
+             phases["final_state_verified"] = samples(ctx.sampler, processes)
+-        row["wal_before_reopen"] = {role: wal_receipt(storage / role, mode, budget) for role in ("coordinator", "peer")}
++        row["wal_before_reopen"] = {role: wal_receipt(storage / role, mode, budget,
++            receipt_path=folder / (role + "-wal-before-reopen.json")) for role in ("coordinator", "peer")}
+         require(sum(x.get("bytes", 0) for x in row["wal_before_reopen"].values()) <= budget, "combined two-node WAL exceeds frozen budget")
+         if mode != "memory":
+             with ExitStack() as stack:
+@@ -534,12 +638,12 @@
+                 for role, connection, indices in (("coordinator", client, [0, 2]), ("peer", remote, [1, 3])):
+                     snapshot(ctx, connection, indices, folder / (role + "-reopen-snapshot"), expected["states"])
+                 ctx.ts.configure(client, local_port, peer_port)
+-                reply, actual = ctx.ts.capture(client, query)
+-                (folder / "reopen-public.response.bin").write_bytes(actual)
++                reply, actual = untimed_exchange(ctx, client, query, folder / "reopen-public")
+                 write(folder / "reopen-public.json", dict(command=query, reply=reply, restored_topology_only=True,
+                       state_reseeded=False, coordinator_path=str(storage / "coordinator"), peer_path=str(storage / "peer"), mode=mode))
+                 require(actual == raw_oracle and reply == oracle_query["parsed"], "reopened full query differs")
+-            row["wal_after_reopen"] = {role: wal_receipt(storage / role, mode, budget) for role in ("coordinator", "peer")}
++            row["wal_after_reopen"] = {role: wal_receipt(storage / role, mode, budget,
++                receipt_path=folder / (role + "-wal-after-reopen.json")) for role in ("coordinator", "peer")}
+             require(sum(x["bytes"] for x in row["wal_after_reopen"].values()) <= budget, "combined reopened WAL exceeds frozen budget")
+             require(all(row["wal_before_reopen"][r]["sha256"] == row["wal_after_reopen"][r]["sha256"] for r in ("coordinator", "peer")), "read-only TS reopen changed WAL")
+         row.update(cell=cell, actual_arm=arm, mode=mode, phases=phases,

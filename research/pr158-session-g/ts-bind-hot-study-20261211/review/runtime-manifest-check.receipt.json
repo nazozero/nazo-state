@@ -1,0 +1,23 @@
+{
+  "schema": "pr158.g.ts-hot.observed-static-manifest-check.v1",
+  "recorded_at_utc": "2026-12-11T18:15:37.197045+00:00",
+  "command": [
+    "taskset",
+    "-c",
+    "6-8",
+    "python3",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study",
+  "observed_exit_code": 0,
+  "observed_stdout": {
+    "passed": true,
+    "files": 2711,
+    "failures": []
+  },
+  "original_tool_chunk_id": "50355a",
+  "manifest_sha256": "741b0f1b4dc6b2e643be67f9992e74c20d10ba86f2799810074d808580e408cb",
+  "not_a_product_build_or_measurement": true,
+  "not_rerun_for_receipt": true
+}

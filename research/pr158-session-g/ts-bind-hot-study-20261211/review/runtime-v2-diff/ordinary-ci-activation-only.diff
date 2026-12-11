@@ -1,0 +1,11 @@
+--- 0a457b40439fd92f8b18e8275fc6d7bb06031ebc/.github/workflows/ci.yml
++++ v2/.github/workflows/ci.yml
+@@ -2,6 +2,8 @@
+ 
+ on:
+   push:
++    branches-ignore:
++      - research/pr158-session-g-ts-hot-study-20261211
+   pull_request:
+   workflow_dispatch:
+ 

@@ -1,0 +1,152 @@
+{
+  "schema": "pr158.session-g.ts-bind.cold-contract.proposal.v1",
+  "prepared_at_utc": "2026-12-11T17:35:31.354006+00:00",
+  "execution_enabled": false,
+  "budget_frozen": false,
+  "separate_facet": true,
+  "products": {
+    "baseline": {
+      "sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+    },
+    "candidate": {
+      "sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "tree": "b41bcea0478c1f4f5d6b47a397b7eed027243897",
+      "direct_parent": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "production_module_git_blob": "86b5ebb96136850da0d1253d2d251e0510d37eb7"
+    },
+    "old_failed_fixture_candidate": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+    "existing_resource_study": {
+      "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+      "product_sha": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+      "not_silently_substituted_with_checked_product": true
+    },
+    "unchanged_release_profile": {
+      "rust_toolchain": "1.100.0",
+      "target": "x86_64-unknown-linux-gnu",
+      "opt_level": 3,
+      "lto": "thin",
+      "codegen_units": 1,
+      "debuginfo": 1,
+      "debug_assertions": false
+    },
+    "server_features_exact_default": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "core_features_exact_for_server_dependency": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "population": {
+    "modes": [
+      "memory",
+      "write",
+      "sync"
+    ],
+    "phases": [
+      "aa",
+      "ab"
+    ],
+    "blocks_per_phase_mode": 6,
+    "fresh_coordinator_events_per_role_block": 167,
+    "fresh_events_per_role_mode_phase": 1002,
+    "total_fresh_coordinator_events": 12024,
+    "pair_order": [
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "candidate",
+        "control"
+      ],
+      [
+        "control",
+        "candidate"
+      ]
+    ],
+    "no_warm_request_substitution": true,
+    "p99_minimum_fresh_events_per_role_mode_phase": 1000,
+    "aggregation": "All 6 predeclared balanced blocks form one cold population per role/mode/phase; each block is not advertised as 1000 P99 samples."
+  },
+  "path": {
+    "fresh_FE": "A new service process and new store for every event. The same exact per-arm service ELF/mode and immutable client driver. Baseline full standalone oracle comes from a distinct process.",
+    "allowed_before_first_distributed_query": [
+      "local TS.CREATE/TS.MADD/TS.CREATERULE/TS.ADD seed on the fresh FE",
+      "SET/GET/PING",
+      "explicit local ACL SETUSER/GETUSER/AUTH as declared",
+      "TIMESERIES.CLUSTERSET topology configuration"
+    ],
+    "proof": "timeseries_cluster::query contains only QUERYINDEX, QUERYLABELS, MGET, MRANGE, MREVRANGE; dispatch returns before worker creation for every permitted local setup command. CLUSTERSET only changes topology Source. Check pre-task /proc task names and preserve all setup command traces.",
+    "forbidden_before_measurement": [
+      "any of the five distributed TS query classes",
+      "old suite captures",
+      "old transport byte_audit on that FE",
+      "warmup request on that FE"
+    ],
+    "peer": "Fresh per declared balanced block, exact matching arm/mode; deterministic data seeded outside the fresh-FE first-query interval but included in recorded whole-block preparation costs. Any peer permission/connection preparation uses local PING/AUTH/ACL commands; no claim of warming or reusing a coordinator-internal connection.",
+    "connection": "collect opens a new TcpStream for every real peer call; first task includes actual connect and applicable remote AUTH/ACL transaction costs."
+  },
+  "measurements": {
+    "latencies": [
+      "startup-to-ready",
+      "setup interval",
+      "first distributed response only",
+      "full FE creation/setup through first response"
+    ],
+    "cpu": "Keep startup, setup and first-task increments plus absolute whole-lifecycle FE CPU and client/peer contributions. Include backend per-block startup/seed as a separate observed component and in total block CPU; no hidden preparation transfer.",
+    "memory": "Per-process PSS/RSS at startup/setup/first-reply boundaries, concurrent sums and lifetime VmHWM. Never sum memory over time or call snapshots a true peak.",
+    "allocation": "Separate peer-authored all-thread requested-allocation/teardown fixture; this uninstrumented CPU/PSS study neither replaces nor inherits caller-only allocation claims."
+  },
+  "planning_estimate_only": {
+    "assumed_seconds_per_fresh_FE_event": [
+      0.25,
+      0.5,
+      1.0
+    ],
+    "corresponding_minutes_for_12024_events": [
+      50.1,
+      100.2,
+      200.4
+    ],
+    "not_measured": true,
+    "excluded_from_estimate": [
+      "build",
+      "backend seed/preparation",
+      "timeouts/reopen checks",
+      "I/O evidence"
+    ],
+    "total_budget_seconds": null
+  },
+  "gates": "P99 unavailable below 1000 actual fresh events per role/mode/phase. No pooling with hot data, no retries, no AA correction or deletion. Exact first-query workload and total budget are pending prospective freeze.",
+  "eligibility": "May remain unexecuted if confirmed earlier correctness/resource/hot rejection already rules out this candidate. Mark it unverified rather than spending another cold run on a discarded candidate."
+}

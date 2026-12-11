@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "python3",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study",
+  "ended_at": "2026-12-11T18:34:21.169668+00:00",
+  "exit_code": 0,
+  "logs": {
+    "runtime-v2-manifest-check.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime-v2-manifest-check.stdout.log": {
+      "bytes": 56,
+      "sha256": "70b3363b139f719d7239d3e5257e022733a1b7d588ea974c1e1a017f9f0d40e5"
+    }
+  },
+  "manifest_sha256": "15281874a3b32b56496a8ed6b67f8a58e9d8a7358f42efc5d6853dbbab3dd4e9",
+  "started_at": "2026-12-11T18:34:19.790529+00:00"
+}

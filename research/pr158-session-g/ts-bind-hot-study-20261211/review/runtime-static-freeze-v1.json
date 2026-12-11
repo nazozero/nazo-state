@@ -1,0 +1,72 @@
+{
+  "activation_metadata": {
+    "currently_disabled": true,
+    "not_in_runtime_hash_set": "Only root activation/review references may change; exact source/measurement guards remain mandatory.",
+    "path": "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+    "sha256": "adc627e0f93161053b87b9443f5aae5635765500c02d4d6478fbf7e13e3f0de6"
+  },
+  "branch": "research/pr158-session-g-ts-hot-study-20261211",
+  "contract_sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+  "created_at_utc": "2026-12-11T18:13:54.552031+00:00",
+  "execution_enabled": false,
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "not_done": [
+    "No product build, Rust typecheck, service, benchmark, workflow dispatch, commit or publication.",
+    "Two source-bound independent static review receipts required before root activation.",
+    "Actual default-release source/compiler/ELF and driver functionality gates still must execute.",
+    "Separate all-thread resource evidence and any cold decision are not hot data."
+  ],
+  "product_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "product_candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "review_receipt_required_fields": [
+    "reviewer",
+    "blocking_findings (empty only if no static blocker)",
+    "runtime_sources (exact frozen mapping)"
+  ],
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "b6e0a040fd238064bf055aeb37988c44584f49cb062377c70f1d6fad3824da92",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "04ac73092d78b3c06b5cfcbeee4eeed2c3f9e6fd72af1b5ba9679311ea29cb07",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "d80e30107db9e772aa8e5810acf01cf8f06a408ecb8c1fb1be250e5bd135744b",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "6485a15bfaa91eeb364cfd91bd92a36c0430d60650c9ddb775bfb1b9340bcd76",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "6a7d39f421c826b1b0551bb2affa993632047553b003b9b2b0ecb024f6726ebe",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.runtime-static-freeze.v1",
+  "source_manifest": {
+    "added_paths": [
+      "research/pr158-session-g/ts-bind-hot-study-20261211/README.md",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/build.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/common.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/study.py",
+      ".github/workflows/pr158-session-g-ts-hot-study.yml",
+      "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json"
+    ],
+    "metadata_preserved": true,
+    "new_entries": 2711,
+    "old_entries": 2698,
+    "path": "docs/convergence/source-manifest.json",
+    "sha256": "741b0f1b4dc6b2e643be67f9992e74c20d10ba86f2799810074d808580e408cb",
+    "unchanged_original_entries": true
+  },
+  "static_preflight": {
+    "exit_code": 0,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-preflight.freeze-v1.json",
+    "pure_assertions": 283,
+    "sha256": "b4b51304fab7d13819ca116dca59cef32fbcdb6ee4904e238764a6e4bc27bc70",
+    "source_proof_paths": 12
+  },
+  "worktree": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study"
+}

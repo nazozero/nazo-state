@@ -1,0 +1,180 @@
+{
+  "additional_activation_metadata": {
+    "authorization_receipt": {
+      "bytes": 3193,
+      "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json",
+      "sha256": "d2393aa5ab1120b0a468a492033e5db4efe5d015ad2b1f27b9707217456031eb"
+    },
+    "disabled_at_review": true,
+    "hot_workflow": "Exact study-branch push is enabled as an entry path; manual workflow_dispatch still requires execute=true. Both paths retain authorized(root) before any product build or measurement. The workflow and study runner still enforce source-bound activation.",
+    "ordinary_ci": {
+      "after": {
+        "bytes": 15283,
+        "sha256": "3c98a4f5d59b3e689e05c8ed00a71102fdf6138c916ccf9b9ad7d5d5a209d22a"
+      },
+      "authorized_by": "root exact research push path request, 2026-12-11",
+      "before": {
+        "bytes": 15207,
+        "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      },
+      "diff": {
+        "bytes": 253,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/ordinary-ci-activation-only.diff",
+        "sha256": "2a70b82a84cb66d9d357b1c7802bbc050456879fa7d336d7ecc94b0ba162b8d3"
+      },
+      "exact_change": "Only exclude push on research/pr158-session-g-ts-hot-study-20261211; all other branches, pull_request/manual triggers and product CI jobs unchanged.",
+      "measurement_changed": false,
+      "path": ".github/workflows/ci.yml",
+      "product_base": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "product_execution": false,
+      "schema": "pr158.g.ts-hot.activation-workflow-only.v2"
+    },
+    "ordinary_ci_scope": "Independently verified current after hash and native Git original 0a before hash. The entire diff adds only push branches-ignore for research/pr158-session-g-ts-hot-study-20261211; existing pull_request/manual and all product jobs are unchanged.",
+    "receipt": {
+      "bytes": 950,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-activation-workflow.json",
+      "sha256": "d24e93657427a067f5200c2813735e2a722fdff117d7a04ec01de72972e66df6"
+    },
+    "separate_from_runtime_map": true
+  },
+  "blocking_findings": [],
+  "contract_sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+  "diff_index": {
+    "bytes": 1693,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff-index.json",
+    "sha256": "b818bc33ff1a6584511b0066c80b4295ef7b0d66fb07e0ff3006c3cb64b76679"
+  },
+  "execution_authorized_by_this_receipt": false,
+  "existing_validation_receipts_read_not_rerun": {
+    "final_source_preflight": {
+      "bytes": 4002,
+      "exit_code": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.final-source.json",
+      "product_execution": false,
+      "pure_assertions": 345,
+      "sha256": "af7d074026b67efb731c4d102e5c449288faeec4ecab8f527d00d58a3a35c18b",
+      "source_proof_paths": 12
+    },
+    "first_pure_preflight": {
+      "bytes": 429,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-preflight.first.json",
+      "sha256": "dc15110f590d592c7d2daa0e45cbb0a44c42262f95e7d81ac25827b33e5545de"
+    },
+    "manifest_check": {
+      "bytes": 683,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-manifest-check.json",
+      "sha256": "2b1ed7162bcaa93a5701e25b40f4e880d7b7472734f42386698feb5a61b98a31"
+    },
+    "summary": "Both stored preflight receipts report 345 assertions and no product execution; the final one reports both exact source arms and 12-path source closure. Existing manifest receipt reports exit 0 and its frozen manifest hash. These reports were hash-checked/read, not rerun by this reviewer."
+  },
+  "freeze_receipt": {
+    "bytes": 6479,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v2.json",
+    "sha256": "65a7aa0c3c4c79f1aebc6785a24b2c18b138da88caef833be708a3129150e0dd"
+  },
+  "independent_static_checks": {
+    "actual_fixture_helper": "Git-pinned 5bc5e656489af6aa83c2f0eb11e326882f79d587b5eb8280e8c72c2c9ab2e770 capture clears Tap data then calls request; verify_samples performs direct require/request calls without clearing Tap data. Actual helper sequence retention therefore covers its internal early assertion/EOF paths.",
+    "actual_resp_reader": "Git-pinned b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622 Connection has no base class or slots; request is a normal instance-resolved method and the temporary wrapper delegates the unchanged original bound method.",
+    "measurement_and_controller_unchanged": "Original contract, measurement SHA, study.py, source-bound proof, README and inherited helpers are byte-identical to reviewed v1. All 24 cells, six balanced AA/AB pairs, denominators, budgets, thresholds, skips and negative/unknown retention remain unchanged.",
+    "prior_positive_observations_inherited": 12,
+    "runtime_diffs_read_completely": 5,
+    "runtime_files_rehashed": 12,
+    "unchanged_comparison_function_sha256": "c5e912e04a04d79fb239f87b6a9b9af73c0cfab1306f76e5097e5f9ea08fc564",
+    "unchanged_metric_function_sha256": "0a70c6e09936d5d1fe8daca0e9898ab3a4af14573a9f15ede22342bf4017380c"
+  },
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "preserved_prior_freeze": {
+    "bytes": 4851,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-static-freeze-v1.json",
+    "sha256": "294f7402aeb9acb36d2ff6900cad22568c207d57a8dc97598387381dfdf27039"
+  },
+  "prior_review": {
+    "bytes": 7472,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/static-review-hll-hot-v1.json",
+    "sha256": "fdc3574867a95aaf015d5c89e5268adb94fb0f6c6194561fae8517a125558e02"
+  },
+  "product_or_performance_accepted": false,
+  "product_pair": {
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc"
+  },
+  "ready_for_activation": true,
+  "ready_for_isolated_build_and_measurement": true,
+  "resolved_v1_findings": [
+    {
+      "id": "hot-v1-nested-build-groups",
+      "resolution": "All five nested build command call sites now set own_group=False. The build controller must itself be the outer stage process-group leader; Cargo/rustc/Git descendants inherit its group. Inner failure/timeout propagates to the outer command, whose finally unconditionally killpg addresses the dedicated group even after its leader has exited. Observation services and clients retain their existing group inheritance. Raw start/completion records identify group ownership.",
+      "source": "common.py:105-162; build.py nested command call sites; unchanged study.py outer command calls"
+    },
+    {
+      "id": "hot-v1-source-output-binding",
+      "resolution": "Role-specific Cargo target name/kind, absolute original source and manifest now match the declared active source root. Actual wrapper cwd remains inside that root; its source argument resolves to the exact role source and CARGO_TARGET_DIR matches the declared target. Actual rustc --out-dir is constrained to release target without a deps-layout assumption. Actual emitted rlib/ELF from crate name plus recorded extra-filename is hashed; Cargo published output must have identical bytes and an in-target path. Retained server ELF hash/size must equal this original output proof. Pinned compiler, exact cfg features and last-effective release flags remain enforced.",
+      "source": "build.py:59-149 and build manifest/body linkage"
+    },
+    {
+      "id": "hot-v1-wal-before-evidence",
+      "resolution": "Each per-store before/after WAL observation is independently written before validation and before any reopen. Hash/size/stat/magic and calculated source bound are retained on invalid magic, budget or source-bound rejection; finally preserves errors. Both two-node receipts exist before the combined-budget assertion and successful storage deletion. No bound or measurement window was changed.",
+      "source": "observe.py:wal_receipt and its KV/two-node before/after call sites"
+    },
+    {
+      "id": "hot-v1-raw-control-failure-prefix",
+      "resolution": "Single untimed controls save the attempted request before capture and save complete/partial Tap bytes in finally before semantic assertions. Snapshot verify_samples is unchanged; a temporary instance request wrapper records only requests actually attempted and delegates once to the original bound method, preserving each response boundary and final sequence even on bit/DUMP assertion or transport failure. The previous instance override, if any, is restored. Snapshot/oracle/direct/reopen controls use this evidence path outside timed windows.",
+      "source": "observe.py:untimed_exchange, untimed_helper, snapshot, oracle, direct/reopen call sites"
+    }
+  ],
+  "review_mode": "Read-only v1-to-v2 incremental source review; all local tools pinned to CPUs 6-8. Only this external receipt was written.",
+  "reviewed_at_utc": "2026-12-11T18:40:07.887749+00:00",
+  "reviewed_runtime_diffs": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": {
+      "bytes": 673,
+      "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/.github__workflows__pr158-session-g-ts-hot-study.yml.diff",
+      "sha256": "517e819423d6fecd49fd24722f32da6e645818269faf3828f994942a4f846ccd"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": {
+      "bytes": 11465,
+      "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__build.py.diff",
+      "sha256": "bdfb8f1ebbdb344a2f54fb3964012b5ede66147688b49548c3f66cf99a9491ca"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": {
+      "bytes": 3221,
+      "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__common.py.diff",
+      "sha256": "a7067a5371b495da947bf7379e2415ef26ce521ff7981c75220875d659ee7dc4"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": {
+      "bytes": 14937,
+      "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__observe.py.diff",
+      "sha256": "e489b53b905b69a933e6b8502c313281f49976ad284c3f0e621fb17988ec35a9"
+    },
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": {
+      "bytes": 15803,
+      "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__preflight.py.diff",
+      "sha256": "492a9f7ab66023184253ad4202e8bccffa0059248f71e035e2b47a1f36bc1fe9"
+    }
+  },
+  "reviewer": "/root/hll_topk_checkpoint",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.independent-static-review.v2",
+  "scope_limits": [
+    "Static source readiness only. No Rust compilation, actual product process, network service, benchmark, measurement, CI execution or publication was performed by this reviewer.",
+    "Frozen helper/profile/semantic designs and v1 positive observations remain source review conclusions; future real exact-source/build/compiler/ELF/raw evidence and independent result audit are still required.",
+    "Guest affinity, heavy-lock and controlled process groups do not prove exclusive physical host resources. Abrupt hosted-runner cancellation may prevent final cleanup, inventory or artifact upload.",
+    "Requested raw captures cover the declared untimed control paths; the timed driver preserves its frozen byte-checking/raw diagnostics contract and was not rewritten.",
+    "Logical throughput/CPU and same-phase process memory snapshots are not whole-machine physical memory peaks. WAL ACK-kill-reopen is not a physical power-loss test.",
+    "This does not approve the separate cold proposal or establish endpoint/performance adoption; all real failed, skipped, negative and unknown observations must remain visible.",
+    "Root may record these reviews and enable the already reviewed exact runtime sources. Any runtime source, measurement gate, roster or product identity change requires explicit delta review; the narrow ordinary-ci exclusion must not expand."
+  ],
+  "source_body_mismatches": []
+}

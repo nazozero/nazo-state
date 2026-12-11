@@ -1,0 +1,59 @@
+--- v1/research/pr158-session-g/ts-bind-hot-study-20261211/common.py
++++ v2/research/pr158-session-g/ts-bind-hot-study-20261211/common.py
+@@ -112,8 +112,15 @@
+     child.wait(timeout=15)
+ 
+ 
+-def command(argv, cwd, env, folder, timeout, *, cpus=None, inherited_fd=None):
+-    """One bounded process group. Raw start and completion are separate receipts."""
++def command(argv, cwd, env, folder, timeout, *, cpus=None, inherited_fd=None, own_group=True):
++    """An outer owned group, or an inner command inheriting that same stage group.
++
++    Inner build commands must never detach: an outer deadline must kill Cargo,
++    rustc and Git descendants even if the Python build controller cannot unwind.
++    On an inner failure only its direct child is reaped here; the exception is
++    propagated to the outer owner, which unconditionally kills the whole group.
++    """
++    require(own_group or os.getpgrp() == os.getpid(), "nested build controller must own its inherited outer stage group")
+     folder = Path(folder)
+     folder.mkdir(parents=True, exist_ok=False)
+     argv = list(map(str, argv))
+@@ -121,6 +128,7 @@
+         argv = ["taskset", "-c", ",".join(map(str, cpus)), *argv]
+     record = dict(argv=argv, cwd=str(cwd), started_at=utc(), started_ns=time.monotonic_ns(),
+                   timeout_seconds=timeout, affinity_cpus=cpus,
++                  own_process_group=own_group, inherited_process_group=None if own_group else os.getpgrp(),
+                   environment={k: v for k, v in env.items() if k.startswith(("CARGO_PROFILE_", "CARGO_BUILD_"))
+                                or k in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC",
+                                         "RUSTC_WORKSPACE_WRAPPER", "CARGO_TARGET_DIR", "G_RUSTC_RECEIPTS")})
+@@ -129,7 +137,7 @@
+     try:
+         with (folder / "stdout.log").open("wb") as stdout, (folder / "stderr.log").open("wb") as stderr:
+             child = subprocess.Popen(argv, cwd=cwd, env=env, stdout=stdout, stderr=stderr,
+-                                     start_new_session=True,
++                                     start_new_session=own_group,
+                                      pass_fds=() if inherited_fd is None else (inherited_fd,))
+             record["pid"] = child.pid
+             write(folder / "command.json", record)
+@@ -137,13 +145,19 @@
+                 record["exit_code"] = child.wait(timeout=timeout)
+             except subprocess.TimeoutExpired:
+                 record["timed_out"] = True
+-                kill_group(child)
++                if own_group:
++                    kill_group(child)
++                else:
++                    child.kill(); child.wait(timeout=15)
+                 record["exit_code"] = child.returncode
+                 raise
+         require(record["exit_code"] == 0, "command failed: " + str(folder))
+     finally:
+         if child is not None:
+-            kill_group(child)
++            if own_group:
++                kill_group(child)
++            elif child.poll() is None:
++                child.kill(); child.wait(timeout=15)
+         record.update(ended_at=utc(), ended_ns=time.monotonic_ns())
+         write(folder / "completion.json", record)
+     return folder / "stdout.log"

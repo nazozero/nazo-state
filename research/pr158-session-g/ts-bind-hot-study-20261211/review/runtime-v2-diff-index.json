@@ -1,0 +1,27 @@
+{
+  ".github/workflows/pr158-session-g-ts-hot-study.yml": {
+    "bytes": 673,
+    "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/.github__workflows__pr158-session-g-ts-hot-study.yml.diff",
+    "sha256": "517e819423d6fecd49fd24722f32da6e645818269faf3828f994942a4f846ccd"
+  },
+  "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": {
+    "bytes": 11465,
+    "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__build.py.diff",
+    "sha256": "bdfb8f1ebbdb344a2f54fb3964012b5ede66147688b49548c3f66cf99a9491ca"
+  },
+  "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": {
+    "bytes": 3221,
+    "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__common.py.diff",
+    "sha256": "a7067a5371b495da947bf7379e2415ef26ce521ff7981c75220875d659ee7dc4"
+  },
+  "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": {
+    "bytes": 14937,
+    "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__observe.py.diff",
+    "sha256": "e489b53b905b69a933e6b8502c313281f49976ad284c3f0e621fb17988ec35a9"
+  },
+  "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": {
+    "bytes": 15803,
+    "diff": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/runtime-v2-diff/research__pr158-session-g__ts-bind-hot-study-20261211__preflight.py.diff",
+    "sha256": "492a9f7ab66023184253ad4202e8bccffa0059248f71e035e2b47a1f36bc1fe9"
+  }
+}

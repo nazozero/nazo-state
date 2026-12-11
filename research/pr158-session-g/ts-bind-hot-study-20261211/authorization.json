@@ -1,0 +1,58 @@
+{
+  "activation_policy": "Prepared immutable code with two matching completed static reviews; execution remains disabled until root creates the separate active child. Frozen contract/README describe preparation; this authorization is the runtime gate.",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "execution_enabled": false,
+  "independent_reviews": [
+    {
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-root-hot-v2.json",
+      "reviewer": "/root",
+      "sha256": "25d4eee86231e85d6a648ef88b5c56ac70452b24fcc8f5078f8f60c83cc1dfd2"
+    },
+    {
+      "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/static-review-hll-hot-v2.json",
+      "reviewer": "/root/hll_topk_checkpoint",
+      "sha256": "785a6780f5805631d7a2883b9cd2d796f9011920143dd90786a1b4c9cf3c1038"
+    }
+  ],
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "prerequisites": {
+    "all_thread_resource_facet": {
+      "does_not_replace_hot": true,
+      "run_id": 48844910011,
+      "status": "original run48844910011 completed/success; independent original-data audit in progress, no acceptance yet"
+    },
+    "caller_resource_review": {
+      "assertions": 41871,
+      "audit_sha256": "83a40f821c3d9103b8a331366ccd89160d88e1edf482eca0a57306e9e50fa8d3",
+      "errors": 0,
+      "product_sha": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+      "run_id": 48833474090,
+      "scope": "caller only, not silently relabeled to checked0a or all-thread/performance",
+      "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3"
+    },
+    "checked_correctness": {
+      "actual_test_roster_passed": 11,
+      "conclusion": "success",
+      "job_id": 150159647084,
+      "product_sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "run_id": 48835111480,
+      "scope": "ordinary CI including 9 common and 2 private exact tests; not hot default-release build proof"
+    }
+  },
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "pr158.g.ts-hot.execution-authorization.v1"
+}

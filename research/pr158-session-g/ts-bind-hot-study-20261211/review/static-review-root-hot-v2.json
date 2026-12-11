@@ -1,0 +1,60 @@
+{
+  "activation_only_ci": {
+    "after": {
+      "bytes": 15283,
+      "sha256": "3c98a4f5d59b3e689e05c8ed00a71102fdf6138c916ccf9b9ad7d5d5a209d22a"
+    },
+    "before": {
+      "bytes": 15207,
+      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+    },
+    "exact_only_branch": "research/pr158-session-g-ts-hot-study-20261211",
+    "path": ".github/workflows/ci.yml",
+    "verified_exact_text_delta": true
+  },
+  "blocking_findings": [],
+  "closed_findings": {
+    "nested_build_group": "All five inner command calls inherit the outer group; owned group cleanup always addresses group even after leader exit; timeout receipt is retained and propagated.",
+    "raw_failure_preservation": "Request saved before call; complete or partial actual Tap data saved in finally before caller assertions; helper records every actual attempted request and response sequence and restores original method. Pinned real wire.Connection has no slots/bases, so the temporary instance override is supported.",
+    "source_output_binding": "Per role exact original source/manifest, cwd, CARGO_TARGET_DIR, actual rustc output directory and emitted path, copied or identical-inode Cargo output body and retained server bytes are tied together; no deps-layout assumption.",
+    "wal_before_preservation": "Each before/after original observation is saved independently before validation and reopen; failures retain hashes/stat/size/magic/prefix."
+  },
+  "freeze_sha256": "65a7aa0c3c4c79f1aebc6785a24b2c18b138da88caef833be708a3129150e0dd",
+  "limits": "Static source review only; actual compiler and runtime behavior remain unverified until first original isolated study. No performance adoption.",
+  "necessary_push_start": "Only exact study branch push or explicit manual execute; both pass the unchanged authorization/two-review gate; root will publish prepared object without ref, then active child ref once.",
+  "product_execution": false,
+  "ready_for_activation": true,
+  "real_measurement_results_read": false,
+  "review_method": "Complete v1 reviewed earlier; bounded full v1-to-v2 diffs of common/build/observe/preflight and both workflows, relevant context, exact 12 body hashes and ordinary CI delta checked; no product or model rerun.",
+  "reviewed_at_utc": "2026-12-11T18:37:34.132423+00:00",
+  "reviewer": "/root",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "0ed0761a0bdfcc66ceded9a389b6ca563fedde67b8dcf7f69940c9edb6847182",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.root-static-review.v2",
+  "static_preflight": {
+    "not_actual_product_tests": true,
+    "producer_pure_assertions": 345,
+    "receipt_sha256": "af7d074026b67efb731c4d102e5c449288faeec4ecab8f527d00d58a3a35c18b",
+    "root_reran_models": false
+  },
+  "unchanged_boundaries": [
+    "24 cells / six balanced pairs / fixed AA and AB thresholds and budgets",
+    "metrics and comparison function bodies byte-identical to v1",
+    "full default product feature/profile pair and inherited immutable clients/drivers",
+    "untimed instrumentation only; timed direct network path unchanged",
+    "all-thread scope remains independently pending and does not substitute hot",
+    "cold proposal remains disabled and conditional"
+  ]
+}
