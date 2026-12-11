@@ -1,0 +1,48 @@
+{
+  "failure_kind": "clippy::chunks_exact_to_as_chunks promoted by -D warnings",
+  "function": "property(fields,name)",
+  "initial_diagnostic_correction": "Initial collaborator message incorrectly said hex decoder; bounded source read corrected scope to property(fields,name), FUNCTION LIST metadata key/value pairs, before code modification.",
+  "local_validation": {
+    "exit_code": 0,
+    "rustfmt_command": [
+      "rustfmt",
+      "--edition",
+      "2024",
+      "--config",
+      "skip_children=true",
+      "--check",
+      "crates/nazo-state-server/examples/lua_path_bench/demand.rs"
+    ],
+    "rustfmt_version": "1.11.0-stable",
+    "scope": "parse/format and exact source delta only; no typecheck/product/performance claim",
+    "stderr_bytes": 0,
+    "stdout_bytes": 0
+  },
+  "no_local_product_execution": true,
+  "no_performance_rerun": true,
+  "observed_job": 150173508556,
+  "observed_run": 48839008508,
+  "observed_step": "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+  "original_log": {
+    "bytes": 129384,
+    "path": "run48839008508-job150173508556.raw.log",
+    "scope": "complete decoded original job log; original ANSI and timestamps retained",
+    "sha256": "8a0068d72c7c3472078770331689331e2f13ed4641bafba80ca9bba199e11da0"
+  },
+  "replacement": "fields.as_chunks::<2>().0.iter(); preserve even-count precondition and missing/duplicate-field checks",
+  "research_branch_unchanged": true,
+  "research_run_preserved": 48839008374,
+  "research_run_state_at_diagnosis": "in_progress; measured cell counts unknown",
+  "rust_delta": {
+    "maintenance_sha256": "948e27a479f86b82166f17a899935fc7017a54cd1a76c1727cf1023848144511",
+    "missing_duplicate_checks_preserved": true,
+    "odd_count_precondition_preserved": true,
+    "only_exact_iterator_replacement": true,
+    "original_sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+  },
+  "schema": "pr158.demand-lint-maintenance.v1",
+  "source_commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "source_line": 133,
+  "source_path": "crates/nazo-state-server/examples/lua_path_bench/demand.rs",
+  "source_tree": "653aa1efce9faac6f3ee02dad00109a9cbda3939"
+}

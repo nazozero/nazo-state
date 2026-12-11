@@ -130,7 +130,9 @@ fn property<'a, 'b>(fields: &'a [Frame<'b>], name: &[u8]) -> io::Result<&'a Fram
         return Err(mismatch("odd function metadata field count"));
     }
     let found: Vec<_> = fields
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .filter_map(|pair| match &pair[0] {
             Frame::Bulk(key) if *key == name => Some(&pair[1]),
             _ => None,

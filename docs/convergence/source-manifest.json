@@ -658,8 +658,8 @@
       "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075"
     },
     "crates/nazo-state-server/examples/lua_path_bench/demand.rs": {
-      "bytes": 24193,
-      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+      "bytes": 24221,
+      "sha256": "948e27a479f86b82166f17a899935fc7017a54cd1a76c1727cf1023848144511"
     },
     "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs": {
       "bytes": 7703,
@@ -2084,6 +2084,18 @@
     "docs/convergence/lua-demand-controls/topology-receipt.json": {
       "bytes": 1074,
       "sha256": "56d2cd3a73c92be9d303ffe174a761fb4f9ab81d4b84797af3b991e0a20f7ef1"
+    },
+    "docs/convergence/lua-demand-maintenance/README.md": {
+      "bytes": 1661,
+      "sha256": "000c2aa6e5998afea6ef22df994b122647248b38d39c042a3d189a99ea372f25"
+    },
+    "docs/convergence/lua-demand-maintenance/receipt.json": {
+      "bytes": 2202,
+      "sha256": "2bcfea000cda1b9aba0d6e477ba3b8f58cf7b2aa02b02418dbea76f9b9f1a16b"
+    },
+    "docs/convergence/lua-demand-maintenance/run48839008508-job150173508556.raw.log": {
+      "bytes": 129384,
+      "sha256": "8a0068d72c7c3472078770331689331e2f13ed4641bafba80ca9bba199e11da0"
     },
     "docs/convergence/lua-demand-tooling-checkpoint.md": {
       "bytes": 10432,
