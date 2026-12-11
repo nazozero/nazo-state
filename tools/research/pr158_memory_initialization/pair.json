@@ -1,0 +1,29 @@
+{
+  "schema": "pr158-memory-initialization-v1",
+  "parent": "956350d0de34cc32e5a506ec6aa14365403a4df0",
+  "candidate": "653314e631efa3d5116f3dcc4b6ab08d153ea6c6",
+  "oracle_blob": "c00ea4fb4e2aba0a982b8ed0b5f0094fef65a5ce",
+  "service_features": {
+    "full": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "minimal": []
+  },
+  "parent_counterexample": "MEMORY_MANAGER_INITIALIZATION_RESTORED_STALE_POLICY",
+  "source_base": "fcc83e90960a2a588eda794d59a133e05526d23f",
+  "scope": "Same Manager initialization and CONFIG publication; no change or claim for independent runtimes sharing one store.",
+  "superseded_unexecuted_draft": {
+    "parent": "9bf5e43a658731422d82c664506d8de1d89d8da9",
+    "candidate": "b413162ad4c2c732d9f5e2b058bce58333adc0e0",
+    "reason": "Pre-run oracle refinement: second command now initializes before CONFIG, matching the real embedded entry order."
+  }
+}

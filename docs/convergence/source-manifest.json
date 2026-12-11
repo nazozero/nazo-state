@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15276,
+      "sha256": "d7cf72079f50778249cfd6e2da5de99ec94f0252076992e77c7f093fa93d0060"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-memory-initialization.yml": {
+      "bytes": 1217,
+      "sha256": "f88e7a15bd8b09ddf83721fab4e7790627b5cd2723bbcc1a9979dbdc64386a87"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10720,6 +10724,18 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_memory_initialization/README.md": {
+      "bytes": 3260,
+      "sha256": "ca933826a41ea31bf9ee9a0f4faf932581da7e6a524a4015269bf179c7523597"
+    },
+    "tools/research/pr158_memory_initialization/pair.json": {
+      "bytes": 1027,
+      "sha256": "a19b0201a2dbdf65555e2ef63ca261a8803215ce8419c3994cba9b86b480c25d"
+    },
+    "tools/research/pr158_memory_initialization/run_gate.py": {
+      "bytes": 12468,
+      "sha256": "6fa848729bc80f72d6b78483c57ca3463f477c4c4c763acff52830ba75f6ec10"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

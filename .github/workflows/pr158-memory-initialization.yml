@@ -1,0 +1,32 @@
+name: PR158 A memory initialization publication contract
+on:
+  push:
+    branches: [research/pr158-a-memory-manager-init-20261211]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [full, minimal]
+        profile: [debug, optimized]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check immutable publication ordering and memory command controls
+        run: python3 tools/research/pr158_memory_initialization/run_gate.py --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' --output "$RUNNER_TEMP/memory-initialization-output"
+      - name: Retain original builds, binaries and every exact observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-initialization-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.features }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/memory-initialization-output
+          if-no-files-found: error
