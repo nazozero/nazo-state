@@ -1,0 +1,71 @@
+name: Session E ordinary capability cost
+
+on:
+  push:
+    branches: [research/pr158-session-e-ordinary-benchmark-20261211]
+    paths:
+      - 'research/pr158-session-e-20261211/**'
+      - '.github/workflows/session-e-ordinary.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-e-ordinary
+  cancel-in-progress: false
+
+jobs:
+  ordinary-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '128'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the research source identity
+        run: python3 tools/source_manifest.py check
+      - name: Build exact sources and run serial A/A and A/B panels
+        run: >-
+          python3 research/pr158-session-e-20261211/ordinary_study.py
+          --ref 07a1ad5e3d4621da5670b8f2b277a92c38d5a213
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-e-ordinary"
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Retain every observation including unsuccessful stages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-e-ordinary-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.json
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.log
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.stdout
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.stderr
+            ${{ runner.temp }}/pr158-session-e-ordinary/**/*.txt
+            ${{ runner.temp }}/pr158-session-e-ordinary/commands/**/stdout
+            ${{ runner.temp }}/pr158-session-e-ordinary/commands/**/stderr
+            ${{ runner.temp }}/pr158-session-e-ordinary/harness/**
+            ${{ runner.temp }}/pr158-session-e-ordinary/builds/*/server
+            ${{ runner.temp }}/pr158-session-e-ordinary/builds/*/*-driver
+            !${{ runner.temp }}/pr158-session-e-ordinary/worktrees/**
+            !${{ runner.temp }}/pr158-session-e-ordinary/private-target/**
+            !${{ runner.temp }}/pr158-session-e-ordinary/dependency-cas/**
+            !${{ runner.temp }}/pr158-session-e-ordinary/**/deps/**

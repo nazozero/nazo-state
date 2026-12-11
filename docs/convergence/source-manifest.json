@@ -29,6 +29,10 @@
       "bytes": 3845,
       "sha256": "b1c7aa9e4e11e2066af2888663f80955833c83362703d90fa180c306d9ad046a"
     },
+    ".github/workflows/session-e-ordinary.yml": {
+      "bytes": 2837,
+      "sha256": "25ab6dc0d1601aeae29ef20e89947aff257c3177f32f50963ee65dbccf1ba500"
+    },
     ".github/workflows/session-e-study.yml": {
       "bytes": 2580,
       "sha256": "71e311e0ac64f0b4ba67167d0709c5415b278a4286b310a4ae988f2cd4a8bf3b"
@@ -7125,21 +7129,29 @@
       "bytes": 19800,
       "sha256": "b8d78d2aca4a04431eb37500345ae5068ed39f753c21a05a62beb2c65949321c"
     },
+    "research/pr158-session-e-20261211/README-ordinary-workflow.md": {
+      "bytes": 1519,
+      "sha256": "d6b223a2268abfc08862c981932d868d6a7c3acd03873e3ef5f941bf0e64faec"
+    },
+    "research/pr158-session-e-20261211/README-ordinary.md": {
+      "bytes": 12756,
+      "sha256": "b147cb7aedaf05323cddf2f0fb18d1074d60057cfe2585fdd1f41379b4be2d04"
+    },
     "research/pr158-session-e-20261211/README.md": {
       "bytes": 9463,
       "sha256": "2f604bef518ff48dc46c645b160c7a6e5eef37311cf77bad806e4d82863eae41"
     },
     "research/pr158-session-e-20261211/build_drivers.py": {
-      "bytes": 6262,
-      "sha256": "42249d58c21c35d5878b4c0b825485439e8634df22544745d1190cec2c5267dd"
+      "bytes": 6271,
+      "sha256": "94435d0abf55ea9d6b1372c11dea66ffc984a2841d1a8e510196ac1669fb06f8"
     },
     "research/pr158-session-e-20261211/capability_study.py": {
-      "bytes": 66942,
-      "sha256": "7ee84daa689e7d07b26c2d14e0a8945b548804f7e6275ad39b4c26d3997652a0"
+      "bytes": 71257,
+      "sha256": "d3abf04fa10e1b14f34c3ca3488e4109d27642f5888b9544312debfe68c2e930"
     },
     "research/pr158-session-e-20261211/ci_study.py": {
-      "bytes": 51171,
-      "sha256": "3774f24a22ea6a3246b42ecf6b6c99f5d63e6b1265db7de591e69bf7d0adbb4f"
+      "bytes": 51959,
+      "sha256": "fb26c366823e46216d894496e7a1a915d282cdfe5a65cefb74e27455411b3663"
     },
     "research/pr158-session-e-20261211/cluster_oracle.py": {
       "bytes": 35414,
@@ -7277,6 +7289,30 @@
       "bytes": 32793,
       "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b"
     },
+    "research/pr158-session-e-20261211/ordinary-study-static-v1/capability-study-hooks.patch": {
+      "bytes": 15002,
+      "sha256": "53e42eac78710a822636144d6924697c895ac02fdb58e47b3a0ea660ba4b4e7b"
+    },
+    "research/pr158-session-e-20261211/ordinary-study-static-v1/independent-review.json": {
+      "bytes": 2838,
+      "sha256": "6883f1098eb9f73050f0fe543dc1211fced68353f086df3d12598261db9f3f24"
+    },
+    "research/pr158-session-e-20261211/ordinary-study-static-v1/python-hook-contract.json": {
+      "bytes": 482,
+      "sha256": "a77326536577eb9f477c392b6990c57e4a41f07a020685e01e7702bf8a320837"
+    },
+    "research/pr158-session-e-20261211/ordinary-study-static-v1/source-freeze.json": {
+      "bytes": 1024,
+      "sha256": "576bd18f664e15a364166f37e056e520aad32b6abe11981125b8828fd8fea731"
+    },
+    "research/pr158-session-e-20261211/ordinary_driver.rs": {
+      "bytes": 12265,
+      "sha256": "0ca60fca0da70afeb08e003ce7d9df8c6dbceb1ca805691901206a8a9507a880"
+    },
+    "research/pr158-session-e-20261211/ordinary_study.py": {
+      "bytes": 26669,
+      "sha256": "d6d73847ff28fd5ef7576d51834822005d2866e3c7b310d91973c3db6c482761"
+    },
     "research/pr158-session-e-20261211/paired-study-v2/README.md": {
       "bytes": 11833,
       "sha256": "ba727899a157bd7f1183c0feec29fc4e241fbd1701135eba87d568dd7e82abb4"
@@ -7349,6 +7385,10 @@
       "bytes": 374,
       "sha256": "ea563b3ab6d1696de616517f2495d8ffb8d47184aab75d8949ac1b312484f3c6"
     },
+    "research/pr158-session-e-20261211/publications-v18.json": {
+      "bytes": 375,
+      "sha256": "830837ef24c2e8b05247c0438c973d58ad34e2cece51f608f8251a4e08edccdb"
+    },
     "research/pr158-session-e-20261211/publications-v2.json": {
       "bytes": 1442,
       "sha256": "a6fe13e0c32ed558f194cf68c89847bddc9b3f8efe1c5e042a30a25a8ee0b86f"
@@ -7366,8 +7406,8 @@
       "sha256": "2799dc2581a3205235f364e66635672b912c2748ee18e46012f114bbe0fcdf89"
     },
     "research/pr158-session-e-20261211/run.py": {
-      "bytes": 15282,
-      "sha256": "1c9a4edcb0accd7884c4f4f961809c129fdf27ae38cf451fadf5a199d4cc109c"
+      "bytes": 15987,
+      "sha256": "81f69e54cc62051fba0beb205018a33d200cb093a664e60b738e7a9aadc2c1be"
     },
     "research/pr158-session-e-20261211/service_driver.rs": {
       "bytes": 6647,

@@ -1,0 +1,249 @@
+--- a/research/pr158-session-e-20261211/capability_study.py
++++ b/research/pr158-session-e-20261211/capability_study.py
+@@ -156,16 +156,17 @@
+ class Processes:
+     """Own only groups created with start_new_session; preserve every raw log."""
+ 
+-    def __init__(self, root, deadline):
++    def __init__(self, root, deadline, budget_description="18-minute study"):
+         self.root = root
+         root.mkdir()
+         self.deadline = deadline
++        self.budget_description = budget_description
+         self.index = 0
+         self.active = None
+ 
+     def remaining(self):
+         remaining = self.deadline - time.monotonic()
+-        require(remaining > 0, "18-minute study budget exhausted; no automatic retry/resume")
++        require(remaining > 0, f"{self.budget_description} budget exhausted; no automatic retry/resume")
+         return remaining
+ 
+     @staticmethod
+@@ -581,16 +582,34 @@
+ 
+ 
+ class Study:
+-    def __init__(self, args, harness, declaration):
++    def __init__(self, args, harness, declaration, *, build_profile=None,
++                 capture_server=False, driver_specifications=None,
++                 build_timeout=BUILD_TIMEOUT, link_timeout=LINK_TIMEOUT,
++                 budget_description="18-minute study"):
+         self.args, self.output, self.harness = args, args.output, harness
+-        self.processes = Processes(args.output / "commands", args.deadline)
++        # Defaults retain the handoff job's O0 correctness-only contract. A
++        # separate caller may request a release closure and ordinary drivers;
++        # both use this same Cargo selection and dependency-freezing path.
++        self.profile = copy.deepcopy(PROFILE if build_profile is None else build_profile)
++        require(set(self.profile) == set(PROFILE), "Unexpected closure profile fields")
++        require(self.profile["name"] in ("dev", "release"), "Unsupported Cargo profile")
++        require(self.profile["opt_level"] in (0, 3) and self.profile["debug"] == 0
++                and self.profile["lto"] == "off" and self.profile["codegen_units"] == 128
++                and self.profile["jobs"] == 2 and self.profile["incremental"] is False
++                and isinstance(self.profile["debug_assertions"], bool)
++                and isinstance(self.profile["overflow_checks"], bool), "Unsupported closure codegen profile")
++        self.profile_directory = "debug" if self.profile["name"] == "dev" else "release"
++        self.capture_server = capture_server
++        self.driver_specifications = copy.deepcopy(driver_specifications)
++        self.build_timeout, self.link_timeout = build_timeout, link_timeout
++        self.processes = Processes(args.output / "commands", args.deadline, budget_description)
+         self.worktree = self.output / "worktrees" / "source"
+         self.target = self.output / "private-target"
+         for name in ("worktrees", "private-target", "builds", "dependency-cas", "handoff"):
+             (self.output / name).mkdir()
+         self.report = {
+             "schema": SCHEMA, "started": now(), "status": "running", "requested_ref": args.ref,
+-            "correctness_only": True, "performance_result": False, "host_start": host(),
++            "correctness_only": build_profile is None, "performance_result": False, "host_start": host(),
+             "declaration": receipt(declaration), "builds": {}, "phases": [], "failures": [],
+         }
+         self.cargo = self.rustc = self.target_triple = None
+@@ -626,7 +645,7 @@
+         require(cargo.startswith(f"cargo {RUST_VERSION} "), "Exactly Cargo 1.100.0 is required")
+         targets = [line.removeprefix("host: ") for line in rustc.splitlines() if line.startswith("host: ")]
+         require(len(targets) == 1 and targets[0].endswith("-unknown-linux-gnu"),
+-                "This fixed correctness job requires a native Linux GNU Rust target")
++                "This fixed closure job requires a native Linux GNU Rust target")
+         self.target_triple = targets[0]
+         self.report["toolchain"] = {
+             "rustc_version": rustc, "cargo_version": cargo, "host_and_explicit_target": targets[0],
+@@ -643,21 +662,27 @@
+             if key.startswith(("CARGO_PROFILE_", "CARGO_TARGET_")) or key in exact:
+                 cleared.append(key)
+                 self.env.pop(key)
++        profile_prefix = "CARGO_PROFILE_" + self.profile["name"].upper()
+         self.overrides = {
+             "RUSTC": str(self.rustc), "RUSTUP_TOOLCHAIN": RUST_VERSION,
+             "CARGO_ENCODED_RUSTFLAGS": "", "CARGO_TARGET_DIR": str(self.target),
+             "CARGO_BUILD_JOBS": "2", "CARGO_INCREMENTAL": "0",
+-            "CARGO_PROFILE_DEV_OPT_LEVEL": "0", "CARGO_PROFILE_DEV_DEBUG": "0",
+-            "CARGO_PROFILE_DEV_LTO": "off", "CARGO_PROFILE_DEV_CODEGEN_UNITS": "128",
+-            "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true", "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+-            "CARGO_PROFILE_DEV_BUILD_OVERRIDE_OPT_LEVEL": "0",
+-            "CARGO_PROFILE_DEV_BUILD_OVERRIDE_DEBUG": "0",
+-            "CARGO_PROFILE_DEV_BUILD_OVERRIDE_CODEGEN_UNITS": "128",
++            profile_prefix + "_OPT_LEVEL": str(self.profile["opt_level"]),
++            profile_prefix + "_DEBUG": str(self.profile["debug"]),
++            profile_prefix + "_LTO": self.profile["lto"],
++            profile_prefix + "_CODEGEN_UNITS": str(self.profile["codegen_units"]),
++            profile_prefix + "_DEBUG_ASSERTIONS": str(self.profile["debug_assertions"]).lower(),
++            profile_prefix + "_OVERFLOW_CHECKS": str(self.profile["overflow_checks"]).lower(),
++            profile_prefix + "_BUILD_OVERRIDE_OPT_LEVEL": "0",
++            profile_prefix + "_BUILD_OVERRIDE_DEBUG": "0",
++            profile_prefix + "_BUILD_OVERRIDE_CODEGEN_UNITS": "128",
+         }
+         self.env.update(self.overrides)
+         self.report["build_environment"] = {
+             "overrides": self.overrides, "cleared_variable_names": sorted(cleared),
+-            "profile": PROFILE, "scope": "correctness only; O0 and enabled checks are not a performance profile",
++            "profile": self.profile,
++            "scope": ("correctness only; O0 and enabled checks are not a performance profile"
++                      if self.profile == PROFILE else "explicit caller-declared closure profile; not the handoff default"),
+         }
+         self.checkpoint()
+ 
+@@ -733,7 +758,7 @@
+         return {"origin": str(source), "frozen": receipt(destination), "cas": str(blob)}
+ 
+     def target_artifact(self, artifacts, name):
+-        target_root = self.target / self.target_triple / "debug"
++        target_root = self.target / self.target_triple / self.profile_directory
+         matches = []
+         for item in artifacts:
+             libraries = [Path(path) for path in item["filenames"] if path.endswith(".rlib")]
+@@ -742,11 +767,16 @@
+                 matches.append(item)
+         require(len(matches) == 1, f"Expected one target (not host) {name} rlib, found {len(matches)}")
+         item = matches[0]
++        self.check_artifact_profile(item, name)
++        return item
++
++    def check_artifact_profile(self, item, name):
+         profile = item["profile"]
+-        require(profile["opt_level"] == "0" and profile["debuginfo"] == 0
+-                and profile["debug_assertions"] is True and profile["overflow_checks"] is True
+-                and profile["test"] is False, f"Unexpected target library profile: {name}: {profile}")
+-        return item
++        require(profile["opt_level"] == str(self.profile["opt_level"])
++                and profile["debuginfo"] == self.profile["debug"]
++                and profile["debug_assertions"] is self.profile["debug_assertions"]
++                and profile["overflow_checks"] is self.profile["overflow_checks"]
++                and profile["test"] is False, f"Unexpected target artifact profile: {name}: {profile}")
+ 
+     def service_default_features(self):
+         value = tomllib.loads((self.worktree / "crates/nazo-state-server/Cargo.toml").read_text())
+@@ -762,13 +792,14 @@
+         return sorted(selected)
+ 
+     def build(self, flavor):
++        require(flavor in ("full", "reduced", "union"), "Unknown closure flavor")
+         self.processes.remaining()
+         directory = self.output / "builds" / flavor
+         directory.mkdir()
+         before = self.source(f"{flavor}-before")
+         save(directory / "source-before.json", before)
+         manifest = {
+-            "flavor": flavor, "ref": self.args.ref, "complete": False, "profile": PROFILE,
++            "flavor": flavor, "ref": self.args.ref, "complete": False, "profile": self.profile,
+             "worktree": str(self.worktree), "source_before": receipt(directory / "source-before.json"),
+             "started": now(),
+         }
+@@ -778,12 +809,16 @@
+             "--message-format=json-render-diagnostics", "--target", self.target_triple,
+             "-p", "nazo-state-server", "--lib",
+         ]
++        if self.profile["name"] == "release":
++            command.append("--release")
++        if self.capture_server:
++            command += ["--bin", "nazo-state-server"]
+         if flavor != "full":
+             features = FEATURE_ARGUMENT
+             if flavor == "union":
+                 features = "nazo-state/search," + features
+             command += ["--no-default-features", "--features", features]
+-        cargo_log, _ = self.processes.run(f"cargo-{flavor}", command, self.worktree, BUILD_TIMEOUT,
++        cargo_log, _ = self.processes.run(f"cargo-{flavor}", command, self.worktree, self.build_timeout,
+                                         env=self.env, overrides=self.overrides)
+         copy_frozen(cargo_log / "stdout", directory / "cargo.jsonl")
+         copy_frozen(cargo_log / "stderr", directory / "cargo.stderr")
+@@ -808,6 +843,21 @@
+         else:
+             require(not ({"json", "search"} & set(service_features)),
+                     "Reduced service accidentally enables JSON/Search")
++        if self.capture_server:
++            servers = [item for item in artifacts
++                       if item["target"]["name"] == "nazo-state-server" and item.get("executable")]
++            require(len(servers) == 1, "Expected one exact server executable")
++            server = servers[0]
++            self.check_artifact_profile(server, "nazo-state-server")
++            require(sorted(server["features"]) == service_features,
++                    "Server binary and selected service library have different features")
++            origin = Path(server["executable"])
++            require(origin.is_relative_to(self.target / self.target_triple / self.profile_directory),
++                    "Server executable is not the selected explicit target profile")
++            copy_frozen(origin, directory / "server")
++            (directory / "server").chmod(0o555)
++            manifest["server"] = {**elf(directory / "server"), "cargo_artifact": server}
++            self.executables[f"{flavor}:server"] = manifest["server"]
+         dependencies = directory / "deps"
+         for domain in ("target", "host"):
+             (dependencies / domain).mkdir(parents=True)
+@@ -851,14 +901,16 @@
+             target_serde_json_features=chosen["serde_json"]["features"], chosen_target_artifacts=chosen,
+             artifacts=artifacts, build_script_outputs=scripts, frozen_dependencies=frozen,
+             libraries=libraries, native_link_search=native_search,
+-            host_target_selection="explicit --target; select rlibs only from target-triple/debug",
++            host_target_selection="explicit --target; select rlibs only from target-triple/" + self.profile_directory,
+         )
+         save(directory / "manifest.json", manifest)
+         base_link = [
+             self.rustc, "--edition=2024", "--target", self.target_triple,
+-            "-C", "opt-level=0", "-C", "debuginfo=0", "-C", "lto=off",
+-            "-C", "codegen-units=128", "-C", "debug-assertions=yes", "-C", "overflow-checks=yes",
+-            "--cfg", f"handoff_{flavor}",
++            "-C", f'opt-level={self.profile["opt_level"]}', "-C", f'debuginfo={self.profile["debug"]}',
++            "-C", f'lto={self.profile["lto"]}', "-C", f'codegen-units={self.profile["codegen_units"]}',
++            "-C", "debug-assertions=" + ("yes" if self.profile["debug_assertions"] else "no"),
++            "-C", "overflow-checks=" + ("yes" if self.profile["overflow_checks"] else "no"),
++            *(["--cfg", f"handoff_{flavor}"] if self.driver_specifications is None else []),
+             "-L", f"dependency={dependencies / 'target'}",
+             "-L", f"dependency={dependencies / 'host'}",
+         ]
+@@ -866,18 +918,25 @@
+             base_link += ["-L", f'{item["kind"]}={item["frozen"]}']
+         for name, item in libraries.items():
+             require(sha(item["path"]) == item["sha256"], "Frozen extern library changed before link")
+-            base_link += ["--extern", f'{name}={item["path"]}']
+         specifications = []
+         if flavor != "union":
+             specifications.append({"id": "handoff", "filename": "embedded_handoff_oracle.rs",
+                                    "test": False})
+         specifications += [{**item, "test": True} for item in self.args.oracles if flavor in item["flavors"]]
++        if self.driver_specifications is not None:
++            specifications = self.driver_specifications
++        require(len({item["id"] for item in specifications}) == len(specifications), "Duplicate linked driver id")
+         manifest["executables"] = {}
+         for specification in specifications:
+             oracle_id = specification["id"]
+             source = self.harness / specification["filename"]
+-            binary = directory / f"{oracle_id}-oracle"
+-            link = [*base_link, "--crate-name", oracle_id.replace("-", "_")]
++            suffix = "oracle" if self.driver_specifications is None else "driver"
++            binary = directory / f"{oracle_id}-{suffix}"
++            link = [*base_link]
++            for name in specification.get("crates", libraries):
++                require(name in libraries, f"Unknown frozen driver dependency: {name}")
++                link += ["--extern", f'{name}={libraries[name]["path"]}']
++            link += ["--crate-name", oracle_id.replace("-", "_")]
+             if specification["test"]:
+                 link += ["--test"]
+                 for feature in service_features:
+@@ -885,7 +944,7 @@
+                 for feature in core_features:
+                     link += ["--cfg", f'core_feature="{feature}"']
+             link += [source, "-o", binary]
+-            self.processes.run(f"link-{flavor}-{oracle_id}", link, self.worktree, LINK_TIMEOUT,
++            self.processes.run(f"link-{flavor}-{oracle_id}", link, self.worktree, self.link_timeout,
+                                env=self.env, overrides=self.overrides)
+             binary.chmod(0o555)
+             image = {**elf(binary), "source": receipt(source), "link_argv": list(map(str, link)),

@@ -30,7 +30,7 @@ def main():
                    help='typecheck drivers without creating executable or performance evidence')
     p.add_argument('--test-source', type=Path,
                    help='build only this independent public integration oracle')
-    p.add_argument('--drivers', nargs='+', choices=['native', 'json', 'service', 'tcp_pipeline'],
+    p.add_argument('--drivers', nargs='+', choices=['native', 'json', 'service', 'tcp_pipeline', 'field'],
                    help='select drivers; default is native, json, service')
     p.add_argument('--dependency-directory', type=Path,
                    help='immutable copy of the exact Cargo dependency closure')

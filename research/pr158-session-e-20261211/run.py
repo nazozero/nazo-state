@@ -2,7 +2,7 @@
 """Serial paired driver runs; retain every outcome and raw measurement.
 
 Configuration has roles (driver/server binary paths) and cases with kind
-native/json/service/tcp_pipeline, args, and optional service surface
+native/json/service/tcp_pipeline/field, args, and optional service surface
 embedded/tcp/write/sync. tcp_pipeline additionally requires clients and pipeline.
 An A/A configuration maps both role names to the identical binaries.
 """
@@ -149,6 +149,9 @@ def one(role, case, milliseconds, logs, label, evidence):
                 else:
                     command = [role['service'], surface, address, case['plan'], str(milliseconds)]
             else:
+                if kind == 'field':
+                    if len(case.get('args', [])) != 5 or case['args'][0] not in ('query', 'refresh', 'rebuild'):
+                        raise ValueError('field requires mode, n, dim, fields, source; duration is appended by run.py')
                 command = [role[kind], *map(str, case['args']), str(milliseconds)]
             evidence['command'] = command
             driver = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -180,10 +183,15 @@ def one(role, case, milliseconds, logs, label, evidence):
             evidence.update(tail=tail, returncode=driver.returncode)
             if driver.returncode:
                 raise RuntimeError(f'driver exited {driver.returncode}')
-            if kind in ('service', 'json', 'tcp_pipeline'):
+            if kind in ('service', 'json', 'tcp_pipeline', 'field'):
                 final = [json.loads(value) for value in tail.splitlines() if value.strip()]
                 if not final or final[-1].get('event') != 'done' or final[-1].get('verified') is not True:
                     raise RuntimeError('missing verified post-measurement completion')
+                if kind == 'field':
+                    final_event = final[-1]
+                    if final_event.get('operations') != measured.get('operations') or final_event.get('full_field_document_matrix_verified') is not True:
+                        raise RuntimeError('field completion does not verify the measured operation count and full matrix')
+                    evidence['field_completion'] = final_event
             if ready.get('response_digests') != measured.get('response_digests'):
                 raise RuntimeError('response identity changed within one measured run')
             operations, p99_lower, p99 = measurement_metrics(measured)

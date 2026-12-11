@@ -289,11 +289,12 @@ def blueprint():
     return catalog, specifications, panels, early_aa, preflight
 
 
-def freeze_harness(output):
+def freeze_harness(output, extra_files=()):
     destination = output / "harness"
     destination.mkdir()
     files = {}
-    for name in HARNESS_FILES:
+    for name in dict.fromkeys((*HARNESS_FILES, *extra_files)):
+        require(Path(name).name == name, "Additional harness sources must be local filenames")
         source, target = HERE / name, destination / name
         shutil.copy2(source, target)
         require(sha(source) == sha(target), f"Harness copy changed: {name}")
@@ -404,9 +405,16 @@ def paired_summary(rows, labels, roles, repetitions, aa=False):
 
 
 class Study:
-    def __init__(self, args, output, harness, catalog, panels, early_aa, preflight):
+    def __init__(self, args, output, harness, catalog, panels, early_aa, preflight, *,
+                 refs=None, driver_names=("native", "json", "service"), summary_fn=paired_summary):
         self.args, self.output, self.harness = args, output, harness
         self.catalog, self.panels, self.early_aa, self.preflight = catalog, panels, early_aa, preflight
+        self.refs = json.loads(json.dumps(REFS if refs is None else refs))
+        self.driver_names = tuple(driver_names)
+        require(self.driver_names and len(set(self.driver_names)) == len(self.driver_names)
+                and set(self.driver_names) <= {"native", "json", "service", "tcp_pipeline", "field"},
+                "Invalid or duplicate frozen driver names")
+        self.summary_fn = summary_fn
         self.commands = Commands(output / "commands", args.budget_seconds - (time.monotonic() - args.started_monotonic))
         self.target = output / "private-target"
         self.target.mkdir()
@@ -468,7 +476,7 @@ class Study:
         self.checkpoint()
 
     def worktree(self, name):
-        ref = REFS[name]
+        ref = self.refs[name]
         _, record = self.commands.run(f"find-{name}", ["git", "cat-file", "-e", ref["commit"] + "^{commit}"],
                                       self.args.repo, 30, allow_failure=True)
         if record["returncode"]:
@@ -499,7 +507,9 @@ class Study:
         require(head == ref["commit"] and tree == ref["tree"], f"Unexpected source identity: {name}")
         parents, _ = self.commands.text(f"parents-{name}", ["git", "show", "-s", "--format=%P", "HEAD"], directory)
         if name != "baseline":
-            require(parents.split() == [REFS["baseline"]["commit"]], "A candidate is not an independent frozen-baseline child")
+            expected_parent = ref.get("expected_parent", self.refs["baseline"]["commit"])
+            require(parents.split() == [expected_parent],
+                    f"Candidate parent differs from its declared exact parent: {name}")
         self.source_role = name
         return directory
 
@@ -517,7 +527,7 @@ class Study:
             path = directory / name_in_tree
             require(path.is_file() and not path.is_symlink(), f"Unexpected source entry: {name_in_tree}")
             files[name_in_tree] = {"sha256": sha(path), "bytes": path.stat().st_size}
-        return {"head": REFS[name]["commit"], "tree": REFS[name]["tree"], "dirty_status": status,
+        return {"head": self.refs[name]["commit"], "tree": self.refs[name]["tree"], "dirty_status": status,
                 "tracked_files": files, "captured_at": now()}
 
     def freeze_dependency(self, source, destination):
@@ -542,13 +552,13 @@ class Study:
         return {"origin_mutable_path": str(source), "frozen": receipt(destination), "cas_path": str(blob)}
 
     def build(self, name):
-        progress("build-version", version=name, commit=REFS[name]["commit"])
+        progress("build-version", version=name, commit=self.refs[name]["commit"])
         directory = self.output / "builds" / name
         directory.mkdir()
         worktree = self.worktree(name)
         before = self.source(name, worktree, "before")
         save(directory / "source-before.json", before)
-        manifest = {"name": name, "ref": REFS[name], "complete": False, "profile": PROFILE,
+        manifest = {"name": name, "ref": self.refs[name], "complete": False, "profile": PROFILE,
                     "worktree": str(worktree), "source_before": receipt(directory / "source-before.json"),
                     "host_before": host()}
         save(directory / "manifest.json", manifest)
@@ -600,12 +610,12 @@ class Study:
         self.commands.run(f"link-drivers-{name}", [sys.executable, self.harness / "build_drivers.py",
             "--artifacts", directory / "cargo.jsonl", "--rustc", self.rustc,
             "--output", directory / "drivers", "--lto", "off", "--cgu", "128", "--debug", "0",
-            "--dependency-directory", dependencies, "--drivers", "native", "json", "service"],
+            "--dependency-directory", dependencies, "--drivers", *self.driver_names],
             worktree, self.args.link_timeout, env=self.env, recorded_env=self.overrides)
         driver_manifest = json.loads((directory / "drivers" / "manifest.json").read_text())
         require(driver_manifest["profile"] == {key: PROFILE[key] for key in ("opt_level", "lto", "codegen_units", "debug")}
                 and driver_manifest["metadata_only"] is False, "Driver profile or executable mode differs")
-        require(driver_manifest["selected_drivers"] == ["native", "json", "service"], "Unexpected driver set")
+        require(driver_manifest["selected_drivers"] == list(self.driver_names), "Unexpected driver set")
         for item in driver_manifest["libraries"].values():
             require(Path(item["path"]).parent == dependencies and sha(item["path"]) == item["sha256"],
                     "A driver was not linked to the exact frozen dependency copy")
@@ -654,7 +664,7 @@ class Study:
                         "run.py binary identity differs from the frozen build")
         stage.update(complete=True, identity=receipt(output / "identity.json"), runs=receipt(output / "runs.jsonl"), finished=now())
         if not functional:
-            summary = paired_summary(rows, labels, list(roles), repetitions, aa=gate)
+            summary = self.summary_fn(rows, labels, list(roles), repetitions, aa=gate)
             save(output / "paired-summary.json", summary)
             stage["paired_summary"] = receipt(output / "paired-summary.json")
             stage["passed"] = summary["passed"]
@@ -676,8 +686,8 @@ class Study:
         stage["source_receipts"] = receipt(self.output / "cluster-source-manifest.json")
         command = [sys.executable, HERE / "cluster_oracle.py", "--parent", baseline["server"],
                    "--candidate", candidate["server"], "--output", directory,
-                   "--parent-label", REFS["baseline"]["commit"], "--candidate-label",
-                   REFS["baseline" if alias else "knn"]["commit"]]
+                   "--parent-label", self.refs["baseline"]["commit"], "--candidate-label",
+                   self.refs["baseline" if alias else "knn"]["commit"]]
         if alias:
             command += ["--protocols", "2", "--sources", "hash", "json", "--algorithms", "FLAT",
                         "--parent-repetitions", "1", "--candidate-repetitions", "1"]

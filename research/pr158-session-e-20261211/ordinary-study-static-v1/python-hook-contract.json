@@ -1,0 +1,16 @@
+{
+  "scope": "synthetic Python control-flow and fixture probe only; no compiler or product process",
+  "subprocess_calls": 0,
+  "default_toolchain_environment_receipt_and_selection_equal": true,
+  "default_bad_profiles_both_reject": [
+    "opt_level",
+    "debug_assertions",
+    "overflow_checks",
+    "debuginfo",
+    "test"
+  ],
+  "release_profile_selection_explicit": true,
+  "same_value_measured_write_rejected": true,
+  "wrong_key_readback_rejected": true,
+  "passed": true
+}
