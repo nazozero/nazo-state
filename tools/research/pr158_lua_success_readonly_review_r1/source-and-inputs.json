@@ -1,0 +1,160 @@
+{
+  "schema": "pr158-five-successful-lua-readonly-source-inputs-r1",
+  "repository": "nazozero/nazo-state",
+  "helper": {
+    "filename": "revalidate_lua_successful_r1.py",
+    "git_blob": "8d46a8a737a971a8a05c1d424779bc0a0069622d",
+    "bytes": 31324,
+    "lines": 476,
+    "sha256": "2e20811dd50a4364513b154f894ddf200fe150c106737b9cded3bcbddd84f6b6",
+    "full_fetchback_byte_equal": true
+  },
+  "required_shared_helper": {
+    "filename": "revalidate_ordinary_r1.py",
+    "git_blob": "aa2e3622e6feb1bc8c2252dbf45e3152d63f6e08",
+    "bytes": 26203,
+    "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd",
+    "modified": false
+  },
+  "source_studies": {
+    "admission": {
+      "helper_head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+      "kit": "tools/research/pr158_admission_ci_measure_r1",
+      "source_pins_sha256": "e43bc9a09bb13cb7eff3ba757528415cdd66733625d3c5aedafb4939bd7b2406",
+      "artifact_pins_sha256": "42e9588142353a1e377e7f73c17d3cdf79db2412e493e50ffc88e1f38fd2a1e8",
+      "verify_lua": {
+        "git_blob": "dcef39df605370843856cff12cc5db8be886d471",
+        "sha256": "cb84e5cb6758d19859fc2b7092291e72a16515ac510447a67c1ee5d4ba0ba2fe"
+      },
+      "common": {
+        "git_blob": "35047c811c9966d6baea410f25c951ea993ef358",
+        "sha256": "32cb8bd62baefe7c347a91f5adf75af31ae071a61568d8030bb45f924e9b99c2"
+      },
+      "parent": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "candidate": "dff1b5af5e8619265f215ffd06c7012e63384b06"
+    },
+    "lua-key": {
+      "helper_head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+      "kit": "tools/research/pr158_lua_key_ci_measure_r1",
+      "source_pins_sha256": "a574e444f836c7770336b484ff3271357ab44cb8930a914a2c9f177c88e5b160",
+      "artifact_pins_sha256": "87aa7cb1f05ce3819c4d554501b1bb04ca21b0cae373504e240f6430b581f0af",
+      "verify_lua": {
+        "git_blob": "a33740771f666fe61ecd53149c8f2d9f100e9458",
+        "sha256": "c64488e9ffbc3efa0bb0c17854863796c78b74ee97304277ec0844d6add931b7"
+      },
+      "common": {
+        "git_blob": "27f99a16f4acead9ec8c0917013444dcccce5c47",
+        "sha256": "e0b2a5cc7e0eafbb692172e9aa11d71aa97c287aed3343c3617b3ac0be995723"
+      },
+      "parent": "327449d6b4a1966014c897ca0876494b349e7af4",
+      "candidate": "b32d5ce9f945f6544689d9c1a1a4482606b23478"
+    }
+  },
+  "panels": [
+    {
+      "study": "admission",
+      "mode": "memory",
+      "run_id": 48889534556,
+      "job_id": 150352166291,
+      "artifact_id": 16578835678,
+      "zip_bytes": 3389276,
+      "zip_sha256": "817eceebd87412e0822782303abdd6ba705dbffc9d47b5914369b287877fb635",
+      "artifact_name": "pr158-admission-default-r1-lua-memory-48889534556",
+      "job_conclusion_observed": "success",
+      "rows": 180
+    },
+    {
+      "study": "admission",
+      "mode": "write",
+      "run_id": 48889534556,
+      "job_id": 150352166368,
+      "artifact_id": 16578862295,
+      "zip_bytes": 3842490,
+      "zip_sha256": "576caed63f81cf074f2bd6af408d6d9308567fab47eca8dd045ee80b42ab9cf6",
+      "artifact_name": "pr158-admission-default-r1-lua-write-48889534556",
+      "job_conclusion_observed": "success",
+      "rows": 180
+    },
+    {
+      "study": "lua-key",
+      "mode": "memory",
+      "run_id": 48889537444,
+      "job_id": 150352175228,
+      "artifact_id": 16579035517,
+      "zip_bytes": 3419848,
+      "zip_sha256": "4f73f3ede27ecee42402e4cf3531b12f1e948a17a02f8755e36fbd34a9b7f16d",
+      "artifact_name": "pr158-lua-key-default-r1-lua-memory-48889537444",
+      "job_conclusion_observed": "success",
+      "rows": 180
+    },
+    {
+      "study": "lua-key",
+      "mode": "write",
+      "run_id": 48889537444,
+      "job_id": 150352175430,
+      "artifact_id": 16579601394,
+      "zip_bytes": 3839344,
+      "zip_sha256": "d9ae2c5793ad2e99feb57d2ebbbd57c3eb7c84bbedbfffeeac7d63726a62600f",
+      "artifact_name": "pr158-lua-key-default-r1-lua-write-48889537444",
+      "job_conclusion_observed": "success",
+      "rows": 180
+    },
+    {
+      "study": "lua-key",
+      "mode": "sync",
+      "run_id": 48889537444,
+      "job_id": 150352175613,
+      "artifact_id": 16579351560,
+      "zip_bytes": 3769445,
+      "zip_sha256": "90792c84eea15ca166bcf5b8e9462979fc67e914c43848323035da2f94a13b31",
+      "artifact_name": "pr158-lua-key-default-r1-lua-sync-48889537444",
+      "job_conclusion_observed": "success",
+      "rows": 180
+    }
+  ],
+  "total_rows": 900,
+  "dependencies": {
+    "verify_ordinary": {
+      "git_blob": "d0c00f800725dd947803998a6151777f171b5301",
+      "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5",
+      "source_modified": false,
+      "called_original_functions": [
+        "server_evidence",
+        "nearest_rank",
+        "close"
+      ]
+    },
+    "original_summary": {
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "executed": false,
+      "result_recomputed": true
+    },
+    "raw_paths": "Original absolute panel and three exact manifest paths retain their strings; reads map to raw/panel and lua-{p0,c0,p1}.json. No other original absolute path may be opened."
+  },
+  "contract": {
+    "unchanged_original_verifier": true,
+    "plan_modified": false,
+    "contrasts": [
+      "c0/p0",
+      "c0/p1",
+      "p1/p0 exact parent ELF AA"
+    ],
+    "raw_validation": "All original predicates and exact original verdict; no changed thresholds or budgets.",
+    "independent_numbers": "Fraction rates/CPU deltas, integer raw histogram rank, sorted 3-paired-ratio medians; compare all original summary pairs and 3-contrast reports.",
+    "phase_scope": "prepare_ready, prepared, first_measured, ready, measured. Signed absolute resource deltas preserved; no post-destruction claim.",
+    "null_ratio_scope": "Non-positive or unavailable denominator produces null ratio and retains absolute differences; never drops unfavorable blocks.",
+    "failed_admission_sync": "Explicitly excluded; handled by separate bcd47141 diagnostic; original failure retained.",
+    "prior_ordinary_regressions": "Remain unresolved; this Lua review cannot accept Admission or LRU or erase the unused-Lua TCP4 Sync GET counterexample."
+  },
+  "current_evidence_boundary": {
+    "source_only": true,
+    "python_ast_checked": false,
+    "helper_executed": false,
+    "products_executed": false,
+    "compiler_executed": false,
+    "refs_created": false,
+    "workflows_started": false,
+    "actual_900_rows_recomputed_by_author": false,
+    "performance_accepted": false
+  }
+}

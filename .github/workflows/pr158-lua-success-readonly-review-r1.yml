@@ -1,0 +1,127 @@
+{
+  "name": "PR158 five successful Lua panels read-only phase review r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-success-readonly-review-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-lua-success-readonly-review-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "lua_review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 3,
+        "matrix": {
+          "include": [
+            {
+              "study": "admission",
+              "mode": "memory",
+              "id": 16578835678,
+              "bytes": 3389276,
+              "sha256": "817eceebd87412e0822782303abdd6ba705dbffc9d47b5914369b287877fb635",
+              "run": 48889534556,
+              "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+              "kit": "tools/research/pr158_admission_ci_measure_r1"
+            },
+            {
+              "study": "admission",
+              "mode": "write",
+              "id": 16578862295,
+              "bytes": 3842490,
+              "sha256": "576caed63f81cf074f2bd6af408d6d9308567fab47eca8dd045ee80b42ab9cf6",
+              "run": 48889534556,
+              "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+              "kit": "tools/research/pr158_admission_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "memory",
+              "id": 16579035517,
+              "bytes": 3419848,
+              "sha256": "4f73f3ede27ecee42402e4cf3531b12f1e948a17a02f8755e36fbd34a9b7f16d",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "write",
+              "id": 16579601394,
+              "bytes": 3839344,
+              "sha256": "d9ae2c5793ad2e99feb57d2ebbbd57c3eb7c84bbedbfffeeac7d63726a62600f",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "sync",
+              "id": 16579351560,
+              "bytes": 3769445,
+              "sha256": "90792c84eea15ca166bcf5b8e9462979fc67e914c43848323035da2f94a13b31",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read the exact original R1 source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ matrix.head }}",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "${{ matrix.kit }}"
+          }
+        },
+        {
+          "name": "Parse reviewed read-only analysis sources",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_lua_success_readonly_review_r1\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read fixed original artifact and verify every ZIP body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_lua_success_readonly_review_r1/download.py --id \"${{ matrix.id }}\" --run \"${{ matrix.run }}\" --head \"${{ matrix.head }}\" --bytes \"${{ matrix.bytes }}\" --sha256 \"${{ matrix.sha256 }}\" --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Repeat exact Lua verifier and independently recompute all phases and contrasts",
+          "run": "python3 -B tools/research/pr158_lua_success_readonly_review_r1/revalidate_lua_successful_r1.py --study \"${{ matrix.study }}\" --mode \"${{ matrix.mode }}\" --shared-ordinary-helper \"tools/research/pr158_lua_success_readonly_review_r1/revalidate_ordinary_r1.py\" --source-kit \"original-source/${{ matrix.kit }}\" --artifact-zip \"$RUNNER_TEMP/original-evidence/original.zip\" --archive-dir \"$RUNNER_TEMP/original-evidence/archive\" --output \"$RUNNER_TEMP/revalidation\""
+        },
+        {
+          "name": "Retain original ZIP, new analysis and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-lua-${{ matrix.study }}-${{ matrix.mode }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/revalidation/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

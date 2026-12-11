@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15276,
+      "sha256": "c0f4f9f377c856327cd5280d725b1750ebef37141a33974345cb19b37de08322"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-success-readonly-review-r1.yml": {
+      "bytes": 5134,
+      "sha256": "2c17cdde3fa9fea3ddff82653f74c620dbe3bac5d7c231fcee8ff16b7908b3b1"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,30 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/README.md": {
+      "bytes": 8455,
+      "sha256": "c2dcf472eca46c4711e51fbcca99bc113de9bf00a8b8a466244eb8f7a8b84964"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/revalidate_lua_successful_r1.py": {
+      "bytes": 31324,
+      "sha256": "2e20811dd50a4364513b154f894ddf200fe150c106737b9cded3bcbddd84f6b6"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/revalidate_ordinary_r1.py": {
+      "bytes": 26203,
+      "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/root-source-review.json": {
+      "bytes": 2066,
+      "sha256": "48dc11cdaad6ff2ec3a9736f6d047f05d6990d1fd1c3b8340fa31294062f484b"
+    },
+    "tools/research/pr158_lua_success_readonly_review_r1/source-and-inputs.json": {
+      "bytes": 6502,
+      "sha256": "c95db355e0d750f794bbd7ed058a189d1ad532e9ea06a9b32fae8e7f5eebf312"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
