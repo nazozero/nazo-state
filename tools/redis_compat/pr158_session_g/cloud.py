@@ -36,6 +36,10 @@ GORILLA = "c7f2beee91768bf0b73d5db8ad3ca2fc528ab753"
 CAPACITY = "8c10ea01c39e34a34d4f0cc6b14e63a73745cc7b"
 ZERO = "f3e3b70319a869f8763db7b6e26d01359a9a8bbc"
 HLL = "e87f0f643264cc73960f729c7283587175644a1e"
+HLL_RESTORED = "ba452da7de0f9959eac6b16e0ad019e5a9db978c"
+HLL_RESTORED_TREE = "e399d60829eb279e599f36b8b8dfb005f31b82fc"
+RESTORED_PHASE = "full-hll-restored"
+RESTORED_NAME = "hll-restored"
 DRIVER_SHA = "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
 E_PROVENANCE = {
     "path": "research/pr158-session-e-20261211/ci_study.py",
@@ -66,6 +70,7 @@ RECIPES = {
     "hll": [(BASE, HLL, ["src/native/hyperloglog.rs", "src/native/hyperloglog/tests.rs",
                          "src/native/hyperloglog/tests/parent_3207.rs"])],
 }
+RECIPES[RESTORED_NAME] = [*RECIPES["hll"], (HLL, HLL_RESTORED, ["src/native/hyperloglog.rs"])]
 # Each target retains ordinary-path and unused-capability controls. The zero
 # contrast has cache as its control; it never claims a baseline-only effect.
 PANELS = {
@@ -76,6 +81,9 @@ PANELS = {
     "topk-zero": ["topk-collision-high", "topk-collision-small", "topk-matched", "topk-decay-one"],
     "hll": ["hll-cached-dense", "hll-cached-sparse", "hll-refresh", "hll-pfadd-existing", "hll-missing"],
 }
+# The new full phase does not expand the original native-screen default panel.
+NATIVE_CANDIDATES = tuple(PANELS)
+PANELS[RESTORED_NAME] = PANELS["hll"]
 PRIMARY = {
     "topk-cache": ["topk-collision-high"],
     "twa": ["ts-twa-regular", "ts-twa-irregular", "ts-twa-trailing-nan"],
@@ -84,21 +92,25 @@ PRIMARY = {
     "topk-zero": ["topk-collision-high", "topk-collision-small"],
     "hll": ["hll-cached-dense", "hll-cached-sparse"],
 }
+PRIMARY[RESTORED_NAME] = PRIMARY["hll"]
 PERSISTENT = {"topk-cache": "topk-collision-high", "topk-zero": "topk-collision-high",
               "gorilla": "ts-upsert-irregular", "capacity": "ts-upsert-irregular",
               "twa": "ts-twa-irregular", "hll": "hll-refresh"}
+PERSISTENT[RESTORED_NAME] = PERSISTENT["hll"]
 AA_BOUNDS = {"commands_per_second": [0.95, 1.05], "cpu_ns_per_command": [0.95, 1.05],
              "p99_us": [0.85, 1.15], "rss_kib": [0.95, 1.05], "pss_kib": [0.95, 1.05]}
 METRICS = tuple(AA_BOUNDS)
 PAIRS, SCHEDULE_SEED = 4, 15813
 FULL_DIAGNOSTICS = {"full-topk-zero": "topk-zero", "full-hll": "hll",
-                    "full-topk-cache": "topk-cache", "full-twa": "twa", "full-capacity": "capacity"}
+                    "full-topk-cache": "topk-cache", "full-twa": "twa", "full-capacity": "capacity",
+                    RESTORED_PHASE: RESTORED_NAME}
 FULL_REASONS = {
     "topk-zero": "Exact-zero SplitMix draw skipping, with cached-likelihood control",
     "hll": "Borrowed cached PFCOUNT with complete sparse validation",
     "topk-cache": "Reuse unchanged collision likelihood while preserving every random observation",
     "twa": "Stream the same adjacent-point integration without the temporary point Vec",
     "capacity": "Reserve the complete exact TimeSeries encoded length once",
+    RESTORED_NAME: "Retain the borrowed cached PFCOUNT path while restoring the baseline public dense/decode bodies",
 }
 NATIVE_SCREEN_EVIDENCE = {
     "run_id": 48764248662, "job_id": 149911783437, "artifact_id": 16514025609,
@@ -126,14 +138,44 @@ RISK_EVIDENCE = {
     "decision": "Same frozen product sources; fixed six longer pairs, associated ordinary controls, "
                 "source-derived WAL caps. This is not an automatic retry or a replacement of the first study.",
 }
+RESTORED_CELLS = [
+    (surface, mode, workload)
+    for surface in ("native", "commands", "tcp")
+    for mode, workloads in (("memory", PANELS["hll"] + ["kv-get", "kv-set"]),
+                            ("write", ["hll-refresh", "kv-set"]),
+                            ("sync", ["hll-refresh", "kv-set"]))
+    for workload in workloads
+]
+RESTORED_FOLLOWUP = {
+    "harness_base": "9200740bb0ca24f23b8b12785895952c17dc5edb",
+    "candidate_commit": HLL_RESTORED, "candidate_tree": HLL_RESTORED_TREE,
+    "inherited_hll_commit": HLL, "previous_full_study": RISK_EVIDENCE,
+    "previous_risk_study": {
+        "run_id": 48772292795, "artifact_id": 16518796766,
+        "zip_sha256": "b6fa35614e9a61d5fdc73ed272c988945aa5ce9f20d361f215a51cbd4b9c8ce1",
+        "observed": "Commands Write refresh throughput 0.8701855475512066x, CPU/command 1.1491636299339743x; "
+                    "TCP Write refresh P99 1.43023868362192x. These original e87 risks remain recorded; "
+                    "the new source is a hypothesis to test, not an assumed repair.",
+    },
+    "source_change": "Only restore the baseline bodies of public HyperLogLog::dense and ::decode; "
+                     "the borrowed cached-count path and its differential tests remain from e87f0f6.",
+    "decision": "Declare the entire 33-cell panel with the same six pairs and windows before this new source "
+                "is measured. No old absolute result or ratio is pooled with this within-runner comparison. "
+                "Neither this declaration nor an older candidate's success accepts the restored candidate.",
+    "cells_in_order": RESTORED_CELLS,
+}
 
 
 def pair_contract(phase):
-    if phase == RISK_PHASE:
+    if phase in (RISK_PHASE, RESTORED_PHASE):
         return 6, 15807, [["candidate", "control"], ["control", "candidate"],
                           ["control", "candidate"], ["candidate", "control"],
                           ["candidate", "control"], ["control", "candidate"]]
     return PAIRS, SCHEDULE_SEED, [["control", "candidate"], ["candidate", "control"]] * 2
+
+
+def ab_milliseconds(phase):
+    return 3000 if phase in (RISK_PHASE, RESTORED_PHASE) else 1500
 
 
 def require(ok, message):
@@ -244,7 +286,10 @@ def freeze_harness(args):
     target = root / "pr158_session_g"
     target.mkdir(parents=True)
     files = {}
-    for name in ("build.py", "run.py", "durability.py", "driver.rs", "README.md", "wal-bound-proof.md"):
+    names = ("build.py", "run.py", "durability.py", "driver.rs", "README.md", "wal-bound-proof.md")
+    if args.phase == RESTORED_PHASE:
+        names += ("restored-contract.md", "restored_preflight.py")
+    for name in names:
         source, destination = args.harness_root / name, target / name
         shutil.copy2(source, destination)
         require(sha(source) == sha(destination), "Harness changed while freezing: " + name)
@@ -266,6 +311,7 @@ def freeze_harness(args):
 
 def declaration(args):
     pairs, seed, expected_orders = pair_contract(args.phase)
+    ab_ms = ab_milliseconds(args.phase)
     rng = random.Random(seed)
     orders = []
     for _ in range(pairs):
@@ -291,8 +337,9 @@ def declaration(args):
             "panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in selected},
             "primary_cases": PRIMARY, "persistent_workloads": PERSISTENT,
             "schedule_per_cell": orders, "pairs": pairs, "seed": seed,
-            "window_ms": {"aa": 1000, "ab": 3000 if args.phase == RISK_PHASE else 1500},
+            "window_ms": {"aa": 1000, "ab": ab_ms},
             "risk_followup": {"evidence": RISK_EVIDENCE, "cells": RISK_CELLS} if args.phase == RISK_PHASE else None,
+            "restored_hll_followup": RESTORED_FOLLOWUP if args.phase == RESTORED_PHASE else None,
             "native_screen_followup": NATIVE_SCREEN_EVIDENCE if args.phase in (
                 "full-topk-cache", "full-twa", "full-capacity") else None,
             "aa_bounds_inclusive": AA_BOUNDS, "aa_purpose": "validity only; no bias subtraction",
@@ -301,7 +348,8 @@ def declaration(args):
                          "This records eligibility for a future separately declared cohort, and never schedules one "
                          "automatically. No acceptance or universal Pareto claim follows.",
             "fixed_full_diagnostics": {name: FULL_DIAGNOSTICS[name] for name in ("full-topk-zero", "full-hll")},
-            "diagnostic_selection": ("Explicit fixed risk follow-up after the first HLL full study; see risk_followup." if args.phase == RISK_PHASE else
+            "diagnostic_selection": ("Complete fixed panel for the restored public-decoder HLL source; see restored_hll_followup." if args.phase == RESTORED_PHASE else
+                                    "Explicit fixed risk follow-up after the first HLL full study; see risk_followup." if args.phase == RISK_PHASE else
                                     "First complete-service follow-up after the declared Native screening gate; see native_screen_followup." if args.phase in (
                                         "full-topk-cache", "full-twa", "full-capacity") else
                                     "TopK exact-zero and HLL are fixed before observing Native data. Their independent "
@@ -311,13 +359,27 @@ def declaration(args):
                              "at 32 TS points; independent untimed Write/Sync controls on BOTH full source arms. "
                              "No absolute results or ratios are combined between runner jobs.",
             "declared_comparison_cells": cells,
-            "nominal_timed_intervals_seconds_if_all_aa_pass": cells * 2 * pairs * (1 + (3 if args.phase == RISK_PHASE else 1.5)),
+            "nominal_timed_intervals_seconds_if_all_aa_pass": cells * 2 * pairs * (1 + ab_ms / 1000),
             "duration_qualification": "Only the requested measured-interval sum, not a completion-time estimate. "
                                       "Setup, minimum-sample extensions, build, verification and artifact costs are additional.",
-            "milliseconds": {"smoke": 1, "aa": 1000, "ab": 3000 if args.phase == RISK_PHASE else 1500},
+            "milliseconds": {"smoke": 1, "aa": 1000, "ab": ab_ms},
             "samples": {"smoke": 1, "minimum_performance": 1000, "maximum": 100000000},
             "caps": {"cell_max_ms": 15000, "wal_mib": 512, "job_seconds": args.budget_seconds,
                      "one_build_seconds": args.build_timeout, "wal_bound_profile": args.wal_bound_profile},
+            "restored_resource_contract": {
+                "comparison_cells": 33, "measurement_stages_if_all_aa_pass": 66,
+                "measurement_invocations_if_all_aa_pass": 792,
+                "requested_measurement_intervals_seconds": 1584,
+                "sum_of_per_invocation_max_ms_seconds": 11880,
+                "measurement_stage_subprocess_limit_seconds": 240,
+                "total_study_limit_seconds": args.budget_seconds,
+                "qualification": "15s is checked between complete batches, not a hard interruption of a batch. "
+                    "The theoretical sum when every invocation extends to that limit exceeds the study budget. "
+                    "The 6600s global command deadline also pays for two builds, source preparation, smoke and "
+                    "durability checks. It is a resource cap, not a promise that every slow legal window completes. "
+                    "A budget exhaustion preserves failed/unfinished stages and the declared unexecuted cells; "
+                    "it is not a complete or accepted panel. Existing command/stage timeouts are unchanged.",
+            } if args.phase == RESTORED_PHASE else None,
             "source_policy": "One fresh private checkout at a constant path; baseline plus only listed commit diffs. "
                              "Full Cargo root/config/lock metadata retained; shared private target; build.py cleans "
                              "nazo-state and nazo-state-server before every build. No cross-path rlib reuse.",
@@ -489,7 +551,7 @@ class Study:
                    "--storage", self.a.output / "storage", "--server-cpus", self.server_cpu,
                    "--client-cpus", self.client_cpu, "--surfaces", surface, "--modes", mode,
                    "--workloads", workload, "--blocks", 1 if smoke else pairs, "--seed", seed,
-                   "--ms", 1 if smoke else 1000 if aa else 3000 if self.a.phase == RISK_PHASE else 1500,
+                   "--ms", 1 if smoke else 1000 if aa else ab_milliseconds(self.a.phase),
                    "--min-samples", 1 if smoke else 1000,
                    "--max-samples", 1 if smoke else 100000000, "--max-ms", 15000, "--max-wal-mib", 512,
                    "--wal-bound-profile", self.a.wal_bound_profile,
@@ -638,7 +700,7 @@ def main():
     parser.add_argument("--harness-root", type=Path, default=HERE)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--phase", choices=("smoke", "native-screen", *FULL_DIAGNOSTICS, RISK_PHASE), default="smoke")
-    parser.add_argument("--candidates", nargs="+", choices=list(PANELS), default=list(PANELS))
+    parser.add_argument("--candidates", nargs="+", choices=NATIVE_CANDIDATES, default=list(NATIVE_CANDIDATES))
     parser.add_argument("--execute", action="store_true", help="Allow builds/measurements; omitted means plan-only")
     parser.add_argument("--budget-seconds", type=int, default=6600)
     parser.add_argument("--build-timeout", type=int, default=1200)
@@ -651,6 +713,10 @@ def main():
     require(args.repo.is_dir() and args.harness_root.is_dir(), "Missing source or harness")
     require(len(args.candidates) == len(set(args.candidates)), "Duplicate candidate")
     require(0 < args.budget_seconds <= 6600 and args.build_timeout > 0, "Invalid finite budgets")
+    if args.phase == RESTORED_PHASE:
+        require(args.wal_bound_profile == "source-v1", "Restored HLL panel requires the declared source-v1 WAL bound")
+        require(args.budget_seconds == 6600 and args.build_timeout == 1200,
+                "Restored HLL panel requires the declared 6600s study and 1200s build budgets")
     args.output.mkdir(parents=True, exist_ok=False)
     study = None
     initial = {"status": "preparing", "started": now(), "executed": args.execute}

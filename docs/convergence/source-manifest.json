@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-g-hll-restored-study.yml": {
+      "bytes": 2739,
+      "sha256": "c5aafe34656022820e20407e6a9fa75a1d975fc00a856fa3c2475c2fd8dcb8dc"
+    },
     ".github/workflows/session-g-study.yml": {
       "bytes": 6991,
       "sha256": "60d5c6415f7299d198bc01488694803032a912891a393642923fd2ad3c177daa"
@@ -9258,8 +9262,8 @@
       "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b"
     },
     "tools/redis_compat/pr158_session_g/cloud.py": {
-      "bytes": 41686,
-      "sha256": "0bc1aaab3b299d4b5be65468fffe77792b604aff5495c17f2ba9694f09f8bba0"
+      "bytes": 45963,
+      "sha256": "cd8337f51577be4770085bb07365e7d2ed477415a71916a4f775baea717f8eb0"
     },
     "tools/redis_compat/pr158_session_g/driver.rs": {
       "bytes": 39576,
@@ -9268,6 +9272,14 @@
     "tools/redis_compat/pr158_session_g/durability.py": {
       "bytes": 7172,
       "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9"
+    },
+    "tools/redis_compat/pr158_session_g/restored-contract.md": {
+      "bytes": 7408,
+      "sha256": "ad164fadca26b76d8659f1a954c1d833f06066b8df90495a4eb5e7657554a14c"
+    },
+    "tools/redis_compat/pr158_session_g/restored_preflight.py": {
+      "bytes": 12264,
+      "sha256": "997ef865bf69a27afe172b616cb1437c11360088027e7b4fb3657780ca635c27"
     },
     "tools/redis_compat/pr158_session_g/run.py": {
       "bytes": 20071,
