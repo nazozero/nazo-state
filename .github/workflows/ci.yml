@@ -59,7 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CARGO_BUILD_JOBS: '1'
+      # Serial ThinLTO compilation reached this job's timeout before tests ran.
+      CARGO_BUILD_JOBS: '2'
       # The service's single LLVM unit exceeded this runner's memory budget.
       # Split only its code generation; retain release optimizations and ThinLTO.
       SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'
