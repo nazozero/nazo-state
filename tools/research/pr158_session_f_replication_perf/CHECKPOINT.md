@@ -13,8 +13,10 @@
 - The original uncommitted harness became inaccessible with its execution mount.
   These tools were newly implemented from the reviewed design after native Git
   recovery. They are not a byte restoration. No completed experiment was rerun.
-- No full-service performance result exists at this freeze. No speedup or Pareto
-  acceptance is claimed. The root session owns execution, findings and delivery
+- The old protocol has 14 completed AA cells and one budget-rejected partial
+  cell, but no complete AA matrix and no AB result. The newly registered
+  collection budget has not run. No speedup or Pareto acceptance is claimed.
+  The root session owns execution, findings and delivery
   to A; this branch does not merge PR #158 or open another PR.
 
 ## Inherited valid product evidence
@@ -43,7 +45,8 @@ Each window contains 32 P16 batches, 512 data commands, 64 keys and 32-byte
 monotonic-generation values. Replicated windows use the writer's WAIT and a
 separate bounded global-prefix observation. All requests are capped at 128KiB;
 actual cursor movement at 512KiB. Minimum 1000 windows/32000 local samples,
-Memory 5s/Sync 10s, hard 180s per measurement and 6000s total. WAIT/window P99 has
+Memory 5s/Sync 10s, hard 600s per measurement and 18000s total. The execution step
+is limited to 330 minutes within a 360-minute hosted job. WAIT/window P99 has
 limited tail evidence at its minimum; local P99 cannot replace it.
 
 Memory has 32768 fixed changing writes to the same 64 keys. Stable INFO must prove
@@ -109,9 +112,36 @@ three real product rustc commands. Unknown-text and damaged-JSON controls were
 rejected. `parser-controls/20261211-cargo-verbose.json` binds these controls to
 the original log hashes. No database or product build ran during this repair.
 
-Root F publishes this repair, then independently triggers one new execution
-with the same products, panel and thresholds. Preserve its first successful
-or failed execution before interpreting effects. Full raw evidence and any four
+After that repair, run
+[48818523513](https://github.com/nazozero/nazo-state/actions/runs/48818523513)
+passed both exact builds and completed 14 AA cells. The fifteenth cell,
+`AA-00-sync-replicated-set-B`, used the parent ELF and failed the original 180s
+deadline with only 696 complete CSV windows (356352 implied data commands).
+It did not complete after-barrier accounting, final-state verification or Sync
+reopen. AB remained zero; these missing gates cannot be retrospectively filled.
+Original artifact `16542867501` has SHA-256
+`fa5adebd93dbdf07b963b7b9d30a282f17461437ef66cc9ea48aad966c9c433a`;
+native evidence is `ebe64615f4a9e7548b76aa99475d03833c4f2ad2`, under
+`research/pr158-session-f/20261211/replication-perf/runs/48818523513-1/`.
+
+The next protocol is a new resource registration: 180→600s per measurement,
+6000→18000s total collection/build budget, 330-minute execution step and
+360-minute hosted job. This increases collection/watchdog capacity, not AA
+quality bounds or accepted semantics. It keeps all eight cases, 1000-window /
+32000-P16 minima, six AA and six AB pairs, complete features/profile, fixed
+products, one writer and all correctness/Sync checks unchanged. The unchanged
+5s prefix deadline and 6s socket limits remain. The registration commit skips
+CI; root must independently trigger the next execution after review.
+
+Start from zero and collect all 96 AA cells anew; only passing the complete AA
+matrix allows all 96 new AB cells. Do not splice in the old 14 cells or rescore
+the 696-window failure. Keep every original raw result. At the observed rates,
+approximately 195 minutes including the two builds is a planning estimate, not
+an acceptance result or a guarantee that every cell could consume 600s. The
+18000s global deadline remains binding.
+
+Preserve the new protocol's first successful or failed execution before
+interpreting effects. Full raw evidence and any four
 frozen ELFs are retained in the Actions artifact for 90 days; a separate native
 artifact-preservation job commits non-ELF evidence and all exact identities to
 `research/pr158-session-f-replication-perf-evidence-20261211`. Inspect `study.json`,

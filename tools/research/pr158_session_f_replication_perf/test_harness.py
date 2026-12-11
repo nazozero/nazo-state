@@ -57,7 +57,7 @@ def synthetic_receipt(directory):
               "offset_queries": cycles * 2, "total_request_bytes": total,
               "max_window_request_bytes": total // cycles, "max_offset_delta": 64512,
               "pipeline": 16, "window_batches": 32, "keys": 64, "value_bytes": 32,
-              "min_windows": 1000, "min_seconds": 5, "max_seconds": 180}
+              "min_windows": 1000, "min_seconds": 5, "max_seconds": PLAN["max_cell_seconds"]}
     (directory / "driver-result.json").write_text(json.dumps(result))
     return case, result
 

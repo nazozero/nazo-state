@@ -11,10 +11,64 @@
   },
   "correction": "2cd50c4bbcfafd564dfe92076dc89b6b3a684f06",
   "scope": "Classify only explicit crate-semver build-script lines and retain them; all other invalid Cargo messages fail. Actual build/source/profile/fresh gates unchanged.",
-  "next_attempt": "Execute unchanged frozen products and8-case plan after build-harness repair; no measured result is retried or discarded.",
+  "next_attempt": "Independently trigger one newly registered 600s/18000s protocol from zero; all 96 AA required before 96 AB; no old 14-cell splice or retrospective acceptance.",
   "plan_sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1",
   "product_pair": [
     "b266f875110e982443b9a03512973e52739253b2",
     "03faf3de748948bbdf0a33b5de83edbedd969618"
-  ]
+  ],
+  "second_attempt": {
+    "study": "822e2cef8394bd3f3a8b9d2026a50944e1bc9f60",
+    "run": 48818523513,
+    "outcome": "both frozen products built; 14 complete AA cells; fifteenth cell rejected by original 180s watchdog; AB 0",
+    "started_utc": "2026-12-11T15:54:19.583155+00:00",
+    "failed_utc": "2026-12-11T16:15:25.431666+00:00",
+    "failure": "RuntimeError('driver barrier arrived after the hard deadline')",
+    "aa_complete_cells": 14,
+    "ab_cells": 0,
+    "failed_cell": "AA-00-sync-replicated-set-B",
+    "failed_cell_product": "parent",
+    "failed_cell_csv_complete_windows": 696,
+    "failed_cell_csv_implied_data_commands": 356352,
+    "failed_cell_acceptance": false,
+    "uncompleted_gates": [
+      "after-barrier accounting",
+      "final-state verification",
+      "Sync reopen"
+    ],
+    "artifact": 16542867501,
+    "artifact_sha256": "fa5adebd93dbdf07b963b7b9d30a282f17461437ef66cc9ea48aad966c9c433a",
+    "native_evidence": "ebe64615f4a9e7548b76aa99475d03833c4f2ad2",
+    "original_plan_sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1",
+    "original_budgets": {
+      "max_cell_seconds": 180,
+      "total_seconds": 6000
+    },
+    "old_cells_spliced_into_new_protocol": false,
+    "original_failure_retained": true
+  },
+  "collection_budget_registration": {
+    "registered_at": "2026-12-11T16:30:11.343598+00:00",
+    "protocol": "fresh collection600; unchanged statistical and semantic contract",
+    "status": "registered only; no CI trigger in this commit",
+    "budgets": {
+      "max_cell_seconds": 600,
+      "total_seconds": 18000,
+      "execution_step_minutes": 330,
+      "hosted_job_minutes": 360
+    },
+    "changed_plan_fields": [
+      "max_cell_seconds",
+      "total_seconds"
+    ],
+    "all_other_plan_fields_equal": true,
+    "plan_sha256": "e47d559e95845254e53afb576d213ccecfe815dc4b34207295ecdbaf38eb383a",
+    "fresh_aa_cells": 96,
+    "conditional_fresh_ab_cells": 96,
+    "possible_complete_panel_cells": 192,
+    "reuse_previous_cells": false,
+    "aa_quality_bounds_changed": false,
+    "semantics": "retain 1000 windows / 32000 P16 minimum, 6 AA + 6 AB pairs, strict Sync and every original raw/identity/quality gate; failure stops without retry"
+  },
+  "updated_at": "2026-12-11T16:30:11.343598+00:00"
 }

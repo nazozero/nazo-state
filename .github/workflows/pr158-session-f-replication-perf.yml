@@ -20,7 +20,7 @@ jobs:
   isolated-paired-study:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run f-repl-perf]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 360
     outputs:
       artifact_id: ${{ steps.observations.outputs.artifact-id }}
       artifact_url: ${{ steps.observations.outputs.artifact-url }}
@@ -66,7 +66,7 @@ jobs:
           PY
 
       - name: Build both full products and run all AA before AB
-        timeout-minutes: 130
+        timeout-minutes: 330
         run: |
           python3 -B tools/research/pr158_session_f_replication_perf/run.py \
             --repository "$GITHUB_WORKSPACE" \

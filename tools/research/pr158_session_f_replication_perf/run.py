@@ -390,7 +390,8 @@ def cell(case, binary, driver, directory, cpus, plan, step):
                 child.stdin.flush()
                 try:
                     require(lines.line(hard_deadline) == {"phase": "measured"}, "driver measured barrier")
-                    require(time.monotonic() <= hard_deadline, "late measured barrier cannot satisfy the 180s hard deadline")
+                    require(time.monotonic() <= hard_deadline,
+                            f"late measured barrier cannot satisfy the {plan['max_cell_seconds']}s hard deadline")
                 except BaseException:
                     stop(child)
                     raise
@@ -506,7 +507,7 @@ def main(argv=None):
             save(stem.with_suffix(".json"), record)
 
     def timed_out(*_):
-        raise TimeoutError("absolute 6000-second study deadline; retain first failure, no retry")
+        raise TimeoutError(f"absolute {plan['total_seconds']}-second study deadline; retain first failure, no retry")
 
     try:
         arguments.lock.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,25 @@
+{
+  "all_other_plan_fields_verified_equal_to_parent": true,
+  "budgets": {
+    "driver_max_seconds": 600,
+    "execution_step_minutes": 330,
+    "hosted_job_minutes": 360,
+    "plan_max_cell_seconds": 600,
+    "plan_total_seconds": 18000
+  },
+  "failed": 0,
+  "git_parent": "950dfffeaef71343b62593a961610b8f837fda62",
+  "passed": 19,
+  "plan_sha256": "e47d559e95845254e53afb576d213ccecfe815dc4b34207295ecdbaf38eb383a",
+  "rust_controls_status": "new budget-only driver compilation and six tests deferred to CI; historical receipts unchanged",
+  "scope": "light Python harness controls and static budget consistency only; no Rust/Cargo/database/performance execution",
+  "skipped": 0,
+  "sources": {
+    "checks.py": "fb8fbaee357f2f45eb7802835336c416d01fbb777600fedd6cd6ec317cbb3905",
+    "driver.rs": "1fc39a4ce25414dfb6d00f987572af68cf8a89871b5d771cf95288c8377d57ed",
+    "plan.json": "e47d559e95845254e53afb576d213ccecfe815dc4b34207295ecdbaf38eb383a",
+    "run.py": "a86c9ec06a38d43e0a428039cffee0e1efbe2cde046560f2430f5c388c295f1d",
+    "test_harness.py": "12f84061fb446019126a5a41424f2c0b85c7a575a748727478afcaa65c87b117"
+  },
+  "stdout_sha256": "8c22fc5b5b2d66342dffd438645676f24be5578d7ae43c60fe506a22bdf9dc97"
+}

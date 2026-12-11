@@ -30,8 +30,9 @@ under one nonblocking heavy lock on a dedicated CI runner.
 All cases use one writer, 64 keys, 32-byte values, P16, and **32 P16 batches /
 512 data commands per window**. Replicated cases use one real Nazo follower and
 same-writer `WAIT 1 5000` after each window. At least 1,000 complete windows and
-32,000 local P16 samples are required; Memory ≥5s, Sync ≥10s, each cell ≤180s,
-and the whole study ≤6,000s. CI allows 180 minutes for final evidence retention.
+32,000 local P16 samples are required; Memory ≥5s, Sync ≥10s, each cell ≤600s,
+and the build-and-collection watchdog is 18,000s. The execution step allows 330 minutes and its
+hosted job 360 minutes, including setup, cleanup and final artifact retention.
 An absolute budget failure stops and preserves its original partial evidence.
 
 Every measured SET writes a new monotonic generation encoded as fixed 32-byte
@@ -121,17 +122,40 @@ integration/default-profile acceptance.
 
 ## Status
 
+The original 180s/cell, 6,000s/study protocol remains recorded in
+`execution-attempts.json`. Run 48815681613 failed before measurement while
+parsing verbose Cargo stdout; its original AA0/AB0 evidence is retained. After
+that narrowly scoped parser repair, run 48818523513 built both exact products,
+completed 14 AA cells, then failed the 180s deadline in the fifteenth cell,
+`AA-00-sync-replicated-set-B`, using the parent ELF. Its CSV contains only 696
+complete windows (356,352 implied data commands), below the required 1,000.
+After-barrier accounting, final-state and reopen verification did not complete;
+that partial cell is not accepted. AB remained zero. Artifact 16542867501 and
+native evidence commit `ebe64615f4a9e7548b76aa99475d03833c4f2ad2` preserve it.
+
+The newly registered **600s/cell, 18,000s/study collection protocol** increases
+sampling/watchdog resources only. It preserves the products, full feature/profile,
+eight cases, writer/pipeline/key/value/window contract, sample minima, strict
+Sync, identities, raw checks and every AA median/dispersion threshold. It starts
+from zero: all 96 AA cells must be newly collected before any of the 96 AB cells.
+No earlier 14 cells are spliced in, and the original failure is not rescored.
+The possible complete panel is 192 new cells; any required gate still stops it.
+This protocol has not run at its registration commit, which uses `[skip ci]`.
+
 The newly implemented Rust driver and independent Python receipt checks have
 separate saved milestones. Six actual standalone Rust helper controls passed
 under Rust 1.100.0/O0, and nineteen Python synthetic controls passed.
 Those are harness controls, not database tests or performance measurements.
 Their original logs, including the initial Rust test compilation failure, are
 retained under `driver-controls` and `controller-controls`.
+Historical controls remain bound to their original source hashes. Only light
+Python controls are run for this budget registration; CI must freshly compile
+the changed driver and execute its six Rust controls before new measurement.
 
 `run.py` now owns native process setup, fixed priming, CPU/memory accounting,
 identity continuity, hard measurement deadlines, raw verification, Sync reopening
 and the serial AA-before-AB schedule. The controller cuts off an unresponsive
-measurement at its 180s deadline and preserves the failed cell; a late driver
+measurement at its 600s deadline and preserves the failed cell; a late driver
 result is not accepted. Four logical CPUs are required and the actual affinity
 of each service and client is checked. Physical sibling groups are retained.
 
@@ -139,5 +163,5 @@ Only the final `[run f-repl-perf]` commit or an explicit manual workflow dispatc
 runs the dedicated study. Actions retains the four actual frozen ELFs and all
 observations for 90 days. A separate artifact-preservation job saves non-ELF raw
 evidence and the ELF identities to the F evidence branch. It does not call an
-ELF hash a permanent copy of that binary. No product/performance execution is
-claimed by these implementation milestones.
+ELF hash a permanent copy of that binary. The completed attempt history above
+does not establish an accepted AA matrix, any AB result, or a speedup.

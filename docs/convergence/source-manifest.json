@@ -27,7 +27,7 @@
     },
     ".github/workflows/pr158-session-f-replication-perf.yml": {
       "bytes": 12327,
-      "sha256": "7232a0ae3eeee5bd8ddd4300e5ca255840ca19f4f69f04880d50c571bb4b0dfa"
+      "sha256": "efb6d843beb5f2cad289f65250455c97cb0c3338798c79f13e107a98a883307d"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -9930,12 +9930,12 @@
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
     "tools/research/pr158_session_f_replication_perf/CHECKPOINT.md": {
-      "bytes": 7552,
-      "sha256": "1ed2550d7554e5f88c922cf1534258f86718fe19d6f5ce204753e70319144617"
+      "bytes": 9433,
+      "sha256": "c30af8c48f9c241ab71c1d66340b9a819e0dcd709fcf7e96732f4f34fa1924ea"
     },
     "tools/research/pr158_session_f_replication_perf/README.md": {
-      "bytes": 8921,
-      "sha256": "09b1235efa9c86f1cef8104684c4590dc74ac6d094bfe0883ccc4e37cf8f9703"
+      "bytes": 10681,
+      "sha256": "20c961adeb71620473ee4714a0b6ca958a136e1bf16a43fe9a0e4e0917d0da64"
     },
     "tools/research/pr158_session_f_replication_perf/build.py": {
       "bytes": 18286,
@@ -9948,6 +9948,14 @@
     "tools/research/pr158_session_f_replication_perf/controller-controls/checks-16.log": {
       "bytes": 2177,
       "sha256": "1e14bbc02c47ef9954d32fbe407166557869f45d3052009de1d001f1a0cc8a1e"
+    },
+    "tools/research/pr158_session_f_replication_perf/controller-controls/collection600-19.log": {
+      "bytes": 2601,
+      "sha256": "8c22fc5b5b2d66342dffd438645676f24be5578d7ae43c60fe506a22bdf9dc97"
+    },
+    "tools/research/pr158_session_f_replication_perf/controller-controls/collection600-receipt.json": {
+      "bytes": 1219,
+      "sha256": "5f8fcdd83c424aa12a9ca4a44122d154d1e2fde8acd2be42ae73fd8e8f9dc59f"
     },
     "tools/research/pr158_session_f_replication_perf/controller-controls/controller-19.log": {
       "bytes": 2601,
@@ -9971,27 +9979,27 @@
     },
     "tools/research/pr158_session_f_replication_perf/driver.rs": {
       "bytes": 22273,
-      "sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143"
+      "sha256": "1fc39a4ce25414dfb6d00f987572af68cf8a89871b5d771cf95288c8377d57ed"
     },
     "tools/research/pr158_session_f_replication_perf/execution-attempts.json": {
-      "bytes": 1065,
-      "sha256": "2919b669e36b47d1c6d63e0009f87c25b63d6f0dc6b587a64c470ee3b79a6f46"
+      "bytes": 3391,
+      "sha256": "50645f9098c284db57744db83f1038aea5d09593b20ded8e62369e9d845de965"
     },
     "tools/research/pr158_session_f_replication_perf/parser-controls/20261211-cargo-verbose.json": {
       "bytes": 2491,
       "sha256": "37b38f05e6f9c04387ca2fd8dcae0fa71b1cc72bbe52b448a31c81bff2cd2e1f"
     },
     "tools/research/pr158_session_f_replication_perf/plan.json": {
-      "bytes": 1604,
-      "sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1"
+      "bytes": 1605,
+      "sha256": "e47d559e95845254e53afb576d213ccecfe815dc4b34207295ecdbaf38eb383a"
     },
     "tools/research/pr158_session_f_replication_perf/run.py": {
-      "bytes": 29558,
-      "sha256": "9d48acd2dcfd00a5940898baff5df9ad8abfdcdf4afae43c124de8c1c14165cf"
+      "bytes": 29630,
+      "sha256": "a86c9ec06a38d43e0a428039cffee0e1efbe2cde046560f2430f5c388c295f1d"
     },
     "tools/research/pr158_session_f_replication_perf/test_harness.py": {
-      "bytes": 10453,
-      "sha256": "7c4f02122b0698ca8dca6bad300b6989b63cc49c66aba1ba20271405bcaec7b1"
+      "bytes": 10474,
+      "sha256": "12f84061fb446019126a5a41424f2c0b85c7a575a748727478afcaa65c87b117"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

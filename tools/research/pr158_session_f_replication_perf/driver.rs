@@ -11,7 +11,7 @@ const WIDTH: usize = 32;
 const PIPELINE: usize = 16;
 const WINDOW: usize = 32;
 const MIN_WINDOWS: u64 = 1000;
-const MAX_SECONDS: f64 = 180.0;
+const MAX_SECONDS: f64 = 600.0;
 const REQUEST_BOUND: u64 = 128 * 1024;
 const OFFSET_BOUND: i64 = 512 * 1024;
 fn fail(message: &str) -> io::Error {
