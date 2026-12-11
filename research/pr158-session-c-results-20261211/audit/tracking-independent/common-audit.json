@@ -1,0 +1,4289 @@
+{
+  "schema": "session-c-independent-artifact-audit-v1",
+  "published_commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+  "study": "tracking",
+  "recorded_status": "completed_valid_pairs",
+  "recorded_failure": null,
+  "artifact_root": "/workspace/scratch/8dd9d871cc6a/validation/remote-study-a5f2d4a4/tracking",
+  "archive": {
+    "archive": "/workspace/scratch/8dd9d871cc6a/validation/remote-study-a5f2d4a4/tracking-original.zip",
+    "sha256": "4062f8a74072e56bf5f4242df40fb5a501973a517553db22640081fdb9b001a0",
+    "bytes": 7416185
+  },
+  "checks": 599567,
+  "audit_status": "available_evidence_consistent",
+  "automatic_performance_acceptance": false,
+  "findings": [
+    {
+      "category": "limitation",
+      "message": "Runner has fewer than 8 independent cores and/or shared client CPU; no 4+4-core scaling claim",
+      "evidence": "declaration.json"
+    },
+    {
+      "category": "limitation",
+      "message": "Uploaded artifact excludes frozen ELF/dependency bytes; closure/source receipts verified, no independent recompilation or local ELF rehash",
+      "evidence": "builds/"
+    },
+    {
+      "category": "limitation",
+      "message": "No raw server CPU boundary counters or TCP4 wall endpoints were persisted; only client counters, reported rates and CPU sum identities can be recomputed",
+      "evidence": ""
+    },
+    {
+      "category": "limitation",
+      "message": "Total CPU covers service plus measured Rust clients, not Python orchestrator/spectator or total host CPU; P99 is whole-batch closed-loop latency",
+      "evidence": ""
+    },
+    {
+      "category": "limitation",
+      "message": "Normal successful WAL is hashed then deleted; a hard timeout/archive failure may leave perf-storage outside uploaded paths",
+      "evidence": ""
+    }
+  ],
+  "panels": {
+    "baseline-smoke": {
+      "present": true,
+      "kind": "smoke",
+      "complete": true,
+      "rows": 6,
+      "expected_rows": 6,
+      "cases": [],
+      "eligible_cases": [],
+      "classification": "functional_only_never_performance"
+    },
+    "candidate-smoke": {
+      "present": true,
+      "kind": "smoke",
+      "complete": true,
+      "rows": 6,
+      "expected_rows": 6,
+      "cases": [],
+      "eligible_cases": [],
+      "classification": "functional_only_never_performance"
+    },
+    "all-cases-aa": {
+      "present": true,
+      "kind": "aa",
+      "complete": true,
+      "rows": 88,
+      "expected_rows": 88,
+      "cases": [
+        {
+          "label": "none-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9944392139657114,
+                "cpu_ns": 0.9961592823316042,
+                "p99_us": 1.0314760548371893,
+                "client_cpu_ns_per_command": 0.9996566896935994,
+                "total_cpu_ns_per_command": 0.9973431621734633,
+                "rss_kib": 1.006057268722467,
+                "pss_kib": 1.0088410991636798,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9967023907666942,
+                "total_rss_kib": 1.0048611111111112,
+                "total_pss_kib": 1.0077716443927949
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.1622417397502591,
+                "cpu_ns": 0.9152638111901994,
+                "p99_us": 0.4628799615585362,
+                "client_cpu_ns_per_command": 0.8971969419042064,
+                "total_cpu_ns_per_command": 0.9090872077416776,
+                "rss_kib": 0.9931842966194111,
+                "pss_kib": 0.9897661969613477,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9942594718714122,
+                "total_pss_kib": 0.9906555491661875
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9846510702482987,
+                "cpu_ns": 1.0142523714705296,
+                "p99_us": 1.250171535502651,
+                "client_cpu_ns_per_command": 1.019383273124867,
+                "total_cpu_ns_per_command": 1.0159832483245934,
+                "rss_kib": 1.0091514143094842,
+                "pss_kib": 1.0105947507825668,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0076851420586865,
+                "total_pss_kib": 1.0096547688706845
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9858202025239996,
+                "cpu_ns": 1.0106584890775758,
+                "p99_us": 1.0380104960801677,
+                "client_cpu_ns_per_command": 1.0058372087003036,
+                "total_cpu_ns_per_command": 1.009023376716289,
+                "rss_kib": 0.9941956882255389,
+                "pss_kib": 0.9965514475900232,
+                "client_rss_kib": 0.9842180774748924,
+                "client_pss_kib": 0.9679743795036029,
+                "total_rss_kib": 0.9925840092699885,
+                "total_pss_kib": 0.9939495553287652
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9901297082448555,
+            "cpu_ns": 1.00340888570459,
+            "p99_us": 1.0347432754586785,
+            "client_cpu_ns_per_command": 1.0027469491969514,
+            "total_cpu_ns_per_command": 1.0031832694448761,
+            "rss_kib": 1.000126478474003,
+            "pss_kib": 1.0026962733768516,
+            "client_rss_kib": 0.9992732558139534,
+            "client_pss_kib": 0.998351195383347,
+            "total_rss_kib": 0.9995602914912617,
+            "total_pss_kib": 1.00086059986078
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9846510702482987,
+              1.1622417397502591
+            ],
+            "cpu_ns": [
+              0.9152638111901994,
+              1.0142523714705296
+            ],
+            "p99_us": [
+              0.4628799615585362,
+              1.250171535502651
+            ],
+            "client_cpu_ns_per_command": [
+              0.8971969419042064,
+              1.019383273124867
+            ],
+            "total_cpu_ns_per_command": [
+              0.9090872077416776,
+              1.0159832483245934
+            ],
+            "rss_kib": [
+              0.9931842966194111,
+              1.0091514143094842
+            ],
+            "pss_kib": [
+              0.9897661969613477,
+              1.0105947507825668
+            ],
+            "client_rss_kib": [
+              0.9842180774748924,
+              1.0
+            ],
+            "client_pss_kib": [
+              0.9679743795036029,
+              1.0
+            ],
+            "total_rss_kib": [
+              0.9925840092699885,
+              1.0076851420586865
+            ],
+            "total_pss_kib": [
+              0.9906555491661875,
+              1.0096547688706845
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 1,
+            "cpu_ns": 2,
+            "p99_us": 1,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 2,
+            "client_pss_kib": 2,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "none-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.990737065496336,
+                "cpu_ns": 1.0107908659818234,
+                "p99_us": 1.0091973844937847,
+                "client_cpu_ns_per_command": 1.0051271280546334,
+                "total_cpu_ns_per_command": 1.0087122668486523,
+                "rss_kib": 1.0073689956331877,
+                "pss_kib": 1.0082814102058522,
+                "client_rss_kib": 0.9933579335793358,
+                "client_pss_kib": 0.998006833712984,
+                "total_rss_kib": 1.0014119861939128,
+                "total_pss_kib": 1.0060527453523562
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.996526977708629,
+                "cpu_ns": 1.0037439531501633,
+                "p99_us": 1.0016680675828007,
+                "client_cpu_ns_per_command": 1.0023629889289827,
+                "total_cpu_ns_per_command": 1.0032408188537263,
+                "rss_kib": 0.9983552631578947,
+                "pss_kib": 0.9977751291219706,
+                "client_rss_kib": 1.0022189349112427,
+                "client_pss_kib": 1.0008549444286121,
+                "total_rss_kib": 1.0,
+                "total_pss_kib": 0.998446626071828
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0437390354403642,
+                "cpu_ns": 0.962470692521087,
+                "p99_us": 0.7789393544563157,
+                "client_cpu_ns_per_command": 0.9813175092293549,
+                "total_cpu_ns_per_command": 0.9692385560782598,
+                "rss_kib": 0.9948214772417553,
+                "pss_kib": 0.9975525027633033,
+                "client_rss_kib": 1.0033419977720015,
+                "client_pss_kib": 1.0025641025641026,
+                "total_rss_kib": 0.9984281672430053,
+                "total_pss_kib": 0.9986399604352126
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0206007132910373,
+                "cpu_ns": 0.979477683121053,
+                "p99_us": 0.9827017008707069,
+                "client_cpu_ns_per_command": 0.9807385653785505,
+                "total_cpu_ns_per_command": 0.9799365644811117,
+                "rss_kib": 1.0049126637554586,
+                "pss_kib": 1.0053631989904566,
+                "client_rss_kib": 0.9992622648469199,
+                "client_pss_kib": 0.9965909090909091,
+                "total_rss_kib": 1.0025098039215685,
+                "total_pss_kib": 1.0034570035187358
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0085638454998331,
+            "cpu_ns": 0.9916108181356081,
+            "p99_us": 0.9921848842267538,
+            "client_cpu_ns_per_command": 0.9918402490791688,
+            "total_cpu_ns_per_command": 0.991588691667419,
+            "rss_kib": 1.0016339634566767,
+            "pss_kib": 1.0015691640562137,
+            "client_rss_kib": 1.0007405998790813,
+            "client_pss_kib": 0.9994308890707981,
+            "total_rss_kib": 1.0007059930969564,
+            "total_pss_kib": 1.0010484819769743
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.990737065496336,
+              1.0437390354403642
+            ],
+            "cpu_ns": [
+              0.962470692521087,
+              1.0107908659818234
+            ],
+            "p99_us": [
+              0.7789393544563157,
+              1.0091973844937847
+            ],
+            "client_cpu_ns_per_command": [
+              0.9807385653785505,
+              1.0051271280546334
+            ],
+            "total_cpu_ns_per_command": [
+              0.9692385560782598,
+              1.0087122668486523
+            ],
+            "rss_kib": [
+              0.9948214772417553,
+              1.0073689956331877
+            ],
+            "pss_kib": [
+              0.9975525027633033,
+              1.0082814102058522
+            ],
+            "client_rss_kib": [
+              0.9933579335793358,
+              1.0033419977720015
+            ],
+            "client_pss_kib": [
+              0.9965909090909091,
+              1.0025641025641026
+            ],
+            "total_rss_kib": [
+              0.9984281672430053,
+              1.0025098039215685
+            ],
+            "total_pss_kib": [
+              0.998446626071828,
+              1.0060527453523562
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 2,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 2,
+            "client_pss_kib": 2,
+            "total_rss_kib": 1,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0059451254522864,
+                "cpu_ns": 1.0002219335901203,
+                "p99_us": 1.0538531659771404,
+                "client_cpu_ns_per_command": 0.9952432099833243,
+                "total_cpu_ns_per_command": 0.9985529387709248,
+                "rss_kib": 0.9975770925110132,
+                "pss_kib": 0.995428430221783,
+                "client_rss_kib": 1.001457725947522,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9980864906238041,
+                "total_pss_kib": 0.9957461485398942
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9670842158439289,
+                "cpu_ns": 1.0075711593774472,
+                "p99_us": 1.178899691094813,
+                "client_cpu_ns_per_command": 1.0222918998766313,
+                "total_cpu_ns_per_command": 1.012472396808831,
+                "rss_kib": 1.0015483300154833,
+                "pss_kib": 1.0017379430202966,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0013438279900173,
+                "total_pss_kib": 1.0016162549064882
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9867444527862591,
+                "cpu_ns": 1.0085462197395672,
+                "p99_us": 0.9930985399098496,
+                "client_cpu_ns_per_command": 1.0136328698810824,
+                "total_cpu_ns_per_command": 1.0102453435895233,
+                "rss_kib": 1.0084707980383416,
+                "pss_kib": 1.0097677039634336,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 1.0075391455635028,
+                "total_pss_kib": 1.009313154831199
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9529339873348508,
+                "cpu_ns": 1.0300177229419591,
+                "p99_us": 1.1309466657522345,
+                "client_cpu_ns_per_command": 1.0304067573967688,
+                "total_cpu_ns_per_command": 1.03014819750205,
+                "rss_kib": 0.9997786631252766,
+                "pss_kib": 0.9983252698176405,
+                "client_rss_kib": 1.0029154518950438,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 1.0001921598770176,
+                "total_pss_kib": 0.9986728982747678
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.976914334315094,
+            "cpu_ns": 1.0080586895585073,
+            "p99_us": 1.0923999158646875,
+            "client_cpu_ns_per_command": 1.0179623848788568,
+            "total_cpu_ns_per_command": 1.0113588701991771,
+            "rss_kib": 1.00066349657038,
+            "pss_kib": 1.0000316064189685,
+            "client_rss_kib": 1.0014566650116068,
+            "client_pss_kib": 1.0016542597187759,
+            "total_rss_kib": 1.0007679939335175,
+            "total_pss_kib": 1.000144576590628
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9529339873348508,
+              1.0059451254522864
+            ],
+            "cpu_ns": [
+              1.0002219335901203,
+              1.0300177229419591
+            ],
+            "p99_us": [
+              0.9930985399098496,
+              1.178899691094813
+            ],
+            "client_cpu_ns_per_command": [
+              0.9952432099833243,
+              1.0304067573967688
+            ],
+            "total_cpu_ns_per_command": [
+              0.9985529387709248,
+              1.03014819750205
+            ],
+            "rss_kib": [
+              0.9975770925110132,
+              1.0084707980383416
+            ],
+            "pss_kib": [
+              0.995428430221783,
+              1.0097677039634336
+            ],
+            "client_rss_kib": [
+              1.0,
+              1.0029154518950438
+            ],
+            "client_pss_kib": [
+              1.0,
+              1.0033085194375517
+            ],
+            "total_rss_kib": [
+              0.9980864906238041,
+              1.0075391455635028
+            ],
+            "total_pss_kib": [
+              0.9957461485398942,
+              1.009313154831199
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 1,
+            "cpu_ns": 0,
+            "p99_us": 1,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 1,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 0,
+            "client_pss_kib": 0,
+            "total_rss_kib": 1,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9502201405398306,
+                "cpu_ns": 1.0518418718144866,
+                "p99_us": 1.0437552441032971,
+                "client_cpu_ns_per_command": 1.0011534082122895,
+                "total_cpu_ns_per_command": 1.0339925712027518,
+                "rss_kib": 1.010181496237273,
+                "pss_kib": 1.0078813454139257,
+                "client_rss_kib": 0.9996308600959763,
+                "client_pss_kib": 0.9965870307167235,
+                "total_rss_kib": 1.0062266500622665,
+                "total_pss_kib": 1.0058583800305654
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.050497533269836,
+                "cpu_ns": 0.9523501935716915,
+                "p99_us": 0.9237954023375851,
+                "client_cpu_ns_per_command": 0.9246777396201414,
+                "total_cpu_ns_per_command": 0.942594080498572,
+                "rss_kib": 1.009747452370403,
+                "pss_kib": 1.0086410543329603,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 0.9988623435722411,
+                "total_rss_kib": 1.0060908084163898,
+                "total_pss_kib": 1.0068870523415978
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0841765934897971,
+                "cpu_ns": 0.9213481977825452,
+                "p99_us": 0.9286225251358887,
+                "client_cpu_ns_per_command": 0.9951748853567275,
+                "total_cpu_ns_per_command": 0.945721500575582,
+                "rss_kib": 1.00199203187251,
+                "pss_kib": 1.000682382133995,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0012453300124533,
+                "total_pss_kib": 1.000560423884247
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0294760629053532,
+                "cpu_ns": 0.9715384639751015,
+                "p99_us": 0.971556719900355,
+                "client_cpu_ns_per_command": 1.0065786845420124,
+                "total_cpu_ns_per_command": 0.9833795839634555,
+                "rss_kib": 0.8863737239236573,
+                "pss_kib": 0.8723430779779343,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9290465631929047,
+                "total_pss_kib": 0.8952697519815904
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0399867980875945,
+            "cpu_ns": 0.9619443287733964,
+            "p99_us": 0.9500896225181219,
+            "client_cpu_ns_per_command": 0.9981641467845085,
+            "total_cpu_ns_per_command": 0.9645505422695188,
+            "rss_kib": 1.0058697421214564,
+            "pss_kib": 1.0042818637739603,
+            "client_rss_kib": 1.0,
+            "client_pss_kib": 0.9994311717861206,
+            "total_rss_kib": 1.0036680692144215,
+            "total_pss_kib": 1.003209401957406
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9502201405398306,
+              1.0841765934897971
+            ],
+            "cpu_ns": [
+              0.9213481977825452,
+              1.0518418718144866
+            ],
+            "p99_us": [
+              0.9237954023375851,
+              1.0437552441032971
+            ],
+            "client_cpu_ns_per_command": [
+              0.9246777396201414,
+              1.0065786845420124
+            ],
+            "total_cpu_ns_per_command": [
+              0.942594080498572,
+              1.0339925712027518
+            ],
+            "rss_kib": [
+              0.8863737239236573,
+              1.010181496237273
+            ],
+            "pss_kib": [
+              0.8723430779779343,
+              1.0086410543329603
+            ],
+            "client_rss_kib": [
+              0.9996308600959763,
+              1.0
+            ],
+            "client_pss_kib": [
+              0.9965870307167235,
+              1.0
+            ],
+            "total_rss_kib": [
+              0.9290465631929047,
+              1.0062266500622665
+            ],
+            "total_pss_kib": [
+              0.8952697519815904,
+              1.0068870523415978
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 3,
+            "cpu_ns": 3,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 1,
+            "pss_kib": 1,
+            "client_rss_kib": 1,
+            "client_pss_kib": 2,
+            "total_rss_kib": 1,
+            "total_pss_kib": 1
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "self-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9762443361373024,
+                "cpu_ns": 1.0107600730430648,
+                "p99_us": 1.0508933181865123,
+                "client_cpu_ns_per_command": 1.0258227876028263,
+                "total_cpu_ns_per_command": 1.0155162045269466,
+                "rss_kib": 0.9988994056790667,
+                "pss_kib": 0.9971603185381813,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9990441598164786,
+                "total_pss_kib": 0.9973581438088674
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0124984085715216,
+                "cpu_ns": 1.0020492638985974,
+                "p99_us": 0.9473343913477928,
+                "client_cpu_ns_per_command": 0.9948049966128432,
+                "total_cpu_ns_per_command": 0.999721301786577,
+                "rss_kib": 1.0142761543609191,
+                "pss_kib": 1.014411930572091,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 0.998351195383347,
+                "total_rss_kib": 1.012376716302456,
+                "total_pss_kib": 1.013277428371768
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9965223947966341,
+                "cpu_ns": 1.0005584549751492,
+                "p99_us": 0.9905721921757613,
+                "client_cpu_ns_per_command": 1.0115111342128393,
+                "total_cpu_ns_per_command": 1.0040461401102472,
+                "rss_kib": 0.9936081110866212,
+                "pss_kib": 0.9928284389489954,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9967023907666942,
+                "total_rss_kib": 0.9942583732057416,
+                "total_pss_kib": 0.9930986887508627
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0260183626891568,
+                "cpu_ns": 0.9779658123717767,
+                "p99_us": 1.0341214345766603,
+                "client_cpu_ns_per_command": 0.9923431698004979,
+                "total_cpu_ns_per_command": 0.9825174882421303,
+                "rss_kib": 0.9868449901337426,
+                "pss_kib": 0.9868267159125885,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9885670731707317,
+                "total_pss_kib": 0.987739200183339
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0045104016840778,
+            "cpu_ns": 1.0013038594368733,
+            "p99_us": 1.0123468133762108,
+            "client_cpu_ns_per_command": 1.0031580654128414,
+            "total_cpu_ns_per_command": 1.0018837209484122,
+            "rss_kib": 0.9962537583828439,
+            "pss_kib": 0.9949943787435884,
+            "client_rss_kib": 1.0,
+            "client_pss_kib": 0.9991755976916735,
+            "total_rss_kib": 0.9966512665111101,
+            "total_pss_kib": 0.995228416279865
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9762443361373024,
+              1.0260183626891568
+            ],
+            "cpu_ns": [
+              0.9779658123717767,
+              1.0107600730430648
+            ],
+            "p99_us": [
+              0.9473343913477928,
+              1.0508933181865123
+            ],
+            "client_cpu_ns_per_command": [
+              0.9923431698004979,
+              1.0258227876028263
+            ],
+            "total_cpu_ns_per_command": [
+              0.9825174882421303,
+              1.0155162045269466
+            ],
+            "rss_kib": [
+              0.9868449901337426,
+              1.0142761543609191
+            ],
+            "pss_kib": [
+              0.9868267159125885,
+              1.014411930572091
+            ],
+            "client_rss_kib": [
+              0.998546511627907,
+              1.0
+            ],
+            "client_pss_kib": [
+              0.9967023907666942,
+              1.0
+            ],
+            "total_rss_kib": [
+              0.9885670731707317,
+              1.012376716302456
+            ],
+            "total_pss_kib": [
+              0.987739200183339,
+              1.013277428371768
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 1,
+            "p99_us": 2,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 3,
+            "pss_kib": 3,
+            "client_rss_kib": 1,
+            "client_pss_kib": 2,
+            "total_rss_kib": 3,
+            "total_pss_kib": 3
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "self-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9937652210462856,
+                "cpu_ns": 1.0081834500495843,
+                "p99_us": 0.9886470725190416,
+                "client_cpu_ns_per_command": 0.9982983004135967,
+                "total_cpu_ns_per_command": 1.0057750756461166,
+                "rss_kib": 1.0138157894736841,
+                "pss_kib": 1.0149996926292495,
+                "client_rss_kib": 1.0025897151313357,
+                "client_pss_kib": 1.0025692263773909,
+                "total_rss_kib": 1.0096378906787828,
+                "total_pss_kib": 1.012797167425392
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9859330024822286,
+                "cpu_ns": 1.01454099935877,
+                "p99_us": 1.026213691647799,
+                "client_cpu_ns_per_command": 1.0273587370221684,
+                "total_cpu_ns_per_command": 1.017596874097251,
+                "rss_kib": 0.99221958072185,
+                "pss_kib": 0.9919525624735281,
+                "client_rss_kib": 0.99963113242346,
+                "client_pss_kib": 0.9988623435722411,
+                "total_rss_kib": 0.9949577541564459,
+                "total_pss_kib": 0.9931646959038068
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0200043216333008,
+                "cpu_ns": 0.9777483747047544,
+                "p99_us": 0.9885713860542635,
+                "client_cpu_ns_per_command": 1.0177931408224559,
+                "total_cpu_ns_per_command": 0.9871134182291764,
+                "rss_kib": 1.0078947368421052,
+                "pss_kib": 1.0070115013223446,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 0.9988610478359908,
+                "total_rss_kib": 1.004952538175815,
+                "total_pss_kib": 1.005563704415558
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0134013505421737,
+                "cpu_ns": 0.9850649996667864,
+                "p99_us": 0.9971698008910707,
+                "client_cpu_ns_per_command": 1.0250974107833377,
+                "total_cpu_ns_per_command": 0.9944963267159727,
+                "rss_kib": 0.9909130246646474,
+                "pss_kib": 0.9930205741336409,
+                "client_rss_kib": 1.0003691399040235,
+                "client_pss_kib": 1.001140250855188,
+                "total_rss_kib": 0.9944073114172691,
+                "total_pss_kib": 0.9944458343757818
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0035832857942297,
+            "cpu_ns": 0.9966242248581854,
+            "p99_us": 0.9929084367050561,
+            "client_cpu_ns_per_command": 1.021445275802897,
+            "total_cpu_ns_per_command": 1.0001357011810446,
+            "rss_kib": 1.0000571587819775,
+            "pss_kib": 1.0000160377279927,
+            "client_rss_kib": 1.0001845699520118,
+            "client_pss_kib": 1.0000012972137147,
+            "total_rss_kib": 0.9999551461661305,
+            "total_pss_kib": 1.00000476939567
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9859330024822286,
+              1.0200043216333008
+            ],
+            "cpu_ns": [
+              0.9777483747047544,
+              1.01454099935877
+            ],
+            "p99_us": [
+              0.9885713860542635,
+              1.026213691647799
+            ],
+            "client_cpu_ns_per_command": [
+              0.9982983004135967,
+              1.0273587370221684
+            ],
+            "total_cpu_ns_per_command": [
+              0.9871134182291764,
+              1.017596874097251
+            ],
+            "rss_kib": [
+              0.9909130246646474,
+              1.0138157894736841
+            ],
+            "pss_kib": [
+              0.9919525624735281,
+              1.0149996926292495
+            ],
+            "client_rss_kib": [
+              0.99963113242346,
+              1.0025897151313357
+            ],
+            "client_pss_kib": [
+              0.9988610478359908,
+              1.0025692263773909
+            ],
+            "total_rss_kib": [
+              0.9944073114172691,
+              1.0096378906787828
+            ],
+            "total_pss_kib": [
+              0.9931646959038068,
+              1.012797167425392
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 1,
+            "client_pss_kib": 2,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp4-p16-resp3",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0205545901744382,
+                "cpu_ns": 0.9787410757147342,
+                "p99_us": 0.922964678896478,
+                "client_cpu_ns_per_command": 0.9895166805659282,
+                "total_cpu_ns_per_command": 0.9824966265446607,
+                "rss_kib": 1.003089143865843,
+                "pss_kib": 1.0039719481164278,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0019326339039205,
+                "total_pss_kib": 1.00325981765395
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9965819605421932,
+                "cpu_ns": 1.0023578100026855,
+                "p99_us": 1.0039001797739115,
+                "client_cpu_ns_per_command": 1.0008747351114393,
+                "total_cpu_ns_per_command": 1.0018417096542502,
+                "rss_kib": 1.004403346543373,
+                "pss_kib": 1.0019123997532386,
+                "client_rss_kib": 0.9996309963099631,
+                "client_pss_kib": 0.9988610478359908,
+                "total_rss_kib": 1.0026199669056812,
+                "total_pss_kib": 1.0013690295101916
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9920183040806547,
+                "cpu_ns": 1.006194910459636,
+                "p99_us": 1.0253847679373072,
+                "client_cpu_ns_per_command": 0.9960575309950532,
+                "total_cpu_ns_per_command": 1.0026942552329992,
+                "rss_kib": 0.8889629136131468,
+                "pss_kib": 0.8725856697819314,
+                "client_rss_kib": 0.9988929889298893,
+                "client_pss_kib": 0.9988610478359908,
+                "total_rss_kib": 0.9302647996672674,
+                "total_pss_kib": 0.8952561087823331
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0162527144241762,
+                "cpu_ns": 0.9831771790052414,
+                "p99_us": 1.07530164781184,
+                "client_cpu_ns_per_command": 0.9995487509073018,
+                "total_cpu_ns_per_command": 0.9887928219628495,
+                "rss_kib": 1.0055102490632577,
+                "pss_kib": 1.0094813162297824,
+                "client_rss_kib": 0.9992619926199262,
+                "client_pss_kib": 0.9977220956719818,
+                "total_rss_kib": 1.003173727059473,
+                "total_pss_kib": 1.0073795104076544
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0064173374831846,
+            "cpu_ns": 0.9927674945039635,
+            "p99_us": 1.0146424738556092,
+            "client_cpu_ns_per_command": 0.9978031409511775,
+            "total_cpu_ns_per_command": 0.9953172658085498,
+            "rss_kib": 1.003746245204608,
+            "pss_kib": 1.0029421739348332,
+            "client_rss_kib": 0.9994464944649446,
+            "client_pss_kib": 0.9988610478359908,
+            "total_rss_kib": 1.0022763004048008,
+            "total_pss_kib": 1.002314423582071
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9920183040806547,
+              1.0205545901744382
+            ],
+            "cpu_ns": [
+              0.9787410757147342,
+              1.006194910459636
+            ],
+            "p99_us": [
+              0.922964678896478,
+              1.07530164781184
+            ],
+            "client_cpu_ns_per_command": [
+              0.9895166805659282,
+              1.0008747351114393
+            ],
+            "total_cpu_ns_per_command": [
+              0.9824966265446607,
+              1.0026942552329992
+            ],
+            "rss_kib": [
+              0.8889629136131468,
+              1.0055102490632577
+            ],
+            "pss_kib": [
+              0.8725856697819314,
+              1.0094813162297824
+            ],
+            "client_rss_kib": [
+              0.9988929889298893,
+              1.0
+            ],
+            "client_pss_kib": [
+              0.9977220956719818,
+              1.0
+            ],
+            "total_rss_kib": [
+              0.9302647996672674,
+              1.003173727059473
+            ],
+            "total_pss_kib": [
+              0.8952561087823331,
+              1.0073795104076544
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 1,
+            "client_cpu_ns_per_command": 3,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 1,
+            "pss_kib": 1,
+            "client_rss_kib": 3,
+            "client_pss_kib": 3,
+            "total_rss_kib": 1,
+            "total_pss_kib": 1
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "mixed50-none",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0030464283890566,
+                "cpu_ns": 0.996330679821191,
+                "p99_us": 1.0022848574641654,
+                "client_cpu_ns_per_command": 1.0029892408414076,
+                "total_cpu_ns_per_command": 0.9986286379669059,
+                "rss_kib": 1.0052054794520549,
+                "pss_kib": 1.0065752990572765,
+                "client_rss_kib": 1.0007299270072993,
+                "client_pss_kib": 1.0002750275027503,
+                "total_rss_kib": 1.003286384976526,
+                "total_pss_kib": 1.0051663693954118
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0074915062817795,
+                "cpu_ns": 0.9897662250691894,
+                "p99_us": 1.0,
+                "client_cpu_ns_per_command": 1.0119986965999346,
+                "total_cpu_ns_per_command": 0.9973178106680753,
+                "rss_kib": 0.9934587080948487,
+                "pss_kib": 0.9953429631383692,
+                "client_rss_kib": 1.00036469730124,
+                "client_pss_kib": 1.001098901098901,
+                "total_rss_kib": 0.9964124161597254,
+                "total_pss_kib": 0.9966276289165491
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9893964159252108,
+                "cpu_ns": 1.0071199971051428,
+                "p99_us": 0.9607701094982027,
+                "client_cpu_ns_per_command": 1.0130885479179281,
+                "total_cpu_ns_per_command": 1.0091839540983965,
+                "rss_kib": 0.9841746248294679,
+                "pss_kib": 0.9817020269737361,
+                "client_rss_kib": 0.9981798325445941,
+                "client_pss_kib": 0.9934497816593887,
+                "total_rss_kib": 0.990174672489083,
+                "total_pss_kib": 0.9843358012604785
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0136107887924986,
+                "cpu_ns": 0.9863080873682859,
+                "p99_us": 0.980669032696519,
+                "client_cpu_ns_per_command": 0.9914406385759863,
+                "total_cpu_ns_per_command": 0.9880702069510614,
+                "rss_kib": 1.0041620421753608,
+                "pss_kib": 1.0048192771084337,
+                "client_rss_kib": 1.0003648303538855,
+                "client_pss_kib": 0.9989023051591658,
+                "total_rss_kib": 1.002521670606777,
+                "total_pss_kib": 1.0034795575991053
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.005268967335418,
+            "cpu_ns": 0.9930484524451901,
+            "p99_us": 0.9903345163482595,
+            "client_cpu_ns_per_command": 1.007493968720671,
+            "total_cpu_ns_per_command": 0.9979732243174906,
+            "rss_kib": 0.9988103751351047,
+            "pss_kib": 1.0000811201234014,
+            "client_rss_kib": 1.0003647638275628,
+            "client_pss_kib": 0.9995886663309581,
+            "total_rss_kib": 0.9994670433832512,
+            "total_pss_kib": 1.0000535932578272
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9893964159252108,
+              1.0136107887924986
+            ],
+            "cpu_ns": [
+              0.9863080873682859,
+              1.0071199971051428
+            ],
+            "p99_us": [
+              0.9607701094982027,
+              1.0022848574641654
+            ],
+            "client_cpu_ns_per_command": [
+              0.9914406385759863,
+              1.0130885479179281
+            ],
+            "total_cpu_ns_per_command": [
+              0.9880702069510614,
+              1.0091839540983965
+            ],
+            "rss_kib": [
+              0.9841746248294679,
+              1.0052054794520549
+            ],
+            "pss_kib": [
+              0.9817020269737361,
+              1.0065752990572765
+            ],
+            "client_rss_kib": [
+              0.9981798325445941,
+              1.0007299270072993
+            ],
+            "client_pss_kib": [
+              0.9934497816593887,
+              1.001098901098901
+            ],
+            "total_rss_kib": [
+              0.990174672489083,
+              1.003286384976526
+            ],
+            "total_pss_kib": [
+              0.9843358012604785,
+              1.0051663693954118
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 3,
+            "cpu_ns": 3,
+            "p99_us": 2,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 1,
+            "client_pss_kib": 2,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0209698679105725,
+                "cpu_ns": 0.9779645968350565,
+                "p99_us": 0.9870306475610471,
+                "client_cpu_ns_per_command": 1.005389108593458,
+                "total_cpu_ns_per_command": 0.9865083157531273,
+                "rss_kib": 0.995148842337376,
+                "pss_kib": 0.9957299337830311,
+                "client_rss_kib": 0.9992706053975201,
+                "client_pss_kib": 0.9967069154774972,
+                "total_rss_kib": 0.9967019376116532,
+                "total_pss_kib": 0.9959097106499015
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0298985682961772,
+                "cpu_ns": 0.9724378256750283,
+                "p99_us": 0.7825609802247889,
+                "client_cpu_ns_per_command": 0.9748060371501859,
+                "total_cpu_ns_per_command": 0.9731894765349972,
+                "rss_kib": 0.9997801231310466,
+                "pss_kib": 1.0,
+                "client_rss_kib": 1.00072939460248,
+                "client_pss_kib": 1.0021978021978022,
+                "total_rss_kib": 1.0001371742112484,
+                "total_pss_kib": 1.000403002367639
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9942152246168114,
+                "cpu_ns": 1.0047267662851036,
+                "p99_us": 0.874626280906161,
+                "client_cpu_ns_per_command": 0.9977694353301814,
+                "total_cpu_ns_per_command": 1.0025176542895318,
+                "rss_kib": 1.0092982067744078,
+                "pss_kib": 1.0104432150183378,
+                "client_rss_kib": 1.0003648303538855,
+                "client_pss_kib": 1.0022002200220022,
+                "total_rss_kib": 1.005924497106641,
+                "total_pss_kib": 1.0089235917456776
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9846320693280375,
+                "cpu_ns": 1.0222323729410416,
+                "p99_us": 0.9986301296560877,
+                "client_cpu_ns_per_command": 0.9815318478811402,
+                "total_cpu_ns_per_command": 1.0090292063511572,
+                "rss_kib": 1.1392088132198297,
+                "pss_kib": 1.1589138978206501,
+                "client_rss_kib": 0.999270871308786,
+                "client_pss_kib": 0.9978046103183315,
+                "total_rss_kib": 1.0822324476770075,
+                "total_pss_kib": 1.1256307046884744
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0075925462636919,
+            "cpu_ns": 0.9913456815600801,
+            "p99_us": 0.930828464233604,
+            "client_cpu_ns_per_command": 0.9896506416056607,
+            "total_cpu_ns_per_command": 0.9945129850213295,
+            "rss_kib": 1.0045391649527273,
+            "pss_kib": 1.005221607509169,
+            "client_rss_kib": 0.9998178508313358,
+            "client_pss_kib": 1.0000012062580668,
+            "total_rss_kib": 1.0030308356589446,
+            "total_pss_kib": 1.0046632970566582
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9846320693280375,
+              1.0298985682961772
+            ],
+            "cpu_ns": [
+              0.9724378256750283,
+              1.0222323729410416
+            ],
+            "p99_us": [
+              0.7825609802247889,
+              0.9986301296560877
+            ],
+            "client_cpu_ns_per_command": [
+              0.9748060371501859,
+              1.005389108593458
+            ],
+            "total_cpu_ns_per_command": [
+              0.9731894765349972,
+              1.0090292063511572
+            ],
+            "rss_kib": [
+              0.995148842337376,
+              1.1392088132198297
+            ],
+            "pss_kib": [
+              0.9957299337830311,
+              1.1589138978206501
+            ],
+            "client_rss_kib": [
+              0.9992706053975201,
+              1.00072939460248
+            ],
+            "client_pss_kib": [
+              0.9967069154774972,
+              1.0022002200220022
+            ],
+            "total_rss_kib": [
+              0.9967019376116532,
+              1.0822324476770075
+            ],
+            "total_pss_kib": [
+              0.9959097106499015,
+              1.1256307046884744
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 4,
+            "client_cpu_ns_per_command": 3,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 2,
+            "pss_kib": 1,
+            "client_rss_kib": 2,
+            "client_pss_kib": 2,
+            "total_rss_kib": 1,
+            "total_pss_kib": 1
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "write-mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.004034781477576,
+                "cpu_ns": 0.9913107972954465,
+                "p99_us": 1.007092223141841,
+                "client_cpu_ns_per_command": 0.9978941044939229,
+                "total_cpu_ns_per_command": 0.9928711577471246,
+                "rss_kib": 1.000801763880537,
+                "pss_kib": 1.0011117287381879,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0005174644243209,
+                "total_pss_kib": 1.0009246417013407
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9961105967422177,
+                "cpu_ns": 1.0040606114867017,
+                "p99_us": 0.9706621000828404,
+                "client_cpu_ns_per_command": 0.9949851809002201,
+                "total_cpu_ns_per_command": 1.0019768811536782,
+                "rss_kib": 1.1534915879234846,
+                "pss_kib": 1.1729631315430131,
+                "client_rss_kib": 0.995277878677806,
+                "client_pss_kib": 0.9902200488997555,
+                "total_rss_kib": 1.0920755781161873,
+                "total_pss_kib": 1.1376705141657923
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9697661123011309,
+                "cpu_ns": 1.0287445099920924,
+                "p99_us": 1.0366399849195183,
+                "client_cpu_ns_per_command": 1.01474115576489,
+                "total_cpu_ns_per_command": 1.0254898432060293,
+                "rss_kib": 1.000790982796124,
+                "pss_kib": 1.0002738525577828,
+                "client_rss_kib": 0.9996349032493611,
+                "client_pss_kib": 1.001101321585903,
+                "total_rss_kib": 1.000384812724474,
+                "total_pss_kib": 1.0004111466423025
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.97634715589109,
+                "cpu_ns": 1.0243332466227262,
+                "p99_us": 1.0263158796459693,
+                "client_cpu_ns_per_command": 1.0143141563107447,
+                "total_cpu_ns_per_command": 1.0220315615041045,
+                "rss_kib": 0.9910340705319785,
+                "pss_kib": 0.9877941014028498,
+                "client_rss_kib": 1.001827485380117,
+                "client_pss_kib": 1.0005492996429552,
+                "total_rss_kib": 0.9948420373952289,
+                "total_pss_kib": 0.9899296454683405
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9862288763166538,
+            "cpu_ns": 1.014196929054714,
+            "p99_us": 1.0167040513939052,
+            "client_cpu_ns_per_command": 1.006104130402334,
+            "total_cpu_ns_per_command": 1.0120042213288913,
+            "rss_kib": 1.0007963733383307,
+            "pss_kib": 1.0006927906479852,
+            "client_rss_kib": 0.9998174516246805,
+            "client_pss_kib": 1.0002746498214776,
+            "total_rss_kib": 1.0004511385743975,
+            "total_pss_kib": 1.0006678941718214
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9697661123011309,
+              1.004034781477576
+            ],
+            "cpu_ns": [
+              0.9913107972954465,
+              1.0287445099920924
+            ],
+            "p99_us": [
+              0.9706621000828404,
+              1.0366399849195183
+            ],
+            "client_cpu_ns_per_command": [
+              0.9949851809002201,
+              1.01474115576489
+            ],
+            "total_cpu_ns_per_command": [
+              0.9928711577471246,
+              1.0254898432060293
+            ],
+            "rss_kib": [
+              0.9910340705319785,
+              1.1534915879234846
+            ],
+            "pss_kib": [
+              0.9877941014028498,
+              1.1729631315430131
+            ],
+            "client_rss_kib": [
+              0.995277878677806,
+              1.001827485380117
+            ],
+            "client_pss_kib": [
+              0.9902200488997555,
+              1.001101321585903
+            ],
+            "total_rss_kib": [
+              0.9948420373952289,
+              1.0920755781161873
+            ],
+            "total_pss_kib": [
+              0.9899296454683405,
+              1.1376705141657923
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 1,
+            "cpu_ns": 1,
+            "p99_us": 1,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 1,
+            "rss_kib": 1,
+            "pss_kib": 1,
+            "client_rss_kib": 2,
+            "client_pss_kib": 1,
+            "total_rss_kib": 1,
+            "total_pss_kib": 1
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "sync-mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0956979845016523,
+                "cpu_ns": 0.9784774273201776,
+                "p99_us": 0.7826735974173236,
+                "client_cpu_ns_per_command": 1.0410179552097716,
+                "total_cpu_ns_per_command": 0.9892973984576853,
+                "rss_kib": 0.9923954372623575,
+                "pss_kib": 0.9911754911754912,
+                "client_rss_kib": 1.001094890510949,
+                "client_pss_kib": 1.0033039647577093,
+                "total_rss_kib": 0.9954762827969498,
+                "total_pss_kib": 0.9932101616628175
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.953782596984235,
+                "cpu_ns": 1.0148064184993688,
+                "p99_us": 0.9553718918218727,
+                "client_cpu_ns_per_command": 1.0945195422257066,
+                "total_cpu_ns_per_command": 1.028784004811035,
+                "rss_kib": 1.014855514855515,
+                "pss_kib": 1.0178217821782178,
+                "client_rss_kib": 0.99745269286754,
+                "client_pss_kib": 0.99235807860262,
+                "total_rss_kib": 1.0086139389193423,
+                "total_pss_kib": 1.013449552462627
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "baseline_b",
+                "baseline_a"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9987276395286552,
+                "cpu_ns": 0.9987320160205002,
+                "p99_us": 0.7543982688519634,
+                "client_cpu_ns_per_command": 1.002837977797225,
+                "total_cpu_ns_per_command": 0.9994736012555734,
+                "rss_kib": 0.8626362735381566,
+                "pss_kib": 0.8488967149067298,
+                "client_rss_kib": 1.0003649635036496,
+                "client_pss_kib": 1.0002751031636863,
+                "total_rss_kib": 0.9111111111111111,
+                "total_pss_kib": 0.8741287600880411
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline_a",
+                "baseline_b"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9634673013125362,
+                "cpu_ns": 1.0004658118839642,
+                "p99_us": 1.3996384245641724,
+                "client_cpu_ns_per_command": 0.97805728180352,
+                "total_cpu_ns_per_command": 0.9964362278237694,
+                "rss_kib": 1.0236459175424415,
+                "pss_kib": 1.02459154455112,
+                "client_rss_kib": 1.004029304029304,
+                "client_pss_kib": 0.999450247388675,
+                "total_rss_kib": 1.0166710080750196,
+                "total_pss_kib": 1.020327287985454
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9810974704205957,
+            "cpu_ns": 0.9995989139522322,
+            "p99_us": 0.8690227446195982,
+            "client_cpu_ns_per_command": 1.0219279665034984,
+            "total_cpu_ns_per_command": 0.9979549145396713,
+            "rss_kib": 1.0036254760589363,
+            "pss_kib": 1.0044986366768545,
+            "client_rss_kib": 1.0007299270072991,
+            "client_pss_kib": 0.9998626752761807,
+            "total_rss_kib": 1.002045110858146,
+            "total_pss_kib": 1.0033298570627223
+          },
+          "gates": {
+            "commands_per_second": true,
+            "cpu_ns": true,
+            "p99_us": true,
+            "client_cpu_ns_per_command": true,
+            "total_cpu_ns_per_command": true
+          },
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.953782596984235,
+              1.0956979845016523
+            ],
+            "cpu_ns": [
+              0.9784774273201776,
+              1.0148064184993688
+            ],
+            "p99_us": [
+              0.7543982688519634,
+              1.3996384245641724
+            ],
+            "client_cpu_ns_per_command": [
+              0.97805728180352,
+              1.0945195422257066
+            ],
+            "total_cpu_ns_per_command": [
+              0.9892973984576853,
+              1.028784004811035
+            ],
+            "rss_kib": [
+              0.8626362735381566,
+              1.0236459175424415
+            ],
+            "pss_kib": [
+              0.8488967149067298,
+              1.02459154455112
+            ],
+            "client_rss_kib": [
+              0.99745269286754,
+              1.004029304029304
+            ],
+            "client_pss_kib": [
+              0.99235807860262,
+              1.0033039647577093
+            ],
+            "total_rss_kib": [
+              0.9111111111111111,
+              1.0166710080750196
+            ],
+            "total_pss_kib": [
+              0.8741287600880411,
+              1.020327287985454
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 1,
+            "cpu_ns": 2,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 1,
+            "client_pss_kib": 2,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        }
+      ],
+      "eligible_cases": [
+        "none-tcp-p1-resp2",
+        "none-tcp4-p16-resp2",
+        "peer-tcp-p1-resp2",
+        "peer-tcp4-p16-resp2",
+        "self-tcp-p1-resp2",
+        "self-tcp4-p16-resp2",
+        "peer-tcp4-p16-resp3",
+        "mixed50-none",
+        "mixed50-peer",
+        "write-mixed50-peer",
+        "sync-mixed50-peer"
+      ]
+    },
+    "all-cases-ab": {
+      "present": true,
+      "kind": "ab",
+      "complete": true,
+      "rows": 132,
+      "expected_rows": 132,
+      "cases": [
+        {
+          "label": "none-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0051917305101419,
+                "cpu_ns": 0.9953058375992138,
+                "p99_us": 1.0,
+                "client_cpu_ns_per_command": 0.9914160392323007,
+                "total_cpu_ns_per_command": 0.9939912494886767,
+                "rss_kib": 0.852530779753762,
+                "pss_kib": 0.8302288871349645,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9975267930750206,
+                "total_rss_kib": 0.8756619848031315,
+                "total_pss_kib": 0.8448462147950732
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9951853616244354,
+                "cpu_ns": 0.9998273111546754,
+                "p99_us": 1.011283746556474,
+                "client_cpu_ns_per_command": 1.0106745416327483,
+                "total_cpu_ns_per_command": 1.0034957987669606,
+                "rss_kib": 1.0032994226010448,
+                "pss_kib": 1.0014314115308152,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0027745664739884,
+                "total_pss_kib": 1.0013054830287207
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.014508651319035,
+                "cpu_ns": 0.9908550204321049,
+                "p99_us": 0.9079734997763245,
+                "client_cpu_ns_per_command": 0.987656598845466,
+                "total_cpu_ns_per_command": 0.9897674475140374,
+                "rss_kib": 0.9926189174412248,
+                "pss_kib": 0.9917845011454302,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 0.9940161104718067,
+                "total_pss_kib": 0.992789154888953
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9960757202671322,
+                "cpu_ns": 1.0044466102124023,
+                "p99_us": 0.9903915001732301,
+                "client_cpu_ns_per_command": 1.0003709068891382,
+                "total_cpu_ns_per_command": 1.0030688201840314,
+                "rss_kib": 0.9899017467248908,
+                "pss_kib": 0.9888932650649862,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9914981617647058,
+                "total_pss_kib": 0.9898619499568594
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0211295883837443,
+                "cpu_ns": 0.9886363507700944,
+                "p99_us": 0.9221884498480244,
+                "client_cpu_ns_per_command": 0.9842674900217874,
+                "total_cpu_ns_per_command": 0.9871563651958406,
+                "rss_kib": 1.0041574279379157,
+                "pss_kib": 1.0008812690273994,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9967023907666942,
+                "total_rss_kib": 1.0032588454376163,
+                "total_pss_kib": 1.0005111354508944
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0187945367205364,
+                "cpu_ns": 0.9852376716350187,
+                "p99_us": 0.9620733860629368,
+                "client_cpu_ns_per_command": 0.9996601346912694,
+                "total_cpu_ns_per_command": 0.9900949279158421,
+                "rss_kib": 1.0019315673289184,
+                "pss_kib": 1.0022358859698155,
+                "client_rss_kib": 0.9942112879884226,
+                "client_pss_kib": 0.986938775510204,
+                "total_rss_kib": 1.0006952491309387,
+                "total_pss_kib": 1.000872854233343
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0098501909145883,
+            "cpu_ns": 0.9930804290156594,
+            "p99_us": 0.9762324431180834,
+            "client_cpu_ns_per_command": 0.995538086961785,
+            "total_cpu_ns_per_command": 0.9920430887022593,
+            "rss_kib": 0.9972752423850716,
+            "pss_kib": 0.9963328850864148,
+            "client_rss_kib": 0.9992732558139534,
+            "client_pss_kib": 0.9987633965375102,
+            "total_rss_kib": 0.9973556798013727,
+            "total_pss_kib": 0.9966501451699237
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9951853616244354,
+              1.0211295883837443
+            ],
+            "cpu_ns": [
+              0.9852376716350187,
+              1.0044466102124023
+            ],
+            "p99_us": [
+              0.9079734997763245,
+              1.011283746556474
+            ],
+            "client_cpu_ns_per_command": [
+              0.9842674900217874,
+              1.0106745416327483
+            ],
+            "total_cpu_ns_per_command": [
+              0.9871563651958406,
+              1.0034957987669606
+            ],
+            "rss_kib": [
+              0.852530779753762,
+              1.0041574279379157
+            ],
+            "pss_kib": [
+              0.8302288871349645,
+              1.0022358859698155
+            ],
+            "client_rss_kib": [
+              0.9942112879884226,
+              1.0014556040756915
+            ],
+            "client_pss_kib": [
+              0.986938775510204,
+              1.0033085194375517
+            ],
+            "total_rss_kib": [
+              0.8756619848031315,
+              1.0032588454376163
+            ],
+            "total_pss_kib": [
+              0.8448462147950732,
+              1.0013054830287207
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 4,
+            "cpu_ns": 5,
+            "p99_us": 4,
+            "client_cpu_ns_per_command": 4,
+            "total_cpu_ns_per_command": 4,
+            "rss_kib": 3,
+            "pss_kib": 3,
+            "client_rss_kib": 3,
+            "client_pss_kib": 3,
+            "total_rss_kib": 3,
+            "total_pss_kib": 3
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "none-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0026499447423975,
+                "cpu_ns": 0.9969420304441128,
+                "p99_us": 0.9871574483455182,
+                "client_cpu_ns_per_command": 0.9958213159346444,
+                "total_cpu_ns_per_command": 0.9965338567981245,
+                "rss_kib": 1.0022208121827412,
+                "pss_kib": 0.9996237772761475,
+                "client_rss_kib": 1.0003691399040235,
+                "client_pss_kib": 1.001140250855188,
+                "total_rss_kib": 1.0013649547858727,
+                "total_pss_kib": 1.0
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9951357489591067,
+                "cpu_ns": 1.0029585697794083,
+                "p99_us": 1.016326634736191,
+                "client_cpu_ns_per_command": 1.0010636567581384,
+                "total_cpu_ns_per_command": 1.0022740365136964,
+                "rss_kib": 1.0117390117390117,
+                "pss_kib": 1.0105719921104537,
+                "client_rss_kib": 0.99963113242346,
+                "client_pss_kib": 0.9988623435722411,
+                "total_rss_kib": 1.0065892689049263,
+                "total_pss_kib": 1.0080291519980236
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9890508955629035,
+                "cpu_ns": 1.0110013504415198,
+                "p99_us": 0.994097768877588,
+                "client_cpu_ns_per_command": 1.0021055447708915,
+                "total_cpu_ns_per_command": 1.0077607560629105,
+                "rss_kib": 0.8715114672561481,
+                "pss_kib": 0.8493216280925778,
+                "client_rss_kib": 0.9992619926199262,
+                "client_pss_kib": 0.9965870307167235,
+                "total_rss_kib": 0.9262126718280929,
+                "total_pss_kib": 0.8815904275208775
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.989017409909179,
+                "cpu_ns": 1.005543547127926,
+                "p99_us": 1.0040750055712966,
+                "client_cpu_ns_per_command": 1.0040201395197748,
+                "total_cpu_ns_per_command": 1.00500015350193,
+                "rss_kib": 0.997824313298885,
+                "pss_kib": 0.9986642570912234,
+                "client_rss_kib": 1.000738552437223,
+                "client_pss_kib": 1.0002848191398461,
+                "total_rss_kib": 0.9990602975724354,
+                "total_pss_kib": 0.9990146569774603
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9975227239426848,
+                "cpu_ns": 1.005115146048353,
+                "p99_us": 1.0109244414682346,
+                "client_cpu_ns_per_command": 1.0050452261240905,
+                "total_cpu_ns_per_command": 1.0050897589186858,
+                "rss_kib": 1.0132560066280034,
+                "pss_kib": 1.0184353959602437,
+                "client_rss_kib": 0.9996308600959763,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0074249605055292,
+                "total_pss_kib": 1.0143893893893894
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.980864143520689,
+                "cpu_ns": 1.0196371745656354,
+                "p99_us": 1.0177967279974047,
+                "client_cpu_ns_per_command": 1.0046671832521703,
+                "total_cpu_ns_per_command": 1.0141697401757452,
+                "rss_kib": 1.0054794520547945,
+                "pss_kib": 1.008815120711563,
+                "client_rss_kib": 1.000738552437223,
+                "client_pss_kib": 1.0022805017103762,
+                "total_rss_kib": 1.0034602076124568,
+                "total_pss_kib": 1.007391304347826
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9920933222610051,
+            "cpu_ns": 1.0053293465881394,
+            "p99_us": 1.0074997235197656,
+            "client_cpu_ns_per_command": 1.0030628421453331,
+            "total_cpu_ns_per_command": 1.0050449562103079,
+            "rss_kib": 1.0038501321187678,
+            "pss_kib": 1.0042194489938552,
+            "client_rss_kib": 1.0000001361637418,
+            "client_pss_kib": 1.0001424095699232,
+            "total_rss_kib": 1.0024125811991649,
+            "total_pss_kib": 1.003695652173913
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.980864143520689,
+              1.0026499447423975
+            ],
+            "cpu_ns": [
+              0.9969420304441128,
+              1.0196371745656354
+            ],
+            "p99_us": [
+              0.9871574483455182,
+              1.0177967279974047
+            ],
+            "client_cpu_ns_per_command": [
+              0.9958213159346444,
+              1.0050452261240905
+            ],
+            "total_cpu_ns_per_command": [
+              0.9965338567981245,
+              1.0141697401757452
+            ],
+            "rss_kib": [
+              0.8715114672561481,
+              1.0132560066280034
+            ],
+            "pss_kib": [
+              0.8493216280925778,
+              1.0184353959602437
+            ],
+            "client_rss_kib": [
+              0.9992619926199262,
+              1.000738552437223
+            ],
+            "client_pss_kib": [
+              0.9965870307167235,
+              1.0022805017103762
+            ],
+            "total_rss_kib": [
+              0.9262126718280929,
+              1.0074249605055292
+            ],
+            "total_pss_kib": [
+              0.8815904275208775,
+              1.0143893893893894
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 1,
+            "cpu_ns": 1,
+            "p99_us": 2,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 1,
+            "rss_kib": 2,
+            "pss_kib": 3,
+            "client_rss_kib": 3,
+            "client_pss_kib": 2,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9909974504452173,
+                "cpu_ns": 1.0030625048083406,
+                "p99_us": 1.1243737503089122,
+                "client_cpu_ns_per_command": 1.0018463685501657,
+                "total_cpu_ns_per_command": 1.0026548308705294,
+                "rss_kib": 0.9944787985865724,
+                "pss_kib": 0.9954074349903804,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9952061361457335,
+                "total_pss_kib": 0.9957279759842974
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9748274079497125,
+                "cpu_ns": 1.0204392055326363,
+                "p99_us": 1.0688054340655313,
+                "client_cpu_ns_per_command": 0.9990532069481071,
+                "total_cpu_ns_per_command": 1.0131997945154576,
+                "rss_kib": 0.9968985378821444,
+                "pss_kib": 0.9965180625505192,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 0.997500480676793,
+                "total_pss_kib": 0.9969928290538977
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9811340960192725,
+                "cpu_ns": 1.0103279409188135,
+                "p99_us": 1.0453205172854125,
+                "client_cpu_ns_per_command": 1.0106900210203071,
+                "total_cpu_ns_per_command": 1.0104499149942814,
+                "rss_kib": 1.0049107142857143,
+                "pss_kib": 1.0067097259672666,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 1.0044513257209213,
+                "total_pss_kib": 1.006470039636279
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0382858387671243,
+                "cpu_ns": 0.9848250081518495,
+                "p99_us": 0.8657560342905781,
+                "client_cpu_ns_per_command": 0.9788812024642672,
+                "total_cpu_ns_per_command": 0.9828181654157755,
+                "rss_kib": 1.0075204600752046,
+                "pss_kib": 1.0086897151014835,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.006527164522941,
+                "total_pss_kib": 1.0080812745324406
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0015771161224722,
+                "cpu_ns": 0.996791477576412,
+                "p99_us": 0.9722216039352728,
+                "client_cpu_ns_per_command": 1.0053096172374365,
+                "total_cpu_ns_per_command": 0.9996444769179474,
+                "rss_kib": 1.0026613439787093,
+                "pss_kib": 1.0029882338292972,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0023090244371753,
+                "total_pss_kib": 1.002778420930771
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.2626880250089305,
+                "cpu_ns": 0.8833059957214393,
+                "p99_us": 0.5129577440511587,
+                "client_cpu_ns_per_command": 0.9207382482869433,
+                "total_cpu_ns_per_command": 0.8958557906470652,
+                "rss_kib": 0.895593220338983,
+                "pss_kib": 0.8812063492063492,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9967023907666942,
+                "total_rss_kib": 0.9094465088988852,
+                "total_pss_kib": 0.8894653068443082
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9962872832838447,
+            "cpu_ns": 0.9999269911923763,
+            "p99_us": 1.0087710606103426,
+            "client_cpu_ns_per_command": 1.0004497877491363,
+            "total_cpu_ns_per_command": 1.0011496538942384,
+            "rss_kib": 0.9997799409304269,
+            "pss_kib": 0.9997531481899082,
+            "client_rss_kib": 1.0,
+            "client_pss_kib": 1.0,
+            "total_rss_kib": 0.9999047525569842,
+            "total_pss_kib": 0.9998856249923345
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9748274079497125,
+              1.2626880250089305
+            ],
+            "cpu_ns": [
+              0.8833059957214393,
+              1.0204392055326363
+            ],
+            "p99_us": [
+              0.5129577440511587,
+              1.1243737503089122
+            ],
+            "client_cpu_ns_per_command": [
+              0.9207382482869433,
+              1.0106900210203071
+            ],
+            "total_cpu_ns_per_command": [
+              0.8958557906470652,
+              1.0131997945154576
+            ],
+            "rss_kib": [
+              0.895593220338983,
+              1.0075204600752046
+            ],
+            "pss_kib": [
+              0.8812063492063492,
+              1.0086897151014835
+            ],
+            "client_rss_kib": [
+              0.998546511627907,
+              1.0014556040756915
+            ],
+            "client_pss_kib": [
+              0.9967023907666942,
+              1.0033085194375517
+            ],
+            "total_rss_kib": [
+              0.9094465088988852,
+              1.006527164522941
+            ],
+            "total_pss_kib": [
+              0.8894653068443082,
+              1.0080812745324406
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 3,
+            "cpu_ns": 3,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 3,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 3,
+            "pss_kib": 3,
+            "client_rss_kib": 1,
+            "client_pss_kib": 1,
+            "total_rss_kib": 3,
+            "total_pss_kib": 3
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.1771431292376466,
+                "cpu_ns": 0.8612168781307024,
+                "p99_us": 0.8759547506740092,
+                "client_cpu_ns_per_command": 1.0494999250853592,
+                "total_cpu_ns_per_command": 0.9251359319382398,
+                "rss_kib": 0.9897826086956522,
+                "pss_kib": 0.9882848251876258,
+                "client_rss_kib": 1.0051909529106415,
+                "client_pss_kib": 1.0028522532800912,
+                "total_rss_kib": 0.9954775935315884,
+                "total_pss_kib": 0.9908519728575019
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.009160066328798,
+                "cpu_ns": 0.9884635146113072,
+                "p99_us": 0.9960876130160226,
+                "client_cpu_ns_per_command": 0.9968258228742909,
+                "total_cpu_ns_per_command": 0.9913655848278011,
+                "rss_kib": 1.0008818342151675,
+                "pss_kib": 0.9988866208944146,
+                "client_rss_kib": 0.9996309963099631,
+                "client_pss_kib": 0.9988610478359908,
+                "total_rss_kib": 1.0004140215291195,
+                "total_pss_kib": 0.9988820570150923
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0069659527340227,
+                "cpu_ns": 0.9933988314857609,
+                "p99_us": 0.989079496633048,
+                "client_cpu_ns_per_command": 1.0023527168845312,
+                "total_cpu_ns_per_command": 0.9965056966216655,
+                "rss_kib": 1.0066239788032678,
+                "pss_kib": 1.0057638673690734,
+                "client_rss_kib": 1.000369003690037,
+                "client_pss_kib": 1.001138952164009,
+                "total_rss_kib": 1.004282359441912,
+                "total_pss_kib": 1.0049371405303609
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0201177179656333,
+                "cpu_ns": 0.9801049654115978,
+                "p99_us": 0.9755537120041063,
+                "client_cpu_ns_per_command": 0.9894862312363413,
+                "total_cpu_ns_per_command": 0.9833499964000175,
+                "rss_kib": 1.0089206066012488,
+                "pss_kib": 1.0098358601678987,
+                "client_rss_kib": 1.0003691399040235,
+                "client_pss_kib": 1.005965909090909,
+                "total_rss_kib": 1.0056999860975948,
+                "total_pss_kib": 1.0091366389487733
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0310695256814475,
+                "cpu_ns": 0.969952692450094,
+                "p99_us": 0.9625874572989167,
+                "client_cpu_ns_per_command": 1.0023809662026324,
+                "total_cpu_ns_per_command": 0.9811348956053585,
+                "rss_kib": 0.9942819441389927,
+                "pss_kib": 0.9933423745530761,
+                "client_rss_kib": 1.0003691399040235,
+                "client_pss_kib": 1.001140250855188,
+                "total_rss_kib": 0.9965545755237045,
+                "total_pss_kib": 0.9947288393309681
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0252596979289925,
+                "cpu_ns": 0.9759054177052422,
+                "p99_us": 0.9779298535593463,
+                "client_cpu_ns_per_command": 0.9921656662464903,
+                "total_cpu_ns_per_command": 0.9814635861250841,
+                "rss_kib": 0.8852895495895274,
+                "pss_kib": 0.8714339105518873,
+                "client_rss_kib": 1.004059040590406,
+                "client_pss_kib": 1.0116742596810935,
+                "total_rss_kib": 0.9298877649993071,
+                "total_pss_kib": 0.8966063579679036
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0226887079473128,
+            "cpu_ns": 0.97800519155842,
+            "p99_us": 0.9767417827817263,
+            "client_cpu_ns_per_command": 0.9995892698794111,
+            "total_cpu_ns_per_command": 0.9824067912625508,
+            "rss_kib": 0.9975818891770801,
+            "pss_kib": 0.9961144977237453,
+            "client_rss_kib": 1.0003691399040235,
+            "client_pss_kib": 1.0019962520676398,
+            "total_rss_kib": 0.998484298526412,
+            "total_pss_kib": 0.9968054481730302
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              1.0069659527340227,
+              1.1771431292376466
+            ],
+            "cpu_ns": [
+              0.8612168781307024,
+              0.9933988314857609
+            ],
+            "p99_us": [
+              0.8759547506740092,
+              0.9960876130160226
+            ],
+            "client_cpu_ns_per_command": [
+              0.9894862312363413,
+              1.0494999250853592
+            ],
+            "total_cpu_ns_per_command": [
+              0.9251359319382398,
+              0.9965056966216655
+            ],
+            "rss_kib": [
+              0.8852895495895274,
+              1.0089206066012488
+            ],
+            "pss_kib": [
+              0.8714339105518873,
+              1.0098358601678987
+            ],
+            "client_rss_kib": [
+              0.9996309963099631,
+              1.0051909529106415
+            ],
+            "client_pss_kib": [
+              0.9988610478359908,
+              1.0116742596810935
+            ],
+            "total_rss_kib": [
+              0.9298877649993071,
+              1.0056999860975948
+            ],
+            "total_pss_kib": [
+              0.8966063579679036,
+              1.0091366389487733
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 6,
+            "cpu_ns": 6,
+            "p99_us": 6,
+            "client_cpu_ns_per_command": 3,
+            "total_cpu_ns_per_command": 6,
+            "rss_kib": 3,
+            "pss_kib": 4,
+            "client_rss_kib": 1,
+            "client_pss_kib": 1,
+            "total_rss_kib": 3,
+            "total_pss_kib": 4
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "self-tcp-p1-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.996564750417275,
+                "cpu_ns": 1.0039762150827216,
+                "p99_us": 0.9910712506228201,
+                "client_cpu_ns_per_command": 1.0038083416356303,
+                "total_cpu_ns_per_command": 1.003922214282323,
+                "rss_kib": 1.0028780163825548,
+                "pss_kib": 1.0025450031036622,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0033085194375517,
+                "total_rss_kib": 1.0026902382782474,
+                "total_pss_kib": 1.0025983024424043
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9735994750875071,
+                "cpu_ns": 1.017837546012044,
+                "p99_us": 1.0616406073894957,
+                "client_cpu_ns_per_command": 1.008722152876729,
+                "total_cpu_ns_per_command": 1.014910099665897,
+                "rss_kib": 1.0196823976738985,
+                "pss_kib": 1.0240539008878533,
+                "client_rss_kib": 1.0014556040756915,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0172547499030633,
+                "total_pss_kib": 1.0223470223470223
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.002559871870604,
+                "cpu_ns": 0.9975258018373947,
+                "p99_us": 0.982367411197481,
+                "client_cpu_ns_per_command": 1.0054542913972426,
+                "total_cpu_ns_per_command": 1.000061037539938,
+                "rss_kib": 1.0101410934744268,
+                "pss_kib": 1.0085876683553687,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0088055130168454,
+                "total_pss_kib": 1.0079889648830394
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9969550677254057,
+                "cpu_ns": 1.0070896383763055,
+                "p99_us": 0.9854590519467107,
+                "client_cpu_ns_per_command": 1.0077512111475986,
+                "total_cpu_ns_per_command": 1.0073014106419202,
+                "rss_kib": 1.0068629621430152,
+                "pss_kib": 1.0093347439168585,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.005956956187548,
+                "total_pss_kib": 1.008681560365783
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0227290725996323,
+                "cpu_ns": 0.9836895888024052,
+                "p99_us": 0.8309832586654091,
+                "client_cpu_ns_per_command": 0.9958837440365639,
+                "total_cpu_ns_per_command": 0.9875939524134976,
+                "rss_kib": 0.9971453667105841,
+                "pss_kib": 0.9949516714892569,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9975195573363862,
+                "total_pss_kib": 0.9953013981205593
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9666991290346424,
+                "cpu_ns": 1.0242312591761584,
+                "p99_us": 1.021554979486028,
+                "client_cpu_ns_per_command": 1.0205073445879698,
+                "total_cpu_ns_per_command": 1.0230344200985644,
+                "rss_kib": 1.0054945054945055,
+                "pss_kib": 1.006162568558575,
+                "client_rss_kib": 0.998546511627907,
+                "client_pss_kib": 0.9967023907666942,
+                "total_rss_kib": 1.004581901489118,
+                "total_pss_kib": 1.0055045871559634
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9967599090713404,
+            "cpu_ns": 1.0055329267295137,
+            "p99_us": 0.9882651512847653,
+            "client_cpu_ns_per_command": 1.0066027512724207,
+            "total_cpu_ns_per_command": 1.0056118124621216,
+            "rss_kib": 1.0061787338187602,
+            "pss_kib": 1.007375118456972,
+            "client_rss_kib": 1.0,
+            "client_pss_kib": 1.0,
+            "total_rss_kib": 1.005269428838333,
+            "total_pss_kib": 1.0067467760195012
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9666991290346424,
+              1.0227290725996323
+            ],
+            "cpu_ns": [
+              0.9836895888024052,
+              1.0242312591761584
+            ],
+            "p99_us": [
+              0.8309832586654091,
+              1.0616406073894957
+            ],
+            "client_cpu_ns_per_command": [
+              0.9958837440365639,
+              1.0205073445879698
+            ],
+            "total_cpu_ns_per_command": [
+              0.9875939524134976,
+              1.0230344200985644
+            ],
+            "rss_kib": [
+              0.9971453667105841,
+              1.0196823976738985
+            ],
+            "pss_kib": [
+              0.9949516714892569,
+              1.0240539008878533
+            ],
+            "client_rss_kib": [
+              0.998546511627907,
+              1.0014556040756915
+            ],
+            "client_pss_kib": [
+              0.9967023907666942,
+              1.0033085194375517
+            ],
+            "total_rss_kib": [
+              0.9975195573363862,
+              1.0172547499030633
+            ],
+            "total_pss_kib": [
+              0.9953013981205593,
+              1.0223470223470223
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 4,
+            "client_cpu_ns_per_command": 1,
+            "total_cpu_ns_per_command": 1,
+            "rss_kib": 1,
+            "pss_kib": 1,
+            "client_rss_kib": 1,
+            "client_pss_kib": 1,
+            "total_rss_kib": 1,
+            "total_pss_kib": 1
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "self-tcp4-p16-resp2",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9937991683245953,
+                "cpu_ns": 1.007085340300538,
+                "p99_us": 1.013270191314393,
+                "client_cpu_ns_per_command": 0.9851435214109963,
+                "total_cpu_ns_per_command": 1.0017577434631655,
+                "rss_kib": 1.0023892267593397,
+                "pss_kib": 1.002920596288409,
+                "client_rss_kib": 0.9992622648469199,
+                "client_pss_kib": 0.9977246871444824,
+                "total_rss_kib": 1.0012303485987697,
+                "total_pss_kib": 1.0020049120344845
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9987988415075079,
+                "cpu_ns": 1.0008711665654837,
+                "p99_us": 0.9868544118779778,
+                "client_cpu_ns_per_command": 1.0004734463514982,
+                "total_cpu_ns_per_command": 1.0007744469901017,
+                "rss_kib": 1.1278213935230619,
+                "pss_kib": 1.1455002443622146,
+                "client_rss_kib": 0.9992619926199262,
+                "client_pss_kib": 0.9977220956719818,
+                "total_rss_kib": 1.0764809902740937,
+                "total_pss_kib": 1.1164003364171573
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0094756218326344,
+                "cpu_ns": 0.9924020352820324,
+                "p99_us": 0.9876425396660368,
+                "client_cpu_ns_per_command": 0.9949798051852065,
+                "total_cpu_ns_per_command": 0.9930272488288391,
+                "rss_kib": 0.9852941176470589,
+                "pss_kib": 0.9855652595827268,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9907255864702673,
+                "total_pss_kib": 0.9880952380952381
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0117723631764908,
+                "cpu_ns": 0.9852160807489636,
+                "p99_us": 0.9810605360016276,
+                "client_cpu_ns_per_command": 0.9798254225374664,
+                "total_cpu_ns_per_command": 0.9838993730919,
+                "rss_kib": 0.9878814109500108,
+                "pss_kib": 0.9891310947841399,
+                "client_rss_kib": 1.0033296337402886,
+                "client_pss_kib": 1.0039931545921277,
+                "total_rss_kib": 0.993582741671218,
+                "total_pss_kib": 0.9917396745932415
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9831793202305477,
+                "cpu_ns": 1.0089267808813036,
+                "p99_us": 1.1820816100734965,
+                "client_cpu_ns_per_command": 1.0182769786947614,
+                "total_cpu_ns_per_command": 1.0111931713103222,
+                "rss_kib": 0.9967277486910995,
+                "pss_kib": 0.9965791081246183,
+                "client_rss_kib": 1.0007382798080473,
+                "client_pss_kib": 1.0022805017103762,
+                "total_rss_kib": 0.9982174688057041,
+                "total_pss_kib": 0.9975852701479022
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.998868489736364,
+                "cpu_ns": 0.9994039184028762,
+                "p99_us": 1.0019029566445523,
+                "client_cpu_ns_per_command": 0.9991394213095767,
+                "total_cpu_ns_per_command": 0.9993415975028422,
+                "rss_kib": 1.0050273224043715,
+                "pss_kib": 1.0031238515251746,
+                "client_rss_kib": 0.9974226804123711,
+                "client_pss_kib": 0.9909604519774011,
+                "total_rss_kib": 1.002194486353038,
+                "total_pss_kib": 1.000956407933152
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9988336656219359,
+            "cpu_ns": 1.0001375424841799,
+            "p99_us": 0.9947727481552946,
+            "client_cpu_ns_per_command": 0.9970596132473916,
+            "total_cpu_ns_per_command": 1.000058022246472,
+            "rss_kib": 0.9995584877252196,
+            "pss_kib": 0.9997498522065136,
+            "client_rss_kib": 0.9996311324234599,
+            "client_pss_kib": 0.9988623435722412,
+            "total_rss_kib": 0.9997239087022369,
+            "total_pss_kib": 0.9992708390405272
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9831793202305477,
+              1.0117723631764908
+            ],
+            "cpu_ns": [
+              0.9852160807489636,
+              1.0089267808813036
+            ],
+            "p99_us": [
+              0.9810605360016276,
+              1.1820816100734965
+            ],
+            "client_cpu_ns_per_command": [
+              0.9798254225374664,
+              1.0182769786947614
+            ],
+            "total_cpu_ns_per_command": [
+              0.9838993730919,
+              1.0111931713103222
+            ],
+            "rss_kib": [
+              0.9852941176470589,
+              1.1278213935230619
+            ],
+            "pss_kib": [
+              0.9855652595827268,
+              1.1455002443622146
+            ],
+            "client_rss_kib": [
+              0.9974226804123711,
+              1.0033296337402886
+            ],
+            "client_pss_kib": [
+              0.9909604519774011,
+              1.0039931545921277
+            ],
+            "total_rss_kib": [
+              0.9907255864702673,
+              1.0764809902740937
+            ],
+            "total_pss_kib": [
+              0.9880952380952381,
+              1.1164003364171573
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 3,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 4,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 3,
+            "pss_kib": 3,
+            "client_rss_kib": 3,
+            "client_pss_kib": 3,
+            "total_rss_kib": 3,
+            "total_pss_kib": 3
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "peer-tcp4-p16-resp3",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0396048254381425,
+                "cpu_ns": 0.9618887782677955,
+                "p99_us": 0.9701147636180772,
+                "client_cpu_ns_per_command": 1.005820747233704,
+                "total_cpu_ns_per_command": 0.9767990958862567,
+                "rss_kib": 1.0068827708703374,
+                "pss_kib": 1.008169628936701,
+                "client_rss_kib": 1.0059040590405903,
+                "client_pss_kib": 1.0079635949943118,
+                "total_rss_kib": 1.0065151095092875,
+                "total_pss_kib": 1.0081325763388063
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0179164110206076,
+                "cpu_ns": 0.982246234646607,
+                "p99_us": 0.9733636163647282,
+                "client_cpu_ns_per_command": 0.9868118792633583,
+                "total_cpu_ns_per_command": 0.9838086148802241,
+                "rss_kib": 0.9982405981966131,
+                "pss_kib": 0.9968568963392087,
+                "client_rss_kib": 0.99963113242346,
+                "client_pss_kib": 0.9988623435722411,
+                "total_rss_kib": 0.9987599889776798,
+                "total_pss_kib": 0.9972140613919562
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.001202047076813,
+                "cpu_ns": 0.9981563748211135,
+                "p99_us": 1.0132917152787533,
+                "client_cpu_ns_per_command": 1.0082510647607046,
+                "total_cpu_ns_per_command": 1.0016158473148886,
+                "rss_kib": 1.0013186813186814,
+                "pss_kib": 1.0014797459769407,
+                "client_rss_kib": 0.99963113242346,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0006886103842445,
+                "total_pss_kib": 1.001216113503927
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9972170432081917,
+                "cpu_ns": 1.0024885112516677,
+                "p99_us": 1.0069876200238985,
+                "client_cpu_ns_per_command": 1.0009096597400269,
+                "total_cpu_ns_per_command": 1.0019421982645607,
+                "rss_kib": 1.0164079822616408,
+                "pss_kib": 1.0177304964539007,
+                "client_rss_kib": 1.0003691399040235,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0103892505887242,
+                "total_pss_kib": 1.0145512100479934
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9882752906269877,
+                "cpu_ns": 1.0168200893978194,
+                "p99_us": 1.3397853363567649,
+                "client_cpu_ns_per_command": 0.9923476362677508,
+                "total_cpu_ns_per_command": 1.0083219476039493,
+                "rss_kib": 0.9839130434782609,
+                "pss_kib": 0.9822157256836592,
+                "client_rss_kib": 0.99963113242346,
+                "client_pss_kib": 0.9988623435722411,
+                "total_rss_kib": 0.9897414854329093,
+                "total_pss_kib": 0.9851517431652872
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0190627165309334,
+                "cpu_ns": 0.9872716892350225,
+                "p99_us": 0.9793576748714335,
+                "client_cpu_ns_per_command": 0.9906313433097244,
+                "total_cpu_ns_per_command": 0.988434699576644,
+                "rss_kib": 1.0098857644991213,
+                "pss_kib": 1.0088086731551065,
+                "client_rss_kib": 0.9992619926199262,
+                "client_pss_kib": 0.9988610478359908,
+                "total_rss_kib": 1.0059212338198844,
+                "total_pss_kib": 1.0070394003848882
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0095592290487103,
+            "cpu_ns": 0.9927140320280681,
+            "p99_us": 0.9931726474476661,
+            "client_cpu_ns_per_command": 0.9966286480038888,
+            "total_cpu_ns_per_command": 0.9950252734457663,
+            "rss_kib": 1.0041007260945094,
+            "pss_kib": 1.004824687456821,
+            "client_rss_kib": 0.99963113242346,
+            "client_pss_kib": 0.9994311717861206,
+            "total_rss_kib": 1.0033049221020645,
+            "total_pss_kib": 1.0041277569444076
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9882752906269877,
+              1.0396048254381425
+            ],
+            "cpu_ns": [
+              0.9618887782677955,
+              1.0168200893978194
+            ],
+            "p99_us": [
+              0.9701147636180772,
+              1.3397853363567649
+            ],
+            "client_cpu_ns_per_command": [
+              0.9868118792633583,
+              1.0082510647607046
+            ],
+            "total_cpu_ns_per_command": [
+              0.9767990958862567,
+              1.0083219476039493
+            ],
+            "rss_kib": [
+              0.9839130434782609,
+              1.0164079822616408
+            ],
+            "pss_kib": [
+              0.9822157256836592,
+              1.0177304964539007
+            ],
+            "client_rss_kib": [
+              0.9992619926199262,
+              1.0059040590405903
+            ],
+            "client_pss_kib": [
+              0.9988610478359908,
+              1.0079635949943118
+            ],
+            "total_rss_kib": [
+              0.9897414854329093,
+              1.0103892505887242
+            ],
+            "total_pss_kib": [
+              0.9851517431652872,
+              1.0145512100479934
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 4,
+            "cpu_ns": 4,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 3,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 2,
+            "pss_kib": 2,
+            "client_rss_kib": 4,
+            "client_pss_kib": 3,
+            "total_rss_kib": 2,
+            "total_pss_kib": 2
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "mixed50-none",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.003137781858924,
+                "cpu_ns": 0.997443454152776,
+                "p99_us": 0.9954613952663771,
+                "client_cpu_ns_per_command": 1.0045301612745023,
+                "total_cpu_ns_per_command": 0.9998495166526619,
+                "rss_kib": 0.9940588711855253,
+                "pss_kib": 0.9957802609986716,
+                "client_rss_kib": 1.000729660707771,
+                "client_pss_kib": 1.0022002200220022,
+                "total_rss_kib": 0.9968963376784605,
+                "total_pss_kib": 0.9972007545792004
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0036359591080357,
+                "cpu_ns": 0.9965993990849967,
+                "p99_us": 0.9992337118876431,
+                "client_cpu_ns_per_command": 1.00187138778494,
+                "total_cpu_ns_per_command": 0.9984082550384347,
+                "rss_kib": 0.9991794310722101,
+                "pss_kib": 0.9936109796497871,
+                "client_rss_kib": 0.997812613926358,
+                "client_pss_kib": 0.9980811403508771,
+                "total_rss_kib": 0.9985935302390999,
+                "total_pss_kib": 0.9946098248193066
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9645328606663109,
+                "cpu_ns": 1.0303898594053005,
+                "p99_us": 1.0902783219902705,
+                "client_cpu_ns_per_command": 1.019537720164864,
+                "total_cpu_ns_per_command": 1.0266528665496788,
+                "rss_kib": 0.9934959349593496,
+                "pss_kib": 0.9939744893966664,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9962680765044316,
+                "total_pss_kib": 0.9953091684434968
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9968970106552234,
+                "cpu_ns": 1.0021894524575323,
+                "p99_us": 1.000769827570653,
+                "client_cpu_ns_per_command": 0.9975132406935505,
+                "total_cpu_ns_per_command": 1.0005864055300933,
+                "rss_kib": 1.01652437345084,
+                "pss_kib": 1.0193671794054355,
+                "client_rss_kib": 1.004746257758306,
+                "client_pss_kib": 1.010442429238802,
+                "total_rss_kib": 1.0114599686028258,
+                "total_pss_kib": 1.0173606820709256
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9915245590332079,
+                "cpu_ns": 1.006024045738284,
+                "p99_us": 1.001550396986416,
+                "client_cpu_ns_per_command": 1.0039091282345138,
+                "total_cpu_ns_per_command": 1.0052977742297273,
+                "rss_kib": 1.1475204017576899,
+                "pss_kib": 1.1746075972880097,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0033039647577093,
+                "total_rss_kib": 1.0793115086061424,
+                "total_pss_kib": 1.131398013750955
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9889278826948183,
+                "cpu_ns": 1.011217515325972,
+                "p99_us": 0.9992271978071737,
+                "client_cpu_ns_per_command": 0.9926472980380779,
+                "total_cpu_ns_per_command": 1.0047594338473687,
+                "rss_kib": 0.9942732478865558,
+                "pss_kib": 0.9925185068514727,
+                "client_rss_kib": 0.99963530269876,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9965673271961304,
+                "total_pss_kib": 0.9941853348023014
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9942107848442157,
+            "cpu_ns": 1.0041067490979083,
+            "p99_us": 1.0000017697291481,
+            "client_cpu_ns_per_command": 1.0028902580097268,
+            "total_cpu_ns_per_command": 1.002672919688731,
+            "rss_kib": 0.9967263394793829,
+            "pss_kib": 0.994877375197669,
+            "client_rss_kib": 1.0,
+            "client_pss_kib": 1.001100110011001,
+            "total_rss_kib": 0.9977449339587803,
+            "total_pss_kib": 0.9962549615113486
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9645328606663109,
+              1.0036359591080357
+            ],
+            "cpu_ns": [
+              0.9965993990849967,
+              1.0303898594053005
+            ],
+            "p99_us": [
+              0.9954613952663771,
+              1.0902783219902705
+            ],
+            "client_cpu_ns_per_command": [
+              0.9926472980380779,
+              1.019537720164864
+            ],
+            "total_cpu_ns_per_command": [
+              0.9984082550384347,
+              1.0266528665496788
+            ],
+            "rss_kib": [
+              0.9934959349593496,
+              1.1475204017576899
+            ],
+            "pss_kib": [
+              0.9925185068514727,
+              1.1746075972880097
+            ],
+            "client_rss_kib": [
+              0.997812613926358,
+              1.004746257758306
+            ],
+            "client_pss_kib": [
+              0.9980811403508771,
+              1.010442429238802
+            ],
+            "total_rss_kib": [
+              0.9962680765044316,
+              1.0793115086061424
+            ],
+            "total_pss_kib": [
+              0.9941853348023014,
+              1.131398013750955
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 2,
+            "cpu_ns": 2,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 2,
+            "rss_kib": 4,
+            "pss_kib": 4,
+            "client_rss_kib": 2,
+            "client_pss_kib": 1,
+            "total_rss_kib": 4,
+            "total_pss_kib": 4
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9964816826842201,
+                "cpu_ns": 1.003006637410558,
+                "p99_us": 0.9992982417666763,
+                "client_cpu_ns_per_command": 0.9918553303535944,
+                "total_cpu_ns_per_command": 0.9994055293030201,
+                "rss_kib": 0.8833149171270718,
+                "pss_kib": 0.8689745021403313,
+                "client_rss_kib": 1.0003649635036496,
+                "client_pss_kib": 1.001100110011001,
+                "total_rss_kib": 0.9274604267033724,
+                "total_pss_kib": 0.8932928372563907
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0058722890544007,
+                "cpu_ns": 0.9962181013139377,
+                "p99_us": 0.9874912455005945,
+                "client_cpu_ns_per_command": 0.9809345359671725,
+                "total_cpu_ns_per_command": 0.991298839527069,
+                "rss_kib": 1.007717750826902,
+                "pss_kib": 1.006993006993007,
+                "client_rss_kib": 0.9992706053975201,
+                "client_pss_kib": 0.9978021978021978,
+                "total_rss_kib": 1.004534835783977,
+                "total_pss_kib": 1.005303298146371
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9947293202276747,
+                "cpu_ns": 1.00562614796725,
+                "p99_us": 1.0,
+                "client_cpu_ns_per_command": 0.9937343327064767,
+                "total_cpu_ns_per_command": 1.0017919853278727,
+                "rss_kib": 0.9993406593406593,
+                "pss_kib": 0.9995067513410197,
+                "client_rss_kib": 1.0003649635036496,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9997256515775035,
+                "total_pss_kib": 0.9995970788214555
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0271495191058762,
+                "cpu_ns": 0.9736590542341376,
+                "p99_us": 0.9752745926049139,
+                "client_cpu_ns_per_command": 0.998516325423336,
+                "total_cpu_ns_per_command": 0.9815174750284797,
+                "rss_kib": 1.01587656529517,
+                "pss_kib": 1.017590149516271,
+                "client_rss_kib": 1.0014609203798392,
+                "client_pss_kib": 1.0013755158184319,
+                "total_rss_kib": 1.0104022191400832,
+                "total_pss_kib": 1.0145757684242827
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.995799886360228,
+                "cpu_ns": 1.003846368069085,
+                "p99_us": 1.0112994973709908,
+                "client_cpu_ns_per_command": 1.002681947646757,
+                "total_cpu_ns_per_command": 1.0034726546773478,
+                "rss_kib": 1.129889669007021,
+                "pss_kib": 1.1469201086179792,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.001098901098901,
+                "total_rss_kib": 1.076968796433878,
+                "total_pss_kib": 1.1168197799705115
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0251925687762191,
+                "cpu_ns": 0.9752794147325743,
+                "p99_us": 0.9709340989084067,
+                "client_cpu_ns_per_command": 0.9992775426307701,
+                "total_cpu_ns_per_command": 0.982880272329898,
+                "rss_kib": 1.0,
+                "pss_kib": 0.9981369931068745,
+                "client_rss_kib": 0.998541742617572,
+                "client_pss_kib": 0.9986278814489572,
+                "total_rss_kib": 0.9994493392070485,
+                "total_pss_kib": 0.9982275788727402
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0011769858693105,
+            "cpu_ns": 0.9996123693622478,
+            "p99_us": 0.9933947436336354,
+            "client_cpu_ns_per_command": 0.9961253290649064,
+            "total_cpu_ns_per_command": 0.9953521844150446,
+            "rss_kib": 1.003858875413451,
+            "pss_kib": 1.0032498791670135,
+            "client_rss_kib": 1.0001824817518248,
+            "client_pss_kib": 1.0005494505494505,
+            "total_rss_kib": 1.0021302436807402,
+            "total_pss_kib": 1.0024501884839132
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9947293202276747,
+              1.0271495191058762
+            ],
+            "cpu_ns": [
+              0.9736590542341376,
+              1.00562614796725
+            ],
+            "p99_us": [
+              0.9709340989084067,
+              1.0112994973709908
+            ],
+            "client_cpu_ns_per_command": [
+              0.9809345359671725,
+              1.002681947646757
+            ],
+            "total_cpu_ns_per_command": [
+              0.9815174750284797,
+              1.0034726546773478
+            ],
+            "rss_kib": [
+              0.8833149171270718,
+              1.129889669007021
+            ],
+            "pss_kib": [
+              0.8689745021403313,
+              1.1469201086179792
+            ],
+            "client_rss_kib": [
+              0.998541742617572,
+              1.0014609203798392
+            ],
+            "client_pss_kib": [
+              0.9978021978021978,
+              1.0013755158184319
+            ],
+            "total_rss_kib": [
+              0.9274604267033724,
+              1.076968796433878
+            ],
+            "total_pss_kib": [
+              0.8932928372563907,
+              1.1168197799705115
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 3,
+            "cpu_ns": 3,
+            "p99_us": 4,
+            "client_cpu_ns_per_command": 5,
+            "total_cpu_ns_per_command": 4,
+            "rss_kib": 2,
+            "pss_kib": 3,
+            "client_rss_kib": 2,
+            "client_pss_kib": 2,
+            "total_rss_kib": 3,
+            "total_pss_kib": 3
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "write-mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0236524447481563,
+                "cpu_ns": 0.9772648012701408,
+                "p99_us": 0.9774891013565389,
+                "client_cpu_ns_per_command": 0.9718988628003155,
+                "total_cpu_ns_per_command": 0.976069932750001,
+                "rss_kib": 1.013475462590507,
+                "pss_kib": 1.0168969954680245,
+                "client_rss_kib": 1.0003649635036496,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.008817427385892,
+                "total_pss_kib": 1.0140406341531452
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0006767329799315,
+                "cpu_ns": 0.9976196394433118,
+                "p99_us": 0.9930494985661199,
+                "client_cpu_ns_per_command": 0.9931499611916785,
+                "total_cpu_ns_per_command": 0.9966136811282644,
+                "rss_kib": 1.006263891695292,
+                "pss_kib": 1.006960426606792,
+                "client_rss_kib": 0.9992706053975201,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 1.0037706410089715,
+                "total_pss_kib": 1.0057795385690982
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.99614452038815,
+                "cpu_ns": 1.0049560433659084,
+                "p99_us": 1.0104257521508204,
+                "client_cpu_ns_per_command": 1.0019771502889268,
+                "total_cpu_ns_per_command": 1.0042859542797904,
+                "rss_kib": 1.0016022431403966,
+                "pss_kib": 1.0030570840976043,
+                "client_rss_kib": 0.99963530269876,
+                "client_pss_kib": 0.9989010989010989,
+                "total_rss_kib": 1.0009049773755656,
+                "total_pss_kib": 1.002357727335768
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0091854342666178,
+                "cpu_ns": 0.9897432389593647,
+                "p99_us": 0.9763512733295282,
+                "client_cpu_ns_per_command": 1.0063166023058183,
+                "total_cpu_ns_per_command": 0.9934814402033015,
+                "rss_kib": 1.0090162292125826,
+                "pss_kib": 1.0102318856697992,
+                "client_rss_kib": 1.0007299270072993,
+                "client_pss_kib": 1.002202643171806,
+                "total_rss_kib": 1.0060794205148105,
+                "total_pss_kib": 1.0088827203331021
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9601691760335024,
+                "cpu_ns": 1.0318233625489075,
+                "p99_us": 1.0094420917452112,
+                "client_cpu_ns_per_command": 1.0488325843187118,
+                "total_cpu_ns_per_command": 1.0356789181342252,
+                "rss_kib": 1.0062336617735774,
+                "pss_kib": 1.0069347351937812,
+                "client_rss_kib": 0.9948942377826404,
+                "client_pss_kib": 0.9991758241758242,
+                "total_rss_kib": 1.002203499675956,
+                "total_pss_kib": 1.0056224153152735
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9570010617447546,
+                "cpu_ns": 1.005997417061446,
+                "p99_us": 1.272411718109899,
+                "client_cpu_ns_per_command": 1.0705754100043046,
+                "total_cpu_ns_per_command": 1.0203866702182323,
+                "rss_kib": 1.0029850746268656,
+                "pss_kib": 1.0033114410287542,
+                "client_rss_kib": 1.0029271862422247,
+                "client_pss_kib": 0.9980785067252265,
+                "total_rss_kib": 1.002964681618974,
+                "total_pss_kib": 1.0024354379193088
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 0.9984106266840408,
+            "cpu_ns": 1.00128784140461,
+            "p99_us": 1.0012457951556655,
+            "client_cpu_ns_per_command": 1.0041468762973724,
+            "total_cpu_ns_per_command": 1.0004498177040273,
+            "rss_kib": 1.0062487767344348,
+            "pss_kib": 1.0069475809002866,
+            "client_rss_kib": 1.0000001331012047,
+            "client_pss_kib": 0.9995879120879121,
+            "total_rss_kib": 1.0033676613139728,
+            "total_pss_kib": 1.0057009769421859
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9570010617447546,
+              1.0236524447481563
+            ],
+            "cpu_ns": [
+              0.9772648012701408,
+              1.0318233625489075
+            ],
+            "p99_us": [
+              0.9763512733295282,
+              1.272411718109899
+            ],
+            "client_cpu_ns_per_command": [
+              0.9718988628003155,
+              1.0705754100043046
+            ],
+            "total_cpu_ns_per_command": [
+              0.976069932750001,
+              1.0356789181342252
+            ],
+            "rss_kib": [
+              1.0016022431403966,
+              1.013475462590507
+            ],
+            "pss_kib": [
+              1.0030570840976043,
+              1.0168969954680245
+            ],
+            "client_rss_kib": [
+              0.9948942377826404,
+              1.0029271862422247
+            ],
+            "client_pss_kib": [
+              0.9980785067252265,
+              1.002202643171806
+            ],
+            "total_rss_kib": [
+              1.0009049773755656,
+              1.008817427385892
+            ],
+            "total_pss_kib": [
+              1.002357727335768,
+              1.0140406341531452
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 3,
+            "cpu_ns": 3,
+            "p99_us": 3,
+            "client_cpu_ns_per_command": 2,
+            "total_cpu_ns_per_command": 3,
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "client_rss_kib": 3,
+            "client_pss_kib": 3,
+            "total_rss_kib": 0,
+            "total_pss_kib": 0
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        },
+        {
+          "label": "sync-mixed50-peer",
+          "pairs": [
+            {
+              "pair": 0,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 0.9464682894844045,
+                "cpu_ns": 1.0204480599932382,
+                "p99_us": 1.3330030538152364,
+                "client_cpu_ns_per_command": 0.999329676774109,
+                "total_cpu_ns_per_command": 1.0165556374593911,
+                "rss_kib": 1.002777226740726,
+                "pss_kib": 1.0015948963317385,
+                "client_rss_kib": 1.0007301935012778,
+                "client_pss_kib": 1.002202643171806,
+                "total_rss_kib": 1.002056555269923,
+                "total_pss_kib": 1.0016960806784323
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 1,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0238318052240578,
+                "cpu_ns": 0.966288150277062,
+                "p99_us": 1.1998060608930907,
+                "client_cpu_ns_per_command": 1.0004108397564822,
+                "total_cpu_ns_per_command": 0.9723399505304386,
+                "rss_kib": 0.9831616481774961,
+                "pss_kib": 0.982592938333974,
+                "client_rss_kib": 1.0,
+                "client_pss_kib": 1.0,
+                "total_rss_kib": 0.9890899756128867,
+                "total_pss_kib": 0.9854953099977122
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 2,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0599324426040933,
+                "cpu_ns": 1.011671037908724,
+                "p99_us": 0.7857142444231584,
+                "client_cpu_ns_per_command": 0.979358308818913,
+                "total_cpu_ns_per_command": 1.0056941214369686,
+                "rss_kib": 1.0060096153846154,
+                "pss_kib": 1.0070590850981047,
+                "client_rss_kib": 1.0003649635036496,
+                "client_pss_kib": 1.001101321585903,
+                "total_rss_kib": 1.0040093119503362,
+                "total_pss_kib": 1.006058363779309
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 3,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.054076971969159,
+                "cpu_ns": 1.0100882477578947,
+                "p99_us": 0.875889304110306,
+                "client_cpu_ns_per_command": 0.9769673800452644,
+                "total_cpu_ns_per_command": 1.0038835436757028,
+                "rss_kib": 0.9950396825396826,
+                "pss_kib": 0.9970295395786347,
+                "client_rss_kib": 1.0010952902519168,
+                "client_pss_kib": 1.0022002200220022,
+                "total_rss_kib": 0.9971718729913871,
+                "total_pss_kib": 0.9978913591565437
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 4,
+              "order": [
+                "baseline",
+                "candidate"
+              ],
+              "ratios": {
+                "commands_per_second": 1.0140117061657676,
+                "cpu_ns": 1.0020519325609685,
+                "p99_us": 0.8510971501933897,
+                "client_cpu_ns_per_command": 0.9951179909496644,
+                "total_cpu_ns_per_command": 1.0007629949545767,
+                "rss_kib": 0.9978087649402391,
+                "pss_kib": 0.9963028363315307,
+                "client_rss_kib": 0.9952623906705539,
+                "client_pss_kib": 0.9953399122807017,
+                "total_rss_kib": 0.9969088098918083,
+                "total_pss_kib": 0.9961414790996784
+              },
+              "quality_passed": true
+            },
+            {
+              "pair": 5,
+              "order": [
+                "candidate",
+                "baseline"
+              ],
+              "ratios": {
+                "commands_per_second": 1.017177253836247,
+                "cpu_ns": 1.03649529598068,
+                "p99_us": 0.929411753442184,
+                "client_cpu_ns_per_command": 1.0266477167381611,
+                "total_cpu_ns_per_command": 1.0346501879512822,
+                "rss_kib": 0.9819157392686805,
+                "pss_kib": 0.9826091757301386,
+                "client_rss_kib": 0.9992706053975201,
+                "client_pss_kib": 0.9989010989010989,
+                "total_rss_kib": 0.9880370465654746,
+                "total_pss_kib": 0.9853353560428446
+              },
+              "quality_passed": true
+            }
+          ],
+          "median_ratios": {
+            "commands_per_second": 1.0205045295301525,
+            "cpu_ns": 1.0108796428333093,
+            "p99_us": 0.902650528776245,
+            "client_cpu_ns_per_command": 0.9972238338618866,
+            "total_cpu_ns_per_command": 1.0047888325563357,
+            "rss_kib": 0.9964242237399608,
+            "pss_kib": 0.9966661879550827,
+            "client_rss_kib": 1.0001824817518248,
+            "client_pss_kib": 1.0005506607929515,
+            "total_rss_kib": 0.9970403414415977,
+            "total_pss_kib": 0.997016419128111
+          },
+          "gates": {},
+          "reporting_gates_passed": true,
+          "aa_valid": true,
+          "passed": true,
+          "range_ratios": {
+            "commands_per_second": [
+              0.9464682894844045,
+              1.0599324426040933
+            ],
+            "cpu_ns": [
+              0.966288150277062,
+              1.03649529598068
+            ],
+            "p99_us": [
+              0.7857142444231584,
+              1.3330030538152364
+            ],
+            "client_cpu_ns_per_command": [
+              0.9769673800452644,
+              1.0266477167381611
+            ],
+            "total_cpu_ns_per_command": [
+              0.9723399505304386,
+              1.0346501879512822
+            ],
+            "rss_kib": [
+              0.9819157392686805,
+              1.0060096153846154
+            ],
+            "pss_kib": [
+              0.982592938333974,
+              1.0070590850981047
+            ],
+            "client_rss_kib": [
+              0.9952623906705539,
+              1.0010952902519168
+            ],
+            "client_pss_kib": [
+              0.9953399122807017,
+              1.002202643171806
+            ],
+            "total_rss_kib": [
+              0.9880370465654746,
+              1.0040093119503362
+            ],
+            "total_pss_kib": [
+              0.9853353560428446,
+              1.006058363779309
+            ]
+          },
+          "improved_pairs": {
+            "commands_per_second": 5,
+            "cpu_ns": 1,
+            "p99_us": 4,
+            "client_cpu_ns_per_command": 4,
+            "total_cpu_ns_per_command": 1,
+            "rss_kib": 4,
+            "pss_kib": 4,
+            "client_rss_kib": 2,
+            "client_pss_kib": 2,
+            "total_rss_kib": 4,
+            "total_pss_kib": 4
+          },
+          "classification": "eligible_for_review_not_automatic_acceptance"
+        }
+      ],
+      "eligible_cases": [
+        "none-tcp-p1-resp2",
+        "none-tcp4-p16-resp2",
+        "peer-tcp-p1-resp2",
+        "peer-tcp4-p16-resp2",
+        "self-tcp-p1-resp2",
+        "self-tcp4-p16-resp2",
+        "peer-tcp4-p16-resp3",
+        "mixed50-none",
+        "mixed50-peer",
+        "write-mixed50-peer",
+        "sync-mixed50-peer"
+      ]
+    }
+  }
+}

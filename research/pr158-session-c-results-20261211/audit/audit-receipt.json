@@ -1,0 +1,32 @@
+{
+  "published_study_commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+  "run_id": 48767846324,
+  "files": {
+    "audit.py": {
+      "sha256": "ce38b15f3de3f073ed6c00e5579a37555f109707a2b226fcadfcca5923b04296",
+      "bytes": 35631
+    },
+    "README.md": {
+      "sha256": "56be41da65f8ad3e05254c51f6e6d57ec715dbc937df41f2e66f346c421f7ec4",
+      "bytes": 6067
+    },
+    "header-audit.json": {
+      "sha256": "88e7f2527a8395708eed6c6aa877eaf760962d702a0a594c5e99627841a7d03d",
+      "bytes": 163355
+    },
+    "header-report.md": {
+      "sha256": "2ed1226dba3b8c43e64f589fc1916e5125ea0c07f1b2bb392d272aa371f53610",
+      "bytes": 6764
+    }
+  },
+  "validation": {
+    "python_ast": "passed",
+    "actual_header_offline_audit": "available_evidence_consistent",
+    "compiled": false,
+    "service_started": false,
+    "performance_load_started": false,
+    "frozen_research_changed": false
+  },
+  "source_path": "/workspace/scratch/8dd9d871cc6a/nazo-state-c-study",
+  "original_zip_sha256": "e76f153ef7727164630f926b3dbd4eb41f3c081d524e2aa3992ebf653c96787f"
+}
