@@ -1,0 +1,100 @@
+--- a8e/README.md
++++ restored/README.md
+@@ -1,69 +1,51 @@
+-# Session C: independent full-feature TCP framing study
++# Session C: restored consuming RESP3 TCP study
+ 
+-This study continues the completed d87 harness and measures only adjacent RESP framing in `send_large_array`. Tracking, header and SmallVec candidates are not rerun or combined. Their existing results remain separate. This directory contains preparation, not performance results.
++This is newly reconstructed preparation. The earlier unpublished RESP3 preparation was lost with its temporary workspace; this directory does not claim its missing bytes were recovered. `inherited-a8e/` preserves all 28 original framing-study files byte for byte, and `inheritance-a8e.json` records their exact source identity. Historical raw results and rejected candidates stay separate; no observations are pooled into this study.
+ 
+-## Frozen products and full builds
++## Frozen source and execution status
+ 
+-Baseline `3207c15d75d926846fde6d3e368d4de81a4dca3d` has tree `c91a238e945668baa3a291efc6ee47609bcacc4b`. Shared tests `c9b32086124474ee09d6bef354cb697ca807c9c9` have tree `3e65b6c35f62cbe898ab0d46e539f7cb6eab3db5`. Independent production `63b30d939eba0785aacdc25cd98dbc58a2dced35` has tree `62fd3e91b93d263c03bdb7a80892e618d9a52e2c`. The latter two trees match local d3d13e4 and cc16f2c; only publication commit identity differs. Exact ancestry and changed paths are checked before every build.
++The baseline is `3207c15d75d926846fde6d3e368d4de81a4dca3d` (tree `c91a238e945668baa3a291efc6ee47609bcacc4b`). The candidate is `bd9a93a2b9c418c7b01f10509bed8353014eb69e` (tree `7bceb45e6f7037e1f493b13661f780ddec0ac77c`), via the exact linear chain `3207 → 3226 → bd9`. Only server `lib.rs`, `resp_codec.rs`, and the source registry differ from the baseline. `frozen-candidate.json` fixes the complete SHA chain and codec SHA256 `bc28fbdc4c420ddb0288f6438815218ff77302cc097542096f03431f165cb2ea`.
+ 
+-Only `crates/nazo-state-server/src/lib.rs` and the incremental source manifest differ. Production retains two Vec directories and borrowed payloads; dense iovecs change from 3n+1 to 2n+2. No SmallVec, tracking, owner or clock change is included.
++Root independently archived the successful exact-product CI run **48815056296** and the separate `f736bcfc` mechanism gate. The mechanism gate used an O0 full-feature core/module and an O3 allocation probe. It does not establish this study's O3 service correctness or performance. This preparation reruns no allocation experiment.
+ 
+-One isolated runner builds both sources sequentially at the same absolute source/target path. A new private baseline target and forced fresh candidate core/server artifacts retain the original reviewed B builder, actual Cargo feature checks, complete dependency closure, independent immutable ELF copies and clean-source evidence. Rust/Cargo 1.100.0, O3/LTO-off/debug0/all-CGU128/jobs2 remain fixed. Core features are fixed-clock/json/key-watch/persistence/probabilistic/search/timeseries/vector; server features are default/probabilistic/sentinel/timeseries/vector. All functionality of frozen 3207 remains built. This is not final default-ThinLTO release-performance acceptance.
++The root clock observation remains `UNFROZEN_ACTUAL_CLOCK_OBSERVATION` until root reads the actual clock immediately before publication. `ci_study.py` and direct `ci_panel.py` reject real execution while it is unfrozen. Pure validation does not compile Rust, launch a service, open test sockets, or establish product correctness. No Rust, TCP, or performance execution occurred while restoring this package.
+ 
+-`inheritance-d87.json` records nineteen original files. Changed/superseded originals remain in `inherited-d87/`. The B builder, `ci_panel.py`, wire builder, adapters, original correctness suites and vendored execution helper are byte-identical. The runner measurement/cleanup functions are unchanged.
++The publication is based on bd9. Runtime source guards retain the actual research commit/tree, all tracked input hashes, exact dedicated workflow body, and before/after source inventories. The registry may add precisely this study and its workflow; all original registry metadata and existing entries must remain identical to bd9. Product builds use a separate clean fixed absolute worktree and exact product refs, not the research commit.
+ 
+-## The sole driver extension: preparation guards
++## Declared experiment
+ 
+-Native atomic reads permit 64 distinct keys. Every case keeps KEYS=64. Wide MGET uses the existing `(start + j + offset) % n` construction, repeating those keys across 340–512 ordered reply positions. The original byte-for-byte expected-reply comparison still checks every position. Every MGET counts as one command.
++The original restored 24 cells remain in order. Two controls were appended before any execution: `attribute-mget-n63-p1` (64 total arguments) and `combo-mget-n511-p1` (512 total arguments). Their neighboring original cases use 65 and 513 arguments. These boundaries test whether gains depend on the parent's excess vector capacity. `preparation-revisions/plans-24-before-capacity-controls.py` preserves the pre-append plan bytes.
+ 
+-Only three Rust preparation guards and two Python preparation guards change from width<=key-count to the declared width<=512. No new mode, per-request branch, mapping, hot loop, barrier, response checker or estimator is added. All cases and both server arms use the same new client ELF. Exact diffs and old/new hashes are in `driver-geometry-delta.json`. New driver SHA256: 1bf3f852fb777d2ad052482cc7b5bfad8602b427981f099f79e93811952cd2ec. The original e2 driver remains archived and unchanged.
++There are **26 cells, 624 measured windows and at least 1,872 timed seconds**. Each cell has six AA pairs and six AB pairs, with ABBAAB first-role ordering. Every client must complete at least 3 seconds and 1,000 batches per measured window. Three original smoke identities produce 12 separate functional windows and never enter estimates. Both TCP and TCP4, pipeline 1/16, ordinary RESP2/RESP3, attributes, streamed arrays, chunked bulks, and combined forms are covered. Small GET, ordered repeated-key MGET through width 512, changing SET/MIX50, and Write/Sync controls are predeclared in `plans.py`.
+ 
+-The allocation formula still charges n*width work/metadata, final checks, receiving buffers, fourfold Vec growth allowance and 1MiB fixed allowance. Final verification still GETs all 64 keys and performs a legal 64-key MGET; its header bound uses the wider declared width, which is conservative. Static validation compares 8,448 original legal geometries exactly. Largest declared aggregate driver estimate is 64,583,424 B (61.592MiB, four clients), below the unchanged 256 MiB budget. Width 512 requires approximately 29.357 MiB for one client. These are allocation guards, not measured RSS/peaks.
++AA limits remain 0.95–1.05 for throughput and each CPU measure, and 0.85–1.15 for P99. All six pair ratios and their median are retained. AA drift never gets subtracted; out-of-bound AA still schedules complete AB and produces a non-green diagnostic outcome. No trimming, replacement samples, threshold changes, cross-job pooling or automatic performance acceptance is allowed. Invalid time/count/state observations remain unusable evidence. Errors, resource exhaustion and timeouts retain their original failure and do not reduce workloads.
+ 
+-## Fixed panel
++The measured Rust functions `measure`, `tcp`, `batches`, `check`, `resident`, `tracking_control`, and `hello3_response` are unchanged in their entirety. `ci_panel.summarize` is also byte-identical to a8e. The two runner edits only pass the request shape and record its preparation budget. Request encoding happens while batches are constructed, outside the timed loop; expected responses, barrier, CPU sampling, histograms and state checks retain their inherited implementations.
+ 
+-| Case | Mode / clients / P | RESP | Keys / reply positions | Value B | Reply B |
+-|---|---|---:|---:|---:|---:|
+-| mget-n1-wire32768-resp2 | memory / 1 / 1 | 2 | 64 / 1 | 32754 | 32768 |
+-| mget-n4-wire32768-resp2 | memory / 1 / 1 | 2 | 64 / 4 | 8182 | 32768 |
+-| mget-n8-wire32768-resp2 | memory / 1 / 1 | 2 | 64 / 8 | 4087 | 32772 |
+-| mget-n16-wire32768-resp2 | memory / 1 / 1 | 2 | 64 / 16 | 2039 | 32773 |
+-| mget-n340-value128-resp2 | memory / 1 / 1 | 2 | 64 / 340 | 128 | 46246 |
+-| mget-n341-value128-resp2 | memory / 1 / 1 | 2 | 64 / 341 | 128 | 46382 |
+-| mget-n342-value128-resp2 | memory / 1 / 1 | 2 | 64 / 342 | 128 | 46518 |
+-| mget-n511-value128-resp2 | memory / 1 / 1 | 2 | 64 / 511 | 128 | 69502 |
+-| mget-n512-value128-resp2 | memory / 1 / 1 | 2 | 64 / 512 | 128 | 69638 |
+-| mget-n8-wire65536-resp3 | memory / 1 / 1 | 3 | 64 / 8 | 8183 | 65540 |
+-| mget-n512-value128-resp3 | memory / 1 / 1 | 3 | 64 / 512 | 128 | 69638 |
+-| mget-n8-p16-wire32768 | memory / 1 / 16 | 2 | 64 / 8 | 4087 | 32772 |
+-| tcp4-mget-n8-wire32768 | memory / 4 / 1 | 2 | 64 / 8 | 4087 | 32772 |
+-| tcp4-mget-n16-wire32768 | memory / 4 / 1 | 2 | 64 / 16 | 2039 | 32773 |
+-| mget-n8-below-entry-32764 | memory / 1 / 1 | 2 | 64 / 8 | 4086 | 32764 |
+-| get-p1-resp2 | memory / 1 / 1 | 2 | 64 / scalar | 32 | — |
+-| get-p16-resp2 | memory / 1 / 16 | 2 | 64 / scalar | 32 | — |
+-| set-p16-resp2 | memory / 1 / 16 | 2 | 64 / scalar | 32 | — |
+-| mixed50-p16-resp3 | memory / 1 / 16 | 3 | 64 / scalar | 32 | — |
+-| write-mget-n8-wire32768 | write / 1 / 1 | 2 | 64 / 8 | 4087 | 32772 |
+-| sync-mget-n8-wire32768 | sync / 1 / 1 | 2 | 64 / 8 | 4087 | 32772 |
++## Resource and durable-write contract
+ 
+-n340/341/342 surround the old 1024-iovec boundary; n511/512 surround the new boundary. These are geometry/source facts, not measured syscall counts. Direct send also requires Memory, trailing request and empty output. P16 does not guarantee bypass: receive segmentation and reactor-turn flushes may change trailing/output state. The P16 case is a buffer/pipeline control. Write/Sync and below 32 KiB are static direct-path exclusions; positive branch-hit claims require actual evidence.
++The study requires isolated server/client CPU masks. Total wall budget is 4,800 seconds, each build is capped at 1,500 seconds and each panel at 1,800 seconds. AA and AB each contain 312 windows with a 936-second minimum. The inherited 12-second client loop budget is checked between batches; a blocking batch can exceed it. These bounds may cause an unusable timeout; they never authorize shorter measurements.
+ 
+-Each of 21 cases has six same-ELF A/A pairs then six A/B pairs, first roles ABBAAB. That gives 252 AA + 252 AB = 504 measured rows and 1512 minimum timed seconds (25.2min), before construction/setup/check/cleanup. Three one-batch/1 ms smokes run twice per product, giving 12 functional-only rows.
++Prepared request memory is bounded before allocation. The aggregate client cap remains 256 MiB, split per client for TCP4. The largest declared conservative estimate is 26,444,944 bytes; the two new controls do not increase it. This is an allocation bound, not an observed RSS claim. Nonordinary forms require negotiated RESP3.
+ 
+-Every measured client must reach 3000 ms and 1000 batches. Loop budget 12000 ms is checked between batches, not a hard deadline inside a blocking batch. Batch cap remains 10 million. A/A failure never removes A/B: all declared pairs remain, affected cells are diagnostic and the job non-green. There is no subtraction, trimming, changed bounds, cross-run pooling or automatic candidate acceptance. Original AA bounds remain [0.95,1.05] for throughput and server/client/totalCPU, [0.85,1.15] for batch P99. P16 P99 is whole-batch closed-loop latency. Total CPU excludes Python and unmeasured host work; RSS/PSS are endpoint samples, not peaks.
++Write uses a **4 GiB** WAL budget, Sync uses **512 MiB** and pipeline 1. The inherited real free-space check requires the selected WAL budget plus 64 MiB before a sample. Conservative batch caps, setup accounting, truly changing values, complete ACK checks, final-state checks, SIGKILL of the owned server and reopening the exact store remain unchanged. Successful storage is hashed and removed by the original cleanup; failures retain data and receipts.
+ 
+-Persistent cases time MGET reads after setup. Their timed WAL estimate is zero, avoiding the prior tracking-write batch-cap issue. The 512 MiB WAL bound and mandatory inherited final-state/ACK-reopen checks remain. Successful storage is hashed before cleanup; failed attempts keep raw bytes. Workflow retains perf-storage/** and original artifacts.
++## Correctness gates and actual build proof
+ 
+-## Correctness, topology and evidence
++Each of the two complete service ELFs executes the unchanged network **101** and tracking **45** suites plus the new **72** cases. The common wire driver executes its three original named handshake/tracking tests. The new suite comprises 60 positive cases and 12 RESP2 rejection cases, 386 attempted/sent commands, 204 exchanges and four durable reopens per service. Rejected requests and their unexecuted queued successors are included in the attempted count. Normal RESP2 uses ordinary framing; extended RESP2 forms reject and close. RESP3 tests all five forms, combined metadata, binary/empty/missing values, wide ordered replies, explicit fragmented client writes, following pipeline commands, syntax-error atomicity, and Write/Sync ACK→SIGKILL→same-store reopening. Client write fragments do not imply a particular TCP receive segmentation. EOF is the frozen expected closure; any RST is retained without retry for raw-evidence review. The old standalone framing36 suite is not executed; its unchanged Wire/Server foundations are reused.
+ 
+-Per full-source ELF, original network 101 and tracking 45 execute unchanged. The driver retains its three exact wire tests. Added `framing_wire_cases.py` exercises Memory/Write/Sync × RESP2/3 × six named normal-flow cases: 36 cases, 786 commands, 276 exchanges. All five wide reply counts, binary payloads, empty/missing values, subsequent PING/GET and pipeline ordering retain raw attempted requests, received and expected replies plus hashes. This additional fixture has no crash/reopen or performance claim. Exact-source product CI supplies full unit gates; the historical extracted common framing tests already passed 4/4 per source and are not rerun as new mechanism evidence.
++One additional **combined complete-module binary executes 26 exact tests once**. It copies the complete actual 3207 reference codec, the complete selected bd9 codec and unchanged common modules. The original complete cross oracle is retained. The module binary links the candidate's actual same-run full-feature O3 core rlib and frozen dependency closure, with O3, LTO off, debug 0 and 128 codegen units. It is a finite module gate, not two sets of service tests. Source, compiler, core/dependency and test-ELF hashes are checked before/after. It does not replace either complete-service suite.
+ 
+-Only `isolated` topology is declared: one server logical CPU and one client logical CPU from different observed physical sibling groups; TCP4 shares its client CPU. Missing topology is unsupported, with no fallback. Unchanged outside-interval collectors preserve actual TID/comm/affinity/stat ticks and smaps fields. Single-reactor mode expects no named nazo-io workers, and proves no multi-reactor scaling. A positive tick does not assign a particular command to a thread.
++The reviewed B-v1 builder has exactly one release-argv change: `-vv`. Product flags and feature sets do not change. Both builds preserve separate raw Cargo JSON and verbose stderr. `actual_compile.py` requires explicit actual rustc O3 / LTO-off / CGU128 arguments for core, service library and service binary, the same compiler/source paths, exact actual eight core and five service features, correct Cargo profile and fresh artifacts. Missing evidence is a failed gate; configuration intent never substitutes for an actual invocation. Complete Cargo.toml files and Cargo.lock bodies are also copied.
+ 
+-## Bounded execution and static preparation
++## Offline evidence
+ 
+-Workflow timeout 90 min, global study budget 4800 s, per-build 1500 s and per-panel 1800 s leave an external upload margin. Remaining global time bounds commands. No timeout permits shortening samples or dropping cells. The expected timed minimum is 25.2 min, with roughly 40–65 min total depending on builds/setup; this estimate is not an execution claim.
++`executed-elf/` incrementally captures baseline service, common wire and candidate service bodies immediately after each build and before their first execution in study gates. Every capture checks actual free space plus 64 MiB reserve, a cumulative 512 MiB body cap, source/copy identity and distinct inodes. Each attempt has an immutable stage receipt. Early failures preserve the available subset and explicitly list missing roles. All three bodies and hashes are mandatory before AA/AB. Final verification covers originals and evidence copies on both completed runs and earlier failures, preserving the original failure classification.
+ 
+-`validate_plan.py --output NEW_DIRECTORY` checks source identity, guard-only diffs, schedules, pure memory bounds and a labelled schema fixture. It compiles nothing and starts no service. `ci_study.py --plan-only` checks the actual host topology and freezes the harness. This workspace's real plan-only result is unsupported_topology because thread_siblings_list is unavailable; retained schema fixtures are not used as a runtime fallback. Static checks are not product/performance acceptance.
++The dedicated workflow uploads raw samples/transcripts/histograms, command logs, product compiler logs, full module sources, actual workflow and registry bodies, source inventories, three available primary ELF bodies and all failures. It excludes the mutable target, Cargo cache, dependency bodies, duplicate primary binary locations and auxiliary test binaries. `artifact-inventory.json` records exactly the retained nonhidden study files, with the same exclusion policy; its completeness describes the inventory only. Auxiliary test ELF and dependency receipts remain verifiable as recorded hashes and commands, but their binary bodies are not uploaded. The separate pure-static output is also uploaded.
+ 
+-The upload includes source/build manifests, logs and measured raw records, but excludes the actual frozen service ELF and dependency bytes. Runtime hashing establishes same-run identity; a downloaded artifact does not enable an independent ELF-byte rehash. This evidence boundary is retained from d87.
++Key offline entry points are `result.json`, `declaration.json`, `publication/{before,after}.json`, `builds/{baseline,spans}/{manifest,freeze,actual-compiler}.json`, `cross-profile/report.json`, `executed-elf/{archive,after,stage-*}.json`, `correctness/{baseline,candidate}-*`, and `runs/{all-cases-aa,all-cases-ab}`. Every available raw observation remains reviewable even when a gate fails.
++
++## Preparation verification
++
++Run `python3 .../validate_plan.py --output <new-directory>` for pure source/schema checks. Add `--require-execution-ready` only after the actual root clock has been injected. The validator verifies the 28 original files, complete unchanged timed functions and AA estimator, exact builder/runner deltas, all 26 geometries and schedules, 72 fake-transport branch counts, strict synthetic compiler-evidence cases and incremental ELF-copy schemas. Synthetic fixtures are explicitly labelled and never presented as compiled or executed products. Preparation revisions, first validation attempts and exact source diffs are retained separately; no original data or thresholds were edited.

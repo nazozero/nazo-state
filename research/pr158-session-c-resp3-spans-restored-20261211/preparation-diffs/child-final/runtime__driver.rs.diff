@@ -1,0 +1,129 @@
+--- a8e/runtime/driver.rs
++++ restored/runtime/driver.rs
+@@ -81,6 +81,84 @@
+         );
+         state
+     })
++}
++
++
++fn request_shape() -> &'static str {
++    static SHAPE: OnceLock<String> = OnceLock::new();
++    SHAPE.get_or_init(|| {
++        let shape = std::env::var("REQUEST_SHAPE").unwrap_or_else(|_| "ordinary".into());
++        assert!(matches!(shape.as_str(), "ordinary" | "attribute" | "streamed" | "chunked" | "combo"), "invalid REQUEST_SHAPE");
++        shape
++    })
++}
++fn request_overhead(argc: usize) -> io::Result<usize> {
++    let shape = request_shape();
++    memory_add(&[
++        if matches!(shape, "attribute" | "combo") { 64 } else { 0 },
++        if matches!(shape, "streamed" | "combo") { 8 } else { 0 },
++        if matches!(shape, "chunked" | "combo") { memory_mul(64, argc)? } else { 0 },
++    ])
++}
++fn encode_request(out: &mut Vec<u8>, args: &[&[u8]]) {
++    let shape = request_shape();
++    if matches!(shape, "attribute" | "combo") {
++        out.extend_from_slice(b"|1\r\n+source\r\n+session-c\r\n");
++    }
++    let streamed = matches!(shape, "streamed" | "combo");
++    if streamed {
++        out.extend_from_slice(b"*?\r\n");
++    } else {
++        write!(out, "*{}\r\n", args.len()).unwrap();
++    }
++    for value in args {
++        if matches!(shape, "chunked" | "combo") {
++            out.extend_from_slice(b"$?\r\n");
++            let middle = value.len().div_ceil(2);
++            for chunk in [&value[..middle], &value[middle..]] {
++                if !chunk.is_empty() {
++                    write!(out, ";{}\r\n", chunk.len()).unwrap();
++                    out.extend_from_slice(chunk);
++                    out.extend_from_slice(b"\r\n");
++                }
++            }
++            out.extend_from_slice(b";0\r\n");
++        } else {
++            bulk(out, value);
++        }
++    }
++    if streamed {
++        out.extend_from_slice(b".\r\n");
++    }
++}
++fn request_memory_guard(scenario: &str) -> io::Result<()> {
++    if scenario == "mget" {
++        return mget_memory_guard();
++    }
++    if !matches!(scenario, "get" | "set" | "mixed50") {
++        return if request_shape() == "ordinary" { Ok(()) } else {
++            Err(io::Error::other("extended request budget covers declared GET/SET/MIX50/MGET only"))
++        };
++    }
++    let n = key_count();
++    let q = pipeline();
++    let value = setting("VALUE_BYTES", 32);
++    let resident = setting("RESIDENT_KEYS", n);
++    if n == 0 || q == 0 || value == 0 || !n.is_multiple_of(q) || resident < n {
++        return Err(io::Error::other("invalid scalar request allocation geometry"));
++    }
++    let owner = std::env::var("OWNER").unwrap_or_default().len();
++    let key_bytes = setting("KEY_BYTES", 8).max(memory_add(&[
++        owner, 1, 7.max((resident - 1).to_string().len()),
++    ])?);
++    let frames = memory_add(&[memory_mul(8, n)?, 128])?;
++    let frame_bound = memory_add(&[memory_mul(2, key_bytes)?, memory_mul(2, value)?, 512, request_overhead(3)?])?;
++    let estimated = memory_add(&[1024 * 1024, memory_mul(4, memory_mul(frames, frame_bound)?)?])?;
++    let budget = setting("MAX_DRIVER_BYTES", 256 * 1024 * 1024);
++    if estimated > budget {
++        return Err(io::Error::other(format!("request preparation estimate {estimated} bytes exceeds MAX_DRIVER_BYTES={budget}")));
++    }
++    Ok(())
+ }
+ 
+ fn memory_overflow() -> io::Error {
+@@ -149,7 +227,12 @@
+     // Four times the live payload estimate allows Vec capacity growth and old
+     // allocations during reallocation; 1 MiB includes the 512 KiB histogram.
+     // This is an allocation guard, not an exact process-RSS or allocator bound.
+-    let estimated = memory_add(&[1024 * 1024, memory_mul(4, raw)?])?;
++    let extension = memory_add(&[
++        memory_mul(n, memory_add(&[request_overhead(3)?, request_overhead(memory_add(&[width, 1])?)?, request_overhead(2)?])?)?,
++        memory_mul(groups, request_overhead(memory_add(&[width, 1])?)?)?,
++        memory_mul(stream, request_overhead(3)?)?,
++    ])?;
++    let estimated = memory_add(&[1024 * 1024, memory_mul(4, memory_add(&[raw, extension])?)?])?;
+     let budget = setting("MAX_DRIVER_BYTES", 256 * 1024 * 1024);
+     if estimated > budget {
+         return Err(io::Error::other(format!(
+@@ -287,12 +370,9 @@
+                 }
+             }
+         }
+-        write!(&mut self.req, "*{}\r\n", args.len()).unwrap();
+         #[cfg(embedded_commands)]
+         let argv = args.iter().map(|a| a.to_vec()).collect();
+-        for a in args {
+-            bulk(&mut self.req, a);
+-        }
++        encode_request(&mut self.req, &args);
+         #[cfg(embedded_commands)]
+         self.frames.push((
+             argv,
+@@ -893,9 +973,10 @@
+     if a[1] != "tcp" && (resp_version() != 2 || s == "mget") {
+         return Err(io::Error::other("RESP3 and MGET research require the TCP surface"));
+     }
+-    if s == "mget" {
+-        mget_memory_guard()?;
+-    }
++    if request_shape() != "ordinary" && (a[1] != "tcp" || resp_version() != 3) {
++        return Err(io::Error::other("extended requests require the negotiated RESP3 TCP surface"));
++    }
++    request_memory_guard(s)?;
+     let ms = a[4].parse().unwrap();
+     let q = a.get(5).map(|n| n.parse().unwrap());
+     #[cfg(embedded_commands)]

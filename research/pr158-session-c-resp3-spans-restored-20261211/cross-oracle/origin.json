@@ -1,0 +1,15 @@
+{
+  "source": "f736bcfc reuse-gate frozen-cross-v2 (complete source restored by root)",
+  "scope": "only original complete harness and five cross tests copied; actual full product modules are freshly captured per study; no allocation probe rerun",
+  "original_files": {
+    "harness.rs": {
+      "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec",
+      "bytes": 269
+    },
+    "cross_source_tests.rs": {
+      "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9",
+      "bytes": 11493
+    }
+  },
+  "expected_test_count": 26
+}

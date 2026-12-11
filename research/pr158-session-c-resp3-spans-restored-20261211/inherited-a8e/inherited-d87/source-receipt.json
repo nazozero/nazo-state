@@ -1,0 +1,98 @@
+{
+  "schema": "pr158-session-c-repeat-source-v1",
+  "first_round_commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+  "first_round_run": 48767846324,
+  "files": {
+    "README.md": "8291f392e25bd62e06278ff5ac98a09c1bd9f7554869df4ff6f2bb6235db3d29",
+    "ci_panel.py": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19",
+    "ci_study.py": "821db21cda0499c835d0e37d072eebc28be269e8f3c90034154bcb9cc1312ac2",
+    "correctness/network_semantics.py": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6",
+    "correctness/tracking_tcp.py": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94",
+    "inheritance-a5.json": "abdeb45a3c720f688c0207fa75e52c4e8ca6a7b35e86a27c0af7ef4bce448c59",
+    "inheritance.json": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22",
+    "plans.py": "42ebb8fe38796205017d909cffe91f316aaab5414fc560e3aadaca872fa2600d",
+    "runtime/build_wire.py": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e",
+    "runtime/driver.rs": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75",
+    "runtime/run.py": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1",
+    "runtime/session-b-build-reviewed-v1.py": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1",
+    "runtime/session_b.py": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af",
+    "runtime/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "runtime/thread_evidence.py": "f368eb06c36429b07ad8a6ac02ea36bd9103745de64c97d18a2b291afdf535ac",
+    "runtime/tracking_control.py": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7",
+    "vendor/README-e-ci.md": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c",
+    "vendor/e_ci_study.py": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+  },
+  "unchanged_from_first_round": {
+    "correctness/network_semantics.py": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6",
+    "correctness/tracking_tcp.py": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94",
+    "inheritance.json": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22",
+    "runtime/build_wire.py": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e",
+    "runtime/driver.rs": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75",
+    "runtime/session-b-build-reviewed-v1.py": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1",
+    "runtime/session_b.py": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af",
+    "runtime/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "runtime/tracking_control.py": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7",
+    "vendor/README-e-ci.md": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c",
+    "vendor/e_ci_study.py": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+  },
+  "workflow": ".github/workflows/session-c-repeat.yml",
+  "jobs": [
+    {
+      "study": "tracking",
+      "topology": "isolated"
+    },
+    {
+      "study": "tracking",
+      "topology": "two-reactor-smt"
+    },
+    {
+      "study": "array",
+      "topology": "isolated"
+    }
+  ],
+  "fixed_contract": {
+    "cases_per_job": 7,
+    "aa_pairs": 6,
+    "ab_pairs": 6,
+    "first_roles": [
+      "A",
+      "B",
+      "B",
+      "A",
+      "A",
+      "B"
+    ],
+    "timed_ms": 5000,
+    "min_batches_per_client": 1000,
+    "loop_time_budget_ms": 12000,
+    "max_wal_mib": 512,
+    "max_driver_mib": 256
+  },
+  "observed_preparation_time": {
+    "value": "2026-12-11 11:16:23 UTC",
+    "source": "root session clock-tool observation; not a CI execution timestamp"
+  },
+  "scope": "Independent repeat COPY; original run/results unchanged and never pooled; original three functional smokes per study unchanged",
+  "runtime_changes": [
+    "persist original server before/after samples and wall endpoints",
+    "observe actual TID/comm/affinity outside original intervals; Write remains single reactor",
+    "each TID snapshot reads stat once outside timed intervals and retains raw/utime/stime/starttime ticks; no nonzero CPU gate; stability only TID/name/affinity",
+    "reuse the existing single smaps_rollup read to retain raw and all kB fields; no extra smaps read"
+  ],
+  "rust_driver": "frozen e2 unchanged",
+  "build_adapter": "B reviewed-v1 unchanged; complete source/feature/compiler/frozen closure contract unchanged",
+  "validation": "AST and pure Python preparation fixtures only; actual plan-only receipts are saved outside the harness",
+  "rust_build_or_service_execution": "not performed in preparation",
+  "risks": [
+    "actual remote worker creation/pin remains a runtime gate",
+    "two-reactor SMT clients share physical cores with servers",
+    "512MiB WAL budget remains checked; no sample shortening if exhausted",
+    "12s loop budget is not a blocking-batch hard deadline",
+    "new boundary evidence does not retroactively fill first-round missing endpoints"
+  ],
+  "latest_observed_pr_head_informational": {
+    "head": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+    "observed_at": "2026-12-11 11:30:02 UTC",
+    "source": "root observation and diff review; no direct C RESP/lib/tracking production-function overlap; baseline3207 and its full features remain fixed"
+  }
+}

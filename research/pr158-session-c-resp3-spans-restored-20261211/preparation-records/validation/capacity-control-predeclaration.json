@@ -1,0 +1,30 @@
+{
+  "schema": "restored-resp3-predeclared-capacity-controls-v1",
+  "compiler_executed": false,
+  "product_executed": false,
+  "performance_executed": false,
+  "old_24_plan": {
+    "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/research/pr158-session-c-resp3-spans-restored-20261211/preparation-revisions/plans-24-before-capacity-controls.py",
+    "bytes": 6424,
+    "sha256": "44b5ff2e65db555e2545ea4b03c7821fa27b08aab1532617eb1ef51e18baef14"
+  },
+  "new_plan": {
+    "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/research/pr158-session-c-resp3-spans-restored-20261211/plans.py",
+    "sha256": "0a2d659eaa2d76421a0eba5bc6d8f5cfeefe15b9894b94aa4873a68c04f66b44"
+  },
+  "retained_original_cases": 24,
+  "added_cases": [
+    "attribute-mget-n63-p1",
+    "combo-mget-n511-p1"
+  ],
+  "total_cases": 26,
+  "measured_windows": 624,
+  "minimum_timed_seconds": 1872,
+  "functional_windows": 12,
+  "same_smoke_labels": [
+    "attribute-get-p1",
+    "combo-mget-n512-p1",
+    "sync-combo-set"
+  ],
+  "reason": "exclude improvement explained only by parent span-Vec doubling at argc65/513; do not change AA bounds or hot functions"
+}

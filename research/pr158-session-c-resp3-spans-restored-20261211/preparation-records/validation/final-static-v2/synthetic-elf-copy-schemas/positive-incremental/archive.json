@@ -1,0 +1,64 @@
+{
+  "schema": "session-c-executed-elf-evidence-v2",
+  "complete": true,
+  "original": {
+    "baseline-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/synthetic-sources/baseline-service",
+      "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+      "bytes": 48
+    },
+    "common-wire": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/synthetic-sources/common-wire",
+      "sha256": "47766b67bfcdf28fe3787fdd9b58d766e6dacd1af30bb9feb31e435c1cc07141",
+      "bytes": 43
+    },
+    "candidate-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/synthetic-sources/candidate-service",
+      "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+      "bytes": 49
+    }
+  },
+  "copies": {
+    "baseline-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/baseline-service.elf",
+      "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+      "bytes": 48
+    },
+    "common-wire": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/common-wire.elf",
+      "sha256": "47766b67bfcdf28fe3787fdd9b58d766e6dacd1af30bb9feb31e435c1cc07141",
+      "bytes": 43
+    },
+    "candidate-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/candidate-service.elf",
+      "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+      "bytes": 49
+    }
+  },
+  "roles": [
+    "baseline-service",
+    "candidate-service",
+    "common-wire"
+  ],
+  "missing_roles": [],
+  "total_bytes": 140,
+  "maximum_archive_bytes": 536870912,
+  "free_reserve_bytes": 67108864,
+  "stages": [
+    {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/stage-01.json",
+      "sha256": "cd6c6137e90a14d602ba11bde32aa2485f1980ecc018ca1f512383dc9b3461d2",
+      "bytes": 1080
+    },
+    {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/stage-02.json",
+      "sha256": "436752e43efca3ee49d96cbf63c66574772870f971466acdd1fc81035e954f3c",
+      "bytes": 1055
+    },
+    {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/positive-incremental/stage-03.json",
+      "sha256": "cfa79b71f6755c3c16cf40fe4375f8be79cb6cfd2d8f6bfac749080f6ac5ee79",
+      "bytes": 1086
+    }
+  ]
+}

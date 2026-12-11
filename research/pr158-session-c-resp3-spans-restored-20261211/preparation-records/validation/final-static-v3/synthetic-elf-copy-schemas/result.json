@@ -1,0 +1,12 @@
+{
+  "schema": "synthetic-elf-copy-schema-v1",
+  "complete": true,
+  "product_executed": false,
+  "compiler_executed": false,
+  "actual_product_elf": false,
+  "three_incremental_stages": true,
+  "incomplete_cannot_enter_performance": true,
+  "duplicate_role_rejected": true,
+  "declared_cap_rejected": true,
+  "partial_failure_bodies_verified_without_completion_claim": true
+}

@@ -1,0 +1,197 @@
+{
+  "schema": "session-c-actual-compiler-restored-v1",
+  "complete": true,
+  "calls": {
+    "nazo_state/lib": {
+      "argv": [
+        "/synthetic-not-executable/rustc",
+        "--crate-name",
+        "nazo_state",
+        "--crate-type",
+        "lib",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "lto=off",
+        "-C",
+        "codegen-units=128",
+        "--cfg",
+        "feature=\"fixed-clock\"",
+        "--cfg",
+        "feature=\"json\"",
+        "--cfg",
+        "feature=\"key-watch\"",
+        "--cfg",
+        "feature=\"persistence\"",
+        "--cfg",
+        "feature=\"probabilistic\"",
+        "--cfg",
+        "feature=\"search\"",
+        "--cfg",
+        "feature=\"timeseries\"",
+        "--cfg",
+        "feature=\"vector\"",
+        "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/src/lib.rs"
+      ],
+      "rustc_path": "/synthetic-not-executable/rustc",
+      "source": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/src/lib.rs",
+      "codegen": {
+        "opt-level": "3",
+        "lto": "off",
+        "codegen-units": "128"
+      },
+      "features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "cargo_target": {
+        "name": "nazo_state",
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "src_path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/src/lib.rs"
+      },
+      "cargo_profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "original_line": "Running `RUSTC=/synthetic-not-executable/rustc /synthetic-not-executable/rustc --crate-name nazo_state --crate-type lib -C opt-level=3 -C lto=off -C codegen-units=128 --cfg 'feature=\"fixed-clock\"' --cfg 'feature=\"json\"' --cfg 'feature=\"key-watch\"' --cfg 'feature=\"persistence\"' --cfg 'feature=\"probabilistic\"' --cfg 'feature=\"search\"' --cfg 'feature=\"timeseries\"' --cfg 'feature=\"vector\"' /workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/src/lib.rs`",
+      "original_line_sha256": "d44d82ac59a831dbf8840d26acd6f888d725a32cfb96659e80c1537ce63f6c8b"
+    },
+    "nazo_state_server/lib": {
+      "argv": [
+        "/synthetic-not-executable/rustc",
+        "--crate-name",
+        "nazo_state_server",
+        "--crate-type",
+        "lib",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "lto=off",
+        "-C",
+        "codegen-units=128",
+        "--cfg",
+        "feature=\"default\"",
+        "--cfg",
+        "feature=\"probabilistic\"",
+        "--cfg",
+        "feature=\"sentinel\"",
+        "--cfg",
+        "feature=\"timeseries\"",
+        "--cfg",
+        "feature=\"vector\"",
+        "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/lib.rs"
+      ],
+      "rustc_path": "/synthetic-not-executable/rustc",
+      "source": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/lib.rs",
+      "codegen": {
+        "opt-level": "3",
+        "lto": "off",
+        "codegen-units": "128"
+      },
+      "features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "cargo_target": {
+        "name": "nazo_state_server",
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "src_path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/lib.rs"
+      },
+      "cargo_profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "original_line": "Running `RUSTC=/synthetic-not-executable/rustc /synthetic-not-executable/rustc --crate-name nazo_state_server --crate-type lib -C opt-level=3 -C lto=off -C codegen-units=128 --cfg 'feature=\"default\"' --cfg 'feature=\"probabilistic\"' --cfg 'feature=\"sentinel\"' --cfg 'feature=\"timeseries\"' --cfg 'feature=\"vector\"' /workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/lib.rs`",
+      "original_line_sha256": "186f0d6db530f8f41164cce4e9844935d62081a1df3cfe7d1d1d9da3fb5ad3f0"
+    },
+    "nazo_state_server/bin": {
+      "argv": [
+        "/synthetic-not-executable/rustc",
+        "--crate-name",
+        "nazo_state_server",
+        "--crate-type",
+        "bin",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "lto=off",
+        "-C",
+        "codegen-units=128",
+        "--cfg",
+        "feature=\"default\"",
+        "--cfg",
+        "feature=\"probabilistic\"",
+        "--cfg",
+        "feature=\"sentinel\"",
+        "--cfg",
+        "feature=\"timeseries\"",
+        "--cfg",
+        "feature=\"vector\"",
+        "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/main.rs"
+      ],
+      "rustc_path": "/synthetic-not-executable/rustc",
+      "source": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/main.rs",
+      "codegen": {
+        "opt-level": "3",
+        "lto": "off",
+        "codegen-units": "128"
+      },
+      "features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "cargo_target": {
+        "name": "nazo-state-server",
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "src_path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/main.rs"
+      },
+      "cargo_profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "original_line": "Running `RUSTC=/synthetic-not-executable/rustc /synthetic-not-executable/rustc --crate-name nazo_state_server --crate-type bin -C opt-level=3 -C lto=off -C codegen-units=128 --cfg 'feature=\"default\"' --cfg 'feature=\"probabilistic\"' --cfg 'feature=\"sentinel\"' --cfg 'feature=\"timeseries\"' --cfg 'feature=\"vector\"' /workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v1/synthetic-compiler-schemas/positive/synthetic-repository-not-a-build/crates/nazo-state-server/src/main.rs`",
+      "original_line_sha256": "8f0693ce905398375c354f750a9b18f87e147dffb93bf2ea3167299ce8223bb7"
+    }
+  },
+  "build_log_sha256": "0cd203e1df72f1082fbb451e8c899b64c606b9f77fcf07a8d5146f1914b3c7b5",
+  "build_jsonl_sha256": "070f3039a70ba1c0081901d9ea2ca77551c81ad3a2a1b2b85dbb0bb2b3148ffb",
+  "manifest_sha256": "2ebbd3e0e9176d1e46cf6116e3b04a0cb88db234bf3975694255d3e69fd28ce5",
+  "expected_rustc": "/synthetic-not-executable/rustc",
+  "proof_scope": "explicit actual rustc O3/LTO-off/CGU128 and features/source/compiler path agree with actual Cargo profile/artifact fields"
+}

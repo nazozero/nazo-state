@@ -1,0 +1,37 @@
+--- a8e/ci_panel.py
++++ restored/ci_panel.py
+@@ -15,9 +15,10 @@
+ sys.path.insert(0,str(HERE/'runtime'))
+ sys.path.insert(0,str(HERE/'vendor'))
+ import run as runner
++import request_shapes
+ import session_b
+ import e_ci_study as inherited
+-from plans import AA_BOUNDS,METRICS,schedule
++from plans import AA_BOUNDS,METRICS,schedule,require_execution_ready
+ 
+ require,save,receipt,host=inherited.require,inherited.save,inherited.receipt,inherited.host
+ 
+@@ -58,6 +59,7 @@
+ 
+ 
+ def main():
++    require_execution_ready()
+     p=argparse.ArgumentParser(description=__doc__)
+     p.add_argument('--config',type=Path,required=True)
+     p.add_argument('--output',type=Path,required=True)
+@@ -98,11 +100,13 @@
+                 key_bytes=8,pipeline=case['pipeline'],resp_version=case['resp_version'],mget_keys=case['mget_keys'],
+                 tracking_state=case['tracking_state'],shared_reads=False,server_manifest_format='session-b',
+                 effective_server_maxclients=resource['server_maxclients'],server_cpus=resource['server_cpus'],
+-                client_cpus=resource['client_cpus'],max_driver_mib=256,max_wal_mib=config['max_wal_mib'],
++                client_cpus=resource['client_cpus'],max_driver_mib=256,max_wal_mib=case['wal_mib'],
++                request_shape=case['request_shape'],
+                 observed_topology=resource['topology'],
+                 min_batches=1 if functional else 1000,max_batches=1 if functional else 10000000,
+                 ms=1 if functional else config['milliseconds'],max_ms=config['loop_time_budget_ms'],timeout=120,
+                 workloads=[case['workload']],surfaces=[case['surface']])
++            runtime_args.request_memory_plans=request_shapes.plans(runtime_args,runner.mget_memory_bound)
+             runtime_args.storage.mkdir(parents=True,exist_ok=True)
+             runtime_args.mget_driver_memory_plans=runner.mget_memory_plans(runtime_args)
+             directory=output/'samples'/f"{item['ordinal']:04d}-{item['role']}-{case['label']}"

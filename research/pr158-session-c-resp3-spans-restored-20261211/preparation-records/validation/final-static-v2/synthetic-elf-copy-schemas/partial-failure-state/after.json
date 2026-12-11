@@ -1,0 +1,25 @@
+{
+  "schema": "session-c-executed-elf-evidence-v2",
+  "complete": true,
+  "archive_complete": false,
+  "missing_roles": [
+    "candidate-service",
+    "common-wire"
+  ],
+  "pre_archive_sha256": "ce1bcd24f4377425274bb647523b561086fdc9b86671dd418228434c6400f70f",
+  "roles": {
+    "baseline-service": {
+      "original": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/synthetic-sources/baseline-service",
+        "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+        "bytes": 48
+      },
+      "copy": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v2/synthetic-elf-copy-schemas/partial-failure-state/baseline-service.elf",
+        "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+        "bytes": 48
+      }
+    }
+  },
+  "timing_scope": "final verification after successful panels or a retained failure; no missing role is inferred"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "session-c-executed-elf-evidence-v2",
+  "complete": true,
+  "added_roles": [
+    "candidate-service"
+  ],
+  "original": {
+    "candidate-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/synthetic-sources/candidate-service",
+      "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+      "bytes": 49
+    }
+  },
+  "bytes_to_copy": 49,
+  "maximum_archive_bytes": 536870912,
+  "cumulative_body_bytes": 140,
+  "free_reserve_bytes": 67108864,
+  "free_bytes_before": 4424351744,
+  "enough_space": true,
+  "timing_scope": "incremental body capture before this role first executes in any gate",
+  "copies": {
+    "candidate-service": {
+      "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/positive-incremental/candidate-service.elf",
+      "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+      "bytes": 49
+    }
+  },
+  "free_bytes_after": 4424343552
+}

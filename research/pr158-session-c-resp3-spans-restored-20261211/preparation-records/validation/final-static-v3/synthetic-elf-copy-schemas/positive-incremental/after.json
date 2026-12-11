@@ -1,0 +1,46 @@
+{
+  "schema": "session-c-executed-elf-evidence-v2",
+  "complete": true,
+  "archive_complete": true,
+  "missing_roles": [],
+  "pre_archive_sha256": "6a939baf9b785e374e97e52065a72724dc7c2e6514e0afd69e99616cbdf0ca9a",
+  "roles": {
+    "baseline-service": {
+      "original": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/synthetic-sources/baseline-service",
+        "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+        "bytes": 48
+      },
+      "copy": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/positive-incremental/baseline-service.elf",
+        "sha256": "92bb9ba0d688b03f32970d17f885527b113c1c73257f0e09dea4850dae21c451",
+        "bytes": 48
+      }
+    },
+    "common-wire": {
+      "original": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/synthetic-sources/common-wire",
+        "sha256": "47766b67bfcdf28fe3787fdd9b58d766e6dacd1af30bb9feb31e435c1cc07141",
+        "bytes": 43
+      },
+      "copy": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/positive-incremental/common-wire.elf",
+        "sha256": "47766b67bfcdf28fe3787fdd9b58d766e6dacd1af30bb9feb31e435c1cc07141",
+        "bytes": 43
+      }
+    },
+    "candidate-service": {
+      "original": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/synthetic-sources/candidate-service",
+        "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+        "bytes": 49
+      },
+      "copy": {
+        "path": "/workspace/scratch/17c12cd5c779/resp3-study-restored-20261211/validation/final-static-v3/synthetic-elf-copy-schemas/positive-incremental/candidate-service.elf",
+        "sha256": "458be0cd097bdd3062854142d1a31232225c5a9207b744b45e7d61ed17f0df93",
+        "bytes": 49
+      }
+    }
+  },
+  "timing_scope": "final verification after successful panels or a retained failure; no missing role is inferred"
+}

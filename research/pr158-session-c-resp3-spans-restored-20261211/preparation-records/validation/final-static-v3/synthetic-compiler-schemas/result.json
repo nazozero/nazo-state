@@ -1,0 +1,70 @@
+{
+  "schema": "synthetic-compiler-checker-validation-restored-v1",
+  "complete": true,
+  "compiler_executed": false,
+  "product_executed": false,
+  "positive_cases": 1,
+  "negative_cases": 9,
+  "cases": [
+    {
+      "name": "positive",
+      "accepted": true,
+      "synthetic_only": true
+    },
+    {
+      "name": "missing-lto",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib must explicitly contain -C lto=off"
+    },
+    {
+      "name": "wrong-cgu",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib must explicitly contain -C codegen-units=128"
+    },
+    {
+      "name": "missing-feature",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib actual feature set differs"
+    },
+    {
+      "name": "wrong-cargo-profile",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib Cargo profile/freshness differs"
+    },
+    {
+      "name": "wrong-source",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib actual source differs from Cargo"
+    },
+    {
+      "name": "fresh-artifact",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib Cargo profile/freshness differs"
+    },
+    {
+      "name": "duplicate-rustc",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: duplicate actual product invocation nazo_state/lib"
+    },
+    {
+      "name": "raw-cargo-disagreement",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: raw Cargo product artifacts differ from builder manifest"
+    },
+    {
+      "name": "wrong-compiler",
+      "accepted": false,
+      "expected_rejection": true,
+      "error": "actual compiler evidence: nazo_state/lib compiler path differs from the frozen compiler"
+    }
+  ],
+  "additional_negative_reason": "new restored verifier also binds actual rustc path to the frozen compiler identity"
+}

@@ -1,0 +1,2042 @@
+[
+  {
+    "name": "exact 28 historical originals",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive README.md",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive ci_panel.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive ci_study.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive correctness/framing_wire_cases.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive correctness/network_semantics.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive correctness/tracking_tcp.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive driver-geometry-delta.json",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inheritance-d87.json",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/README.md",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/ci_study.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/inheritance-a5.json",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/inheritance.json",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/plans.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/runtime/driver.rs",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/runtime/run.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive inherited-d87/source-receipt.json",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive plans.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/build_wire.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/driver.rs",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/run.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/session-b-build-reviewed-v1.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/session_b.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/summary.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/thread_evidence.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive runtime/tracking_control.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive validate_plan.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive vendor/README-e-ci.md",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "archive vendor/e_ci_study.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "all Python files parse without executing archived runners",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged inherited helper correctness/network_semantics.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged inherited helper correctness/tracking_tcp.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged inherited helper correctness/framing_wire_cases.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged inherited helper runtime/build_wire.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged inherited helper vendor/e_ci_study.py",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "entire Rust function unchanged measure",
+    "passed": true,
+    "detail": "022016079f340fc235a5b03e50f31c958cf13aee848ecd7f7871bc5288ecb152"
+  },
+  {
+    "name": "entire Rust function unchanged tcp",
+    "passed": true,
+    "detail": "d1e395df1cf6626cf5a5453b672091161769b32d087026c5e33e650d62dec2e9"
+  },
+  {
+    "name": "entire Rust function unchanged batches",
+    "passed": true,
+    "detail": "81d1a7221564aae24c75b78d478a2ed2ff31f5a4cc18eb654db0cdf3b5b65952"
+  },
+  {
+    "name": "entire Rust function unchanged check",
+    "passed": true,
+    "detail": "8c46137f6efc6005ef19b2359baff297b1e469fda97cb1903f8cf9f604e87ceb"
+  },
+  {
+    "name": "entire Rust function unchanged resident",
+    "passed": true,
+    "detail": "6bfb44cfa264437ecb33aa17b239755c7feda41fc753272f21afb8626af13cd9"
+  },
+  {
+    "name": "entire Rust function unchanged tracking_control",
+    "passed": true,
+    "detail": "1ffee11c1b02d109d854412a3e1425715a865b750c96315677fca1c6b35351e8"
+  },
+  {
+    "name": "entire Rust function unchanged hello3_response",
+    "passed": true,
+    "detail": "40e3a6f0d3d5ab431ccd503472bd0052b2765419e6eb19005fb7842066345e9c"
+  },
+  {
+    "name": "frozen request-preparation driver",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unchanged cyclic mapping",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "runner exactly two preparation/receipt deltas",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "paired estimator whole function unchanged",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "study scheduling/source/fixture method unchanged panel",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "study scheduling/source/fixture method unchanged worktree",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "study scheduling/source/fixture method unchanged fixture_prerequisite",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "builder only verbose argv delta",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "builder fixed verbose hash",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "pre-append 24-cell source retained",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "all original 24 cells retained at same indices",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "smoke identities unchanged after append",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "two exact capacity controls appended",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "exact 26 unique cells",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "timed and loop budgets unchanged",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "AA and AB six balanced pairs unchanged",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "AA bounds exact inherited object",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "312-row complete schedule baseline_b",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-get-resp2-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-get-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-get-resp3-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-get-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-set-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-mixed50-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b attribute-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b streamed-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b streamed-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b chunked-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b chunked-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b attribute-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b streamed-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b chunked-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b combo-mget-n512-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b tcp4-attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b tcp4-combo-mget-n64-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-mget-n64-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b ordinary-mget-n64-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b write-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b write-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b sync-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b sync-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b attribute-mget-n63-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs baseline_b combo-mget-n511-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "312-row complete schedule candidate",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-get-resp2-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-get-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-get-resp3-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-get-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-set-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-mixed50-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate attribute-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate streamed-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate streamed-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate chunked-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate chunked-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate attribute-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate streamed-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate chunked-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate combo-mget-n512-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate tcp4-attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate tcp4-combo-mget-n64-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-mget-n64-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate ordinary-mget-n64-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate write-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate write-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate sync-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate sync-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate attribute-mget-n63-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "six balanced pairs candidate combo-mget-n511-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-get-resp2-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-get-resp2-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-get-resp2-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-get-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-get-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-get-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-get-resp3-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-get-resp3-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-get-resp3-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-get-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-get-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-get-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-set-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-set-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-set-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-mixed50-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-mixed50-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-mixed50-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget attribute-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 attribute-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline attribute-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget streamed-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 streamed-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline streamed-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget streamed-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 streamed-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline streamed-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget chunked-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 chunked-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline chunked-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget chunked-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 chunked-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline chunked-get-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget attribute-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 attribute-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline attribute-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget streamed-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 streamed-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline streamed-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget chunked-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 chunked-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline chunked-mget-n64-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget combo-mget-n512-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 combo-mget-n512-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline combo-mget-n512-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget tcp4-attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 tcp4-attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline tcp4-attribute-get-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget tcp4-combo-mget-n64-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 tcp4-combo-mget-n64-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline tcp4-combo-mget-n64-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-mget-n64-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-mget-n64-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-mget-n64-resp2-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget ordinary-mget-n64-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 ordinary-mget-n64-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline ordinary-mget-n64-resp3-p16",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget write-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 write-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline write-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget write-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 write-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline write-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget sync-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 sync-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline sync-ordinary-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget sync-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 sync-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline sync-combo-set",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget attribute-mget-n63-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 attribute-mget-n63-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline attribute-mget-n63-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "request budget combo-mget-n511-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "extended requires RESP3 combo-mget-n511-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "mode WAL and Sync pipeline combo-mget-n511-p1",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 1/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 2/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 3/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 64/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 65/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 512/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/0/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/0/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/0/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/0/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/0/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/1/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/1/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/1/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/1/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/1/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/2/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/2/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/2/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/2/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/2/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/9/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/9/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/9/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/9/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/9/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/32/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/32/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/32/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/32/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/32/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/256/ordinary",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/256/attribute",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/256/streamed",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/256/chunked",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "encoding overhead 513/256/combo",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "frozen candidate exact",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "unfrozen clock blocks actual entry",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "72 fixture schema branches only",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "one synthetic positive and nine strict rejections",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "complete frozen cross oracle body",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "one combined 26-test oracle",
+    "passed": true,
+    "detail": null
+  },
+  {
+    "name": "capacity controls do not increase max request budget",
+    "passed": true,
+    "detail": null
+  }
+]

@@ -1,0 +1,74 @@
+name: Session C consuming RESP3 TCP study
+
+on:
+  push:
+    branches:
+      - research/pr158-c-resp3-tcp-restored-20261211
+    paths:
+      - .github/workflows/session-c-resp3-tcp-restored.yml
+      - research/pr158-session-c-resp3-spans-restored-20261211/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-c-resp3-tcp-restored-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resp3-tcp:
+    name: resp3-tcp-isolated
+    runs-on: ubuntu-24.04
+    # The study itself retains the 4,800-second budget. Extra job time is for
+    # compiler installation and preserving complete evidence after any failure.
+    timeout-minutes: 100
+    env:
+      CARGO_TERM_COLOR: never
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the exact source registry
+        run: python3 tools/source_manifest.py check
+      - name: Install the exact compiler
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Validate inherited measurement and all 26 declared cells
+        run: >-
+          python3 research/pr158-session-c-resp3-spans-restored-20261211/validate_plan.py
+          --output "$RUNNER_TEMP/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}-static"
+      - name: Run the frozen complete-feature service study
+        run: >-
+          python3 research/pr158-session-c-resp3-spans-restored-20261211/ci_study.py
+          --study spans
+          --topology isolated
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}"
+          --budget-seconds 4800
+          --build-budget-seconds 1500
+          --panel-budget-seconds 1800
+      - name: Recheck the source registry after the study
+        if: always()
+        run: python3 tools/source_manifest.py check
+      - name: Preserve raw observations and all failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          compression-level: 6
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/**
+            ${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}-static/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/private-target/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/private-cargo-home/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/worktrees/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/builds/*/deps/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/builds/*/server
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/wire-build/wire-driver
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/wire-tests
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/wire-tests/**
+            !${{ runner.temp }}/pr158-session-c-resp3-spans-restored-${{ github.run_id }}-${{ github.run_attempt }}/test-binaries/**

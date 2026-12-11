@@ -1,0 +1,20 @@
+--- a8e/runtime/run.py
++++ restored/runtime/run.py
+@@ -334,6 +334,7 @@
+                              RESIDENT_KEYS=str(resident), KEY_BYTES=str(a.key_bytes), PIPELINE=str(a.pipeline),
+                              RESP_VERSION=str(a.resp_version), MGET_KEYS=str(a.mget_keys),
+                              TRACKING_STATE=a.tracking_state,
++                             REQUEST_SHAPE=getattr(a, 'request_shape', 'ordinary'),
+                              MAX_DRIVER_BYTES=str(a.max_driver_mib*1024*1024//clients),
+                              BATCH_LIMIT=str(cap), MIN_BATCHES=str(a.min_batches), MAX_MS=str(a.max_ms),
+                              COMMAND_API='request' if surface == 'request' else 'command', HISTOGRAM=str(hist/str(i))))
+@@ -497,7 +498,8 @@
+                       wal_bound_per_batch_per_client=estimated,
+                       wal_setup_bound_per_client=setup_bytes,
+                       # Keep all per-client counts and percentiles. The pooled P99 is above.
+-                      samples=rows)
++                      samples=rows, request_shape=getattr(a, 'request_shape', 'ordinary'),
++                      request_memory_plan=getattr(a, 'request_memory_plans', {}).get(surface))
+         return result
+ 
+ 

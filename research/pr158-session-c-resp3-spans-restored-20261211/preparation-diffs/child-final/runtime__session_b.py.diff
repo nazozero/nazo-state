@@ -1,0 +1,19 @@
+--- a8e/runtime/session_b.py
++++ restored/runtime/session_b.py
+@@ -11,6 +11,7 @@
+ 
+ PROFILE = 'o3-off-128'
+ REVIEWED_BUILDERS = {
++    '96e160b744f50b5faf995cae34afe75e3268f50ae1be140323b8389b8670301c': 'same reviewed full-service builder with one -vv argv addition for actual compiler evidence',
+     '469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1': 'original full-service builder',
+     'd0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd':
+         'same full-service code with optional test execution and separate wire-probe blocks',
+@@ -21,7 +22,7 @@
+ RELEASE_ENVIRONMENT = dict(CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='off',
+     CARGO_PROFILE_RELEASE_DEBUG='0', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='128')
+ BUILD_ARGUMENTS = ['build', '--offline', '--locked', '--release',
+-    '--message-format=json-render-diagnostics', '-p', 'nazo-state-server', '--bin', 'nazo-state-server']
++    '--message-format=json-render-diagnostics', '-vv', '-p', 'nazo-state-server', '--bin', 'nazo-state-server']
+ ARTIFACT_PROFILE = dict(debug_assertions=False, debuginfo=0, opt_level='3', overflow_checks=False, test=False)
+ MISSING_HISTORICAL_FIELDS = [
+     'builder source hash was not recorded by the original build',

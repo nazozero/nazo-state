@@ -1,0 +1,13 @@
+{
+  "actual_clock_tool_observation": "2026-12-11 16:26:46 UTC",
+  "source": "ci_study.py",
+  "before_sha256": "e21567df48d759c8b2b308ceb3376e4ca78a100402171ef614167e231c303470",
+  "after_sha256": "4697475d6ca28aaa466db09af803926629e5e15af7352f55f224d98f4a0261d3",
+  "exact_replacement": {
+    "old": "CLOCK_PREPARATION_OBSERVATION='UNFROZEN_ACTUAL_CLOCK_OBSERVATION'",
+    "new": "CLOCK_PREPARATION_OBSERVATION='2026-12-11 16:26:46 UTC'"
+  },
+  "other_handoff_files_unchanged": true,
+  "handoff_sha256": "c62c866d99e1ccb6a7ac61c4d5a351af44314b636ee350a31003e4462f50f473",
+  "compiler_product_tcp_performance_executed_locally": false
+}

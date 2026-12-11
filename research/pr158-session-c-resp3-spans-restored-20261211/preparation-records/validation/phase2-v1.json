@@ -1,0 +1,1733 @@
+{
+  "schema": "restored-resp3-phase2-static-v1",
+  "compiler_executed": false,
+  "product_executed": false,
+  "performance_executed": false,
+  "complete": true,
+  "checks": [
+    {
+      "label": "original README.md",
+      "passed": true
+    },
+    {
+      "label": "original ci_panel.py",
+      "passed": true
+    },
+    {
+      "label": "original ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "original correctness/framing_wire_cases.py",
+      "passed": true
+    },
+    {
+      "label": "original correctness/network_semantics.py",
+      "passed": true
+    },
+    {
+      "label": "original correctness/tracking_tcp.py",
+      "passed": true
+    },
+    {
+      "label": "original driver-geometry-delta.json",
+      "passed": true
+    },
+    {
+      "label": "original inheritance-d87.json",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/README.md",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/inheritance-a5.json",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/inheritance.json",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/plans.py",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/runtime/driver.rs",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/runtime/run.py",
+      "passed": true
+    },
+    {
+      "label": "original inherited-d87/source-receipt.json",
+      "passed": true
+    },
+    {
+      "label": "original plans.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/build_wire.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/driver.rs",
+      "passed": true
+    },
+    {
+      "label": "original runtime/run.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/session-b-build-reviewed-v1.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/session_b.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/summary.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/thread_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "original runtime/tracking_control.py",
+      "passed": true
+    },
+    {
+      "label": "original validate_plan.py",
+      "passed": true
+    },
+    {
+      "label": "original vendor/README-e-ci.md",
+      "passed": true
+    },
+    {
+      "label": "original vendor/e_ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust measure",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust tcp",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust batches",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust check",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust resident",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust tracking_control",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged Rust hello3_response",
+      "passed": true
+    },
+    {
+      "label": "complete unchanged paired estimator",
+      "passed": true
+    },
+    {
+      "label": "runtime exactly two preparation/metadata additions",
+      "passed": true
+    },
+    {
+      "label": "Python AST ci_panel.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST plans.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST validate_plan.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/session-b-build-reviewed-v1.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/build_wire.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/run.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/tracking_control.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/thread_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/request_shapes.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/summary.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST runtime/session_b.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/ci_panel.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/plans.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/validate_plan.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST vendor/e_ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST correctness/network_semantics.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST correctness/framing_wire_cases.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST correctness/tracking_tcp.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/session-b-build-reviewed-v1.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/build_wire.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/run.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/tracking_control.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/thread_evidence.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/summary.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/runtime/session_b.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/vendor/e_ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/inherited-d87/ci_study.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/inherited-d87/plans.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/correctness/network_semantics.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/correctness/framing_wire_cases.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/correctness/tracking_tcp.py",
+      "passed": true
+    },
+    {
+      "label": "Python AST inherited-a8e/inherited-d87/runtime/run.py",
+      "passed": true
+    },
+    {
+      "label": "candidate execution rejected",
+      "passed": true
+    },
+    {
+      "label": "24 cases and3 functional-only smoke cases",
+      "passed": true
+    },
+    {
+      "label": "unchanged paired order",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-get-resp2-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-get-resp2-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-get-resp3-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-get-resp3-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-set-resp3-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-mixed50-resp3-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded attribute-get-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded attribute-get-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded streamed-get-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded streamed-get-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded chunked-get-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded chunked-get-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded attribute-mget-n64-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded streamed-mget-n64-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded chunked-mget-n64-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded combo-mget-n512-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded tcp4-attribute-get-p1",
+      "passed": true
+    },
+    {
+      "label": "bounded tcp4-combo-mget-n64-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-mget-n64-resp2-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded ordinary-mget-n64-resp3-p16",
+      "passed": true
+    },
+    {
+      "label": "bounded write-ordinary-set",
+      "passed": true
+    },
+    {
+      "label": "bounded write-combo-set",
+      "passed": true
+    },
+    {
+      "label": "bounded sync-ordinary-set",
+      "passed": true
+    },
+    {
+      "label": "bounded sync-combo-set",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/1/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/2/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/3/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/65/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead ordinary/513/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/1/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/2/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/3/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/65/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead attribute/513/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/1/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/2/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/3/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/65/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead streamed/513/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/1/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/2/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/3/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/65/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead chunked/513/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/1/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/2/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/3/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/65/1024",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/0",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/1",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/2",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/3",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/8",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/11",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/32",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/128",
+      "passed": true
+    },
+    {
+      "label": "encoded-overhead combo/513/1024",
+      "passed": true
+    }
+  ],
+  "cases": 24,
+  "measured_windows": 576,
+  "functional_windows": 12,
+  "minimum_timed_seconds": 1728,
+  "candidate_frozen": false,
+  "clock_frozen": false,
+  "memory_plans": [
+    {
+      "label": "ordinary-get-resp2-p1",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-get-resp2-p16",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-get-resp3-p1",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-get-resp3-p16",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-set-resp3-p16",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-mixed50-resp3-p16",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "attribute-get-p1",
+      "bytes_per_client": 2727936,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 656,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "attribute",
+      "clients": 1,
+      "total_bytes": 2727936,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "attribute-get-p16",
+      "bytes_per_client": 2727936,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 656,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "attribute",
+      "clients": 1,
+      "total_bytes": 2727936,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "streamed-get-p1",
+      "bytes_per_client": 2584576,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 600,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "streamed",
+      "clients": 1,
+      "total_bytes": 2584576,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "streamed-get-p16",
+      "bytes_per_client": 2584576,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 600,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "streamed",
+      "clients": 1,
+      "total_bytes": 2584576,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "chunked-get-p1",
+      "bytes_per_client": 3055616,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 784,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "chunked",
+      "clients": 1,
+      "total_bytes": 3055616,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "chunked-get-p16",
+      "bytes_per_client": 3055616,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 784,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "chunked",
+      "clients": 1,
+      "total_bytes": 3055616,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "attribute-mget-n64-p1",
+      "bytes_per_client": 3424100,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 222912,
+        "check_frames": 7636,
+        "receive_buffer": 4997,
+        "metadata_and_key_copies": 343936,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 12352,
+      "extension_bytes": 49408,
+      "request_shape": "attribute",
+      "clients": 1,
+      "total_bytes": 3424100,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "streamed-mget-n64-p1",
+      "bytes_per_client": 3380868,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 222912,
+        "check_frames": 7636,
+        "receive_buffer": 4997,
+        "metadata_and_key_copies": 343936,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 1544,
+      "extension_bytes": 6176,
+      "request_shape": "streamed",
+      "clients": 1,
+      "total_bytes": 3380868,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "chunked-mget-n64-p1",
+      "bytes_per_client": 4538212,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 222912,
+        "check_frames": 7636,
+        "receive_buffer": 4997,
+        "metadata_and_key_copies": 343936,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 290880,
+      "extension_bytes": 1163520,
+      "request_shape": "chunked",
+      "clients": 1,
+      "total_bytes": 4538212,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "combo-mget-n512-p1",
+      "bytes_per_client": 26444944,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 1742656,
+        "check_frames": 7638,
+        "receive_buffer": 19974,
+        "metadata_and_key_copies": 2408320,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 2168456,
+      "extension_bytes": 8673824,
+      "request_shape": "combo",
+      "clients": 1,
+      "total_bytes": 26444944,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "tcp4-attribute-get-p1",
+      "bytes_per_client": 2743296,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 662,
+      "key_bytes_upper": 11,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "attribute",
+      "clients": 4,
+      "total_bytes": 10973184,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 67108864,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "tcp4-combo-mget-n64-p16",
+      "bytes_per_client": 4792496,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 239552,
+        "check_frames": 8148,
+        "receive_buffer": 40016,
+        "metadata_and_key_copies": 341440,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 11,
+      "raw_extension_bytes": 304776,
+      "extension_bytes": 1219104,
+      "request_shape": "combo",
+      "clients": 4,
+      "total_bytes": 19169984,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 67108864,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-mget-n64-resp2-p16",
+      "bytes_per_client": 3453328,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 222912,
+        "check_frames": 7636,
+        "receive_buffer": 40016,
+        "metadata_and_key_copies": 328576,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 0,
+      "extension_bytes": 0,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 3453328,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "ordinary-mget-n64-resp3-p16",
+      "bytes_per_client": 3453328,
+      "raw_components": {
+        "resident_payloads": 2048,
+        "setup_and_work_frames": 222912,
+        "check_frames": 7636,
+        "receive_buffer": 40016,
+        "metadata_and_key_copies": 328576,
+        "resident_stream_frames": 0,
+        "resident_stream_value": 0
+      },
+      "vec_growth_margin": 4,
+      "fixed_bytes": 1048576,
+      "key_bytes_upper": 8,
+      "raw_extension_bytes": 0,
+      "extension_bytes": 0,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 3453328,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "write-ordinary-set",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "write-combo-set",
+      "bytes_per_client": 3239936,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 856,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "combo",
+      "clients": 1,
+      "total_bytes": 3239936,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "sync-ordinary-set",
+      "bytes_per_client": 2564096,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 592,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "ordinary",
+      "clients": 1,
+      "total_bytes": 2564096,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    },
+    {
+      "label": "sync-combo-set",
+      "bytes_per_client": 3239936,
+      "frame_slots_upper": 640,
+      "bytes_per_frame_upper": 856,
+      "key_bytes_upper": 8,
+      "fixed_bytes": 1048576,
+      "vec_growth_margin": 4,
+      "request_shape": "combo",
+      "clients": 1,
+      "total_bytes": 3239936,
+      "budget_bytes_total": 268435456,
+      "budget_bytes_per_client": 268435456,
+      "interpretation": "conservative preparation allocation guard, not measured RSS or allocator usable bytes"
+    }
+  ],
+  "largest_driver_budget_bytes": 26444944
+}

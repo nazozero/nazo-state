@@ -1,0 +1,11 @@
+--- a8e/runtime/session-b-build-reviewed-v1.py
++++ restored/runtime/session-b-build-reviewed-v1.py
+@@ -68,7 +68,7 @@
+         env.update(CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='off',
+                    CARGO_PROFILE_RELEASE_DEBUG='0', CARGO_PROFILE_RELEASE_CODEGEN_UNITS='128')
+         command = [env.get('CARGO', 'cargo'), 'build', '--offline', '--locked', '--release',
+-                   '--message-format=json-render-diagnostics']
++                   '--message-format=json-render-diagnostics', '-vv']
+         command += (['-p', 'nazo-state', '--lib', '--no-default-features', '--features',
+                      'fixed-clock,key-watch,json,search,vector,timeseries,probabilistic']
+                     if args.core_only else ['-p', 'nazo-state-server', '--bin', 'nazo-state-server'])

@@ -1,0 +1,304 @@
+{
+  "schema": "labelled-fixture-branch-count-only",
+  "complete": true,
+  "product_or_socket_executed": false,
+  "compiler_executed": false,
+  "patched_classes_in_memory_only": true,
+  "commands": 386,
+  "exchanges": 204,
+  "durable_reopens": 4,
+  "cases": [
+    {
+      "name": "memory-resp2/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp2/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp2/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp2/attribute/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "memory-resp2/streamed/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "memory-resp2/chunked/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "memory-resp2/combo/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "memory-resp2/final_state",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/attribute/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/attribute/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/attribute/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/streamed/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/streamed/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/streamed/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/chunked/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/chunked/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/chunked/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/combo/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/combo/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/combo/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "memory-resp3/final_state",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp2/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp2/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp2/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp2/attribute/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "write-resp2/streamed/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "write-resp2/chunked/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "write-resp2/combo/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "write-resp2/final_state",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/attribute/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/attribute/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/attribute/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/streamed/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/streamed/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/streamed/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/chunked/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/chunked/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/chunked/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/combo/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/combo/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/combo/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "write-resp3/final_state",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp2/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp2/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp2/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp2/attribute/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "sync-resp2/streamed/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "sync-resp2/chunked/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "sync-resp2/combo/protocol_rejection",
+      "expectation": "negative_protocol"
+    },
+    {
+      "name": "sync-resp2/final_state",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/ordinary/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/ordinary/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/ordinary/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/attribute/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/attribute/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/attribute/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/streamed/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/streamed/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/streamed/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/chunked/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/chunked/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/chunked/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/combo/normal",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/combo/fragmented_pipeline",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/combo/syntax_error_atomicity",
+      "expectation": "positive"
+    },
+    {
+      "name": "sync-resp3/final_state",
+      "expectation": "positive"
+    }
+  ],
+  "case_count": 72,
+  "positive": 60,
+  "negative_protocol": 12,
+  "fixture_sha256": "f4810b894418b99f5c39bcd04bdbc8ce8db0f05aa1194cfe87c2a1492a3d3b16"
+}

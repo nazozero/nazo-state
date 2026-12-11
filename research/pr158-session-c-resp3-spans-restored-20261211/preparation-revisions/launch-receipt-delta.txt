@@ -1,0 +1,22 @@
+            # Launch receipt: before yielding to setup and every timed boundary.
+            launch = dict(schema='session-c-server-launch-v1', command=cmd, pid=child.pid,
+                          cwd=str(directory.resolve()), store=str(directory.resolve()) if mode != 'memory' else None,
+                          declared_mode=mode, effective_mode=effective, clients=clients, port=port,
+                          requested_affinity=list(cores), maxclients_argument=cmd[2],
+                          captured_unix_ns=time.time_ns(), proc_observation_available=False)
+            try:
+                raw_cmdline = Path(f'/proc/{child.pid}/cmdline').read_bytes()
+                observed_argv = [os.fsdecode(word) for word in raw_cmdline.split(b'\0') if word]
+                launch.update(proc_observation_available=True, proc_cmdline_hex=raw_cmdline.hex(),
+                              proc_argv=observed_argv, proc_argv_matches_command=observed_argv == cmd)
+                try:
+                    launch['proc_exe'] = os.readlink(f'/proc/{child.pid}/exe')
+                except OSError as error:
+                    launch['proc_exe_error'] = str(error)
+            except OSError as error:
+                launch['proc_cmdline_error'] = str(error)
+            with (directory/(Path(log_name).stem+'-launch.json')).open('x') as receipt_stream:
+                receipt_stream.write(json.dumps(launch, indent=2)+'\n')
+            if launch.get('proc_argv_matches_command') is False:
+                raise RuntimeError('observed server argv differs from the actual Popen command')
+            # End launch receipt.
