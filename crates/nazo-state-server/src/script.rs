@@ -323,14 +323,14 @@ impl Scripts {
             }
         }
     }
-    fn lookup(&self, raw: &[u8]) -> Option<Arc<[u8]>> {
+    fn lookup(&self, raw: &[u8]) -> Option<(String, Arc<[u8]>)> {
         let hash = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
         let mut c = self.cache.lock().unwrap();
         if let Some(i) = c.lru.iter().position(|v| v == &hash) {
             let h = c.lru.remove(i)?;
             c.lru.push_back(h);
         }
-        c.source.get(&hash).cloned()
+        c.source.get(&hash).cloned().map(|source| (hash, source))
     }
 }
 pub(super) fn invoked(verb: &[u8]) -> bool {
@@ -551,14 +551,17 @@ impl Prepared {
         }
         let from_cache = verb.starts_with(b"EVALSHA");
         let stored;
+        let cached_name;
         let code = if from_cache {
-            let Some(s) = cache.lookup(a.at(1)) else {
+            let Some((name, source)) = cache.lookup(a.at(1)) else {
                 error(out, "-NOSCRIPT No matching script. Please use EVAL.");
                 return None;
             };
-            stored = s;
+            stored = source;
+            cached_name = Some(name);
             &stored[..]
         } else {
+            cached_name = None;
             a.at(1)
         };
         let (body, flags) = match Flags::header(code) {
@@ -579,7 +582,7 @@ impl Prepared {
         });
         match result {
             Ok((vm, func)) => {
-                let name = digest(code);
+                let name = cached_name.unwrap_or_else(|| digest(code));
                 if !from_cache {
                     cache.remember(&name, code, false);
                 }
