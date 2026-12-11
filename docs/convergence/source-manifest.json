@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-session-f-correctness.yml": {
+      "bytes": 1518,
+      "sha256": "e7d7faaa848a5c2287779b62bd94f277b1ec13acc38f9da9f2a77c349a2b4190"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9904,6 +9908,26 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_f/round2/README.md": {
+      "bytes": 4099,
+      "sha256": "742598c0bf7e1f9008f689406cc555b82e2b27637f6365bed91517634853353a"
+    },
+    "tools/research/pr158_session_f/round2/candidate.patch": {
+      "bytes": 7743,
+      "sha256": "604034616ed6b22fe465b45a9b2da2a55aee19b33d2b2b1a06c2651d93aa3a47"
+    },
+    "tools/research/pr158_session_f/round2/common.patch": {
+      "bytes": 78709,
+      "sha256": "c5f255290b44766c3d1c1f04efa65101d439422c5f0d874d7bbb6ec47ef115ab"
+    },
+    "tools/research/pr158_session_f/round2/expected.json": {
+      "bytes": 8070,
+      "sha256": "83e3b0683b9973a1661d0aa3240a1231f9acdd81cb062c9e10287b2fd9c00103"
+    },
+    "tools/research/pr158_session_f/round2_ci.py": {
+      "bytes": 14144,
+      "sha256": "e3599868cd37670ac4b6fbb998840a19253556c2618787fade631685c66d21e2"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

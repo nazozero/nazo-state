@@ -1,0 +1,176 @@
+diff --git a/crates/nazo-state-server/src/cluster.rs b/crates/nazo-state-server/src/cluster.rs
+--- a/crates/nazo-state-server/src/cluster.rs
++++ b/crates/nazo-state-server/src/cluster.rs
+@@ -733,6 +733,14 @@
+         } else {
+             self.primary.offset()
+         }
++    }
++    /// Rewrite current routing without treating an I/O error as a mutation.
++    fn save_current(&self, state: &State) -> io::Result<()> {
++        state.check_persistence()?;
++        if self.defer_save() {
++            return Ok(());
++        }
++        pending::PreparedConfig::new(&self.file, state).and_then(|mut prepared| prepared.publish())
+     }
+     fn save(&self, state: &mut State) -> io::Result<()> {
+         state.check_persistence()?;
+@@ -1311,7 +1319,7 @@
+             s.election = Some((epoch, BTreeSet::new(), Instant::now()));
+             if takeover {
+                 drop(s);
+-                self.promote()?;
++                self.promote(failover::Promotion::Takeover(epoch))?;
+             } else {
+                 self.save(&mut s)?;
+                 drop(s);
+@@ -1320,7 +1328,7 @@
+             out.extend_from_slice(resp::OK);
+             return Ok(true);
+         } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
+-            self.save(&mut s)?;
++            self.save_current(&s)?;
+             out.extend_from_slice(resp::OK);
+         } else {
+             resp::unknown_command(out, a);
+diff --git a/crates/nazo-state-server/src/cluster/failover.rs b/crates/nazo-state-server/src/cluster/failover.rs
+--- a/crates/nazo-state-server/src/cluster/failover.rs
++++ b/crates/nazo-state-server/src/cluster/failover.rs
+@@ -6,6 +6,12 @@
+     sync::Arc,
+     time::{Duration, Instant},
+ };
++// A permission names the exact election checked by its caller. TAKEOVER is
++// deliberately separate from a quorum-authorized promotion.
++pub(super) enum Promotion {
++    Quorum(u64),
++    Takeover(u64),
++}
+ pub(crate) struct Pause {
+     cluster: Arc<Cluster>,
+     poll_at: Instant,
+@@ -83,12 +89,35 @@
+             votes.insert(sender.to_owned());
+         }
+     }
+-    pub(super) fn promote(&self) -> io::Result<()> {
+-        let source = self.state_source();
+-        let mut state = source.lock().unwrap();
+-        let Some((epoch, _, _)) = state.election.take() else {
++    pub(super) fn promote(&self, permission: Promotion) -> io::Result<()> {
++        let source = self.state_source();
++        let mut state = source.lock().unwrap();
++        let (expected_epoch, require_quorum) = match permission {
++            Promotion::Quorum(epoch) => (epoch, true),
++            Promotion::Takeover(epoch) => (epoch, false),
++        };
++        let Some((epoch, votes, _)) = state.election.as_ref() else {
+             return Ok(());
+         };
++        if *epoch != expected_epoch || *epoch < state.epoch {
++            return Ok(());
++        }
++        if require_quorum {
++            // Membership can change after progress made its decision. Count
++            // only voters still eligible in the same view used for quorum.
++            let granted = votes
++                .iter()
++                .filter(|id| {
++                    state.nodes.get(*id).is_some_and(|node| {
++                        node.master.is_none() && node.slots.iter().any(|byte| *byte != 0)
++                    })
++                })
++                .count();
++            if granted < state.quorum() {
++                return Ok(());
++            }
++        }
++        let (epoch, _, _) = state.election.take().unwrap();
+         let Some(master) = state
+             .own
+             .master
+@@ -169,7 +198,7 @@
+         let promote = state
+             .election
+             .as_ref()
+-            .is_some_and(|(_, votes, _)| votes.len() >= quorum);
++            .and_then(|(epoch, votes, _)| (votes.len() >= quorum).then_some(*epoch));
+         drop(state);
+         for id in failed {
+             bus::broadcast(self, 3, id.as_bytes(), false)?;
+@@ -177,10 +206,10 @@
+         if request {
+             bus::broadcast(self, 5, &[], manual_ready)?;
+         }
+-        if promote {
++        if let Some(epoch) = promote {
+             #[cfg(test)]
+             super::election_tests::after_progress_decision();
+-            self.promote()?;
++            self.promote(Promotion::Quorum(epoch))?;
+         }
+         Ok(())
+     }
+diff --git a/crates/nazo-state-server/src/replication/failover.rs b/crates/nazo-state-server/src/replication/failover.rs
+--- a/crates/nazo-state-server/src/replication/failover.rs
++++ b/crates/nazo-state-server/src/replication/failover.rs
+@@ -59,11 +59,13 @@
+         target: SocketAddr,
+         capture: impl FnOnce() -> (String, i64),
+     ) -> io::Result<bool> {
++        // The command or EXEC that aborts this attempt can already own history.
++        // Capture before active, then revalidate the attempt before changing role.
++        let (id, offset) = capture();
+         let active = self.active.lock().unwrap();
+         if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
+             return Ok(false);
+         }
+-        let (id, offset) = capture();
+         attempt.phase.store(SWITCHING, Ordering::Release);
+         shared.follower.configure_failover(target, id, offset)?;
+         shared.primary.disconnect_replicas();
+diff --git a/crates/nazo-state-server/src/sentinel/monitor.rs b/crates/nazo-state-server/src/sentinel/monitor.rs
+--- a/crates/nazo-state-server/src/sentinel/monitor.rs
++++ b/crates/nazo-state-server/src/sentinel/monitor.rs
+@@ -63,7 +63,7 @@
+     thread::Builder::new()
+         .name("nazo-sentinel".into())
+         .spawn(move || {
+-            let mut peers = BTreeMap::<Address, Peer>::new();
++            let mut groups = BTreeMap::<String, BTreeMap<Address, Peer>>::new();
+             let mut asks = BTreeMap::<String, Instant>::new();
+             let mut previous = SystemTime::now();
+             loop {
+@@ -90,8 +90,11 @@
+                     }
+                     s.clone()
+                 };
+-                let mut keep = std::collections::BTreeSet::new();
+                 for (name, m) in &state.masters {
++                    // Probe timers and authenticated transports belong to one
++                    // monitored name, even when another name uses this address.
++                    let peers = groups.entry(name.clone()).or_default();
++                    let mut keep = std::collections::BTreeSet::new();
+                     for node in std::iter::once(&m.node).chain(m.replicas.values()) {
+                         keep.insert(node.address.clone());
+                         let peer = peers
+@@ -102,13 +105,15 @@
+                     let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
+                     if asks.get(name).is_none_or(|at| elapsed(*at) >= ask_period) {
+                         asks.insert(name.clone(), Instant::now());
+-                        check_quorum(&this, name, &mut peers, &mut keep);
++                        check_quorum(&this, name, peers, &mut keep);
+                     } else {
+                         keep.extend(m.sentinels.values().map(|n| n.address.clone()));
+                     }
+-                    advance(&this, name, &mut peers);
++                    advance(&this, name, peers);
++                    peers.retain(|address, _| keep.contains(address));
+                 }
+-                peers.retain(|a, _| keep.contains(a));
++                // Dropping a removed monitor closes every transport it owned.
++                groups.retain(|name, _| state.masters.contains_key(name));
+                 asks.retain(|name, _| state.masters.contains_key(name));
+                 this.scripts.tick(
+                     state.debug["SCRIPT-MAX-RUNTIME"],

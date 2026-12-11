@@ -1,0 +1,2167 @@
+diff --git a/crates/nazo-state-server/src/cluster.rs b/crates/nazo-state-server/src/cluster.rs
+--- a/crates/nazo-state-server/src/cluster.rs
++++ b/crates/nazo-state-server/src/cluster.rs
+@@ -1,5 +1,7 @@
+ //! Cluster slots and interoperable Redis cluster-bus membership.
+ mod bus;
++#[cfg(test)]
++mod election_tests;
+ pub(crate) mod failover;
+ mod pending;
+ #[cfg(test)]
+diff --git a/crates/nazo-state-server/src/cluster/election_tests.rs b/crates/nazo-state-server/src/cluster/election_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/nazo-state-server/src/cluster/election_tests.rs
+@@ -0,0 +1,491 @@
++//! The same test module and progress hook are used on parent and candidate.
++use super::{Cluster, Node, State, owns};
++use crate::{
++    engine::{Engine, Memory},
++    resp::Args,
++    resp_codec::RespVersion,
++    session::Waiters,
++};
++use std::{
++    cell::RefCell,
++    collections::{BTreeMap, BTreeSet},
++    io,
++    path::PathBuf,
++    sync::{
++        Arc, Mutex,
++        atomic::{AtomicU64, Ordering},
++        mpsc,
++    },
++    time::{Duration, Instant},
++};
++
++// The binary hash tag hashes to slot zero, which the fixture's master owns.
++const KEY: &[u8] = b"{\0}:election-retained";
++const WAIT: Duration = Duration::from_secs(10);
++
++thread_local! {
++    static DECISION_HOOK: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
++}
++
++pub(super) fn after_progress_decision() {
++    let hook = DECISION_HOOK.with(|slot| slot.borrow_mut().take());
++    if let Some(hook) = hook {
++        hook();
++    }
++}
++
++struct Hook;
++impl Hook {
++    fn install(hook: impl FnOnce() + 'static) -> Self {
++        DECISION_HOOK.with(|slot| {
++            assert!(slot.borrow_mut().replace(Box::new(hook)).is_none());
++        });
++        Self
++    }
++}
++impl Drop for Hook {
++    fn drop(&mut self) {
++        DECISION_HOOK.with(|slot| {
++            slot.borrow_mut().take();
++        });
++    }
++}
++
++struct Resume(mpsc::Sender<()>);
++impl Drop for Resume {
++    fn drop(&mut self) {
++        // An assertion failure in the main test thread must not strand progress.
++        let _ = self.0.send(());
++    }
++}
++
++fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
++    let mut slots = vec![0; 2048];
++    for slot in range {
++        slots[usize::from(slot) / 8] |= 1 << (slot % 8);
++    }
++    Node {
++        id: format!("{number:040x}"),
++        shard_id: format!("{number:040x}"),
++        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
++        // No bus worker is started. Real broadcast attempts go to loopback
++        // port zero, which cannot be another test's listening endpoint.
++        bus: 0,
++        epoch: 1,
++        offset: 0,
++        slots,
++        last: Instant::now(),
++        master: None,
++        failed: false,
++    }
++}
++
++struct Fixture {
++    waiters: Waiters,
++    store: Memory,
++    directory: PathBuf,
++    own: String,
++    master: String,
++    voters: [String; 2],
++}
++impl Fixture {
++    fn new() -> Self {
++        static NEXT: AtomicU64 = AtomicU64::new(0);
++        let directory = std::env::temp_dir().join(format!(
++            "nazo-cluster-election-{}-{}",
++            std::process::id(),
++            NEXT.fetch_add(1, Ordering::Relaxed)
++        ));
++        std::fs::create_dir_all(&directory).unwrap();
++        let master = node(2, 0..=5460);
++        let first = node(3, 5461..=10922);
++        let second = node(4, 10923..=16383);
++        let mut own = node(1, 0..=5460);
++        own.master = Some(master.id.clone());
++        own.shard_id = master.shard_id.clone();
++        let own_id = own.id.clone();
++        let master_id = master.id.clone();
++        let voters = [first.id.clone(), second.id.clone()];
++        let mut waiters = Waiters::default();
++        let cluster = Arc::new(Cluster {
++            state: Mutex::new(State {
++                own,
++                internal_secret: [0; 40],
++                nodes: [master, first, second]
++                    .into_iter()
++                    .map(|node| (node.id.clone(), node))
++                    .collect(),
++                seeds: BTreeSet::new(),
++                importing: BTreeMap::new(),
++                migrating: BTreeMap::new(),
++                owners: vec![None; 16384],
++                unclaimed: BTreeSet::new(),
++                epoch: 10,
++                voted_epoch: 0,
++                election: None,
++                manual: None,
++                paused_until: None,
++                paused_offset: None,
++                reports: BTreeMap::new(),
++                sent: 0,
++                received: 0,
++                fenced: false,
++            }),
++            file: directory.join("nodes.conf"),
++            timeout: Duration::from_secs(3600),
++            broker: waiters.channels.clone(),
++            shards: waiters.shards.clone(),
++            _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
++            primary: waiters.primary.clone(),
++            follower: waiters.follower.clone(),
++        });
++        cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
++        waiters.cluster = Some(cluster);
++        let store = Memory::new(4);
++        Engine::put(
++            &store,
++            KEY,
++            &nazo_state::native::encode_string(b"retained"),
++            None,
++        )
++        .unwrap();
++        assert_eq!(super::slot(KEY), 0);
++        Self {
++            waiters,
++            store,
++            directory,
++            own: own_id,
++            master: master_id,
++            voters,
++        }
++    }
++
++    fn cluster(&self) -> &Cluster {
++        self.waiters.cluster.as_deref().unwrap()
++    }
++
++    fn image(&self) -> Vec<u8> {
++        std::fs::read(&self.cluster().file).unwrap()
++    }
++
++    fn command(&self, arguments: &[&[u8]]) {
++        let mut bytes = Vec::new();
++        let mut spans = Vec::new();
++        for argument in arguments {
++            let start = bytes.len();
++            bytes.extend_from_slice(argument);
++            spans.push((start, bytes.len()));
++        }
++        let mut out = Vec::new();
++        assert!(
++            self.cluster()
++                .command(
++                    &self.store,
++                    Args::from_spans(&bytes, &spans),
++                    RespVersion::Resp2,
++                    &mut out,
++                )
++                .unwrap()
++        );
++        assert_eq!(out, b"+OK\r\n");
++    }
++
++    fn failover(&self, mode: &[u8]) -> u64 {
++        self.command(&[b"CLUSTER", b"FAILOVER", mode]);
++        self.cluster().state.lock().unwrap().epoch
++    }
++
++    fn votes(&self, epoch: u64) {
++        for voter in &self.voters {
++            self.cluster().voted(voter, epoch);
++        }
++    }
++
++    fn certified(&self) -> u64 {
++        let epoch = self.failover(b"FORCE");
++        self.votes(epoch);
++        let state = self.cluster().state.lock().unwrap();
++        assert_eq!(state.quorum(), 2);
++        assert_eq!(state.election.as_ref().unwrap().1.len(), 2);
++        epoch
++    }
++
++    fn interleave_after_progress_decision(&self, action: impl FnOnce()) -> io::Result<()> {
++        let cluster = self.waiters.cluster.as_ref().unwrap().clone();
++        let (decision_send, decision_receive) = mpsc::channel();
++        let (resume_send, resume_receive) = mpsc::channel();
++        std::thread::scope(|scope| {
++            let worker = scope.spawn(move || {
++                let _hook = Hook::install(move || {
++                    decision_send.send(()).unwrap();
++                    resume_receive.recv_timeout(WAIT).unwrap();
++                });
++                cluster.progress()
++            });
++            let resume = Resume(resume_send);
++            decision_receive
++                .recv_timeout(WAIT)
++                .expect("real progress did not reach its promotion decision");
++            action();
++            drop(resume);
++            worker.join().unwrap()
++        })
++    }
++
++    fn assert_replica(&self, expected_epoch: u64, expected_votes: usize) {
++        let state = self.cluster().state.lock().unwrap();
++        assert_eq!(
++            state.own.master.as_deref(),
++            Some(self.master.as_str()),
++            "a stale progress decision must not promote the current election"
++        );
++        let (epoch, votes, _) = state
++            .election
++            .as_ref()
++            .expect("current election was consumed");
++        assert_eq!(*epoch, expected_epoch);
++        assert_eq!(votes.len(), expected_votes);
++        assert!(!state.fenced);
++        drop(state);
++        let image: serde_json::Value = serde_json::from_slice(&self.image()).unwrap();
++        let own = image["nodes"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .find(|node| node["id"].as_str() == Some(self.own.as_str()))
++            .unwrap();
++        assert_eq!(own["master"].as_str(), Some(self.master.as_str()));
++        self.assert_value();
++    }
++
++    fn assert_promoted(&self, epoch: u64) {
++        let state = self.cluster().state.lock().unwrap();
++        assert!(state.own.master.is_none());
++        assert_eq!(state.own.epoch, epoch);
++        assert_eq!(state.epoch, epoch);
++        assert!(state.election.is_none());
++        assert!(state.manual.is_none());
++        assert_eq!(state.owner(0).unwrap().id, self.own);
++        assert!(!state.fenced);
++        drop(state);
++        let image: serde_json::Value = serde_json::from_slice(&self.image()).unwrap();
++        let own = image["nodes"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .find(|node| node["id"].as_str() == Some(self.own.as_str()))
++            .unwrap();
++        assert!(own["master"].is_null());
++        assert_eq!(own["epoch"].as_u64(), Some(epoch));
++        assert_eq!(image["epoch"].as_u64(), Some(epoch));
++        assert!(
++            own["slots"]
++                .as_array()
++                .unwrap()
++                .iter()
++                .any(|slot| slot.as_u64() == Some(0))
++        );
++        self.assert_value();
++    }
++
++    fn assert_value(&self) {
++        Engine::get(&self.store, KEY, |value| {
++            assert_eq!(value, Some(b"retained".as_slice()))
++        })
++        .unwrap();
++    }
++
++    fn transfer_second_voter_slots(&self, demote: bool) {
++        let cluster = self.cluster();
++        let mut state = cluster.state.lock().unwrap();
++        let old = state.nodes[&self.voters[1]].clone();
++        let mut winner = state.nodes[&self.voters[0]].clone();
++        winner.epoch += 1;
++        for (to, from) in winner.slots.iter_mut().zip(&old.slots) {
++            *to |= *from;
++        }
++        assert!(state.observe(winner));
++        if demote {
++            let mut replica = state.nodes[&self.voters[1]].clone();
++            replica.master = Some(self.voters[0].clone());
++            replica.slots = state.nodes[&self.voters[0]].slots.clone();
++            replica.epoch += 1;
++            assert!(state.observe(replica));
++        }
++        cluster.save(&mut state).unwrap();
++        assert_eq!(state.covered(), 16384);
++        assert_eq!(state.quorum(), 2);
++        assert_eq!(state.nodes[&self.voters[1]].master.is_some(), demote);
++        if !demote {
++            assert!(
++                state.nodes[&self.voters[1]]
++                    .slots
++                    .iter()
++                    .all(|byte| *byte == 0)
++            );
++        }
++    }
++}
++impl Drop for Fixture {
++    fn drop(&mut self) {
++        self.waiters.cluster.take();
++        std::fs::remove_dir_all(&self.directory).unwrap();
++    }
++}
++
++#[test]
++fn progress_does_not_promote_a_replacement_force_election() {
++    let fixture = Fixture::new();
++    let old_epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            assert_eq!(fixture.failover(b"FORCE"), old_epoch + 1);
++            image = fixture.image();
++        })
++        .unwrap();
++    fixture.assert_replica(old_epoch + 1, 0);
++    assert_eq!(
++        fixture.image(),
++        image,
++        "stale progress changed the durable replacement"
++    );
++    fixture.votes(old_epoch + 1);
++    fixture.cluster().progress().unwrap();
++    fixture.assert_promoted(old_epoch + 1);
++}
++
++#[test]
++fn progress_does_not_consume_a_newer_certified_election() {
++    let fixture = Fixture::new();
++    let old_epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            assert_eq!(fixture.failover(b"FORCE"), old_epoch + 1);
++            fixture.votes(old_epoch + 1);
++            image = fixture.image();
++        })
++        .unwrap();
++    // Even a valid new quorum belongs to a new decision, not to the old permit.
++    fixture.assert_replica(old_epoch + 1, 2);
++    assert_eq!(fixture.image(), image);
++    fixture.cluster().progress().unwrap();
++    fixture.assert_promoted(old_epoch + 1);
++}
++
++#[test]
++fn progress_rechecks_current_voter_roles() {
++    let fixture = Fixture::new();
++    let epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            fixture.transfer_second_voter_slots(true);
++            assert_eq!(fixture.cluster().state.lock().unwrap().epoch, epoch);
++            image = fixture.image();
++        })
++        .unwrap();
++    fixture.assert_replica(epoch, 2);
++    assert_eq!(fixture.image(), image);
++}
++
++#[test]
++fn progress_rechecks_current_voter_slots() {
++    let fixture = Fixture::new();
++    let epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            fixture.transfer_second_voter_slots(false);
++            assert_eq!(fixture.cluster().state.lock().unwrap().epoch, epoch);
++            image = fixture.image();
++        })
++        .unwrap();
++    fixture.assert_replica(epoch, 2);
++    assert_eq!(fixture.image(), image);
++}
++
++#[test]
++fn progress_rechecks_current_quorum() {
++    let fixture = Fixture::new();
++    let epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            let cluster = fixture.cluster();
++            let mut state = cluster.state.lock().unwrap();
++            for (id, slot) in [(5, 100), (6, 101)] {
++                let mut arrival = node(id, slot..=slot);
++                arrival.epoch = 2;
++                assert!(state.observe(arrival));
++            }
++            cluster.save(&mut state).unwrap();
++            assert_eq!(state.covered(), 16384);
++            assert_eq!(
++                state.epoch, epoch,
++                "this oracle changes quorum, not the current epoch"
++            );
++            assert_eq!(state.quorum(), 3);
++            assert!(owns(&state.nodes[&fixture.master], 0));
++            drop(state);
++            image = fixture.image();
++        })
++        .unwrap();
++    fixture.assert_replica(epoch, 2);
++    assert_eq!(fixture.image(), image);
++}
++
++#[test]
++fn progress_rejects_an_election_older_than_current_epoch() {
++    let fixture = Fixture::new();
++    let epoch = fixture.certified();
++    let mut image = Vec::new();
++    fixture
++        .interleave_after_progress_decision(|| {
++            let cluster = fixture.cluster();
++            let mut state = cluster.state.lock().unwrap();
++            // Equivalent to learning a newer global epoch through gossip.
++            state.epoch = epoch + 1;
++            cluster.save(&mut state).unwrap();
++            drop(state);
++            image = fixture.image();
++        })
++        .unwrap();
++    fixture.assert_replica(epoch, 2);
++    assert_eq!(fixture.cluster().state.lock().unwrap().epoch, epoch + 1);
++    assert_eq!(fixture.image(), image);
++}
++
++#[test]
++fn quorum_progress_promotes_and_persists_normal_election() {
++    let fixture = Fixture::new();
++    let epoch = fixture.certified();
++    fixture.cluster().progress().unwrap();
++    fixture.assert_promoted(epoch);
++}
++
++#[test]
++fn force_requires_current_unique_quorum_votes() {
++    let fixture = Fixture::new();
++    let epoch = fixture.failover(b"FORCE");
++    fixture.cluster().voted(&fixture.voters[0], epoch - 1);
++    fixture.cluster().voted(&fixture.voters[1], epoch + 1);
++    fixture.cluster().progress().unwrap();
++    fixture.assert_replica(epoch, 0);
++    fixture.cluster().voted(&fixture.voters[0], epoch);
++    fixture.cluster().voted(&fixture.voters[0], epoch);
++    fixture.cluster().progress().unwrap();
++    fixture.assert_replica(epoch, 1);
++    fixture.cluster().voted(&fixture.voters[1], epoch);
++    fixture.cluster().progress().unwrap();
++    fixture.assert_promoted(epoch);
++}
++
++#[test]
++fn takeover_has_explicit_permission_without_quorum_votes() {
++    let fixture = Fixture::new();
++    assert!(fixture.cluster().state.lock().unwrap().election.is_none());
++    let epoch = fixture.failover(b"TAKEOVER");
++    fixture.assert_promoted(epoch);
++}
+diff --git a/crates/nazo-state-server/src/cluster/failover.rs b/crates/nazo-state-server/src/cluster/failover.rs
+--- a/crates/nazo-state-server/src/cluster/failover.rs
++++ b/crates/nazo-state-server/src/cluster/failover.rs
+@@ -178,6 +178,8 @@
+             bus::broadcast(self, 5, &[], manual_ready)?;
+         }
+         if promote {
++            #[cfg(test)]
++            super::election_tests::after_progress_decision();
+             self.promote()?;
+         }
+         Ok(())
+diff --git a/crates/nazo-state-server/src/cluster/pending_tests.rs b/crates/nazo-state-server/src/cluster/pending_tests.rs
+--- a/crates/nazo-state-server/src/cluster/pending_tests.rs
++++ b/crates/nazo-state-server/src/cluster/pending_tests.rs
+@@ -691,3 +691,652 @@
+     assert_eq!(fixture.image(), previous);
+     assert_eq!(fixture.prepared(), 0);
+ }
++
++// SAVECONFIG rewrites an already published image. Its direct I/O failure must
++// not poison unchanged routing; transactional publication keeps its separate
++// native-commit boundary. These tests intentionally call the real Session
++// handlers and the real filesystem, without a production injection hook.
++mod save_current {
++    use super::*;
++    use crate::{resp::Args, session::Delivery};
++
++    const DOC: &[u8] = b"{pending-slot}:doc:one";
++    const PREFIX: &[u8] = b"{pending-slot}:doc:";
++    const INDEX: &[u8] = b"saved-index";
++    const PRIOR_REPLY: &[u8] = b"+previous reply\r\n";
++
++    fn arguments(parts: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
++        let mut bytes = Vec::new();
++        let mut spans = Vec::new();
++        for part in parts {
++            let start = bytes.len();
++            bytes.extend_from_slice(part);
++            spans.push((start, bytes.len()));
++        }
++        (bytes, spans)
++    }
++
++    // Use Session admission, live routing, transaction dispatch and the
++    // ordinary control handler. The older test_support::command deliberately
++    // accepts only MULTI/EXEC/queued commands, so cannot test a direct SAVE.
++    fn direct(
++        db: &impl Engine,
++        connection: &mut Session,
++        waiters: &Waiters,
++        parts: &[&[u8]],
++        out: &mut Vec<u8>,
++    ) -> io::Result<()> {
++        let (bytes, spans) = arguments(parts);
++        let args = Args::from_spans(&bytes, &spans);
++        if !connection.authorize(&waiters.acl, args, out) {
++            return Ok(());
++        }
++        let _authority = connection.authority_scope();
++        if let Some(cluster) = &waiters.cluster {
++            let before = out.len();
++            let route = cluster.route(
++                args,
++                connection.asking,
++                connection.readonly,
++                connection.route_keys(args),
++                out,
++            );
++            assert!(matches!(route, crate::cluster::Route::Local));
++            connection.asking = false;
++            if out.len() != before {
++                connection.reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
++                return Ok(());
++            }
++        }
++        let mut delivery = Delivery::new(&waiters.channels, waiters);
++        if let Some(result) = connection.transaction(db, args, out, &mut delivery, 0) {
++            return result;
++        }
++        if !connection.control(db, args, out, &mut delivery, 0)? {
++            let named = crate::database::Database::new(db, connection.db).with_waiters(waiters);
++            crate::engine::execute_version(&named, args, out, connection.version)?;
++        }
++        Ok(())
++    }
++
++    fn seed_search(fixture: &Fixture, db: &impl Engine) {
++        let mut connection = session(&fixture.waiters);
++        let mut out = Vec::new();
++        direct(
++            db,
++            &mut connection,
++            &fixture.waiters,
++            &[b"HSET", DOC, b"body", b"fruit"],
++            &mut out,
++        )
++        .unwrap();
++        assert_eq!(out, b":1\r\n");
++        out.clear();
++        direct(
++            db,
++            &mut connection,
++            &fixture.waiters,
++            &[
++                b"FT.CREATE",
++                INDEX,
++                b"PREFIX",
++                b"1",
++                PREFIX,
++                b"SCHEMA",
++                b"body",
++                b"TEXT",
++            ],
++            &mut out,
++        )
++        .unwrap();
++        assert_eq!(out, crate::resp::OK);
++    }
++
++    fn assert_routing_unchanged(fixture: &Fixture, before: &State) {
++        let actual = fixture.cluster().state.lock().unwrap();
++        assert_eq!(actual.owners, before.owners);
++        assert_eq!(actual.unclaimed, before.unclaimed);
++        assert_eq!(actual.importing, before.importing);
++        assert_eq!(actual.migrating, before.migrating);
++        assert_eq!(actual.epoch, before.epoch);
++        assert_eq!(actual.voted_epoch, before.voted_epoch);
++        assert_eq!(actual.nodes.len(), before.nodes.len());
++        for (actual, before) in actual.nodes().zip(before.nodes()) {
++            assert_eq!(
++                (
++                    &actual.id,
++                    &actual.shard_id,
++                    actual.address,
++                    actual.bus,
++                    actual.epoch,
++                    &actual.master,
++                    &actual.slots,
++                    actual.failed,
++                ),
++                (
++                    &before.id,
++                    &before.shard_id,
++                    before.address,
++                    before.bus,
++                    before.epoch,
++                    &before.master,
++                    &before.slots,
++                    before.failed,
++                )
++            );
++        }
++        // offset/last are observational runtime fields, not the saved routing
++        // image. CLUSTER's ordinary handler may refresh its current offset.
++    }
++
++    fn assert_available(fixture: &Fixture, db: &impl Engine, expected: &[u8]) {
++        assert!(!fixture.cluster().routing_fenced());
++        let topology = fixture.cluster().search_topology().unwrap();
++        assert_eq!(topology.own, fixture.own);
++        assert_eq!(topology.shards.len(), 1);
++        assert_eq!(topology.shards[0].id, fixture.own);
++        let mut connection = session(&fixture.waiters);
++        let mut out = Vec::new();
++        direct(
++            db,
++            &mut connection,
++            &fixture.waiters,
++            &[b"GET", KEY],
++            &mut out,
++        )
++        .unwrap();
++        let (reply, consumed) = Decoder::default()
++            .decode(&out, RespVersion::Resp2, Limits::default())
++            .unwrap()
++            .unwrap();
++        assert_eq!(consumed, out.len());
++        assert_eq!(reply, Frame::Bulk(expected));
++        out.clear();
++        let query = [b"FT.SEARCH".as_slice(), INDEX, b"fruit", b"NOCONTENT"];
++        direct(db, &mut connection, &fixture.waiters, &query, &mut out).unwrap();
++        let (reply, consumed) = Decoder::default()
++            .decode(&out, RespVersion::Resp2, Limits::default())
++            .unwrap()
++            .unwrap();
++        assert_eq!(consumed, out.len());
++        assert_eq!(
++            reply,
++            Frame::Array(vec![Frame::Integer(1), Frame::Bulk(DOC)])
++        );
++
++        // The RPC handler has its own fencing boundary. Check a real native
++        // shard result as well as the Session's keyless Search admission.
++        out.clear();
++        let (bytes, spans) = arguments(&query);
++        let _authority = connection.authority_scope();
++        crate::search_cluster::query::local(
++            db,
++            0,
++            Args::from_spans(&bytes, &spans),
++            RespVersion::Resp2,
++            5000,
++            &fixture.waiters,
++            &mut out,
++        )
++        .unwrap();
++        let (Frame::Array(envelope), consumed) = Decoder::default()
++            .decode(&out, RespVersion::Resp2, Limits::default())
++            .unwrap()
++            .unwrap()
++        else {
++            panic!("expected a Search shard envelope");
++        };
++        assert_eq!(consumed, out.len());
++        assert_eq!(envelope.len(), 2);
++        let Frame::Bulk(body) = &envelope[0] else {
++            panic!("expected the native shard result");
++        };
++        let (Frame::Array(fields), consumed) = Decoder::default()
++            .decode(body, RespVersion::Resp2, Limits::default())
++            .unwrap()
++            .unwrap()
++        else {
++            panic!("expected a Search candidate batch");
++        };
++        assert_eq!(consumed, body.len());
++        assert_eq!(fields.len(), 3);
++        assert_eq!(fields[0], Frame::Integer(1));
++        assert_eq!(fields[1], Frame::Integer(0));
++        let Frame::Array(rows) = &fields[2] else {
++            panic!("expected native Search candidates");
++        };
++        assert_eq!(rows.len(), 1);
++        let Frame::Array(row) = &rows[0] else {
++            panic!("expected one native Search candidate");
++        };
++        assert_eq!(row[0], Frame::Bulk(DOC));
++    }
++
++    fn queue_save(fixture: &Fixture, db: &impl Engine, connection: &mut Session, write: bool) {
++        let mut out = Vec::new();
++        direct(db, connection, &fixture.waiters, &[b"MULTI"], &mut out).unwrap();
++        assert_eq!(out, crate::resp::OK);
++        if write {
++            out.clear();
++            direct(
++                db,
++                connection,
++                &fixture.waiters,
++                &[b"SET", KEY, b"changed"],
++                &mut out,
++            )
++            .unwrap();
++            assert_eq!(out, b"+QUEUED\r\n");
++        }
++        out.clear();
++        direct(
++            db,
++            connection,
++            &fixture.waiters,
++            &[b"CLUSTER", b"SAVECONFIG"],
++            &mut out,
++        )
++        .unwrap();
++        assert_eq!(out, b"+QUEUED\r\n");
++    }
++
++    fn assert_exec_ok(out: &[u8], version: RespVersion, write: bool) {
++        let (Frame::Array(replies), consumed) = Decoder::default()
++            .decode(out, version, Limits::default())
++            .unwrap()
++            .unwrap()
++        else {
++            panic!("expected an EXEC array");
++        };
++        assert_eq!(consumed, out.len());
++        assert_eq!(replies.len(), 1 + usize::from(write));
++        for reply in replies {
++            assert_eq!(reply, Frame::Simple(b"OK"));
++        }
++    }
++
++    fn assert_save_prepared(fixture: &Fixture, previous: &[u8]) {
++        assert_eq!(fixture.image(), previous);
++        assert_eq!(fixture.prepared(), 1);
++        assert!(fixture.cluster().state.try_lock().is_err());
++        let source = fixture.cluster().state_source();
++        assert_eq!(
++            source.lock().unwrap().owner(slot(KEY)).unwrap().id,
++            fixture.own
++        );
++    }
++
++    #[test]
++    fn direct_saveconfig_prepare_failure_keeps_service_and_can_retry() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            let mut fixture = Fixture::new();
++            let db = store();
++            seed_search(&fixture, &db);
++            assert_available(&fixture, &db, b"retained");
++            let previous = fixture.image();
++            let routing = fixture.cluster().state.lock().unwrap().clone();
++            let missing = fixture.directory.join("missing-parent").join("nodes.conf");
++            let original = fixture.set_config_path(missing);
++            let mut connection = session(&fixture.waiters);
++            connection.version = version;
++            let mut out = PRIOR_REPLY.to_vec();
++            let error = direct(
++                &db,
++                &mut connection,
++                &fixture.waiters,
++                &[b"CLUSTER", b"SAVECONFIG"],
++                &mut out,
++            )
++            .unwrap_err();
++            fixture.set_config_path(original);
++            assert_eq!(error.kind(), io::ErrorKind::NotFound);
++            assert_eq!(out, PRIOR_REPLY);
++            assert_eq!(fixture.image(), previous);
++            assert_eq!(fixture.prepared(), 0);
++            assert_routing_unchanged(&fixture, &routing);
++            assert_available(&fixture, &db, b"retained");
++            out.clear();
++            direct(
++                &db,
++                &mut connection,
++                &fixture.waiters,
++                &[b"CLUSTER", b"SAVECONFIG"],
++                &mut out,
++            )
++            .unwrap();
++            assert_eq!(out, crate::resp::OK);
++            assert_eq!(fixture.image(), previous);
++            assert_eq!(fixture.prepared(), 0);
++            assert_routing_unchanged(&fixture, &routing);
++            assert_available(&fixture, &db, b"retained");
++        }
++    }
++
++    #[test]
++    fn direct_saveconfig_rename_failure_keeps_service_and_can_retry() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            let fixture = Fixture::new();
++            let db = store();
++            seed_search(&fixture, &db);
++            assert_available(&fixture, &db, b"retained");
++            let previous = fixture.image();
++            let routing = fixture.cluster().state.lock().unwrap().clone();
++            let target = fixture.cluster().file.clone();
++            let saved = fixture.directory.join("previous.conf");
++            std::fs::rename(&target, &saved).unwrap();
++            std::fs::create_dir(&target).unwrap();
++            let mut connection = session(&fixture.waiters);
++            connection.version = version;
++            let mut out = PRIOR_REPLY.to_vec();
++            assert!(
++                direct(
++                    &db,
++                    &mut connection,
++                    &fixture.waiters,
++                    &[b"CLUSTER", b"SAVECONFIG"],
++                    &mut out,
++                )
++                .is_err()
++            );
++            assert_eq!(out, PRIOR_REPLY);
++            assert_eq!(std::fs::read(&saved).unwrap(), previous);
++            std::fs::remove_dir(&target).unwrap();
++            std::fs::rename(&saved, &target).unwrap();
++            assert_eq!(fixture.prepared(), 0);
++            assert_routing_unchanged(&fixture, &routing);
++            assert_available(&fixture, &db, b"retained");
++            out.clear();
++            direct(
++                &db,
++                &mut connection,
++                &fixture.waiters,
++                &[b"CLUSTER", b"SAVECONFIG"],
++                &mut out,
++            )
++            .unwrap();
++            assert_eq!(out, crate::resp::OK);
++            assert_eq!(fixture.image(), previous);
++            assert_eq!(fixture.prepared(), 0);
++            assert_routing_unchanged(&fixture, &routing);
++            assert_available(&fixture, &db, b"retained");
++        }
++    }
++
++    #[test]
++    fn direct_saveconfig_success_keeps_routing_and_native_search() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            let fixture = Fixture::new();
++            let db = store();
++            seed_search(&fixture, &db);
++            let previous = fixture.image();
++            let routing = fixture.cluster().state.lock().unwrap().clone();
++            let mut connection = session(&fixture.waiters);
++            connection.version = version;
++            let mut out = Vec::new();
++            direct(
++                &db,
++                &mut connection,
++                &fixture.waiters,
++                &[b"CLUSTER", b"SAVECONFIG"],
++                &mut out,
++            )
++            .unwrap();
++            assert_eq!(out, crate::resp::OK);
++            assert_eq!(fixture.image(), previous);
++            assert_eq!(fixture.prepared(), 0);
++            assert_routing_unchanged(&fixture, &routing);
++            assert_available(&fixture, &db, b"retained");
++        }
++    }
++
++    #[test]
++    fn saveconfig_cannot_clear_an_existing_mutation_fence() {
++        let mut fixture = Fixture::new();
++        let db = Memory::new(4);
++        let previous = fixture.image();
++        let missing = fixture.directory.join("missing-parent").join("nodes.conf");
++        let original = fixture.set_config_path(missing);
++        let mut out = Vec::new();
++        assert!(fixture.transfer(&db, &mut out).is_err());
++        fixture.set_config_path(original);
++        assert!(out.is_empty());
++        assert!(fixture.cluster().routing_fenced());
++        assert_eq!(fixture.owner(), fixture.peer);
++        let mut connection = session(&fixture.waiters);
++        for exec in [false, true] {
++            if exec {
++                queue_save(&fixture, &db, &mut connection, false);
++            }
++            out = PRIOR_REPLY.to_vec();
++            let parts = if exec {
++                &[b"EXEC".as_slice()][..]
++            } else {
++                &[b"CLUSTER".as_slice(), b"SAVECONFIG"][..]
++            };
++            let error =
++                direct(&db, &mut connection, &fixture.waiters, parts, &mut out).unwrap_err();
++            assert_eq!(
++                error.to_string(),
++                "cluster configuration publication failed; reopen the server"
++            );
++            assert_eq!(out, PRIOR_REPLY);
++            assert_eq!(fixture.image(), previous);
++            assert_eq!(fixture.prepared(), 0);
++            assert_eq!(fixture.owner(), fixture.peer);
++            assert!(fixture.cluster().routing_fenced());
++            fixture.assert_search_fenced(&db);
++        }
++    }
++
++    #[test]
++    fn exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            for write in [false, true] {
++                let mut fixture = Fixture::new();
++                let db = store();
++                seed_search(&fixture, &db);
++                let previous = fixture.image();
++                let routing = fixture.cluster().state.lock().unwrap().clone();
++                let missing = fixture.directory.join("missing-parent").join("nodes.conf");
++                let original = fixture.set_config_path(missing);
++                let inspected = Cell::new(false);
++                let inspect = || {
++                    inspected.set(true);
++                    Ok(())
++                };
++                let gate = RejectScope {
++                    inner: &db,
++                    before_commit: &inspect,
++                };
++                let mut connection = session(&fixture.waiters);
++                connection.version = version;
++                queue_save(&fixture, &gate, &mut connection, write);
++                let mut out = PRIOR_REPLY.to_vec();
++                let error = direct(
++                    &gate,
++                    &mut connection,
++                    &fixture.waiters,
++                    &[b"EXEC"],
++                    &mut out,
++                )
++                .unwrap_err();
++                fixture.set_config_path(original);
++                assert_eq!(error.kind(), io::ErrorKind::NotFound);
++                assert!(!inspected.get(), "native commit must not be attempted");
++                assert_eq!(out, PRIOR_REPLY);
++                assert_eq!(fixture.image(), previous);
++                assert_eq!(fixture.prepared(), 0);
++                assert_routing_unchanged(&fixture, &routing);
++                assert_available(&fixture, &db, b"retained");
++                queue_save(&fixture, &db, &mut connection, write);
++                out.clear();
++                direct(&db, &mut connection, &fixture.waiters, &[b"EXEC"], &mut out).unwrap();
++                assert_exec_ok(&out, version, write);
++                assert_eq!(fixture.image(), previous);
++                assert_eq!(fixture.prepared(), 0);
++                assert_routing_unchanged(&fixture, &routing);
++                assert_available(&fixture, &db, if write { b"changed" } else { b"retained" });
++            }
++        }
++    }
++
++    #[test]
++    fn exec_saveconfig_storage_rejection_discards_the_prepared_image() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            for write in [false, true] {
++                let fixture = Fixture::new();
++                let db = store();
++                seed_search(&fixture, &db);
++                let previous = fixture.image();
++                let routing = fixture.cluster().state.lock().unwrap().clone();
++                let inspected = Cell::new(false);
++                let inspect = || {
++                    assert_save_prepared(&fixture, &previous);
++                    inspected.set(true);
++                    Err(io::Error::other("test rejected SAVECONFIG scope"))
++                };
++                let gate = RejectScope {
++                    inner: &db,
++                    before_commit: &inspect,
++                };
++                let mut connection = session(&fixture.waiters);
++                connection.version = version;
++                queue_save(&fixture, &gate, &mut connection, write);
++                let mut out = PRIOR_REPLY.to_vec();
++                let error = direct(
++                    &gate,
++                    &mut connection,
++                    &fixture.waiters,
++                    &[b"EXEC"],
++                    &mut out,
++                )
++                .unwrap_err();
++                assert_eq!(error.to_string(), "test rejected SAVECONFIG scope");
++                assert!(inspected.get());
++                assert_eq!(out, PRIOR_REPLY);
++                assert_eq!(fixture.image(), previous);
++                assert_eq!(fixture.prepared(), 0);
++                assert_routing_unchanged(&fixture, &routing);
++                assert_available(&fixture, &db, b"retained");
++            }
++        }
++    }
++
++    #[test]
++    fn exec_saveconfig_success_respects_the_prepared_commit_boundary() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            for write in [false, true] {
++                let fixture = Fixture::new();
++                let db = store();
++                seed_search(&fixture, &db);
++                let previous = fixture.image();
++                let routing = fixture.cluster().state.lock().unwrap().clone();
++                let inspected = Cell::new(false);
++                let inspect = || {
++                    assert_save_prepared(&fixture, &previous);
++                    inspected.set(true);
++                    Ok(())
++                };
++                let gate = RejectScope {
++                    inner: &db,
++                    before_commit: &inspect,
++                };
++                let mut connection = session(&fixture.waiters);
++                connection.version = version;
++                queue_save(&fixture, &gate, &mut connection, write);
++                let mut out = Vec::new();
++                direct(
++                    &gate,
++                    &mut connection,
++                    &fixture.waiters,
++                    &[b"EXEC"],
++                    &mut out,
++                )
++                .unwrap();
++                assert!(inspected.get());
++                assert_exec_ok(&out, version, write);
++                assert_eq!(fixture.image(), previous);
++                assert_eq!(fixture.prepared(), 0);
++                assert_routing_unchanged(&fixture, &routing);
++                assert_available(&fixture, &db, if write { b"changed" } else { b"retained" });
++            }
++        }
++    }
++
++    #[test]
++    fn exec_saveconfig_postcommit_publish_failure_keeps_existing_fence() {
++        for version in [RespVersion::Resp2, RespVersion::Resp3] {
++            for write in [false, true] {
++                let fixture = Fixture::new();
++                let db = store();
++                seed_search(&fixture, &db);
++                let previous = fixture.image();
++                let routing = fixture.cluster().state.lock().unwrap().clone();
++                let target = fixture.cluster().file.clone();
++                let saved = fixture.directory.join("previous.conf");
++                let inspected = Cell::new(false);
++                let inspect = || {
++                    assert_save_prepared(&fixture, &previous);
++                    std::fs::rename(&target, &saved)?;
++                    std::fs::create_dir(&target)?;
++                    inspected.set(true);
++                    Ok(())
++                };
++                let gate = RejectScope {
++                    inner: &db,
++                    before_commit: &inspect,
++                };
++                let mut connection = session(&fixture.waiters);
++                connection.version = version;
++                queue_save(&fixture, &gate, &mut connection, write);
++                let mut out = PRIOR_REPLY.to_vec();
++                assert!(
++                    direct(
++                        &gate,
++                        &mut connection,
++                        &fixture.waiters,
++                        &[b"EXEC"],
++                        &mut out,
++                    )
++                    .is_err()
++                );
++                assert!(inspected.get());
++                assert_eq!(out, PRIOR_REPLY);
++                assert_eq!(std::fs::read(&saved).unwrap(), previous);
++                std::fs::remove_dir(&target).unwrap();
++                std::fs::rename(&saved, &target).unwrap();
++                assert_eq!(fixture.image(), previous);
++                assert_eq!(fixture.prepared(), 0);
++                assert_routing_unchanged(&fixture, &routing);
++                Engine::get(&db, KEY, |value| {
++                    let expected = if write {
++                        b"changed".as_slice()
++                    } else {
++                        b"retained"
++                    };
++                    assert_eq!(value, Some(expected));
++                })
++                .unwrap();
++                // Pending publication follows native commit even for a SAVE-
++                // only EXEC. This control intentionally preserves its current
++                // conservative fail-closed contract; no pending policy change
++                // is hidden inside the direct-save correction.
++                assert!(fixture.cluster().routing_fenced());
++                fixture.assert_search_fenced(&db);
++                out = PRIOR_REPLY.to_vec();
++                assert!(
++                    direct(
++                        &db,
++                        &mut connection,
++                        &fixture.waiters,
++                        &[b"CLUSTER", b"SAVECONFIG"],
++                        &mut out,
++                    )
++                    .is_err()
++                );
++                assert_eq!(out, PRIOR_REPLY);
++                assert!(fixture.cluster().routing_fenced());
++            }
++        }
++    }
++}
+diff --git a/crates/nazo-state-server/src/replication/failover.rs b/crates/nazo-state-server/src/replication/failover.rs
+--- a/crates/nazo-state-server/src/replication/failover.rs
++++ b/crates/nazo-state-server/src/replication/failover.rs
+@@ -14,6 +14,10 @@
+     time::{Duration, Instant},
+ };
+ 
++#[cfg(test)]
++#[path = "failover/lock_tests.rs"]
++mod lock_tests;
++
+ const WAITING: u8 = 0;
+ const SWITCHING: u8 = 1;
+ const CANCELLED: u8 = 2;
+@@ -47,6 +51,23 @@
+                     "waiting-for-sync"
+                 }
+             })
++    }
++    fn begin_switch(
++        &self,
++        shared: &Waiters,
++        attempt: &Arc<Attempt>,
++        target: SocketAddr,
++        capture: impl FnOnce() -> (String, i64),
++    ) -> io::Result<bool> {
++        let active = self.active.lock().unwrap();
++        if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
++            return Ok(false);
++        }
++        let (id, offset) = capture();
++        attempt.phase.store(SWITCHING, Ordering::Release);
++        shared.follower.configure_failover(target, id, offset)?;
++        shared.primary.disconnect_replicas();
++        Ok(true)
+     }
+     pub(crate) fn abort(&self, shared: &Waiters) -> bool {
+         let mut current = self.active.lock().unwrap();
+@@ -230,15 +251,13 @@
+                         }
+                         std::thread::park_timeout(Duration::from_millis(10));
+                     };
++                if !shared
++                    .failover
++                    .begin_switch(&shared, &attempt, target, || {
++                        shared.primary.failover_cursor(&*db)
++                    })?
+                 {
+-                    let active = shared.failover.active.lock().unwrap();
+-                    if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
+-                        return Ok(());
+-                    }
+-                    let (id, offset) = shared.primary.failover_cursor(&*db);
+-                    attempt.phase.store(SWITCHING, Ordering::Release);
+-                    shared.follower.configure_failover(target, id, offset)?;
+-                    shared.primary.disconnect_replicas();
++                    return Ok(());
+                 }
+                 loop {
+                     if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+diff --git a/crates/nazo-state-server/src/replication/failover/lock_tests.rs b/crates/nazo-state-server/src/replication/failover/lock_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/nazo-state-server/src/replication/failover/lock_tests.rs
+@@ -0,0 +1,332 @@
++//! Exercise the production handoff block and ABORT with the real two locks.
++use super::*;
++use crate::{client::pause::Admission, engine::Memory, transaction::test_support};
++use std::{
++    process::{Child, Command, Stdio},
++    sync::mpsc,
++    thread,
++};
++
++const CHILD: &str = "NAZO_STATE_FAILOVER_LOCK_ORACLE_CHILD";
++const SCHEDULE: &str = "FAILOVER_LOCK_ORACLE schedule=ready";
++const COMPLETE: &str = "FAILOVER_LOCK_ORACLE completed";
++
++struct ChildProcess(Option<Child>);
++impl Drop for ChildProcess {
++    fn drop(&mut self) {
++        if let Some(child) = self.0.as_mut() {
++            let _ = child.kill();
++            let _ = child.wait();
++        }
++    }
++}
++
++fn bounded(name: &str, run: impl FnOnce()) {
++    let module = module_path!().split_once("::").unwrap().1;
++    let name = format!("{module}::{name}");
++    if std::env::var(CHILD).is_ok_and(|value| value == name) {
++        run();
++        return;
++    }
++    let child = Command::new(std::env::current_exe().unwrap())
++        .args([name.as_str(), "--exact", "--nocapture", "--test-threads=1"])
++        .env(CHILD, &name)
++        .stdout(Stdio::piped())
++        .stderr(Stdio::piped())
++        .spawn()
++        .unwrap();
++    let mut cleanup = ChildProcess(Some(child));
++    let child = cleanup.0.as_mut().unwrap();
++    let deadline = Instant::now() + Duration::from_secs(10);
++    let timed_out = loop {
++        if child.try_wait().unwrap().is_some() {
++            break false;
++        }
++        if Instant::now() >= deadline {
++            child.kill().unwrap();
++            break true;
++        }
++        // This polling bounds the child lifetime only. The concurrent schedule
++        // below is established by channels and mutex ownership, never a delay.
++        thread::park_timeout(Duration::from_millis(5));
++    };
++    let output = cleanup.0.take().unwrap().wait_with_output().unwrap();
++    let log = format!(
++        "{}{}",
++        String::from_utf8_lossy(&output.stdout),
++        String::from_utf8_lossy(&output.stderr),
++    );
++    let scheduled = log.contains(SCHEDULE);
++    eprintln!(
++        "FAILOVER_LOCK_ORACLE child_timed_out={timed_out} scheduled={scheduled} status={}\n{log}",
++        output.status,
++    );
++    assert!(
++        !timed_out,
++        "child exceeded its safety deadline; deterministic schedule reached={scheduled}"
++    );
++    assert!(
++        output.status.success(),
++        "child failed before completing ABORT"
++    );
++    assert!(scheduled && log.contains(COMPLETE));
++}
++
++fn target() -> SocketAddr {
++    ([127, 0, 0, 1], 1).into()
++}
++
++fn install_attempt(shared: &Waiters, generation: u64) -> Arc<Attempt> {
++    let attempt = Arc::new(Attempt {
++        generation,
++        phase: AtomicU8::new(WAITING),
++        target: Some(target()),
++        deadline: None,
++        force: false,
++    });
++    assert!(
++        shared
++            .failover
++            .active
++            .lock()
++            .unwrap()
++            .replace(attempt.clone())
++            .is_none()
++    );
++    shared.follower.coordinating(true);
++    shared.clients.failover_request(generation);
++    attempt
++}
++
++fn abort(shared: &Waiters) -> Vec<u8> {
++    let mut reply = Vec::new();
++    shared
++        .failover
++        .command(
++            shared,
++            Args::from_spans(b"FAILOVERABORT", &[(0, 8), (8, 13)]),
++            &mut reply,
++        )
++        .unwrap();
++    reply
++}
++
++fn abort_with_history(transaction: bool) {
++    let db = Arc::new(Memory::new(1));
++    let shared = Arc::new(Waiters::default());
++    shared.primary.enable(&*db).unwrap();
++    Engine::put(
++        &*db,
++        b"native-tail",
++        &nazo_state::native::encode_string(b"before"),
++        None,
++    )
++    .unwrap();
++    let initial = shared.primary.failover_cursor(&*db);
++    assert!(initial.1 > 0);
++    let attempt = install_attempt(&shared, 1);
++    shared.clients.failover_quiesce(&*db, attempt.generation);
++
++    let mut session = test_support::session(&shared);
++    if transaction {
++        let mut queued = Vec::new();
++        test_support::command(&*db, &mut session, &shared, &[b"MULTI"], &mut queued).unwrap();
++        assert_eq!(queued, b"+OK\r\n");
++        queued.clear();
++        test_support::command(
++            &*db,
++            &mut session,
++            &shared,
++            &[b"FAILOVER", b"ABORT"],
++            &mut queued,
++        )
++        .unwrap();
++        assert_eq!(queued, b"+QUEUED\r\n");
++    }
++    let args = if transaction {
++        Args::from_spans(b"EXEC", &[(0, 4)])
++    } else {
++        Args::from_spans(b"FAILOVERABORT", &[(0, 8), (8, 13)])
++    };
++    let record = session.record.clone();
++    let activity =
++        shared
++            .clients
++            .admit_command(&record, session.pause_barrier(args), false, || {
++                session.pause_classification(args)
++            });
++    assert!(matches!(activity, Admission::Active { .. }));
++    // Both direct FAILOVER and EXEC own this history guard in the reactor.
++    let history = shared.primary.lock_if_active().unwrap();
++    let (entered, entering) = mpsc::channel();
++    let (release, released) = mpsc::channel();
++    let (captured, capture) = mpsc::channel();
++    let switching_db = db.clone();
++    let switching_shared = shared.clone();
++    let switching_attempt = attempt.clone();
++    let worker = thread::spawn(move || {
++        switching_shared.failover.begin_switch(
++            &switching_shared,
++            &switching_attempt,
++            target(),
++            || {
++                entered.send(()).unwrap();
++                released.recv_timeout(Duration::from_secs(5)).unwrap();
++                let cursor = switching_shared.primary.failover_cursor(&*switching_db);
++                captured.send(cursor.clone()).unwrap();
++                cursor
++            },
++        )
++    });
++    entering.recv_timeout(Duration::from_secs(5)).unwrap();
++    let active_available = shared.failover.active.try_lock().is_ok();
++    // A native host write is independent of client admission. The real cursor
++    // must include this tail after acquiring history; ABORT must retain it.
++    Engine::put(
++        &*db,
++        b"native-tail",
++        &nazo_state::native::encode_string(b"after"),
++        None,
++    )
++    .unwrap();
++    println!(
++        "{SCHEDULE} history_owned=true active_available={active_available} exec={transaction}"
++    );
++    release.send(()).unwrap();
++    let reply = if transaction {
++        let mut reply = Vec::new();
++        test_support::command(&*db, &mut session, &shared, &[b"EXEC"], &mut reply).unwrap();
++        reply
++    } else {
++        abort(&shared)
++    };
++    // The parent implementation cannot reach this release: ABORT waits for
++    // active while the handoff worker waits for this exact history mutex.
++    drop(history);
++    drop(activity);
++    let switched = worker.join().unwrap().unwrap();
++    let captured = capture.recv_timeout(Duration::from_secs(5)).unwrap();
++    shared.clients.failover_resume(&*db, attempt.generation);
++    assert_eq!(
++        reply,
++        if transaction {
++            b"*1\r\n+OK\r\n".as_slice()
++        } else {
++            b"+OK\r\n"
++        },
++    );
++    assert!(active_available, "cursor pinned the failover active mutex");
++    assert!(!switched, "an aborted attempt started a role transition");
++    assert_eq!(attempt.phase.load(Ordering::Acquire), CANCELLED);
++    assert!(!shared.failover.active());
++    assert!(!shared.follower.active());
++    assert!(!shared.clients.pause_active());
++    assert_eq!(captured.0, initial.0);
++    assert!(
++        captured.1 > initial.1,
++        "handoff reused its old native cursor"
++    );
++    assert_eq!(captured.1, shared.primary.offset());
++    assert_eq!(
++        Engine::get(&*db, b"native-tail", |value| value.map(<[u8]>::to_vec)).unwrap(),
++        Some(nazo_state::native::encode_string(b"after")),
++    );
++    println!("{COMPLETE} exec={transaction}");
++}
++
++#[test]
++fn direct_abort_completes_while_handoff_waits_for_history() {
++    bounded(
++        "direct_abort_completes_while_handoff_waits_for_history",
++        || abort_with_history(false),
++    );
++}
++
++#[test]
++fn exec_abort_completes_while_handoff_waits_for_history() {
++    bounded(
++        "exec_abort_completes_while_handoff_waits_for_history",
++        || abort_with_history(true),
++    );
++}
++
++#[test]
++fn a_cancelled_attempt_cannot_switch_or_resume_its_replacement() {
++    let db = Memory::new(1);
++    let shared = Waiters::default();
++    shared.primary.enable(&db).unwrap();
++    let old = install_attempt(&shared, 1);
++    assert_eq!(abort(&shared), b"+OK\r\n");
++    let replacement = install_attempt(&shared, 2);
++    assert!(
++        !shared
++            .failover
++            .begin_switch(&shared, &old, target(), || shared
++                .primary
++                .failover_cursor(&db))
++            .unwrap()
++    );
++    let still_current = shared
++        .failover
++        .active
++        .lock()
++        .unwrap()
++        .as_ref()
++        .is_some_and(|current| Arc::ptr_eq(current, &replacement));
++    shared.clients.failover_resume(&db, old.generation);
++    let replacement_still_paused = shared.clients.pause_active();
++    let replacement_phase = replacement.phase.load(Ordering::Acquire);
++    let remained_primary = !shared.follower.active();
++    assert_eq!(abort(&shared), b"+OK\r\n");
++    shared.clients.failover_resume(&db, replacement.generation);
++    assert!(still_current);
++    assert!(replacement_still_paused);
++    assert!(remained_primary);
++    assert_eq!(old.phase.load(Ordering::Acquire), CANCELLED);
++    assert_eq!(replacement_phase, WAITING);
++    assert!(!shared.clients.pause_active());
++}
++
++#[test]
++fn handoff_captures_current_native_history_before_transport_failure() {
++    let db = Memory::new(1);
++    let shared = Waiters::default();
++    shared.primary.enable(&db).unwrap();
++    let initial = shared.primary.failover_cursor(&db);
++    let attempt = install_attempt(&shared, 1);
++    shared.clients.failover_quiesce(&db, attempt.generation);
++    Engine::put(
++        &db,
++        b"native-tail",
++        &nazo_state::native::encode_string(b"committed"),
++        None,
++    )
++    .unwrap();
++    let mut observed = None;
++    let result = shared
++        .failover
++        .begin_switch(&shared, &attempt, target(), || {
++            let cursor = shared.primary.failover_cursor(&db);
++            observed = Some(cursor.clone());
++            cursor
++        });
++    let phase = attempt.phase.load(Ordering::Acquire);
++    assert_eq!(abort(&shared), b"+OK\r\n");
++    shared.clients.failover_resume(&db, attempt.generation);
++    let captured = observed.unwrap();
++    assert_eq!(
++        result.unwrap_err().to_string(),
++        "replication transport unavailable"
++    );
++    assert_eq!(phase, SWITCHING);
++    assert_eq!(captured.0, initial.0);
++    assert!(captured.1 > initial.1);
++    assert_eq!(captured.1, shared.primary.offset());
++    assert!(!shared.failover.active());
++    assert!(!shared.follower.active());
++    assert!(!shared.clients.pause_active());
++    assert_eq!(
++        Engine::get(&db, b"native-tail", |value| value.map(<[u8]>::to_vec)).unwrap(),
++        Some(nazo_state::native::encode_string(b"committed")),
++    );
++}
+diff --git a/crates/nazo-state-server/src/sentinel/monitor.rs b/crates/nazo-state-server/src/sentinel/monitor.rs
+--- a/crates/nazo-state-server/src/sentinel/monitor.rs
++++ b/crates/nazo-state-server/src/sentinel/monitor.rs
+@@ -10,6 +10,9 @@
+     time::{Duration, Instant, SystemTime},
+ };
+ 
++#[cfg(test)]
++#[path = "peer_identity_tests.rs"]
++mod peer_identity_tests;
+ #[cfg(test)]
+ #[path = "timeout_tests.rs"]
+ mod timeout_tests;
+diff --git a/crates/nazo-state-server/src/sentinel/peer_identity_tests.rs b/crates/nazo-state-server/src/sentinel/peer_identity_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/nazo-state-server/src/sentinel/peer_identity_tests.rs
+@@ -0,0 +1,577 @@
++//! Real monitor scheduling against one loopback endpoint with two monitor identities.
++use super::*;
++use crate::{
++    resp::{self, Args},
++    resp_codec::{self, Frame, Limits, RespVersion},
++    sentinel::{CONFIG, Options},
++};
++use std::{
++    fs::{self, File},
++    io::{Read, Write},
++    net::{TcpListener, TcpStream},
++    path::PathBuf,
++    process::Command,
++    sync::{
++        Arc, Mutex,
++        atomic::{AtomicBool, Ordering},
++    },
++    thread::JoinHandle,
++};
++
++fn isolated(name: &str, run: impl FnOnce()) {
++    const KEY: &str = "NAZO_SENTINEL_PEER_IDENTITY_ORACLE";
++    if std::env::var(KEY).as_deref() == Ok(name) {
++        run();
++        return;
++    }
++    let status = Command::new(std::env::current_exe().unwrap())
++        .args([
++            "--exact",
++            &format!("sentinel::monitor::peer_identity_tests::{name}"),
++            "--nocapture",
++        ])
++        .env(KEY, name)
++        .env("RUST_TEST_THREADS", "1")
++        .status()
++        .unwrap();
++    assert!(
++        status.success(),
++        "isolated Sentinel oracle {name}: {status}"
++    );
++}
++
++#[derive(Clone, Default, Debug)]
++struct Observations {
++    connections: usize,
++    rejected: usize,
++    info: BTreeMap<String, usize>,
++    active: BTreeMap<String, usize>,
++}
++
++struct Connection {
++    observations: Arc<Mutex<Observations>>,
++    user: String,
++}
++
++impl Connection {
++    fn new(observations: Arc<Mutex<Observations>>) -> Self {
++        let user = "anonymous".to_owned();
++        *observations
++            .lock()
++            .unwrap()
++            .active
++            .entry(user.clone())
++            .or_default() += 1;
++        Self { observations, user }
++    }
++
++    fn authenticate(&mut self, user: String) {
++        let mut observations = self.observations.lock().unwrap();
++        *observations.active.get_mut(&self.user).unwrap() -= 1;
++        *observations.active.entry(user.clone()).or_default() += 1;
++        self.user = user;
++    }
++}
++
++impl Drop for Connection {
++    fn drop(&mut self) {
++        let mut observations = self
++            .observations
++            .lock()
++            .unwrap_or_else(|poison| poison.into_inner());
++        *observations.active.get_mut(&self.user).unwrap() -= 1;
++    }
++}
++
++struct Node {
++    address: Address,
++    observations: Arc<Mutex<Observations>>,
++    stop: Arc<AtomicBool>,
++    worker: Option<JoinHandle<()>>,
++}
++
++fn request(
++    socket: &mut TcpStream,
++    input: &mut Vec<u8>,
++    decoder: &mut resp_codec::Decoder,
++    stop: &AtomicBool,
++) -> io::Result<Option<Vec<Vec<u8>>>> {
++    while !stop.load(Ordering::Acquire) {
++        if let Some((frame, consumed)) = decoder
++            .decode(
++                input,
++                RespVersion::Resp2,
++                Limits {
++                    max_frame: 64 * 1024,
++                    max_bulk: 64 * 1024,
++                    max_items: 64,
++                },
++            )
++            .map_err(io::Error::other)?
++        {
++            let Frame::Array(words) = frame else {
++                return Err(io::Error::other("expected command array"));
++            };
++            let words = words
++                .into_iter()
++                .map(|word| match word {
++                    Frame::Bulk(value) => Ok(value.to_vec()),
++                    _ => Err(io::Error::other("expected command bulk argument")),
++                })
++                .collect::<io::Result<Vec<_>>>()?;
++            input.drain(..consumed);
++            return Ok(Some(words));
++        }
++        let mut bytes = [0; 4096];
++        match socket.read(&mut bytes) {
++            Ok(0) => return Ok(None),
++            Ok(n) => input.extend_from_slice(&bytes[..n]),
++            Err(error)
++                if matches!(
++                    error.kind(),
++                    io::ErrorKind::WouldBlock
++                        | io::ErrorKind::TimedOut
++                        | io::ErrorKind::Interrupted
++                ) => {}
++            Err(error) => return Err(error),
++        }
++    }
++    Ok(None)
++}
++
++fn command_name(base: &str, user: &str) -> String {
++    if user == "anonymous" {
++        base.to_owned()
++    } else {
++        format!("{base}_{}", user.to_ascii_uppercase())
++    }
++}
++
++fn serve(mut socket: TcpStream, observations: Arc<Mutex<Observations>>, stop: Arc<AtomicBool>) {
++    socket
++        .set_read_timeout(Some(Duration::from_millis(50)))
++        .unwrap();
++    socket
++        .set_write_timeout(Some(Duration::from_millis(50)))
++        .unwrap();
++    socket.set_nodelay(true).unwrap();
++    let mut input = Vec::new();
++    let mut decoder = resp_codec::Decoder::default();
++    let mut connection = Connection::new(observations.clone());
++    while let Ok(Some(words)) = request(&mut socket, &mut input, &mut decoder, &stop) {
++        let mut reply = Vec::new();
++        if words.len() == 3
++            && words[0] == b"AUTH"
++            && matches!(words[1].as_slice(), b"alpha" | b"beta" | b"gamma")
++            && words[2] == [words[1].as_slice(), b"-pass"].concat()
++        {
++            connection.authenticate(String::from_utf8(words[1].clone()).unwrap());
++            reply.extend_from_slice(b"+OK\r\n");
++        } else if words.len() == 1 && words[0] == command_name("PING", &connection.user).as_bytes()
++        {
++            reply.extend_from_slice(b"+PONG\r\n");
++        } else if words.len() == 1 && words[0] == command_name("INFO", &connection.user).as_bytes()
++        {
++            *observations
++                .lock()
++                .unwrap()
++                .info
++                .entry(connection.user.clone())
++                .or_default() += 1;
++            let info = format!(
++                "role:master\r\nrun_id:5555555555555555555555555555555555555555\r\nauth_context:{}\r\n",
++                connection.user
++            );
++            resp::bulk(&mut reply, Some(info.as_bytes()));
++        } else if words.len() == 3
++            && words[0] == command_name("PUBLISH", &connection.user).as_bytes()
++        {
++            reply.extend_from_slice(b":0\r\n");
++        } else if words.len() == 2 && words[0] == b"SUBSCRIBE" && words[1] == b"__sentinel__:hello"
++        {
++            reply.extend_from_slice(b"*3\r\n");
++            resp::bulk(&mut reply, Some(b"subscribe"));
++            resp::bulk(&mut reply, Some(b"__sentinel__:hello"));
++            resp::int(&mut reply, 1);
++        } else {
++            observations.lock().unwrap().rejected += 1;
++            reply.extend_from_slice(b"-ERR wrong monitor authentication or command rename\r\n");
++        }
++        if socket.write_all(&reply).is_err() {
++            return;
++        }
++    }
++}
++
++impl Node {
++    fn new() -> Self {
++        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++        let socket = listener.local_addr().unwrap();
++        listener.set_nonblocking(true).unwrap();
++        let address = Address::new(socket.ip().to_string(), socket.port()).unwrap();
++        let observations = Arc::new(Mutex::new(Observations::default()));
++        let stop = Arc::new(AtomicBool::new(false));
++        let child_stop = stop.clone();
++        let child_observations = observations.clone();
++        let worker = thread::spawn(move || {
++            let mut connections = Vec::new();
++            while !child_stop.load(Ordering::Acquire) {
++                match listener.accept() {
++                    Ok((socket, _)) => {
++                        child_observations.lock().unwrap().connections += 1;
++                        let observations = child_observations.clone();
++                        let stop = child_stop.clone();
++                        connections.push(thread::spawn(move || serve(socket, observations, stop)));
++                    }
++                    Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
++                        thread::sleep(Duration::from_millis(1));
++                    }
++                    Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
++                    Err(error) => panic!("loopback accept: {error}"),
++                }
++            }
++            for connection in connections {
++                connection.join().unwrap();
++            }
++        });
++        Self {
++            address,
++            observations,
++            stop,
++            worker: Some(worker),
++        }
++    }
++}
++
++impl Drop for Node {
++    fn drop(&mut self) {
++        self.stop.store(true, Ordering::Release);
++        if let Some(worker) = self.worker.take() {
++            let _ = worker.join();
++        }
++    }
++}
++
++struct Harness {
++    sentinel: Option<Arc<Sentinel>>,
++    node: Node,
++    directory: PathBuf,
++}
++
++fn call(this: &Sentinel, words: &[&str]) {
++    let mut bytes = Vec::new();
++    let spans = words
++        .iter()
++        .map(|word| {
++            let start = bytes.len();
++            bytes.extend_from_slice(word.as_bytes());
++            (start, bytes.len())
++        })
++        .collect::<Vec<_>>();
++    let mut reply = Vec::new();
++    assert!(this.command(
++        Args::from_spans(&bytes, &spans),
++        RespVersion::Resp2,
++        &mut reply
++    ));
++    assert_eq!(reply, b"+OK\r\n", "configuration command {words:?}");
++}
++
++fn wait_until(mut ready: impl FnMut() -> bool) -> bool {
++    let deadline = Instant::now() + Duration::from_secs(5);
++    while !ready() {
++        if Instant::now() >= deadline {
++            return false;
++        }
++        thread::sleep(Duration::from_millis(1));
++    }
++    true
++}
++
++fn configure_identity(this: &Sentinel, monitor: &str, user: &str) {
++    call(
++        this,
++        &[
++            "SENTINEL",
++            "SET",
++            monitor,
++            "auth-user",
++            user,
++            "auth-pass",
++            &format!("{user}-pass"),
++            "rename-command",
++            "PING",
++            &command_name("PING", user),
++            "rename-command",
++            "INFO",
++            &command_name("INFO", user),
++            "rename-command",
++            "PUBLISH",
++            &command_name("PUBLISH", user),
++        ],
++    );
++}
++
++impl Harness {
++    fn new(distinct_auth: bool) -> Self {
++        let directory = std::env::temp_dir().join(format!(
++            "nazo-sentinel-peer-identity-{}-{}",
++            std::process::id(),
++            SystemTime::now()
++                .duration_since(SystemTime::UNIX_EPOCH)
++                .unwrap()
++                .as_nanos()
++        ));
++        fs::create_dir(&directory).unwrap();
++        let file = directory.join("state.json");
++        assert!(
++            CONFIG
++                .set(Options {
++                    file: file.clone(),
++                    deny_scripts: true
++                })
++                .is_ok()
++        );
++        let node = Node::new();
++        let sentinel = Arc::new(Sentinel {
++            state: Mutex::new(State::default()),
++            address: "127.0.0.1:26379".parse().unwrap(),
++            channels: Default::default(),
++            scripts: Default::default(),
++            unsynced: AtomicBool::new(false),
++            _file_lock: File::create(file.with_extension("lock")).unwrap(),
++        });
++        sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
++        let period = if distinct_auth { "50" } else { "60000" };
++        call(
++            &sentinel,
++            &[
++                "SENTINEL",
++                "DEBUG",
++                "PING-PERIOD",
++                period,
++                "INFO-PERIOD",
++                period,
++            ],
++        );
++        for name in ["alpha", "beta"] {
++            call(
++                &sentinel,
++                &[
++                    "SENTINEL",
++                    "MONITOR",
++                    name,
++                    "127.0.0.1",
++                    &node.address.port.to_string(),
++                    "1",
++                ],
++            );
++            call(
++                &sentinel,
++                &["SENTINEL", "SET", name, "down-after-milliseconds", "60000"],
++            );
++            if distinct_auth {
++                configure_identity(&sentinel, name, name);
++            }
++        }
++        // Configuration is complete before starting the production loop; no
++        // test-written peer cache or alternative polling path is involved.
++        start(Arc::downgrade(&sentinel)).unwrap();
++        Self {
++            sentinel: Some(sentinel),
++            node,
++            directory,
++        }
++    }
++
++    fn sentinel(&self) -> &Sentinel {
++        self.sentinel.as_ref().unwrap()
++    }
++
++    fn monitor_as(&self, monitor: &str, user: &str) {
++        call(
++            self.sentinel(),
++            &[
++                "SENTINEL",
++                "MONITOR",
++                monitor,
++                "127.0.0.1",
++                &self.node.address.port.to_string(),
++                "1",
++            ],
++        );
++        configure_identity(self.sentinel(), monitor, user);
++    }
++
++    fn observations(&self) -> Observations {
++        self.node.observations.lock().unwrap().clone()
++    }
++
++    fn info_matches(&self, monitor: &str, user: &str) -> bool {
++        self.sentinel().state.lock().unwrap().masters[monitor]
++            .node
++            .info
++            .as_ref()
++            .is_some_and(|info| info.contains(&format!("auth_context:{user}\r\n")))
++    }
++}
++
++impl Drop for Harness {
++    fn drop(&mut self) {
++        if let Some(sentinel) = self.sentinel.take() {
++            sentinel
++                .state
++                .lock()
++                .unwrap_or_else(|poison| poison.into_inner())
++                .masters
++                .clear();
++            let weak = Arc::downgrade(&sentinel);
++            drop(sentinel);
++            let _ = wait_until(|| weak.strong_count() == 0);
++        }
++        let _ = fs::remove_dir_all(&self.directory);
++    }
++}
++
++#[test]
++fn same_address_monitors_each_receive_health_and_info() {
++    isolated("same_address_monitors_each_receive_health_and_info", || {
++        let harness = Harness::new(false);
++        let both_observed = wait_until(|| {
++            let state = harness.sentinel().state.lock().unwrap();
++            ["alpha", "beta"].iter().all(|name| {
++                let m = &state.masters[*name];
++                m.node.last_ok.is_some() && m.node.info.is_some()
++            })
++        });
++        let alpha_observed = harness.sentinel().state.lock().unwrap().masters["alpha"]
++            .node
++            .info
++            .is_some();
++        assert!(alpha_observed, "the loopback peer must be healthy");
++        assert!(
++            both_observed,
++            "both accepted monitor identities must receive the healthy peer's observations"
++        );
++        let observations = harness.node.observations.lock().unwrap().clone();
++        assert_eq!(observations.rejected, 0);
++        assert_eq!(
++            observations.connections, 4,
++            "each monitor owns one reused command and one subscription connection"
++        );
++    });
++}
++
++#[test]
++fn same_address_monitors_keep_auth_rename_and_connection_reuse() {
++    isolated(
++        "same_address_monitors_keep_auth_rename_and_connection_reuse",
++        || {
++            let harness = Harness::new(true);
++            let repeated = wait_until(|| {
++                let observations = harness.node.observations.lock().unwrap();
++                ["alpha", "beta"]
++                    .iter()
++                    .all(|name| observations.info.get(*name).copied().unwrap_or(0) >= 4)
++            });
++            assert!(
++                repeated,
++                "both monitor identities must complete repeated probe rounds"
++            );
++            let state = harness.sentinel().state.lock().unwrap().clone();
++            for name in ["alpha", "beta"] {
++                assert!(
++                    state.masters[name]
++                        .node
++                        .info
++                        .as_ref()
++                        .unwrap()
++                        .contains(&format!("auth_context:{name}\r\n")),
++                    "INFO must retain the monitor's own auth and rename context"
++                );
++            }
++            let observations = harness.node.observations.lock().unwrap().clone();
++            assert_eq!(
++                observations.rejected, 0,
++                "commands must use their own auth and rename settings"
++            );
++            assert_eq!(
++                observations.connections, 4,
++                "repeated probes must reuse each monitor's own pair of connections"
++            );
++
++            configure_identity(harness.sentinel(), "alpha", "gamma");
++            assert!(
++                wait_until(|| {
++                    let observations = harness.observations();
++                    observations.info.get("gamma").copied().unwrap_or(0) >= 4
++                        && observations.active.get("alpha").copied().unwrap_or(0) == 0
++                        && harness.info_matches("alpha", "gamma")
++                }),
++                "auth/rename changes must replace only that monitor's connections and observations"
++            );
++            let observations = harness.observations();
++            assert_eq!(observations.connections, 6);
++            assert_eq!(observations.active.get("beta"), Some(&2));
++            assert_eq!(observations.active.get("gamma"), Some(&2));
++            assert_eq!(observations.rejected, 0);
++
++            call(harness.sentinel(), &["SENTINEL", "REMOVE", "beta"]);
++            assert!(
++                wait_until(|| harness
++                    .observations()
++                    .active
++                    .get("beta")
++                    .copied()
++                    .unwrap_or(0)
++                    == 0),
++                "removing a monitored name must drop its command and subscription sockets"
++            );
++            let removed = harness.observations();
++            assert_eq!(removed.active.get("gamma"), Some(&2));
++            assert_eq!(
++                removed.connections, 6,
++                "removing beta must retain alpha's gamma-auth connections"
++            );
++
++            let prior_beta = removed.info.get("beta").copied().unwrap_or(0);
++            harness.monitor_as("beta", "beta");
++            assert!(
++                wait_until(|| {
++                    harness
++                        .observations()
++                        .info
++                        .get("beta")
++                        .copied()
++                        .unwrap_or(0)
++                        >= prior_beta + 4
++                        && harness.info_matches("beta", "beta")
++                }),
++                "re-adding a name after removal must acquire fresh observations"
++            );
++            let readded = harness.observations();
++            assert_eq!(readded.active.get("beta"), Some(&2));
++            assert_eq!(readded.active.get("gamma"), Some(&2));
++            let prior_gamma = readded.info.get("gamma").copied().unwrap_or(0);
++            let prior_beta = readded.info.get("beta").copied().unwrap_or(0);
++            assert!(wait_until(|| {
++                let observations = harness.observations();
++                observations.info.get("beta").copied().unwrap_or(0) >= prior_beta + 4
++                    && observations.info.get("gamma").copied().unwrap_or(0) >= prior_gamma + 4
++            }));
++            let reused = harness.observations();
++            assert_eq!(
++                reused.connections, readded.connections,
++                "stable re-added monitors must reuse their connections"
++            );
++            assert_eq!(reused.rejected, 0);
++
++            call(harness.sentinel(), &["SENTINEL", "REMOVE", "alpha"]);
++            call(harness.sentinel(), &["SENTINEL", "REMOVE", "beta"]);
++            assert!(
++                wait_until(|| harness.observations().active.values().sum::<usize>() == 0),
++                "all removed monitor caches must shrink while Sentinel itself remains alive"
++            );
++        },
++    );
++}

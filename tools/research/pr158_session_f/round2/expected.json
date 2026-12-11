@@ -1,0 +1,202 @@
+{
+  "base": "d8260af048dfd801becb3e0546abaf9bea29afc6",
+  "status": "not compiled or executed",
+  "tests": [
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_does_not_promote_a_replacement_force_election",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_does_not_consume_a_newer_certified_election",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_rechecks_current_voter_roles",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_rechecks_current_voter_slots",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_rechecks_current_quorum",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::progress_rejects_an_election_older_than_current_epoch",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "a stale progress decision must not promote the current election"
+      ]
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::force_requires_current_unique_quorum_votes",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-election",
+      "test": "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::direct_saveconfig_prepare_failure_keeps_service_and_can_retry",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "assertion failed: !fixture.cluster().routing_fenced()"
+      ]
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::direct_saveconfig_rename_failure_keeps_service_and_can_retry",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "assertion failed: !fixture.cluster().routing_fenced()"
+      ]
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::direct_saveconfig_success_keeps_routing_and_native_search",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::saveconfig_cannot_clear_an_existing_mutation_fence",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::exec_saveconfig_storage_rejection_discards_the_prepared_image",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::exec_saveconfig_success_respects_the_prepared_commit_boundary",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "cluster-save-current",
+      "test": "cluster::pending_tests::save_current::exec_saveconfig_postcommit_publish_failure_keeps_existing_fence",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "replication-failover-lock",
+      "test": "replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "FAILOVER_LOCK_ORACLE child_timed_out=true scheduled=true",
+        "FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=false"
+      ]
+    },
+    {
+      "group": "replication-failover-lock",
+      "test": "replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "FAILOVER_LOCK_ORACLE child_timed_out=true scheduled=true",
+        "FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=false"
+      ]
+    },
+    {
+      "group": "replication-failover-lock",
+      "test": "replication::failover::lock_tests::a_cancelled_attempt_cannot_switch_or_resume_its_replacement",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "replication-failover-lock",
+      "test": "replication::failover::lock_tests::handoff_captures_current_native_history_before_transport_failure",
+      "parent_expected_pass": true,
+      "candidate_expected_pass": true
+    },
+    {
+      "group": "sentinel-peer-identity",
+      "test": "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "both accepted monitor identities must receive the healthy peer's observations"
+      ]
+    },
+    {
+      "group": "sentinel-peer-identity",
+      "test": "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+      "parent_expected_pass": false,
+      "candidate_expected_pass": true,
+      "parent_failure_markers": [
+        "both monitor identities must complete repeated probe rounds"
+      ]
+    }
+  ],
+  "test_files": [
+    "crates/nazo-state-server/src/cluster/election_tests.rs",
+    "crates/nazo-state-server/src/cluster/pending_tests.rs",
+    "crates/nazo-state-server/src/replication/failover/lock_tests.rs",
+    "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs"
+  ],
+  "expected_parent": {
+    "pass": 11,
+    "fail": 12
+  },
+  "common_test_sha256": {
+    "crates/nazo-state-server/src/cluster/election_tests.rs": "3737a61c53bad2b2e3ceced64d3b6b75d2b177516d1dbc7292c1ec9bb1662c0d",
+    "crates/nazo-state-server/src/cluster/pending_tests.rs": "3b6ecca4e4f804aa3059cbea4a518431667dda31a29c3e3e95590bc94b8df2de",
+    "crates/nazo-state-server/src/replication/failover/lock_tests.rs": "23e81bc5d848ca6f5618f8cc48ec03501abcdc77d6548ac7206dcf246312448a",
+    "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": "7bcbd06a671040d62e44b93b9c9c8f1cb97834a242b2ea04fc6b3c898e1bb217"
+  },
+  "patch_sha256": {
+    "common.patch": "c5f255290b44766c3d1c1f04efa65101d439422c5f0d874d7bbb6ec47ef115ab",
+    "candidate.patch": "604034616ed6b22fe465b45a9b2da2a55aee19b33d2b2b1a06c2651d93aa3a47"
+  }
+}
