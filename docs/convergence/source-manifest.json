@@ -9054,8 +9054,8 @@
       "sha256": "90cfcbd59f24ba90153c0d0654eaa9fa08812f1ab0f5d1d4a81913698176f4c4"
     },
     "tools/redis_compat/persistence.py": {
-      "bytes": 12409,
-      "sha256": "989787f018bf1b296fe1750de7db72ac2e53d7ae8c93f6320faed502d4eff49b"
+      "bytes": 12366,
+      "sha256": "021ade41e9b94a82ba37ee4e45e060108ebe6d2491a4d74dbaf26efebb7e466e"
     },
     "tools/redis_compat/pr158_performance/.gitignore": {
       "bytes": 13,
@@ -9178,8 +9178,8 @@
       "sha256": "8a92ea9387948d465d36474def652c51972e47f29038fffddd3e9c98339f43b9"
     },
     "tools/redis_compat/search_cluster_catalog.py": {
-      "bytes": 17947,
-      "sha256": "36a89d1058b839e19697522049a5a7ec49f1f48ebf3c6de600467c3ad5b2e75c"
+      "bytes": 17661,
+      "sha256": "9de7698fd5665a02a35c9f21eb881821287e5f4316c4027c753b171a6e5e21b3"
     },
     "tools/redis_compat/search_cluster_catalog_timeout.py": {
       "bytes": 7674,
@@ -9406,8 +9406,8 @@
       "sha256": "d0d6b8f830f3057532c221f2b95b7ae5b56a656b35ca69ce6b9d60ddd9c42aff"
     },
     "tools/redis_compat/streams.py": {
-      "bytes": 10162,
-      "sha256": "7e299e2987b018b03337ca54aa4f10d56dd3fd43feed5d671bc02cf8df6d13dd"
+      "bytes": 10179,
+      "sha256": "8ee8be6aef02be9367c52c8d4608f164774a4149a69aa751ea28d17e0ce7365c"
     },
     "tools/redis_compat/string_cases.py": {
       "bytes": 6389,
@@ -9474,8 +9474,8 @@
       "sha256": "185b4e8183b4f31bb4e0ba08aa3b0c1b79a875bafeffdfa4ee5f16d3081ffcb2"
     },
     "tools/redis_compat/topology.py": {
-      "bytes": 8189,
-      "sha256": "2daa60698d9d2147be76e548792544d25d3c43e3dd6a29ace1b19daa4e27ecce"
+      "bytes": 8411,
+      "sha256": "09b26c5ad5a3530925a7ed14a83294bd04a554cc31e9273c341164f427a22a11"
     },
     "tools/redis_compat/tracking_expiry.py": {
       "bytes": 8924,

@@ -11,8 +11,8 @@ from matrix import reference, running
 from wire import Connection
 
 
-def server(binary, directory, mode=None, extra_args=(), clients=32):
-    cmd = [binary, "127.0.0.1:0", str(clients)]
+def server(binary, directory, mode=None, extra_args=(), clients=32, *, port=0):
+    cmd = [binary, f"127.0.0.1:{port}", str(clients)]
     if mode:
         cmd.extend([directory / "data", mode])
     cmd.extend(extra_args)

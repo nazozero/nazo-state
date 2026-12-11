@@ -4,21 +4,20 @@ from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import shutil
-import socket
 from tempfile import TemporaryDirectory
 import time
 
 from matrix import running, PROFILE_MODULES
 from replication_offsets import eventually
 from streams import server
+from topology import free_port
 from wire import Connection
 
 
 @contextmanager
-def redis_server(args, directory, appendonly=False, extra_args=()):
-    with socket.socket() as temporary:
-        temporary.bind(('127.0.0.1', 0))
-        port = temporary.getsockname()[1]
+def redis_server(args, directory, appendonly=False, extra_args=(), *, port=None):
+    if port is None:
+        port = free_port()
     command = [args.redis_server, '--port', str(port), '--bind', '127.0.0.1', '--protected-mode', 'no',
                '--dir', str(directory), '--save', '', '--appendonly', 'yes' if appendonly else 'no',
                '--appendfsync', 'always', '--repl-diskless-sync-delay', '0']

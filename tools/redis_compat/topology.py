@@ -12,10 +12,18 @@ import time
 from wire import Connection
 
 
+def free_ports(count):
+    with ExitStack() as stack:
+        ports = []
+        for _ in range(count):
+            reservation = stack.enter_context(socket.socket())
+            reservation.bind(("127.0.0.1", 0))
+            ports.append(reservation.getsockname()[1])
+        return ports
+
+
 def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    return free_ports(1)[0]
 
 
 def wait_for(test, timeout=15):

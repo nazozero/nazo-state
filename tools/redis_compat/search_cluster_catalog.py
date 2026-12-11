@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from persistence import plain, redis_server
 from replication_offsets import info
 from streams import server
-from topology import free_port, wait_for
+from topology import free_ports, wait_for
 from wire import Connection
 
 
@@ -28,6 +28,17 @@ def trace_request(rows, clients, label, node, protocol, *command, client=None, v
     return response
 
 
+def cluster_node(args, implementation, directory, mode):
+    # Reserve both endpoints together so the client listener cannot get the bus port.
+    port, bus = free_ports(2)
+    extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
+             '--cluster-port', str(bus), '--cluster-node-timeout', '1000',
+             '--cluster-config-file', str(directory / 'nodes.conf')]
+    if implementation == 'redis':
+        return redis_server(args, directory, extra_args=extra, port=port)
+    return server(args.nazo_server, directory, mode, extra_args=extra, port=port)
+
+
 def exercise(args, implementation, mode, protocol):
     rows, retained = [], []
     with TemporaryDirectory(prefix='nazo-search-cluster-') as temporary:
@@ -37,13 +48,7 @@ def exercise(args, implementation, mode, protocol):
             ports, clients = [], []
             for directory in directories:
                 directory.mkdir()
-                extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                         '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                         '--cluster-config-file', str(directory / 'nodes.conf')]
-                process = (redis_server(args, directory, extra_args=extra)
-                           if implementation == 'redis'
-                           else server(args.nazo_server, directory, mode, extra_args=extra))
-                ports.append(stack.enter_context(process))
+                ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
                 clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
             created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
                                       *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
@@ -165,13 +170,7 @@ def replication_exercise(args, implementation, mode, protocol):
         for node in range(3):
             directory = root / str(node)
             directory.mkdir()
-            extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                     '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                     '--cluster-config-file', str(directory / 'nodes.conf')]
-            process = (redis_server(args, directory, extra_args=extra)
-                       if implementation == 'redis'
-                       else server(args.nazo_server, directory, mode, extra_args=extra))
-            ports.append(stack.enter_context(process))
+            ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
             clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
         created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
                                   *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
