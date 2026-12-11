@@ -1,0 +1,13 @@
+{
+  "schema": "session-g.results-sparse-manifest-observation.v1",
+  "at_utc": "2026-12-11T17:51:12.242733+00:00",
+  "original_tool_exit": 1,
+  "materialized_files": 852,
+  "missing_paths": 1686,
+  "other_failures": 0,
+  "all_missing_paths_skip_worktree": true,
+  "raw_report": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/results-sparse-manifest-check.raw.json",
+  "raw_bytes": 414165,
+  "raw_sha256": "84b2b4ef9fb1d0fc0d66e6b792415572a2760daa7a21c93deb2ab4551bf43c98",
+  "interpretation": "Original source_manifest check is not sparse-aware and was not declared passed. Validate original Git tree plus exact declared changed file hashes; do not delete missing original manifest entries or refetch unrelated history."
+}

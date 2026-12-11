@@ -1,0 +1,179 @@
+{
+  "schema": "pr158.session-g.ts-bind.fixed-resource-closeout.v1",
+  "generated_at_utc": "2026-12-11T17:49:53.650434+00:00",
+  "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+  "run_id": 48833474090,
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+  "verifier_sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7",
+  "first_audit_exit_code": 0,
+  "assertions": 41871,
+  "test_count": 42,
+  "actual_test_ELF_count": 4,
+  "all_original_resource_gates_passed": true,
+  "candidate_accepted": false,
+  "product_executed_by_auditor": false,
+  "parser_corrections_after_reading_this_run": 0,
+  "profiles": [
+    {
+      "profile": "timeseries-only",
+      "tests_passed": 21,
+      "all_ten_gates_pass": true,
+      "coordinator_bytes": [
+        128,
+        120
+      ],
+      "waiters_bytes": [
+        544,
+        544
+      ],
+      "coordinator_alignment": [
+        8,
+        8
+      ],
+      "waiters_alignment": null,
+      "caller_counts_parent": {
+        "bind": [
+          1,
+          32,
+          0,
+          0
+        ],
+        "first_dispatch": [
+          30,
+          11375,
+          4,
+          4
+        ],
+        "warm_dispatch": [
+          7,
+          247,
+          4,
+          0
+        ]
+      },
+      "caller_counts_candidate": {
+        "bind": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_dispatch": [
+          30,
+          11335,
+          4,
+          4
+        ],
+        "warm_dispatch": [
+          7,
+          247,
+          4,
+          0
+        ]
+      },
+      "bind_plus_first_requested_bytes": [
+        11407,
+        11335
+      ],
+      "test_elf_bytes": [
+        127917760,
+        128000656
+      ],
+      "test_elf_size_change_bytes": 82896,
+      "test_elf_size_attribution": "different cfg(test) rosters (10 vs 11); preserve values but no production binary-size conclusion",
+      "inventory_files": 173,
+      "unresolved": [],
+      "command_failures": []
+    },
+    {
+      "profile": "full-service",
+      "tests_passed": 21,
+      "all_ten_gates_pass": true,
+      "coordinator_bytes": [
+        144,
+        136
+      ],
+      "waiters_bytes": [
+        1256,
+        1256
+      ],
+      "coordinator_alignment": [
+        8,
+        8
+      ],
+      "waiters_alignment": null,
+      "caller_counts_parent": {
+        "bind": [
+          1,
+          32,
+          0,
+          0
+        ],
+        "first_dispatch": [
+          30,
+          11375,
+          4,
+          4
+        ],
+        "warm_dispatch": [
+          7,
+          247,
+          4,
+          0
+        ]
+      },
+      "caller_counts_candidate": {
+        "bind": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_dispatch": [
+          30,
+          11335,
+          4,
+          4
+        ],
+        "warm_dispatch": [
+          7,
+          247,
+          4,
+          0
+        ]
+      },
+      "bind_plus_first_requested_bytes": [
+        11407,
+        11335
+      ],
+      "test_elf_bytes": [
+        347072208,
+        347139848
+      ],
+      "test_elf_size_change_bytes": 67640,
+      "test_elf_size_attribution": "different cfg(test) rosters (10 vs 11); preserve values but no production binary-size conclusion",
+      "inventory_files": 175,
+      "unresolved": [],
+      "command_failures": []
+    }
+  ],
+  "new_source_blobs_hashed": 2,
+  "reused_source_digest_count": 2651,
+  "primary_report": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/fixed-resources-review.first.json",
+    "sha256": "83a40f821c3d9103b8a331366ccd89160d88e1edf482eca0a57306e9e50fa8d3",
+    "bytes": 42317
+  },
+  "updated_cache": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+    "sha256": "a69ff8ae63264b76a6c89c74fd04767ea43a8b672537b789c3588e29d488ba91",
+    "bytes": 428818
+  },
+  "scope": "Exact source/ELF/test observations and original caller-thread allocation/layout gates only. No total worker allocation, peak/PSS, CPU, throughput, startup P99, production code-size or integration acceptance.",
+  "known_original_failure_preserved": {
+    "run_id": 48831307928,
+    "result": "both parent builds failed E0277 at bind_tests.rs102/107, zero exact tests, no completed service test ELF; independently audited separately"
+  },
+  "identity_transfer_boundary": "This run uses 8ca, not checked product0a457. Production/common fixture equality can support a scoped follow-up argument; it does not relabel this run or replace exact checked-product ordinary CI/hot/all-thread tests."
+}

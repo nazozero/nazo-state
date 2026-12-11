@@ -1,0 +1,42 @@
+{
+  "schema": "session-g.bounded-native-git-source-audit.v1",
+  "started": "2026-12-11T17:20:27.046017+00:00",
+  "repo": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git",
+  "commits": [
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "fe94110dc9c9d8787d659b61307629c4955f02a9",
+    "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+    "4a2befe954171448f301977b6ca7b74d7938fdfa",
+    "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+    "0a457b40439fd92f8b18e8275fc6d7bb06031ebc"
+  ],
+  "history_depth": 1,
+  "filter": null,
+  "source_archives_or_model_transfer": false,
+  "timeout_seconds": 180,
+  "command": [
+    "git",
+    "-C",
+    "/workspace/scratch/024e410a9d99/g-ts-source-audit.git",
+    "fetch",
+    "--depth=1",
+    "--no-tags",
+    "https://github.com/nazozero/nazo-state.git",
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "fe94110dc9c9d8787d659b61307629c4955f02a9",
+    "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+    "4a2befe954171448f301977b6ca7b74d7938fdfa",
+    "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+    "0a457b40439fd92f8b18e8275fc6d7bb06031ebc"
+  ],
+  "exit_code": 0,
+  "ended": "2026-12-11T17:20:40.063276+00:00",
+  "trees": {
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+    "fe94110dc9c9d8787d659b61307629c4955f02a9": "87b0fd4e7999d684c1f0e09b24dc7453ce80b200",
+    "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b": "b8eaa55149f333bdfdc24cd9b397bd9eed573283",
+    "4a2befe954171448f301977b6ca7b74d7938fdfa": "90fa097ccad812f61600fe6d608e241801cbe0c5",
+    "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3": "065f35ac720d24a5b59988ac8f258b19c6906264",
+    "0a457b40439fd92f8b18e8275fc6d7bb06031ebc": "b41bcea0478c1f4f5d6b47a397b7eed027243897"
+  }
+}

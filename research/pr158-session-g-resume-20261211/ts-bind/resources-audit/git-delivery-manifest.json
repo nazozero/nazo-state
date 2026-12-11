@@ -1,0 +1,183 @@
+{
+  "schema": "pr158.session-g.ts-bind.compact-results-delivery.v1",
+  "generated_at_utc": "2026-12-11T17:49:53.652413+00:00",
+  "copy_to_results_git": [
+    {
+      "name": "verify.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.py",
+      "bytes": 52983,
+      "sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7"
+    },
+    {
+      "name": "verifier-static-review-execution-v3.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verifier-static-review-execution-v3.json",
+      "bytes": 7472,
+      "sha256": "d056b5fd147200390817c238df2b8168eeb021383048a6c4889192a19c820750"
+    },
+    {
+      "name": "self-check-twa-v3.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/self-check-twa-v3.json",
+      "bytes": 776,
+      "sha256": "3677023c2cbdab15b9b1c47547874f3e9acad5e35ab4774f460f07020f81a2e9"
+    },
+    {
+      "name": "first-failure-full-inputs.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-full-inputs.json",
+      "bytes": 1947,
+      "sha256": "99ef40130da9a2e82a67da3783a5b02aa3e35c9ec3b8067ea1207d934aeb61a2"
+    },
+    {
+      "name": "first-failure-review.full-first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-review.full-first.json",
+      "bytes": 27745,
+      "sha256": "3108df65e7dce03420286b9108ff3451e0a913f176a63298ea29f0f201eaacab"
+    },
+    {
+      "name": "first-failure-closeout.md",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-closeout.md",
+      "bytes": 5239,
+      "sha256": "56d68664216efed5acd65cabada00887ee36ee78610a8ba6bb775360dadd8182"
+    },
+    {
+      "name": "first-failure-closeout.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-closeout.json",
+      "bytes": 8145,
+      "sha256": "f3934e5f1537f624ad4908108ce8f59244a78e3e093483c807b131821858f888"
+    },
+    {
+      "name": "full-source-first-attempt-interrupted.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/full-source-first-attempt-interrupted.json",
+      "bytes": 984,
+      "sha256": "55942dc7b1d86b0a9075d923252e42b96bee70f2277c6645db7906d178fa44c6"
+    },
+    {
+      "name": "native-bulk-git-fetch.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+      "bytes": 1718,
+      "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432"
+    },
+    {
+      "name": "fixed-resources-inputs.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/fixed-resources-inputs.json",
+      "bytes": 1659,
+      "sha256": "53940a2c3352cb423e8155cd60893d6a33ca3a5d3e6d2aad408b5aae4923beb4"
+    },
+    {
+      "name": "fixed-resources-review.first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/fixed-resources-review.first.json",
+      "bytes": 42317,
+      "sha256": "83a40f821c3d9103b8a331366ccd89160d88e1edf482eca0a57306e9e50fa8d3"
+    },
+    {
+      "name": "fixed-resources-closeout.md",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/fixed-resources-closeout.md",
+      "bytes": 3730,
+      "sha256": "8b6e30dbc79450d8ee30beaf508f9cec823d9908bcac5e10d025d82ad5a8a5b4"
+    },
+    {
+      "name": "fixed-resources-closeout.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/fixed-resources-closeout.json",
+      "bytes": 4692,
+      "sha256": "7af8184d5e7c8ec9c5a412bca0f4b949003e559f45ec9a37b3b831eacbc76cf7"
+    }
+  ],
+  "preserved_trace_or_reusable_cache_reference_only": [
+    {
+      "name": "verify.execution-recon-draft.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.execution-recon-draft.py",
+      "bytes": 25846,
+      "sha256": "14acbd17e300183d34848bd8086f4bc5fb0ec33574bdac77362bb56591b6bb0a"
+    },
+    {
+      "name": "verify.first-attempt.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.first-attempt.py",
+      "bytes": 45519,
+      "sha256": "d4f0cf817c6737346340e92cbafd71b889e6e5289f5e0e198221bd0ae0ed6145"
+    },
+    {
+      "name": "verify.prefix-first.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.prefix-first.py",
+      "bytes": 48029,
+      "sha256": "233b5645d80b07c84013ed6e589dd04c6963e165fdd3955041a2c9f7e8bc87bc"
+    },
+    {
+      "name": "first-failure-prefix-inputs.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-prefix-inputs.json",
+      "bytes": 1571,
+      "sha256": "3f63a1dd721c7423350f812de2b7f8f674b979c76d8aefd4bb04e10e61be275b"
+    },
+    {
+      "name": "first-failure-prefix-review.first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-prefix-review.first.json",
+      "bytes": 22083,
+      "sha256": "a3e8e6914ae1eb433f8d058532ff570a8a5f11d3cabbbe1ff1968975df333670"
+    },
+    {
+      "name": "first-failure-prefix-review.ansi.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-prefix-review.ansi.json",
+      "bytes": 26978,
+      "sha256": "fd6b61e2278de174785cde64a5f4f357af67442dc8034e200ac77a807b456a75"
+    },
+    {
+      "name": "native-source-digests-first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+      "bytes": 428292,
+      "sha256": "eaf3085b32bff8c1f44d5ffab969d448524b166e76fa41165ec0d2843cd82e79"
+    },
+    {
+      "name": "native-source-digests-fixed.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+      "bytes": 428818,
+      "sha256": "a69ff8ae63264b76a6c89c74fd04767ea43a8b672537b789c3588e29d488ba91"
+    },
+    {
+      "name": "native-bulk-git-fetch.log",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.log",
+      "bytes": 1177,
+      "sha256": "ffbbc6b8726d6108ade4299ce2de026338c74d2aad4aadb2e12169541c00631d"
+    }
+  ],
+  "raw_artifacts_reference_only": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-full-service-48831307928-1.zip",
+      "bytes": 586673,
+      "sha256": "85d57d078c0af19720fb2695a24f9a5d211c3661e555b4f948094d246ad2aacc",
+      "id": 16548175939,
+      "profile": "full-service",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16548175939-receipt.json",
+      "original_metadata_sha256": "4a79a0bae00056e8d501728e1c104e3bf821f6dee24b9b12877ab3cd41615a7a"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-timeseries-only-48831307928-1.zip",
+      "bytes": 574980,
+      "sha256": "7553e65e0d482aab45612c81020843da2004bf73f8e7d17ff6b93a1eba42c376",
+      "id": 16550040189,
+      "profile": "timeseries-only",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16550040189-receipt.json",
+      "original_metadata_sha256": "aa25e9176c843b1b108fffa3a989027ee39126c26804ce9cf9e2010f8f7f22b1"
+    },
+    {
+      "id": 16551927368,
+      "profile": "timeseries-only",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-timeseries-only-48833474090-1.zip",
+      "bytes": 51719890,
+      "sha256": "9cc3ec7970287798f03284c7f0c82fbb9230ea000a18b5f7fa6decd4e543ab8f"
+    },
+    {
+      "id": 16553201963,
+      "profile": "full-service",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-full-service-48833474090-1.zip",
+      "bytes": 127094767,
+      "sha256": "8a1de823e753055b0bbd5e8aa49768f6868c53684e5d720eda068ae5322d0f97"
+    }
+  ],
+  "no_new_archive_needed": true,
+  "do_not_copy": [
+    "original ZIP bodies",
+    "ELF bodies already inside those original artifacts",
+    "bare Git object store",
+    "source/worktrees/target",
+    "source-digest caches into another archive"
+  ],
+  "notes": "Copy small final verifier/review/input/closeout receipts. Earlier exact verifier versions/prefix reports remain traceable by path and hash; digest caches are reusable local evidence, not another raw-source archive. No source tree, ZIP or actual ELF needs duplication."
+}

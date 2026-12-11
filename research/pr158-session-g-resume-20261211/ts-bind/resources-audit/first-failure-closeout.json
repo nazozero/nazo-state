@@ -1,0 +1,182 @@
+{
+  "schema": "pr158.session-g.ts-bind.first-failure-closeout.v1",
+  "at_utc": "2026-12-11T17:26:21.137133+00:00",
+  "study": "4a2befe954171448f301977b6ca7b74d7938fdfa",
+  "run_id": 48831307928,
+  "candidate": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "audit_verified": true,
+  "assertions": 35328,
+  "independent_full_source_SHA256_verified": true,
+  "unique_source_blobs_hashed_once": 2651,
+  "actual_tests_passed": 0,
+  "actual_test_ELFs": 0,
+  "caller_resource_gates_passed": null,
+  "candidate_accepted": false,
+  "decision": "old fixture correctness blocked by two SocketAddr conversion errors; no performance/resource acceptance",
+  "profiles": [
+    {
+      "profile": "full-service",
+      "inventory_files": 45,
+      "commands": 7,
+      "parent_build_exit": 101,
+      "actual_tests_passed": 0,
+      "errors": [
+        {
+          "code": "E0277",
+          "locations": [
+            {
+              "file": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+              "line": 102,
+              "column": 40
+            }
+          ],
+          "message": "the trait bound `std::net::SocketAddr: From<&str>` is not satisfied"
+        },
+        {
+          "code": "E0277",
+          "locations": [
+            {
+              "file": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+              "line": 107,
+              "column": 40
+            }
+          ],
+          "message": "the trait bound `std::net::SocketAddr: From<&str>` is not satisfied"
+        }
+      ]
+    },
+    {
+      "profile": "timeseries-only",
+      "inventory_files": 44,
+      "commands": 7,
+      "parent_build_exit": 101,
+      "actual_tests_passed": 0,
+      "errors": [
+        {
+          "code": "E0277",
+          "locations": [
+            {
+              "file": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+              "line": 102,
+              "column": 40
+            }
+          ],
+          "message": "the trait bound `std::net::SocketAddr: From<&str>` is not satisfied"
+        },
+        {
+          "code": "E0277",
+          "locations": [
+            {
+              "file": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+              "line": 107,
+              "column": 40
+            }
+          ],
+          "message": "the trait bound `std::net::SocketAddr: From<&str>` is not satisfied"
+        }
+      ]
+    }
+  ],
+  "missing_unknown": [
+    "parent completed test ELF",
+    "parent exact lifecycle tests",
+    "candidate build/test ELF/exact tests",
+    "before/after equality after failed build",
+    "actual Coordinator/Waiters layouts",
+    "caller-thread allocation deltas",
+    "Waiters alignment",
+    "all-thread allocation/teardown",
+    "PSS/RSS/CPU performance",
+    "first-use P99",
+    "hot-path performance"
+  ],
+  "method": "Original source path/mode/blob receipts plus independently streamed native Git body SHA1 identity and SHA256; exact three-path parent-only test overlay; original command and ANSI log receipts; no Rust/service/workload launched.",
+  "initial_audit_history": "An unbounded read against the partial clone was interrupted with exit130 and preserved. A source-metadata-only failed-prefix report and its ANSI-parser correction were retained. Root then made one 13s bounded native shallow snapshot fetch into an independent bare object store; full audit used only those objects via process-local alternates, with lazy fetch disabled and a 90s stream deadline.",
+  "future_identity_boundary": {
+    "authorized_resource_mappings": {
+      "4a2befe954171448f301977b6ca7b74d7938fdfa": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+      "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b"
+    },
+    "checked_product_for_future_hot": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "checked_product_not_substituted_into_old_resource_run": true
+  },
+  "files": {
+    "verify.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.py",
+      "bytes": 52983,
+      "sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7"
+    },
+    "self-check-twa-v3.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/self-check-twa-v3.json",
+      "bytes": 776,
+      "sha256": "3677023c2cbdab15b9b1c47547874f3e9acad5e35ab4774f460f07020f81a2e9"
+    },
+    "first-failure-review.full-first.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-review.full-first.json",
+      "bytes": 27745,
+      "sha256": "3108df65e7dce03420286b9108ff3451e0a913f176a63298ea29f0f201eaacab"
+    },
+    "first-failure-full-inputs.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-full-inputs.json",
+      "bytes": 1947,
+      "sha256": "99ef40130da9a2e82a67da3783a5b02aa3e35c9ec3b8067ea1207d934aeb61a2"
+    },
+    "native-source-digests-first.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+      "bytes": 428292,
+      "sha256": "eaf3085b32bff8c1f44d5ffab969d448524b166e76fa41165ec0d2843cd82e79"
+    },
+    "native-bulk-git-fetch.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+      "bytes": 1718,
+      "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432"
+    },
+    "full-source-first-attempt-interrupted.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/full-source-first-attempt-interrupted.json",
+      "bytes": 984,
+      "sha256": "55942dc7b1d86b0a9075d923252e42b96bee70f2277c6645db7906d178fa44c6"
+    },
+    "verify.first-attempt.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.first-attempt.py",
+      "bytes": 45519,
+      "sha256": "d4f0cf817c6737346340e92cbafd71b889e6e5289f5e0e198221bd0ae0ed6145"
+    },
+    "verify.prefix-first.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.prefix-first.py",
+      "bytes": 48029,
+      "sha256": "233b5645d80b07c84013ed6e589dd04c6963e165fdd3955041a2c9f7e8bc87bc"
+    },
+    "first-failure-prefix-review.first.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-prefix-review.first.json",
+      "bytes": 22083,
+      "sha256": "a3e8e6914ae1eb433f8d058532ff570a8a5f11d3cabbbe1ff1968975df333670"
+    },
+    "first-failure-prefix-review.ansi.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-prefix-review.ansi.json",
+      "bytes": 26978,
+      "sha256": "fd6b61e2278de174785cde64a5f4f357af67442dc8034e200ac77a807b456a75"
+    }
+  },
+  "original_artifacts_already_saved": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-full-service-48831307928-1.zip",
+      "bytes": 586673,
+      "sha256": "85d57d078c0af19720fb2695a24f9a5d211c3661e555b4f948094d246ad2aacc",
+      "id": 16548175939,
+      "profile": "full-service",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16548175939-receipt.json",
+      "original_metadata_sha256": "4a79a0bae00056e8d501728e1c104e3bf821f6dee24b9b12877ab3cd41615a7a"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-timeseries-only-48831307928-1.zip",
+      "bytes": 574980,
+      "sha256": "7553e65e0d482aab45612c81020843da2004bf73f8e7d17ff6b93a1eba42c376",
+      "id": 16550040189,
+      "profile": "timeseries-only",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16550040189-receipt.json",
+      "original_metadata_sha256": "aa25e9176c843b1b108fffa3a989027ee39126c26804ce9cf9e2010f8f7f22b1"
+    }
+  ],
+  "repeat_download_or_archive_required": false
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "pr158.session-g.native-chunk-read-only-feasibility.v1",
+  "created_at_utc": "2026-12-11T17:50:03.404448+00:00",
+  "document": "/workspace/scratch/024e410a9d99/g-results/native-chunk-feasibility/HANDOFF.md",
+  "bytes": 8100,
+  "sha256": "8c0078965f20bbc5a8dc7136625af930e56b062608d90e5281475a9e82984a2e",
+  "source_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "current_checked": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "implemented": false,
+  "compiled": false,
+  "benchmarked": false,
+  "candidate_accepted": false
+}

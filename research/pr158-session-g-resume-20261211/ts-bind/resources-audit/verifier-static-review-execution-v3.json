@@ -1,0 +1,106 @@
+{
+  "schema": "pr158.session-g.ts-bind.verifier-second-static-review.v1",
+  "created_at_utc": "2026-12-11T17:26:54.255891+00:00",
+  "reviewer": "session G / execution_recon",
+  "author_scope": {
+    "initial_draft": "execution_recon authored the original 329-line draft",
+    "current_implementation": "twa_capacity_closeout authored/refined failed-prefix handling, source/ELF/compiler binding, metadata-only failure scope, diagnostics and bounded native source digest implementation",
+    "review": "execution_recon independently read the TWA changes and compared declared gates/sequence with the frozen original study; not a claim that all original draft code received a second independent authorship review"
+  },
+  "subject": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.py",
+    "bytes": 52983,
+    "sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7"
+  },
+  "decision": "complete_no_static_blocker_for_the_declared_offline_evidence_scope",
+  "reviewed_original_runner": "research/pr158-session-g/ts-bind-study-20261211/study.py at published 4a2befe954171448f301977b6ca7b74d7938fdfa; authorized 7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3 differs only in the fixed candidate SHA",
+  "review_methods": [
+    "bounded source reads under taskset -c 6-8",
+    "complete frozen d4f0 read and 127-line 233b failed-prefix diff",
+    "complete subsequent 193-line 18651 diff",
+    "original runner source comparison for exact command cwd, overlays, 10/11 test rosters, source post-state, relocation and all ten resource gates",
+    "read and hash small frozen synthetic/result receipts; no real ZIP reread or verifier execution"
+  ],
+  "checks": [
+    "Only old 4a2befe -> fe941 and fixed 7c6d34 -> 8ca391 published mappings accepted; candidate direct parent is frozen 7b434a55.",
+    "Original tracked path/mode/Git blob sets are complete; full mode hashes native Git blob bodies with both full SHA1 identity and SHA256. Old interrupted attempt is preserved. A 90-second stream deadline and GIT_NO_LAZY_FETCH=1 prevent unbounded implicit missing-object waits.",
+    "Explicit hash-bound source-digest cache is reusable research evidence; the first full audit reports 2651 freshly hashed unique blobs and no input cache. Both profiles share that same in-memory result.",
+    "Metadata-only mode explicitly reports independent full source SHA256 false and cannot establish complete scope. Both profiles must be failed, zero exact tests, zero actual ELF and no resource observations.",
+    "Parent overlay is exactly the original production prefix plus frozen common and parent witness files; candidate pre-source remains original. Full successful evidence requires unchanged pre/post source receipts.",
+    "Original manifest invocation now binds both exact argv and cwd to this actual arm source path; this closes the static review finding in d4f0.",
+    "Actual compiler argv resolves its package cwd/source argument to the precise source path and Cargo artifact. Effective O3/thin/debug1/CGU1 and exact profile features are checked, with original pinned Rust receipt.",
+    "Successful test evidence requires actual retained complete ELF body, Cargo artifact/compiler record and exact absolute executable; both arms use identical original source/target paths.",
+    "Start/completion command union retains orphan launches, timeouts and failures. Exact tests must be the original sequential roster prefix. A success study requires 21 exact tests per profile, two actual ELF and resource records, no unresolved evidence and all command successes.",
+    "ANSI stripping changes only the stderr diagnostic parse view. Raw original and normalized hashes remain distinct; empty JSON compiler-errors never implies build success.",
+    "All ten original caller-allocation/layout gates match the runner. All counter fields are retained, while Waiters alignment stays unknown under the old witness.",
+    "Inventory hash/size/CRC and body mapping require retained original members. Complete scope never follows from absent failed-build ELF/tests; candidate acceptance always remains false."
+  ],
+  "bounded_findings": [
+    {
+      "kind": "fixed",
+      "detail": "Original manifest command cwd was not checked in d4f0; the frozen current version requires cwd == source_path."
+    },
+    {
+      "kind": "reporting_boundary",
+      "detail": "Very early checkout/pre-source malformed prefixes can fail closed at the global audit instead of producing a detailed arm prefix. This does not permit acceptance and is outside the observed parent-build-101 failure."
+    },
+    {
+      "kind": "diagnostic_naming_boundary",
+      "detail": "stderr_errors.primary_locations contains all rendered arrow locations in a diagnostic block, including explanatory standard-library locations. The old failure conclusion is based on the two E0277 errors at bind_tests.rs 102/107, not on treating every rendered arrow as an independent compiler error."
+    },
+    {
+      "kind": "cache_trust_boundary",
+      "detail": "Cache reuse depends on an explicitly supplied SHA256 for previously independently verified source-digest evidence; an arbitrary unreviewed cache is not independent fresh source hashing."
+    },
+    {
+      "kind": "scope_boundary",
+      "detail": "No all-thread allocation, RSS/PSS, latency, throughput, network or candidate adoption result follows from this old caller-thread correctness/resource audit."
+    }
+  ],
+  "observed_receipts": {
+    "pure_selfcheck": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/self-check-twa-v3.json",
+      "bytes": 776,
+      "sha256": "3677023c2cbdab15b9b1c47547874f3e9acad5e35ab4774f460f07020f81a2e9",
+      "assertions": 74,
+      "audit_verified": true,
+      "reexecuted_by_reviewer": false
+    },
+    "first_full_audit": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-review.full-first.json",
+      "bytes": 27745,
+      "sha256": "3108df65e7dce03420286b9108ff3451e0a913f176a63298ea29f0f201eaacab",
+      "assertions": 35328,
+      "audit_verified": true,
+      "independent_full_source_SHA256_verified": true,
+      "study_evidence_complete": false,
+      "actual_exact_tests": 0,
+      "actual_logical_test_ELFs": 0,
+      "resource_gates": null,
+      "reexecuted_by_reviewer": false
+    },
+    "preserved_first_interruption": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/full-source-first-attempt-interrupted.json",
+      "bytes": 984,
+      "sha256": "55942dc7b1d86b0a9075d923252e42b96bee70f2277c6645db7906d178fa44c6"
+    },
+    "preserved_first_verifier": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.first-attempt.py",
+      "bytes": 45519,
+      "sha256": "d4f0cf817c6737346340e92cbafd71b889e6e5289f5e0e198221bd0ae0ed6145"
+    },
+    "preserved_metadata_prefix_verifier": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/verify.prefix-first.py",
+      "bytes": 48029,
+      "sha256": "233b5645d80b07c84013ed6e589dd04c6963e165fdd3955041a2c9f7e8bc87bc"
+    }
+  },
+  "not_performed": [
+    "No compiler or product process",
+    "No performance workload",
+    "No original ZIP download or reread",
+    "No real verifier rerun",
+    "No source-manifest rewrite or product mutation"
+  ],
+  "candidate_accepted": false
+}

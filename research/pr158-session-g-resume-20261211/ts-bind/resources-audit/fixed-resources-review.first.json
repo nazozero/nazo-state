@@ -1,0 +1,979 @@
+{
+  "schema": "pr158.session-g.ts-bind.independent-resource-review.v2",
+  "audit_verified": true,
+  "study_evidence_complete": true,
+  "caller_resource_gates_passed": true,
+  "audit_scope": "full independent source and observed study evidence",
+  "independent_full_source_SHA256_verified": true,
+  "native_git_source_evidence": {
+    "repo": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-bind-study",
+    "lazy_fetch_disabled": true,
+    "alternate_objects": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+    "cached_entries": 2651,
+    "new_entries": 2,
+    "cache_written": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+      "bytes": 428818,
+      "sha256": "a69ff8ae63264b76a6c89c74fd04767ea43a8b672537b789c3588e29d488ba91"
+    },
+    "input_cache": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+      "sha256": "eaf3085b32bff8c1f44d5ffab969d448524b166e76fa41165ec0d2843cd82e79"
+    },
+    "bulk_fetch_receipt": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+      "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432",
+      "bytes": 1718
+    }
+  },
+  "lifecycle_tests_passed": 42,
+  "actual_logical_test_ELFs": 4,
+  "candidate_accepted": false,
+  "profiles": [
+    {
+      "profile": "timeseries-only",
+      "state": "passed_declared_scope",
+      "controller_error": null,
+      "scope_evidence_complete": true,
+      "independent_full_source_SHA256_verified": true,
+      "resource_gates_passed": true,
+      "resource_gates": {
+        "parent_model_matches_actual_parent": true,
+        "coordinator_size_no_growth": true,
+        "waiters_size_unchanged": true,
+        "coordinator_alignment_unchanged": true,
+        "bind_one_fewer_call": true,
+        "bind_fewer_requested_bytes": true,
+        "first_dispatch_calls_no_increase": true,
+        "bind_and_first_requested_bytes_no_increase": true,
+        "warm_dispatch_calls_no_increase": true,
+        "warm_dispatch_requested_bytes_no_increase": true
+      },
+      "raw_resources": {
+        "parent": {
+          "coordinator": 128,
+          "parent_model": 128,
+          "waiters": 544,
+          "alignment": 8,
+          "source_offset": 8,
+          "queue_offset": 104,
+          "bytes_offset": 0,
+          "caller_thread_allocations": {
+            "bind": [
+              1,
+              32,
+              0,
+              0
+            ],
+            "first_dispatch": [
+              30,
+              11375,
+              4,
+              4
+            ],
+            "warm_dispatch": [
+              7,
+              247,
+              4,
+              0
+            ]
+          }
+        },
+        "candidate": {
+          "coordinator": 120,
+          "parent_model": 128,
+          "waiters": 544,
+          "alignment": 8,
+          "source_offset": 8,
+          "queue_offset": 96,
+          "bytes_offset": 0,
+          "caller_thread_allocations": {
+            "bind": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "first_dispatch": [
+              30,
+              11335,
+              4,
+              4
+            ],
+            "warm_dispatch": [
+              7,
+              247,
+              4,
+              0
+            ]
+          }
+        }
+      },
+      "actual_ELF_bodies": {
+        "parent": {
+          "sha256": "ca06e2a4bff3c0cb6b70d9f58f14c612c23bfa8e8b06f068adca2a6f797cd7a2",
+          "bytes": 127917760,
+          "retained_body": "elf/ca06e2a4bff3c0cb6b70d9f58f14c612c23bfa8e8b06f068adca2a6f797cd7a2"
+        },
+        "candidate": {
+          "sha256": "77f8d0342e05e8074f652c9bfafacbf6dd804360d0874a00a00ca6d8aa8e698b",
+          "bytes": 128000656,
+          "retained_body": "elf/77f8d0342e05e8074f652c9bfafacbf6dd804360d0874a00a00ca6d8aa8e698b"
+        }
+      },
+      "tests": [
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue",
+          "passed": true,
+          "stdout_sha256": "dc27bd6bdbd278d6d9e45950d0e9ed0a0fd67a5b66787f52b01ef3e247f7d80e",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget",
+          "passed": true,
+          "stdout_sha256": "3a3734cd28c16f004b28d8eaa78ffa5e3d784d1ced477cf52fc4997ccb34ab37",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine",
+          "passed": true,
+          "stdout_sha256": "7216587c81bbd40ae98513686da94c3d5f5d94b6d88a4460f946aa1e84d27b3a",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive",
+          "passed": true,
+          "stdout_sha256": "ba8a96f371253618164a7149533315729f47e05e8274a98d6eeade5627367caa",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release",
+          "passed": true,
+          "stdout_sha256": "e28da8e1692d05a1de0d1b1a58563a6383d5341cb6c7d3235ee756d4c083f184",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release",
+          "passed": true,
+          "stdout_sha256": "4a444988c03b31924146b987934742ef208237d771c477491805fb209a035f9e",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle",
+          "passed": true,
+          "stdout_sha256": "6dd28a196dcbc00f9c377120be2e86d02a4c3a7ecd9930964333ac57518acab2",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view",
+          "passed": true,
+          "stdout_sha256": "255760db678c54cb8e38bba144c3531aad95d97a2bd1dc6e09f5334c8c2ed417",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources",
+          "passed": true,
+          "stdout_sha256": "8ce05d52c0c6ebbc75f410ce0b47f8775c128f8ab6addf63e06a5a59a3477b62",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::parent_alias_counterexample::parent_can_publish_source_b_while_its_settings_slot_still_names_a",
+          "passed": true,
+          "stdout_sha256": "fafa93ae5479a46d442188cbadb4878a9bffb90bd62c53c65d89a4b82379e88e",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue",
+          "passed": true,
+          "stdout_sha256": "bb502ea99547e6b5baac64b8edcd5a4d3bb15870f53bd6f7f5bb27cc79519573",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget",
+          "passed": true,
+          "stdout_sha256": "ad5aa47cb4ce90af4a453b78ea030d6217ba604d775a332abad294267d36d65a",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine",
+          "passed": true,
+          "stdout_sha256": "f8ad5eed0ac0cfc0d52feffa95894f22505b08b52420e93cef860d53483fdbfa",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive",
+          "passed": true,
+          "stdout_sha256": "1015afcc2ff5e73793f88c29879b7e11be986794390f7d2d70991c7bf35b6643",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release",
+          "passed": true,
+          "stdout_sha256": "30a1cf08a18bece0cc74854dbe61072ab0bff26a4680a29c9b6ddff38993c943",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release",
+          "passed": true,
+          "stdout_sha256": "cf91d575c10e91fd7a7a7233d14fd98a823d13407b7ce1028f2f4734904762fc",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle",
+          "passed": true,
+          "stdout_sha256": "b362eb005f78a53134c31dd984bdba53494f1f6e3eaae3b47d4efa0d0db94cd8",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view",
+          "passed": true,
+          "stdout_sha256": "508b1107d69783aaa80ddb9b9b7943b94075b4891b475e8e8715de5d02b28767",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources",
+          "passed": true,
+          "stdout_sha256": "1581c1a18807a004005edcfd413ad65a29abd7167f2bbaf03d6dc29179b4e2a3",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::binding_contract_tests::first_successful_private_binding_retains_its_complete_pair",
+          "passed": true,
+          "stdout_sha256": "99b0209be0f00277b3e426579a5f4cd7ed9b9a629b0839f03252ecee6fb712a4",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::binding_contract_tests::concurrent_private_aliases_choose_one_complete_pair",
+          "passed": true,
+          "stdout_sha256": "4a8d069ef8100e8c6de3f30ba468acf0fba2b51f53e85985c9f3de5a247f598c",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        }
+      ],
+      "tests_passed": 21,
+      "arms": {
+        "parent": {
+          "source_commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+          "expected_exact_tests": 10,
+          "tests_passed": 10,
+          "original_source": "verified exact clean full source with independent complete body hashes",
+          "source_before": "verified exact original production plus honest three-path test overlay",
+          "source_after": "verified equal to before",
+          "independent_original_source_SHA256_verified": true,
+          "actual_test_ELF": "verified complete body, Cargo artifact and actual compiler invocation",
+          "relocation": "verified original receipt",
+          "compiler": {
+            "command": {
+              "argv": [
+                "cargo",
+                "+1.100.0",
+                "test",
+                "--release",
+                "--locked",
+                "-p",
+                "nazo-state-server",
+                "--lib",
+                "--no-default-features",
+                "--features",
+                "timeseries",
+                "--no-run",
+                "--message-format=json-render-diagnostics",
+                "-j",
+                "2"
+              ],
+              "cwd": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source",
+              "ended_at": "2026-12-11T17:19:03.029785+00:00",
+              "environment": {
+                "CARGO_TARGET_DIR": "/home/runner/work/_temp/ts-bind-work-timeseries-only/target",
+                "RUSTC_WORKSPACE_WRAPPER": "/home/runner/work/_temp/ts-bind-work-timeseries-only/rustc-receipt"
+              },
+              "exit_code": 0,
+              "started_at": "2026-12-11T17:13:45.254777+00:00",
+              "timeout_seconds": 3600,
+              "wall_seconds": 317.775032461,
+              "_evidence_status": "original_start_and_completion",
+              "_successful": true
+            },
+            "target_path": "/home/runner/work/_temp/ts-bind-work-timeseries-only/target",
+            "actual_compiler": {
+              "codegen_options": [
+                "opt-level=3",
+                "lto=thin",
+                "codegen-units=1",
+                "debuginfo=1",
+                "metadata=2656f410414159bb",
+                "extra-filename=-d172aeeb5b32e85c"
+              ],
+              "cfg": [
+                "feature=\"timeseries\""
+              ],
+              "effective": {
+                "opt-level": "3",
+                "lto": "thin",
+                "codegen-units": "1",
+                "debuginfo": "1",
+                "metadata": "2656f410414159bb",
+                "extra-filename": "-d172aeeb5b32e85c"
+              },
+              "source_argument": "crates/nazo-state-server/src/lib.rs",
+              "resolved_source": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source/crates/nazo-state-server/src/lib.rs",
+              "cwd": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source",
+              "cargo_source_bound": true,
+              "receipt": "parent/rustc-argv/1797009264755488962-3539-b47dd5c1406ca7b332e099c5d3daf98cd8bb46fabf7eff257977f79b60c60e49.json",
+              "receipt_sha256": "b47dd5c1406ca7b332e099c5d3daf98cd8bb46fabf7eff257977f79b60c60e49",
+              "status": "observed invocation; completion requires Cargo and actual ELF evidence"
+            },
+            "actual_Cargo_test_artifacts": 1,
+            "diagnostics": {
+              "json_compiler_errors": [],
+              "stderr_errors": [],
+              "stdout_sha256": "3e3dfa3e3d0bb01f4ffde4826b557a9a3c7c4ecf9d78ceeed8134fda8cea4740",
+              "stderr_sha256": "35198d218f8bd0f48fe65a4fe9e8a5314ce4bdec88c560f8aaffac6374858597",
+              "normalized_stderr_sha256": "f4891d6dcc39dbc93615fd3ab8cd6103d7e01f219a910cb51eb2fb11701cdba9",
+              "normalization": "ANSI CSI removed for matching only; original artifact log bytes untouched",
+              "empty_json_errors_are_not_success": true
+            }
+          },
+          "remaining_tests": []
+        },
+        "candidate": {
+          "source_commit": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+          "expected_exact_tests": 11,
+          "tests_passed": 11,
+          "original_source": "verified exact clean full source with independent complete body hashes",
+          "source_before": "verified exact clean candidate",
+          "source_after": "verified equal to before",
+          "independent_original_source_SHA256_verified": true,
+          "actual_test_ELF": "verified complete body, Cargo artifact and actual compiler invocation",
+          "relocation": "verified original receipt",
+          "compiler": {
+            "command": {
+              "argv": [
+                "cargo",
+                "+1.100.0",
+                "test",
+                "--release",
+                "--locked",
+                "-p",
+                "nazo-state-server",
+                "--lib",
+                "--no-default-features",
+                "--features",
+                "timeseries",
+                "--no-run",
+                "--message-format=json-render-diagnostics",
+                "-j",
+                "2"
+              ],
+              "cwd": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source",
+              "ended_at": "2026-12-11T17:24:22.500764+00:00",
+              "environment": {
+                "CARGO_TARGET_DIR": "/home/runner/work/_temp/ts-bind-work-timeseries-only/target",
+                "RUSTC_WORKSPACE_WRAPPER": "/home/runner/work/_temp/ts-bind-work-timeseries-only/rustc-receipt"
+              },
+              "exit_code": 0,
+              "started_at": "2026-12-11T17:19:05.950580+00:00",
+              "timeout_seconds": 3600,
+              "wall_seconds": 316.55020843099993,
+              "_evidence_status": "original_start_and_completion",
+              "_successful": true
+            },
+            "target_path": "/home/runner/work/_temp/ts-bind-work-timeseries-only/target",
+            "actual_compiler": {
+              "codegen_options": [
+                "opt-level=3",
+                "lto=thin",
+                "codegen-units=1",
+                "debuginfo=1",
+                "metadata=2656f410414159bb",
+                "extra-filename=-d172aeeb5b32e85c"
+              ],
+              "cfg": [
+                "feature=\"timeseries\""
+              ],
+              "effective": {
+                "opt-level": "3",
+                "lto": "thin",
+                "codegen-units": "1",
+                "debuginfo": "1",
+                "metadata": "2656f410414159bb",
+                "extra-filename": "-d172aeeb5b32e85c"
+              },
+              "source_argument": "crates/nazo-state-server/src/lib.rs",
+              "resolved_source": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source/crates/nazo-state-server/src/lib.rs",
+              "cwd": "/home/runner/work/_temp/ts-bind-work-timeseries-only/source",
+              "cargo_source_bound": true,
+              "receipt": "candidate/rustc-argv/1797009584952602070-4567-e9c0d46000ff24bf2474b04adbc5ed0977188af93ef9b9c5482bf57e12d90543.json",
+              "receipt_sha256": "e9c0d46000ff24bf2474b04adbc5ed0977188af93ef9b9c5482bf57e12d90543",
+              "status": "observed invocation; completion requires Cargo and actual ELF evidence"
+            },
+            "actual_Cargo_test_artifacts": 1,
+            "diagnostics": {
+              "json_compiler_errors": [],
+              "stderr_errors": [],
+              "stdout_sha256": "82b389565518a480c72d95c762aea845a172fe364e2cc832aaf7c76c9f76fd79",
+              "stderr_sha256": "d0a44cef2eca914edde88a38179fa90f702971968d092616d51c267a0ef730d5",
+              "normalized_stderr_sha256": "d5ad18d9046568808792f09ec2b7e88ee1b6700785665a77b549435e91cbd252",
+              "normalization": "ANSI CSI removed for matching only; original artifact log bytes untouched",
+              "empty_json_errors_are_not_success": true
+            }
+          },
+          "remaining_tests": []
+        }
+      },
+      "unresolved": [],
+      "command_failures": [],
+      "inventory_files": 173,
+      "all_command_logs_checked": 35,
+      "waiters_alignment": {
+        "status": "unknown",
+        "reason": "frozen fixture reports only Coordinator alignment"
+      },
+      "scope": "caller-thread allocations, fixed layouts and lifecycle; no all-thread/PSS/latency/throughput or adoption conclusion"
+    },
+    {
+      "profile": "full-service",
+      "state": "passed_declared_scope",
+      "controller_error": null,
+      "scope_evidence_complete": true,
+      "independent_full_source_SHA256_verified": true,
+      "resource_gates_passed": true,
+      "resource_gates": {
+        "parent_model_matches_actual_parent": true,
+        "coordinator_size_no_growth": true,
+        "waiters_size_unchanged": true,
+        "coordinator_alignment_unchanged": true,
+        "bind_one_fewer_call": true,
+        "bind_fewer_requested_bytes": true,
+        "first_dispatch_calls_no_increase": true,
+        "bind_and_first_requested_bytes_no_increase": true,
+        "warm_dispatch_calls_no_increase": true,
+        "warm_dispatch_requested_bytes_no_increase": true
+      },
+      "raw_resources": {
+        "parent": {
+          "coordinator": 144,
+          "parent_model": 144,
+          "waiters": 1256,
+          "alignment": 8,
+          "source_offset": 8,
+          "queue_offset": 120,
+          "bytes_offset": 0,
+          "caller_thread_allocations": {
+            "bind": [
+              1,
+              32,
+              0,
+              0
+            ],
+            "first_dispatch": [
+              30,
+              11375,
+              4,
+              4
+            ],
+            "warm_dispatch": [
+              7,
+              247,
+              4,
+              0
+            ]
+          }
+        },
+        "candidate": {
+          "coordinator": 136,
+          "parent_model": 144,
+          "waiters": 1256,
+          "alignment": 8,
+          "source_offset": 8,
+          "queue_offset": 112,
+          "bytes_offset": 0,
+          "caller_thread_allocations": {
+            "bind": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "first_dispatch": [
+              30,
+              11335,
+              4,
+              4
+            ],
+            "warm_dispatch": [
+              7,
+              247,
+              4,
+              0
+            ]
+          }
+        }
+      },
+      "actual_ELF_bodies": {
+        "parent": {
+          "sha256": "592b744d77a1ad32f22123cc1f0956c963a5203eb3a71a136e0f739538ade4c7",
+          "bytes": 347072208,
+          "retained_body": "elf/592b744d77a1ad32f22123cc1f0956c963a5203eb3a71a136e0f739538ade4c7"
+        },
+        "candidate": {
+          "sha256": "47edcc02eb827fc1f2c0bb853b47d889b8c49f0e9b3e5c4b7c9f4a8c82621212",
+          "bytes": 347139848,
+          "retained_body": "elf/47edcc02eb827fc1f2c0bb853b47d889b8c49f0e9b3e5c4b7c9f4a8c82621212"
+        }
+      },
+      "tests": [
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue",
+          "passed": true,
+          "stdout_sha256": "b73257e3930ddc056d5ff7317403fc69f90fa2c413a740ff9462075fe5352c66",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget",
+          "passed": true,
+          "stdout_sha256": "4e21dcc9e08e5bccfde7ffe8ede50913af44b2456ba1107129c17cea40a2c93b",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine",
+          "passed": true,
+          "stdout_sha256": "1c748c210cac6a096af7513e442177587a9401ca97b3979e4f5249d03ad03438",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive",
+          "passed": true,
+          "stdout_sha256": "6146f68a89d4b67b088a8c89d162ef4e55264e7f13b5cce7e70276ff902828b8",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release",
+          "passed": true,
+          "stdout_sha256": "07d02bf8bbcaae2a15c52e1733ba27beb20ee79a6c0d48eb5af1463703ffcdb8",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release",
+          "passed": true,
+          "stdout_sha256": "d9878b6d44ba62122827ad5ed241db1d650cc65fdf021fbd3f1ecaa6b14ed376",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle",
+          "passed": true,
+          "stdout_sha256": "963cfb72596ba64e1c7ff2de92191b7e973b5b29749469d0a08f95a897fa01d7",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view",
+          "passed": true,
+          "stdout_sha256": "333af6ba3ffba061f883a32bc4fc654f2f937e4c16b0c4b10dbc2808e0e9420e",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources",
+          "passed": true,
+          "stdout_sha256": "933b143e327f137dde6388776302650051eaaeaa20e14005dd9e84ee346d37c9",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "parent",
+          "name": "timeseries_cluster::parent_alias_counterexample::parent_can_publish_source_b_while_its_settings_slot_still_names_a",
+          "passed": true,
+          "stdout_sha256": "7988c32ac1516b025a659e7743638a9828a37947f822c23d693c5d46bf2d44d4",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue",
+          "passed": true,
+          "stdout_sha256": "25d65319426e83163747b2c4992e87569e030b03ea833b71edc15882224c6acf",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget",
+          "passed": true,
+          "stdout_sha256": "d457e42983e6502091f3b6992f9d0c935a1e2114694f8ee0c7b44685e2713c4c",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine",
+          "passed": true,
+          "stdout_sha256": "b8d8bc95d06efade2262d280b447b24dd24beecebeee54c96d999282f53e339a",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive",
+          "passed": true,
+          "stdout_sha256": "a3f1295d3de1aaf877e570c09026f41a3ec589c75e156ba17ebbf6b903c720f6",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release",
+          "passed": true,
+          "stdout_sha256": "017b5c575f656dcc30f113a17562cf62b6096be3610eecde079105104c1db366",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release",
+          "passed": true,
+          "stdout_sha256": "3aaf7436fc764f85f22e727fe0cbd87160523d3e40796ed506142e16cb85b7cc",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle",
+          "passed": true,
+          "stdout_sha256": "d696175500f2304074b91c70dee42219ce8de4270b34e3e2296123f299ff6ea0",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view",
+          "passed": true,
+          "stdout_sha256": "b60439072bdbd012e74899197d065884614e08051eff5e4df9659725f6007da8",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources",
+          "passed": true,
+          "stdout_sha256": "6cbde16c5a0242b1f436e0f681d3c6a10ab3fe2d9526c0b94f11e4f9fd91ff5d",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::binding_contract_tests::first_successful_private_binding_retains_its_complete_pair",
+          "passed": true,
+          "stdout_sha256": "6ec7d91969ad5c474db2ea653a65600d60576065f0df554eda4c0ecb7ae7e4d9",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        },
+        {
+          "arm": "candidate",
+          "name": "timeseries_cluster::binding_contract_tests::concurrent_private_aliases_choose_one_complete_pair",
+          "passed": true,
+          "stdout_sha256": "f915fa6ee8f7586e8cde89a2c7970e2f5dff376c0fdfa7e8140b98c61a48ecf8",
+          "exit_code": 0,
+          "evidence_status": "original_start_and_completion"
+        }
+      ],
+      "tests_passed": 21,
+      "arms": {
+        "parent": {
+          "source_commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+          "expected_exact_tests": 10,
+          "tests_passed": 10,
+          "original_source": "verified exact clean full source with independent complete body hashes",
+          "source_before": "verified exact original production plus honest three-path test overlay",
+          "source_after": "verified equal to before",
+          "independent_original_source_SHA256_verified": true,
+          "actual_test_ELF": "verified complete body, Cargo artifact and actual compiler invocation",
+          "relocation": "verified original receipt",
+          "compiler": {
+            "command": {
+              "argv": [
+                "cargo",
+                "+1.100.0",
+                "test",
+                "--release",
+                "--locked",
+                "-p",
+                "nazo-state-server",
+                "--lib",
+                "--no-default-features",
+                "--features",
+                "lua,json,search,replication,cluster,sentinel,vector,timeseries,probabilistic",
+                "--no-run",
+                "--message-format=json-render-diagnostics",
+                "-j",
+                "2"
+              ],
+              "cwd": "/home/runner/work/_temp/ts-bind-work-full-service/source",
+              "ended_at": "2026-12-11T17:28:43.342855+00:00",
+              "environment": {
+                "CARGO_TARGET_DIR": "/home/runner/work/_temp/ts-bind-work-full-service/target",
+                "RUSTC_WORKSPACE_WRAPPER": "/home/runner/work/_temp/ts-bind-work-full-service/rustc-receipt"
+              },
+              "exit_code": 0,
+              "started_at": "2026-12-11T17:14:08.866917+00:00",
+              "timeout_seconds": 3600,
+              "wall_seconds": 874.475962653,
+              "_evidence_status": "original_start_and_completion",
+              "_successful": true
+            },
+            "target_path": "/home/runner/work/_temp/ts-bind-work-full-service/target",
+            "actual_compiler": {
+              "codegen_options": [
+                "opt-level=3",
+                "lto=thin",
+                "codegen-units=1",
+                "debuginfo=1",
+                "metadata=cc216006bb257a9c",
+                "extra-filename=-5dc42d3cf509f068"
+              ],
+              "cfg": [
+                "feature=\"cluster\"",
+                "feature=\"json\"",
+                "feature=\"lua\"",
+                "feature=\"probabilistic\"",
+                "feature=\"replication\"",
+                "feature=\"search\"",
+                "feature=\"sentinel\"",
+                "feature=\"timeseries\"",
+                "feature=\"vector\""
+              ],
+              "effective": {
+                "opt-level": "3",
+                "lto": "thin",
+                "codegen-units": "1",
+                "debuginfo": "1",
+                "metadata": "cc216006bb257a9c",
+                "extra-filename": "-5dc42d3cf509f068"
+              },
+              "source_argument": "crates/nazo-state-server/src/lib.rs",
+              "resolved_source": "/home/runner/work/_temp/ts-bind-work-full-service/source/crates/nazo-state-server/src/lib.rs",
+              "cwd": "/home/runner/work/_temp/ts-bind-work-full-service/source",
+              "cargo_source_bound": true,
+              "receipt": "parent/rustc-argv/1797009359903872772-4295-a5db5f4c903b544348cd243f9d12e2aefab768275e9d6c50a8805561d6d1281f.json",
+              "receipt_sha256": "a5db5f4c903b544348cd243f9d12e2aefab768275e9d6c50a8805561d6d1281f",
+              "status": "observed invocation; completion requires Cargo and actual ELF evidence"
+            },
+            "actual_Cargo_test_artifacts": 1,
+            "diagnostics": {
+              "json_compiler_errors": [],
+              "stderr_errors": [],
+              "stdout_sha256": "3b42a336d75fb66f30f3250080f5db9bc0906e9d121b159a68587780f23e060b",
+              "stderr_sha256": "f98d3e173e979786ad4f82d266d71507b1d970a4f7474d44dfd48c0110f3a3a6",
+              "normalized_stderr_sha256": "e7507a5f1fe38d7491281e2a982075620050153fc11a859fcf029f1acd5fb176",
+              "normalization": "ANSI CSI removed for matching only; original artifact log bytes untouched",
+              "empty_json_errors_are_not_success": true
+            }
+          },
+          "remaining_tests": []
+        },
+        "candidate": {
+          "source_commit": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+          "expected_exact_tests": 11,
+          "tests_passed": 11,
+          "original_source": "verified exact clean full source with independent complete body hashes",
+          "source_before": "verified exact clean candidate",
+          "source_after": "verified equal to before",
+          "independent_original_source_SHA256_verified": true,
+          "actual_test_ELF": "verified complete body, Cargo artifact and actual compiler invocation",
+          "relocation": "verified original receipt",
+          "compiler": {
+            "command": {
+              "argv": [
+                "cargo",
+                "+1.100.0",
+                "test",
+                "--release",
+                "--locked",
+                "-p",
+                "nazo-state-server",
+                "--lib",
+                "--no-default-features",
+                "--features",
+                "lua,json,search,replication,cluster,sentinel,vector,timeseries,probabilistic",
+                "--no-run",
+                "--message-format=json-render-diagnostics",
+                "-j",
+                "2"
+              ],
+              "cwd": "/home/runner/work/_temp/ts-bind-work-full-service/source",
+              "ended_at": "2026-12-11T17:43:18.007232+00:00",
+              "environment": {
+                "CARGO_TARGET_DIR": "/home/runner/work/_temp/ts-bind-work-full-service/target",
+                "RUSTC_WORKSPACE_WRAPPER": "/home/runner/work/_temp/ts-bind-work-full-service/rustc-receipt"
+              },
+              "exit_code": 0,
+              "started_at": "2026-12-11T17:28:47.184761+00:00",
+              "timeout_seconds": 3600,
+              "wall_seconds": 870.8224960990001,
+              "_evidence_status": "original_start_and_completion",
+              "_successful": true
+            },
+            "target_path": "/home/runner/work/_temp/ts-bind-work-full-service/target",
+            "actual_compiler": {
+              "codegen_options": [
+                "opt-level=3",
+                "lto=thin",
+                "codegen-units=1",
+                "debuginfo=1",
+                "metadata=cc216006bb257a9c",
+                "extra-filename=-5dc42d3cf509f068"
+              ],
+              "cfg": [
+                "feature=\"cluster\"",
+                "feature=\"json\"",
+                "feature=\"lua\"",
+                "feature=\"probabilistic\"",
+                "feature=\"replication\"",
+                "feature=\"search\"",
+                "feature=\"sentinel\"",
+                "feature=\"timeseries\"",
+                "feature=\"vector\""
+              ],
+              "effective": {
+                "opt-level": "3",
+                "lto": "thin",
+                "codegen-units": "1",
+                "debuginfo": "1",
+                "metadata": "cc216006bb257a9c",
+                "extra-filename": "-5dc42d3cf509f068"
+              },
+              "source_argument": "crates/nazo-state-server/src/lib.rs",
+              "resolved_source": "/home/runner/work/_temp/ts-bind-work-full-service/source/crates/nazo-state-server/src/lib.rs",
+              "cwd": "/home/runner/work/_temp/ts-bind-work-full-service/source",
+              "cargo_source_bound": true,
+              "receipt": "candidate/rustc-argv/1797010235315201448-6307-12861b9cbc91a60434acb8470a239c4a46b0127eda0b54f445b846b89a02ff0a.json",
+              "receipt_sha256": "12861b9cbc91a60434acb8470a239c4a46b0127eda0b54f445b846b89a02ff0a",
+              "status": "observed invocation; completion requires Cargo and actual ELF evidence"
+            },
+            "actual_Cargo_test_artifacts": 1,
+            "diagnostics": {
+              "json_compiler_errors": [],
+              "stderr_errors": [],
+              "stdout_sha256": "d2a6076bced400f95d501fe1ddf04eb04e8ec4a47ba58f2f33a8e99010b1334e",
+              "stderr_sha256": "7d055d4a708f9e84de0e53d7e6fc18079f563dd099347505e5264aa6d808085b",
+              "normalized_stderr_sha256": "669f772e5240eb3024b2458315faa95a32384f6525f0e6adfff32ee28b67c25b",
+              "normalization": "ANSI CSI removed for matching only; original artifact log bytes untouched",
+              "empty_json_errors_are_not_success": true
+            }
+          },
+          "remaining_tests": []
+        }
+      },
+      "unresolved": [],
+      "command_failures": [],
+      "inventory_files": 175,
+      "all_command_logs_checked": 35,
+      "waiters_alignment": {
+        "status": "unknown",
+        "reason": "frozen fixture reports only Coordinator alignment"
+      },
+      "scope": "caller-thread allocations, fixed layouts and lifecycle; no all-thread/PSS/latency/throughput or adoption conclusion"
+    }
+  ],
+  "original_inputs": {
+    "schema": "pr158.session-g.ts-bind.original-artifacts.v1",
+    "frozen_at_utc": "2026-12-11T17:46:08.293899+00:00",
+    "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+    "candidate_sha": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+    "baseline_sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "run_id": 48833474090,
+    "run_attempt": 1,
+    "audit_scope": "full_source",
+    "artifacts": [
+      {
+        "id": 16551927368,
+        "profile": "timeseries-only",
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-timeseries-only-48833474090-1.zip",
+        "bytes": 51719890,
+        "sha256": "9cc3ec7970287798f03284c7f0c82fbb9230ea000a18b5f7fa6decd4e543ab8f"
+      },
+      {
+        "id": 16553201963,
+        "profile": "full-service",
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-full-service-48833474090-1.zip",
+        "bytes": 127094767,
+        "sha256": "8a1de823e753055b0bbd5e8aa49768f6868c53684e5d720eda068ae5322d0f97"
+      }
+    ],
+    "source_digest_cache": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+      "sha256": "eaf3085b32bff8c1f44d5ffab969d448524b166e76fa41165ec0d2843cd82e79"
+    },
+    "source_digest_cache_output": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+    "native_bulk_git_receipt": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+      "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432",
+      "bytes": 1718
+    }
+  },
+  "decision": "verified completed declared scope; integration remains separate",
+  "scope": "two profiles of source-bound correctness and caller-only resource gates; not performance or integration acceptance",
+  "waiters_alignment": {
+    "status": "unknown",
+    "reason": "not reported by frozen resource witness"
+  },
+  "assertions_exercised": 41871,
+  "verifier_sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7",
+  "generated_at_utc": "2026-12-11T17:46:22.676706+00:00"
+}

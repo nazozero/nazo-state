@@ -1,0 +1,16 @@
+{
+  "schema": "pr158.session-g.offline-audit-interrupted.v1",
+  "at_utc": "2026-12-11T17:20:13.799469+00:00",
+  "verifier_sha256": "d4f0cf817c6737346340e92cbafd71b889e6e5289f5e0e198221bd0ae0ed6145",
+  "inputs": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/first-failure-inputs.json",
+  "input_sha256": "07b1ec8dd7d6c2b491b41f4051231c11cd5ecdf3f32be5cf4df41693dd3698f8",
+  "exec_session": 7417,
+  "exit_code": 130,
+  "action": "Interrupted with Ctrl-C after prolonged wait without stdout; no verifier report was produced",
+  "read_phase_inference": "unbounded native Git full-source cat-file --batch stream; no live stack/OID captured, so precise active object not known",
+  "audit_verified": false,
+  "candidate_accepted": false,
+  "original_artifacts_unchanged": true,
+  "persisted_source_digest_cache": null,
+  "next_scope": "Explicit original failed-prefix proof; full source SHA256 unknown until separately authorized bounded bulk-native-Git path"
+}

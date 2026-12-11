@@ -1,0 +1,36 @@
+{
+  "schema": "pr158.session-g.ts-bind.original-artifacts.v1",
+  "study_sha": "4a2befe954171448f301977b6ca7b74d7938fdfa",
+  "candidate_sha": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+  "baseline_sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "run_id": 48831307928,
+  "run_attempt": 1,
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-full-service-48831307928-1.zip",
+      "bytes": 586673,
+      "sha256": "85d57d078c0af19720fb2695a24f9a5d211c3661e555b4f948094d246ad2aacc",
+      "id": 16548175939,
+      "profile": "full-service",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16548175939-receipt.json",
+      "original_metadata_sha256": "4a79a0bae00056e8d501728e1c104e3bf821f6dee24b9b12877ab3cd41615a7a"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-timeseries-only-48831307928-1.zip",
+      "bytes": 574980,
+      "sha256": "7553e65e0d482aab45612c81020843da2004bf73f8e7d17ff6b93a1eba42c376",
+      "id": 16550040189,
+      "profile": "timeseries-only",
+      "original_metadata_receipt": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/16550040189-receipt.json",
+      "original_metadata_sha256": "aa25e9176c843b1b108fffa3a989027ee39126c26804ce9cf9e2010f8f7f22b1"
+    }
+  ],
+  "metadata_warning": "original receipt compiler_errors only inspected stdout JSON; compiler stderr must be independently read",
+  "audit_scope": "full_source",
+  "source_digest_cache_output": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+  "native_bulk_git_receipt": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+    "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432",
+    "bytes": 1718
+  }
+}

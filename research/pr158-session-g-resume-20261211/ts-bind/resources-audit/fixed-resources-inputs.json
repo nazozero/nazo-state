@@ -1,0 +1,36 @@
+{
+  "schema": "pr158.session-g.ts-bind.original-artifacts.v1",
+  "frozen_at_utc": "2026-12-11T17:46:08.293899+00:00",
+  "study_sha": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+  "candidate_sha": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+  "baseline_sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "run_id": 48833474090,
+  "run_attempt": 1,
+  "audit_scope": "full_source",
+  "artifacts": [
+    {
+      "id": 16551927368,
+      "profile": "timeseries-only",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-timeseries-only-48833474090-1.zip",
+      "bytes": 51719890,
+      "sha256": "9cc3ec7970287798f03284c7f0c82fbb9230ea000a18b5f7fa6decd4e543ab8f"
+    },
+    {
+      "id": 16553201963,
+      "profile": "full-service",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-fixed-resources/session-g-ts-bind-full-service-48833474090-1.zip",
+      "bytes": 127094767,
+      "sha256": "8a1de823e753055b0bbd5e8aa49768f6868c53684e5d720eda068ae5322d0f97"
+    }
+  ],
+  "source_digest_cache": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-first.json",
+    "sha256": "eaf3085b32bff8c1f44d5ffab969d448524b166e76fa41165ec0d2843cd82e79"
+  },
+  "source_digest_cache_output": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+  "native_bulk_git_receipt": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-bulk-git-fetch.json",
+    "sha256": "e1025bf2e91fe606c49fb086bca9e6515231c86029a11f8cdc180d2553583432",
+    "bytes": 1718
+  }
+}

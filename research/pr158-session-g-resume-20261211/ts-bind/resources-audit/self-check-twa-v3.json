@@ -1,0 +1,20 @@
+{
+  "schema": "pr158.session-g.ts-bind.verifier-self-check.v2",
+  "audit_verified": true,
+  "product_executed": false,
+  "real_artifact_loaded": false,
+  "candidate_accepted": false,
+  "checks": [
+    "caller-only original gates and no cost transfer",
+    "Waiters alignment unknown",
+    "stderr E0277 despite empty JSON diagnostics",
+    "actual package cwd and Cargo/source binding",
+    "last effective codegen/features",
+    "build 101 and missing completion preserved",
+    "whole-output stripped porcelain and exact three-path overlay",
+    "only old/fixed published identity mappings"
+  ],
+  "assertions_exercised": 74,
+  "verifier_sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7",
+  "generated_at_utc": "2026-12-11T17:23:51.650662+00:00"
+}
