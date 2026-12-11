@@ -1,0 +1,2269 @@
+{
+  "schema": "nazo-pr158-c-correctness-archive-v1",
+  "archive": "correctness-raw.tar.gz",
+  "archive_bytes": 940560,
+  "archive_sha256": "339b8730092eeedb87b49113f1dd799de3e351a3c5ab15d8c38b9b2edf16e4bb",
+  "members": [
+    {
+      "path": "validation/header-ci-f6b5e43d/correctness.log",
+      "bytes": 339112,
+      "sha256": "fba26b9dacd124f61e07495235bbb62e6461185ecf4c0ba26436a65793c44722"
+    },
+    {
+      "path": "validation/array-ci-f8b1f203/correctness.log",
+      "bytes": 362065,
+      "sha256": "4d56a6a0568b99e1d5b2b74c0f9c68dff4bc971f4b2257b96932c87ed9a7f5aa"
+    },
+    {
+      "path": "validation/tracking-ci-parent-4089708/correctness.log",
+      "bytes": 308311,
+      "sha256": "0f3194c749b43e96eadb6456f99173df3feb72b7c0d1ec1659d42320cb7648fe"
+    },
+    {
+      "path": "validation/tracking-ci-candidate-9e426c48/correctness.log",
+      "bytes": 363980,
+      "sha256": "9b81a625eb45c9b5aadddcc44a82f14162e324af96a737cfca12bfdff7c90abc"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0001-ordinary.attempted-tx.bin",
+      "bytes": 447,
+      "sha256": "92f19d68ba262469d86d44ea424b5a2b090854da0608f85530b81aa2caad2190"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0001-ordinary.received-rx.bin",
+      "bytes": 262,
+      "sha256": "ffdb72205069a663d5f49016365307643617924ffa86a75864a39d1bf49ec922"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0002-pipeline128.attempted-tx.bin",
+      "bytes": 6405,
+      "sha256": "e5a98161f290d1a0002375fd818da733fc3f84ea9b3d37a44a562617e5ffd1e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0002-pipeline128.received-rx.bin",
+      "bytes": 1926,
+      "sha256": "a95be64f59c4f684c1be02d00fcb5c4c7ffab42574d10d70dd2a169f0a026201"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0003-fragmented17.attempted-tx.bin",
+      "bytes": 137,
+      "sha256": "8a1ffe35122dad0aaf3b2f3fc5182292e280097e0399c8ff52650203a88d34bb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0003-fragmented17.received-rx.bin",
+      "bytes": 19,
+      "sha256": "49a11197f89a087b9de0be9d7137efc111f7f311b45acba066717955424a38e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0004-database-state.attempted-tx.bin",
+      "bytes": 176,
+      "sha256": "011fe862e74db21e14549ffdcdd0af27d471074586ccea5d0255d2c37205691b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0004-database-state.received-rx.bin",
+      "bytes": 36,
+      "sha256": "15f25c05c7213e12af60568165ffd638505a9b7a0f467022234674d895886f0f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0005-independent-db0.attempted-tx.bin",
+      "bytes": 32,
+      "sha256": "41c5f55eb82f88252850176218d9b961849e93d9066b04284feb230a0ede49ae"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0005-independent-db0.received-rx.bin",
+      "bytes": 5,
+      "sha256": "8b731f85850fac625747bb8f9e4d99f93a230f8ba98898830ade3698b666fc6b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0006-complete-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0006-complete-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0007-fragmented-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0007-fragmented-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0008-bad-terminator.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "7f6a9b0f21efee874f4cef7aceead0c7e20c9a7d58eb61c054eb7cc361dfa550"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0008-bad-terminator.received-rx.bin",
+      "bytes": 44,
+      "sha256": "887735feff81c4c1e4dd0d08d56554c2a508acdb8093d5670ca754ea699dc1e0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0009-truncated.attempted-tx.bin",
+      "bytes": 11,
+      "sha256": "1be5d739084a1c03eb500cd4ddb1b0a4e9d6211810ae89605518acc46c9e5fb1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0009-truncated.received-rx.bin",
+      "bytes": 40,
+      "sha256": "86dd501a6ace8b252e782431cc19abc6326173bc9c909979583e8fd4132e7408"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0010-count-limit17.attempted-tx.bin",
+      "bytes": 20,
+      "sha256": "d882ab1d3c804a2420ca229a70cd171b9b35953721a93e09f547b8769a3f38f5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0010-count-limit17.received-rx.bin",
+      "bytes": 59,
+      "sha256": "680e7bb0aef3e368d74d47cafa4f72b79fad8775f1473158b6de0924e93660c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0011-count-limit18.attempted-tx.bin",
+      "bytes": 21,
+      "sha256": "7d978b57ed05f06045b31c7cdd1e1fe0a5fa72e56a1929d36c77420e649a61d0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0011-count-limit18.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0012-valid-before-error.attempted-tx.bin",
+      "bytes": 98,
+      "sha256": "e34cbf55d13b38ae376d3d9ea203e4e515ea31c0b9a11299810e29619070d25d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0012-valid-before-error.received-rx.bin",
+      "bytes": 48,
+      "sha256": "ef81483f2d4a035b3a60b7875292f8b0da1b92ee1c5e701086cba2653f8bb6a1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0013-error-observer.attempted-tx.bin",
+      "bytes": 51,
+      "sha256": "43e6fc9da5a3c2f4ee3a7ad4ed99cc9bfc0d52df28cbc5a1b507f6f63ce182c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0013-error-observer.received-rx.bin",
+      "bytes": 24,
+      "sha256": "f1ddb0a3f8672e73b77a265e1028d784af025caadb2445f1623582b438ef782e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0014-array-seed.attempted-tx.bin",
+      "bytes": 4719536,
+      "sha256": "b4723eda88dc814ff8a931a6db9268c98a1cdbaf66427f2ec82bf64cffbbb5d7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0014-array-seed.received-rx.bin",
+      "bytes": 40,
+      "sha256": "f0b6945c608fdf130b1064193f99e9ef1689dc10762eac2a2b4b8d79a48cd213"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0015-array-8-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "c0fd4f57082c95359e1570b64f15ae8bd4d5c846c51df945d0fc335e794840e6"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0015-array-8-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0016-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 312,
+      "sha256": "a22927adf1369e70f6b4f33d5060cb5063c149072489cbba72483765ffaef12b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0016-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719250,
+      "sha256": "bee92cdeea42d41ef8bb4fe199d34065d3bf052532a0971a0718de2f231db7c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0017-array-9-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "a62bb0ba0ea6faa45fa1cb901ac9719add42df2e40e0a84e50d66963203869d1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0017-array-9-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0018-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 337,
+      "sha256": "6cbb24373e2bca74637e7a02720309aed1d064b1c3d703e2328a7d0ed35c1987"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/0018-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719271,
+      "sha256": "6f166615ccc7254869f6304665580d6ea6554abab96f95f414c9d9adf574f916"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp2/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "92f02212c9330a60591bf4ddeb4a1664c0582008fb93f048fe7738a526720dc1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0019-ordinary.attempted-tx.bin",
+      "bytes": 469,
+      "sha256": "faa0fa93b99b2f5da2425168e8d095095868a119e25c7d737de4a3e714413f16"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0019-ordinary.received-rx.bin",
+      "bytes": 405,
+      "sha256": "9315d199ccc2d78d5fb7348ba85d4bb6fadc3530a683f8a960789d5d780aa4e0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0020-pipeline128.attempted-tx.bin",
+      "bytes": 6427,
+      "sha256": "7f085a8e44c506ecd36df790322336a70893fffcbafb4e15441ede8a0034bbdb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0020-pipeline128.received-rx.bin",
+      "bytes": 2012,
+      "sha256": "b1d2f7aed9eb3d9ae912bcd56c40c64404ba54849d216018c9d4ee9a6d97be68"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0021-fragmented17.attempted-tx.bin",
+      "bytes": 159,
+      "sha256": "b02e5c265053da6c076c1b817120fb349afdb64de53774a3fc1e9ae3b75d5504"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0021-fragmented17.received-rx.bin",
+      "bytes": 169,
+      "sha256": "6cc4eb7a793380ace0acbcb9789c55f80f1d1f6ecf0aa46377dbd19dd8d54b62"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0022-database-state.attempted-tx.bin",
+      "bytes": 198,
+      "sha256": "85e896b25b8b4caa50bfb042a39fbd70d30827459749f6c5148fbe42b0ac7cea"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0022-database-state.received-rx.bin",
+      "bytes": 184,
+      "sha256": "3297971b3187c3d85d96af57653ec3810b8093be3f29fc9c0da7103711edc35d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0023-independent-db0.attempted-tx.bin",
+      "bytes": 54,
+      "sha256": "6741044fb6406db836f4cbe5ec9599cd910c00fd168267a3a2e042f4185bec65"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0023-independent-db0.received-rx.bin",
+      "bytes": 153,
+      "sha256": "d8484739ea14c0e413836bd93d7c0678ce825a6789edd24ee35b8a06a5519049"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0024-complete-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0024-complete-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "9fffcc045352319b17aa65e9ed25969380bb51abdd587af338d024684e2f651e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0025-fragmented-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0025-fragmented-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "8d7c4e93e7cd88a9c8a77296bc5110c7892e1a82e967e1e06b5cd1ef0b9c23df"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0026-bad-terminator.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "4a7a667336cc4cf9fa7cb4a0e3773073e832cbb65a8325f167fd2383e04f4bd9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0026-bad-terminator.received-rx.bin",
+      "bytes": 186,
+      "sha256": "3ed7bde73d70a3407d053624d296ee74355c79a3710aea05f458c89b71d749d2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0027-truncated.attempted-tx.bin",
+      "bytes": 33,
+      "sha256": "6b06b6e7b908e3d95f42b5cf58a98924b06195aab0a9603f09869cbf597c48f2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0027-truncated.received-rx.bin",
+      "bytes": 190,
+      "sha256": "bfe7b59e1c677632352e0651b4d047a946e76f9e4008c7d7090cbe11901bc1ee"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0028-count-limit17.attempted-tx.bin",
+      "bytes": 42,
+      "sha256": "1fbe1bbc6d91a1618b32f1278c89c3dd0bebaa4e871a053fda7fc82705eb23f4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0028-count-limit17.received-rx.bin",
+      "bytes": 198,
+      "sha256": "4759d23f28713a1f0d1b5be5e09b64124c6caadf4340a182026136dacf1a5a54"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0029-count-limit18.attempted-tx.bin",
+      "bytes": 43,
+      "sha256": "30a55745e786241e50941a7f545ea0a15620f827f08d20625d0ad2abb0864d97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0029-count-limit18.received-rx.bin",
+      "bytes": 198,
+      "sha256": "504e2a9bd2a7fa1a2b9614e1fada54df469b68c76b63e5bf7c36f1e4f2f2507f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0030-valid-before-error.attempted-tx.bin",
+      "bytes": 120,
+      "sha256": "c85d5c8de0bfa5b1d2255a31c1d6c909ef92bc5fe164687525e74391735c6456"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0030-valid-before-error.received-rx.bin",
+      "bytes": 193,
+      "sha256": "6111ae9dade2992c9bcfe30d839b898a938f82f3b68434df08a0b7bed69e9c0b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0031-error-observer.attempted-tx.bin",
+      "bytes": 73,
+      "sha256": "686f8bedf8b70358ad7cdfc1b787e5cec4f3c9b9797d3f31fc119ff048e1d153"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0031-error-observer.received-rx.bin",
+      "bytes": 173,
+      "sha256": "607f9eecf3d5bd34a7fab25ee0ac001888fa8e789b8f77a3e68e09a33a7ff938"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0032-array-seed.attempted-tx.bin",
+      "bytes": 4719558,
+      "sha256": "7fc4bad01401e82e6f47f9d518dde04fa37d8f078dad7cb01320ff551f980a76"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0032-array-seed.received-rx.bin",
+      "bytes": 191,
+      "sha256": "0bdd1babc231456303797a60000757422607186646ec3a8fb2608eaa544a0bd5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0033-array-8-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "32b46770334a0f69e8ac4469d7cb9b6eef00df8ae9fdefcb16f5a48f3f3a1ef7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0033-array-8-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "132a78cd94244123cad4ff9d458c1bf41c9b4f68ccd183cbd7581a740a5b633b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0034-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 334,
+      "sha256": "4a9d78767f597a43348a83b567cfc285e9d2a526333bc2784a42b6555bb75518"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0034-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719399,
+      "sha256": "5417aeda80efccb618fad22179de16bdc9cf381fca8efc4b4e8a293808255eb2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0035-array-9-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "49414d5fde112adf5673fc6abda6cec7a8b1f8294ae3748d7dbcf08d180d62a4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0035-array-9-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "19b5420a000d70e5bbdfdfc6271e1ad8b794976595bba00f2cea0abfc5117f55"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0036-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 359,
+      "sha256": "d7baefbfabee91e80813694f7f45745d3471663c217e9ef3506355aef894ae97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0036-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719420,
+      "sha256": "bd10e5bc0c1b8907565363434ffbea8dc6e3285492cb71b1421eb7a55de6c4e4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0037-extended-resp3.attempted-tx.bin",
+      "bytes": 269,
+      "sha256": "09a83f8de3acb7d71ed210c3d822e825e5e239374fffd6d7b2e0811a02348b90"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/0037-extended-resp3.received-rx.bin",
+      "bytes": 500,
+      "sha256": "81de98da02f517e44cdea2da18d88581f788cfc0c80c7f7e7fc9c69ef91c34f7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/memory-resp3/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "9fe3da29860b31455aec36efc7b985cc00158fed1c3d58da21cf39344fa25468"
+    },
+    {
+      "path": "validation/parent-tcp-v1/observations.jsonl",
+      "bytes": 1223845,
+      "sha256": "1da2341256d0bc7383724b2efd7e10e9b8ce29f4e35a666a7211a76aa79eeb62"
+    },
+    {
+      "path": "validation/parent-tcp-v1/report.json",
+      "bytes": 24061,
+      "sha256": "fdabff29d4ba705a46e2590116e72d9126ae68e2fcc78c71ed448df159a81c99"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0079-ordinary.attempted-tx.bin",
+      "bytes": 447,
+      "sha256": "82d38566705f1e085cd19d664888ae8f331c79159d33489778d20e1a1c3c6674"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0079-ordinary.received-rx.bin",
+      "bytes": 262,
+      "sha256": "97252180765a4aa869d43932e443f97f66920470d037c4a4fb321ace2015cefb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0080-pipeline128.attempted-tx.bin",
+      "bytes": 6405,
+      "sha256": "e5a98161f290d1a0002375fd818da733fc3f84ea9b3d37a44a562617e5ffd1e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0080-pipeline128.received-rx.bin",
+      "bytes": 1926,
+      "sha256": "a95be64f59c4f684c1be02d00fcb5c4c7ffab42574d10d70dd2a169f0a026201"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0081-fragmented17.attempted-tx.bin",
+      "bytes": 137,
+      "sha256": "8a1ffe35122dad0aaf3b2f3fc5182292e280097e0399c8ff52650203a88d34bb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0081-fragmented17.received-rx.bin",
+      "bytes": 19,
+      "sha256": "49a11197f89a087b9de0be9d7137efc111f7f311b45acba066717955424a38e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0082-database-state.attempted-tx.bin",
+      "bytes": 176,
+      "sha256": "011fe862e74db21e14549ffdcdd0af27d471074586ccea5d0255d2c37205691b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0082-database-state.received-rx.bin",
+      "bytes": 36,
+      "sha256": "15f25c05c7213e12af60568165ffd638505a9b7a0f467022234674d895886f0f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0083-independent-db0.attempted-tx.bin",
+      "bytes": 32,
+      "sha256": "41c5f55eb82f88252850176218d9b961849e93d9066b04284feb230a0ede49ae"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0083-independent-db0.received-rx.bin",
+      "bytes": 5,
+      "sha256": "8b731f85850fac625747bb8f9e4d99f93a230f8ba98898830ade3698b666fc6b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0084-complete-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0084-complete-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0085-fragmented-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0085-fragmented-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0086-bad-terminator.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "7f6a9b0f21efee874f4cef7aceead0c7e20c9a7d58eb61c054eb7cc361dfa550"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0086-bad-terminator.received-rx.bin",
+      "bytes": 44,
+      "sha256": "887735feff81c4c1e4dd0d08d56554c2a508acdb8093d5670ca754ea699dc1e0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0087-truncated.attempted-tx.bin",
+      "bytes": 11,
+      "sha256": "1be5d739084a1c03eb500cd4ddb1b0a4e9d6211810ae89605518acc46c9e5fb1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0087-truncated.received-rx.bin",
+      "bytes": 40,
+      "sha256": "86dd501a6ace8b252e782431cc19abc6326173bc9c909979583e8fd4132e7408"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0088-count-limit17.attempted-tx.bin",
+      "bytes": 20,
+      "sha256": "d882ab1d3c804a2420ca229a70cd171b9b35953721a93e09f547b8769a3f38f5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0088-count-limit17.received-rx.bin",
+      "bytes": 59,
+      "sha256": "680e7bb0aef3e368d74d47cafa4f72b79fad8775f1473158b6de0924e93660c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0089-count-limit18.attempted-tx.bin",
+      "bytes": 21,
+      "sha256": "7d978b57ed05f06045b31c7cdd1e1fe0a5fa72e56a1929d36c77420e649a61d0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0089-count-limit18.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0090-valid-before-error.attempted-tx.bin",
+      "bytes": 98,
+      "sha256": "e34cbf55d13b38ae376d3d9ea203e4e515ea31c0b9a11299810e29619070d25d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0090-valid-before-error.received-rx.bin",
+      "bytes": 48,
+      "sha256": "ef81483f2d4a035b3a60b7875292f8b0da1b92ee1c5e701086cba2653f8bb6a1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0091-error-observer.attempted-tx.bin",
+      "bytes": 51,
+      "sha256": "43e6fc9da5a3c2f4ee3a7ad4ed99cc9bfc0d52df28cbc5a1b507f6f63ce182c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0091-error-observer.received-rx.bin",
+      "bytes": 24,
+      "sha256": "f1ddb0a3f8672e73b77a265e1028d784af025caadb2445f1623582b438ef782e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0092-array-seed.attempted-tx.bin",
+      "bytes": 4719536,
+      "sha256": "b4723eda88dc814ff8a931a6db9268c98a1cdbaf66427f2ec82bf64cffbbb5d7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0092-array-seed.received-rx.bin",
+      "bytes": 40,
+      "sha256": "f0b6945c608fdf130b1064193f99e9ef1689dc10762eac2a2b4b8d79a48cd213"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0093-array-8-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "c0fd4f57082c95359e1570b64f15ae8bd4d5c846c51df945d0fc335e794840e6"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0093-array-8-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0094-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 312,
+      "sha256": "a22927adf1369e70f6b4f33d5060cb5063c149072489cbba72483765ffaef12b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0094-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719250,
+      "sha256": "bee92cdeea42d41ef8bb4fe199d34065d3bf052532a0971a0718de2f231db7c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0095-array-9-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "a62bb0ba0ea6faa45fa1cb901ac9719add42df2e40e0a84e50d66963203869d1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0095-array-9-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0096-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 337,
+      "sha256": "6cbb24373e2bca74637e7a02720309aed1d064b1c3d703e2328a7d0ed35c1987"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0096-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719271,
+      "sha256": "6f166615ccc7254869f6304665580d6ea6554abab96f95f414c9d9adf574f916"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0097-ack-before-kill.attempted-tx.bin",
+      "bytes": 169,
+      "sha256": "992993e1cacaef26b3eb432b1f2ba552f0ee3611eb8c14f8ddeb53902bea57a3"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0097-ack-before-kill.received-rx.bin",
+      "bytes": 15,
+      "sha256": "515e2bc789891df0930d49c002bb0daf5bc274fadbf930e4ec3880a27b120a99"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0098-after-reopen.attempted-tx.bin",
+      "bytes": 112,
+      "sha256": "cce640a9432ee621169ea133eea6edc11094a42776779ddabfd18316927fd4fe"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/0098-after-reopen.received-rx.bin",
+      "bytes": 81,
+      "sha256": "8632d8eb76480aa44ed8929f55e097941388b16b3e1c2a7c881381ab8f30e07c"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "d29d9933bd16f439f6405e77fd569074605008ff0abdd36affc1752d381f1464"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/reopen.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/reopen.stdout.log",
+      "bytes": 16,
+      "sha256": "d9ea69065d17926784cb8c866bb2b367995bec3314f18a0a62410ba6837d41d4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp2/store/state.wal",
+      "bytes": 4722994,
+      "sha256": "4751f72563e3c868b8b6a0f024327f3acc514b74e572e35f2e3a608146de02df"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0099-ordinary.attempted-tx.bin",
+      "bytes": 469,
+      "sha256": "113b3bef5906d4620a7799b8d164bd914d84b97c7fc34bfa46e0cafb9db18d56"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0099-ordinary.received-rx.bin",
+      "bytes": 405,
+      "sha256": "0a9e611fea1a6defc21d38eacc7dd5c340db6b98d448d9522791140f0b601a7f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0100-pipeline128.attempted-tx.bin",
+      "bytes": 6427,
+      "sha256": "7f085a8e44c506ecd36df790322336a70893fffcbafb4e15441ede8a0034bbdb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0100-pipeline128.received-rx.bin",
+      "bytes": 2012,
+      "sha256": "b1d2f7aed9eb3d9ae912bcd56c40c64404ba54849d216018c9d4ee9a6d97be68"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0101-fragmented17.attempted-tx.bin",
+      "bytes": 159,
+      "sha256": "b02e5c265053da6c076c1b817120fb349afdb64de53774a3fc1e9ae3b75d5504"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0101-fragmented17.received-rx.bin",
+      "bytes": 169,
+      "sha256": "6cc4eb7a793380ace0acbcb9789c55f80f1d1f6ecf0aa46377dbd19dd8d54b62"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0102-database-state.attempted-tx.bin",
+      "bytes": 198,
+      "sha256": "85e896b25b8b4caa50bfb042a39fbd70d30827459749f6c5148fbe42b0ac7cea"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0102-database-state.received-rx.bin",
+      "bytes": 184,
+      "sha256": "3297971b3187c3d85d96af57653ec3810b8093be3f29fc9c0da7103711edc35d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0103-independent-db0.attempted-tx.bin",
+      "bytes": 54,
+      "sha256": "6741044fb6406db836f4cbe5ec9599cd910c00fd168267a3a2e042f4185bec65"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0103-independent-db0.received-rx.bin",
+      "bytes": 153,
+      "sha256": "d8484739ea14c0e413836bd93d7c0678ce825a6789edd24ee35b8a06a5519049"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0104-complete-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0104-complete-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "9fffcc045352319b17aa65e9ed25969380bb51abdd587af338d024684e2f651e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0105-fragmented-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0105-fragmented-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "8d7c4e93e7cd88a9c8a77296bc5110c7892e1a82e967e1e06b5cd1ef0b9c23df"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0106-bad-terminator.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "4a7a667336cc4cf9fa7cb4a0e3773073e832cbb65a8325f167fd2383e04f4bd9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0106-bad-terminator.received-rx.bin",
+      "bytes": 186,
+      "sha256": "3ed7bde73d70a3407d053624d296ee74355c79a3710aea05f458c89b71d749d2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0107-truncated.attempted-tx.bin",
+      "bytes": 33,
+      "sha256": "6b06b6e7b908e3d95f42b5cf58a98924b06195aab0a9603f09869cbf597c48f2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0107-truncated.received-rx.bin",
+      "bytes": 190,
+      "sha256": "bfe7b59e1c677632352e0651b4d047a946e76f9e4008c7d7090cbe11901bc1ee"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0108-count-limit17.attempted-tx.bin",
+      "bytes": 42,
+      "sha256": "1fbe1bbc6d91a1618b32f1278c89c3dd0bebaa4e871a053fda7fc82705eb23f4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0108-count-limit17.received-rx.bin",
+      "bytes": 198,
+      "sha256": "4759d23f28713a1f0d1b5be5e09b64124c6caadf4340a182026136dacf1a5a54"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0109-count-limit18.attempted-tx.bin",
+      "bytes": 43,
+      "sha256": "30a55745e786241e50941a7f545ea0a15620f827f08d20625d0ad2abb0864d97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0109-count-limit18.received-rx.bin",
+      "bytes": 198,
+      "sha256": "504e2a9bd2a7fa1a2b9614e1fada54df469b68c76b63e5bf7c36f1e4f2f2507f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0110-valid-before-error.attempted-tx.bin",
+      "bytes": 120,
+      "sha256": "c85d5c8de0bfa5b1d2255a31c1d6c909ef92bc5fe164687525e74391735c6456"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0110-valid-before-error.received-rx.bin",
+      "bytes": 193,
+      "sha256": "6111ae9dade2992c9bcfe30d839b898a938f82f3b68434df08a0b7bed69e9c0b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0111-error-observer.attempted-tx.bin",
+      "bytes": 73,
+      "sha256": "686f8bedf8b70358ad7cdfc1b787e5cec4f3c9b9797d3f31fc119ff048e1d153"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0111-error-observer.received-rx.bin",
+      "bytes": 173,
+      "sha256": "607f9eecf3d5bd34a7fab25ee0ac001888fa8e789b8f77a3e68e09a33a7ff938"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0112-array-seed.attempted-tx.bin",
+      "bytes": 4719558,
+      "sha256": "7fc4bad01401e82e6f47f9d518dde04fa37d8f078dad7cb01320ff551f980a76"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0112-array-seed.received-rx.bin",
+      "bytes": 191,
+      "sha256": "0bdd1babc231456303797a60000757422607186646ec3a8fb2608eaa544a0bd5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0113-array-8-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "32b46770334a0f69e8ac4469d7cb9b6eef00df8ae9fdefcb16f5a48f3f3a1ef7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0113-array-8-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "132a78cd94244123cad4ff9d458c1bf41c9b4f68ccd183cbd7581a740a5b633b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0114-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 334,
+      "sha256": "4a9d78767f597a43348a83b567cfc285e9d2a526333bc2784a42b6555bb75518"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0114-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719399,
+      "sha256": "5417aeda80efccb618fad22179de16bdc9cf381fca8efc4b4e8a293808255eb2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0115-array-9-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "49414d5fde112adf5673fc6abda6cec7a8b1f8294ae3748d7dbcf08d180d62a4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0115-array-9-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "19b5420a000d70e5bbdfdfc6271e1ad8b794976595bba00f2cea0abfc5117f55"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0116-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 359,
+      "sha256": "d7baefbfabee91e80813694f7f45745d3471663c217e9ef3506355aef894ae97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0116-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719420,
+      "sha256": "bd10e5bc0c1b8907565363434ffbea8dc6e3285492cb71b1421eb7a55de6c4e4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0117-extended-resp3.attempted-tx.bin",
+      "bytes": 269,
+      "sha256": "09a83f8de3acb7d71ed210c3d822e825e5e239374fffd6d7b2e0811a02348b90"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0117-extended-resp3.received-rx.bin",
+      "bytes": 500,
+      "sha256": "81de98da02f517e44cdea2da18d88581f788cfc0c80c7f7e7fc9c69ef91c34f7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0118-ack-before-kill.attempted-tx.bin",
+      "bytes": 191,
+      "sha256": "9b1d63e6dd829c2afb4d19ccd61463f693ca36bb472fdf63dc588e62eb8bc269"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0118-ack-before-kill.received-rx.bin",
+      "bytes": 166,
+      "sha256": "cead8dc7bb07fdfad092fca0a516cff506c86d39eb43c38e0db5275c119f2965"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0119-after-reopen.attempted-tx.bin",
+      "bytes": 134,
+      "sha256": "80e1cfa9938f7949b1bcda39efc3bba1a588b3308df0126b8b4cbc386dd35f03"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/0119-after-reopen.received-rx.bin",
+      "bytes": 231,
+      "sha256": "8ab89d479842e568854b5782430cad7f453776e4df917f9233c4d67afa1d89b8"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "472b917d07692c43958f46bb33cfb2dd67772a2f7ca0d2819b582ad70300d531"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/reopen.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/reopen.stdout.log",
+      "bytes": 16,
+      "sha256": "4db3676b960a1db1a6834fbbb4e5c73f503e528849ae6793bfa0e6ee932688bd"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/sync-resp3/store/state.wal",
+      "bytes": 4723025,
+      "sha256": "b0f80b9cc42b5e04fd7c503038a75fb54fa043f986e7aea92e979967e2fc285f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0038-ordinary.attempted-tx.bin",
+      "bytes": 447,
+      "sha256": "a5dd8a4577557b0e07b3627fba3f11d8878a4944eddfe564caea9e04382e94a7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0038-ordinary.received-rx.bin",
+      "bytes": 262,
+      "sha256": "50908b1adb47801cba641006400e30299c04dd4914d6f0908bf4923ecdf41441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0039-pipeline128.attempted-tx.bin",
+      "bytes": 6405,
+      "sha256": "e5a98161f290d1a0002375fd818da733fc3f84ea9b3d37a44a562617e5ffd1e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0039-pipeline128.received-rx.bin",
+      "bytes": 1926,
+      "sha256": "a95be64f59c4f684c1be02d00fcb5c4c7ffab42574d10d70dd2a169f0a026201"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0040-fragmented17.attempted-tx.bin",
+      "bytes": 137,
+      "sha256": "8a1ffe35122dad0aaf3b2f3fc5182292e280097e0399c8ff52650203a88d34bb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0040-fragmented17.received-rx.bin",
+      "bytes": 19,
+      "sha256": "49a11197f89a087b9de0be9d7137efc111f7f311b45acba066717955424a38e7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0041-database-state.attempted-tx.bin",
+      "bytes": 176,
+      "sha256": "011fe862e74db21e14549ffdcdd0af27d471074586ccea5d0255d2c37205691b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0041-database-state.received-rx.bin",
+      "bytes": 36,
+      "sha256": "15f25c05c7213e12af60568165ffd638505a9b7a0f467022234674d895886f0f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0042-independent-db0.attempted-tx.bin",
+      "bytes": 32,
+      "sha256": "41c5f55eb82f88252850176218d9b961849e93d9066b04284feb230a0ede49ae"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0042-independent-db0.received-rx.bin",
+      "bytes": 5,
+      "sha256": "8b731f85850fac625747bb8f9e4d99f93a230f8ba98898830ade3698b666fc6b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0043-complete-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0043-complete-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0044-fragmented-invalid.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "1a05fcc283c5e8469f5cfa57228209232cf6f9327ab3574e0fcca5e2f17b41c9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0044-fragmented-invalid.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0045-bad-terminator.attempted-tx.bin",
+      "bytes": 9,
+      "sha256": "7f6a9b0f21efee874f4cef7aceead0c7e20c9a7d58eb61c054eb7cc361dfa550"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0045-bad-terminator.received-rx.bin",
+      "bytes": 44,
+      "sha256": "887735feff81c4c1e4dd0d08d56554c2a508acdb8093d5670ca754ea699dc1e0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0046-truncated.attempted-tx.bin",
+      "bytes": 11,
+      "sha256": "1be5d739084a1c03eb500cd4ddb1b0a4e9d6211810ae89605518acc46c9e5fb1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0046-truncated.received-rx.bin",
+      "bytes": 40,
+      "sha256": "86dd501a6ace8b252e782431cc19abc6326173bc9c909979583e8fd4132e7408"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0047-count-limit17.attempted-tx.bin",
+      "bytes": 20,
+      "sha256": "d882ab1d3c804a2420ca229a70cd171b9b35953721a93e09f547b8769a3f38f5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0047-count-limit17.received-rx.bin",
+      "bytes": 59,
+      "sha256": "680e7bb0aef3e368d74d47cafa4f72b79fad8775f1473158b6de0924e93660c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0048-count-limit18.attempted-tx.bin",
+      "bytes": 21,
+      "sha256": "7d978b57ed05f06045b31c7cdd1e1fe0a5fa72e56a1929d36c77420e649a61d0"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0048-count-limit18.received-rx.bin",
+      "bytes": 43,
+      "sha256": "182ae78e4386c5500353ce093a9cf08ffe64a759e9bb94bf18badd76ef33af82"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0049-valid-before-error.attempted-tx.bin",
+      "bytes": 98,
+      "sha256": "e34cbf55d13b38ae376d3d9ea203e4e515ea31c0b9a11299810e29619070d25d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0049-valid-before-error.received-rx.bin",
+      "bytes": 48,
+      "sha256": "ef81483f2d4a035b3a60b7875292f8b0da1b92ee1c5e701086cba2653f8bb6a1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0050-error-observer.attempted-tx.bin",
+      "bytes": 51,
+      "sha256": "43e6fc9da5a3c2f4ee3a7ad4ed99cc9bfc0d52df28cbc5a1b507f6f63ce182c1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0050-error-observer.received-rx.bin",
+      "bytes": 24,
+      "sha256": "f1ddb0a3f8672e73b77a265e1028d784af025caadb2445f1623582b438ef782e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0051-array-seed.attempted-tx.bin",
+      "bytes": 4719536,
+      "sha256": "b4723eda88dc814ff8a931a6db9268c98a1cdbaf66427f2ec82bf64cffbbb5d7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0051-array-seed.received-rx.bin",
+      "bytes": 40,
+      "sha256": "f0b6945c608fdf130b1064193f99e9ef1689dc10762eac2a2b4b8d79a48cd213"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0052-array-8-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "c0fd4f57082c95359e1570b64f15ae8bd4d5c846c51df945d0fc335e794840e6"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0052-array-8-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0053-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 312,
+      "sha256": "a22927adf1369e70f6b4f33d5060cb5063c149072489cbba72483765ffaef12b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0053-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719250,
+      "sha256": "bee92cdeea42d41ef8bb4fe199d34065d3bf052532a0971a0718de2f231db7c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0054-array-9-observer.attempted-tx.bin",
+      "bytes": 237,
+      "sha256": "a62bb0ba0ea6faa45fa1cb901ac9719add42df2e40e0a84e50d66963203869d1"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0054-array-9-observer.received-rx.bin",
+      "bytes": 51,
+      "sha256": "ce8188bc948eb716355896bd1974dd584f241e1394dd6424cd02c3c50efde0c4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0055-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 337,
+      "sha256": "6cbb24373e2bca74637e7a02720309aed1d064b1c3d703e2328a7d0ed35c1987"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0055-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719271,
+      "sha256": "6f166615ccc7254869f6304665580d6ea6554abab96f95f414c9d9adf574f916"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0056-ack-before-kill.attempted-tx.bin",
+      "bytes": 169,
+      "sha256": "ed9f28f4c712d397dd5f3d722f5fc0e73ee14866457a0ee33bcb0e23823bd241"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0056-ack-before-kill.received-rx.bin",
+      "bytes": 15,
+      "sha256": "515e2bc789891df0930d49c002bb0daf5bc274fadbf930e4ec3880a27b120a99"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0057-after-reopen.attempted-tx.bin",
+      "bytes": 112,
+      "sha256": "cce640a9432ee621169ea133eea6edc11094a42776779ddabfd18316927fd4fe"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/0057-after-reopen.received-rx.bin",
+      "bytes": 81,
+      "sha256": "a4559271cfa9001e7cbebf4d9704d3c05117a31d8589ff80621af17072670698"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "4cee780c55d65a4f0be0175bf163b06d3a013d9f3996fbe6e29c3c13a0a26834"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/reopen.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/reopen.stdout.log",
+      "bytes": 16,
+      "sha256": "0f9fa2e4a334be88d210d7e1cf77a8d5de4b7bdab5aba4e3a1a98288e77bb657"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp2/store/state.wal",
+      "bytes": 4722994,
+      "sha256": "854ff225ff32ba1809690486ce0600ee45a6a5d7219fca4c280665b6ab0ee7ed"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0058-ordinary.attempted-tx.bin",
+      "bytes": 469,
+      "sha256": "b14b28cd22f12df775cd4a16ef8425b95be6075f9bd902639bab590e8fa975c5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0058-ordinary.received-rx.bin",
+      "bytes": 405,
+      "sha256": "f93f2bd09922b06357b522f11463d26fb551c88298d518442e79350b62ffcb46"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0059-pipeline128.attempted-tx.bin",
+      "bytes": 6427,
+      "sha256": "7f085a8e44c506ecd36df790322336a70893fffcbafb4e15441ede8a0034bbdb"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0059-pipeline128.received-rx.bin",
+      "bytes": 2012,
+      "sha256": "b1d2f7aed9eb3d9ae912bcd56c40c64404ba54849d216018c9d4ee9a6d97be68"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0060-fragmented17.attempted-tx.bin",
+      "bytes": 159,
+      "sha256": "b02e5c265053da6c076c1b817120fb349afdb64de53774a3fc1e9ae3b75d5504"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0060-fragmented17.received-rx.bin",
+      "bytes": 169,
+      "sha256": "6cc4eb7a793380ace0acbcb9789c55f80f1d1f6ecf0aa46377dbd19dd8d54b62"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0061-database-state.attempted-tx.bin",
+      "bytes": 198,
+      "sha256": "85e896b25b8b4caa50bfb042a39fbd70d30827459749f6c5148fbe42b0ac7cea"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0061-database-state.received-rx.bin",
+      "bytes": 184,
+      "sha256": "3297971b3187c3d85d96af57653ec3810b8093be3f29fc9c0da7103711edc35d"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0062-independent-db0.attempted-tx.bin",
+      "bytes": 54,
+      "sha256": "6741044fb6406db836f4cbe5ec9599cd910c00fd168267a3a2e042f4185bec65"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0062-independent-db0.received-rx.bin",
+      "bytes": 153,
+      "sha256": "d8484739ea14c0e413836bd93d7c0678ce825a6789edd24ee35b8a06a5519049"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0063-complete-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0063-complete-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "9fffcc045352319b17aa65e9ed25969380bb51abdd587af338d024684e2f651e"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0064-fragmented-invalid.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "593e3017aa15a314dc74d2e4dfe1e6208e82ac4b6a30ca5626e333cbc33b7441"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0064-fragmented-invalid.received-rx.bin",
+      "bytes": 187,
+      "sha256": "8d7c4e93e7cd88a9c8a77296bc5110c7892e1a82e967e1e06b5cd1ef0b9c23df"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0065-bad-terminator.attempted-tx.bin",
+      "bytes": 31,
+      "sha256": "4a7a667336cc4cf9fa7cb4a0e3773073e832cbb65a8325f167fd2383e04f4bd9"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0065-bad-terminator.received-rx.bin",
+      "bytes": 186,
+      "sha256": "3ed7bde73d70a3407d053624d296ee74355c79a3710aea05f458c89b71d749d2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0066-truncated.attempted-tx.bin",
+      "bytes": 33,
+      "sha256": "6b06b6e7b908e3d95f42b5cf58a98924b06195aab0a9603f09869cbf597c48f2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0066-truncated.received-rx.bin",
+      "bytes": 190,
+      "sha256": "bfe7b59e1c677632352e0651b4d047a946e76f9e4008c7d7090cbe11901bc1ee"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0067-count-limit17.attempted-tx.bin",
+      "bytes": 42,
+      "sha256": "1fbe1bbc6d91a1618b32f1278c89c3dd0bebaa4e871a053fda7fc82705eb23f4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0067-count-limit17.received-rx.bin",
+      "bytes": 198,
+      "sha256": "4759d23f28713a1f0d1b5be5e09b64124c6caadf4340a182026136dacf1a5a54"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0068-count-limit18.attempted-tx.bin",
+      "bytes": 43,
+      "sha256": "30a55745e786241e50941a7f545ea0a15620f827f08d20625d0ad2abb0864d97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0068-count-limit18.received-rx.bin",
+      "bytes": 198,
+      "sha256": "504e2a9bd2a7fa1a2b9614e1fada54df469b68c76b63e5bf7c36f1e4f2f2507f"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0069-valid-before-error.attempted-tx.bin",
+      "bytes": 120,
+      "sha256": "c85d5c8de0bfa5b1d2255a31c1d6c909ef92bc5fe164687525e74391735c6456"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0069-valid-before-error.received-rx.bin",
+      "bytes": 193,
+      "sha256": "6111ae9dade2992c9bcfe30d839b898a938f82f3b68434df08a0b7bed69e9c0b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0070-error-observer.attempted-tx.bin",
+      "bytes": 73,
+      "sha256": "686f8bedf8b70358ad7cdfc1b787e5cec4f3c9b9797d3f31fc119ff048e1d153"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0070-error-observer.received-rx.bin",
+      "bytes": 173,
+      "sha256": "607f9eecf3d5bd34a7fab25ee0ac001888fa8e789b8f77a3e68e09a33a7ff938"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0071-array-seed.attempted-tx.bin",
+      "bytes": 4719558,
+      "sha256": "7fc4bad01401e82e6f47f9d518dde04fa37d8f078dad7cb01320ff551f980a76"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0071-array-seed.received-rx.bin",
+      "bytes": 191,
+      "sha256": "0bdd1babc231456303797a60000757422607186646ec3a8fb2608eaa544a0bd5"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0072-array-8-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "32b46770334a0f69e8ac4469d7cb9b6eef00df8ae9fdefcb16f5a48f3f3a1ef7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0072-array-8-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "132a78cd94244123cad4ff9d458c1bf41c9b4f68ccd183cbd7581a740a5b633b"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0073-array-8-slow-reader.attempted-tx.bin",
+      "bytes": 334,
+      "sha256": "4a9d78767f597a43348a83b567cfc285e9d2a526333bc2784a42b6555bb75518"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0073-array-8-slow-reader.received-rx.bin",
+      "bytes": 4719399,
+      "sha256": "5417aeda80efccb618fad22179de16bdc9cf381fca8efc4b4e8a293808255eb2"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0074-array-9-observer.attempted-tx.bin",
+      "bytes": 259,
+      "sha256": "49414d5fde112adf5673fc6abda6cec7a8b1f8294ae3748d7dbcf08d180d62a4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0074-array-9-observer.received-rx.bin",
+      "bytes": 194,
+      "sha256": "19b5420a000d70e5bbdfdfc6271e1ad8b794976595bba00f2cea0abfc5117f55"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0075-array-9-slow-reader.attempted-tx.bin",
+      "bytes": 359,
+      "sha256": "d7baefbfabee91e80813694f7f45745d3471663c217e9ef3506355aef894ae97"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0075-array-9-slow-reader.received-rx.bin",
+      "bytes": 4719420,
+      "sha256": "bd10e5bc0c1b8907565363434ffbea8dc6e3285492cb71b1421eb7a55de6c4e4"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0076-extended-resp3.attempted-tx.bin",
+      "bytes": 269,
+      "sha256": "09a83f8de3acb7d71ed210c3d822e825e5e239374fffd6d7b2e0811a02348b90"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0076-extended-resp3.received-rx.bin",
+      "bytes": 500,
+      "sha256": "81de98da02f517e44cdea2da18d88581f788cfc0c80c7f7e7fc9c69ef91c34f7"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0077-ack-before-kill.attempted-tx.bin",
+      "bytes": 191,
+      "sha256": "190f07c8a442329615062f371309d06e3a4a79cd55da1c1d18d631287e1bb616"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0077-ack-before-kill.received-rx.bin",
+      "bytes": 166,
+      "sha256": "cead8dc7bb07fdfad092fca0a516cff506c86d39eb43c38e0db5275c119f2965"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0078-after-reopen.attempted-tx.bin",
+      "bytes": 134,
+      "sha256": "80e1cfa9938f7949b1bcda39efc3bba1a588b3308df0126b8b4cbc386dd35f03"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/0078-after-reopen.received-rx.bin",
+      "bytes": 231,
+      "sha256": "373628597aee995ed52d96aa22f22be8f24086877bb10cbdc1394ec94dd4d158"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "b8972c6d7101fc89f96617b8cdf103f9dcf3e88df3ac730a765d93a1f7700337"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/reopen.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/reopen.stdout.log",
+      "bytes": 16,
+      "sha256": "93c60b8b1f003020709a6d2c246aacdda0d924f9af45c3b98ca9cd55e30b65dd"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/parent-tcp-v1/write-resp3/store/state.wal",
+      "bytes": 4723025,
+      "sha256": "8742e48c3a4f93161b2a8194c07a50144edfb5e7a5053a76a4b6987209c7a708"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0001-reader.attempted-tx.bin",
+      "bytes": 448,
+      "sha256": "441941701b11682a246417fa43ec589ca55684330eda62eb489fc1c7cd308b71"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0001-reader.received-rx.bin",
+      "bytes": 604,
+      "sha256": "69a4a021e3c3903f38235a4f46449c707465e320eb569f5d32850a841e507c49"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0002-writer.attempted-tx.bin",
+      "bytes": 328,
+      "sha256": "8f6133e428d891912386e3367c214711bd5844eed6bce4af4ce3da4e104e3dde"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0002-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "1c741d6b5646dd25feb5ddf6f355786b742970de03fc0e123bccdc170472c134"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0003-reader.attempted-tx.bin",
+      "bytes": 533,
+      "sha256": "3961548868c8066103a99d46840b1f55b6117d2a54d7255312045e2c8244dc97"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0003-reader.received-rx.bin",
+      "bytes": 721,
+      "sha256": "73216fc8f688ff9f4c69fbff1324d3c37aa62c8507b200b3fae0ffaabc89964b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0004-writer.attempted-tx.bin",
+      "bytes": 344,
+      "sha256": "5ef7956af26ef3e5647fbb76b3913ea55903444c401c142bc9e4a5e7fe6814e2"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0004-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "6b634c6f409389fa8f9c98a0c5329c6e9ca00804e45b0e9d1c7ab355a939bcb7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0005-reader.attempted-tx.bin",
+      "bytes": 510,
+      "sha256": "cdeae942d43c643637850213ea0ef09a9c4b631282b75d425cf2a506e95c9c70"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0005-reader.received-rx.bin",
+      "bytes": 660,
+      "sha256": "b0402c58583b62b9e252ca9b3e430024d96e351eff5f1900eb55fbc9957d55c5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0006-writer.attempted-tx.bin",
+      "bytes": 352,
+      "sha256": "a0fc65352ceb2925869fb471f416dedd16fb6d8b5ffa205c24ff8484c54bd4d5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0006-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "56ff78c06edd406773a7a19078dd8b525518ced26a79fb3c5caf24d308fe0d98"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0007-reader.attempted-tx.bin",
+      "bytes": 452,
+      "sha256": "2d31b200c0d100e765ea97528db01fa10db13fe84568e53a2ec4aeda98b8aa0b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0007-reader.received-rx.bin",
+      "bytes": 611,
+      "sha256": "1639b276ab5fb3cc79241d328445b3dff18e2803eea0be5ab0e87ff71defc3fd"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0008-writer.attempted-tx.bin",
+      "bytes": 332,
+      "sha256": "c2f39185f76221827c9bcedc69fbd5ecfd6ec81d3b51e6f7637e1b72b1672235"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0008-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "c31e605c9f00ee236365d7b2c89d9c5be5585388d1f3f978699c9d64e1e94765"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0009-reader.attempted-tx.bin",
+      "bytes": 535,
+      "sha256": "605fd490d3374175f26691e948e7a1be84b70e05fa5514fc58128eaf884b040b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0009-reader.received-rx.bin",
+      "bytes": 726,
+      "sha256": "2d2ee142a09c9ac84749cdc3354fa027e3310d5507f61e860ec7df264b7ff656"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0010-writer.attempted-tx.bin",
+      "bytes": 348,
+      "sha256": "b0dc418f8d99ef66efcc943f94a2d27739d34d03bd792741032490a344c856af"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0010-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "25acc0d291647caf518f851ed0f8a5f6c39d84c0a293be3192aa43b84cff30bc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0011-reader.attempted-tx.bin",
+      "bytes": 512,
+      "sha256": "69c92772cfb81b604504e9f1466b0c2f0c1086e497bb682757fbdb97d1cfa03e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0011-reader.received-rx.bin",
+      "bytes": 820,
+      "sha256": "27fca85bdd2ab643407c4c45f30ec6577e1b6d355bbe63610a1f915e80073cbd"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0012-writer.attempted-tx.bin",
+      "bytes": 356,
+      "sha256": "123c2a786ee168fa51b1595b4f1d4db7807f7b6a83f5772f876b9bf56423eb5e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0012-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "37b5dd52c8ce121e4a896586e463e8b963d0c6aa6621b4798cb077dbbf4b720c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0013-reader.attempted-tx.bin",
+      "bytes": 458,
+      "sha256": "561204dba5656ef43503eaa1ebf1ee6250d430826309113c1a5e3e3b69fbcc28"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0013-reader.received-rx.bin",
+      "bytes": 550,
+      "sha256": "ea17d9dcff952758ac9033e5c6f3d892de8679600320a890f70dcbc0a9f505a2"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0014-writer.attempted-tx.bin",
+      "bytes": 356,
+      "sha256": "65445f0a9ee4d6764102374dab55ac84c65de753408a195c8387380a68eef6f2"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0014-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "56eb9847c402cc1a22162a093c19cbefbb9f9b75d8de52bcde7aa481ad73741a"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0015-reader.attempted-tx.bin",
+      "bytes": 562,
+      "sha256": "cb6f73496c5c0c2a113da18389af041c06cc075af8be67f31f2b18ae54eb6c29"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0015-reader.received-rx.bin",
+      "bytes": 674,
+      "sha256": "a500ab5323ac1636dfc9a7597f3f917a575df9a6fbac6c58faa33e0619c0450e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0016-writer.attempted-tx.bin",
+      "bytes": 600,
+      "sha256": "91e6c151b412b2f9c169f224850053f1fe81bd2c35275e9d3bf24070a73e94f7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0016-writer.received-rx.bin",
+      "bytes": 181,
+      "sha256": "89e274f1392ac86a9914e90f9e6cb2b45881fb0185f4142a5b2683791f5fc436"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0017-reader.attempted-tx.bin",
+      "bytes": 555,
+      "sha256": "1d9500be1c0659d3b81c62b0c21d04f10feb8db9f0bc0529da8ed08077e3d277"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0017-reader.received-rx.bin",
+      "bytes": 482,
+      "sha256": "074cd53b4b991a50b9b60a822ce31dfb9261384ac2caf241cb0f3ea29ed24102"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0018-writer.attempted-tx.bin",
+      "bytes": 493,
+      "sha256": "aad5b22573785a209672a4b2ac2e3dcb7943d812557f42cb9bfd0bf09b4abba7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0018-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "2a441baf6fcbf3dfc9224d7705f11500c623265103f70a7aec4b6270412de210"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0019-reader.attempted-tx.bin",
+      "bytes": 493,
+      "sha256": "b4b53aefd7d082ea73c1ae34b9912c506552aa8b5f379bd4d49ad90b03ac3bdf"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0019-reader.received-rx.bin",
+      "bytes": 586,
+      "sha256": "d346dcafa5bf59d8d29a1fe4f57a27d692ae67bc9a03533482639741804bbd0b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0020-writer.attempted-tx.bin",
+      "bytes": 400,
+      "sha256": "7b5820faf97b7d69fe5e29ee07a2c7ce490a2066bbd97770ef45f4b5a8aef040"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0020-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "36da3accb5ec2632f1616a97fcc3dda01049598bf6c0fe46981b9b9b8f20dedd"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0021-reader.attempted-tx.bin",
+      "bytes": 473,
+      "sha256": "41601468ed784448b95f7bfaeb5ed6aef6a292359469419ee52b4c749d48c59e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0021-reader.received-rx.bin",
+      "bytes": 481,
+      "sha256": "c897503b4a570198283b717eed795ac48211a43fdb218771a1e0e220750694d1"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0022-writer.attempted-tx.bin",
+      "bytes": 376,
+      "sha256": "face2ccb692d976a091fe048cde24865dff04808a690e49da7666709efa61563"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0022-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "27bc2537dcbe44bbb6ee14b9099632283a4b0bd169a56c162c0fdde54cef649f"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0023-reader.attempted-tx.bin",
+      "bytes": 609,
+      "sha256": "691dac889f9bbc1a1dfc094180407398e34a3986039bf9fd27b25d964d8686cf"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0023-reader.received-rx.bin",
+      "bytes": 614,
+      "sha256": "d397acbc5cbaacdf38998c9276f8cb8f06996e3c10837666edbe6ab8700e806b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0024-writer.attempted-tx.bin",
+      "bytes": 396,
+      "sha256": "bdc000d458163ed1ec97f548f1e05e4b2aed4a12e1201d5177a157d44e6b0350"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0024-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "03e335ea4eb8c8179abd90163e45e58fc395862eab6258aa8246dc14f2e9ec6e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0025-reader.attempted-tx.bin",
+      "bytes": 611,
+      "sha256": "5472d112301bd873e78d9cb44a71b0d8b121b02f647f534244d2df28f646a1e6"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0025-reader.received-rx.bin",
+      "bytes": 768,
+      "sha256": "5fec77966eef8ec7c3cda565a334d9d2365311400d16b1199e850178d28328cb"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0026-writer.attempted-tx.bin",
+      "bytes": 404,
+      "sha256": "13f14799ee88b1ea9f69036076cb4903233b012b70454ecfeab725f91cb65fac"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0026-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "8b1c45bfb11cbbb932ccbb09eddf1aa0efe5a84b6407d7d0b8c09e4e8d351d0c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0027-reader.attempted-tx.bin",
+      "bytes": 512,
+      "sha256": "647518943a2cb242d9b29ac84202582b4f421eb6d3ce010f8a77f87175f35f42"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0027-reader.received-rx.bin",
+      "bytes": 574,
+      "sha256": "ee006457e7f00149f72d02d20214bf5943bc8418f17029c3a66ece581c5be059"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0028-writer.attempted-tx.bin",
+      "bytes": 516,
+      "sha256": "d1731fb97ee147d268ffc556cc1d24f578823c0a8f6e4a558b53db2ecf8ef53e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/0028-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "16d460a2d2195d8e780bc0ad59c01a03fdb4340060c2d8eef75e007240b606c5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/memory/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "a8aa0f60da3906ee0b63719613421df82adb39460a47398fcd1b1331ba831920"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/observations.jsonl",
+      "bytes": 1092117,
+      "sha256": "052e13d9003546b059179f46cfa253da98c9db99ae9f0d36ac492be2df5be690"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/report.json",
+      "bytes": 11819,
+      "sha256": "b683fe64910d38b1cbe1777cdde64f245109655a9183f3cb3dfdc3ce1231af11"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0057-reader.attempted-tx.bin",
+      "bytes": 448,
+      "sha256": "4a89338a6749eae0f4fb79ac3b795ae37032b57c398497eda9ca36d1189010f3"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0057-reader.received-rx.bin",
+      "bytes": 606,
+      "sha256": "24cbded44de8c8eb90d4b2d1d1cb87850c5c997e4787497c41b6dd0aeb7e326c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0058-writer.attempted-tx.bin",
+      "bytes": 320,
+      "sha256": "0ca8e0b42fcd9d273757eadc970b1a9681d45ed2217dc12a8508a5c46dcc38b1"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0058-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "1c741d6b5646dd25feb5ddf6f355786b742970de03fc0e123bccdc170472c134"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0059-reader.attempted-tx.bin",
+      "bytes": 531,
+      "sha256": "9ad4c9efcbd46af84e70c24facd0078bc0c45607836988b742d85776f9accf60"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0059-reader.received-rx.bin",
+      "bytes": 721,
+      "sha256": "4f255e73bbaf86500ffcfe20688d3ce6aab0e1a243d07354c09db3d744177ae0"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0060-writer.attempted-tx.bin",
+      "bytes": 336,
+      "sha256": "01a9cb69db96c43723d210d6d09ec678ecba470a3d6d6dc76f28b74b9e95ade3"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0060-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "6b634c6f409389fa8f9c98a0c5329c6e9ca00804e45b0e9d1c7ab355a939bcb7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0061-reader.attempted-tx.bin",
+      "bytes": 508,
+      "sha256": "f961136c94f42eadd221ffbcbc6ca8c1decb1598a2ca686bd87e6f7f98f07652"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0061-reader.received-rx.bin",
+      "bytes": 662,
+      "sha256": "91500bbb3709da263c7c2c4319dc84abfdf942369adf30c4a9f81f38ffd683ea"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0062-writer.attempted-tx.bin",
+      "bytes": 344,
+      "sha256": "b72232b1faa0d8f0a4fddf744b8735e74f7e7c664003e7f2463d4bf09722316e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0062-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "56ff78c06edd406773a7a19078dd8b525518ced26a79fb3c5caf24d308fe0d98"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0063-reader.attempted-tx.bin",
+      "bytes": 450,
+      "sha256": "3bdd302e1333d50c74b6f06f9e4a9520b5a4665f8cec36e1f4c5c41cfd079457"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0063-reader.received-rx.bin",
+      "bytes": 611,
+      "sha256": "59292b0ab4f2080ac2cf092aeba8d4fd19ed86b77796097fde6fdaea8b82d4d8"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0064-writer.attempted-tx.bin",
+      "bytes": 324,
+      "sha256": "a3f55d8b122d055a7224d4b435d1fce5ee0dccada02d6586b5c38f52f0796f6d"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0064-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "c31e605c9f00ee236365d7b2c89d9c5be5585388d1f3f978699c9d64e1e94765"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0065-reader.attempted-tx.bin",
+      "bytes": 533,
+      "sha256": "92bf70c96e5252e7b7b665e5a51a42030235a90cb6536197b17e0d24d9bc4a12"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0065-reader.received-rx.bin",
+      "bytes": 726,
+      "sha256": "5373b64882c110d6a33c6c8f08020645bc6b3b89243485182a38ca8e8e3980e7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0066-writer.attempted-tx.bin",
+      "bytes": 340,
+      "sha256": "91cf2f403b676eee24dd154f05f60b431519bd5d64d4698edd88e960800ac313"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0066-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "25acc0d291647caf518f851ed0f8a5f6c39d84c0a293be3192aa43b84cff30bc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0067-reader.attempted-tx.bin",
+      "bytes": 510,
+      "sha256": "cda671ebfccd10ae54bce5f9d92d6a3317f2251f3da4a09f075fbaf18cb9a525"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0067-reader.received-rx.bin",
+      "bytes": 818,
+      "sha256": "9773a113a7425e86a79ceb7b7a6aac9ebbe86c7531b4beb508e9b480cc937914"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0068-writer.attempted-tx.bin",
+      "bytes": 348,
+      "sha256": "51cf4d585a63c632fc0012d37c5cb459b8b7caa17cb4bb79cc131c8cf361a70e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0068-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "37b5dd52c8ce121e4a896586e463e8b963d0c6aa6621b4798cb077dbbf4b720c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0069-reader.attempted-tx.bin",
+      "bytes": 456,
+      "sha256": "5642060a4675d7c849726497d251b5b8466460b859cbe385a0b3028d668a1a3b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0069-reader.received-rx.bin",
+      "bytes": 550,
+      "sha256": "35e837911891b8266c9261d81c34fdd56b21664d9ae15e0db756e4f9eca62ef7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0070-writer.attempted-tx.bin",
+      "bytes": 348,
+      "sha256": "ca2b918332d643f49e33a9f256658b65237d8a498af8ba297f4dba90068a2b93"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0070-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "56eb9847c402cc1a22162a093c19cbefbb9f9b75d8de52bcde7aa481ad73741a"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0071-reader.attempted-tx.bin",
+      "bytes": 558,
+      "sha256": "ca74ccec2ce5c1d26fcd12b4c3f5998fd635c7abb67f2a27d30160fc029a2f4b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0071-reader.received-rx.bin",
+      "bytes": 672,
+      "sha256": "b437f817508e156fc40c3e5abeb473f8fabce83c09a1082fa24e7aa88a8d730c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0072-writer.attempted-tx.bin",
+      "bytes": 588,
+      "sha256": "73f1d2f66641b8ccf15c97aa5abf0038f569f1664731e80311b6e04b73bd9d75"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0072-writer.received-rx.bin",
+      "bytes": 181,
+      "sha256": "89e274f1392ac86a9914e90f9e6cb2b45881fb0185f4142a5b2683791f5fc436"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0073-reader.attempted-tx.bin",
+      "bytes": 551,
+      "sha256": "392db670e4fdfc9610d1cd31ee975be8ef49efe2311a3cc201f60ce9cb5ce858"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0073-reader.received-rx.bin",
+      "bytes": 484,
+      "sha256": "0652869b88316756d2ff57c03a0550fe6bef14996897457f2df588f31e64ce55"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0074-writer.attempted-tx.bin",
+      "bytes": 483,
+      "sha256": "9a435e0f27e32bbc3a832fd0e1f7cf724f922a678214256eab808f1703082f7c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0074-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "2a441baf6fcbf3dfc9224d7705f11500c623265103f70a7aec4b6270412de210"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0075-reader.attempted-tx.bin",
+      "bytes": 491,
+      "sha256": "156e1ba15dc820b28d060314aa1547f87fc77ee474964c3f447992520d79d828"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0075-reader.received-rx.bin",
+      "bytes": 588,
+      "sha256": "f9e8b5de8463fc8850bc81193fcb90dd84d31413e8767797440234a351b01a7c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0076-writer.attempted-tx.bin",
+      "bytes": 392,
+      "sha256": "9e5d3544eb17d3f66b22d5bd625d7fae24d6f43ff56a5604a25a4c67838a1c0e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0076-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "36da3accb5ec2632f1616a97fcc3dda01049598bf6c0fe46981b9b9b8f20dedd"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0077-reader.attempted-tx.bin",
+      "bytes": 469,
+      "sha256": "df8c6b797b008f131afb4e34ed879b8685f6d8aaf950c2f752a70f1f96e7a9d4"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0077-reader.received-rx.bin",
+      "bytes": 481,
+      "sha256": "06af2a1cbfca6a05fd8a925b4b250894ed45692ac64ebbf6d0365ab30a38f398"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0078-writer.attempted-tx.bin",
+      "bytes": 368,
+      "sha256": "bf0d277d634fe7a11af164a8e39774c037b7f48f94128b295bd11cf9a146d9cc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0078-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "27bc2537dcbe44bbb6ee14b9099632283a4b0bd169a56c162c0fdde54cef649f"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0079-reader.attempted-tx.bin",
+      "bytes": 605,
+      "sha256": "9c4b9f3f170eec66271bd79e8c62bf4ba10c81e617cf55eb5f0cd589a51186ca"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0079-reader.received-rx.bin",
+      "bytes": 614,
+      "sha256": "0aa57ea2c4f5c8703c478c01094468fb0edf9cd4d59fbf3b358ac750eab39dc4"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0080-writer.attempted-tx.bin",
+      "bytes": 388,
+      "sha256": "a1627cd9c0d43f26813d2fedb94da7af962bd6838b6ca13ad3ab498c6db86ecb"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0080-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "03e335ea4eb8c8179abd90163e45e58fc395862eab6258aa8246dc14f2e9ec6e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0081-reader.attempted-tx.bin",
+      "bytes": 607,
+      "sha256": "893ab6517555758cb598129516ee93d3f4d2c3cd3be7e19e787d3b1dc54946f6"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0081-reader.received-rx.bin",
+      "bytes": 768,
+      "sha256": "2b0a818f6e0aaad331add54b1d8d93175070ae88cf135cad1c96caeed6d2ecbc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0082-writer.attempted-tx.bin",
+      "bytes": 396,
+      "sha256": "34b6c9795c2763f55b74e64b43019fc1fe9ebccf3ac68a73ebbc21ee2023f3d2"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0082-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "8b1c45bfb11cbbb932ccbb09eddf1aa0efe5a84b6407d7d0b8c09e4e8d351d0c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0083-reader.attempted-tx.bin",
+      "bytes": 508,
+      "sha256": "6824705277fa554dec154e5a04dce2a70312cb97967bd1c4c4188d1b00cda596"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0083-reader.received-rx.bin",
+      "bytes": 572,
+      "sha256": "ad37f72051575eb3efb012a000ce9d6c836cde6c672514c11c42210fdc50eedb"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0084-writer.attempted-tx.bin",
+      "bytes": 506,
+      "sha256": "2c82845218bd402f3ef7d067c6f3607c40a3adef5414aef3edea7f14c5ecfedc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/0084-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "16d460a2d2195d8e780bc0ad59c01a03fdb4340060c2d8eef75e007240b606c5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "781927568d91b7df8aed0ec6e37dc4c55179e56680b19cda05478cbdba8bbce8"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/sync/store/state.wal",
+      "bytes": 5121,
+      "sha256": "b91c27060566e4fd89b895e06d6d7f49815879c97ebac357647db214b48c411d"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0029-reader.attempted-tx.bin",
+      "bytes": 450,
+      "sha256": "a5c90c97db75974f1363cc0c7e2246982d975465fac19e7f7cea8d0235671d8a"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0029-reader.received-rx.bin",
+      "bytes": 607,
+      "sha256": "8eb09c991b103d6c2ef5b2daad575aec9db4786f2cfa1347f5facd11d4d29983"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0030-writer.attempted-tx.bin",
+      "bytes": 324,
+      "sha256": "ab03244ca2440daeb2772ae3e0c33ef65a1055dbc104160f33544ba8794bffd4"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0030-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "1c741d6b5646dd25feb5ddf6f355786b742970de03fc0e123bccdc170472c134"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0031-reader.attempted-tx.bin",
+      "bytes": 533,
+      "sha256": "ae44fdc2a76c3d8ab0da2148ce3377b3b32a81f868687ce5541a09dff3b77c65"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0031-reader.received-rx.bin",
+      "bytes": 722,
+      "sha256": "1a45ac759e6be126f839ec62945443d6c84818014784d534a013a4844d71fb81"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0032-writer.attempted-tx.bin",
+      "bytes": 340,
+      "sha256": "624fb034f2dd75adc3a2145139a30a97e88ab40a92dd48b27fc17e0fbe704907"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0032-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "6b634c6f409389fa8f9c98a0c5329c6e9ca00804e45b0e9d1c7ab355a939bcb7"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0033-reader.attempted-tx.bin",
+      "bytes": 510,
+      "sha256": "e8f3e8d31518411cdec726b331634cfa44808f29f687474cec8ad0d85854ba5e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0033-reader.received-rx.bin",
+      "bytes": 662,
+      "sha256": "e40159f28114e0a3bb4006935b62c05207a420bbb4fb8fcde1c118624f012c81"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0034-writer.attempted-tx.bin",
+      "bytes": 348,
+      "sha256": "a1b20fe186acf0ba8614891d4d0de28e81265f6c3dbe485d9683ae368428c28b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0034-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "56ff78c06edd406773a7a19078dd8b525518ced26a79fb3c5caf24d308fe0d98"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0035-reader.attempted-tx.bin",
+      "bytes": 452,
+      "sha256": "11f48fddbf8ccb6e8dcee295daf59de775ebff92fa847c08562066f4a3b95e9b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0035-reader.received-rx.bin",
+      "bytes": 612,
+      "sha256": "c27a5036ce28999c29b04ed0e0d935debf80f7a7a9c9b86fee25379731468e05"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0036-writer.attempted-tx.bin",
+      "bytes": 328,
+      "sha256": "439b8fb951047de6a91387a35f746465c92d2780d5dda8eec472127836675bae"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0036-writer.received-rx.bin",
+      "bytes": 170,
+      "sha256": "c31e605c9f00ee236365d7b2c89d9c5be5585388d1f3f978699c9d64e1e94765"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0037-reader.attempted-tx.bin",
+      "bytes": 535,
+      "sha256": "76185a23af1f99580c43da1d2e47631839c7ea24cff4117e8b17935c90db6bee"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0037-reader.received-rx.bin",
+      "bytes": 727,
+      "sha256": "269eed7eacd3c752d000648b70d69ccefa43711f5aa55c109896d324d1cbf3e5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0038-writer.attempted-tx.bin",
+      "bytes": 344,
+      "sha256": "d57aaa32bba14c5fc598911f8290f38cd3b5ed6d159e2b1f1ae91d1acb9fa1c9"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0038-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "25acc0d291647caf518f851ed0f8a5f6c39d84c0a293be3192aa43b84cff30bc"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0039-reader.attempted-tx.bin",
+      "bytes": 512,
+      "sha256": "4ce4418a42e8315edab6dffc5ce6de8bf4db1d2d0b5a35af4794e5696eca0910"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0039-reader.received-rx.bin",
+      "bytes": 820,
+      "sha256": "87ce43781b899dfe36b07bef64c4baf8842f88b459bf9375a283277d89c7e5af"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0040-writer.attempted-tx.bin",
+      "bytes": 352,
+      "sha256": "2484c333f6deaffbd2445ea4800a9e6e324d68fef54d64f31bd5f3681ed31709"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0040-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "37b5dd52c8ce121e4a896586e463e8b963d0c6aa6621b4798cb077dbbf4b720c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0041-reader.attempted-tx.bin",
+      "bytes": 458,
+      "sha256": "272780e4f39f74f9292b2600827b285936b6df4b0bc62ece5ca45dcb36ce5087"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0041-reader.received-rx.bin",
+      "bytes": 551,
+      "sha256": "57917598bb620e654d3156f9b0e3772a6fd11aa6741b7962b54d2d6a1c4eeaff"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0042-writer.attempted-tx.bin",
+      "bytes": 352,
+      "sha256": "876e74add15e53b4318d022e428454fe51d086826d38e7d6207aedc29715bfc9"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0042-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "56eb9847c402cc1a22162a093c19cbefbb9f9b75d8de52bcde7aa481ad73741a"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0043-reader.attempted-tx.bin",
+      "bytes": 561,
+      "sha256": "dd16fe379a9a3f671b05ecf1ecbbb14b2923731380ad9bf36b20320b1e019dc0"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0043-reader.received-rx.bin",
+      "bytes": 674,
+      "sha256": "6241a65cbd189c9e1a678f8edefb6eb0e0d8e816289854bfb015b04ee16e4b9b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0044-writer.attempted-tx.bin",
+      "bytes": 594,
+      "sha256": "a5d50f10ecdab06cf1fdc4416347401748399ccaac493cf8989ca84286ab19d6"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0044-writer.received-rx.bin",
+      "bytes": 181,
+      "sha256": "89e274f1392ac86a9914e90f9e6cb2b45881fb0185f4142a5b2683791f5fc436"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0045-reader.attempted-tx.bin",
+      "bytes": 554,
+      "sha256": "d343a526435b67bf5047d0ce2feb4230a4336563cb7f3379bf2b429379f3e72f"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0045-reader.received-rx.bin",
+      "bytes": 484,
+      "sha256": "34b641e2ef8d57a09e51d7b086a21da0f6ab12b823857352f57505c06d49bf3a"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0046-writer.attempted-tx.bin",
+      "bytes": 488,
+      "sha256": "c5f00448d5017ddfc2f9cb5d474d06935224b95edde5a33bfb659dbbc764e2ef"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0046-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "2a441baf6fcbf3dfc9224d7705f11500c623265103f70a7aec4b6270412de210"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0047-reader.attempted-tx.bin",
+      "bytes": 493,
+      "sha256": "d3e079f88f9be3c2d9ad0fc3d75c65187bd700a6783347d9baeaf234d7188325"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0047-reader.received-rx.bin",
+      "bytes": 588,
+      "sha256": "4201ef9f29b2aa2bcd745db9c2f6212aec0ff81dc09d774c8709f064745c78ba"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0048-writer.attempted-tx.bin",
+      "bytes": 396,
+      "sha256": "950b09bcc135c0af5742d035dcc5218220a3eda65021d6b647408f148c3198ac"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0048-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "36da3accb5ec2632f1616a97fcc3dda01049598bf6c0fe46981b9b9b8f20dedd"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0049-reader.attempted-tx.bin",
+      "bytes": 471,
+      "sha256": "7744648e8cfe80cb1867bfde8f50b0fd1cd95e71a1decd9fb87a8adb06e345f6"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0049-reader.received-rx.bin",
+      "bytes": 481,
+      "sha256": "4c161d7ce52d8c635c0088738d03b7d0a99a590189e7d6b280bb9f92723d7ee6"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0050-writer.attempted-tx.bin",
+      "bytes": 372,
+      "sha256": "ef5f248431defb77b3c946570318b2e4a3563785b5ca2153b2b218320a5e6903"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0050-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "27bc2537dcbe44bbb6ee14b9099632283a4b0bd169a56c162c0fdde54cef649f"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0051-reader.attempted-tx.bin",
+      "bytes": 607,
+      "sha256": "ff415e633437ba3be109b137a08191a13df72f6e9eca50c4d8e2290b56d37c6b"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0051-reader.received-rx.bin",
+      "bytes": 614,
+      "sha256": "106a00d0fde0fd6f760b4fb4c9538fa1e29d2fe057b4683143846273b8a8b276"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0052-writer.attempted-tx.bin",
+      "bytes": 392,
+      "sha256": "4f60dbc47be1c1a6e48cd3fc3cbe127b9f3d98167a899b2387248f873aec3ac8"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0052-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "03e335ea4eb8c8179abd90163e45e58fc395862eab6258aa8246dc14f2e9ec6e"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0053-reader.attempted-tx.bin",
+      "bytes": 609,
+      "sha256": "ee99890d4a432a0c07dfd5fca8c07b796a35c37e174f13d8fc4b1079772c1f97"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0053-reader.received-rx.bin",
+      "bytes": 768,
+      "sha256": "4dfea4694d6612b5a0a48771d56850bf443a0148e2a8b74a430d6bbed3cb8403"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0054-writer.attempted-tx.bin",
+      "bytes": 400,
+      "sha256": "1a6b44037408ba80c4765785ebfbfde63f35ce349f7946655b2c5b8faf7fafc1"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0054-writer.received-rx.bin",
+      "bytes": 171,
+      "sha256": "8b1c45bfb11cbbb932ccbb09eddf1aa0efe5a84b6407d7d0b8c09e4e8d351d0c"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0055-reader.attempted-tx.bin",
+      "bytes": 510,
+      "sha256": "b3d8147a4ba35221660b24259c1e9e3c469358361ba352e6ee80b49904a392c3"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0055-reader.received-rx.bin",
+      "bytes": 573,
+      "sha256": "2316862d114c19680d7884b952b6659d9c6b9e6d84350453088cbfb73594db83"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0056-writer.attempted-tx.bin",
+      "bytes": 511,
+      "sha256": "def122b7b3c23e3ff2128af1216d569c5086e57cb48b2a8cc122d918b9e3c322"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/0056-writer.received-rx.bin",
+      "bytes": 176,
+      "sha256": "16d460a2d2195d8e780bc0ad59c01a03fdb4340060c2d8eef75e007240b606c5"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/initial.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/initial.stdout.log",
+      "bytes": 16,
+      "sha256": "8b919ae01e9e4dd7f221db9e1051d79f5ab36542c8a328032e6c4b49186e3b11"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/store/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validation/tracking-tcp-parent-v1/write/store/state.wal",
+      "bytes": 5181,
+      "sha256": "a0ea4ba1f959219d58c72d63179b5874166d0a548311688dc7a4606d2e47a9ed"
+    }
+  ],
+  "scope": "Exact source CI logs and correctness-only TCP observations; no performance claim. Compiler/ELF paths in original receipts identify historical artifacts, not bundled executables."
+}

@@ -1,0 +1,25 @@
+2026-12-11T09:27:46.3291894Z [1m[92m    Checking[0m nazo-lua-libraries v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries)
+2026-12-11T09:27:46.6653763Z [1m[92m   Compiling[0m nazo-state-server v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server)
+2026-12-11T09:27:51.6776751Z [1m[92m    Checking[0m nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)
+2026-12-11T09:27:59.7844129Z [1m[91merror[0m[1m: can be more succinctly written as a byte str[0m
+2026-12-11T09:27:59.7845418Z    [1m[94m--> [0mcrates/nazo-state-server/src/resp.rs:501:27
+2026-12-11T09:27:59.7846187Z     [1m[94m|[0m
+2026-12-11T09:27:59.7846835Z [1m[94m501[0m [1m[94m|[0m             for marker in [b'*', b'$'] {
+2026-12-11T09:27:59.7847751Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^[0m [1m[91mhelp: try: `*b"*$"`[0m
+2026-12-11T09:27:59.7848458Z     [1m[94m|[0m
+2026-12-11T09:27:59.7849539Z     [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#byte_char_slices
+2026-12-11T09:27:59.7859280Z     [1m[94m= [0m[1mnote[0m: `-D clippy::byte-char-slices` implied by `-D warnings`
+2026-12-11T09:27:59.7861665Z     [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(clippy::byte_char_slices)]`
+2026-12-11T09:27:59.7862390Z 
+2026-12-11T09:28:00.1489536Z [1m[91merror[0m: could not compile `nazo-state-server` (lib test) due to 1 previous error
+2026-12-11T09:28:00.1490618Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+2026-12-11T09:28:00.1866100Z ##[error]Process completed with exit code 101.
+2026-12-11T09:28:00.1960221Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T09:28:00.1960551Z with:
+2026-12-11T09:28:00.1960796Z   name: dependencies-48754171233-1
+2026-12-11T09:28:00.1961113Z   path: target/rust-dependencies.json
+2026-12-11T09:28:00.1961424Z   if-no-files-found: warn
+2026-12-11T09:28:00.1961693Z   compression-level: 6
+2026-12-11T09:28:00.1961941Z   overwrite: false
+2026-12-11T09:28:00.1962201Z   include-hidden-files: false
+2026-12-11T09:28:00.1962461Z env:

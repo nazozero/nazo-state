@@ -1,0 +1,2 @@
+# Keep original compiler/test output byte for byte, including blank final lines.
+mechanisms/**/*.log -text whitespace=-blank-at-eof,-blank-at-eol

@@ -1,0 +1,28 @@
+error[E0583]: file not found for module `inline`
+ --> /workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/resp.rs:1:1
+  |
+1 | mod inline;
+  | ^^^^^^^^^^^
+  |
+  = help: to create the module `inline`, create file "/workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/inline.rs" or "/workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/inline/mod.rs"
+  = note: if there is a `mod inline` elsewhere in the crate already, import it with `use crate::...` instead
+
+error[E0583]: file not found for module `quoted`
+ --> /workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/resp.rs:2:1
+  |
+2 | mod quoted;
+  | ^^^^^^^^^^^
+  |
+  = help: to create the module `quoted`, create file "/workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/quoted.rs" or "/workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/quoted/mod.rs"
+  = note: if there is a `mod quoted` elsewhere in the crate already, import it with `use crate::...` instead
+
+error[E0463]: can't find crate for `serde_derive` which `nazo_state` depends on
+   --> /workspace/scratch/8dd9d871cc6a/validation/array-equivalence/shared/resp.rs:240:18
+    |
+240 |     let digits = nazo_state::DecimalI64(value).write_suffix((&mut buf[2..22]).try_into().unwrap());
+    |                  ^^^^^^^^^^ can't find crate
+
+error: aborting due to 3 previous errors
+
+Some errors have detailed explanations: E0463, E0583.
+For more information about an error, try `rustc --explain E0463`.

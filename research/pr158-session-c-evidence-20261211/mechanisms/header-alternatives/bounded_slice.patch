@@ -1,0 +1,11 @@
+--- a/crates/nazo-state-server/src/resp.rs
++++ b/crates/nazo-state-server/src/resp.rs
+@@ -170,7 +170,7 @@
+     // Defer malformed-digit diagnostics until CRLF.
+     let mut n = 0_u64;
+     let mut valid = true;
+-    for (i, &b) in after.iter().take(18).enumerate() {
++    for (i, &b) in after[..after.len().min(18)].iter().enumerate() {
+         if b == b'\r' {
+             return match after.get(i + 1) {
+                 None => Ok(None),

@@ -1,0 +1,38 @@
+{
+  "parent-ci-release": {
+    "path": "parent-ci-release.json",
+    "original_path": "/workspace/scratch/8dd9d871cc6a/builds/parent-ci/manifest.json",
+    "sha256": "2d82dba150686aa26cd3c2200674a4617d64fe8c4f39a2589096198c37c94af1",
+    "bytes": 262339,
+    "complete": true,
+    "head": null,
+    "scope": "Frozen build receipt only. Executables and libraries are not included; paths in this receipt are historical."
+  },
+  "parent-b-o3": {
+    "path": "parent-b-o3.json",
+    "original_path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/manifest.json",
+    "sha256": "5541dd78f822a216c7a4fd8e93ed8ff1e3d8cee150b57964e6d7922f188db1e2",
+    "bytes": 83428,
+    "complete": true,
+    "head": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "scope": "Frozen build receipt only. Executables and libraries are not included; paths in this receipt are historical."
+  },
+  "tracking-c-o3": {
+    "path": "tracking-c-o3.json",
+    "original_path": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/manifest.json",
+    "sha256": "9cf29f71b12667ce83f0dc9b5cd0f569e6e0fae2b73d48bfb37fa69d6614e524",
+    "bytes": 80304,
+    "complete": true,
+    "head": "9e426c48db70d85ffaf9a74dccb7d412cedb6b8c",
+    "scope": "Frozen build receipt only. Executables and libraries are not included; paths in this receipt are historical."
+  },
+  "wire-c-o3": {
+    "path": "wire-c-o3.json",
+    "original_path": "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/wire-manifest.json",
+    "sha256": "72a67020c870c3b1b15f8e619df1049f433b9bc15abbd181121202c2aba27540",
+    "bytes": 1960,
+    "complete": true,
+    "head": null,
+    "scope": "Frozen build receipt only. Executables and libraries are not included; paths in this receipt are historical."
+  }
+}

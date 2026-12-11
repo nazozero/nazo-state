@@ -1,0 +1,60 @@
+{
+  "schema": "pr158-tcp-driver-attachment-v1",
+  "complete": true,
+  "profile": "o3-off-128",
+  "built_at": "2026-12-11T10:00:59.004624+00:00",
+  "builder_sha256": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e",
+  "source": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/driver.rs",
+    "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+  },
+  "compiler": {
+    "path": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "optimization_flags": [
+    "-C",
+    "opt-level=3",
+    "-C",
+    "codegen-units=128",
+    "-C",
+    "lto=off",
+    "-C",
+    "debuginfo=0",
+    "--edition=2024"
+  ],
+  "command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "codegen-units=128",
+    "-C",
+    "lto=off",
+    "-C",
+    "debuginfo=0",
+    "--edition=2024",
+    "--check-cfg",
+    "cfg(wire_only)",
+    "--check-cfg",
+    "cfg(embedded_commands)",
+    "--cfg",
+    "wire_only",
+    "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/driver.rs",
+    "-o",
+    "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/wire-driver"
+  ],
+  "available_surfaces": [
+    "tcp",
+    "tcp4"
+  ],
+  "binary": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/wire-driver",
+    "sha256": "e33956e7a41c8fd040f000f0e39e6db7cd1b7b025830a01ff793706e345c305f"
+  },
+  "build_log": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/wire-o3-v1/build.log",
+    "sha256": "a1da84d78a851c6c6b13332f57740825960def9c92654424c05dfa9b1eae3cb2"
+  }
+}

@@ -1,0 +1,469 @@
+{
+  "schema": 1,
+  "reviewer": "C / resp_audit",
+  "reviewed_at": "2026-12-11T18:32:20+08:00",
+  "scope": "Read-only exact-commit source and supplied correctness-log review; no build, test execution, service, performance workload, or resource lock.",
+  "runs": {
+    "parent": {
+      "sha": "4089708b5a3a114181e3151c6bb307414c7e2b89",
+      "run": 48761290929,
+      "job": 149901601613,
+      "reported_job_conclusion": "failure",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48761290929/job/149901601613",
+      "log_path": "/workspace/scratch/8dd9d871cc6a/validation/tracking-ci-parent-4089708/correctness.log",
+      "log_sha256": "0f3194c749b43e96eadb6456f99173df3feb72b7c0d1ec1659d42320cb7648fe",
+      "log_lines": 3769,
+      "checkout_sha_line": 110,
+      "source_manifest_passed_line": 398,
+      "source_manifest_failures_empty_line": 400,
+      "new_tests": {
+        "passed": 13,
+        "failed": 1
+      },
+      "service_libtest": {
+        "start_line": 3518,
+        "summary_line": 3671,
+        "status": "FAILED",
+        "passed": 136,
+        "failed": 1,
+        "ignored": 1,
+        "ignored_test_log_line": 3582
+      },
+      "github_error_lines": [
+        3674
+      ]
+    },
+    "candidate": {
+      "sha": "9e426c48db70d85ffaf9a74dccb7d412cedb6b8c",
+      "run": 48758088897,
+      "job": 149890620363,
+      "reported_job_conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48758088897/job/149890620363",
+      "log_path": "/workspace/scratch/8dd9d871cc6a/validation/tracking-ci-candidate-9e426c48/correctness.log",
+      "log_sha256": "9b81a625eb45c9b5aadddcc44a82f14162e324af96a737cfca12bfdff7c90abc",
+      "log_lines": 4420,
+      "checkout_sha_line": 110,
+      "source_manifest_passed_line": 398,
+      "source_manifest_failures_empty_line": 400,
+      "new_tests": {
+        "passed": 14,
+        "failed": 0
+      },
+      "service_libtest": {
+        "start_line": 3518,
+        "summary_line": 3660,
+        "status": "ok",
+        "passed": 137,
+        "failed": 0,
+        "ignored": 1,
+        "ignored_test_log_line": 3582
+      },
+      "github_error_lines": []
+    }
+  },
+  "run_job_id_provenance": "Run/job IDs supplied by parent session; checkout SHA and run-ID artifact names corroborated in raw logs. Job IDs are not encoded in raw log bodies.",
+  "common_oracle": {
+    "path": "crates/nazo-state-server/src/client/tracking/completion_tests.rs",
+    "sha256": "78ef084e4d7a477e2874d17f1c1d68b8ca47c5e4259f4a81ef0f65091186e3bc",
+    "git_blob": "e8bc9bc1140aa5551aebd2d289ebf3399181550a",
+    "byte_identical": true,
+    "tests": 14,
+    "hash_method": "SHA-256 of git show <exact-sha>:<path> bytes"
+  },
+  "workflow": {
+    "path": ".github/workflows/ci.yml",
+    "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23",
+    "byte_identical": true,
+    "command": "cargo +1.100.0 test --workspace --all-features --locked",
+    "source_line": 45,
+    "parent_log_line": 2730,
+    "candidate_log_line": 2730
+  },
+  "tests": [
+    {
+      "name": "client::tracking::completion_tests::completion_inactive_record_skips_another_clients_locked_hub",
+      "source_line": 61,
+      "parent": {
+        "status": "FAILED",
+        "log_line": 3658
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3533
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_inactive_hub_missing_and_expired_trackers_are_noops",
+      "source_line": 96,
+      "parent": {
+        "status": "ok",
+        "log_line": 3532
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3532
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_client_and_multi_contexts_preserve_the_choice_without_locking",
+      "source_line": 107,
+      "parent": {
+        "status": "ok",
+        "log_line": 3525
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3525
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_eligible_record_uses_the_hub_lock_and_consumes_the_choice",
+      "source_line": 122,
+      "parent": {
+        "status": "ok",
+        "log_line": 3657
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3581
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_closed_flag_does_not_replace_registration_eligibility",
+      "source_line": 131,
+      "parent": {
+        "status": "ok",
+        "log_line": 3527
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3527
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_observes_only_published_atomic_configuration",
+      "source_line": 145,
+      "parent": {
+        "status": "ok",
+        "log_line": 3534
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3534
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_client_commands_and_client_errors_preserve_one_shot_choice",
+      "source_line": 254,
+      "parent": {
+        "status": "ok",
+        "log_line": 3526
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3526
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice",
+      "source_line": 283,
+      "parent": {
+        "status": "ok",
+        "log_line": 3535
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3535
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override",
+      "source_line": 309,
+      "parent": {
+        "status": "ok",
+        "log_line": 3528
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3528
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_exec_applies_choice_to_all_children_and_consumes_it_once",
+      "source_line": 327,
+      "parent": {
+        "status": "ok",
+        "log_line": 3530
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3530
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing",
+      "source_line": 360,
+      "parent": {
+        "status": "ok",
+        "log_line": 3531
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3531
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_watch_abort_poisoned_exec_and_discard_consume_prior_choice",
+      "source_line": 400,
+      "parent": {
+        "status": "ok",
+        "log_line": 3538
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3538
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_script_consumes_choice_after_nested_reads_before_next_command",
+      "source_line": 438,
+      "parent": {
+        "status": "ok",
+        "log_line": 3537
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3545
+      }
+    },
+    {
+      "name": "client::tracking::completion_tests::completion_reset_and_connection_close_remove_tracking_state",
+      "source_line": 464,
+      "parent": {
+        "status": "ok",
+        "log_line": 3536
+      },
+      "candidate": {
+        "status": "ok",
+        "log_line": 3537
+      }
+    }
+  ],
+  "parent_failure": {
+    "test": "client::tracking::completion_tests::completion_inactive_record_skips_another_clients_locked_hub",
+    "message": "inactive record waited for another client's Hub mutex; previously_tracking=false",
+    "panic_source_line": 88,
+    "panic_source_column": 9,
+    "panic_log_line": 3664,
+    "message_log_line": 3665,
+    "process_exit_code": 101,
+    "process_exit_log_line": 3674,
+    "process_timeout": false,
+    "guard_release_source_line": 47,
+    "worker_join_source_line": 48,
+    "observation_seconds": 1,
+    "observed_previously_tracking": false,
+    "previously_tracking_true_iteration_executed": false
+  },
+  "production_delta": {
+    "path": "crates/nazo-state-server/src/client/tracking.rs",
+    "added_lines": 5,
+    "removed_lines": 0,
+    "other_changed_file": "docs/convergence/source-manifest.json",
+    "candidate_direct_parent_is_common_parent": true
+  },
+  "later_correctness_gates": [
+    {
+      "name": "disabled_sentinel",
+      "workflow_line": 47,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 3915
+    },
+    {
+      "name": "disabled_vector",
+      "workflow_line": 49,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 3937
+    },
+    {
+      "name": "disabled_timeseries",
+      "workflow_line": 51,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 3966
+    },
+    {
+      "name": "disabled_probabilistic",
+      "workflow_line": 53,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 4031
+    },
+    {
+      "name": "combined_reduced_capabilities",
+      "workflow_line": 55,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 4060
+    },
+    {
+      "name": "acceptance_tools",
+      "workflow_line": 58,
+      "parent": "not_run_after_service_libtest_failure",
+      "candidate_group_line": 4136
+    }
+  ],
+  "source_anchors": {
+    "oracle_observation": {
+      "path": "crates/nazo-state-server/src/client/tracking/completion_tests.rs",
+      "lines": [
+        33,
+        36,
+        37,
+        38,
+        41,
+        43
+      ]
+    },
+    "oracle_cleanup_and_assert": {
+      "path": "crates/nazo-state-server/src/client/tracking/completion_tests.rs",
+      "lines": [
+        47,
+        48,
+        49,
+        53,
+        57,
+        62,
+        87,
+        88,
+        90
+      ]
+    },
+    "eligibility_before_weak_upgrade": {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "lines": [
+        1234,
+        1237,
+        1240,
+        1241
+      ]
+    },
+    "ordinary_configuration": {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "lines": [
+        533,
+        540,
+        541,
+        547,
+        548,
+        549,
+        550
+      ]
+    },
+    "atomic_rejection_and_publication": {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "lines": [
+        114,
+        119,
+        130,
+        133,
+        137,
+        724,
+        774,
+        794,
+        796
+      ]
+    },
+    "eligible_completion_lock": {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "lines": [
+        627,
+        630,
+        631,
+        633
+      ]
+    },
+    "forget": {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "lines": [
+        1228,
+        1229,
+        1231
+      ]
+    },
+    "session_owner_and_cleanup": {
+      "path": "crates/nazo-state-server/src/session.rs",
+      "lines": [
+        333,
+        338,
+        418,
+        424,
+        606,
+        608,
+        629,
+        644,
+        653,
+        980
+      ]
+    },
+    "tcp_completion_after_scope": {
+      "path": "crates/nazo-state-server/src/lib.rs",
+      "lines": [
+        791,
+        934,
+        959
+      ]
+    },
+    "embedded_completion_after_dispatch": {
+      "path": "crates/nazo-state-server/src/embedded.rs",
+      "lines": [
+        186,
+        189,
+        193
+      ]
+    },
+    "lua_channel_and_mutex_handoff": {
+      "path": "crates/nazo-state-server/src/script/work.rs",
+      "lines": [
+        34,
+        38,
+        43,
+        84,
+        96,
+        101,
+        110,
+        120,
+        122
+      ]
+    },
+    "reactor_exclusive_handoff": {
+      "path": "crates/nazo-state-server/src/reactor.rs",
+      "lines": [
+        84,
+        87,
+        105,
+        267,
+        268
+      ]
+    },
+    "retired_replica_cleanup": {
+      "path": "crates/nazo-state-server/src/replication/primary.rs",
+      "lines": [
+        151,
+        153,
+        154
+      ]
+    }
+  },
+  "static_review": {
+    "new_blocker_found": false,
+    "basis": "Single connection owner sequences configuration and completion; atomic settings replay before outer completion; eligible completion retains Hub locking. Lua transfers the owned Connection through mpsc and returns it under Completions Mutex. Relaxed eligibility does not itself publish Client state.",
+    "lua_handoff": "Static source reasoning; the new EVAL_RO oracle itself uses EmbeddedCommands."
+  },
+  "limits": [
+    "Parent fails first previously_tracking=false iteration; true/OFF-with-stale-key-slots iteration is not reached. Candidate test pass covers both.",
+    "The bounded recv_timeout observation is followed by releasing Hub guard and joining worker before caller assertion. Recorded failure is ordinary libtest panic/Cargo exit 101, not process timeout or leaked worker.",
+    "Both source manifest checks passed; no source/hash mismatch caused this failure.",
+    "Parent did not run later service integration/doc-test executables in the failed workspace Cargo command, five subsequent reduced-capability gates, or acceptance tools. Artifact upload still ran under if: always().",
+    "These logs cover correctness jobs only, not separate optimized-correctness/release-correctness/native-service jobs or performance/persistence fault matrices.",
+    "One existing io_uring kernel-dependent test is ignored in each service libtest. None of the new 14 is ignored; harness duration is not performance evidence.",
+    "New 4089708/9e426c48 evidence is independent of unrecoverable historical parent-7-plus-timeout/candidate-8 results."
+  ]
+}

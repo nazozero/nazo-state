@@ -1,0 +1,22 @@
+{
+  "parent_sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+  "candidate_sha256": "8c63980b553e93a36c3097d8703652178e8edbca39941b48883d196f4ab82bdc",
+  "generated_sha256": "23308982afa2244f7d17b368a0fa4a472c9d5bd3d4816cb048c504dd40ad75f1",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--test",
+    "--edition=2024",
+    "-C",
+    "opt-level=1",
+    "-C",
+    "debug-assertions=yes",
+    "-C",
+    "overflow-checks=yes",
+    "/workspace/scratch/8dd9d871cc6a/validation/header-alternatives/equivalence/header_oracle.rs",
+    "-o",
+    "/workspace/scratch/8dd9d871cc6a/validation/header-alternatives/equivalence/header-oracle"
+  ],
+  "returncode": 0,
+  "coverage": "Exact production header functions; common boundary tests and differential header inputs. Not a service or performance result."
+}

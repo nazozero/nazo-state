@@ -1,0 +1,34 @@
+{
+  "files": {
+    "ci_panel.py": "530595756b73d8947479887f21d6b413a589075335acda681a694ee3bf7e93b0",
+    "ci_study.py": "c69b649ba98166dc1d5dede0b731d3b364b7dd252563a9825215eb89a38a8745",
+    "correctness/network_semantics.py": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6",
+    "correctness/tracking_tcp.py": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94",
+    "plans.py": "047d4992eedf20b9afa69c4d734026d32f844db6104481dcf3648be511504740",
+    "runtime/build_wire.py": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e",
+    "runtime/driver.rs": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75",
+    "runtime/run.py": "11ad38f3f7c103b7a9ce3cea4c91e9f2ecab775adb2308da994718cdc62c4972",
+    "runtime/session-b-build-reviewed-v1.py": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1",
+    "runtime/session_b.py": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af",
+    "runtime/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "runtime/tracking_control.py": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7",
+    "vendor/e_ci_study.py": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+  },
+  "rust_build_or_service_execution": "not performed in preparation",
+  "plan_only_tracking": {
+    "status": "passed",
+    "exit_code": 0,
+    "output": "/workspace/scratch/8dd9d871cc6a/remote-study-plan-validation/tracking-v2",
+    "result": {
+      "status": "planned_only",
+      "started": "2026-12-11T10:49:21.523581+00:00",
+      "plan_only": true,
+      "study": "tracking",
+      "finished": "2026-12-11T10:49:21.529876+00:00"
+    },
+    "result_sha256": "d2363701c762fd34a483e215467241d93f5d8ce3cdb59c37dabacd323b4f9e58"
+  },
+  "workflow": ".github/workflows/session-c-study.yml",
+  "baseline_freshness": "new private target contains only owner.json; no baseline cargo clean; core/service fresh=false still mandatory; candidate clean after true baseline build",
+  "loop_budget": "8000ms checked between batches, not a hard wall deadline"
+}

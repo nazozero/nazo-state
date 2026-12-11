@@ -1,0 +1,12 @@
+
+running 6 tests
+test byte_edits_and_fragmented_headers_match_the_parent ... ok
+test candidate::bounded_headers_keep_all_prefixes_and_stop_before_the_next_frame ... ok
+test candidate::bounded_headers_preserve_late_digit_errors_and_the_scan_limit ... ok
+test mixed_numeric_and_binary_headers_match_the_parent ... ok
+test parent::bounded_headers_keep_all_prefixes_and_stop_before_the_next_frame ... ok
+test parent::bounded_headers_preserve_late_digit_errors_and_the_scan_limit ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+differential_observations=13122560
