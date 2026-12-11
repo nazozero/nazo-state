@@ -662,8 +662,8 @@
       "sha256": "b793b0dae0e9eadb0fd2a18fb6a4ffcd3090ee18d84d37290c76d06529afc6fe"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 55473,
-      "sha256": "dba568aa5b3d367bee3975ba1185204a78d3b18226caf041ed07308bc1a8b265"
+      "bytes": 55468,
+      "sha256": "06f976709d811f02aa277073bea71dda8bebdea9ee0793af053e8ec357738d21"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
       "bytes": 23269,
@@ -7148,6 +7148,18 @@
     "research/pr158-session-f/20261211/cluster-health/README.md": {
       "bytes": 4942,
       "sha256": "a57ab3b0e8c31bceccc62e4904accb8f402c1cda4aef851c963950aa6dc91d26"
+    },
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/original-correctness-failure.log": {
+      "bytes": 129528,
+      "sha256": "0919526cfeddfa3febe2d3e5106b9bf952a0c02019274ce9fa765db1fc6c476c"
+    },
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/original-jobs.json": {
+      "bytes": 7070,
+      "sha256": "1ea55d567b8ed428aa16009320b4c5d4ea489ab3fc7aeed6f22f667d50dbce51"
+    },
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/receipt.json": {
+      "bytes": 998,
+      "sha256": "fe1a27c2e7f56affd479d7031248ed208808954641ce89cc6fe08886bea6ec44"
     },
     "research/pr158-session-f/20261211/cluster-health/evidence-index.json": {
       "bytes": 2237,

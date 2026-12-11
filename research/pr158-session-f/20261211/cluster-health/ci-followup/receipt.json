@@ -1,0 +1,24 @@
+{
+  "parent": "88bfef3ae790f79136b24277bc0185113d4b395e",
+  "run_id": 48779013551,
+  "correctness_job": 149962232566,
+  "status": "failure",
+  "test_steps_after_clippy": "skipped",
+  "release_job": 149962232115,
+  "release_status": "success",
+  "change": "live >= primaries / 2 + 1 becomes live > primaries / 2; no other health logic changes",
+  "equivalence": "For usize p, p/2+1 cannot overflow; integer x >= floor(p/2)+1 iff x > floor(p/2).",
+  "coverage": "Original 96-cell performance and 4 health semantic oracles are retained at their original source identity. This one-line revision still requires its own CI gate; it is not a new performance run.",
+  "files": [
+    {
+      "path": "original-correctness-failure.log",
+      "sha256": "0919526cfeddfa3febe2d3e5106b9bf952a0c02019274ce9fa765db1fc6c476c",
+      "bytes": 129528
+    },
+    {
+      "path": "original-jobs.json",
+      "sha256": "1ea55d567b8ed428aa16009320b4c5d4ea489ab3fc7aeed6f22f667d50dbce51",
+      "bytes": 7070
+    }
+  ]
+}

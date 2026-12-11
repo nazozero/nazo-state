@@ -459,7 +459,7 @@ impl State {
                 live += 1;
             }
         }
-        live >= primaries / 2 + 1
+        live > primaries / 2
     }
     fn covered(&self) -> usize {
         self.owners.iter().filter(|o| o.is_some()).count()
