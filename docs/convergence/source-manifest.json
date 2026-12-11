@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 24815,
-      "sha256": "0899ec657504bce81e18712d034306978db3bd1547b5c1bf993ec4d77d84fde3"
+      "bytes": 24870,
+      "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".gitignore": {
       "bytes": 122,
@@ -1674,8 +1674,8 @@
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
-      "bytes": 3952,
-      "sha256": "76ff892228d9af569c7c3b924da182f1540994d5cb14476c35e8c0bc083640eb"
+      "bytes": 5625,
+      "sha256": "06564e58d512aa6a9d84ccf1b660237031a5df1aa300a5b7886ac152cb5d2e81"
     },
     "docs/convergence/pr158-resume-20261211/effects-test-scope-clippy.json": {
       "bytes": 1836,
@@ -1704,6 +1704,14 @@
     "docs/convergence/pr158-resume-20261211/payload-memory-runs.jsonl": {
       "bytes": 87318,
       "sha256": "74bcce29f65602744502f8224bdaa4e2ffa6e071b01f9c15805582e0c4936199"
+    },
+    "docs/convergence/pr158-resume-20261211/replication-offset-integration.json": {
+      "bytes": 4580,
+      "sha256": "41f6f5e4f17de295830e4df995892a9d42b84cd1015f9ac8b5eb4e885b26cade"
+    },
+    "docs/convergence/pr158-resume-20261211/replication-offset-observability.json": {
+      "bytes": 1915,
+      "sha256": "168f6e94380a5f10a8a547a5c3f50096411045277ce58ac939f1e9db712f2a31"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,
@@ -9134,8 +9142,8 @@
       "sha256": "07d0dd6c6776d6062c7334828f7e8dbe5b9111aff3595fe33045e66b5d6a2ed4"
     },
     "tools/redis_compat/replication_offsets.py": {
-      "bytes": 9149,
-      "sha256": "7865c1fc9ece6785dc2050f619d3ba7fffd9350d2ad04fbad1c363d1495dee1b"
+      "bytes": 11678,
+      "sha256": "70dffdafdbf3bc724a2ec3e83ab632c903753c943968cea5d456f86718e07a0d"
     },
     "tools/redis_compat/replication_role.py": {
       "bytes": 4954,
@@ -9420,6 +9428,10 @@
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 5217,
       "sha256": "cb99bbdaffe406a57a4e9e9c87af27fdee33d8c282048fe9021f91d140286932"
+    },
+    "tools/redis_compat/test_replication_offset_receipts.py": {
+      "bytes": 8764,
+      "sha256": "5ee34821b0803d0d6403df4ad707298869f6be32c53f983a2ed42abad2335696"
     },
     "tools/redis_compat/test_search_field_scope.py": {
       "bytes": 1326,

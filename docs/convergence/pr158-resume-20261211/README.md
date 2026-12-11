@@ -35,3 +35,13 @@ Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下�
 ## 测试作用域 lint 修正
 
 `089e6a4` 将两个测试中立即调用的闭包改为同等块作用域，不改变 guard 生命周期或断言。与远端相同 tree 的本地提交 `6aac474` 已通过 Rust 1.100.0 的 `cargo clippy --workspace --all-targets --all-features --offline --locked -- -D warnings`，退出码 0。完整命令与日志摘要见 `effects-test-scope-clippy.json`。这项检查不代替测试运行，也不解决独立的 Redis replication-offsets CI 失败。
+
+## 未结案：复制 ACK CI 异常与失败阶段收据
+
+生产提交 `312645e8` 的 Redis behavior CI（run 48694495664）在 replication ACK ownership / paused propagation 步骤失败。归档中 Memory RESP2/3、Sync-group RESP2 三组各 14 项相同；Sync-group RESP3 没有整组结果，不能判断失败发生于参考或候选。原 harness 异常只去 stderr，而该 step 的 tee 只收 stdout，导致 artifact 中缺失原异常。
+
+定向诊断在冻结 e4 Release 服务上按同一 Sync-group 进程执行 RESP2→RESP3，28 项均通过。这个本地结果未包含 Redis，也不代表 `312645e8` 通过或原 CI 根因已知。
+
+本提交增加可选阶段 JSONL：记录实现、模式、协议、最后阶段与原异常栈；workflow 同时归档 stderr。成功结果 JSON、执行顺序、等待时限与成功判定不变。3 项针对性验证通过，包括真实 loopback RESP3 握手失败、异常记录写入失败时保持原异常、成功结果字节/顺序/退出码不变。源码 SHA、AST 等价检查和原始测试日志见 `replication-offset-observability.json`。
+
+随后远端新增 `316e64eb`：Replica 握手在 FULLRESYNC 与 RDB 长度头之间接收 Redis keepalive 空行。本修正已接在该提交之后，保留这段新历史。新增真实 socket oracle 验证无空行、单空行、混合多个空行三种握手，确认快照前 keepalive 不进入后续复制流 offset；旧 a40e375 在两个含空行子场景准确失败，合并后 4 项验证全部通过。它证明该握手缺陷及修正，不据此推断缺失原始日志的 CI 根因；独立记录见 `replication-offset-integration.json`。
