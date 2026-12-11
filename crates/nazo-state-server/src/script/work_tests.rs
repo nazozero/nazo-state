@@ -85,8 +85,7 @@ fn failed_worker_start_retains_no_backend_or_runtime_owner() {
     let weak = Arc::weak_count(&waiters);
     assert!(!FAIL_NEXT_START.replace(true));
     let error = install(db.clone(), &waiters)
-        .err()
-        .expect("injected start failure");
+        .expect_err("injected start failure");
     assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
     assert_eq!(Arc::strong_count(&db), 1);
     assert_eq!(Arc::strong_count(&waiters), 1);
