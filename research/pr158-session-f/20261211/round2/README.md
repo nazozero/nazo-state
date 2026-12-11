@@ -1,0 +1,9 @@
+# Session F second distributed correctness round
+
+The immutable original GitHub Actions artifact from run 48764510112/job149912655443 is retained byte for byte as original-run.zip. SHA256: fc8e3724e42a82822d1b87d3d901c9e6a20d3168acd0b0f6cead815d74e8390f. It includes exact source patches, compiler/Cargo artifacts/source maps, per-test logs, source and binary hashes, and the full candidate library log. The initial common-fixture type error and symmetric correction remain in research branch 52ea182e20f56c5331f0e74312735bd9cf291bd7.
+
+Both roles use the same four test-file bytes. The common parent produced 11 passing controls and 12 specifically expected failures; the candidate passed all 23, then all 164 default library tests. There was no external timeout or arbitrary crash accepted as a counterexample. The two deadlock oracles require an explicit history-owned/active-unavailable schedule and their own child deadline. Test durations are not performance measurements. Four test groups ran independently against the same composed pair of ELFs; this is not a claim that every intermediate publication commit was separately compiled.
+
+## Direct SAVECONFIG
+
+Direct SAVECONFIG rewrites an unchanged, already published routing image. A failed preparation or rename now returns an error while leaving routing available and allowing a retry. Shared topology mutation failures still fence, and SAVECONFIG cannot clear an existing fence. EXEC retains its separate prepare/native-commit/publish boundary; storage rejection rolls back, while postcommit publication failure keeps the existing conservative fence, including a SAVE-only transaction. Eight real Session/RESP2/RESP3/native Search/filesystem oracles: parent six pass/two expected assertion failures; candidate eight pass.

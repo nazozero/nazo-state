@@ -732,6 +732,14 @@ impl Cluster {
             self.primary.offset()
         }
     }
+    /// Rewrite current routing without treating an I/O error as a mutation.
+    fn save_current(&self, state: &State) -> io::Result<()> {
+        state.check_persistence()?;
+        if self.defer_save() {
+            return Ok(());
+        }
+        pending::PreparedConfig::new(&self.file, state).and_then(|mut prepared| prepared.publish())
+    }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
         state.refresh();
@@ -1318,7 +1326,7 @@ impl Cluster {
             out.extend_from_slice(resp::OK);
             return Ok(true);
         } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
-            self.save(&mut s)?;
+            self.save_current(&s)?;
             out.extend_from_slice(resp::OK);
         } else {
             resp::unknown_command(out, a);
