@@ -10,12 +10,13 @@ mod pending_tests;
 mod slot_tests;
 mod stats;
 mod trim;
+#[cfg(any(feature = "search", feature = "timeseries"))]
+use crate::topology;
 use crate::{
     engine::Engine,
     hash_slot::slot,
     resp::{self, Args},
     resp_codec::RespVersion,
-    topology,
 };
 use nazo_state::{Codec, DecimalI64, pubsub::PubSub};
 pub(crate) use pending::Pending;

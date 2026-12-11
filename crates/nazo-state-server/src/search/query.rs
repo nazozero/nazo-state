@@ -1045,6 +1045,7 @@ fn reply_shape(opt: &Options<'_>) -> crate::search_cluster::query::Shape {
         expand: opt.expand,
     }
 }
+#[cfg(feature = "cluster")]
 pub(super) fn cluster_plan(
     c: Cursor<'_>,
     v: RespVersion,

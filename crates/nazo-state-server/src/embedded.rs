@@ -398,14 +398,14 @@ fn dispatch_inner<E: Engine>(
 #[cfg(test)]
 mod native_persistence_tests;
 
-#[cfg(all(test, feature = "lua"))]
+#[cfg(test)]
 mod memory_tests;
 
 #[cfg(test)]
 mod session_tests;
 
-#[cfg(all(test, feature = "lua", feature = "search"))]
+#[cfg(all(test, feature = "search"))]
 mod search_tests;
 
-#[cfg(all(test, feature = "lua"))]
+#[cfg(test)]
 mod patch_tests;

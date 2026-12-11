@@ -71,15 +71,17 @@ jobs:
       max-parallel: 3
       matrix:
         include:
+          - case: minimal
+            features: ''
+          - case: without-search
+            features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-lua
+            features: json,search,replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: default
             use_default: true
             features: ''
-          - case: without-lua
-            features: json,search,replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: without-json
             features: lua,search,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: without-search
-            features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: without-replication
             # Cluster requires replication; disabling its dependency also
             # removes Cluster, while the other seven capabilities stay on.
@@ -96,8 +98,6 @@ jobs:
             features: lua,json,search,replication,cluster,sentinel,vector,timeseries
           - case: without-json-and-search
             features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: minimal
-            features: ''
           - case: core-search-union
             features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
     env:

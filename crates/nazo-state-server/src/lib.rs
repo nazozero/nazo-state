@@ -57,6 +57,7 @@ mod shutdown;
 mod sync_group;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
+#[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
 mod topology;
 mod transaction;
 mod transfer;
