@@ -131,7 +131,17 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
         script.extend_from_slice(command);
         let reply = c.command(&script).unwrap();
-        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+        if cfg!(feature = "lua") {
+            assert!(
+                String::from_utf8_lossy(&reply).contains("Unknown Redis command"),
+                "{reply:?}"
+            );
+        } else {
+            assert!(
+                reply.starts_with(b"-ERR unknown command 'EVAL'"),
+                "{reply:?}"
+            );
+        }
     }
     ask(
         &mut c,
