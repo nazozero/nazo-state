@@ -237,10 +237,10 @@ fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_t
     });
     assert_eq!(snapshot(), before);
 
-    let failed: io::Result<()> = (|| {
+    let failed: io::Result<()> = {
         let _inactive = Command::begin_enabled(&db, 0, inner_args(), false);
         Err(io::Error::other("injected command error"))
-    })();
+    };
     assert!(failed.is_err());
     assert_eq!(snapshot(), before);
     assert!(
@@ -323,10 +323,10 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         match exit {
             Exit::Drop => drop(command),
             Exit::Error => {
-                let failed: io::Result<()> = (|| {
+                let failed: io::Result<()> = {
                     let _command = command;
                     Err(io::Error::other("injected command error"))
-                })();
+                };
                 assert!(failed.is_err());
             }
             Exit::Unwind => {
