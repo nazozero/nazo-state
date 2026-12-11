@@ -100,7 +100,7 @@ pub(crate) struct RoleView {
     offset: i64,
 }
 impl RoleView {
-    #[cfg(feature = "cluster")]
+    #[cfg(any(feature = "cluster", test))]
     pub(crate) fn upstream(&self) -> Option<SocketAddr> {
         self.upstream
     }
