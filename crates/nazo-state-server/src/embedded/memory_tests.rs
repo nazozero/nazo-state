@@ -176,3 +176,155 @@ fn logical_access_and_reclamation_are_safe_inside_scripts_and_exec() {
     worker.join().unwrap();
     assert!(completed, "worker exited before completing {step}");
 }
+
+#[test]
+fn memory_expiration_and_ttl_reads_preserve_frequency() {
+    let mut observed = Vec::new();
+    let mut expected = Vec::new();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        for method in ["expiration", "ttl"] {
+            for expiring in [false, true] {
+                let store = ByteStore::new(4);
+                let runtime = EmbeddedCommands::memory(&store);
+                let mut connection = runtime.connect(version);
+                assert_eq!(
+                    connection
+                        .command(&[
+                            b"CONFIG",
+                            b"SET",
+                            b"maxmemory-policy",
+                            b"allkeys-lfu",
+                            b"lfu-log-factor",
+                            b"0",
+                            b"lfu-decay-time",
+                            b"0",
+                        ])
+                        .unwrap(),
+                    b"+OK\r\n"
+                );
+                let args: &[&[u8]] = if expiring {
+                    &[b"SET", b"key", b"v", b"PX", b"60000"]
+                } else {
+                    &[b"SET", b"key", b"v"]
+                };
+                assert_eq!(connection.command(args).unwrap(), b"+OK\r\n");
+                assert_eq!(
+                    connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap(),
+                    b":5\r\n"
+                );
+                if method == "expiration" {
+                    let expiry = Engine::expiration(&store, b"key").unwrap().unwrap();
+                    assert_eq!(expiry.is_some(), expiring);
+                    if let Some(expiry) = expiry {
+                        assert!(expiry > std::time::Instant::now());
+                    }
+                    assert_eq!(Engine::expiration(&store, b"absent").unwrap(), None);
+                } else {
+                    let ttl = Engine::ttl(&store, b"key").unwrap().unwrap();
+                    assert_eq!(ttl.is_some(), expiring);
+                    if let Some(ttl) = ttl {
+                        assert!(!ttl.is_zero() && ttl <= Duration::from_secs(60));
+                    }
+                    assert_eq!(Engine::ttl(&store, b"absent").unwrap(), None);
+                }
+                let metadata_frequency = connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap();
+                assert_eq!(
+                    connection.command(&[b"GET", b"key"]).unwrap(),
+                    b"$1\r\nv\r\n"
+                );
+                let following_get_frequency =
+                    connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap();
+                // Retain every method/protocol/key-kind observation before the
+                // final assertion, including a normal read after the scope.
+                let case = format!("{version:?}/{method}/{expiring}");
+                observed.push((case.clone(), metadata_frequency, following_get_frequency));
+                expected.push((case, b":5\r\n".to_vec(), b":6\r\n".to_vec()));
+            }
+        }
+    }
+    assert_eq!(
+        observed, expected,
+        "expiry inspection changed LFU access metadata"
+    );
+}
+
+fn check_ordinary_expiration_reads(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+    let mut connection = runtime.connect(version);
+    assert_eq!(
+        connection
+            .command(&[
+                b"CONFIG",
+                b"SET",
+                b"maxmemory-policy",
+                b"allkeys-lfu",
+                b"lfu-log-factor",
+                b"0",
+                b"lfu-decay-time",
+                b"0",
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        connection.command(&[b"SET", b"key", b"v"]).unwrap(),
+        b"+OK\r\n"
+    );
+    let mut frequency = 5;
+    for name in [b"TTL".as_slice(), b"PTTL", b"EXPIRETIME", b"PEXPIRETIME"] {
+        assert_eq!(connection.command(&[name, b"key"]).unwrap(), b":-1\r\n");
+        assert_eq!(connection.command(&[name, b"absent"]).unwrap(), b":-2\r\n");
+        assert_eq!(
+            connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap(),
+            format!(":{frequency}\r\n").as_bytes(),
+            "ordinary expiration metadata command {:?} changed LFU",
+            String::from_utf8_lossy(name)
+        );
+        assert_eq!(
+            connection.command(&[b"GET", b"key"]).unwrap(),
+            b"$1\r\nv\r\n"
+        );
+        frequency += 1;
+        assert_eq!(
+            connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap(),
+            format!(":{frequency}\r\n").as_bytes(),
+            "expiration metadata scope suppressed the following ordinary GET"
+        );
+    }
+    assert_eq!(connection.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+    for name in [
+        b"TTL".as_slice(),
+        b"PTTL",
+        b"EXPIRETIME",
+        b"PEXPIRETIME",
+        b"GET",
+    ] {
+        assert_eq!(connection.command(&[name, b"key"]).unwrap(), b"+QUEUED\r\n");
+    }
+    assert_eq!(
+        connection.command(&[b"EXEC"]).unwrap(),
+        b"*5\r\n:-1\r\n:-1\r\n:-1\r\n:-1\r\n$1\r\nv\r\n"
+    );
+    assert_eq!(
+        connection.command(&[b"OBJECT", b"FREQ", b"key"]).unwrap(),
+        b":10\r\n"
+    );
+}
+
+#[test]
+fn ordinary_expiration_reads_preserve_frequency_in_memory_write_and_sync() {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check_ordinary_expiration_reads(&EmbeddedCommands::memory(&memory), version);
+        let root = std::env::temp_dir().join(format!(
+            "nazo-expiration-access-{}-{version:?}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = WriteStore::open(root.join("write")).unwrap();
+        check_ordinary_expiration_reads(&EmbeddedCommands::write(&write), version);
+        let sync = DurableStore::open(root.join("sync")).unwrap();
+        check_ordinary_expiration_reads(&EmbeddedCommands::sync(&sync), version);
+        drop((write, sync));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

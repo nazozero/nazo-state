@@ -306,9 +306,11 @@ impl Engine for Memory {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         self.entry(key, |row| row.map(|entry| entry.expires_at))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
         self.entry(key, |row| {
             row.map(|entry| {
                 entry
