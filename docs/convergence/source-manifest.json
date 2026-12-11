@@ -7161,6 +7161,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-f/20261211/CHECKPOINT.md": {
+      "bytes": 3424,
+      "sha256": "279d0cda41344b7b2c4d221e0672e55670a59e307d1be4b02993225abd3d9318"
+    },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
       "sha256": "241235ff5bcc36f34bac17bd4645784756a36da8e97e3a47435ace5666473718"
@@ -7332,6 +7336,54 @@
     "research/pr158-session-f/20261211/primary-owner/published-files.json": {
       "bytes": 259,
       "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/.gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/AUDIT_README.md": {
+      "bytes": 4013,
+      "sha256": "45b8488530584fecb90d86b46052bbe3931a710225e3fa0bcf1c26d1c6251068"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/audit_promotion_archive.py": {
+      "bytes": 19632,
+      "sha256": "4789e3d18d50ff1b840c2938f5e1683cee6de1b37917cb8f11c93a53e587297f"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/debug-48812436412-artifact.json": {
+      "bytes": 874,
+      "sha256": "c5248bb0198003e3c4e68904e4f7904ab7efa278672409c3e57a910059b0b91b"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/debug-48812436412-audit.json": {
+      "bytes": 5408,
+      "sha256": "8b8fd7ec2eae229d77ecb1375237ff04a139f46a2ceb69735e188cb271bbc1d9"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-artifact.json": {
+      "bytes": 878,
+      "sha256": "c2259acfb7bab4171cc2ebab98ad61a8d9f7a40c0892052a69cfdb244381e8c7"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-audit.json": {
+      "bytes": 5867,
+      "sha256": "74904a79503c35fac175c1dbf9b9e7001ba70ecffcaabc2c23bc78ba81767b6c"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-job.log": {
+      "bytes": 33447,
+      "sha256": "1b34c2be01d36da6e03aa70c1fb8ffc7126d48b4d0a046c396d30c1faa223fb1"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-job.receipt.json": {
+      "bytes": 248,
+      "sha256": "5d8392c8598938781567b60358256e83027752e5067265d7795d44922e1e524e"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-jobs.json": {
+      "bytes": 2981,
+      "sha256": "982087a25a39dfedde23b32fea65976725ff045c2a1c834374f4492bb53a65d4"
+    },
+    "research/pr158-session-f/20261211/review/promotion-admission/optimized-48812436412-native-manifest-probe.json": {
+      "bytes": 2069,
+      "sha256": "0121e617af126ff8bb528fbb263a7430ff2b5e0c8c1aa430449a560dfe5fe374"
+    },
+    "research/pr158-session-f/20261211/review/replication/ARCHITECTURE.md": {
+      "bytes": 9823,
+      "sha256": "045363d923107b1e49cd776f31744fbc18735e79493f9e15f7807ab5ffc54fee"
     },
     "research/pr158-session-f/20261211/role-admission/README.md": {
       "bytes": 630,
