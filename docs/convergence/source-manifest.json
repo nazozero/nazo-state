@@ -274,8 +274,8 @@
       "sha256": "66ded97b3dc49d0f73fbb6321a105e295cde5c30ea20cfd24e0ca15fbbf351b2"
     },
     "crates/nazo-lua-runtime/src/lib.rs": {
-      "bytes": 279111,
-      "sha256": "1231426e59f9b8313dc6ecdcfb59abebfa30a80fbdab55ef74070a3a5e090d52"
+      "bytes": 279261,
+      "sha256": "dbf063eab75d58153c97aa96621c16a43fde128afd7f0adfb4ef0e3c4c9b66bd"
     },
     "crates/nazo-lua-runtime/src/serde_impl.rs": {
       "bytes": 35212,
