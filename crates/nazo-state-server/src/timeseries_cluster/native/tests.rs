@@ -432,6 +432,14 @@ fn legacy_lua_rejects_the_native_shard_envelope_in_script_context() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut admin = runtime.connect(RespVersion::Resp2);
+    // Prove that this is an active Lua engine. An absent EVAL_RO command must
+    // not satisfy the private-command rejection assertion below.
+    assert_eq!(
+        admin
+            .command(&[b"EVAL_RO", b"return redis.call('PING')", b"0"])
+            .unwrap(),
+        b"+PONG\r\n"
+    );
     let script = admin
         .command(&[
             b"EVAL_RO",
@@ -439,9 +447,11 @@ fn legacy_lua_rejects_the_native_shard_envelope_in_script_context() {
             b"0",
         ])
         .unwrap();
+    // script_access uses the public named catalog, so it rejects this private
+    // envelope before the native handler's defensive script_mode check.
     assert!(
-        String::from_utf8_lossy(&script).contains(super::super::CONTEXT),
-        "the Lua oracle must reach the script-context gate: {script:?}"
+        script.starts_with(b"-ERR Unknown Redis command called from script"),
+        "{script:?}"
     );
 }
 

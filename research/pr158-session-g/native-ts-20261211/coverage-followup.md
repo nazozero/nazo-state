@@ -18,12 +18,23 @@ Only these separately named tests require the optional Lua engine at integration
 - `legacy_latest_rejects_unrepresentable_open_compaction_context`
 - `legacy_lua_rejects_the_native_shard_envelope_in_script_context`
 
-The second test requires the actual script-context rejection message. A generic
-unknown-command response is not accepted as proof of that boundary. This branch
+The second test first executes Lua `redis.call('PING')` and requires PONG. It
+then requires the specific rejection from the Lua public-command catalog:
+`Unknown Redis command called from script`. This occurs before the native
+handler's defensive `script_mode` check. An unavailable EVAL_RO command cannot
+satisfy the successful Lua probe. This branch
 does not introduce a provisional `lua` feature; session D can gate these two
 tests using its real feature declaration. Native fanout, local queries, ACL,
 deadline, codec, transport and persistence tests must continue to run with
 TimeSeries enabled and Lua disabled.
+
+The first execution at `29053681` had 157 passing server-library tests and one
+failing test: the original new assertion incorrectly required the later native
+handler's context error. The actual active-Lua catalog rejection is retained
+in `ci/29053681-correctness.log.gz` and its receipt. No production change is
+needed to expose a private RPC to Lua merely to reach that later guard. The
+TCP reopen test and later capability gates had not executed when this library
+failure stopped the workspace run.
 
 ## Deterministic transport oracles
 
