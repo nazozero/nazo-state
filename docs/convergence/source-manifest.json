@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-global-default.yml": {
+      "bytes": 7807,
+      "sha256": "6fc3a60e6b35014a463843601b2e4d6e303a9635b91ef52e49b5e865ce4206c0"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -10720,6 +10724,66 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_global_performance/README.md": {
+      "bytes": 4842,
+      "sha256": "46ec337aa6fa7daf6e8cdd00cadfbf0964165ad15dcf7098098ca4f5cb1f05e8"
+    },
+    "tools/research/pr158_global_performance/contracts.py": {
+      "bytes": 8567,
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+    },
+    "tools/research/pr158_global_performance/controller-validation.log": {
+      "bytes": 2795,
+      "sha256": "f482eecc30d3366b46c8d779e8bb3f193509039b2efdb5cf4f76b90a59a3176e"
+    },
+    "tools/research/pr158_global_performance/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "tools/research/pr158_global_performance/framework.py": {
+      "bytes": 50148,
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+    },
+    "tools/research/pr158_global_performance/frozen-runs.json": {
+      "bytes": 1402,
+      "sha256": "ed6dfd1f4a55d2714c805fb80a8a137a29dcefe541e990a21353b76d37e2ad2f"
+    },
+    "tools/research/pr158_global_performance/global-performance.workflow.yml": {
+      "bytes": 7807,
+      "sha256": "6fc3a60e6b35014a463843601b2e4d6e303a9635b91ef52e49b5e865ce4206c0"
+    },
+    "tools/research/pr158_global_performance/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "tools/research/pr158_global_performance/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "tools/research/pr158_global_performance/real-cargo-stderr-control.json": {
+      "bytes": 599,
+      "sha256": "c08c9c947885cce8c81c9b16a518309a32d1385ca721b44293368976211c6b28"
+    },
+    "tools/research/pr158_global_performance/recovered-source-provenance.json": {
+      "bytes": 1060,
+      "sha256": "e8df2e7efb38d5fa20b1cc030fa04f38ee1f195b203de3bf4e0abed782af723c"
+    },
+    "tools/research/pr158_global_performance/sync_group_recovery.rs": {
+      "bytes": 9379,
+      "sha256": "c6474a73eaa13f31009db5dff90af3cb87d0395912f6016ca16bbdc9e33e7610"
+    },
+    "tools/research/pr158_global_performance/test_controls.py": {
+      "bytes": 5889,
+      "sha256": "9282094cfc1002883091c8e3c946905a05ee0018b94ab249df81efa8c34ddadb"
+    },
+    "tools/research/pr158_global_performance/test_framework.py": {
+      "bytes": 12955,
+      "sha256": "13537720f195749b4dc36a0d930c408a8101c1c902e4482eb75f15f27df535c5"
+    },
+    "tools/research/pr158_global_performance/validation.json": {
+      "bytes": 2767,
+      "sha256": "f9256ee50deb0583b4547e1f0e69a88f0f4c94217a737ee2b2d356638a4a0196"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

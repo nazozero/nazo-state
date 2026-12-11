@@ -1,0 +1,165 @@
+# Install under .github/workflows with the complete frozen harness in one commit.
+name: PR158 default profile paired performance
+on:
+  push:
+    branches: ['research/pr158-session-a-global-default-*']
+    paths:
+      - 'tools/research/pr158_global_performance/**'
+      - '.github/workflows/pr158-global-default.yml'
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Exact full candidate commit SHA
+        required: true
+        type: string
+      comparison:
+        required: true
+        type: choice
+        options: [main-native-tcp, pr-commands-request, paired-native-tcp, paired-commands-request]
+      segment:
+        required: true
+        type: choice
+        options: [memory, write, sync, large, api]
+      paired_baseline:
+        description: Exact full ancestor SHA for paired comparisons only
+        required: false
+        type: string
+      budget_seconds:
+        description: Total build, correctness and measurement budget (60 through 18000)
+        required: true
+        default: '14400'
+        type: number
+permissions:
+  contents: read
+concurrency:
+  group: pr158-global-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  frozen-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: tools/research/pr158_global_performance
+      - name: Validate the committed run identities before allocating measurement jobs
+        id: plan
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          COMPARISON: ${{ inputs.comparison }}
+          SEGMENT: ${{ inputs.segment }}
+          PAIRED_BASELINE: ${{ inputs.paired_baseline }}
+          STUDY_BUDGET_SECONDS: ${{ inputs.budget_seconds }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              runs = [dict(id='dispatched-pair', candidate=os.environ['CANDIDATE'], comparison=os.environ['COMPARISON'],
+                           segment=os.environ['SEGMENT'], paired_baseline=os.environ['PAIRED_BASELINE'],
+                           budget_seconds=int(os.environ['STUDY_BUDGET_SECONDS']))]
+          else:
+              config = json.loads(Path('tools/research/pr158_global_performance/frozen-runs.json').read_text())
+              if config['schema'] != 'pr158-global-default-v1':
+                  raise SystemExit('unknown frozen run configuration')
+              runs = config['runs']
+          if not 1 <= len(runs) <= 16:
+              raise SystemExit('one through sixteen frozen runs required')
+          identities = set()
+          ids = set()
+          for row in runs:
+              row.setdefault('paired_baseline', '')
+              if not re.fullmatch('[a-z0-9-]{1,80}', row['id']) or row['id'] in ids:
+                  raise SystemExit('unique artifact-safe run id required')
+              ids.add(row['id'])
+              for sha in [row['candidate']] + ([row['paired_baseline']] if row['paired_baseline'] else []):
+                  if not re.fullmatch('[0-9a-f]{40}', sha):
+                      raise SystemExit('exact lowercase 40-character source SHA required')
+              if row['comparison'] not in ('main-native-tcp', 'pr-commands-request', 'paired-native-tcp', 'paired-commands-request'):
+                  raise SystemExit('unknown comparison')
+              api = row['comparison'].endswith('commands-request')
+              if (api and row['segment'] != 'api') or (not api and row['segment'] not in ('memory', 'write', 'sync', 'large')):
+                  raise SystemExit('comparison and segment disagree')
+              if row['comparison'].startswith('paired-') != bool(row['paired_baseline']):
+                  raise SystemExit('explicit paired ancestor required only for paired comparisons')
+              if type(row['budget_seconds']) is not int or not 60 <= row['budget_seconds'] <= 18000:
+                  raise SystemExit('invalid total study time budget')
+              identity = (row['comparison'], row['segment'], row['candidate'], row['paired_baseline'])
+              if identity in identities:
+                  raise SystemExit('duplicate frozen experiment')
+              identities.add(identity)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('matrix='+json.dumps({'include': runs}, separators=(',', ':')), file=output)
+          print(json.dumps({'frozen_jobs': len(runs), 'ids': sorted(ids)}))
+          PY
+  frozen-pair:
+    needs: frozen-plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.frozen-plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      CANDIDATE: ${{ matrix.candidate }}
+      COMPARISON: ${{ matrix.comparison }}
+      SEGMENT: ${{ matrix.segment }}
+      PAIRED_BASELINE: ${{ matrix.paired_baseline }}
+      STUDY_BUDGET_SECONDS: ${{ matrix.budget_seconds }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Resolve only the frozen source ancestry
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import os, re, subprocess
+          candidate, paired = os.environ['CANDIDATE'], os.environ['PAIRED_BASELINE']
+          for sha in [candidate] + ([paired] if paired else []):
+              if not re.fullmatch('[0-9a-f]{40}', sha):
+                  raise SystemExit('exact lowercase 40-character source SHA required')
+          if subprocess.check_output(['git', 'rev-parse', '--is-shallow-repository'], text=True).strip() == 'true':
+              subprocess.run(['git', 'fetch', '--unshallow', '--filter=blob:none', '--no-tags', 'origin'], check=True)
+          refs = [candidate, '6b95449d493b72690265a5ec23ec0c7dcad1bf8e', '3207c15d75d926846fde6d3e368d4de81a4dca3d']
+          if paired:
+              refs.append(paired)
+          subprocess.run(['git', 'fetch', '--filter=blob:none', '--no-tags', 'origin', *sorted(set(refs))], check=True)
+          PY
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Run bounded controller checks without a product process
+        run: python3 -B -m unittest discover -s tools/research/pr158_global_performance -p 'test_*.py' -v
+      - name: Run the exact default-profile pair
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          command = ['python3', '-B', 'tools/research/pr158_global_performance/framework.py',
+                     '--candidate', os.environ['CANDIDATE'], '--comparison', os.environ['COMPARISON'],
+                     '--segment', os.environ['SEGMENT'], '--budget-seconds', os.environ['STUDY_BUDGET_SECONDS'],
+                     '--output', str(temporary/'pr158-global-output'), '--work', str(temporary/'pr158-global-work')]
+          if os.environ['PAIRED_BASELINE']:
+              command += ['--paired-baseline', os.environ['PAIRED_BASELINE']]
+          raise SystemExit(subprocess.call(command))
+          PY
+      - name: Preserve every result and failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-default-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-global-output
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 90

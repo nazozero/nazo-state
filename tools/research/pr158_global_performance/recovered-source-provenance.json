@@ -1,0 +1,30 @@
+[
+  {
+    "name": "framework.py",
+    "source": "research/pr158-session-a/owner-study-20261211/study.py",
+    "commit": "e78b4c70d58c34c569d12c05744161e6ae5d072b",
+    "bytes": 41344,
+    "sha256": "db6eaa12abac5bca9d34d60e845640c014024189aa773a3807fb69fa39d29800"
+  },
+  {
+    "name": "followup.py",
+    "source": "research/pr158-session-a/owner-followup-20261211/followup.py",
+    "commit": "e78b4c70d58c34c569d12c05744161e6ae5d072b",
+    "bytes": 24782,
+    "sha256": "24da571ecedc22f24fc35f95cd5ae76963586125681d498864f0e7e8e4bf5af5"
+  },
+  {
+    "name": "driver.rs",
+    "source": "tools/redis_compat/pr158_performance/driver.rs",
+    "commit": "e78b4c70d58c34c569d12c05744161e6ae5d072b",
+    "bytes": 19037,
+    "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  {
+    "name": "measurement.py",
+    "source": "tools/redis_compat/pr158_performance/run.py",
+    "commit": "e78b4c70d58c34c569d12c05744161e6ae5d072b",
+    "bytes": 26009,
+    "sha256": "e0e6be25e79569d9b584ee09a609114b5d9783782f4095f4755c6f3e7d15bb4d"
+  }
+]

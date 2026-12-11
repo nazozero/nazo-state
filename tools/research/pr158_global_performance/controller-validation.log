@@ -1,0 +1,23 @@
+test_actual_byte_budget_signals_once_and_retains_checks (test_controls.ControllerTests.test_actual_byte_budget_signals_once_and_retains_checks) ... ok
+test_actual_proc_reader_and_clock_are_bound_to_this_process (test_controls.ControllerTests.test_actual_proc_reader_and_clock_are_bound_to_this_process) ... ok
+test_all_python_inputs_parse (test_controls.ControllerTests.test_all_python_inputs_parse) ... ok
+test_both_buffered_lines_remain_available (test_controls.ControllerTests.test_both_buffered_lines_remain_available) ... ok
+test_failed_kill_keeps_an_exit_record (test_controls.ControllerTests.test_failed_kill_keeps_an_exit_record) ... ok
+test_partial_line_obeys_complete_deadline_and_retains_bytes (test_controls.ControllerTests.test_partial_line_obeys_complete_deadline_and_retains_bytes) ... ok
+test_real_sigkill_is_required_at_the_completed_boundary (test_controls.ControllerTests.test_real_sigkill_is_required_at_the_completed_boundary) ... ok
+test_resource_totals_include_clients_and_reject_process_reuse (test_controls.ControllerTests.test_resource_totals_include_clients_and_reject_process_reuse) ... ok
+test_all_four_comparisons_have_the_exact_frozen_panels (test_framework.FrameworkTests.test_all_four_comparisons_have_the_exact_frozen_panels) ... ok
+test_compiler_resource_wrapper_preserves_an_original_failure (test_framework.FrameworkTests.test_compiler_resource_wrapper_preserves_an_original_failure) ... ok
+test_executed_profile_and_features_are_required (test_framework.FrameworkTests.test_executed_profile_and_features_are_required) ... ok
+test_five_initial_panels_are_frozen_to_the_verified_candidate (test_framework.FrameworkTests.test_five_initial_panels_are_frozen_to_the_verified_candidate) ... ok
+test_low_tail_count_is_descriptive_but_execution_and_budget_failures_are_not (test_framework.FrameworkTests.test_low_tail_count_is_descriptive_but_execution_and_budget_failures_are_not) ... ok
+test_missing_duplicate_and_nonfinite_evidence_is_not_silently_accepted (test_framework.FrameworkTests.test_missing_duplicate_and_nonfinite_evidence_is_not_silently_accepted) ... ok
+test_phase_order_zero_ab_rejection_and_shared_read_configuration (test_framework.FrameworkTests.test_phase_order_zero_ab_rejection_and_shared_read_configuration) ... ok
+test_recovery_requires_48_distinct_actual_sigkills (test_framework.FrameworkTests.test_recovery_requires_48_distinct_actual_sigkills) ... ok
+test_signal_and_driver_environment_is_not_inherited (test_framework.FrameworkTests.test_signal_and_driver_environment_is_not_inherited) ... ok
+test_tcp_client_and_total_cpu_are_actual_aa_metrics (test_framework.FrameworkTests.test_tcp_client_and_total_cpu_are_actual_aa_metrics) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.562s
+
+OK

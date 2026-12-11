@@ -1,0 +1,12 @@
+{
+  "source": "/workspace/scratch/4c5a7b71e4be/evidence/thread-cpu-48824376618/build.stderr",
+  "bytes": 448049,
+  "sha256": "b7c7b1eb489f9222cf3577e79e815931e59289eb4155fe2fcfb49206c04a3b3c",
+  "run": 48824376618,
+  "unrelated_multiline_shell_failures": 23,
+  "target_lines": 2,
+  "target_shell_parses": 2,
+  "full_validator_rejected_different_profile": "actual nazo_state/lib is not default O3/ThinLTO/CGU1/debug1: {'embed-bitcode': 'no', 'metadata': '424a666afefeb75e', 'extra-filename': '-4c17f380cba5299f', 'strip': 'debuginfo'}",
+  "product_compilation": false,
+  "product_execution": false
+}

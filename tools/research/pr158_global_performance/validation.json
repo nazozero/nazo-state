@@ -1,0 +1,77 @@
+{
+  "command": "python3 -B -m unittest discover -s tools/research/pr158_global_performance -p 'test_*.py' -v",
+  "files": {
+    "contracts.py": {
+      "bytes": 8567,
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+    },
+    "driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "framework.py": {
+      "bytes": 50148,
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+    },
+    "frozen-runs.json": {
+      "bytes": 1402,
+      "sha256": "ed6dfd1f4a55d2714c805fb80a8a137a29dcefe541e990a21353b76d37e2ad2f"
+    },
+    "global-performance.workflow.yml": {
+      "bytes": 7807,
+      "sha256": "6fc3a60e6b35014a463843601b2e4d6e303a9635b91ef52e49b5e865ce4206c0"
+    },
+    "measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "recovered-source-provenance.json": {
+      "bytes": 1060,
+      "sha256": "e8df2e7efb38d5fa20b1cc030fa04f38ee1f195b203de3bf4e0abed782af723c"
+    },
+    "sync_group_recovery.rs": {
+      "bytes": 9379,
+      "sha256": "c6474a73eaa13f31009db5dff90af3cb87d0395912f6016ca16bbdc9e33e7610"
+    },
+    "test_controls.py": {
+      "bytes": 5889,
+      "sha256": "9282094cfc1002883091c8e3c946905a05ee0018b94ab249df81efa8c34ddadb"
+    },
+    "test_framework.py": {
+      "bytes": 12955,
+      "sha256": "13537720f195749b4dc36a0d930c408a8101c1c902e4482eb75f15f27df535c5"
+    }
+  },
+  "kind": "controller-and-Git-plan-only",
+  "log": {
+    "bytes": 2795,
+    "path": "controller-validation.log",
+    "sha256": "f482eecc30d3366b46c8d779e8bb3f193509039b2efdb5cf4f76b90a59a3176e"
+  },
+  "passed": true,
+  "performance_observations": 0,
+  "product_compilation": false,
+  "product_execution": false,
+  "real_cargo_stderr_control": {
+    "bytes": 448049,
+    "full_validator_rejected_different_profile": "actual nazo_state/lib is not default O3/ThinLTO/CGU1/debug1: {'embed-bitcode': 'no', 'metadata': '424a666afefeb75e', 'extra-filename': '-4c17f380cba5299f', 'strip': 'debuginfo'}",
+    "product_compilation": false,
+    "product_execution": false,
+    "run": 48824376618,
+    "sha256": "b7c7b1eb489f9222cf3577e79e815931e59289eb4155fe2fcfb49206c04a3b3c",
+    "source": "/workspace/scratch/4c5a7b71e4be/evidence/thread-cpu-48824376618/build.stderr",
+    "target_lines": 2,
+    "target_shell_parses": 2,
+    "unrelated_multiline_shell_failures": 23
+  },
+  "tests": 18,
+  "workflow": {
+    "frozen_push_jobs": 5,
+    "invalid_paired_dispatch_rejected": true,
+    "parsed_python_blocks": 3
+  }
+}
