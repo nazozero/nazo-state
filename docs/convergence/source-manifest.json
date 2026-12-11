@@ -8098,8 +8098,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-g/ts-bind-study-20261211/README.md": {
-      "bytes": 4268,
-      "sha256": "eefcbc973af5639762113c6d8080239501020a663d9e96848a468c545ea7379c"
+      "bytes": 5561,
+      "sha256": "bea1e0c1365e505577e5ef9db3eb72bd19a2de5a4306a4934f4b3e4f2bd181f8"
     },
     "research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py": {
       "bytes": 926,
@@ -8107,7 +8107,7 @@
     },
     "research/pr158-session-g/ts-bind-study-20261211/study.py": {
       "bytes": 17392,
-      "sha256": "8d8459c549a4074b90c740a172fa70a5ff813b146f15854455a242e7ba5c512b"
+      "sha256": "cc843554c65f096ac144303e3d83de8f9768753055cd3f9eb9d841af36a6342e"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

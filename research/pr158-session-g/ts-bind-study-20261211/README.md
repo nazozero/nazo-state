@@ -1,9 +1,13 @@
 # G private TimeSeries binding gate — prepared 2026-12-11
 
 Baseline: `7b434a55b2d6718453ed5857234efed7c9eda8cb`.
-Candidate: `fe94110dc9c9d8787d659b61307629c4955f02a9`.
+Candidate: `8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b`.
 The candidate has this exact direct parent. Session A retains integration and PR ownership.
-The product's complete ordinary CI is run `48829916452`. This study branch
+The original candidate `fe94110d` ordinary CI is run `48829916452`; it failed
+in two new test address constructors (E0277), while its production release check
+succeeded. The fixed candidate has the same direct parent and byte-identical
+production source; only those two test expressions and their manifest entry
+changed. It receives its own complete ordinary CI. This study branch
 excludes only its own exact branch name from the copied ordinary workflow's
 push trigger, to avoid rerunning unchanged baseline production CI for harness
 edits. All other ordinary push/PR/manual triggers and jobs are unchanged;
@@ -68,3 +72,21 @@ exclusivity is not claimed. No local product compilation or benchmark is run
 while preparing this gate. The artificial old cross-Waiters mixed-binding
 state is a documented private-contract boundary; it is not presented as a
 vulnerability of publicly constructible runtime objects.
+
+## Retained first failed attempt
+
+Study `4a2befe954171448f301977b6ca7b74d7938fdfa`, run `48831307928`,
+failed in both parent test-overlay builds, before any exact test or resource
+measurement. Both actual stderr logs show E0277 for `bind_tests.rs` lines 102
+and 107. No candidate performance conclusion is drawn. The unchanged ordinary
+candidate production release check cannot stand in for the unexecuted tests.
+
+- timeseries-only artifact `16550040189`: 574,980 B, SHA256
+  `7553e65e0d482aab45612c81020843da2004bf73f8e7d17ff6b93a1eba42c376`.
+- full-service artifact `16548175939`: 586,673 B, SHA256
+  `85d57d078c0af19720fb2695a24f9a5d211c3661e555b4f948094d246ad2aacc`.
+
+The new attempt keeps the frozen base, all test cases, all profile/resource
+gates and the entire runner/wrapper implementation. Only its exact candidate
+SHA changes to the test-fixture correction. The old candidates, workflow commit,
+logs and original artifacts remain available; no sample is reused or relabeled.

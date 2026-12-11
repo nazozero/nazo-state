@@ -19,7 +19,7 @@ import time
 import traceback
 
 BASE = "7b434a55b2d6718453ed5857234efed7c9eda8cb"
-CANDIDATE = "fe94110dc9c9d8787d659b61307629c4955f02a9"
+CANDIDATE = "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b"
 COMMON = "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs"
 CONTRACT = "crates/nazo-state-server/src/timeseries_cluster/binding_contract_tests.rs"
 PREFIX = "research/pr158-session-g/ts-bind-20261211/"
