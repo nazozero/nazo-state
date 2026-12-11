@@ -77,7 +77,9 @@ fn lua_capability_discovery_and_configuration_match_compiled_commands() {
                 .0;
             let pairs = match decoded {
                 Frame::Array(rows) => rows
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|row| (row[0].clone(), row[1].clone()))
                     .collect(),
                 Frame::Map(rows) => rows,
