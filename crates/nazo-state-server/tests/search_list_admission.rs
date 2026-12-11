@@ -173,7 +173,10 @@ fn exercise(runtime: &EmbeddedCommands<'_>, store: &impl NativeBackend, version:
             b"*6\r\n:2\r\n:3\r\n$8\r\nlua-head\r\n*2\r\n$4\r\nseed\r\n$9\r\nlua-final\r\n$9\r\nWRONGTYPE\r\n$9\r\nprotected\r\n"
         );
     } else {
-        assert_eq!(reply, b"-ERR unknown command 'EVAL'\r\n");
+        let mut expected = b"-ERR unknown command 'EVAL', with args beginning with: '".to_vec();
+        expected.extend_from_slice(&script[..128]);
+        expected.extend_from_slice(b"' \r\n");
+        assert_eq!(reply, expected);
         assert_eq!(row(store, LISTS[2]), lua_before);
     }
     assert_eq!(client.command(&[b"PING"]).unwrap(), b"+PONG\r\n");

@@ -1,0 +1,126 @@
+{
+  "observed_at": "2026-12-11 15:55:01 UTC",
+  "source": "fcc83e90960a2a588eda794d59a133e05526d23f",
+  "run": 48814454153,
+  "url": "https://github.com/nazozero/nazo-state/actions/runs/48814454153",
+  "jobs": [
+    {
+      "id": 150086239070,
+      "name": "correctness",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086239637,
+      "name": "Capability without-json",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086239744,
+      "name": "Replication feature union and strict API absence",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086239984,
+      "name": "Capability default",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240079,
+      "name": "Capability without-json-and-search",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240169,
+      "name": "Capability without-timeseries",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240253,
+      "name": "release-correctness",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240274,
+      "name": "Capability minimal",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150086240288,
+      "name": "Capability core-search-union",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240320,
+      "name": "Capability without-cluster",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240405,
+      "name": "Capability without-replication",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240408,
+      "name": "Capability without-lua",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240439,
+      "name": "Capability without-vector",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240449,
+      "name": "Capability without-sentinel",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240500,
+      "name": "Capability without-search",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086240595,
+      "name": "Capability without-probabilistic",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150086242319,
+      "name": "native-service",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150086242401,
+      "name": "optimized-correctness",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "failure": {
+    "job": 150086240274,
+    "tests": 2,
+    "phase": "Lua-off unknown-command exact reply; both stopped before unchanged-row assertion",
+    "cause": "A's first test correction omitted the valid bounded argument-preview suffix from its exact error expectation.",
+    "observed_reply_bytes": 188,
+    "fix": "Expected bytes now explicitly include EVAL name, first 128 original script bytes and exact protocol suffix. They match the original CI reply byte-for-byte; no product changes, no arbitrary error accepted, no test skipped.",
+    "not_yet_executed": true
+  },
+  "inherited_nonminimal": "All other 12 capability cells and workspace, strict union, ThinLTO/service CGU128 correctness succeeded; PR-only jobs skipped."
+}
