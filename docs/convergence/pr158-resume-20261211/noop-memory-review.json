@@ -1,0 +1,3795 @@
+{
+  "scope": "Native Memory only; feature panels remain separate; not acceptance for e4 accounting rebase or any service surface",
+  "decision": "withheld: union mixed50 loses throughput and increases CPU in all three pairs; queue8 also regresses",
+  "panels": {
+    "minimal": {
+      "harness_sha256": {
+        "run.py": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+        "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+      },
+      "arguments": {
+        "role": [
+          "core=/workspace/scratch/9b095fa4a08b/validation/core-service-ci/manifest.json",
+          "noop=/workspace/scratch/fd521fa394e3/validation/noop-native-minimal/manifest.json"
+        ],
+        "output": "/workspace/scratch/fd521fa394e3/validation/noop-memory-minimal",
+        "storage": "/workspace/scratch/fd521fa394e3/bench-storage",
+        "surfaces": [
+          "native"
+        ],
+        "modes": [
+          "memory"
+        ],
+        "workloads": [
+          "get",
+          "set",
+          "mixed20",
+          "mixed50",
+          "queue8",
+          "push",
+          "queue8192",
+          "nx_fail",
+          "hash50"
+        ],
+        "server_cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "client_cpus": [
+          8
+        ],
+        "blocks": 3,
+        "ms": 1500,
+        "max_ms": 60000,
+        "timeout": 120,
+        "min_batches": 1000,
+        "max_batches": 10000000,
+        "max_wal_mib": 1024,
+        "keys": 64,
+        "tcp4_keys": 1024,
+        "resident_keys": null,
+        "value_bytes": 32,
+        "tcp4_value_bytes": 64,
+        "key_bytes": 8,
+        "pipeline": 16,
+        "shared_reads": false,
+        "seed": 158
+      },
+      "native_shards": {
+        "core": 256,
+        "noop": 256
+      },
+      "shared_wire_sha256": null,
+      "filesystem": {
+        "filesystems": [
+          {
+            "fstype": "ext4",
+            "source": "/dev/vdb",
+            "target": "/workspace"
+          }
+        ]
+      },
+      "platform": {
+        "sysname": "Linux",
+        "nodename": "a09dc885aa74",
+        "release": "6.18.64",
+        "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+        "machine": "x86_64"
+      },
+      "cases": [
+        [
+          "native",
+          "memory",
+          "get"
+        ],
+        [
+          "native",
+          "memory",
+          "set"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8"
+        ],
+        [
+          "native",
+          "memory",
+          "push"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "native",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "native",
+          "memory",
+          "hash50"
+        ]
+      ],
+      "contract": "same source driver, CPU masks, native Memory/Write/Sync contract; TCP4 uses group variants. Whole-batch latency includes reply checks. Native/commands/request CPU and memory include the driver. TCP CPU and memory cover only the service. No power-loss claim.",
+      "p99_note": "Nearest-rank upper histogram bounds, error below 0.1%; >=1000 samples is a minimum reporting condition, not a precision/confidence claim.",
+      "raw_sha256": "97a765af63150ebf9ddd65ee10a1bd78981350210098d8f4c24e13bc08ee546e",
+      "full_metadata_sha256": "15c7c3d5e6210d951ab6f1872e2e165d9fd505ea030bf954c5ae35a96870b24a",
+      "rows": 54,
+      "summary": [
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "get",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 649728,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 12905341.547843602,
+            "candidate_median": 13339652.859471124,
+            "paired_ratios": [
+              1.9294055192710815,
+              0.7696483413669817,
+              0.9697253908829985
+            ],
+            "paired_pct": -3.0274609117001527,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 1.029,
+            "candidate_median": 0.984,
+            "paired_ratios": [
+              0.9562682215743441,
+              2.7585499316005473,
+              1.0421585160202362
+            ],
+            "paired_pct": 4.215851602023624,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 64.46173975879137,
+            "candidate_median": 67.32635772589484,
+            "paired_ratios": [
+              1.0444390421019127,
+              1.2065639541069282,
+              1.0347408915360206
+            ],
+            "paired_pct": 4.443904210191274,
+            "improved_pairs": 0
+          },
+          "rss_kib": {
+            "baseline_median": 2668,
+            "candidate_median": 2640,
+            "paired_ratios": [
+              0.9985119047619048,
+              0.9848942598187311,
+              0.9895052473763118
+            ],
+            "paired_pct": -1.0494752623688153,
+            "improved_pairs": 3
+          },
+          "pss_kib": {
+            "baseline_median": 2029,
+            "candidate_median": 2001,
+            "paired_ratios": [
+              0.9980478282088824,
+              0.981555333998006,
+              0.9862000985707245
+            ],
+            "paired_pct": -1.3799901429275452,
+            "improved_pairs": 3
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "set",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 728673,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 14758762.392170813,
+            "candidate_median": 14720664.75743294,
+            "paired_ratios": [
+              0.5496903267358115,
+              0.9974186429914962,
+              1.0339589509348865
+            ],
+            "paired_pct": -0.2581357008503815,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 0.899,
+            "candidate_median": 0.874,
+            "paired_ratios": [
+              0.9190325972660358,
+              1.0589543937708565,
+              1.3612167300380227
+            ],
+            "paired_pct": 5.895439377085654,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 59.91353623785887,
+            "candidate_median": 57.143810306543536,
+            "paired_ratios": [
+              0.9537712826644145,
+              1.0009949501551307,
+              1.0092438988262828
+            ],
+            "paired_pct": 0.0994950155130736,
+            "improved_pairs": 1
+          },
+          "rss_kib": {
+            "baseline_median": 2652,
+            "candidate_median": 2652,
+            "paired_ratios": [
+              0.9687034277198212,
+              1.0353846153846153,
+              1.0
+            ],
+            "paired_pct": 0.0,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 2013,
+            "candidate_median": 2013,
+            "paired_ratios": [
+              0.9589242053789732,
+              1.0469148393676695,
+              1.0
+            ],
+            "paired_pct": 0.0,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "mixed20",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1130263,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 12773914.762694947,
+            "candidate_median": 12891228.682657152,
+            "paired_ratios": [
+              1.0522345443527192,
+              0.9438085732943365,
+              0.889052819775916
+            ],
+            "paired_pct": -5.619142670566346,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 1.097,
+            "candidate_median": 1.0,
+            "paired_ratios": [
+              0.8764241893076249,
+              0.9480401093892434,
+              0.83451536643026
+            ],
+            "paired_pct": -12.357581069237511,
+            "improved_pairs": 3
+          },
+          "cpu_ns": {
+            "baseline_median": 69.40745623374292,
+            "candidate_median": 64.65197845545683,
+            "paired_ratios": [
+              0.9644746653152345,
+              0.9314846266333244,
+              1.1213076269154503
+            ],
+            "paired_pct": -3.5525334684765486,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 2796,
+            "candidate_median": 2756,
+            "paired_ratios": [
+              0.9856938483547926,
+              0.9685264663805436,
+              0.9885550786838341
+            ],
+            "paired_pct": -1.4306151645207432,
+            "improved_pairs": 3
+          },
+          "pss_kib": {
+            "baseline_median": 2157,
+            "candidate_median": 2117,
+            "paired_ratios": [
+              0.981455725544738,
+              0.9592025961984237,
+              0.9851645804357905
+            ],
+            "paired_pct": -1.8544274455261966,
+            "improved_pairs": 3
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "mixed50",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 517692,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 6657833.765611126,
+            "candidate_median": 13728285.023456788,
+            "paired_ratios": [
+              1.03130365136182,
+              2.48608629138666,
+              1.0397723776012358
+            ],
+            "paired_pct": 3.9772377601235753,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 1.026,
+            "candidate_median": 0.987,
+            "paired_ratios": [
+              1.0360623781676412,
+              0.90633608815427,
+              0.7916666666666666
+            ],
+            "paired_pct": -9.366391184572997,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 66.61191463551118,
+            "candidate_median": 64.79812827576991,
+            "paired_ratios": [
+              0.9767519312281994,
+              0.7853792635441766,
+              0.9656426384692477
+            ],
+            "paired_pct": -3.4357361530752306,
+            "improved_pairs": 3
+          },
+          "rss_kib": {
+            "baseline_median": 2700,
+            "candidate_median": 2688,
+            "paired_ratios": [
+              0.9955555555555555,
+              1.0044977511244377,
+              0.9970544918998527
+            ],
+            "paired_pct": -0.2945508100147265,
+            "improved_pairs": 2
+          },
+          "pss_kib": {
+            "baseline_median": 2061,
+            "candidate_median": 2049,
+            "paired_ratios": [
+              0.9941775836972343,
+              1.0054213898472153,
+              0.9961482908040443
+            ],
+            "paired_pct": -0.3851709195955677,
+            "improved_pairs": 2
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "queue8",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 41118,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 3929507.955067079,
+            "candidate_median": 3899618.964562464,
+            "paired_ratios": [
+              0.7409357527031312,
+              0.9923937065794527,
+              1.6259962543692046
+            ],
+            "paired_pct": -0.7606293420547305,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 54.175,
+            "candidate_median": 50.271,
+            "paired_ratios": [
+              1.4874013576858938,
+              0.9279372404245502,
+              0.8199462818828789
+            ],
+            "paired_pct": -7.2062759575449835,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 228.100077721941,
+            "candidate_median": 230.8022381655515,
+            "paired_ratios": [
+              1.3360237002272644,
+              0.9937737270434267,
+              0.608288468052301
+            ],
+            "paired_pct": -0.6226272956573298,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 2716,
+            "candidate_median": 2768,
+            "paired_ratios": [
+              1.0,
+              1.0191458026509572,
+              0.9971264367816092
+            ],
+            "paired_pct": 0.0,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 2077,
+            "candidate_median": 2129,
+            "paired_ratios": [
+              0.999037072701011,
+              1.0250361097737122,
+              0.9962703962703963
+            ],
+            "paired_pct": -0.0962927298988947,
+            "improved_pairs": 2
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "push",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 24980,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 934346.0644968981,
+            "candidate_median": 909437.2862391379,
+            "paired_ratios": [
+              0.942440857650191,
+              1.70694134165437,
+              1.2046335322927826
+            ],
+            "paired_pct": 20.46335322927826,
+            "improved_pairs": 2
+          },
+          "p99_us": {
+            "baseline_median": 153.983,
+            "candidate_median": 145.791,
+            "paired_ratios": [
+              1.0008312605937018,
+              0.43740230595449897,
+              0.9717094452399028
+            ],
+            "paired_pct": -2.829055476009723,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 891.2926879003203,
+            "candidate_median": 916.5839034147346,
+            "paired_ratios": [
+              0.9743669415964358,
+              1.089374782079783,
+              0.83202288062501
+            ],
+            "paired_pct": -2.5633058403564224,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 3304,
+            "candidate_median": 3224,
+            "paired_ratios": [
+              0.9781553398058253,
+              0.9963680387409201,
+              0.964975845410628
+            ],
+            "paired_pct": -2.1844660194174748,
+            "improved_pairs": 3
+          },
+          "pss_kib": {
+            "baseline_median": 2665,
+            "candidate_median": 2582,
+            "paired_ratios": [
+              0.9717726759503199,
+              0.9954971857410881,
+              0.9566030677141788
+            ],
+            "paired_pct": -2.822732404968009,
+            "improved_pairs": 3
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "queue8192",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 75122,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 3805381.383711493,
+            "candidate_median": 3746200.137960784,
+            "paired_ratios": [
+              1.0093791487646673,
+              1.0023172522335186,
+              0.8422265665947118
+            ],
+            "paired_pct": 0.23172522335186407,
+            "improved_pairs": 2
+          },
+          "p99_us": {
+            "baseline_median": 81.343,
+            "candidate_median": 90.111,
+            "paired_ratios": [
+              1.01976844504564,
+              1.0610209047829118,
+              1.1077904675264005
+            ],
+            "paired_pct": 6.102090478291178,
+            "improved_pairs": 0
+          },
+          "cpu_ns": {
+            "baseline_median": 237.12450424196442,
+            "candidate_median": 227.4871308307559,
+            "paired_ratios": [
+              1.01371573142162,
+              1.0257480175507383,
+              0.8126585164681305
+            ],
+            "paired_pct": 1.371573142162008,
+            "improved_pairs": 1
+          },
+          "rss_kib": {
+            "baseline_median": 4456,
+            "candidate_median": 4472,
+            "paired_ratios": [
+              0.981216457960644,
+              1.020985401459854,
+              1.0035906642728905
+            ],
+            "paired_pct": 0.35906642728904536,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 3817,
+            "candidate_median": 3833,
+            "paired_ratios": [
+              0.978085050873989,
+              1.02456608811749,
+              1.0041917736442232
+            ],
+            "paired_pct": 0.41917736442231845,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "nx_fail",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 590181,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 13021304.57785639,
+            "candidate_median": 11852434.623076616,
+            "paired_ratios": [
+              1.1008084591322749,
+              0.4823964189416589,
+              1.1026872135401238
+            ],
+            "paired_pct": 10.080845913227488,
+            "improved_pairs": 2
+          },
+          "p99_us": {
+            "baseline_median": 1.143,
+            "candidate_median": 1.021,
+            "paired_ratios": [
+              0.8403292181069958,
+              1.0437445319335084,
+              0.7491995731056562
+            ],
+            "paired_pct": -15.967078189300421,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 65.51022446893217,
+            "candidate_median": 71.19173969055929,
+            "paired_ratios": [
+              0.8579944685282498,
+              1.1780890926824379,
+              0.9096312666196931
+            ],
+            "paired_pct": -9.036873338030693,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 2740,
+            "candidate_median": 2660,
+            "paired_ratios": [
+              0.9693430656934306,
+              1.0029239766081872,
+              0.9665697674418605
+            ],
+            "paired_pct": -3.065693430656935,
+            "improved_pairs": 2
+          },
+          "pss_kib": {
+            "baseline_median": 2101,
+            "candidate_median": 2021,
+            "paired_ratios": [
+              0.9600190385530699,
+              1.0038149737720554,
+              0.9564600094652154
+            ],
+            "paired_pct": -3.9980961446930086,
+            "improved_pairs": 2
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "hash50",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 236529,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 4003131.8020491167,
+            "candidate_median": 4731150.833961595,
+            "paired_ratios": [
+              1.5039359488618835,
+              1.0185645843451097,
+              1.2557748885910172
+            ],
+            "paired_pct": 25.577488859101717,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 6.051,
+            "candidate_median": 6.463,
+            "paired_ratios": [
+              2.012412957917045,
+              1.0419152023214573,
+              0.8274665344571145
+            ],
+            "paired_pct": 4.191520232145729,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 197.44733362505232,
+            "candidate_median": 189.8351569633095,
+            "paired_ratios": [
+              1.0964920597246894,
+              0.9524307562733549,
+              0.9526501454542667
+            ],
+            "paired_pct": -4.7349854545733265,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 2712,
+            "candidate_median": 2716,
+            "paired_ratios": [
+              1.0074183976261128,
+              1.0029498525073746,
+              0.9852941176470589
+            ],
+            "paired_pct": 0.2949852507374562,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 2073,
+            "candidate_median": 2077,
+            "paired_ratios": [
+              1.0097228974234322,
+              1.0038591413410516,
+              0.9807784718885152
+            ],
+            "paired_pct": 0.3859141341051586,
+            "improved_pairs": 1
+          }
+        }
+      ],
+      "builds": {
+        "core": {
+          "source": {
+            "head": "d99565f4b2d8b5b09371f5dc658427fe01b2c6f0",
+            "head_tree": "6248591dee0d3b03c6309d7f9d32851a1666722e",
+            "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "dirty": false,
+            "untracked": {}
+          },
+          "profile": "ci-release",
+          "checked_in_release_profile": {
+            "debug": 1,
+            "lto": "thin",
+            "codegen-units": 1
+          },
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+          "driver_source_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+          "environment": {
+            "RUSTC": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "CARGO_BUILD_JOBS": "1",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_TARGET_DIR": "/workspace/scratch/9b095fa4a08b/release-target"
+          },
+          "wrapper_sha256": null,
+          "commands": [
+            [
+              "cargo",
+              "clean",
+              "--release",
+              "--offline",
+              "--locked",
+              "-p",
+              "nazo-state",
+              "-p",
+              "nazo-state-server"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state",
+              "--lib",
+              "--features",
+              "fixed-clock",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ahash/a72b3fc84e2ce557/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ahash/ac06d95daa97dece/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bitflags/f11399c8ca2dcc89/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bytemuck/57c867b592ac5ca3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/byteorder/a79525ef53ae1eda/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/cfg-if/abd5c624c366e023/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/cobs/f10ab823bd845c52/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/crc32fast/88973be44c281e5d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/crc32fast/e0e0c00bd4b5d13a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/3bfab50274cba1ef/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/b6ab7bc91af02a9f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/itoa/6453036fca30fb51/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libc/4c80a3e56c74dff4/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libc/8ac0122342c48a60/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lock_api/cd6affc510907897/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/memchr/f84699a2d4b72273/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state/e258f528b67a9be7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/once_cell/5fbae3326bedee17/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/parking_lot/a524e5c165765ef4/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/parking_lot_core/15a6a7aa21a4d7fd/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/postcard/4943e34457aa5d3d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/proc-macro2/6cb2edffdb25cd66/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/quote/e75bb5a34b0dfbac/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/quote/eb8e791b71723991/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/roaring/1665005bf49c7790/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustc_apfloat/4367a1bd355220db/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustc_apfloat/53630f441e84bbdc/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/scopeguard/64c688aec7489049/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde/192262ba75a720e2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde/38824eb0e7a4b2c7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/330ca3a1c2efae35/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/8d8f9469cf0e4fb8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_derive/64f7747efaff2197/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/04ae8fe4d78ce324/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/1b5736c50ee4dbc2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/smallvec/3e61cd067304106c/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/syn/60295cbced9ef587/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror/b2cce300ac5236ab/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror/cac2d222405f6b62/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/unicode-ident/94316331114e6b3b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/version_check/1a55ff2d82462989/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/xxhash-rust/d07ead9f7bbb6361/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zerocopy/2ea63658783d840a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zerocopy/7bd9a3630c2a9d78/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zmij/704e7492aaa65257/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zmij/eda3ab9000e9de7f/out",
+              "--extern",
+              "nazo_state=/workspace/scratch/9b095fa4a08b/release-target/release/libnazo_state.rlib",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/native-driver"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "--cfg",
+              "wire_only",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/wire-driver"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state-server",
+              "--bin",
+              "nazo-state-server",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state-server",
+              "--lib",
+              "--features",
+              "nazo-state/fixed-clock",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "--cfg",
+              "embedded_commands",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ahash/68c6725b768276ca/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ahash/694614a998e54f4a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/aho-corasick/0e17ee9f11c98313/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/approx/870a51944a496e4f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/arc-swap/fddde50a336a4afd/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/autocfg/40d338f75dfb4202/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/base64/2dbfe961e9fa7061/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bitflags/f11399c8ca2dcc89/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bitvec/b8834ac121ac9a48/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/block-buffer/e8338831f6defb28/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bson/7102cb0dcc6dd168/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/bytemuck/57c867b592ac5ca3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/byteorder/a79525ef53ae1eda/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/cfg-if/abd5c624c366e023/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ciborium-io/22d2cfa0820d6969/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ciborium-ll/ad54b91a9f7c244b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ciborium/6395862fe48f55bf/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/cobs/f78f1e1fed40e569/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/cpufeatures/e453cf8195195f94/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/crc32fast/88973be44c281e5d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/crc32fast/e0e0c00bd4b5d13a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/crypto-common/f7793f6c3b9c6610/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/deranged/7fef1a2a36167c16/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/digest/8d6bd381b76ac374/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/document-features/f6baac78f33982bf/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/either/5f1d50d846197cb9/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/enum-iterator-derive/a8551f148291c637/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/enum-iterator/4e0a31e86f077e15/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/equivalent/fbdf7ed6d8677667/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/float_next_after/14f608cc9c62dce0/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/foldhash/b1715166d7ceb16a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/fst/59ff57671d385e37/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/fst/688be12d8b072fcb/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/funty/02772ace14b73816/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/generic-array/94cf6e04c65499ed/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/generic-array/db04fa0a08b44996/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/geo-types/c428f2aaa3c81515/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/geo/f93a1710208c8a05/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/geographiclib-rs/25cd2bbdc28c8502/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/36e341af73c78e00/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/99aae89546d0202d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/9cbe659dee7b7542/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/getrandom/c05a7e9b858ed6ff/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/half/6f046a6e3ad3965b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/hash32/9d02cfbc0dad03f7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/heapless/738d43fd323ce5f0/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/heapless/a689e6ce43978284/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/hex/ebcc000572c3467c/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/i_float/8f93413c29065664/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/i_key_sort/4af022085c202ec6/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/i_overlay/5a88c45fa66704e7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/i_shape/6a1fdb338ce2c017/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/i_tree/8c6c87dcded168d3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/indexmap/c55a02c3febf8da6/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/inventory/09d48bbe537192c5/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/itoa/6453036fca30fb51/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/itoa/ca58c4b55e186072/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libc/4c80a3e56c74dff4/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libc/8ac0122342c48a60/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libm/6c0c93fa0f3050bc/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/libm/8eb4484d0c0ce5aa/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/litrs/d02017c4c553fd81/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lock_api/cd6affc510907897/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/log/707633831a6d7e10/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-code/6d1c42f20381d6c1/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-gc/cc00c9a70ec04d3b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-lex/d6199eada594bd6e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-parse/234fcac64a3326d8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-stdlib/c786e3b2f2a00be0/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-types/b5140b05ad3e1d89/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/lua-vm/c7453a0f91b7fec7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/memchr/a9677522e0304715/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/memchr/f84699a2d4b72273/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/minimal-lexical/d5fcc1145f7b5f6e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-lua-libraries/6527bb41ba9237f8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-regex/4689d39fdffbb514/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state-server/8eeed5364333ca74/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state-server/eba1a353b4d7e9e2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state/98e79a9319d40aab/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nom/65e92c692096360b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/nom/8439491842d545e7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/num-conv/35c41ec6dfb57d2f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/num-conv/448f953640dec648/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/num-traits/6a673f2912c984a0/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/num-traits/9bc518750dd93df3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/omnilua/0c1a57ce64b6771f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/once_cell/e97fccbe0c47b7d0/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/parking_lot/a524e5c165765ef4/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/parking_lot_core/15a6a7aa21a4d7fd/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/postcard/8781cedefee741de/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/powerfmt/17b695cfaa66748b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ppv-lite86/354aabb35eba7c3e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/proc-macro2/6cb2edffdb25cd66/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/quote/e75bb5a34b0dfbac/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/quote/eb8e791b71723991/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/radium/6aae6539c26e9ac3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/radium/e2d752c105cd4d4b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand/9d8544cabd92a9fa/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand/dfdfeccbc27d18ed/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand_chacha/a1cf4cb6bec05a62/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand_core/afbb4813b7be5bdb/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand_core/e6b3699af4426c83/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rand_pcg/192c269077bd27c2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/regex-automata/9ea74cb1f047c3f2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/regex-syntax/61ccffa49fa4ed8d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/regex/9a468f2b0bffd25f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/roaring/1665005bf49c7790/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/robust/ce0bcd6a237a120b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rphonetic/162e0a160c53e884/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rstar/1f63937063aa1a44/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustc_apfloat/4367a1bd355220db/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustc_apfloat/53630f441e84bbdc/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustversion/79a64db31f28bffc/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/rustversion/e73fb059e0053c6e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/ryu/fe842966b4630252/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/scopeguard/64c688aec7489049/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde/192262ba75a720e2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde/38824eb0e7a4b2c7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_bytes/0cd77b41a3511433/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/0d9767c71773270d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/330ca3a1c2efae35/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/4b23e71e7e12aa5d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_core/8d8f9469cf0e4fb8/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_derive/64f7747efaff2197/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/04ae8fe4d78ce324/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/3db8d7fb98fbf07e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/43deeeba21c1064a/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json/7caeed759562a1c5/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json_path/b90f7a0c26e2460d/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json_path_core/dfd8429532615666/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json_path_macros/c6061f31d4c7c0b5/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/serde_json_path_macros_internal/721b53ecad86acc7/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/sha1/9e9c26832c99e1ed/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/sha2/b17bba972f5a69be/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/sif-itree/c90a0df87bae934e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/smallvec/3e61cd067304106c/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/stable_deref_trait/c0f893cbe99441d2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/syn/05ee643b41af18e6/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/syn/60295cbced9ef587/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/tap/4b1dda9b9f4f54ef/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror/3fb0dfc7aa12dd79/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/thiserror/47d4147fa6b5eb65/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/time-core/66e90ede21c03873/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/time-core/6e0494ba76fd907c/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/time-macros/a4f4335ef2e38f22/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/time/1bd13646987e4f5f/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/typenum/314bdb62419427c3/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/unicode-ident/94316331114e6b3b/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/uuid/8c4dd92f89acfdc2/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/version_check/1a55ff2d82462989/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/wyz/e21417192f9c5453/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/xxhash-rust/d07ead9f7bbb6361/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zerocopy-derive/0a5e145303c28508/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zerocopy/66bc202c061eccaa/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zerocopy/ac80fbe1f319a82e/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zmij/4b6e662c4a16b727/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zmij/704e7492aaa65257/out",
+              "-L",
+              "dependency=/workspace/scratch/9b095fa4a08b/release-target/release/build/zmij/eda3ab9000e9de7f/out",
+              "--extern",
+              "nazo_state=/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state/98e79a9319d40aab/out/libnazo_state-98e79a9319d40aab.rlib",
+              "--extern",
+              "nazo_state_server=/workspace/scratch/9b095fa4a08b/release-target/release/libnazo_state_server.rlib",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/commands-driver"
+            ]
+          ],
+          "binaries": {
+            "native-driver": {
+              "path": "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/native-driver",
+              "sha256": "61286e964106d674b54e451b9a45b24396814afeb7c969899423e6a22b7c564a"
+            },
+            "wire-driver": {
+              "path": "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/wire-driver",
+              "sha256": "6253d902f9ce6f772e38b9a405cd45ca32b633498acb37a2b334460cf2ba0f97"
+            },
+            "server": {
+              "path": "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/server",
+              "sha256": "71de324adb59ec08d628854f6faa8148a2086e6d7ead0ead03f5a351758515da"
+            },
+            "commands-driver": {
+              "path": "/workspace/scratch/9b095fa4a08b/validation/core-service-ci/commands-driver",
+              "sha256": "88932571a8c111e8bbc423d4fa339cceabc5bd12f4d3e7157f1bcf7af2b72bea"
+            }
+          },
+          "complete": true,
+          "actual_core_artifacts": [
+            {
+              "reason": "compiler-artifact",
+              "package_id": "path+file:///workspace/scratch/9b095fa4a08b/core-source#nazo-state@0.1.0",
+              "manifest_path": "/workspace/scratch/9b095fa4a08b/core-source/Cargo.toml",
+              "target": {
+                "kind": [
+                  "lib"
+                ],
+                "crate_types": [
+                  "lib"
+                ],
+                "name": "nazo_state",
+                "src_path": "/workspace/scratch/9b095fa4a08b/core-source/src/lib.rs",
+                "edition": "2024",
+                "doc": true,
+                "doctest": true,
+                "test": true
+              },
+              "profile": {
+                "opt_level": "3",
+                "debuginfo": 1,
+                "debug_assertions": false,
+                "overflow_checks": false,
+                "test": false
+              },
+              "features": [
+                "default",
+                "fixed-clock",
+                "persistence"
+              ],
+              "filenames": [
+                "/workspace/scratch/9b095fa4a08b/release-target/release/libnazo_state.rlib",
+                "/workspace/scratch/9b095fa4a08b/release-target/release/build/nazo-state/e258f528b67a9be7/out/libnazo_state-e258f528b67a9be7.rmeta"
+              ],
+              "executable": null,
+              "fresh": false
+            }
+          ],
+          "native_feature_contract": "fixed-clock"
+        },
+        "noop": {
+          "source": {
+            "head": "638dd8550968bd4b9b8fc15605caed693ce5b162",
+            "head_tree": "96724d86f9cb91791d8449d2a23123cb68d97b02",
+            "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "dirty": false,
+            "untracked": {}
+          },
+          "profile": "ci-release",
+          "checked_in_release_profile": {
+            "debug": 1,
+            "lto": "thin",
+            "codegen-units": 1
+          },
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+          "driver_source_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+          "environment": {
+            "RUSTC": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "CARGO_BUILD_JOBS": "1",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_TARGET_DIR": "/workspace/scratch/fd521fa394e3/native-release-target"
+          },
+          "wrapper_sha256": null,
+          "commands": [
+            [
+              "cargo",
+              "clean",
+              "--release",
+              "--offline",
+              "--locked",
+              "-p",
+              "nazo-state",
+              "-p",
+              "nazo-state-server"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state",
+              "--lib",
+              "--features",
+              "fixed-clock",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/a72b3fc84e2ce557/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/ac06d95daa97dece/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bitflags/f11399c8ca2dcc89/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bytemuck/57c867b592ac5ca3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/byteorder/a79525ef53ae1eda/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cfg-if/abd5c624c366e023/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cobs/f10ab823bd845c52/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/88973be44c281e5d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/e0e0c00bd4b5d13a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/3bfab50274cba1ef/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/b6ab7bc91af02a9f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/itoa/6453036fca30fb51/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/4c80a3e56c74dff4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/8ac0122342c48a60/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/lock_api/cd6affc510907897/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/memchr/f84699a2d4b72273/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/e258f528b67a9be7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/once_cell/5fbae3326bedee17/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot/a524e5c165765ef4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot_core/15a6a7aa21a4d7fd/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/postcard/4943e34457aa5d3d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/6cb2edffdb25cd66/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/e75bb5a34b0dfbac/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/eb8e791b71723991/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/roaring/1665005bf49c7790/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/4367a1bd355220db/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/53630f441e84bbdc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/scopeguard/64c688aec7489049/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/192262ba75a720e2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/38824eb0e7a4b2c7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/330ca3a1c2efae35/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/8d8f9469cf0e4fb8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_derive/64f7747efaff2197/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/04ae8fe4d78ce324/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/1b5736c50ee4dbc2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/smallvec/3e61cd067304106c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/syn/60295cbced9ef587/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/b2cce300ac5236ab/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/cac2d222405f6b62/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/unicode-ident/94316331114e6b3b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/version_check/1a55ff2d82462989/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/xxhash-rust/d07ead9f7bbb6361/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/2ea63658783d840a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/7bd9a3630c2a9d78/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/704e7492aaa65257/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/eda3ab9000e9de7f/out",
+              "--extern",
+              "nazo_state=/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/fd521fa394e3/validation/noop-native-minimal/native-driver"
+            ]
+          ],
+          "binaries": {
+            "native-driver": {
+              "path": "/workspace/scratch/fd521fa394e3/validation/noop-native-minimal/native-driver",
+              "sha256": "7fede7f8ddcf5d4034781d185ca80d725557840adab393334cc4ce8b935d0a65"
+            }
+          },
+          "complete": true,
+          "actual_core_artifacts": [
+            {
+              "reason": "compiler-artifact",
+              "package_id": "path+file:///workspace/scratch/fd521fa394e3/native-noop-accounting#nazo-state@0.1.0",
+              "manifest_path": "/workspace/scratch/fd521fa394e3/native-noop-accounting/Cargo.toml",
+              "target": {
+                "kind": [
+                  "lib"
+                ],
+                "crate_types": [
+                  "lib"
+                ],
+                "name": "nazo_state",
+                "src_path": "/workspace/scratch/fd521fa394e3/native-noop-accounting/src/lib.rs",
+                "edition": "2024",
+                "doc": true,
+                "doctest": true,
+                "test": true
+              },
+              "profile": {
+                "opt_level": "3",
+                "debuginfo": 1,
+                "debug_assertions": false,
+                "overflow_checks": false,
+                "test": false
+              },
+              "features": [
+                "default",
+                "fixed-clock",
+                "persistence"
+              ],
+              "filenames": [
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/e258f528b67a9be7/out/libnazo_state-e258f528b67a9be7.rmeta"
+              ],
+              "executable": null,
+              "fresh": false
+            }
+          ],
+          "native_feature_contract": "fixed-clock"
+        }
+      },
+      "effective_cpu_fractions": [
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.8800616216337525
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9004997521282261
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.8933896731088447
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.8437954403854426
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 0.8071125356713744
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.878936390774503
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.8962634838381088
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9095761872690612
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.4334126220911315
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 0.437831335917778
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.4981399371451394
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.821459569362891
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.8981102403560088
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.44567988559746063
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 0.8456197580313141
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.44334055258588095
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.4467408829030121
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.4434910544523123
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.7794526743146369
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.8866049298253121
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.9000407850138471
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 0.9126214612425441
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.45559937475399465
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.8895671739562839
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.8849475137023963
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.8607392779442117
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 0.9048853398450013
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.9034474995038302
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.8981387611821919
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.9258091245264805
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.8396015942167689
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.9041293550835078
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.8530285857737061
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.4847812289226676
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.4748697471602884
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 0.8830197497357335
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.7731198052550308
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.9248941474213138
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.8729827267610898
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 0.8365775786503938
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.6386959638190923
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9331622128061119
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.9935396016754595
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 0.9958075164077745
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 0.9997913149977924
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.9888683655583307
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9955581339666527
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9995886929992508
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9996314001503888
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9965342497259434
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9965246023215656
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9995528081365425
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.99991373401363
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.996511131302511
+        }
+      ]
+    },
+    "union": {
+      "harness_sha256": {
+        "run.py": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+        "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+      },
+      "arguments": {
+        "role": [
+          "core=/workspace/scratch/fd521fa394e3/validation/core-native-union/manifest.json",
+          "noop=/workspace/scratch/fd521fa394e3/validation/noop-native-union/manifest.json"
+        ],
+        "output": "/workspace/scratch/fd521fa394e3/validation/noop-memory-union",
+        "storage": "/workspace/scratch/fd521fa394e3/bench-storage",
+        "surfaces": [
+          "native"
+        ],
+        "modes": [
+          "memory"
+        ],
+        "workloads": [
+          "get",
+          "set",
+          "mixed20",
+          "mixed50",
+          "queue8",
+          "push",
+          "queue8192",
+          "nx_fail",
+          "hash50"
+        ],
+        "server_cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "client_cpus": [
+          8
+        ],
+        "blocks": 3,
+        "ms": 1500,
+        "max_ms": 60000,
+        "timeout": 120,
+        "min_batches": 1000,
+        "max_batches": 10000000,
+        "max_wal_mib": 1024,
+        "keys": 64,
+        "tcp4_keys": 1024,
+        "resident_keys": null,
+        "value_bytes": 32,
+        "tcp4_value_bytes": 64,
+        "key_bytes": 8,
+        "pipeline": 16,
+        "shared_reads": false,
+        "seed": 158
+      },
+      "native_shards": {
+        "core": 256,
+        "noop": 256
+      },
+      "shared_wire_sha256": null,
+      "filesystem": {
+        "filesystems": [
+          {
+            "fstype": "ext4",
+            "source": "/dev/vdb",
+            "target": "/workspace"
+          }
+        ]
+      },
+      "platform": {
+        "sysname": "Linux",
+        "nodename": "a09dc885aa74",
+        "release": "6.18.64",
+        "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+        "machine": "x86_64"
+      },
+      "cases": [
+        [
+          "native",
+          "memory",
+          "get"
+        ],
+        [
+          "native",
+          "memory",
+          "set"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8"
+        ],
+        [
+          "native",
+          "memory",
+          "push"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "native",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "native",
+          "memory",
+          "hash50"
+        ]
+      ],
+      "contract": "same source driver, CPU masks, native Memory/Write/Sync contract; TCP4 uses group variants. Whole-batch latency includes reply checks. Native/commands/request CPU and memory include the driver. TCP CPU and memory cover only the service. No power-loss claim.",
+      "p99_note": "Nearest-rank upper histogram bounds, error below 0.1%; >=1000 samples is a minimum reporting condition, not a precision/confidence claim.",
+      "raw_sha256": "09032e87bef7901d5e81641ed0679ea4d9529cf7bfa140aa6be3cbe8f83c4645",
+      "full_metadata_sha256": "2b6b828fd1dfb90b34e6c55842f71215ed9c37ee5e64885f685c597a14a6ed6b",
+      "rows": 54,
+      "summary": [
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "get",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1663414,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 22846222.418543346,
+            "candidate_median": 23525775.157149192,
+            "paired_ratios": [
+              0.9409667540690452,
+              1.0320412340176321,
+              0.992648800297074
+            ],
+            "paired_pct": -0.735119970292597,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 0.731,
+            "candidate_median": 0.701,
+            "paired_ratios": [
+              1.0078534031413613,
+              0.9521203830369357,
+              1.0308823529411764
+            ],
+            "paired_pct": 0.7853403141361293,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 43.659247460354074,
+            "candidate_median": 42.39630020203458,
+            "paired_ratios": [
+              1.0583502753569742,
+              0.9685847051648957,
+              1.0118136529133863
+            ],
+            "paired_pct": 1.1813652913386319,
+            "improved_pairs": 1
+          },
+          "rss_kib": {
+            "baseline_median": 3872,
+            "candidate_median": 3748,
+            "paired_ratios": [
+              1.0175619834710743,
+              1.0,
+              0.9679752066115702
+            ],
+            "paired_pct": 0.0,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 3109,
+            "candidate_median": 2991,
+            "paired_ratios": [
+              1.021871984560952,
+              1.0,
+              0.9601926163723916
+            ],
+            "paired_pct": 0.0,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "set",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1790005,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 20268915.439068563,
+            "candidate_median": 20040189.528376624,
+            "paired_ratios": [
+              0.905942809584852,
+              1.0132650664476048,
+              1.0495882660885358
+            ],
+            "paired_pct": 1.3265066447604834,
+            "improved_pairs": 2
+          },
+          "p99_us": {
+            "baseline_median": 0.912,
+            "candidate_median": 0.886,
+            "paired_ratios": [
+              0.9506437768240343,
+              0.9660087719298245,
+              1.2092426187419767
+            ],
+            "paired_pct": -3.3991228070175517,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 49.20306813291569,
+            "candidate_median": 49.729728604063936,
+            "paired_ratios": [
+              1.0975177923268207,
+              0.9828652756559211,
+              0.9495002567344392
+            ],
+            "paired_pct": -1.7134724344078922,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 3744,
+            "candidate_median": 3876,
+            "paired_ratios": [
+              1.001068376068376,
+              1.0352564102564104,
+              1.053475935828877
+            ],
+            "paired_pct": 3.5256410256410353,
+            "improved_pairs": 0
+          },
+          "pss_kib": {
+            "baseline_median": 2987,
+            "candidate_median": 3119,
+            "paired_ratios": [
+              1.0013391362571142,
+              1.0441914964847674,
+              1.0670465973851826
+            ],
+            "paired_pct": 4.419149648476739,
+            "improved_pairs": 0
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "mixed20",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1364036,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 21872860.354523275,
+            "candidate_median": 21842387.06172508,
+            "paired_ratios": [
+              1.366212889666095,
+              1.0086384508434234,
+              0.9986067989140756
+            ],
+            "paired_pct": 0.8638450843423406,
+            "improved_pairs": 2
+          },
+          "p99_us": {
+            "baseline_median": 0.833,
+            "candidate_median": 0.764,
+            "paired_ratios": [
+              0.718321226795803,
+              0.8739495798319328,
+              0.9896373056994818
+            ],
+            "paired_pct": -12.605042016806722,
+            "improved_pairs": 3
+          },
+          "cpu_ns": {
+            "baseline_median": 45.58234404054266,
+            "candidate_median": 45.74511109651496,
+            "paired_ratios": [
+              0.7176501916642243,
+              0.9819056071172215,
+              1.0035708355811526
+            ],
+            "paired_pct": -1.8094392882778476,
+            "improved_pairs": 2
+          },
+          "rss_kib": {
+            "baseline_median": 4044,
+            "candidate_median": 3984,
+            "paired_ratios": [
+              0.9851632047477745,
+              0.9525222551928784,
+              1.0020120724346075
+            ],
+            "paired_pct": -1.4836795252225476,
+            "improved_pairs": 2
+          },
+          "pss_kib": {
+            "baseline_median": 3279,
+            "candidate_median": 3219,
+            "paired_ratios": [
+              0.9817017383348582,
+              0.9415880742318223,
+              1.0024852438645542
+            ],
+            "paired_pct": -1.8298261665141813,
+            "improved_pairs": 2
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "mixed50",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1798759,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 20647265.55434013,
+            "candidate_median": 19786122.97859564,
+            "paired_ratios": [
+              0.9857269435411079,
+              0.929263737503327,
+              0.9744064637596616
+            ],
+            "paired_pct": -2.5593536240338444,
+            "improved_pairs": 0
+          },
+          "p99_us": {
+            "baseline_median": 0.875,
+            "candidate_median": 0.922,
+            "paired_ratios": [
+              1.3761194029850745,
+              1.0421377183967113,
+              0.9977142857142857
+            ],
+            "paired_pct": 4.213771839671132,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 48.254493668123175,
+            "candidate_median": 50.415040870373865,
+            "paired_ratios": [
+              1.0097915675570412,
+              1.0713861917134393,
+              1.0269048740545583
+            ],
+            "paired_pct": 2.6904874054558325,
+            "improved_pairs": 0
+          },
+          "rss_kib": {
+            "baseline_median": 3836,
+            "candidate_median": 3776,
+            "paired_ratios": [
+              0.9843587069864442,
+              0.9525731584258325,
+              1.0021231422505308
+            ],
+            "paired_pct": -1.5641293013555768,
+            "improved_pairs": 2
+          },
+          "pss_kib": {
+            "baseline_median": 3079,
+            "candidate_median": 3019,
+            "paired_ratios": [
+              0.9805131536213056,
+              0.9419656786271451,
+              1.0026569246097643
+            ],
+            "paired_pct": -1.9486846378694356,
+            "improved_pairs": 2
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "queue8",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 79222,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 6809717.458557374,
+            "candidate_median": 6434742.7811746085,
+            "paired_ratios": [
+              1.7019567424198585,
+              0.8962791186181196,
+              0.9449353545628304
+            ],
+            "paired_pct": -5.506464543716961,
+            "improved_pairs": 1
+          },
+          "p99_us": {
+            "baseline_median": 43.167,
+            "candidate_median": 55.135,
+            "paired_ratios": [
+              0.59816690326699,
+              0.9945986351908563,
+              1.2772488243334028
+            ],
+            "paired_pct": -0.5401364809143661,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 146.89597704930358,
+            "candidate_median": 154.97256096044822,
+            "paired_ratios": [
+              0.5858084612196659,
+              1.106518929127943,
+              1.0549816548647473
+            ],
+            "paired_pct": 5.4981654864747265,
+            "improved_pairs": 1
+          },
+          "rss_kib": {
+            "baseline_median": 4092,
+            "candidate_median": 4160,
+            "paired_ratios": [
+              0.985781990521327,
+              1.0337972166998013,
+              1.032258064516129
+            ],
+            "paired_pct": 3.2258064516129004,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 3335,
+            "candidate_median": 3403,
+            "paired_ratios": [
+              0.9811975701475267,
+              1.0416284052647689,
+              1.0395802098950524
+            ],
+            "paired_pct": 3.95802098950524,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "push",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 55505,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 1588169.578760891,
+            "candidate_median": 1718439.8346778192,
+            "paired_ratios": [
+              1.401785656607275,
+              1.042682482621036,
+              1.1087864249078896
+            ],
+            "paired_pct": 10.878642490788959,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 89.599,
+            "candidate_median": 86.079,
+            "paired_ratios": [
+              0.8848672375332806,
+              0.9861109524734154,
+              0.9428565050949229
+            ],
+            "paired_pct": -5.714349490507709,
+            "improved_pairs": 3
+          },
+          "cpu_ns": {
+            "baseline_median": 627.865334856809,
+            "candidate_median": 582.1510674005611,
+            "paired_ratios": [
+              0.7109610353002925,
+              0.9619527696447085,
+              0.9044577158059088
+            ],
+            "paired_pct": -9.554228419409117,
+            "improved_pairs": 3
+          },
+          "rss_kib": {
+            "baseline_median": 4692,
+            "candidate_median": 4688,
+            "paired_ratios": [
+              0.9865319865319865,
+              1.0136402387041774,
+              1.013840830449827
+            ],
+            "paired_pct": 1.364023870417741,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 3935,
+            "candidate_median": 3931,
+            "paired_ratios": [
+              0.9839478304489592,
+              1.016264294790343,
+              1.0165502973881562
+            ],
+            "paired_pct": 1.6264294790343081,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "queue8192",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 110077,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 6813430.715565079,
+            "candidate_median": 7300668.86149131,
+            "paired_ratios": [
+              1.5544592598593974,
+              1.044376382168507,
+              1.06331700189158
+            ],
+            "paired_pct": 6.331700189158007,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 43.071,
+            "candidate_median": 42.975,
+            "paired_ratios": [
+              0.511648398124978,
+              0.8276334424554805,
+              1.054989566711673
+            ],
+            "paired_pct": -17.236655754451945,
+            "improved_pairs": 2
+          },
+          "cpu_ns": {
+            "baseline_median": 146.3646214932056,
+            "candidate_median": 136.11756609417918,
+            "paired_ratios": [
+              0.6422602286850846,
+              0.9598564834984065,
+              0.940252707277399
+            ],
+            "paired_pct": -5.974729272260104,
+            "improved_pairs": 3
+          },
+          "rss_kib": {
+            "baseline_median": 5788,
+            "candidate_median": 5792,
+            "paired_ratios": [
+              1.0006910850034554,
+              1.0013831258644537,
+              0.9790398918187965
+            ],
+            "paired_pct": 0.06910850034553828,
+            "improved_pairs": 1
+          },
+          "pss_kib": {
+            "baseline_median": 5027,
+            "candidate_median": 5035,
+            "paired_ratios": [
+              1.0007963368504877,
+              1.0015914064054108,
+              0.9759643341732894
+            ],
+            "paired_pct": 0.07963368504877444,
+            "improved_pairs": 1
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "nx_fail",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 1636391,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 18424027.946713854,
+            "candidate_median": 19336173.70199011,
+            "paired_ratios": [
+              1.0495084873901825,
+              1.0504446768651148,
+              1.0827322880354628
+            ],
+            "paired_pct": 5.044467686511478,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 0.859,
+            "candidate_median": 0.749,
+            "paired_ratios": [
+              0.8822143698468787,
+              0.8381564844587353,
+              0.7939464493597207
+            ],
+            "paired_pct": -16.184351554126476,
+            "improved_pairs": 3
+          },
+          "cpu_ns": {
+            "baseline_median": 54.08770056129467,
+            "candidate_median": 51.496796816689624,
+            "paired_ratios": [
+              0.9530564498319843,
+              0.94342768276387,
+              0.926504632622217
+            ],
+            "paired_pct": -5.657231723612998,
+            "improved_pairs": 3
+          },
+          "rss_kib": {
+            "baseline_median": 3812,
+            "candidate_median": 4068,
+            "paired_ratios": [
+              1.0514705882352942,
+              1.068205666316894,
+              1.000984251968504
+            ],
+            "paired_pct": 5.147058823529416,
+            "improved_pairs": 0
+          },
+          "pss_kib": {
+            "baseline_median": 3055,
+            "candidate_median": 3311,
+            "paired_ratios": [
+              1.0644101215905357,
+              1.0851063829787233,
+              1.001209555488358
+            ],
+            "paired_pct": 6.441012159053572,
+            "improved_pairs": 0
+          }
+        },
+        {
+          "surface": "native",
+          "mode": "memory",
+          "workload": "hash50",
+          "baseline": "core",
+          "candidate": "noop",
+          "pairs": 3,
+          "min_batches": 407442,
+          "all_minimum_batches_met": true,
+          "p99_sample_floor_met": true,
+          "all_time_targets_met": true,
+          "correct": true,
+          "commands_per_second": {
+            "baseline_median": 8299586.223220948,
+            "candidate_median": 8530635.787774479,
+            "paired_ratios": [
+              1.9831431467351448,
+              1.0275931153625402,
+              1.0108502431299817
+            ],
+            "paired_pct": 2.7593115362540166,
+            "improved_pairs": 3
+          },
+          "p99_us": {
+            "baseline_median": 2.475,
+            "candidate_median": 2.103,
+            "paired_ratios": [
+              0.2681191640729213,
+              1.0985858585858586,
+              1.007666506947772
+            ],
+            "paired_pct": 0.7666506947771934,
+            "improved_pairs": 1
+          },
+          "cpu_ns": {
+            "baseline_median": 118.86718106394272,
+            "candidate_median": 116.14251964209134,
+            "paired_ratios": [
+              0.504256475227359,
+              0.9858089624770087,
+              0.9802074784176058
+            ],
+            "paired_pct": -1.9792521582394196,
+            "improved_pairs": 3
+          },
+          "rss_kib": {
+            "baseline_median": 3964,
+            "candidate_median": 3968,
+            "paired_ratios": [
+              1.0010090817356205,
+              1.0010090817356205,
+              1.0164102564102564
+            ],
+            "paired_pct": 0.10090817356205317,
+            "improved_pairs": 0
+          },
+          "pss_kib": {
+            "baseline_median": 3201,
+            "candidate_median": 3207,
+            "paired_ratios": [
+              1.0012496094970322,
+              1.0012472715933896,
+              1.0203627107858733
+            ],
+            "paired_pct": 0.12496094970322336,
+            "improved_pairs": 0
+          }
+        }
+      ],
+      "builds": {
+        "core": {
+          "source": {
+            "head": "d99565f4b2d8b5b09371f5dc658427fe01b2c6f0",
+            "head_tree": "6248591dee0d3b03c6309d7f9d32851a1666722e",
+            "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "dirty": false,
+            "untracked": {}
+          },
+          "profile": "ci-release",
+          "checked_in_release_profile": {
+            "debug": 1,
+            "lto": "thin",
+            "codegen-units": 1
+          },
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+          "driver_source_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+          "environment": {
+            "RUSTC": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "CARGO_BUILD_JOBS": "1",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_TARGET_DIR": "/workspace/scratch/fd521fa394e3/native-release-target"
+          },
+          "wrapper_sha256": null,
+          "commands": [
+            [
+              "cargo",
+              "clean",
+              "--release",
+              "--offline",
+              "--locked",
+              "-p",
+              "nazo-state",
+              "-p",
+              "nazo-state-server"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state",
+              "--lib",
+              "--features",
+              "fixed-clock,key-watch,json,search",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/68c6725b768276ca/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/694614a998e54f4a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/aho-corasick/0e17ee9f11c98313/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/approx/870a51944a496e4f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/arc-swap/fddde50a336a4afd/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/autocfg/40d338f75dfb4202/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/base64/2dbfe961e9fa7061/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bitflags/f11399c8ca2dcc89/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bitvec/b8834ac121ac9a48/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bson/7102cb0dcc6dd168/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bytemuck/57c867b592ac5ca3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/byteorder/a79525ef53ae1eda/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cfg-if/abd5c624c366e023/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium-io/22d2cfa0820d6969/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium-ll/ad54b91a9f7c244b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium/6395862fe48f55bf/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cobs/f78f1e1fed40e569/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/88973be44c281e5d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/e0e0c00bd4b5d13a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/deranged/7fef1a2a36167c16/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/document-features/f6baac78f33982bf/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/either/5f1d50d846197cb9/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/enum-iterator-derive/a8551f148291c637/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/enum-iterator/4e0a31e86f077e15/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/equivalent/fbdf7ed6d8677667/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/float_next_after/14f608cc9c62dce0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/foldhash/b1715166d7ceb16a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/fst/59ff57671d385e37/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/fst/688be12d8b072fcb/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/funty/02772ace14b73816/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geo-types/c428f2aaa3c81515/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geo/f93a1710208c8a05/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geographiclib-rs/25cd2bbdc28c8502/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/36e341af73c78e00/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/99aae89546d0202d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/9cbe659dee7b7542/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/c05a7e9b858ed6ff/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/half/6f046a6e3ad3965b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hash32/9d02cfbc0dad03f7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/heapless/738d43fd323ce5f0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/heapless/a689e6ce43978284/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hex/ebcc000572c3467c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_float/8f93413c29065664/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_key_sort/4af022085c202ec6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_overlay/5a88c45fa66704e7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_shape/6a1fdb338ce2c017/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_tree/8c6c87dcded168d3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/indexmap/c55a02c3febf8da6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/inventory/09d48bbe537192c5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/itoa/6453036fca30fb51/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/4c80a3e56c74dff4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/8ac0122342c48a60/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libm/6c0c93fa0f3050bc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libm/8eb4484d0c0ce5aa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/litrs/d02017c4c553fd81/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/lock_api/cd6affc510907897/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/log/707633831a6d7e10/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/memchr/f84699a2d4b72273/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/minimal-lexical/d5fcc1145f7b5f6e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/cf0870ae05d8d008/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nom/65e92c692096360b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nom/8439491842d545e7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-conv/35c41ec6dfb57d2f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-conv/448f953640dec648/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-traits/6a673f2912c984a0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-traits/9bc518750dd93df3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/once_cell/e97fccbe0c47b7d0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot/a524e5c165765ef4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot_core/15a6a7aa21a4d7fd/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/postcard/8781cedefee741de/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/powerfmt/17b695cfaa66748b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ppv-lite86/354aabb35eba7c3e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/6cb2edffdb25cd66/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/e75bb5a34b0dfbac/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/eb8e791b71723991/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/radium/6aae6539c26e9ac3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/radium/e2d752c105cd4d4b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand/9d8544cabd92a9fa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand/dfdfeccbc27d18ed/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_chacha/a1cf4cb6bec05a62/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_core/afbb4813b7be5bdb/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_core/e6b3699af4426c83/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_pcg/192c269077bd27c2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex-automata/0044b60107a1daa6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex-syntax/61ccffa49fa4ed8d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex/72a0bb23b0626989/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/roaring/1665005bf49c7790/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/robust/ce0bcd6a237a120b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rphonetic/c10aa62c04552b85/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rstar/1f63937063aa1a44/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/4367a1bd355220db/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/53630f441e84bbdc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustversion/79a64db31f28bffc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustversion/e73fb059e0053c6e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ryu/fe842966b4630252/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/scopeguard/64c688aec7489049/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/192262ba75a720e2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/38824eb0e7a4b2c7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_bytes/0cd77b41a3511433/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/330ca3a1c2efae35/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/8d8f9469cf0e4fb8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_derive/64f7747efaff2197/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/3db8d7fb98fbf07e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/7caeed759562a1c5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path/0618b97f827386a8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_core/dfd8429532615666/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_macros/c6061f31d4c7c0b5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_macros_internal/721b53ecad86acc7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/sif-itree/c90a0df87bae934e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/smallvec/3e61cd067304106c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/stable_deref_trait/c0f893cbe99441d2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/syn/05ee643b41af18e6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/syn/60295cbced9ef587/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/tap/4b1dda9b9f4f54ef/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/3fb0dfc7aa12dd79/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/47d4147fa6b5eb65/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-core/66e90ede21c03873/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-core/6e0494ba76fd907c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-macros/a4f4335ef2e38f22/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time/1bd13646987e4f5f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/unicode-ident/94316331114e6b3b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/uuid/8c4dd92f89acfdc2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/version_check/1a55ff2d82462989/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/wyz/e21417192f9c5453/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/xxhash-rust/d07ead9f7bbb6361/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy-derive/0a5e145303c28508/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/66bc202c061eccaa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/ac80fbe1f319a82e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/704e7492aaa65257/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/eda3ab9000e9de7f/out",
+              "--extern",
+              "nazo_state=/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/fd521fa394e3/validation/core-native-union/native-driver"
+            ]
+          ],
+          "binaries": {
+            "native-driver": {
+              "path": "/workspace/scratch/fd521fa394e3/validation/core-native-union/native-driver",
+              "sha256": "a16fd846fa248bff5a9762663644cc45f07f681360b9f821ceb4c3d788775818"
+            }
+          },
+          "complete": true,
+          "actual_core_artifacts": [
+            {
+              "reason": "compiler-artifact",
+              "package_id": "path+file:///workspace/scratch/9b095fa4a08b/core-source#nazo-state@0.1.0",
+              "manifest_path": "/workspace/scratch/9b095fa4a08b/core-source/Cargo.toml",
+              "target": {
+                "kind": [
+                  "lib"
+                ],
+                "crate_types": [
+                  "lib"
+                ],
+                "name": "nazo_state",
+                "src_path": "/workspace/scratch/9b095fa4a08b/core-source/src/lib.rs",
+                "edition": "2024",
+                "doc": true,
+                "doctest": true,
+                "test": true
+              },
+              "profile": {
+                "opt_level": "3",
+                "debuginfo": 1,
+                "debug_assertions": false,
+                "overflow_checks": false,
+                "test": false
+              },
+              "features": [
+                "default",
+                "fixed-clock",
+                "json",
+                "key-watch",
+                "persistence",
+                "search"
+              ],
+              "filenames": [
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/cf0870ae05d8d008/out/libnazo_state-cf0870ae05d8d008.rmeta"
+              ],
+              "executable": null,
+              "fresh": false
+            }
+          ],
+          "native_feature_contract": "fixed-clock,key-watch,json,search"
+        },
+        "noop": {
+          "source": {
+            "head": "638dd8550968bd4b9b8fc15605caed693ce5b162",
+            "head_tree": "96724d86f9cb91791d8449d2a23123cb68d97b02",
+            "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "dirty": false,
+            "untracked": {}
+          },
+          "profile": "ci-release",
+          "checked_in_release_profile": {
+            "debug": 1,
+            "lto": "thin",
+            "codegen-units": 1
+          },
+          "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+          "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+          "driver_source_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+          "environment": {
+            "RUSTC": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "CARGO_BUILD_JOBS": "1",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_TARGET_DIR": "/workspace/scratch/fd521fa394e3/native-release-target"
+          },
+          "wrapper_sha256": null,
+          "commands": [
+            [
+              "cargo",
+              "clean",
+              "--release",
+              "--offline",
+              "--locked",
+              "-p",
+              "nazo-state",
+              "-p",
+              "nazo-state-server"
+            ],
+            [
+              "cargo",
+              "build",
+              "--release",
+              "--offline",
+              "--locked",
+              "--message-format=json-render-diagnostics",
+              "-p",
+              "nazo-state",
+              "--lib",
+              "--features",
+              "fixed-clock,key-watch,json,search",
+              "--config",
+              "profile.release.package.nazo-state-server.codegen-units=128"
+            ],
+            [
+              "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+              "-C",
+              "opt-level=3",
+              "-C",
+              "codegen-units=1",
+              "-C",
+              "lto=thin",
+              "-C",
+              "debuginfo=1",
+              "--edition=2024",
+              "--check-cfg",
+              "cfg(wire_only)",
+              "--check-cfg",
+              "cfg(embedded_commands)",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/68c6725b768276ca/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ahash/694614a998e54f4a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/aho-corasick/0e17ee9f11c98313/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/approx/870a51944a496e4f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/arc-swap/fddde50a336a4afd/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/autocfg/40d338f75dfb4202/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/base64/2dbfe961e9fa7061/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bitflags/f11399c8ca2dcc89/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bitvec/b8834ac121ac9a48/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bson/7102cb0dcc6dd168/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/bytemuck/57c867b592ac5ca3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/byteorder/a79525ef53ae1eda/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cfg-if/abd5c624c366e023/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium-io/22d2cfa0820d6969/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium-ll/ad54b91a9f7c244b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ciborium/6395862fe48f55bf/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/cobs/f78f1e1fed40e569/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/88973be44c281e5d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/crc32fast/e0e0c00bd4b5d13a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/deranged/7fef1a2a36167c16/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/document-features/f6baac78f33982bf/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/either/5f1d50d846197cb9/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/enum-iterator-derive/a8551f148291c637/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/enum-iterator/4e0a31e86f077e15/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/equivalent/fbdf7ed6d8677667/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/float_next_after/14f608cc9c62dce0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/foldhash/b1715166d7ceb16a/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/fst/59ff57671d385e37/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/fst/688be12d8b072fcb/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/funty/02772ace14b73816/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geo-types/c428f2aaa3c81515/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geo/f93a1710208c8a05/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/geographiclib-rs/25cd2bbdc28c8502/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/36e341af73c78e00/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/99aae89546d0202d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/9cbe659dee7b7542/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/getrandom/c05a7e9b858ed6ff/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/half/6f046a6e3ad3965b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hash32/9d02cfbc0dad03f7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/heapless/738d43fd323ce5f0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/heapless/a689e6ce43978284/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/hex/ebcc000572c3467c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_float/8f93413c29065664/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_key_sort/4af022085c202ec6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_overlay/5a88c45fa66704e7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_shape/6a1fdb338ce2c017/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/i_tree/8c6c87dcded168d3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/indexmap/c55a02c3febf8da6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/inventory/09d48bbe537192c5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/itoa/6453036fca30fb51/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/4c80a3e56c74dff4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libc/8ac0122342c48a60/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libm/6c0c93fa0f3050bc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/libm/8eb4484d0c0ce5aa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/litrs/d02017c4c553fd81/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/lock_api/cd6affc510907897/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/log/707633831a6d7e10/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/memchr/f84699a2d4b72273/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/minimal-lexical/d5fcc1145f7b5f6e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/cf0870ae05d8d008/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nom/65e92c692096360b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/nom/8439491842d545e7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-conv/35c41ec6dfb57d2f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-conv/448f953640dec648/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-traits/6a673f2912c984a0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/num-traits/9bc518750dd93df3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/once_cell/e97fccbe0c47b7d0/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot/a524e5c165765ef4/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/parking_lot_core/15a6a7aa21a4d7fd/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/postcard/8781cedefee741de/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/powerfmt/17b695cfaa66748b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ppv-lite86/354aabb35eba7c3e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/6cb2edffdb25cd66/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/e75bb5a34b0dfbac/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/quote/eb8e791b71723991/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/radium/6aae6539c26e9ac3/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/radium/e2d752c105cd4d4b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand/9d8544cabd92a9fa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand/dfdfeccbc27d18ed/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_chacha/a1cf4cb6bec05a62/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_core/afbb4813b7be5bdb/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_core/e6b3699af4426c83/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rand_pcg/192c269077bd27c2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex-automata/0044b60107a1daa6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex-syntax/61ccffa49fa4ed8d/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/regex/72a0bb23b0626989/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/roaring/1665005bf49c7790/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/robust/ce0bcd6a237a120b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rphonetic/c10aa62c04552b85/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rstar/1f63937063aa1a44/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/4367a1bd355220db/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustc_apfloat/53630f441e84bbdc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustversion/79a64db31f28bffc/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/rustversion/e73fb059e0053c6e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/ryu/fe842966b4630252/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/scopeguard/64c688aec7489049/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/192262ba75a720e2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde/38824eb0e7a4b2c7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_bytes/0cd77b41a3511433/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/330ca3a1c2efae35/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_core/8d8f9469cf0e4fb8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_derive/64f7747efaff2197/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/3db8d7fb98fbf07e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json/7caeed759562a1c5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path/0618b97f827386a8/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_core/dfd8429532615666/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_macros/c6061f31d4c7c0b5/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/serde_json_path_macros_internal/721b53ecad86acc7/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/sif-itree/c90a0df87bae934e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/smallvec/3e61cd067304106c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/stable_deref_trait/c0f893cbe99441d2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/syn/05ee643b41af18e6/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/syn/60295cbced9ef587/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/tap/4b1dda9b9f4f54ef/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/3fb0dfc7aa12dd79/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/thiserror/47d4147fa6b5eb65/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-core/66e90ede21c03873/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-core/6e0494ba76fd907c/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time-macros/a4f4335ef2e38f22/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/time/1bd13646987e4f5f/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/unicode-ident/94316331114e6b3b/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/uuid/8c4dd92f89acfdc2/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/version_check/1a55ff2d82462989/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/wyz/e21417192f9c5453/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/xxhash-rust/d07ead9f7bbb6361/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy-derive/0a5e145303c28508/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/66bc202c061eccaa/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zerocopy/ac80fbe1f319a82e/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/704e7492aaa65257/out",
+              "-L",
+              "dependency=/workspace/scratch/fd521fa394e3/native-release-target/release/build/zmij/eda3ab9000e9de7f/out",
+              "--extern",
+              "nazo_state=/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+              "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/driver.rs",
+              "-o",
+              "/workspace/scratch/fd521fa394e3/validation/noop-native-union/native-driver"
+            ]
+          ],
+          "binaries": {
+            "native-driver": {
+              "path": "/workspace/scratch/fd521fa394e3/validation/noop-native-union/native-driver",
+              "sha256": "e3ca252f97031bedb2a83d4daf39040a1a62a713331f3f22f6800d6fe93dacda"
+            }
+          },
+          "complete": true,
+          "actual_core_artifacts": [
+            {
+              "reason": "compiler-artifact",
+              "package_id": "path+file:///workspace/scratch/fd521fa394e3/native-noop-accounting#nazo-state@0.1.0",
+              "manifest_path": "/workspace/scratch/fd521fa394e3/native-noop-accounting/Cargo.toml",
+              "target": {
+                "kind": [
+                  "lib"
+                ],
+                "crate_types": [
+                  "lib"
+                ],
+                "name": "nazo_state",
+                "src_path": "/workspace/scratch/fd521fa394e3/native-noop-accounting/src/lib.rs",
+                "edition": "2024",
+                "doc": true,
+                "doctest": true,
+                "test": true
+              },
+              "profile": {
+                "opt_level": "3",
+                "debuginfo": 1,
+                "debug_assertions": false,
+                "overflow_checks": false,
+                "test": false
+              },
+              "features": [
+                "default",
+                "fixed-clock",
+                "json",
+                "key-watch",
+                "persistence",
+                "search"
+              ],
+              "filenames": [
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/libnazo_state.rlib",
+                "/workspace/scratch/fd521fa394e3/native-release-target/release/build/nazo-state/cf0870ae05d8d008/out/libnazo_state-cf0870ae05d8d008.rmeta"
+              ],
+              "executable": null,
+              "fresh": false
+            }
+          ],
+          "native_feature_contract": "fixed-clock,key-watch,json,search"
+        }
+      },
+      "effective_cpu_fractions": [
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9953743645680839
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9937492762857594
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.995511256320857
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9957510083436019
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 0.9964157325122273
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.9998000740686807
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9996094547382667
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9800800269666555
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.9706883749005609
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 0.9735890273027166
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.9997161920449276
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.9997289614637933
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.9740036617242
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.9780405993423245
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 0.9979921083975158
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.9922919291167928
+        },
+        {
+          "block": 0,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9952791181118079
+        },
+        {
+          "block": 0,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.999899900023757
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9886564886735266
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9982519354031848
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.9918192019129557
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 1.000069968634388
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9963233449559636
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.991939857820869
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9993164769555538
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9968727017077479
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 0.9972928273287972
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.9932069673295354
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.9993839094133686
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.9865484183514089
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.9970692035478596
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.9974488781054729
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9999070220572124
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9909264444969798
+        },
+        {
+          "block": 1,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.9973881470819711
+        },
+        {
+          "block": 1,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 1.0003915840213362
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "hash50",
+          "cpu_fraction": 0.9999258880190715
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "hash50",
+          "cpu_fraction": 0.9907695345411248
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "set",
+          "cpu_fraction": 0.9965931864201735
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "set",
+          "cpu_fraction": 1.000008888664415
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9970324851020071
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "queue8192",
+          "cpu_fraction": 0.9972452077538637
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "push",
+          "cpu_fraction": 0.997156624378104
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "push",
+          "cpu_fraction": 0.9999989567032795
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "queue8",
+          "cpu_fraction": 1.0003200995044859
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "queue8",
+          "cpu_fraction": 0.9972085679203861
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9968973838318202
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "mixed50",
+          "cpu_fraction": 0.9975181986321426
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9970162458306258
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "mixed20",
+          "cpu_fraction": 0.9991824227516948
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9968475638515353
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "nx_fail",
+          "cpu_fraction": 0.9999940940020119
+        },
+        {
+          "block": 2,
+          "role": "noop",
+          "workload": "get",
+          "cpu_fraction": 0.9974058260480645
+        },
+        {
+          "block": 2,
+          "role": "core",
+          "workload": "get",
+          "cpu_fraction": 0.9930605815391034
+        }
+      ]
+    }
+  }
+}

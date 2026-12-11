@@ -1674,12 +1674,28 @@
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
-      "bytes": 2329,
-      "sha256": "ae1aebb577e6cd1ffe65658e934ec8407181dd069113023fff343352b98e8ed8"
+      "bytes": 3952,
+      "sha256": "76ff892228d9af569c7c3b924da182f1540994d5cb14476c35e8c0bc083640eb"
+    },
+    "docs/convergence/pr158-resume-20261211/effects-test-scope-clippy.json": {
+      "bytes": 1836,
+      "sha256": "50f737e2aed149ec06c5f462440175e2bf3bd5cbbdc750c3cd0e94142d5e4873"
     },
     "docs/convergence/pr158-resume-20261211/effects-unwind.json": {
       "bytes": 15804,
       "sha256": "a70d9905beddd1b6def4343cb0ba53e1e5b734979333e5af94a04de2e287b395"
+    },
+    "docs/convergence/pr158-resume-20261211/noop-memory-minimal-runs.jsonl": {
+      "bytes": 58099,
+      "sha256": "97a765af63150ebf9ddd65ee10a1bd78981350210098d8f4c24e13bc08ee546e"
+    },
+    "docs/convergence/pr158-resume-20261211/noop-memory-review.json": {
+      "bytes": 160275,
+      "sha256": "c5f5433210c0cee25b33ebd78c9b0f5b327cd568f314280378bcb0cbb94b27e1"
+    },
+    "docs/convergence/pr158-resume-20261211/noop-memory-union-runs.jsonl": {
+      "bytes": 58023,
+      "sha256": "09032e87bef7901d5e81641ed0679ea4d9529cf7bfa140aa6be3cbe8f83c4645"
     },
     "docs/convergence/pr158-resume-20261211/payload-memory-review.json": {
       "bytes": 20382,

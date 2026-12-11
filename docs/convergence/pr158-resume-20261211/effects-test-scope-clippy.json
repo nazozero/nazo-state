@@ -1,0 +1,65 @@
+{
+  "head": "6aac474812fa1c66af8da70ae015b964ce45fb3f",
+  "tree": "c8eddd0b6cec0529a2465c17febe4f9a20b62d4d",
+  "scope": "Metadata check only; no tests or performance acceptance",
+  "kind": "clippy",
+  "cpu_affinity": [
+    8
+  ],
+  "address_space_cap_bytes": 3221225472,
+  "complete": true,
+  "accepted": true,
+  "stages": [
+    {
+      "label": "clean",
+      "command": [
+        "cargo",
+        "clean",
+        "--offline",
+        "--locked",
+        "--profile",
+        "dev",
+        "-p",
+        "nazo-state-server",
+        "-p",
+        "nazo-state",
+        "-p",
+        "nazo-linux-io"
+      ],
+      "exit_code": 0,
+      "seconds": 0.22464198699890403,
+      "log_sha256": "0bdaeb2aa6a92a0fdfec2d2cc4d0ab71946de5d0654e08c526e4629130ae0f28"
+    },
+    {
+      "label": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--all-features",
+        "--offline",
+        "--locked",
+        "--message-format=json",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 67.56664046500009,
+      "log_sha256": "01f6cdafa22eff48743a97a121704fa4be38fc08fa8d5fdfb2909e0d74212ae2"
+    }
+  ],
+  "environment": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "512",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "512"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_still_clean": true,
+  "max_child_rss_kib": 844100,
+  "remote_commit_same_tree": "089e6a4e3e24629429195689a036f66f4ce6cfd4"
+}

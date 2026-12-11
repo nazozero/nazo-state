@@ -23,3 +23,15 @@ main `6b95449d`；续接起点 `e4a40e4b`。PR 保持 Draft，不合并。
 相对 overwrite 父版，payload 的批量 LPUSH 吞吐三对分别下降 43.8%、31.5%、48.0%；CPU/命令分别上升 77.7%、46.3%、93.0%。队列 8 的吞吐配对中位仅上升 3.1%，且一对下降。因此否决 payload，不将它提交为生产优化。原始 81 条记录、所有九种负载的配对值、命令参数、源码/ELF/实际 feature 身份均保留在本目录的 payload-memory 两个数据文件中。
 
 这是 Native 的最小实际功能集，未据此推断完整服务功能构建的收益。P99 为客户端观察的整批用时，Memory 不做 ACK 后持久化重开。
+
+## 暂不接受：no-op accounting
+
+在恢复的 `d99565f` 与候选 `638dd85` 之间完成 108 次 Native Memory 测量：最小 core feature 和实际服务 core feature union 各 54 次，两组分别报告。全部终态、计时与样本门通过；每负载三轮随机配对，1.5 秒，至少 1,000 批。此结果不代表单独重放的 e4 accounting 链、TCP、嵌入式命令接口或 Write/Sync。
+
+Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下降 4.69%、5.66%、7.35%，P99 下降 11.78%、16.18%、20.61%。同时 mixed50 三轮吞吐下降 1.43%、7.07%、2.56%，CPU 上升 0.98%、7.14%、2.69%；queue8 两轮下降，配对中位下降 5.51%。这些回退阻止接受该候选。
+
+最小 feature 组存在较大的可用 CPU 时间差异。例如 GET 第 0 对按 CPU/命令和吞吐推算的进程 CPU 占比为 0.446 与 0.898；失败 NX 第 1 对为 0.853 与 0.485。具体外部调度原因未测得，所有记录保留，不事后剔除或合并两组。原始 108 行、所有配对结果、实际 core feature、ELF 身份和运行命令见 noop-memory 文件。
+
+## 测试作用域 lint 修正
+
+`089e6a4` 将两个测试中立即调用的闭包改为同等块作用域，不改变 guard 生命周期或断言。与远端相同 tree 的本地提交 `6aac474` 已通过 Rust 1.100.0 的 `cargo clippy --workspace --all-targets --all-features --offline --locked -- -D warnings`，退出码 0。完整命令与日志摘要见 `effects-test-scope-clippy.json`。这项检查不代替测试运行，也不解决独立的 Redis replication-offsets CI 失败。
