@@ -1,0 +1,90 @@
+{
+  "schema": "pr158.worker-negative-protocol.v1",
+  "status": "source_only_no_build_or_test_execution",
+  "candidate_commit": "023a278d4298d136e5e213a61ed87f5c45ca3e81",
+  "observed_checkout_head": "04deb2dc039241fbab285b3f6da61db9f1763511",
+  "critical_files_identical_to_observed_checkout": true,
+  "files": {
+    "crates/nazo-state-server/src/script/work.rs": {
+      "sha256": "a967e71312ef4954ca1531e50fcc1e299486463666f1da09f78914bad075a4e8",
+      "git_blob_sha1": "a404f973c5054980994f6c66a017265728aa7d04",
+      "bytes": 5875
+    },
+    "crates/nazo-state-server/src/script/work_tests.rs": {
+      "sha256": "241a79b34ea1810251cdce0021e0fd4863da3c968bb9a19480a33baba54b2891",
+      "git_blob_sha1": "9601c098c225268aa31a9487c764a44f4f38e6c1",
+      "bytes": 14631
+    },
+    "crates/nazo-state-server/src/reactor.rs": {
+      "sha256": "a665ce7c68ead08d0a0441a87e324e50c93161cb8c3d95366d3daa7a6fcc0774",
+      "git_blob_sha1": "a2aea798a28a7c254af608ea02a4893916d31616",
+      "bytes": 16825
+    }
+  },
+  "test_source": "crates/nazo-state-server/src/script/work_tests.rs",
+  "protected_hooks": [
+    {
+      "file": "crates/nazo-state-server/src/script/work.rs",
+      "text": "    #[cfg(test)]\n    tests::before_start()?;",
+      "sha256": "dd4be246ea010b50be954c13bf09f654d112d3c1d8c494213a989e846127af4d"
+    },
+    {
+      "file": "crates/nazo-state-server/src/script/work.rs",
+      "text": "    #[cfg(test)]\n    let worker_panic = tests::take_worker_panic();",
+      "sha256": "35f1915e66c6a2517822a38d17a4de21de68e5103b036f1cbc509dc5f3857ae4"
+    },
+    {
+      "file": "crates/nazo-state-server/src/script/work.rs",
+      "text": "                    #[cfg(test)]\n                    if worker_panic.is_some() {\n                        panic!(\"test-only Lua worker panic\");\n                    }",
+      "sha256": "9ff079cbcb8e3b5ef3ea532462937c33bfad1074e50102f587295d8214cc4ccc"
+    },
+    {
+      "file": "crates/nazo-state-server/src/script/work.rs",
+      "text": "                    #[cfg(test)]\n                    if let Some(worker_panic) = &worker_panic {\n                        worker_panic.before_unwind();\n                    }",
+      "sha256": "001d5423673bec8d5bd550e979db86d13f81ac30bfe803e72aad0946525f1c4f"
+    }
+  ],
+  "cases": [
+    {
+      "name": "worker_receiver_unwind",
+      "production_path": "crates/nazo-state-server/src/script/work.rs",
+      "patch": "worker_receiver_unwind.patch",
+      "patch_sha256": "e09f306a8da9b46de38fac18521819447e7ef08e486d2012973f27bc20378b09",
+      "candidate_sha256": "a967e71312ef4954ca1531e50fcc1e299486463666f1da09f78914bad075a4e8",
+      "negative_sha256": "08ce5af3d68f50b6b5fe80e69204b6656bee0b8b50658b1dcd8e22ea8ca5a28e",
+      "test": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "expected_panic_lines": [
+        254
+      ]
+    },
+    {
+      "name": "reactor_dispatch_propagation",
+      "production_path": "crates/nazo-state-server/src/reactor.rs",
+      "patch": "reactor_dispatch_propagation.patch",
+      "patch_sha256": "81dac98c4cadc18511bf3391a85a7c983ff774870a5c1e7780e84c25d38cddc1",
+      "candidate_sha256": "a665ce7c68ead08d0a0441a87e324e50c93161cb8c3d95366d3daa7a6fcc0774",
+      "negative_sha256": "a935f5139f46fd55e207c69491c990ad67ca431c04164027dc92e266824354cc",
+      "test": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "expected_panic_lines": [
+        310,
+        312
+      ]
+    }
+  ],
+  "reactor_allowed_error_kinds_by_line": {
+    "310": [
+      "BrokenPipe",
+      "ConnectionReset"
+    ],
+    "312": [
+      "UnexpectedEof",
+      "ConnectionReset"
+    ]
+  },
+  "reactor_set_call_line": 367,
+  "limits": [
+    "Only precise named assertion/connection-closure failures count as expected red.",
+    "Build failures, zero-test matches, timeout, signal exit and intentional worker panic alone never count.",
+    "Negative worker does not reach the candidate success-path explicit join/Arc cleanup checks. Each test runs in a separate bounded process."
+  ]
+}

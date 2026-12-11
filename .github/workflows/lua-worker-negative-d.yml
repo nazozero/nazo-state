@@ -1,0 +1,48 @@
+name: Lua worker regression negative controls
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-lua-worker-oracle-20261211
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Exact lifecycle commit; protected source hashes must match
+        required: true
+        default: 023a278d4298d136e5e213a61ed87f5c45ca3e81
+
+permissions:
+  contents: read
+
+jobs:
+  worker-negative:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: ${{ github.event.inputs.candidate || '023a278d4298d136e5e213a61ed87f5c45ca3e81' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Prepare the exact toolchain and candidate object
+        run: |
+          python3 -c 'import os, re, sys; assert sys.version_info >= (3, 11); assert re.fullmatch(r"[0-9a-f]{40}", os.environ["CANDIDATE_SHA"])'
+          rustup toolchain install 1.100.0 --profile minimal
+          git fetch --no-tags --depth=1 origin "$CANDIDATE_SHA"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+      - name: Candidate green and two production-only negative controls
+        run: |
+          python3 tools/redis_compat/worker_negative/run_worker_negative.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --candidate "$CANDIDATE_SHA" \
+            --protocol-dir "$GITHUB_WORKSPACE/tools/redis_compat/worker_negative" \
+            --output "$RUNNER_TEMP/lua-worker-negative-evidence"
+      - name: Retain all control evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-worker-negative-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lua-worker-negative-evidence
+          if-no-files-found: warn
+          retention-days: 30

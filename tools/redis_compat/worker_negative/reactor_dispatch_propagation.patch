@@ -1,0 +1,44 @@
+diff --git a/crates/nazo-state-server/src/reactor.rs b/crates/nazo-state-server/src/reactor.rs
+index a2aea798a28a7c254af608ea02a4893916d31616..0e39208b4d395bfad22d5c9d1c85cbafc5c47bb0 100644
+--- a/crates/nazo-state-server/src/reactor.rs
++++ b/crates/nazo-state-server/src/reactor.rs
+@@ -270,28 +270,17 @@
+                 }
+                 let wake = pubsub.notifier()?;
+                 let (peer, permit) = peers[index].take().unwrap();
+-                if waiters
+-                    .scripts
+-                    .executor
+-                    .dispatch(
+-                        backend,
+-                        waiters,
+-                        peer,
+-                        permit,
+-                        index,
+-                        script_completions
+-                            .get_or_insert_with(Default::default)
+-                            .clone(),
+-                        wake,
+-                    )
+-                    .is_err()
+-                {
+-                    // Dispatch drops the rejected connection and releases its
+-                    // claim. A failed first start may be retried by the next
+-                    // script without closing unrelated reactor connections.
+-                    free.push(index);
+-                    continue;
+-                }
++                waiters.scripts.executor.dispatch(
++                    backend,
++                    waiters,
++                    peer,
++                    permit,
++                    index,
++                    script_completions
++                        .get_or_insert_with(Default::default)
++                        .clone(),
++                    wake,
++                )?;
+                 // A worker can finish and release its claim while this ready
+                 // list is still running, allowing another handoff this turn.
+                 scripts_in_flight += 1;

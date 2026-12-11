@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-worker-negative-d.yml": {
+      "bytes": 1836,
+      "sha256": "908ab97fb16df8f3b9df41bafe065cb4c843932c5e620921096dd306024727f1"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -9660,6 +9664,26 @@
     "tools/redis_compat/wire.py": {
       "bytes": 4088,
       "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    "tools/redis_compat/worker_negative/README.md": {
+      "bytes": 7923,
+      "sha256": "e907afea59710b9ffb60cede9de53452f677fd645ad390ac99aa384cfa25b7b1"
+    },
+    "tools/redis_compat/worker_negative/protocol.json": {
+      "bytes": 4060,
+      "sha256": "6453c0c8f14194abedc1aa3b374c175ae187d4a3a29aa35492ee5e2763e5cf0a"
+    },
+    "tools/redis_compat/worker_negative/reactor_dispatch_propagation.patch": {
+      "bytes": 1886,
+      "sha256": "81dac98c4cadc18511bf3391a85a7c983ff774870a5c1e7780e84c25d38cddc1"
+    },
+    "tools/redis_compat/worker_negative/run_worker_negative.py": {
+      "bytes": 21062,
+      "sha256": "a47829cf18455c742a39060596be77b1ee35795d5e2d6b14990dd5793d963048"
+    },
+    "tools/redis_compat/worker_negative/worker_receiver_unwind.patch": {
+      "bytes": 745,
+      "sha256": "e09f306a8da9b46de38fac18521819447e7ef08e486d2012973f27bc20378b09"
     },
     "tools/release_observe.py": {
       "bytes": 3927,

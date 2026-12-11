@@ -1,0 +1,12 @@
+diff --git a/crates/nazo-state-server/src/script/work.rs b/crates/nazo-state-server/src/script/work.rs
+index a404f973c5054980994f6c66a017265728aa7d04..bed1899079cca8b01060c03bc55217e62f5ea4a8 100644
+--- a/crates/nazo-state-server/src/script/work.rs
++++ b/crates/nazo-state-server/src/script/work.rs
+@@ -161,7 +161,6 @@
+                     // Close admission while still owning the claim. Otherwise
+                     // another reactor can enqueue a task after release, only
+                     // for this receiver to discard it during unwinding.
+-                    drop(receiver);
+                     waiters.scripts.executor.release(&waiters.clients);
+                     task.wake.ready(task.slot);
+                     #[cfg(test)]
