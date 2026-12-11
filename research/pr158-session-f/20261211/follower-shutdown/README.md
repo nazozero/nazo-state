@@ -81,3 +81,45 @@ Relevant frozen source: [receiver initialization and loop](https://github.com/na
 Next: independent exact parent execution; preserve both outcomes before proposing
 any production change. No existing replication performance cells are rerun or
 combined with this oracle.
+
+## Candidate cold leaf, separately registered after the original common tests
+
+`pub(crate) fn Follower::revoke_receiver(&self)` acquires existing locks in
+`apply -> state` order, advances the existing epoch, sets `connected = false`, and
+takes the old client/socket. After both locks are released it marks the old client
+closed, wakes it, and shuts down the old socket in both directions. It does not
+join a thread, call into storage, change active replica role, or erase the upstream,
+replication ID, offset, selected database or failover metadata. Socket shutdown is
+best effort as in existing configure; epoch revocation remains authoritative.
+
+The caller must first fence service termination against all role/background
+transitions. The leaf is not a permanent ban on future configure calls and is not
+called by production Shutdown in this candidate. In particular it must not be
+invoked while holding Shutdown's active lock or a shared owner lock that can block
+an incoming commit. Session A owns that fence, ordering and eventual integration.
+
+The fence is a substantive precondition, not an inference from client shutdown.
+On frozen 7b, FULLRESYNC first acquires primary history and follower apply, then
+installs the RDB; only later does it create/register the formal replication client.
+`shutdown_quiesce` waiting for registry activities therefore does not, by itself,
+prove that a bootstrap snapshot cannot commit across the final persistence flush.
+A must establish the ordering of an already-running full-sync commit, final flush,
+terminal fence and receiver revocation. This leaf supplies no new per-frame gate
+and does not claim to solve that shared lifecycle boundary.
+
+The failed-close path must remain recoverable. Revoking a receiver before a SAVE
+that later fails would discard its running generation while preserving the same
+configured upstream; a repeated configure to that same target can return early.
+Do not assume that clearing native replica mode or calling configure(None) under
+Shutdown's active lock is a valid rollback. The forthcoming real SAVE-I/O-failure
+common control will require the existing receiver to continue applying bytes and
+the service to remain readable. A owns the correct success/failure ordering.
+
+Candidate-only exact positive control:
+`replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker`.
+It runs the same real silent-PING shutdown chain, calls the leaf, waits for the
+receiver's actual exit, checks preserved role/resume metadata and the advanced
+epoch, and verifies the leaf did not reenter the engine/role callback. It then
+performs the same total cleanup. A silent PING peer is a connecting peer, never
+reported as successfully connected. Original two common oracle bodies remain
+unchanged. This added control is also unexecuted at registration.

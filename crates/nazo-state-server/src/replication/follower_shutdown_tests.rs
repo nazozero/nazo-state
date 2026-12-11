@@ -553,3 +553,63 @@ fn explicit_stop_after_shutdown_releases_receiver_source() {
         "F_SHUTDOWN_EXPLICIT_STOP_FAILED: {observed:?}"
     );
 }
+
+// Common helper accepts the candidate leaf as an argument; it contains no call
+// to a candidate-only method and can still compile with the frozen parent.
+pub(super) fn check_receiver_revocation(revoke: impl FnOnce(&super::Follower)) {
+    let mut probe = Probe::default();
+    let checked = (|| -> io::Result<()> {
+        probe.start()?;
+        let observed = probe.observe(false)?;
+        require(
+            observed.follower_active,
+            "expected configured replica before leaf",
+        )?;
+        let shared = probe.shared.as_ref().unwrap();
+        let metadata = || {
+            let state = shared.follower.state.lock().unwrap();
+            (
+                state.upstream,
+                state.replid.clone(),
+                state.offset,
+                state.db,
+                state.failover,
+                state.failover_refused,
+            )
+        };
+        let before = metadata();
+        let epoch = shared.follower.state.lock().unwrap().epoch;
+        let caller_entries = probe.trace.snapshot().owners["caller"].entered;
+        revoke(&shared.follower);
+        probe.trace.wait_thread(RECEIVER)?;
+        require(
+            metadata() == before,
+            "receiver revoke changed role/resume metadata",
+        )?;
+        let state = shared.follower.state.lock().unwrap();
+        require(
+            state.epoch == epoch.wrapping_add(1),
+            "receiver epoch was not revoked",
+        )?;
+        require(
+            !state.connected && state.socket.is_none() && state.client.is_none(),
+            "receiver transport still published after revoke",
+        )?;
+        drop(state);
+        require(
+            shared.follower.active(),
+            "receiver revoke changed the active replica role",
+        )?;
+        require(
+            probe.trace.snapshot().owners["caller"].entered == caller_entries,
+            "receiver revoke called into native engine/role handling",
+        )?;
+        probe
+            .trace
+            .record("candidate_receiver_revoked_role_preserved", |_| {});
+        Ok(())
+    })();
+    let cleanup = probe.cleanup();
+    cleanup.expect("F_SHUTDOWN_REVOKE_CLEANUP_FAILED");
+    checked.expect("F_SHUTDOWN_REVOKE_CONTROL_FAILED");
+}

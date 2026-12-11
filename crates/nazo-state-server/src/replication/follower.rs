@@ -233,6 +233,29 @@ impl Follower {
     pub(crate) fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
         self.configure_inner(target, None, None)
     }
+
+    /// Cancel the current receiver generation without changing replication role
+    /// or its resume metadata. The service owner must first fence new role and
+    /// background transitions; this leaf does not prohibit later configure calls.
+    /// Call without shutdown/owner locks that can be needed by an incoming commit.
+    pub(crate) fn revoke_receiver(&self) {
+        let (client, socket) = {
+            let _apply = self.apply.lock().unwrap();
+            let mut state = self.state.lock().unwrap();
+            state.epoch = state.epoch.wrapping_add(1);
+            state.connected = false;
+            (state.client.take(), state.socket.take())
+        };
+        // Do not hold either replication lock while waking or closing transport.
+        // Epoch revocation also covers connect/handshake and retry-sleep phases.
+        if let Some(client) = client {
+            client.closed.store(true, Ordering::Release);
+            client.wake();
+        }
+        if let Some(socket) = socket {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+    }
     pub(crate) fn configure_failover(
         &self,
         target: SocketAddr,
@@ -383,6 +406,14 @@ impl Follower {
         } else {
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod receiver_revoke_tests {
+    #[test]
+    fn revoke_receiver_preserves_role_while_releasing_worker() {
+        super::shutdown_tests::check_receiver_revocation(super::Follower::revoke_receiver);
     }
 }
 pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
