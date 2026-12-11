@@ -1,0 +1,455 @@
+{
+  "schema": "completed-handoff-offline-verification-v1",
+  "archive_sha256": "256dc927bc9b4cce5eab8059de4c7546b772da1ddd0954ec5a9c235b53152585",
+  "verified_members": 220,
+  "roles": {
+    "parent": {
+      "head": "40b63f412de611650317d11cb926f18494232383",
+      "tree": "1e927e7bac685df8005720b41ec3769ae71969fb",
+      "passed": 10,
+      "failed": 34,
+      "suites": [
+        {
+          "oracle": "admission-000",
+          "flavor": "reduced",
+          "passed": 3,
+          "failed": 4,
+          "failed_names": [
+            "search_capability_raw_memory_exchange_replace_and_delete",
+            "search_capability_raw_memory_expiry_means_physical_reclamation",
+            "search_capability_raw_sync_catalog_and_reopen",
+            "search_capability_raw_write_catalog_and_reopen"
+          ]
+        },
+        {
+          "oracle": "admission-000",
+          "flavor": "union",
+          "passed": 0,
+          "failed": 7,
+          "failed_names": [
+            "search_capability_raw_concurrent_replacements_never_drop_physical_ownership",
+            "search_capability_raw_memory_exchange_replace_and_delete",
+            "search_capability_raw_memory_expiry_means_physical_reclamation",
+            "search_capability_raw_orphan_metadata_does_not_invent_a_catalog",
+            "search_capability_raw_sync_catalog_and_reopen",
+            "search_capability_raw_transactions_and_snapshot_rejection_are_atomic",
+            "search_capability_raw_write_catalog_and_reopen"
+          ]
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "reduced",
+          "passed": 0,
+          "failed": 2,
+          "failed_names": [
+            "search_capability_list_byte_edits_do_not_reborrow_staged_memory",
+            "search_capability_list_byte_edits_survive_write_and_sync_reopen"
+          ]
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "union",
+          "passed": 2,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "reduced",
+          "passed": 2,
+          "failed": 1,
+          "failed_names": [
+            "expired_catalog_scope_retained_past_deadline_consistency"
+          ]
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "union",
+          "passed": 1,
+          "failed": 2,
+          "failed_names": [
+            "expired_catalog_scope_physical_delete_control",
+            "expired_catalog_scope_retained_past_deadline_consistency"
+          ]
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "reduced",
+          "passed": 1,
+          "failed": 9,
+          "failed_names": [
+            "search_capability_expired_catalog_eval_and_reclamation",
+            "search_capability_expired_catalog_flushall_releases_current_scope",
+            "search_capability_expired_catalog_multi_and_reclamation",
+            "search_capability_expired_catalog_multi_eval_and_reclamation",
+            "search_capability_expired_catalog_native_scope_is_atomic",
+            "search_capability_expired_catalog_rejection_preserves_business_expiry_effects",
+            "search_capability_expired_catalog_single_key_and_reclamation",
+            "search_capability_expired_catalog_sync_flush_reopens_without_ownership",
+            "search_capability_expired_catalog_write_flush_reopens_without_ownership"
+          ]
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "union",
+          "passed": 1,
+          "failed": 9,
+          "failed_names": [
+            "search_capability_expired_catalog_eval_and_reclamation",
+            "search_capability_expired_catalog_flushall_releases_current_scope",
+            "search_capability_expired_catalog_multi_and_reclamation",
+            "search_capability_expired_catalog_multi_eval_and_reclamation",
+            "search_capability_expired_catalog_native_scope_is_atomic",
+            "search_capability_expired_catalog_rejection_preserves_business_expiry_effects",
+            "search_capability_expired_catalog_single_key_and_reclamation",
+            "search_capability_expired_catalog_sync_flush_reopens_without_ownership",
+            "search_capability_expired_catalog_write_flush_reopens_without_ownership"
+          ]
+        }
+      ],
+      "phases": 6,
+      "checkpoints": 6,
+      "reopen_transitions": 4,
+      "exact_command_observations": 172,
+      "scope_observations": 18,
+      "features": {
+        "full": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "default",
+            "json",
+            "probabilistic",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "reduced": {
+          "nazo_state": [
+            "fixed-clock",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "union": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        }
+      }
+    },
+    "raw_fix": {
+      "head": "a98c02bc17a13e91c0667c4d1d1b6aa564b7cc6a",
+      "tree": "e6d7b01bc9281c26193b73c5f6eb20a9b9036d44",
+      "passed": 26,
+      "failed": 18,
+      "suites": [
+        {
+          "oracle": "admission-000",
+          "flavor": "reduced",
+          "passed": 7,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-000",
+          "flavor": "union",
+          "passed": 7,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "reduced",
+          "passed": 2,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "union",
+          "passed": 2,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "reduced",
+          "passed": 2,
+          "failed": 1,
+          "failed_names": [
+            "expired_catalog_scope_retained_past_deadline_consistency"
+          ]
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "union",
+          "passed": 2,
+          "failed": 1,
+          "failed_names": [
+            "expired_catalog_scope_retained_past_deadline_consistency"
+          ]
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "reduced",
+          "passed": 2,
+          "failed": 8,
+          "failed_names": [
+            "search_capability_expired_catalog_eval_and_reclamation",
+            "search_capability_expired_catalog_flushall_releases_current_scope",
+            "search_capability_expired_catalog_multi_and_reclamation",
+            "search_capability_expired_catalog_multi_eval_and_reclamation",
+            "search_capability_expired_catalog_native_scope_is_atomic",
+            "search_capability_expired_catalog_rejection_preserves_business_expiry_effects",
+            "search_capability_expired_catalog_sync_flush_reopens_without_ownership",
+            "search_capability_expired_catalog_write_flush_reopens_without_ownership"
+          ]
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "union",
+          "passed": 2,
+          "failed": 8,
+          "failed_names": [
+            "search_capability_expired_catalog_eval_and_reclamation",
+            "search_capability_expired_catalog_flushall_releases_current_scope",
+            "search_capability_expired_catalog_multi_and_reclamation",
+            "search_capability_expired_catalog_multi_eval_and_reclamation",
+            "search_capability_expired_catalog_native_scope_is_atomic",
+            "search_capability_expired_catalog_rejection_preserves_business_expiry_effects",
+            "search_capability_expired_catalog_sync_flush_reopens_without_ownership",
+            "search_capability_expired_catalog_write_flush_reopens_without_ownership"
+          ]
+        }
+      ],
+      "phases": 6,
+      "checkpoints": 6,
+      "reopen_transitions": 4,
+      "exact_command_observations": 172,
+      "scope_observations": 20,
+      "features": {
+        "full": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "default",
+            "json",
+            "probabilistic",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "reduced": {
+          "nazo_state": [
+            "fixed-clock",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "union": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        }
+      }
+    },
+    "scope_fix": {
+      "head": "07a1ad5e3d4621da5670b8f2b277a92c38d5a213",
+      "tree": "9acd9c4747911488a8b84e4f287dd3430408929c",
+      "passed": 44,
+      "failed": 0,
+      "suites": [
+        {
+          "oracle": "admission-000",
+          "flavor": "reduced",
+          "passed": 7,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-000",
+          "flavor": "union",
+          "passed": 7,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "reduced",
+          "passed": 2,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-001",
+          "flavor": "union",
+          "passed": 2,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "reduced",
+          "passed": 3,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-002",
+          "flavor": "union",
+          "passed": 3,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "reduced",
+          "passed": 10,
+          "failed": 0,
+          "failed_names": []
+        },
+        {
+          "oracle": "admission-003",
+          "flavor": "union",
+          "passed": 10,
+          "failed": 0,
+          "failed_names": []
+        }
+      ],
+      "phases": 6,
+      "checkpoints": 6,
+      "reopen_transitions": 4,
+      "exact_command_observations": 172,
+      "scope_observations": 24,
+      "features": {
+        "full": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "default",
+            "json",
+            "probabilistic",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "reduced": {
+          "nazo_state": [
+            "fixed-clock",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        },
+        "union": {
+          "nazo_state": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "nazo_state_server": [
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ]
+        }
+      }
+    }
+  },
+  "no_product_execution": true,
+  "limits": [
+    "Completed-run evidence only, no performance result.",
+    "Clean checkpoint/process handoff, no crash/power-loss claim.",
+    "RESP2 Embedded/native handoff, not TCP/cross-node/union handoff.",
+    "Original fixture-source digest receipt is retained, but fixture source and executable bytes are not embedded in this addendum."
+  ]
+}

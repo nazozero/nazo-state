@@ -1,0 +1,2450 @@
+{
+  "schema": "pr158-session-e-completed-handoff-evidence-v1",
+  "run_id": 48772573891,
+  "attempt": 1,
+  "workflow_sha": "005b8217fb04791028932938a4da4517986ce6aa",
+  "method": "Byte-preserving selection of original artifact members, streamed into a NEW tar.xz; this is not an original GitHub ZIP.",
+  "work_performed": "Archive and offline result verification only; no product, compiler, test fixture, workflow rerun or workload execution.",
+  "artifacts": [
+    {
+      "role": "parent",
+      "id": 16518633114,
+      "name": "session-e-handoff-parent-48772573891-1",
+      "bytes": 1867372,
+      "original_zip_sha256": "1e3376c7d13e168f1a3ace0c48c9e9ae4bd958a604ba24cfc6e5d959b30dfac0",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48772573891/artifacts/16518633114"
+    },
+    {
+      "role": "raw_fix",
+      "id": 16518370495,
+      "name": "session-e-handoff-raw_fix-48772573891-1",
+      "bytes": 1862654,
+      "original_zip_sha256": "e13c3e5aa0d873be4597d9852956f084a7331e4d20f606dd57f5a42f82e06a00",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48772573891/artifacts/16518370495"
+    },
+    {
+      "role": "scope_fix",
+      "id": 16518428013,
+      "name": "session-e-handoff-scope_fix-48772573891-1",
+      "bytes": 1859520,
+      "original_zip_sha256": "f1504c039e901593010f78c5ad8761967eb70734317fc6e112d4ffade6e52ea6",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48772573891/artifacts/16518428013"
+    }
+  ],
+  "files": [
+    {
+      "path": "raw/parent/builds/full/cargo.jsonl",
+      "bytes": 173521,
+      "sha256": "f7ef484cb5a25cd384fdfc88dcaf4a906316e136d985b0b91739fc853d02fa06",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/full/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/full/manifest.json",
+      "bytes": 445951,
+      "sha256": "459e92df75d7eed397e27907ac4568e05a0040db8ef38d203141548ac09d7a82",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/full/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/full/source-after.json",
+      "bytes": 417643,
+      "sha256": "265a421d054b5ff20040b6f3fe1e077f4e4a16ea4f4708d29716e7d6cad55f2f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/full/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/full/source-before.json",
+      "bytes": 417643,
+      "sha256": "40bd59d6dd79f26178dd938ffcc1f04eeb468cbdd1d923aad193e59c0b3e2f1e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/full/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/reduced/cargo.jsonl",
+      "bytes": 84914,
+      "sha256": "0269851503b139c8df488c045f43df996d550fb86d5075ff91ee43f0a88c6bb1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/reduced/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/reduced/manifest.json",
+      "bytes": 232633,
+      "sha256": "7cd76712ac888d59eae674b8c7d5ed1a43bae4ac4a7a7ba50c80d5cf06729b52",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/reduced/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/reduced/source-after.json",
+      "bytes": 417643,
+      "sha256": "6a77eb390989ee9931aea4212a46fd261ec58b8c6eae9b5cf880bc4ced6767f8",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/reduced/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/reduced/source-before.json",
+      "bytes": 417643,
+      "sha256": "fb683abc0610effc508c5c304eadf69e08f1357c79e00c8c80714c662f35a312",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/reduced/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/union/cargo.jsonl",
+      "bytes": 161639,
+      "sha256": "4220f7c42be4523d745e73861a2e11ad499b6ca079a2cc43c493c3db47332870",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/union/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/union/manifest.json",
+      "bytes": 454677,
+      "sha256": "0edb23c6e8ccf0466130b76e9c47eb235d7f27529cd74e3f2a4f8ac8db16ffb7",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/union/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/union/source-after.json",
+      "bytes": 417643,
+      "sha256": "03129718e49cae32c0cfd854969b61e53b8ef81211f4caddac2bc8b23f2ab516",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/union/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/builds/union/source-before.json",
+      "bytes": 417643,
+      "sha256": "42b97063ca1e1faf3161ec850d50e1ca82856361224674b8edb1a6cb94cfe7ba",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "builds/union/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/043-admission-000-reduced-run/result.json",
+      "bytes": 2099,
+      "sha256": "9bb8c6a02b40ec102c1a69772ec81db2b752884c36e550b8bf19f62164e30283",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/043-admission-000-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/043-admission-000-reduced-run/stderr",
+      "bytes": 1375,
+      "sha256": "fc0fed25fa22219057375ab23e0e0729e2a4354f71a1cbbe7f40291f83249bbf",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/043-admission-000-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/043-admission-000-reduced-run/stdout",
+      "bytes": 890,
+      "sha256": "9c810f9a3c62d021e3e8edc62ec8559258228f2c503321f221c05ace62b6e0c1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/043-admission-000-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/045-admission-000-union-run/result.json",
+      "bytes": 2087,
+      "sha256": "624249f9ebea0bd14d2a57e2d9a60127d3ae903c3a9935c8a619740f70efc3e2",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/045-admission-000-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/045-admission-000-union-run/stderr",
+      "bytes": 2137,
+      "sha256": "93aaf76dddad1c6c3b0d27deee5be3cfbcee4f2e67cf24ae894e7abb01fb2e2f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/045-admission-000-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/045-admission-000-union-run/stdout",
+      "bytes": 1123,
+      "sha256": "ec93331b2e4a71b564a40b0ef5745f3018e3bc5da324aaeb70d03e1224aecb0d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/045-admission-000-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/047-admission-001-reduced-run/result.json",
+      "bytes": 2099,
+      "sha256": "8419c1b129db120a4a8d39e2f09159d9516b3fab115a0cdb09e4848b826c9097",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/047-admission-001-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/047-admission-001-reduced-run/stderr",
+      "bytes": 430,
+      "sha256": "5d38db707eaab93c38cc214f5d85e34026faeb164d857af0ca8fa314d6a8dafb",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/047-admission-001-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/047-admission-001-reduced-run/stdout",
+      "bytes": 435,
+      "sha256": "dad5e32402084c5b6e010b68af4ad357ba5d82137a8799d11c1d2030e2f1ec7e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/047-admission-001-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/049-admission-001-union-run/result.json",
+      "bytes": 2081,
+      "sha256": "e2a5e50f4b632a94ac2e7b9efe77e03dacac3d5ebb9ffc3002edb26e40139dc7",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/049-admission-001-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/049-admission-001-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/049-admission-001-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/049-admission-001-union-run/stdout",
+      "bytes": 265,
+      "sha256": "c01d57b173e1f79b113602e275c2d34a962a9f301b4d9e9a1f255080d2e0c614",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/049-admission-001-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/051-admission-002-reduced-run/result.json",
+      "bytes": 2100,
+      "sha256": "9a5ed56838ac4712afeef11305938af3596c19dd8d6656993f3bcc5dd3117617",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/051-admission-002-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/051-admission-002-reduced-run/stderr",
+      "bytes": 393,
+      "sha256": "2cc59f58eab669c72713831bbaf68eda885508e865470af70b4eefefdbf07f97",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/051-admission-002-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/051-admission-002-reduced-run/stdout",
+      "bytes": 5613,
+      "sha256": "c54cf4e580107ced888804f42baa7fe947d6a17ece7999ab7775b413acd8bc71",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/051-admission-002-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/053-admission-002-union-run/result.json",
+      "bytes": 2085,
+      "sha256": "a129a8f79b5357cfeee69bd3bebd7e14eecb011a20993cf45694ad1f577609d7",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/053-admission-002-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/053-admission-002-union-run/stderr",
+      "bytes": 663,
+      "sha256": "af6f34cb179f713206744f27e395cf8b62273a80f0c91c54dcda0aaeb9257094",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/053-admission-002-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/053-admission-002-union-run/stdout",
+      "bytes": 5046,
+      "sha256": "a01e221206794743f8cc22bcc236287669b42837e0e56e0ab00b5ae198ed05da",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/053-admission-002-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/055-admission-003-reduced-run/result.json",
+      "bytes": 2101,
+      "sha256": "ded7b6efdbd96459b52eec4cdce60a2037edd3d9c5ab479bc430c4e61193b50a",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/055-admission-003-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/055-admission-003-reduced-run/stderr",
+      "bytes": 3061,
+      "sha256": "2b42d0eba738a28660efbc6536fc7066340815a2823f8a7b1b47d125928e2615",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/055-admission-003-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/055-admission-003-reduced-run/stdout",
+      "bytes": 1560,
+      "sha256": "d11aeb6a9c82200a0e01a57bf59a624284652dce1dc83fb242a7e5643ecea3bd",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/055-admission-003-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/057-admission-003-union-run/result.json",
+      "bytes": 2087,
+      "sha256": "2a2b78e7aac4012c5a9c6f13303a094f1c01f08db473b2013a421e17070a2d62",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/057-admission-003-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/057-admission-003-union-run/stderr",
+      "bytes": 3057,
+      "sha256": "844784227aac78d0fc128bd4d3553401eedad445535adf7e7e69613f31744298",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/057-admission-003-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/057-admission-003-union-run/stdout",
+      "bytes": 1560,
+      "sha256": "93a86417cf2b25d38a3ab619a7c30e308d534bc9b7aa3c2bc14fac226285c7c0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/057-admission-003-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/058-handoff-write-seed/result.json",
+      "bytes": 3027,
+      "sha256": "625e8f77629612c7423fc36f7fa1a8723ebcd373628b37653698b18ed997c04b",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/058-handoff-write-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/058-handoff-write-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/058-handoff-write-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/058-handoff-write-seed/stdout",
+      "bytes": 53616,
+      "sha256": "9120ec5250976e63d822effc316243f5ebec312fec957cd83256622302ec80fd",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/058-handoff-write-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/059-handoff-write-reduced/result.json",
+      "bytes": 3061,
+      "sha256": "5b2b2a1294befd7fd3a6b080b655084808f65fdc546db283b2372ba59f29edfc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/059-handoff-write-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/059-handoff-write-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/059-handoff-write-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/059-handoff-write-reduced/stdout",
+      "bytes": 140622,
+      "sha256": "c330c7135edf1207edf98a2f5471150553b0f61c7e8cd56a7f5fdd19a3afe258",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/059-handoff-write-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/060-handoff-write-verify/result.json",
+      "bytes": 3046,
+      "sha256": "640a2cf1130d30e105aab3ea8f42cc992d44ea3a94e39b301d92aa172ae5833f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/060-handoff-write-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/060-handoff-write-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/060-handoff-write-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/060-handoff-write-verify/stdout",
+      "bytes": 62196,
+      "sha256": "b5b549662088883458d615959be3d4939cc00238513271b6d1969050dabfd705",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/060-handoff-write-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/061-handoff-sync-seed/result.json",
+      "bytes": 3020,
+      "sha256": "985d82ca13b70cd7f2ea63814b286541459cd9ad17f90fe2b3d68a05630dd515",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/061-handoff-sync-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/061-handoff-sync-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/061-handoff-sync-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/061-handoff-sync-seed/stdout",
+      "bytes": 53564,
+      "sha256": "2f4eac15dcf5a1344c232c4cf98e5e8b3553193394b40ab2831d0276cdd01922",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/061-handoff-sync-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/062-handoff-sync-reduced/result.json",
+      "bytes": 3054,
+      "sha256": "4ea78759233d298f2631dfb31e51ab4affb50308c0b4ce2507880eba1d9851bc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/062-handoff-sync-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/062-handoff-sync-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/062-handoff-sync-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/062-handoff-sync-reduced/stdout",
+      "bytes": 140554,
+      "sha256": "61068c94ee3b527db0382f54bfcdd9903a36adeac43f0e705772e2b89eb8a659",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/062-handoff-sync-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/063-handoff-sync-verify/result.json",
+      "bytes": 3039,
+      "sha256": "9544d65b9981c1c0961f22c064b8e7cf97e4134b222685d7d3015d51c3cb8649",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/063-handoff-sync-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/063-handoff-sync-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/063-handoff-sync-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/commands/063-handoff-sync-verify/stdout",
+      "bytes": 62131,
+      "sha256": "352081f577a370a047babe149bbebf3aca7d7dd6262a3ece86b4a92d4c70516f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "commands/063-handoff-sync-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/declaration.json",
+      "bytes": 7717,
+      "sha256": "4194804146abd4f57deff5ff18c3043a3cf6035e0ed5aa7dfce8504590000ea2",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "declaration.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/reduced.jsonl",
+      "bytes": 140554,
+      "sha256": "61068c94ee3b527db0382f54bfcdd9903a36adeac43f0e705772e2b89eb8a659",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/reduced.manifest.json",
+      "bytes": 9672,
+      "sha256": "b42b90b009a94cfe17ac4569e21e30a16ee5742e5f5b49a261b5d6d2374783c9",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/seed.jsonl",
+      "bytes": 53564,
+      "sha256": "2f4eac15dcf5a1344c232c4cf98e5e8b3553193394b40ab2831d0276cdd01922",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/seed.manifest.json",
+      "bytes": 9673,
+      "sha256": "abfbb828ee1eb2c925a2da61694fa3230d36b40cdbe40160aef800d628236de0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/verify.jsonl",
+      "bytes": 62131,
+      "sha256": "352081f577a370a047babe149bbebf3aca7d7dd6262a3ece86b4a92d4c70516f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/sync/evidence/verify.manifest.json",
+      "bytes": 9671,
+      "sha256": "d84260bfc77a58c59cf1f03e06bdcd8182c539f7eab74ce247a80239027d0430",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/sync/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/reduced.jsonl",
+      "bytes": 140622,
+      "sha256": "c330c7135edf1207edf98a2f5471150553b0f61c7e8cd56a7f5fdd19a3afe258",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/reduced.manifest.json",
+      "bytes": 9673,
+      "sha256": "928381fc3190b050fa28a6a625451ddf1c556abab8eb5eea08b41b402d016abc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/seed.jsonl",
+      "bytes": 53616,
+      "sha256": "9120ec5250976e63d822effc316243f5ebec312fec957cd83256622302ec80fd",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/seed.manifest.json",
+      "bytes": 9674,
+      "sha256": "b0b2dd934fd7a1589050ff49161282a1796d9046f74cac1c79ac32f3bddab26c",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/verify.jsonl",
+      "bytes": 62196,
+      "sha256": "b5b549662088883458d615959be3d4939cc00238513271b6d1969050dabfd705",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/handoff/write/evidence/verify.manifest.json",
+      "bytes": 9672,
+      "sha256": "2bc0d1f19a42127414e7053d7f97544b610273cd18ba02958efcb1ae1594f3b9",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "handoff/write/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/result.json",
+      "bytes": 68289,
+      "sha256": "224abaa39c117e956d0d2d710883aab0f968e4174616c6a507b5172d16fefe0e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/source-final.json",
+      "bytes": 417643,
+      "sha256": "1ea6fa9ec8d2240e32e3b6aef16e9cfa75b9ccc387f415a37c7c12bedd0f3a10",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "source-final.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/parent/source-initial.json",
+      "bytes": 417643,
+      "sha256": "0a290b6b8861a4f529aeda00f7e0c9ccd7d7560d2f356fd9837283b9119ce623",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518633114,
+        "member": "source-initial.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/full/cargo.jsonl",
+      "bytes": 173878,
+      "sha256": "4a1b9f79311a08d19ea273d6868d557e7fff91b6b3a9e1110ccea2063a58d46b",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/full/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/full/manifest.json",
+      "bytes": 447413,
+      "sha256": "3eef38b47fe20818fdec3d8215adbe34248f562b476734ab7cb5dbb48b06937a",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/full/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/full/source-after.json",
+      "bytes": 420201,
+      "sha256": "e19b8389dbf69da37bce76dd9327d355588a89dd4dba83667b01484d1706be54",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/full/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/full/source-before.json",
+      "bytes": 420201,
+      "sha256": "85a450a3217d6e3e1340b9a5f4f871e0382f25ff2308978963eb6e69bfb4ba9a",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/full/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/reduced/cargo.jsonl",
+      "bytes": 85114,
+      "sha256": "6a00fb7bb949790b83683b5acfad5f39884c041a1c0976922c3e124ef1710a3b",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/reduced/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/reduced/manifest.json",
+      "bytes": 233407,
+      "sha256": "b94a7aa55169d1c7ded7e65cb5da137433bfdb4239b08b90650bc22ffcbe4a24",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/reduced/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/reduced/source-after.json",
+      "bytes": 420201,
+      "sha256": "6f9a78192c55aa32fa16d2a557d67ce100278295f5b220119a9050b128508806",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/reduced/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/reduced/source-before.json",
+      "bytes": 420201,
+      "sha256": "cab67570fb8f799bce26f6c9c13a13b7c5e2f6c503eb4a8ad3eeb6d4f0a897d2",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/reduced/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/union/cargo.jsonl",
+      "bytes": 161996,
+      "sha256": "6e6478767358ba5ac5e823d3dd1ed82e9d1435617a41c4f18db72ceb67a647e5",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/union/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/union/manifest.json",
+      "bytes": 456166,
+      "sha256": "cfe6a6058b25e0d3c8cf1877183734db0a3b49f87d41f40eb83587bc5f6830b1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/union/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/union/source-after.json",
+      "bytes": 420201,
+      "sha256": "ccdd61c2c1bd5aa90e72feb57e05fcff373c48775ddd87a031a120ca66220c6c",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/union/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/builds/union/source-before.json",
+      "bytes": 420201,
+      "sha256": "dd35a9598dd25228687da3e7f73c908a08983d7d487e7d701656355958efa6f1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "builds/union/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/043-admission-000-reduced-run/result.json",
+      "bytes": 2101,
+      "sha256": "002c119d3ad62b4cf0e1b2369d4ee1a3c003d3fa6493904419395087905041af",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/043-admission-000-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/043-admission-000-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/043-admission-000-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/043-admission-000-reduced-run/stdout",
+      "bytes": 619,
+      "sha256": "b416f9c9a97719995c85db1b6feaa463302e621cbc34c8714aa04bf7b9b321bb",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/043-admission-000-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/045-admission-000-union-run/result.json",
+      "bytes": 2088,
+      "sha256": "69e669d877673b7ab241fd7301fed54188a5fd0bceb4895a18c6485d58d6d605",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/045-admission-000-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/045-admission-000-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/045-admission-000-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/045-admission-000-union-run/stdout",
+      "bytes": 619,
+      "sha256": "b3e5141476ebe5672548a504b60e74582d7731c7c84209e181087a407311b4cc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/045-admission-000-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/047-admission-001-reduced-run/result.json",
+      "bytes": 2102,
+      "sha256": "fa2f4c20097b0b40bf171831ca79ac3fb59e49d87ffb77b4bd8df3b0837ba6c8",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/047-admission-001-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/047-admission-001-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/047-admission-001-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/047-admission-001-reduced-run/stdout",
+      "bytes": 265,
+      "sha256": "877e63b7882be9ec6d543b93754affe3d16226a23c49a93a261bde596304d64b",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/047-admission-001-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/049-admission-001-union-run/result.json",
+      "bytes": 2087,
+      "sha256": "7ad5a91482205ac6a5cd377c7e63a32019325012f8028811006bed38586f02c1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/049-admission-001-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/049-admission-001-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/049-admission-001-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/049-admission-001-union-run/stdout",
+      "bytes": 265,
+      "sha256": "dcb5360f04d91c698a0c415c55e265abc87f7779ff13288ebac34254b4ea597a",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/049-admission-001-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/051-admission-002-reduced-run/result.json",
+      "bytes": 2105,
+      "sha256": "7948e28e468a522b6c8f2497b8637917cb59359a886d3ef185e31009853bfa16",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/051-admission-002-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/051-admission-002-reduced-run/stderr",
+      "bytes": 394,
+      "sha256": "b93ce858a95134ae2401525813c4fb5234c2190f4c3a2f796cf2a47db567d12f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/051-admission-002-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/051-admission-002-reduced-run/stdout",
+      "bytes": 5613,
+      "sha256": "c54cf4e580107ced888804f42baa7fe947d6a17ece7999ab7775b413acd8bc71",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/051-admission-002-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/053-admission-002-union-run/result.json",
+      "bytes": 2092,
+      "sha256": "4414fff3912732bac45706a173a2791e4a96b6aab8f60b82bc82f1eff1aab2e6",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/053-admission-002-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/053-admission-002-union-run/stderr",
+      "bytes": 394,
+      "sha256": "625089719e8140e351071799d301e16e81e26173ea15393f4b87c54269ae72b2",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/053-admission-002-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/053-admission-002-union-run/stdout",
+      "bytes": 5613,
+      "sha256": "c54cf4e580107ced888804f42baa7fe947d6a17ece7999ab7775b413acd8bc71",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/053-admission-002-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/055-admission-003-reduced-run/result.json",
+      "bytes": 2108,
+      "sha256": "f5ed8af7511536404b26f8db2a0c1ecb49f8241ced1b05ce15b15eb6e6c75884",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/055-admission-003-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/055-admission-003-reduced-run/stderr",
+      "bytes": 2814,
+      "sha256": "cb7b7c4f342a5d8ccb02d543dcf6bbdf0715a9abeae4831d05d9bb7a852b0367",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/055-admission-003-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/055-admission-003-reduced-run/stdout",
+      "bytes": 1491,
+      "sha256": "213f88bb627f2165a96e33a96c277366dd9f689e4f73a6e0dac410c4f40c9620",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/055-admission-003-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/057-admission-003-union-run/result.json",
+      "bytes": 2092,
+      "sha256": "aafa00592a04c9c3947083d40eaad53fbd9e2fce2cccc7710cd0ff10d439d6fc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/057-admission-003-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/057-admission-003-union-run/stderr",
+      "bytes": 2810,
+      "sha256": "6ad2d745d66a927a18c9a7b88678854e5316d16b5180f7d6132a45bb95fd9085",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/057-admission-003-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/057-admission-003-union-run/stdout",
+      "bytes": 1491,
+      "sha256": "61c6f757b866beb228b30e2375c6feeb513a1678a1e721fc4fb2746ddb375ec4",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/057-admission-003-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/058-handoff-write-seed/result.json",
+      "bytes": 3037,
+      "sha256": "841f183758eddf13d700dd47ca0aa2629642aaaf764fd54e683a165ededb7cd3",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/058-handoff-write-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/058-handoff-write-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/058-handoff-write-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/058-handoff-write-seed/stdout",
+      "bytes": 53620,
+      "sha256": "5793881393e883aead4f13d293acbda192c750d000a3083c65dfbe75406bf158",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/058-handoff-write-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/059-handoff-write-reduced/result.json",
+      "bytes": 3070,
+      "sha256": "b9b6ef890a3035d1cbf8a259de41ae02c9ebecaf2de69f2bf8fa6427d0123bc0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/059-handoff-write-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/059-handoff-write-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/059-handoff-write-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/059-handoff-write-reduced/stdout",
+      "bytes": 140626,
+      "sha256": "97662b643353505f5490bc631072a3ced491276e0da922546ce2cd233d67d65d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/059-handoff-write-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/060-handoff-write-verify/result.json",
+      "bytes": 3055,
+      "sha256": "bf20e02d8e75b3dcaf333c4e6e8e2024a1ee79b9119db0fdf6337223fce7a5c1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/060-handoff-write-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/060-handoff-write-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/060-handoff-write-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/060-handoff-write-verify/stdout",
+      "bytes": 62200,
+      "sha256": "2a09880332b06a012703fdf99da68f2d8472993d8161355e00db33e3c7c5c336",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/060-handoff-write-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/061-handoff-sync-seed/result.json",
+      "bytes": 3030,
+      "sha256": "494492679be799258bf5d282452d82c388d76c8920324893eec74a189fdea103",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/061-handoff-sync-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/061-handoff-sync-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/061-handoff-sync-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/061-handoff-sync-seed/stdout",
+      "bytes": 53568,
+      "sha256": "0da0b67d6f41203cafc5a29bc11be7f3f361166b4edd40bd6c9f80b6432f0af0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/061-handoff-sync-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/062-handoff-sync-reduced/result.json",
+      "bytes": 3062,
+      "sha256": "82f506089e152e1e79b92d989f9ddb7343ddc2d9c9a6fd9352d1dc88e6415b28",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/062-handoff-sync-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/062-handoff-sync-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/062-handoff-sync-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/062-handoff-sync-reduced/stdout",
+      "bytes": 140558,
+      "sha256": "13f68e8cb213b6eb478b0147c12d85652ecc0e44c28497f27d5ff396928fc393",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/062-handoff-sync-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/063-handoff-sync-verify/result.json",
+      "bytes": 3048,
+      "sha256": "6d6d9d2e6a49f355b65c4c499200b0c25f2024450bb3857b3e321cca963a0c02",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/063-handoff-sync-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/063-handoff-sync-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/063-handoff-sync-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/commands/063-handoff-sync-verify/stdout",
+      "bytes": 62135,
+      "sha256": "89c3f754941c2f017d3dcc0f0a19fa7b0dcc7eac24076390e05648bfeeec5dde",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "commands/063-handoff-sync-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/declaration.json",
+      "bytes": 7718,
+      "sha256": "6e3677d8fac0f1571c9fb517b46a010d4f461fad4b8b8d7bd2e097d44c8be85d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "declaration.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/reduced.jsonl",
+      "bytes": 140558,
+      "sha256": "13f68e8cb213b6eb478b0147c12d85652ecc0e44c28497f27d5ff396928fc393",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/reduced.manifest.json",
+      "bytes": 9672,
+      "sha256": "94afd5f38f41f0a6c6c19187a1a46f3831e7395599231eb5970255b509f785c1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/seed.jsonl",
+      "bytes": 53568,
+      "sha256": "0da0b67d6f41203cafc5a29bc11be7f3f361166b4edd40bd6c9f80b6432f0af0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/seed.manifest.json",
+      "bytes": 9673,
+      "sha256": "d50f1c1764e4fa3bb03e04ca464cc6d677fa1358b8c9002bb897583f2072cb38",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/verify.jsonl",
+      "bytes": 62135,
+      "sha256": "89c3f754941c2f017d3dcc0f0a19fa7b0dcc7eac24076390e05648bfeeec5dde",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/sync/evidence/verify.manifest.json",
+      "bytes": 9671,
+      "sha256": "6bd066911d6e4101cd77d005fd19cc6f8624683fb5ee98c85edd74855e27a28c",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/sync/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/reduced.jsonl",
+      "bytes": 140626,
+      "sha256": "97662b643353505f5490bc631072a3ced491276e0da922546ce2cd233d67d65d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/reduced.manifest.json",
+      "bytes": 9673,
+      "sha256": "5e8671badee54033fa50096b8e99e1632d47260a4b6eff811aedef9ae3e58a9e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/seed.jsonl",
+      "bytes": 53620,
+      "sha256": "5793881393e883aead4f13d293acbda192c750d000a3083c65dfbe75406bf158",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/seed.manifest.json",
+      "bytes": 9674,
+      "sha256": "db51bc93ccd961cdf73591e9f2c085ad61c377829b45152ba78f8ff079a91355",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/verify.jsonl",
+      "bytes": 62200,
+      "sha256": "2a09880332b06a012703fdf99da68f2d8472993d8161355e00db33e3c7c5c336",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/handoff/write/evidence/verify.manifest.json",
+      "bytes": 9672,
+      "sha256": "3299f548dd7f517adcbeeab11b68d4a5af0c676984b6df5e69b36169557db300",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "handoff/write/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/result.json",
+      "bytes": 67852,
+      "sha256": "c6760e480aa51d875104502bb1356759ed7c4a7bf8d026c27431bba32026f608",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/source-final.json",
+      "bytes": 420201,
+      "sha256": "f82bdb623a3adc03569a8a782b09ba4fbabe7670951cdb1374f3d0fe8b53bb7c",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "source-final.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/raw_fix/source-initial.json",
+      "bytes": 420201,
+      "sha256": "6918149fa2dcbcf97332558f134f1a263acea7e839f07aa5aad84261373d029c",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518370495,
+        "member": "source-initial.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/full/cargo.jsonl",
+      "bytes": 174592,
+      "sha256": "17cbddac6e9931a0a4cb71f1668ee3cf4dcfa52a6b21f2019ce29525d16dae51",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/full/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/full/manifest.json",
+      "bytes": 450337,
+      "sha256": "f9ddbd9384e7cace8a830b70c70d7f19130163fbc2a41aca4d6715e172b6d8cc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/full/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/full/source-after.json",
+      "bytes": 420934,
+      "sha256": "ceb9103d3c51fd035b764245ab661ffa73ffbe2eafb292de54f091e8db44a3e2",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/full/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/full/source-before.json",
+      "bytes": 420934,
+      "sha256": "4413680ac6a186a0579fba627cac0199029ddc4c569771ad0800806f91d752e0",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/full/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/reduced/cargo.jsonl",
+      "bytes": 85514,
+      "sha256": "abb3b966607564ed18bf2e50131c53714c60dd95debbbeae07ec27f5a8a5bbd1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/reduced/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/reduced/manifest.json",
+      "bytes": 234953,
+      "sha256": "db62d4f00efa2fa2aa318f0accf693fb30b1db70c3513e27ac56ee923b3dc1b9",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/reduced/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/reduced/source-after.json",
+      "bytes": 420934,
+      "sha256": "f67b00f982d815d116834a53d9aa77adb3e4e0042d1f1c6a55f9c43056c506ad",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/reduced/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/reduced/source-before.json",
+      "bytes": 420934,
+      "sha256": "014026973cb70539010fb71584cfafdf9c2564031a4567be4183d42ca2d294dc",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/reduced/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/union/cargo.jsonl",
+      "bytes": 162710,
+      "sha256": "6a9b675f61da24ae3c7f00d4b1e817400d7ab3e67e1eeb9e58c2204194b376ed",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/union/cargo.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/union/manifest.json",
+      "bytes": 459144,
+      "sha256": "011d9b0cd2c185eedeb33752991986830e220ad2fb2823baf34990d407d48973",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/union/manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/union/source-after.json",
+      "bytes": 420934,
+      "sha256": "5d785a51bc0c2e4b091c0bcdd728ec9d4164b68482857cbb470ff3eb0bdb0414",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/union/source-after.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/builds/union/source-before.json",
+      "bytes": 420934,
+      "sha256": "c0de945c71691b6cf64e17a35d79fc86f24a8e2918a8e23a9939a07f0a80157d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "builds/union/source-before.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/043-admission-000-reduced-run/result.json",
+      "bytes": 2114,
+      "sha256": "a650fa21c9fffbf81d1ea3900140f56296b6ff171732979267c1ae5aa43c8ee1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/043-admission-000-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/043-admission-000-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/043-admission-000-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/043-admission-000-reduced-run/stdout",
+      "bytes": 619,
+      "sha256": "846da28ae60a294e9f191c50cd3de26f54bc311cddbea63bcbb6f55df3ba0580",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/043-admission-000-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/045-admission-000-union-run/result.json",
+      "bytes": 2102,
+      "sha256": "6a0bb57483539e57c18aedc04a2523603691e342044dee5d17b59c0e7da8716d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/045-admission-000-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/045-admission-000-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/045-admission-000-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/045-admission-000-union-run/stdout",
+      "bytes": 619,
+      "sha256": "846da28ae60a294e9f191c50cd3de26f54bc311cddbea63bcbb6f55df3ba0580",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/045-admission-000-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/047-admission-001-reduced-run/result.json",
+      "bytes": 2116,
+      "sha256": "e09b12f66f028e9ce2936069c77c2d35d3c1e591fab6ec24d53eadd6ae05ff07",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/047-admission-001-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/047-admission-001-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/047-admission-001-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/047-admission-001-reduced-run/stdout",
+      "bytes": 265,
+      "sha256": "4e7e31d2289bd221663ec0101de100074e2d6a7623ea4387f20f41f9376b9d62",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/047-admission-001-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/049-admission-001-union-run/result.json",
+      "bytes": 2101,
+      "sha256": "0acd0a8ebfe6e8096f22234c91c61a5b41b6629a6f68ecb02de69bac186fb9a1",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/049-admission-001-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/049-admission-001-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/049-admission-001-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/049-admission-001-union-run/stdout",
+      "bytes": 265,
+      "sha256": "4e7e31d2289bd221663ec0101de100074e2d6a7623ea4387f20f41f9376b9d62",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/049-admission-001-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/051-admission-002-reduced-run/result.json",
+      "bytes": 2117,
+      "sha256": "39ce8a2987f802fddd81764cc309df32f3019bece934a78492de919890ea0b6b",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/051-admission-002-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/051-admission-002-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/051-admission-002-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/051-admission-002-reduced-run/stdout",
+      "bytes": 7183,
+      "sha256": "a6ae79fb74806022af06a082c7611abb422d2ba8ca06d2086f30107f0ea37739",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/051-admission-002-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/053-admission-002-union-run/result.json",
+      "bytes": 2103,
+      "sha256": "2df0c5b4b1e06cddfef520b286f2371fd6e3b4ea2751b2434f6774a32ac4ddab",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/053-admission-002-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/053-admission-002-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/053-admission-002-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/053-admission-002-union-run/stdout",
+      "bytes": 7183,
+      "sha256": "a6ae79fb74806022af06a082c7611abb422d2ba8ca06d2086f30107f0ea37739",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/053-admission-002-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/055-admission-003-reduced-run/result.json",
+      "bytes": 2115,
+      "sha256": "758f2acf812cd5958757e9726b09c7576fa42c6c6054f1bfec468f72a0a99a9e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/055-admission-003-reduced-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/055-admission-003-reduced-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/055-admission-003-reduced-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/055-admission-003-reduced-run/stdout",
+      "bytes": 886,
+      "sha256": "11b5e89bd06414df6ea671014eb3341188079bd12be33c1643642a30e7c84882",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/055-admission-003-reduced-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/057-admission-003-union-run/result.json",
+      "bytes": 2101,
+      "sha256": "731a176cdfecab99395bc125f592a4d5fe78e38be711e92b00da30d018aee4bf",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/057-admission-003-union-run/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/057-admission-003-union-run/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/057-admission-003-union-run/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/057-admission-003-union-run/stdout",
+      "bytes": 886,
+      "sha256": "5c1ae154b47b7044420923e4f40eb8d80ab2bdb5db19521fc015b414397b65b3",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/057-admission-003-union-run/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/058-handoff-write-seed/result.json",
+      "bytes": 3054,
+      "sha256": "b253880145fb92d45b2e8cc570cccac1e6cfc726fdd1dc58710793e2f10f28e9",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/058-handoff-write-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/058-handoff-write-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/058-handoff-write-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/058-handoff-write-seed/stdout",
+      "bytes": 53628,
+      "sha256": "5289da7095d8e2a3253d57cb54410d611fc5c38ec7865cfe8018827b45ed7fd6",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/058-handoff-write-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/059-handoff-write-reduced/result.json",
+      "bytes": 3087,
+      "sha256": "7797b6e92cf62e96755c18304ad7279486eda0909c1492edf88c6e95c85c93b4",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/059-handoff-write-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/059-handoff-write-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/059-handoff-write-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/059-handoff-write-reduced/stdout",
+      "bytes": 140634,
+      "sha256": "2744cfdb8f5540b4619d46ecfd901b0513fe3185db231d395ff7de4358a95d84",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/059-handoff-write-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/060-handoff-write-verify/result.json",
+      "bytes": 3073,
+      "sha256": "8883bd649a61d916a2bcd906ac57856f0a9d84152ac6e8268664283fc0373521",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/060-handoff-write-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/060-handoff-write-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/060-handoff-write-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/060-handoff-write-verify/stdout",
+      "bytes": 62208,
+      "sha256": "b314c0bd84463aca54163ccbd6254fa2d5133990612ed460015252eb2524cc70",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/060-handoff-write-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/061-handoff-sync-seed/result.json",
+      "bytes": 3048,
+      "sha256": "fb33e4e34471936485b6effa9f7a409b425973d90bdda520c4c73374b840e911",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/061-handoff-sync-seed/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/061-handoff-sync-seed/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/061-handoff-sync-seed/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/061-handoff-sync-seed/stdout",
+      "bytes": 53576,
+      "sha256": "e9e324710f06baee910acef62a531af7a37037629ccba4ebc6245321f0ffb73f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/061-handoff-sync-seed/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/062-handoff-sync-reduced/result.json",
+      "bytes": 3081,
+      "sha256": "c5afb76d01712ac04cd1f21dc65e9c6c854888cfb97778565e618ce502282592",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/062-handoff-sync-reduced/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/062-handoff-sync-reduced/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/062-handoff-sync-reduced/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/062-handoff-sync-reduced/stdout",
+      "bytes": 140566,
+      "sha256": "413ec3a848fe1f9d3134afbd1121d1a02ecc1ccca741c0e88d0b62aff0e36c3e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/062-handoff-sync-reduced/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/063-handoff-sync-verify/result.json",
+      "bytes": 3066,
+      "sha256": "34d61f08f4916e52e115a8b1a94b1f373a127f843f85282da946d0b8403853c9",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/063-handoff-sync-verify/result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/063-handoff-sync-verify/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/063-handoff-sync-verify/stderr",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/commands/063-handoff-sync-verify/stdout",
+      "bytes": 62143,
+      "sha256": "2e1d4d14c507f1ae751c4f5d0f49598cfc74cea17ddb71ae0814944496e7a063",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "commands/063-handoff-sync-verify/stdout",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/declaration.json",
+      "bytes": 7720,
+      "sha256": "e85e0475fdc0fb2e6725bcc55440f329517365ebfb2345149f1b42013bb1f6c6",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "declaration.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/reduced.jsonl",
+      "bytes": 140566,
+      "sha256": "413ec3a848fe1f9d3134afbd1121d1a02ecc1ccca741c0e88d0b62aff0e36c3e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/reduced.manifest.json",
+      "bytes": 9672,
+      "sha256": "320e3e475e6ac8ee4a2226434419e6bfc82bebe88662bb0b0ce5af4e6eea0581",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/seed.jsonl",
+      "bytes": 53576,
+      "sha256": "e9e324710f06baee910acef62a531af7a37037629ccba4ebc6245321f0ffb73f",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/seed.manifest.json",
+      "bytes": 9673,
+      "sha256": "9c33603bc39dd5938cb41dfa32abc9e269a13ed4b5f7f3ff02aba51850220827",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/verify.jsonl",
+      "bytes": 62143,
+      "sha256": "2e1d4d14c507f1ae751c4f5d0f49598cfc74cea17ddb71ae0814944496e7a063",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/sync/evidence/verify.manifest.json",
+      "bytes": 9671,
+      "sha256": "ae6942db340afb6d3cb107258d30dc2a85e0d32a08c3f2e5bb23e22225e617cb",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/sync/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/reduced.jsonl",
+      "bytes": 140634,
+      "sha256": "2744cfdb8f5540b4619d46ecfd901b0513fe3185db231d395ff7de4358a95d84",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/reduced.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/reduced.manifest.json",
+      "bytes": 9673,
+      "sha256": "d69e04f3b095d94a95c30c7b02f308a8045a97b220393e97871300e7d7e763dd",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/reduced.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/seed.jsonl",
+      "bytes": 53628,
+      "sha256": "5289da7095d8e2a3253d57cb54410d611fc5c38ec7865cfe8018827b45ed7fd6",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/seed.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/seed.manifest.json",
+      "bytes": 9674,
+      "sha256": "f2d89732ed7e024a891d7821a20a4fefac31e18c6578a2e337be9ce6e1eb8882",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/seed.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/verify.jsonl",
+      "bytes": 62208,
+      "sha256": "b314c0bd84463aca54163ccbd6254fa2d5133990612ed460015252eb2524cc70",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/verify.jsonl",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/handoff/write/evidence/verify.manifest.json",
+      "bytes": 9672,
+      "sha256": "e7af6bcae8015bdc1b14312d98239855e01671c4d02d7cf5831389c5587ed64d",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "handoff/write/evidence/verify.manifest.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/result.json",
+      "bytes": 67379,
+      "sha256": "078ed4182be5b8412fbb2670ce6552181a3cd7cea58ad8b136c1ca06b760576e",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "result.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/source-final.json",
+      "bytes": 420934,
+      "sha256": "b923ff2dcde38b4063a34f06e09aff4189e2f9a3d7477c8ebab35f074da6e1e3",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "source-final.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "raw/scope_fix/source-initial.json",
+      "bytes": 420934,
+      "sha256": "89e7c102f7559ee7f6730d5d9f95150f5852eab5d44734acc492a3dc36e405cb",
+      "origin": {
+        "kind": "original_actions_artifact_member",
+        "artifact_id": 16518428013,
+        "member": "source-initial.json",
+        "byte_equal_to_original_member": true
+      }
+    },
+    {
+      "path": "github/run-final.json",
+      "bytes": 12064,
+      "sha256": "ac377d31e48f660d298b57ad59e3dc67fcfdb0daf0d677eac721a35d54c6211e",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "run-final.json"
+      }
+    },
+    {
+      "path": "github/jobs-final.json",
+      "bytes": 4703,
+      "sha256": "cc4548ff50be976c85e38554d54d08b1c1dca7dc46743fbd746a66be1898fe1c",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "jobs-final.json"
+      }
+    },
+    {
+      "path": "github/artifacts-final.json",
+      "bytes": 2587,
+      "sha256": "974b51282b0cb7472e0e468f86899a86d38f3f27bf6c107198cd57fb81d22858",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "artifacts-final.json"
+      }
+    },
+    {
+      "path": "github/parent-job.log",
+      "bytes": 58733,
+      "sha256": "0a75a6fbdb85c206895ba98659760005c5ef3f896fd2dba78af60aeae2a09fec",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "parent-job.log"
+      }
+    },
+    {
+      "path": "github/raw_fix-job.log",
+      "bytes": 58746,
+      "sha256": "586804b7b51307381abcfe8872647a129fc394336a85effc4243a4162e79c94c",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "raw_fix-job.log"
+      }
+    },
+    {
+      "path": "github/scope_fix-job.log",
+      "bytes": 58704,
+      "sha256": "fc41435ef78a2d5e6dbbcba93b5524100048135c78f2b6319ca966aab97a053a",
+      "origin": {
+        "kind": "saved_github_api_or_decoded_job_log",
+        "source_file": "scope_fix-job.log"
+      }
+    },
+    {
+      "path": "derived/audit.json",
+      "bytes": 72495,
+      "sha256": "8a01d4746b2df8fc048c23686260582c926eeac3dba712f372b8a78c16db4ed3",
+      "origin": {
+        "kind": "derived_offline_review",
+        "source_file": "audit.json"
+      }
+    },
+    {
+      "path": "derived/review-parent.json",
+      "bytes": 17360,
+      "sha256": "1e84a78a1510b14d3f0994e38bfa2f1061ce2f6e59831e26fa0d243e8e838745",
+      "origin": {
+        "kind": "derived_offline_review",
+        "source_file": "review-parent.json"
+      }
+    },
+    {
+      "path": "derived/review-raw_fix.json",
+      "bytes": 16165,
+      "sha256": "02e1fa23b3e5ad75b2a1d8131f8767ee82ea084169efffd45600ff393fd197fe",
+      "origin": {
+        "kind": "derived_offline_review",
+        "source_file": "review-raw_fix.json"
+      }
+    },
+    {
+      "path": "derived/review-scope_fix.json",
+      "bytes": 14702,
+      "sha256": "f4ab122af61e133f7d796ae629bb3cab9c9696b56e04546c8d0c570b6001eb37",
+      "origin": {
+        "kind": "derived_offline_review",
+        "source_file": "review-scope_fix.json"
+      }
+    }
+  ],
+  "omissions": [
+    "Duplicate full ZIP archives are not embedded. Original artifact IDs and SHA-256 digests remain available.",
+    "Verbose build stdout/stderr, dependency copies and stored dataset files remain in the original ZIPs. Actual Cargo JSON, build/source manifests, all shared-test results/stdout/stderr, and all handoff event streams/manifests are retained here.",
+    "Executable and dependency bytes were absent from the original downloadable artifacts; recorded identities cannot be independently rehashed as binaries here.",
+    "Product-executing fixture sources are left in the original artifacts. Common source digests were independently checked from those ZIPs by the preceding audit and are retained in derived/audit.json and the original declarations/manifests."
+  ],
+  "archive": {
+    "path": "handoff-completed-evidence.tar.xz",
+    "bytes": 281536,
+    "sha256": "256dc927bc9b4cce5eab8059de4c7546b772da1ddd0954ec5a9c235b53152585",
+    "format": "tar.xz",
+    "original_zip_bytes_preserved": false,
+    "selected_member_bytes_preserved": true
+  }
+}

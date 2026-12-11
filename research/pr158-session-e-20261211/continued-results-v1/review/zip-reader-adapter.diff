@@ -1,0 +1,42 @@
+--- original-verify_zip.py
++++ CAS-verify_zip.py
+@@ -13,16 +13,26 @@
+ parser = argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('archive', type=Path)
+ parser.add_argument('--output', type=Path, required=True)
++parser.add_argument('--member-manifest', type=Path,
++                    help='Verify preserved members for artifact ID instead of a physical ZIP')
+ args = parser.parse_args()
+ assert not sys.flags.optimize
+ helper = Path(__file__).with_name('independent_base.py')
+ spec = importlib.util.spec_from_file_location('independent_base', helper)
+ m = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(m)
+-z = zipfile.ZipFile(args.archive)
++if args.member_manifest:
++    from archive_adapter import open_artifact
++    z = open_artifact(args.member_manifest, str(args.archive))
++    member_root = z.root()
++    original_container_receipt = z.artifact['original_zip']
++else:
++    z = zipfile.ZipFile(args.archive)
++    member_root = zipfile.Path(z)
++    original_container_receipt = None
+ assert len(z.namelist()) == len(set(z.namelist()))
+ assert all(not p.startswith('/') and '..' not in p.split('/') for p in z.namelist())
+-m.BASE = zipfile.Path(z)
++m.BASE = member_root
+ m.load = lambda p: json.loads(p.read_text())
+ m.digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+ result = m.load(m.BASE / 'result.json')
+@@ -171,7 +181,9 @@
+         own['cpu_improved_pairs']=sum(p['ratios']['cpu_ns_per_op']<1 for p in own['pairs'])
+         summary_matches+=1
+     reports[name]=report
+-output=dict(archive=str(args.archive),zip_sha256=hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
++output=dict(archive=str(args.archive),zip_sha256=None if args.member_manifest else hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
++            original_container_receipt=original_container_receipt,
++            container_limit='CAS mode verifies every preserved member; the original ZIP container is not reconstructed or newly rehashed.' if args.member_manifest else None,
+             reviewer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),helper_sha256=hashlib.sha256(helper.read_bytes()).hexdigest(),
+             original_status=result['status'],original_failure=result.get('failure'),
+             checks='All byte receipts, before/after source, actual Cargo features/profile, driver hashes, binary receipt agreement, every raw histogram/tick/stdout/schedule/duration, field model/rotation, paired medians and gates; no archived harness executed.',

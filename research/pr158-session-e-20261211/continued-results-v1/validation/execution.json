@@ -1,0 +1,12 @@
+{
+  "completed_at_utc": "2026-12-11T13:02:46.856886+00:00",
+  "command": "python3 review/verify.py --output <new directory>",
+  "exit_code": 0,
+  "all_members": 4507,
+  "runs": 1580,
+  "summary_cases": 92,
+  "errors": 0,
+  "full_output_archive": "offline-verification.tar.xz",
+  "full_output_sha256": "bda781a1f9f091ca87281fcd6d2d53a1d7bdaf91e8ebeb0ee9f6dac49393904a",
+  "notes": "One full package numerical verification was executed after construction. No product was executed."
+}

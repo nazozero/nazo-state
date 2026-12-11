@@ -1,0 +1,6 @@
+The first package-construction command failed before producing any manifest or
+product result: Python 3.12 tarfile.open(mode='w|xz', preset=6) forwarded preset to
+TarFile.__init__, which rejected it with TypeError. The corrected constructor
+owns lzma.LZMAFile(preset=6) explicitly and opens tarfile mode='w|' on that stream.
+This is a local evidence-container construction correction, not a product test,
+performance rerun, source candidate, changed observation, or gate relaxation.

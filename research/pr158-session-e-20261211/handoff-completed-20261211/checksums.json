@@ -1,0 +1,27 @@
+[
+  {
+    "path": "README.md",
+    "bytes": 7728,
+    "sha256": "31cef346418f247ff22c95ee2161b56096403d50441d4bedc049f0b2f8b87ecc"
+  },
+  {
+    "path": "handoff-completed-evidence.tar.xz",
+    "bytes": 281536,
+    "sha256": "256dc927bc9b4cce5eab8059de4c7546b772da1ddd0954ec5a9c235b53152585"
+  },
+  {
+    "path": "manifest.json",
+    "bytes": 90897,
+    "sha256": "60aab63859f3a41a4a1cbf5aa5e999c529ca593d7341382cc931e2193ef546be"
+  },
+  {
+    "path": "verification.json",
+    "bytes": 13513,
+    "sha256": "80f1aae590fadf276cf06a32e2ce667bd6bf014879ded5ce4ca142c8e24f68e7"
+  },
+  {
+    "path": "verify.py",
+    "bytes": 13524,
+    "sha256": "07947900683bbefe809351a9ef0be9e21a3c355fc9f89a86ad7edd6cf95780ec"
+  }
+]

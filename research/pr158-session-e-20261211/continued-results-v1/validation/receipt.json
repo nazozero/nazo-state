@@ -1,0 +1,133 @@
+{
+  "scope": "All preserved original member bytes plus independent raw recomputation; no product execution.",
+  "original_zip_limit": "Original ZIP container bytes are not stored or reconstructed. Original SHA/size/IDs record the initial direct download verification; all uncompressed member bytes are reverified here.",
+  "cas": {
+    "filename": "members.tar.xz",
+    "bytes": 4646132,
+    "sha256": "b9b049634966436d825ccb8f6a9e43a57921dc2e933d3209363c0729677e628a"
+  },
+  "totals": {
+    "artifacts": 7,
+    "members": 4507,
+    "member_bytes": 102901366,
+    "unique_objects": 2374,
+    "unique_bytes": 76860141,
+    "runs": 1580,
+    "summary_cases": 92
+  },
+  "manifest_sha256": "ed5c042235735bb5e8b54b6589af3c47842389daa2b73082748465cb2958da26",
+  "reviewer_sources": {
+    "archive_adapter.py": "a2a2d9907d8ea7096484c4157a9aee4ad13c87062d05a9b99f230065cb47bd23",
+    "independent_base.py": "57b0af5339aab9a78f442bf73591f3d57201fefeb22be141fbd95926267ed9b1",
+    "verify.py": "1d049a94bb2f23edd9c1dff2a8f6ab64b10aa87e6d9798f8460cfecaafac7cdd",
+    "verify_zip.py": "75723e752e652456bfef05f12768bf18e48b37689267a4784c13831315fe2e17"
+  },
+  "all_original_members_verified": true,
+  "all_prior_summary_values_equal": true,
+  "errors": 0,
+  "reports": [
+    {
+      "artifact_id": 16519835588,
+      "name": "session-e-continuation-json-48771503867-1",
+      "status": "completed",
+      "runs": {
+        "baseline-preflight": 26,
+        "json-preflight": 26,
+        "json-aa": 108,
+        "json-ab": 108
+      },
+      "total_runs": 268,
+      "summary_cases": 18,
+      "report": "16519835588-verified.json",
+      "sha256": "b2759cb685da148b1782015cc397adcc83f5fd1850a6d3b07d5bd1e18b742d5c"
+    },
+    {
+      "artifact_id": 16518976815,
+      "name": "session-e-continuation-knn_tail-48771503867-1",
+      "status": "completed",
+      "runs": {
+        "baseline-preflight": 26,
+        "knn-preflight": 26,
+        "knn_tail-aa": 32,
+        "knn_tail-ab": 32
+      },
+      "total_runs": 116,
+      "summary_cases": 8,
+      "report": "16518976815-verified.json",
+      "sha256": "01762101cdbd78cc307c54b79c40205949c875a18effad3b8b12e120a62d2c76"
+    },
+    {
+      "artifact_id": 16520114817,
+      "name": "session-e-field-continuation-query-48775901182-1",
+      "status": "failed",
+      "runs": {
+        "baseline-preflight": 50,
+        "box-preflight": 50,
+        "query-aa": 120
+      },
+      "total_runs": 220,
+      "summary_cases": 10,
+      "report": "16520114817-verified.json",
+      "sha256": "80844e4e12868a49f5a81195ae0efdcf390f9a15a8092ba92cc4fcaaa325ab9e"
+    },
+    {
+      "artifact_id": 16521812434,
+      "name": "session-e-field-continuation-rebuild-48775901182-1",
+      "status": "completed",
+      "runs": {
+        "baseline-preflight": 50,
+        "box-preflight": 50,
+        "rebuild-aa": 108,
+        "rebuild-ab": 108
+      },
+      "total_runs": 316,
+      "summary_cases": 18,
+      "report": "16521812434-verified.json",
+      "sha256": "f7300d99d9addd8b4a92ee20fbdbd389841a57b213fec219eaf202c525d7c9e7"
+    },
+    {
+      "artifact_id": 16520653145,
+      "name": "session-e-field-continuation-refresh-48775901182-1",
+      "status": "completed",
+      "runs": {
+        "baseline-preflight": 50,
+        "box-preflight": 50,
+        "refresh-aa": 108,
+        "refresh-ab": 108
+      },
+      "total_runs": 316,
+      "summary_cases": 18,
+      "report": "16520653145-verified.json",
+      "sha256": "f222dabca985367e8f0b9930c8e29ac5c755cf59c66081445803333ef0610ecc"
+    },
+    {
+      "artifact_id": 16518207238,
+      "name": "session-e-continuation-refresh-48771503867-1",
+      "status": "completed",
+      "runs": {
+        "baseline-preflight": 26,
+        "refresh-preflight": 26,
+        "refresh-aa": 72,
+        "refresh-ab": 72
+      },
+      "total_runs": 196,
+      "summary_cases": 12,
+      "report": "16518207238-verified.json",
+      "sha256": "d05800a2e3996bd54999257e2630b5df624c733b6719616253cd8d902428228a"
+    },
+    {
+      "artifact_id": 16518165379,
+      "name": "session-e-continuation-vector-48771503867-1",
+      "status": "failed",
+      "runs": {
+        "baseline-preflight": 26,
+        "vector-preflight": 26,
+        "vector-aa": 96
+      },
+      "total_runs": 148,
+      "summary_cases": 8,
+      "report": "16518165379-verified.json",
+      "sha256": "f83b034fac009538764605364bb1ce844737239f5173d1c3e01e4b1688a045a4"
+    }
+  ]
+}

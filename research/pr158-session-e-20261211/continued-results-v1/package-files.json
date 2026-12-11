@@ -1,0 +1,69 @@
+{
+  "format": "relative path to exact bytes/SHA256; this manifest excludes itself",
+  "files": {
+    "README.md": {
+      "bytes": 6446,
+      "sha256": "39a5e1768ba4ee2d143f6b5c46035bb48072dd5190753a3ebb794b758bdbe678"
+    },
+    "RESULTS.md": {
+      "bytes": 8921,
+      "sha256": "789f0a7f5be5734933e1d2507caa7e852c1dd3642997311f6a5793710125c9c7"
+    },
+    "github-api-snapshot.json": {
+      "bytes": 74780,
+      "sha256": "e8216aefe04182c90739c1f17cacd2a23bffa8492d7a561c72649b4f77b98fc6"
+    },
+    "manifest.json": {
+      "bytes": 1082267,
+      "sha256": "ed5c042235735bb5e8b54b6589af3c47842389daa2b73082748465cb2958da26"
+    },
+    "members.tar.xz": {
+      "bytes": 4646132,
+      "sha256": "b9b049634966436d825ccb8f6a9e43a57921dc2e933d3209363c0729677e628a"
+    },
+    "review/archive_adapter.py": {
+      "bytes": 4096,
+      "sha256": "a2a2d9907d8ea7096484c4157a9aee4ad13c87062d05a9b99f230065cb47bd23"
+    },
+    "review/expected-summary.json": {
+      "bytes": 186725,
+      "sha256": "aa9d18820f9817fab8a7339d063aa2f1621e2e996110ad69d54dd4913b5324bb"
+    },
+    "review/independent_base.py": {
+      "bytes": 8493,
+      "sha256": "57b0af5339aab9a78f442bf73591f3d57201fefeb22be141fbd95926267ed9b1"
+    },
+    "review/reviewer-provenance.json": {
+      "bytes": 931,
+      "sha256": "770aebc720a2e8d79a95b5701cc37ddebed1d4a2afebb29fb6cc184be7ee98d1"
+    },
+    "review/verify.py": {
+      "bytes": 5115,
+      "sha256": "1d049a94bb2f23edd9c1dff2a8f6ab64b10aa87e6d9798f8460cfecaafac7cdd"
+    },
+    "review/verify_zip.py": {
+      "bytes": 12501,
+      "sha256": "75723e752e652456bfef05f12768bf18e48b37689267a4784c13831315fe2e17"
+    },
+    "review/zip-reader-adapter.diff": {
+      "bytes": 2533,
+      "sha256": "b69b4a12fa03c92206b7e5eaf59d596e49427a55e5130fdd8470b755c7717fc8"
+    },
+    "validation/execution.json": {
+      "bytes": 482,
+      "sha256": "e31081ac0c6ea4cf6688f80a5b82b31dd6a9d8d894d13b4de793ff6f4403713e"
+    },
+    "validation/offline-verification.tar.xz": {
+      "bytes": 180520,
+      "sha256": "bda781a1f9f091ca87281fcd6d2d53a1d7bdaf91e8ebeb0ee9f6dac49393904a"
+    },
+    "validation/packaging-history.txt": {
+      "bytes": 483,
+      "sha256": "4f3d922e9ccafd0da9e7c357a56e9c51a03619240a750bf9355bf1203f3507f3"
+    },
+    "validation/receipt.json": {
+      "bytes": 4423,
+      "sha256": "252c6cf1a2fce7b1be67328306bcb9f6800850fdafd4add7f597ae4aa116d121"
+    }
+  }
+}

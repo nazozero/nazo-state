@@ -1,0 +1,22 @@
+{
+  "original_helper_sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee",
+  "portable_helper_sha256": "57b0af5339aab9a78f442bf73591f3d57201fefeb22be141fbd95926267ed9b1",
+  "unchanged_helper_function_asts": [
+    "load",
+    "digest",
+    "mapped",
+    "verify_receipt",
+    "close",
+    "p99",
+    "observation",
+    "panel"
+  ],
+  "helper_changes": "Remove unused historical standalone main and inert absolute-path defaults; archive reviewer supplies BASE/PREFIX before any access.",
+  "original_zip_reviewer_sha256": "e71f2ec6d5d9a4a588d7cda38df16f0619f4618220be2059a9391dc2c021ea58",
+  "cas_zip_reviewer_sha256": "75723e752e652456bfef05f12768bf18e48b37689267a4784c13831315fe2e17",
+  "unchanged_reviewer_function_asts": [
+    "receipt",
+    "observation"
+  ],
+  "reviewer_changes": "Optional CAS member provider and explicit original-container limit; original numerical loops and raw checks unchanged."
+}
