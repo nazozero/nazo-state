@@ -9929,9 +9929,13 @@
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
+    "tools/research/pr158_session_f_replication_perf/CHECKPOINT.md": {
+      "bytes": 5560,
+      "sha256": "07df48c15b97db1b0a76c31905a7a9a9bb4203264abee0d017a80a4c3b91f1b5"
+    },
     "tools/research/pr158_session_f_replication_perf/README.md": {
-      "bytes": 8443,
-      "sha256": "291bc2dab58d970a358d5701aa79ded98cb24780bf2b7f551faaf6bc6e181169"
+      "bytes": 8921,
+      "sha256": "09b1235efa9c86f1cef8104684c4590dc74ac6d094bfe0883ccc4e37cf8f9703"
     },
     "tools/research/pr158_session_f_replication_perf/build.py": {
       "bytes": 17095,

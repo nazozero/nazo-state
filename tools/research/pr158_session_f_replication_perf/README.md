@@ -68,12 +68,19 @@ receipts remain mandatory; the source bound is not substituted for observation.
 The product's 1MiB history, scheduling and persistence policy are unchanged.
 
 Primary, follower, client and controller process CPU clocks are sampled separately;
-service and total-system CPU/data-command are reported. RSS/PSS are recorded per
-process and in sums. Logical CPU assignments and physical sibling groups are
-explicit; SMT sharing and cloud steal time are disclosed rather than claiming
-exclusive physical hardware. The time and CPU intervals include the observation
-traffic. All ordinary replies, histograms, counts, offsets and final bytes are
-validated, without relabelling raw local-ACK saturation as replicated throughput.
+service and total measured process CPU/data-command are reported. These clocks
+include user and kernel execution for every thread of the four named processes;
+they do not measure unattributed asynchronous work such as separate ksoftirqd
+threads. Raw `/proc/stat` observations remain available. The CPU accounting
+interval is slightly wider than the driver's measured seconds: it includes the
+initial memory snapshot, barrier handling and other controller work between the
+process-clock endpoints. Those costs are retained without subtraction. RSS/PSS
+are recorded per process and in sums. Logical CPU assignments and physical
+sibling groups are explicit; SMT sharing and cloud steal time are disclosed
+rather than claiming exclusive physical hardware. The time and CPU intervals
+include the observation traffic. All ordinary replies, histograms, counts,
+offsets and final bytes are validated, without relabelling raw local-ACK
+saturation as replicated throughput.
 
 ## Native state and lifecycle gates
 
@@ -116,7 +123,7 @@ integration/default-profile acceptance.
 
 The newly implemented Rust driver and independent Python receipt checks have
 separate saved milestones. Six actual standalone Rust helper controls passed
-under Rust 1.100.0/O0, and the first sixteen Python synthetic controls passed.
+under Rust 1.100.0/O0, and nineteen Python synthetic controls passed.
 Those are harness controls, not database tests or performance measurements.
 Their original logs, including the initial Rust test compilation failure, are
 retained under `driver-controls` and `controller-controls`.
