@@ -6,7 +6,7 @@ pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,
-    engine::Engine,
+    engine::{Engine, EngineSource},
     resp::{self, Args},
     resp_codec::{self, Frame, RespVersion},
     session::Waiters,
@@ -506,7 +506,7 @@ fn local_execution(
     Ok(result)
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
@@ -528,44 +528,47 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             if client.closed.load(Ordering::Acquire) {
                 return;
             }
-            let args = Args::from_spans(&task.data, &task.spans);
-            let _authority = task.auth.enter();
-            let _clock = crate::command_clock::CommandClock::enter();
-            let _diagnostics = crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
-            let observation = crate::diagnostics::Probe::start(args).location(0, false);
-            let mut denied = Vec::new();
-            let result = if Instant::now() >= task.deadline {
-                Outcome::error(TIMEOUT)
-            } else if !task.auth.authorize(&shared.acl, args, &mut denied) {
-                Outcome {
-                    reply: denied,
-                    offset: None,
-                }
-            } else if query::command(args.at(0)) {
-                query::run(
-                    &*db,
-                    &shared,
-                    args,
-                    task.version,
-                    task.auth.name(),
-                    task.deadline,
-                    &task.reply,
-                )
-            } else {
-                match shared.search.authorize(&*db, args) {
-                    Ok(true) => shared.search_cluster.catalog(
+            db.with_engine(|db| {
+                let args = Args::from_spans(&task.data, &task.spans);
+                let _authority = task.auth.enter();
+                let _clock = crate::command_clock::CommandClock::enter();
+                let _diagnostics =
+                    crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+                let observation = crate::diagnostics::Probe::start(args).location(0, false);
+                let mut denied = Vec::new();
+                let result = if Instant::now() >= task.deadline {
+                    Outcome::error(TIMEOUT)
+                } else if !task.auth.authorize(&shared.acl, args, &mut denied) {
+                    Outcome {
+                        reply: denied,
+                        offset: None,
+                    }
+                } else if query::command(args.at(0)) {
+                    query::run(
+                        db,
+                        &shared,
                         args,
+                        task.version,
                         task.auth.name(),
                         task.deadline,
                         &task.reply,
-                    ),
-                    Ok(false) => Outcome::error(PERMISSION),
-                    Err(error) => Outcome::error(&format!("-ERR {error}")),
-                }
-            };
-            observation.finish(args, &result.reply, 0);
-            task.reply.lock().unwrap().complete(result);
-            client.wake();
+                    )
+                } else {
+                    match shared.search.authorize(db, args) {
+                        Ok(true) => shared.search_cluster.catalog(
+                            args,
+                            task.auth.name(),
+                            task.deadline,
+                            &task.reply,
+                        ),
+                        Ok(false) => Outcome::error(PERMISSION),
+                        Err(error) => Outcome::error(&format!("-ERR {error}")),
+                    }
+                };
+                observation.finish(args, &result.reply, 0);
+                task.reply.lock().unwrap().complete(result);
+                client.wake();
+            });
         }))
         .map_err(|_| io::Error::other("Search coordinator already bound"))
 }

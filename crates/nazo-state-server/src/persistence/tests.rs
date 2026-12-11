@@ -75,9 +75,11 @@ fn native_recovery<const SYNC: bool>() {
     let native = directory.0.join("native");
     {
         let db = Persisted::<SYNC>::open(native.clone(), 1, false).unwrap();
-        db.put(b"recover:key", &encode_string(b"native"), None)
-            .unwrap();
-        db.barrier().unwrap();
+        db.with_engine(|db| {
+            db.put(b"recover:key", &encode_string(b"native"), None)
+                .unwrap();
+            db.barrier().unwrap();
+        });
     }
     let foreign = Memory::default();
     Engine::put(&foreign, b"recover:key", &encode_string(b"foreign"), None).unwrap();
@@ -95,11 +97,13 @@ fn native_recovery<const SYNC: bool>() {
     };
     let shared = Waiters::default();
     let db = Persisted::<SYNC>::open(native, 1, false).unwrap();
-    recover(&db, &shared, &options).unwrap();
-    db.get(b"recover:key", |raw| {
-        assert_eq!(decode_string(raw.unwrap()).unwrap(), b"native");
-    })
-    .unwrap();
+    db.with_engine(|db| {
+        recover(db, &shared, &options).unwrap();
+        db.get(b"recover:key", |raw| {
+            assert_eq!(decode_string(raw.unwrap()).unwrap(), b"native");
+        })
+        .unwrap();
+    });
     assert!(!shared.primary.active());
     assert_eq!(
         fs::read(&manifest).unwrap(),
@@ -113,6 +117,52 @@ fn native_recovery<const SYNC: bool>() {
 fn native_write_and_sync_recovery_ignore_foreign_redis_persistence_files() {
     native_recovery::<false>();
     native_recovery::<true>();
+}
+
+#[test]
+fn projected_native_engine_survives_callback_unwind_and_reopens() {
+    fn check<const SYNC: bool>() {
+        let directory = Directory::new();
+        let native = directory.0.join("native");
+        {
+            let owner = Persisted::<SYNC>::open(native.clone(), 1, false).unwrap();
+            owner
+                .with_engine(|db| db.put(b"unwind:key", &encode_string(b"before"), None))
+                .unwrap();
+            let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                owner.with_engine(|db| {
+                    db.get::<()>(b"unwind:key", |raw| {
+                        assert_eq!(decode_string(raw.unwrap()).unwrap(), b"before");
+                        panic!("expected projection unwind");
+                    })
+                    .unwrap();
+                });
+            }))
+            .unwrap_err();
+            assert_eq!(
+                panic.downcast_ref::<&str>(),
+                Some(&"expected projection unwind")
+            );
+            owner.with_engine(|db| {
+                db.put(b"unwind:key", &encode_string(b"after"), None)
+                    .unwrap();
+                db.barrier().unwrap();
+                db.get(b"unwind:key", |raw| {
+                    assert_eq!(decode_string(raw.unwrap()).unwrap(), b"after");
+                })
+                .unwrap();
+            });
+        }
+        let owner = Persisted::<SYNC>::open(native, 1, false).unwrap();
+        owner.with_engine(|db| {
+            db.get(b"unwind:key", |raw| {
+                assert_eq!(decode_string(raw.unwrap()).unwrap(), b"after");
+            })
+            .unwrap();
+        });
+    }
+    check::<false>();
+    check::<true>();
 }
 
 #[test]

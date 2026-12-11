@@ -1,8 +1,11 @@
 //! Shared standalone service initialization and optional capability binding.
-use crate::{engine::Engine, session::Waiters};
+use crate::{
+    engine::{Engine, EngineSource},
+    session::Waiters,
+};
 use std::{io, net::SocketAddr, sync::Arc};
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: E,
     address: SocketAddr,
     broker: nazo_state::pubsub::PubSub,
@@ -31,8 +34,10 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     });
     let _ = waiters.server_info.set((crate::identity::new(), port));
     waiters.acl.configure()?;
-    waiters.config.initialize(&*db)?;
-    waiters.memory.initialize(&*db)?;
+    db.with_engine(|db| {
+        waiters.config.initialize(db)?;
+        waiters.memory.initialize(db)
+    })?;
     crate::script::work::install(db.clone(), &waiters)?;
     crate::persistence::bind(&db, &waiters)?;
     crate::replication::follower::initialize(&db, &waiters, port)?;
@@ -44,7 +49,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         cluster.resume()?;
     }
     if let Some(&addr) = crate::replication::follower::INITIAL.get() {
-        if !E::ATOMIC_COMMANDS {
+        if !<E::View<'static> as Engine>::ATOMIC_COMMANDS {
             return Err(io::Error::other("replica requires atomic storage"));
         }
         waiters.follower.configure(Some(addr))?;

@@ -1,6 +1,6 @@
 //! Coordinated primary handoff: stop writes, await an applied offset, and PSYNC.
 use crate::{
-    engine::Engine,
+    engine::EngineSource,
     resp::{self, Args},
     session::Waiters,
 };
@@ -187,7 +187,7 @@ impl Failover {
     }
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
@@ -200,13 +200,13 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             let (Some(db), Some(shared)) = (backend.upgrade(), waiters.upgrade()) else {
                 return;
             };
-            shared.clients.failover_quiesce(&*db, attempt.generation);
-            let result = (|| -> io::Result<()> {
-                let (_, target_offset) = shared.primary.failover_cursor(&*db);
-                shared.primary.getack();
-                shared.primary.flush_getack(&shared.clients);
-                let target =
-                    loop {
+            db.with_engine(|db| {
+                shared.clients.failover_quiesce(db, attempt.generation);
+                let result = (|| -> io::Result<()> {
+                    let (_, target_offset) = shared.primary.failover_cursor(db);
+                    shared.primary.getack();
+                    shared.primary.flush_getack(&shared.clients);
+                    let target = loop {
                         if attempt.phase.load(Ordering::Acquire) == CANCELLED {
                             return Ok(());
                         }
@@ -230,43 +230,44 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                         }
                         std::thread::park_timeout(Duration::from_millis(10));
                     };
+                    {
+                        let active = shared.failover.active.lock().unwrap();
+                        if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
+                            return Ok(());
+                        }
+                        let (id, offset) = shared.primary.failover_cursor(db);
+                        attempt.phase.store(SWITCHING, Ordering::Release);
+                        shared.follower.configure_failover(target, id, offset)?;
+                        shared.primary.disconnect_replicas();
+                    }
+                    loop {
+                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                            return Ok(());
+                        }
+                        if shared.follower.connected() {
+                            return Ok(());
+                        }
+                        if shared.follower.failover_refused() {
+                            return Err(io::Error::other("target refused PSYNC FAILOVER"));
+                        }
+                        std::thread::park_timeout(Duration::from_millis(10));
+                    }
+                })();
                 {
-                    let active = shared.failover.active.lock().unwrap();
-                    if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
-                        return Ok(());
+                    let mut active = shared.failover.active.lock().unwrap();
+                    if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
+                        if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
+                            let _ = shared.follower.configure(None);
+                        }
+                        active.take();
+                        shared.follower.coordinating(false);
                     }
-                    let (id, offset) = shared.primary.failover_cursor(&*db);
-                    attempt.phase.store(SWITCHING, Ordering::Release);
-                    shared.follower.configure_failover(target, id, offset)?;
-                    shared.primary.disconnect_replicas();
                 }
-                loop {
-                    if attempt.phase.load(Ordering::Acquire) == CANCELLED {
-                        return Ok(());
-                    }
-                    if shared.follower.connected() {
-                        return Ok(());
-                    }
-                    if shared.follower.failover_refused() {
-                        return Err(io::Error::other("target refused PSYNC FAILOVER"));
-                    }
-                    std::thread::park_timeout(Duration::from_millis(10));
+                shared.clients.failover_resume(db, attempt.generation);
+                if let Err(error) = result {
+                    eprintln!("failover: {error}");
                 }
-            })();
-            {
-                let mut active = shared.failover.active.lock().unwrap();
-                if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
-                    if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
-                        let _ = shared.follower.configure(None);
-                    }
-                    active.take();
-                    shared.follower.coordinating(false);
-                }
-            }
-            shared.clients.failover_resume(&*db, attempt.generation);
-            if let Err(error) = result {
-                eprintln!("failover: {error}");
-            }
+            });
         }))
         .map_err(|_| io::Error::other("failover already bound"))?;
     Ok(())

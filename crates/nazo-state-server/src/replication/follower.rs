@@ -1,7 +1,7 @@
 //! Replica-side PSYNC. Only applied, committed replication bytes enter the resume cursor.
 use crate::{
     database::Database,
-    engine::{Engine, execute_version},
+    engine::{Engine, EngineSource, execute_version},
     resp::{self, Args},
     resp_codec::RespVersion,
     session::{Delivery, Session, Waiters},
@@ -342,19 +342,19 @@ impl Follower {
         }
     }
 }
-pub(crate) fn initialize<E: Engine + Send + Sync + 'static>(
+pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     waiters: &Arc<Waiters>,
     port: u16,
 ) -> io::Result<()> {
-    if E::ATOMIC_COMMANDS {
+    if <E::View<'static> as Engine>::ATOMIC_COMMANDS {
         let backend = Arc::downgrade(db);
         waiters
             .follower
             .set_role
             .set(Box::new(move |replica| {
                 if let Some(backend) = backend.upgrade() {
-                    backend.set_replica_mode(replica);
+                    backend.with_engine(|backend| backend.set_replica_mode(replica));
                 }
             }))
             .map_err(|_| io::Error::other("replication role already configured"))?;
@@ -369,20 +369,22 @@ pub(crate) fn initialize<E: Engine + Send + Sync + 'static>(
                 thread::Builder::new()
                     .name("nazo-replica".into())
                     .spawn(move || {
-                        while shared.follower.state.lock().unwrap().epoch == epoch {
-                            let result = receive(&*backend, &shared, addr, port, epoch);
-                            let mut state = shared.follower.state.lock().unwrap();
-                            if state.epoch != epoch {
-                                break;
+                        backend.with_engine(|backend| {
+                            while shared.follower.state.lock().unwrap().epoch == epoch {
+                                let result = receive(backend, &shared, addr, port, epoch);
+                                let mut state = shared.follower.state.lock().unwrap();
+                                if state.epoch != epoch {
+                                    break;
+                                }
+                                state.connected = false;
+                                state.socket = None;
+                                drop(state);
+                                if let Err(e) = result {
+                                    eprintln!("replica upstream {addr}: {e}");
+                                }
+                                thread::sleep(Duration::from_millis(250));
                             }
-                            state.connected = false;
-                            state.socket = None;
-                            drop(state);
-                            if let Err(e) = result {
-                                eprintln!("replica upstream {addr}: {e}");
-                            }
-                            thread::sleep(Duration::from_millis(250));
-                        }
+                        })
                     })?;
                 Ok(())
             }))

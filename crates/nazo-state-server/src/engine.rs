@@ -548,8 +548,30 @@ pub trait Engine {
     ) -> io::Result<R>;
 }
 
-pub(super) struct Persisted<const SYNC: bool, S = PersistentStore<SYNC>> {
-    store: S,
+/// Keep runtime ownership out of the command tree's engine type. A worker
+/// borrows its view after taking ownership of the source, then uses that view
+/// for its whole loop. The callback cannot return a borrow of a temporary view.
+pub(crate) trait EngineSource {
+    type View<'a>: Engine
+    where
+        Self: 'a;
+
+    fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R;
+}
+
+impl<E: Engine> EngineSource for E {
+    type View<'a>
+        = E
+    where
+        Self: 'a;
+
+    fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
+        run(self)
+    }
+}
+
+pub(super) struct Persisted<const SYNC: bool> {
+    store: PersistentStore<SYNC>,
     group: Option<Box<SyncGroup>>,
     grouped_pipeline: bool,
 }
@@ -583,7 +605,30 @@ impl<const SYNC: bool> Persisted<SYNC> {
     }
 }
 
-impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
+impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
+    type View<'a>
+        = PersistedView<'a, SYNC>
+    where
+        Self: 'a;
+
+    fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
+        run(&PersistedView {
+            store: &self.store,
+            group: self.group.as_deref(),
+            grouped_pipeline: self.grouped_pipeline,
+        })
+    }
+}
+
+/// TCP owners and embedded borrowers share this one command implementation.
+/// Group state stays owned by `Persisted`; the embedded view has no group.
+pub(super) struct PersistedView<'a, const SYNC: bool> {
+    store: &'a PersistentStore<SYNC>,
+    group: Option<&'a SyncGroup>,
+    grouped_pipeline: bool,
+}
+
+impl<'a, const SYNC: bool> PersistedView<'a, SYNC> {
     pub(super) fn borrowed(store: &'a PersistentStore<SYNC>) -> Self {
         Self {
             store,
@@ -593,11 +638,9 @@ impl<'a, const SYNC: bool> Persisted<SYNC, &'a PersistentStore<SYNC>> {
     }
 }
 
-impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
-    for Persisted<SYNC, S>
-{
+impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
-        Some(self.store.borrow())
+        Some(self.store)
     }
     fn indexed_move<R>(
         &self,
@@ -606,7 +649,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        nazo_state::native::search::order::move_between(self.store.borrow(), keys, run)
+        nazo_state::native::search::order::move_between(self.store, keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -615,7 +658,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().native_indexed_rename(keys, run)
+        self.store.native_indexed_rename(keys, run)
     }
     fn indexed_commit<R>(
         &self,
@@ -624,13 +667,13 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().native_indexed_transaction(keys, run)
+        self.store.native_indexed_transaction(keys, run)
     }
     fn search_matches(&self, key: &[u8]) -> bool {
-        self.store.borrow().search_cache().matches(key)
+        self.store.search_cache().matches(key)
     }
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
-        Some(self.store.borrow().search_cache())
+        Some(self.store.search_cache())
     }
     fn indexed_update<R>(
         &self,
@@ -638,56 +681,54 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.store.borrow().native_indexed_update(key, intent, edit)
+        self.store.native_indexed_update(key, intent, edit)
     }
     fn bitmap_default_roaring(&self) -> bool {
-        self.store.borrow().bitmap_default_roaring()
+        self.store.bitmap_default_roaring()
     }
     fn bitmap_roaring(&self) -> bool {
-        self.store.borrow().bitmap_roaring()
+        self.store.bitmap_roaring()
     }
     fn set_bitmap_default_roaring(&self, enabled: bool) -> io::Result<()> {
-        self.store.borrow().set_bitmap_default_roaring(enabled);
+        self.store.set_bitmap_default_roaring(enabled);
         Ok(())
     }
     fn array_config(&self) -> nazo_state::native::ArrayConfig {
-        self.store.borrow().array_config()
+        self.store.array_config()
     }
     fn stream_config(&self) -> nazo_state::native::StreamConfig {
-        self.store.borrow().stream_config()
+        self.store.stream_config()
     }
     fn set_array_config(&self, config: nazo_state::native::ArrayConfig) -> io::Result<()> {
-        self.store.borrow().set_array_config(config)
+        self.store.set_array_config(config)
     }
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
-        self.store.borrow().set_stream_config(config)
+        self.store.set_stream_config(config)
     }
     fn set_active_expiry(&self, enabled: bool) {
-        self.store.borrow().native_set_active_expiry(enabled);
+        self.store.native_set_active_expiry(enabled);
     }
     fn set_replica_mode(&self, replica: bool) {
-        self.store.borrow().native_set_replica_mode(replica);
+        self.store.native_set_replica_mode(replica);
     }
     fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
-        self.store.borrow().native_observe_keys(observer)
+        self.store.native_observe_keys(observer)
     }
     fn set_expiry_pause(&self, until: u64) {
-        self.store.borrow().native_set_expiry_pause(until);
+        self.store.native_set_expiry_pause(until);
     }
     fn lazy_expiry_enabled(&self) -> bool {
-        self.store.borrow().native_lazy_expiry_enabled()
+        self.store.native_lazy_expiry_enabled()
     }
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
-        self.store.borrow().visit_live_rows(visit)
+        self.store.visit_live_rows(visit)
     }
     fn replace_snapshot_with_publish(
         &self,
         entries: Vec<nazo_state::SnapshotEntry>,
         published: impl FnOnce(),
     ) -> io::Result<()> {
-        self.store
-            .borrow()
-            .replace_snapshot_with_publish(entries, published)
+        self.store.replace_snapshot_with_publish(entries, published)
     }
 
     fn index_snapshot(
@@ -695,7 +736,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         previous: &[nazo_state::native::search::ShardStamp],
         visit: &mut nazo_state::native::search::ShardVisit<'_>,
     ) -> io::Result<Vec<nazo_state::native::search::ShardStamp>> {
-        self.store.borrow().index_snapshot(previous, visit)
+        self.store.index_snapshot(previous, visit)
     }
 
     fn scan_keys(
@@ -705,7 +746,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         count: usize,
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        self.store.borrow().scan_keys(cursor, count, visit)
+        self.store.scan_keys(cursor, count, visit)
     }
 
     const ATOMIC_COMMANDS: bool = true;
@@ -718,22 +759,20 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         let apply = |read: &dyn nazo_state::TransactionRead| {
             let (edits, result) = run(read)?;
             for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(self.store.borrow(), key, edit);
+                nazo_state::native::note_subexpiry_edit(self.store, key, edit);
             }
             Ok((edits, result))
         };
         if crate::replay::replaying() {
             self.store
-                .borrow()
                 .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
         } else {
             self.store
-                .borrow()
                 .transaction_scope_with_publish(apply, crate::client::tracking::published)
         }
     }
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
-        self.store.borrow().watch_keys(keys)
+        self.store.watch_keys(keys)
     }
 
     fn commit_observed<R>(
@@ -744,7 +783,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             u64,
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        let store = self.store.borrow();
+        let store = self.store;
         store.transaction_observed_with_publish(
             keys,
             |entries, expired| {
@@ -765,39 +804,36 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.store.borrow().native_transaction_with_publish(
-            keys,
-            run,
-            crate::client::tracking::published,
-        )
+        self.store
+            .native_transaction_with_publish(keys, run, crate::client::tracking::published)
     }
 
     fn grouped_input(&self) -> bool {
         self.grouped_pipeline
     }
     fn barrier(&self) -> io::Result<bool> {
-        self.store.borrow().durability_barrier()?;
+        self.store.durability_barrier()?;
         Ok(true)
     }
     fn native_durable(&self) -> bool {
         true
     }
     fn checkpoint(&self) -> io::Result<bool> {
-        PersistentStore::checkpoint(self.store.borrow())?;
+        PersistentStore::checkpoint(self.store)?;
         Ok(true)
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        self.store.borrow().native_put_many(entries)
+        self.store.native_put_many(entries)
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        self.store.borrow().remove_many_borrowed(keys.collect())
+        self.store.remove_many_borrowed(keys.collect())
     }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.store.borrow().read_many_all(keys, read)
+        self.store.read_many_all(keys, read)
     }
     const MAY_BLOCK: bool = true;
     #[cfg(target_os = "linux")]
@@ -817,26 +853,19 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             return Ok(None);
         }
         crate::collect::execute(
-            self.store.borrow(),
-            id,
-            version,
-            first,
-            input,
-            remaining,
-            out,
-            record,
+            self.store, id, version, first, input, remaining, out, record,
         )
     }
 
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.store.borrow().read(key, f)
+        self.store.read(key, f)
     }
     fn entry<R>(
         &self,
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        self.store.borrow().read_entry(key, read)
+        self.store.read_entry(key, read)
     }
     fn routing_entry<R>(
         &self,
@@ -844,7 +873,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        self.store.borrow().read_entry_no_expire_at(key, at, read)
+        self.store.read_entry_no_expire_at(key, at, read)
     }
     fn update<R>(
         &self,
@@ -852,7 +881,6 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
         self.store
-            .borrow()
             .native_indexed_update(key, nazo_state::native::WriteIntent::All, f)
     }
     fn byte_edit<R>(
@@ -861,16 +889,14 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.store
-            .borrow()
-            .native_indexed_byte_edit(key, intent, prepare)
+        self.store.native_indexed_byte_edit(key, intent, prepare)
     }
     fn update_borrowed<'a, R>(
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        nazo_state::native::search::order::borrowed_update(self.store.borrow(), key, f)
+        nazo_state::native::search::order::borrowed_update(self.store, key, f)
     }
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
         if SYNC
@@ -879,12 +905,12 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             && key.len() <= 256
             && let Some(group) = &self.group
         {
-            group.put(self.store.borrow(), key, val)?;
+            group.put(self.store, key, val)?;
         } else {
-            self.store.borrow().put(key, val, deadline)?;
+            self.store.put(key, val, deadline)?;
         }
         if nazo_state::native::has_subexpiry(val) {
-            self.store.borrow().native_note_subexpiry(key);
+            self.store.native_note_subexpiry(key);
         }
         Ok(())
     }
@@ -906,7 +932,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         let _peek = nazo_state::AccessNoTouch::enter();
-        self.store.borrow().ttl(key)
+        self.store.ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, deadline, |_| true)
@@ -917,19 +943,19 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        self.store.borrow().native_expire_if(key, at, |entry| {
+        self.store.native_expire_if(key, at, |entry| {
             Ok(entry.is_some_and(|row| accept(row.expires_at)))
         })
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.store.borrow().native_expire_if(key, at, |entry| {
+        self.store.native_expire_if(key, at, |entry| {
             Ok(string_bulk(out, entry.map(|row| row.value))
                 && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
         })?;
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
-        self.store.borrow().native_sweep_expired(128)
+        self.store.native_sweep_expired(128)
     }
 }
 

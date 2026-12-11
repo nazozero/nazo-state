@@ -50,7 +50,7 @@ mod topology;
 mod transaction;
 mod transfer;
 
-use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
+use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};

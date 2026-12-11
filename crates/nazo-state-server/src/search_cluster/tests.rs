@@ -1,5 +1,5 @@
 use super::*;
-use crate::{EmbeddedCommands, EmbeddedConnection, engine::Persisted};
+use crate::{EmbeddedCommands, EmbeddedConnection, engine::PersistedView};
 use nazo_state::{ByteStore, DurableStore, WriteStore};
 
 fn ask(client: &mut EmbeddedConnection<'_, '_>, command: &[&[u8]]) -> Vec<u8> {
@@ -187,9 +187,9 @@ fn shard_directory_changes_reopen_from_native_wal() {
         std::env::temp_dir().join(format!("nazo-search-directory-{}", crate::identity::new()));
     {
         let write = WriteStore::open(root.join("write")).unwrap();
-        directory_changes(&Persisted::<false, _>::borrowed(&write));
+        directory_changes(&PersistedView::<false>::borrowed(&write));
         let sync = DurableStore::open(root.join("sync")).unwrap();
-        directory_changes(&Persisted::<true, _>::borrowed(&sync));
+        directory_changes(&PersistedView::<true>::borrowed(&sync));
     }
     {
         let write = WriteStore::open(root.join("write")).unwrap();

@@ -44,3 +44,37 @@ The current oracle gives each worker a channel; dropping the start senders on
 unwind lets existing workers exit. The six old results are retained with their
 original source hash and explicitly superseded. No old result is relabeled as
 one of the current 48 cases.
+
+## Architecture candidate, not yet runtime-accepted
+
+Three independently reviewed relocations move shared snapshot/wire/replay
+helpers out of Replication, move service setup and WAIT into runtime and
+acknowledgement, and give hash slots and shard topology neutral modules. Their
+90 recorded checks compare source bodies and order, not executed product tests.
+The small source bundle preserves the original port commit identities; current
+A-branch commits additionally maintain this repository's source manifest.
+Cargo features and all retained functions are unchanged at these stages.
+
+The subsequent owner/view change retains owned `Persisted<SYNC>` and its original
+store/group/flag field order. A crate-private `EngineSource` GAT projects
+`PersistedView<'a,SYNC>`, the single persistent Engine type shared by TCP and
+EmbeddedCommands. Existing Engine types get identity projection. Original
+Arc/Weak ownership, registration order, errors, WAL publication and guard bodies
+remain. Views are constructed in the owning worker/callback scope; they cannot
+escape into static worker captures. A real callback-unwind/reopen test was
+added to the existing private persistence tests, but has not yet run.
+
+The projection adds no allocation, dynamic dispatch or Arc reference-count
+operation itself. This is not a zero-runtime-cost claim: TCP's new store
+indirection and merged code generation/constant propagation must be measured
+in complete builds. Function relocation can also affect layout; no throughput,
+P99, CPU, RSS or binary-size gain is claimed. The integrated owner diff was
+independently checked after resolving the runtime/follower/reactor overlap;
+both ATOMIC_COMMANDS decisions and original initialization order remain.
+
+This checkpoint does not include Session D's lazy worker lifecycle branch.
+When combining it, retain the real backend Arc for lazy dispatch, project the
+view within the whole reactor loop, and preserve D's receiver/completion/release/
+wake ordering. Full and reduced capability compilation, persistence/fault gates,
+Lua Rust panic, distributed callback tests, and isolated full-feature TCP plus
+Embedded performance are still required before this architecture is accepted.

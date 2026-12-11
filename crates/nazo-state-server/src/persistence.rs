@@ -8,7 +8,7 @@ mod modules;
 mod tests;
 
 use crate::{
-    engine::Engine,
+    engine::{Engine, EngineSource},
     resp::{self, Args},
     resp_codec::RespVersion,
     session::Waiters,
@@ -486,12 +486,12 @@ fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<
     Ok(())
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
     let persistence = &shared.persistence;
-    recover(&**db, shared, &persistence.options())?;
+    db.with_engine(|db| recover(db, shared, &persistence.options()))?;
     let backend = Arc::downgrade(db);
     let waiters = Arc::downgrade(shared);
     persistence
@@ -499,7 +499,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         .set(Arc::new(move |epoch| {
             let db = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
             let shared = waiters.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-            run_job(&*db, &shared, epoch)
+            db.with_engine(|db| run_job(db, &shared, epoch))
         }))
         .map_err(|_| io::Error::other("snapshots already bound"))?;
     crate::shutdown::bind(db, shared)?;

@@ -5,7 +5,7 @@
 use crate::{
     Connection,
     admission::Permit,
-    engine::Engine,
+    engine::EngineSource,
     session::{Delivery, Waiters, Wake},
 };
 use std::{
@@ -89,7 +89,7 @@ impl Executor {
     }
 }
 
-pub(crate) fn install<E: Engine + Send + Sync + 'static>(
+pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
     db: Arc<E>,
     waiters: &Arc<Waiters>,
 ) -> io::Result<()> {
@@ -98,37 +98,39 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
-            while let Ok(mut task) = receiver.recv() {
-                let Some(waiters) = shared.upgrade() else {
-                    break;
-                };
-                let mut delivery = Delivery::remote(&waiters, task.wake.clone());
-                task.connection.script_worker = true;
-                task.connection.script_offload = false;
-                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    task.connection
-                        .step_with_session(&*db, 0, false, &mut delivery, task.slot)
-                }));
-                task.connection.script_worker = false;
-                let (result, panic) = match result {
-                    Ok(result) => (result, None),
-                    Err(panic) => (
-                        Err(io::Error::other("script execution worker terminated")),
-                        Some(panic),
-                    ),
-                };
-                task.completed.0.lock().unwrap().push(Finished {
-                    slot: task.slot,
-                    connection: task.connection,
-                    permit: task.permit,
-                    result,
-                });
-                waiters.scripts.executor.release(&waiters.clients);
-                task.wake.ready(task.slot);
-                if let Some(panic) = panic {
-                    std::panic::resume_unwind(panic);
+            db.with_engine(|db| {
+                while let Ok(mut task) = receiver.recv() {
+                    let Some(waiters) = shared.upgrade() else {
+                        break;
+                    };
+                    let mut delivery = Delivery::remote(&waiters, task.wake.clone());
+                    task.connection.script_worker = true;
+                    task.connection.script_offload = false;
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        task.connection
+                            .step_with_session(db, 0, false, &mut delivery, task.slot)
+                    }));
+                    task.connection.script_worker = false;
+                    let (result, panic) = match result {
+                        Ok(result) => (result, None),
+                        Err(panic) => (
+                            Err(io::Error::other("script execution worker terminated")),
+                            Some(panic),
+                        ),
+                    };
+                    task.completed.0.lock().unwrap().push(Finished {
+                        slot: task.slot,
+                        connection: task.connection,
+                        permit: task.permit,
+                        result,
+                    });
+                    waiters.scripts.executor.release(&waiters.clients);
+                    task.wake.ready(task.slot);
+                    if let Some(panic) = panic {
+                        std::panic::resume_unwind(panic);
+                    }
                 }
-            }
+            });
         })?;
     waiters
         .scripts

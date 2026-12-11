@@ -1,6 +1,6 @@
 //! Server lifecycle: quiesce writes, wait for replicas, flush, then stop owners.
 use crate::{
-    engine::Engine,
+    engine::EngineSource,
     resp::{self, Args},
     session::Waiters,
 };
@@ -181,7 +181,7 @@ impl Shutdown {
     }
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
@@ -194,68 +194,68 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             let (Some(db), Some(shared)) = (backend.upgrade(), waiters.upgrade()) else {
                 return;
             };
-            let shutdown = &shared.shutdown;
-            // Admission has its own generation so an aborted attempt cannot reopen
-            // writes after another connection has already requested a new shutdown.
-            shared.clients.shutdown_request(attempt.generation);
-            let busy = shared.clients.script_busy_message().is_some();
-            if !busy {
-                shared
-                    .clients
-                    .shutdown_quiesce(&*db, attempt.generation, false);
-            }
-            let mut quiesced = !busy;
-            let result = (|| -> io::Result<()> {
-                let timeout = shared.persistence.options().shutdown_timeout;
-                if !flags.now && timeout != 0 && !shared.primary.shutdown_ready() {
-                    let deadline = Instant::now() + Duration::from_secs(timeout);
-                    *attempt.deadline.lock().unwrap() = Some(deadline);
-                    attempt.phase.store(WAITING, Ordering::Release);
-                    shared.primary.getack();
-                    shared.primary.flush_getack(&shared.clients);
-                    loop {
-                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+            db.with_engine(|db| {
+                let shutdown = &shared.shutdown;
+                // Admission has its own generation so an aborted attempt cannot reopen
+                // writes after another connection has already requested a new shutdown.
+                shared.clients.shutdown_request(attempt.generation);
+                let busy = shared.clients.script_busy_message().is_some();
+                if !busy {
+                    shared
+                        .clients
+                        .shutdown_quiesce(db, attempt.generation, false);
+                }
+                let mut quiesced = !busy;
+                let result = (|| -> io::Result<()> {
+                    let timeout = shared.persistence.options().shutdown_timeout;
+                    if !flags.now && timeout != 0 && !shared.primary.shutdown_ready() {
+                        let deadline = Instant::now() + Duration::from_secs(timeout);
+                        *attempt.deadline.lock().unwrap() = Some(deadline);
+                        attempt.phase.store(WAITING, Ordering::Release);
+                        shared.primary.getack();
+                        shared.primary.flush_getack(&shared.clients);
+                        loop {
+                            if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                                return Err(io::Error::other("shutdown aborted"));
+                            }
+                            if shared.primary.shutdown_ready() || Instant::now() >= deadline {
+                                break;
+                            }
+                            std::thread::park_timeout(Duration::from_millis(10));
+                        }
+                    }
+                    // Linearize ABORT against the irreversible durability/exit stage.
+                    {
+                        let active = shutdown.active.lock().unwrap();
+                        if !active
+                            .as_ref()
+                            .is_some_and(|current| Arc::ptr_eq(current, &attempt))
+                        {
                             return Err(io::Error::other("shutdown aborted"));
                         }
-                        if shared.primary.shutdown_ready() || Instant::now() >= deadline {
-                            break;
-                        }
-                        std::thread::park_timeout(Duration::from_millis(10));
+                        attempt.phase.store(FINISHING, Ordering::Release);
                     }
-                }
-                // Linearize ABORT against the irreversible durability/exit stage.
-                {
-                    let active = shutdown.active.lock().unwrap();
-                    if !active
-                        .as_ref()
-                        .is_some_and(|current| Arc::ptr_eq(current, &attempt))
-                    {
-                        return Err(io::Error::other("shutdown aborted"));
+                    // NOSAVE may stop a write-producing Lua loop, but only after the
+                    // grace period can no longer be aborted. ABORT preserves that loop.
+                    if busy {
+                        shared.scripts.shutdown();
                     }
-                    attempt.phase.store(FINISHING, Ordering::Release);
+                    shared.failover.abort(&shared);
+                    shared
+                        .clients
+                        .shutdown_quiesce(db, attempt.generation, true);
+                    quiesced = true;
+                    let save = flags.save && !shared.sentinel_mode();
+                    shared.persistence.shutdown(db, &shared, save, flags.force)
+                })();
+                let failed = result.is_err();
+                shutdown.finish(&shared, &attempt, result);
+                if failed {
+                    shared
+                        .clients
+                        .shutdown_resume(db, attempt.generation, quiesced);
                 }
-                // NOSAVE may stop a write-producing Lua loop, but only after the
-                // grace period can no longer be aborted. ABORT preserves that loop.
-                if busy {
-                    shared.scripts.shutdown();
-                }
-                shared.failover.abort(&shared);
-                shared
-                    .clients
-                    .shutdown_quiesce(&*db, attempt.generation, true);
-                quiesced = true;
-                let save = flags.save && !shared.sentinel_mode();
-                shared
-                    .persistence
-                    .shutdown(&*db, &shared, save, flags.force)
-            })();
-            let failed = result.is_err();
-            shutdown.finish(&shared, &attempt, result);
-            if failed {
-                shared
-                    .clients
-                    .shutdown_resume(&*db, attempt.generation, quiesced);
-            }
+            });
         }))
         .map_err(|_| io::Error::other("shutdown already bound"))?;
     Ok(())
