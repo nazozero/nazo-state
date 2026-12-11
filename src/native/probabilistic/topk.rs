@@ -176,9 +176,9 @@ impl<'a> TopK<'a> {
                     // Every draw is nonnegative, so an exact zero probability
                     // cannot change this counter. SplitMix64's mixed output
                     // does not feed back into its additive state transition.
-                    self.random = self.random.wrapping_add(
-                        0x9e3779b97f4a7c15u64.wrapping_mul(u64::from(amount)),
-                    );
+                    self.random = self
+                        .random
+                        .wrapping_add(0x9e3779b97f4a7c15u64.wrapping_mul(u64::from(amount)));
                 } else {
                     for remaining in (1..=amount).rev() {
                         if self.random() < likelihood {
@@ -486,8 +486,7 @@ mod tests {
             let likelihood = if count < 256 {
                 decay.powf(f64::from(count))
             } else {
-                decay.powf(255.).powf(f64::from(count / 255))
-                    * decay.powf(f64::from(count % 255))
+                decay.powf(255.).powf(f64::from(count / 255)) * decay.powf(f64::from(count % 255))
             };
             assert_eq!(likelihood, 0.);
             for depth in [1, 3, 5] {
@@ -541,8 +540,7 @@ mod tests {
         const STEP: u64 = 0x9e3779b97f4a7c15;
         const COUNT: u32 = 2048;
         assert_eq!(
-            0.5f64.powf(255.).powf(f64::from(COUNT / 255))
-                * 0.5f64.powf(f64::from(COUNT % 255)),
+            0.5f64.powf(255.).powf(f64::from(COUNT / 255)) * 0.5f64.powf(f64::from(COUNT % 255)),
             0.,
         );
         assert_ne!(hash32(b"resident", 1919), hash32(b"challenger", 1919));
@@ -592,8 +590,7 @@ mod tests {
             let likelihood = if count < 256 {
                 decay.powf(f64::from(count))
             } else {
-                decay.powf(255.).powf(f64::from(count / 255))
-                    * decay.powf(f64::from(count % 255))
+                decay.powf(255.).powf(f64::from(count / 255)) * decay.powf(f64::from(count % 255))
             };
             assert_eq!(likelihood.to_bits(), 1);
             let mut initial = TopK::new(1, 1, 1, decay).unwrap();
