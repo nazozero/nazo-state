@@ -18,7 +18,8 @@ fn validate(arguments: &[&[u8]]) -> (bool, Vec<u8>) {
 
 #[test]
 fn family_validation_preserves_exact_errors_and_subcommand_identity() {
-    let cases: &[(&[&[u8]], bool, &[u8])] = &[
+    type Case<'a> = (&'a [&'a [u8]], bool, &'a [u8]);
+    let cases: &[Case<'_>] = &[
         (
             &[b"FUNCTION"],
             false,

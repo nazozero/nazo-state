@@ -26,7 +26,9 @@ fn fields<'a, 'b>(value: &'b Frame<'a>) -> Vec<(&'b Frame<'a>, &'b Frame<'a>)> {
         Frame::Array(entries) => {
             assert_eq!(entries.len() % 2, 0);
             entries
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|pair| (&pair[0], &pair[1]))
                 .collect()
         }
