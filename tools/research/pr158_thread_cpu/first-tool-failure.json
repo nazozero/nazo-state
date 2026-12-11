@@ -1,0 +1,18 @@
+{
+  "run": 48824376618,
+  "job": 150121491081,
+  "source": "8039ec769646491933d0dee24cedc49eb61bb6ec",
+  "artifact": {
+    "id": 16545021008,
+    "bytes": 151025,
+    "sha256": "cfbf5e226ac32d4803b45d28476da12f08ecb42b11aec4360b54d83181a08221"
+  },
+  "actual": "parent build succeeded; exact tests 0; candidate not reached in full-debug",
+  "cause": "Cargo -vv prints third-party CARGO_PKG_DESCRIPTION across multiple lines; shlex applied before crate filtering failed with No closing quotation",
+  "repair": "Only actual first-party target records are tokenized. Absent or malformed target records remain errors. Original 448049-byte stderr independently yields two correct O0 native/service records.",
+  "sources_unchanged": [
+    "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+    "3481376b639b873f18705ef82657bb5cc13c8dfd"
+  ],
+  "product_execution_claim": false
+}

@@ -11,6 +11,15 @@ import run_gate
 
 
 class Controls(unittest.TestCase):
+    def test_multiline_dependency_environment_precedes_actual_target(self):
+        dependency = "Running `CARGO_PKG_DESCRIPTION='first line\nsecond line' /toolchain/rustc --crate-name dependency src/lib.rs`\n"
+        target = 'Running `/toolchain/rustc --crate-name nazo_state_server --test -C embed-bitcode=no src/lib.rs`'
+        self.assertEqual(len(run_gate.verify_compiler_profile(dependency+target, 'debug', unit_test=True)), 1)
+        with self.assertRaises(ValueError):
+            run_gate.verify_compiler_profile(dependency, 'debug', unit_test=True)
+        with self.assertRaises(ValueError):
+            run_gate.verify_compiler_profile(target.replace('src/lib.rs', "'unterminated"), 'debug', unit_test=True)
+
     def test_actual_optimized_compiler_flags_reject_drift(self):
         line = "Running `/toolchain/rustc --crate-name nazo_state_server --test -C opt-level=3 -C codegen-units=128 -C debug-assertions=off -C embed-bitcode=no src/lib.rs`"
         self.assertEqual(len(run_gate.verify_compiler_profile(line, 'optimized', unit_test=True)), 1)

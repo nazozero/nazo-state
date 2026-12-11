@@ -10765,6 +10765,10 @@
       "bytes": 2133,
       "sha256": "a6ba236e87c3e76936d3bb99ed1140a7d0b0e1bdbd129dce0cd84850ecf78041"
     },
+    "tools/research/pr158_thread_cpu/first-tool-failure.json": {
+      "bytes": 866,
+      "sha256": "968c7d64722c4af077a1892444ef3a9c084fda7f0fd618b07fa17dab730b9963"
+    },
     "tools/research/pr158_thread_cpu/pair.json": {
       "bytes": 824,
       "sha256": "7f6fb506088a5d767617ff1551be9eef875c497f43946c7684935433e12fbd37"
@@ -10774,12 +10778,12 @@
       "sha256": "957d51aa6e2c27068ed5dabaabeba6244a8217c60368e0d063ee8f83446a1742"
     },
     "tools/research/pr158_thread_cpu/run_gate.py": {
-      "bytes": 11477,
-      "sha256": "501242ebf03742e4a6525ca6b411e5459008c1b69e038124fcc718c21ec29600"
+      "bytes": 11796,
+      "sha256": "87870caa8fdd83b19605fa2bfb995eadac77770f6cd41a2f7c77214a80bf97f3"
     },
     "tools/research/pr158_thread_cpu/test_controls.py": {
-      "bytes": 3759,
-      "sha256": "3794fd2511625d5906328d6c5a9f2cf568408a17aee3d6d2b6ff3ba62f58d829"
+      "bytes": 4484,
+      "sha256": "d3d87f3231052657b44cb0229e7dfe38209675e7f89b7e569bb51ea8eb60400d"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

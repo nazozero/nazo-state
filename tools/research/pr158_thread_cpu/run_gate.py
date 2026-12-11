@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import signal
@@ -65,7 +66,10 @@ def verify_compiler_profile(stderr, profile, *, unit_test):
     """Verify actual first-party rustc flags, independently of requested Cargo args."""
     commands = []
     for line in stderr.splitlines():
-        if 'Running `' not in line:
+        # Cargo -vv includes multi-line third-party package descriptions in
+        # the shell environment. Only tokenize actual first-party rustc
+        # records; malformed target records still fail instead of being ignored.
+        if 'Running `' not in line or not re.search(r'--crate-name (?:nazo_state|nazo_state_server)(?: |$)', line):
             continue
         words = shlex.split(line.split('Running `', 1)[1].rsplit('`', 1)[0])
         if '--crate-name' not in words:
