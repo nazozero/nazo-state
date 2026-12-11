@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 8668,
-      "sha256": "07113e0b27f52a57f0ad1687bf2de236dded0c46bfe2dffc8762f74127e866aa"
+      "bytes": 11529,
+      "sha256": "11a5b49de155efe60dfa44dd98a0c562076c1e67ea457cdaac964fede4f2b5d9"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -8928,6 +8928,10 @@
     "tools/acceptance/write_contract_probe.c": {
       "bytes": 4886,
       "sha256": "d9e6a41b5e9b93df93a6d927f97968ee80f050c23e54c39faee64f47b3348f43"
+    },
+    "tools/check_lua_feature_closure.py": {
+      "bytes": 10223,
+      "sha256": "600e57f1c060a94334069352b5cb3ab98cb16185e6f40a93160444aeb064a67d"
     },
     "tools/check_rust_dependencies.py": {
       "bytes": 6728,

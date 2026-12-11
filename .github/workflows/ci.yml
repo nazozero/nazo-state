@@ -55,6 +55,10 @@ jobs:
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --lib --test tcp --test json_capability json_capability_ --locked -- --test-threads=1
       - name: Check the combined reduced capability boundary
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands --test json_capability capability_ --locked -- --test-threads=1
+      - name: Check the disabled Lua capability on metadata, native stores and TCP
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --lib --test lua_capability --test tcp lua_capability_ --locked -- --test-threads=1
+      - name: Check Lua isolation with the other independent capabilities enabled
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,vector,probabilistic,sentinel --lib --test lua_capability --test tcp lua_capability_ --locked -- --test-threads=1
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
@@ -67,6 +71,54 @@ jobs:
         with:
           name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
           path: target/rust-dependencies.json
+          if-no-files-found: warn
+
+  lua-normal-closure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - variant: minimal
+            features: ''
+          - variant: independent-capabilities
+            features: json,vector,probabilistic,sentinel
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Build and verify only the selected normal server targets
+        shell: bash
+        run: |
+          closure_target="$RUNNER_TEMP/lua-normal-${{ matrix.variant }}-target"
+          closure_output="$RUNNER_TEMP/lua-normal-${{ matrix.variant }}-evidence"
+          closure_features='${{ matrix.features }}'
+          python3 tools/check_lua_feature_closure.py prepare --features "$closure_features" --target-dir "$closure_target" --output "$closure_output"
+          rustc +1.100.0 -vV > "$closure_output/rustc-version.txt"
+          cargo +1.100.0 -V > "$closure_output/cargo-version.txt"
+          closure_args=(--locked -p nazo-state-server --no-default-features)
+          if [[ -n "$closure_features" ]]; then
+            closure_args+=(--features "$closure_features")
+          fi
+          cargo +1.100.0 tree "${closure_args[@]}" --edges normal,build --prefix none > "$closure_output/normal-build-tree.txt" 2> "$closure_output/tree.stderr.log"
+          cargo +1.100.0 build "${closure_args[@]}" --lib --bin nazo-state-server --message-format=json --target-dir "$closure_target" > "$closure_output/build.jsonl" 2> "$closure_output/build.stderr.log"
+          python3 tools/check_lua_feature_closure.py check --features "$closure_features" --target-dir "$closure_target" --output "$closure_output"
+      - name: Retain selected normal closure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-normal-closure-${{ matrix.variant }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lua-normal-${{ matrix.variant }}-evidence
           if-no-files-found: warn
 
   optimized-correctness:
