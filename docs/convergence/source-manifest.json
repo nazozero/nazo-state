@@ -1534,8 +1534,8 @@
       "sha256": "ab3f5d8f8def8b1c6f0fe6f60d6713d361961fff1c991d4cbd336ec1dea0a215"
     },
     "crates/nazo-state-server/tests/lua_runtime.rs": {
-      "bytes": 5494,
-      "sha256": "041c0cb5db47c745f8431c6cd32bc0e0f689affe0c6903593b1e3236677ee35f"
+      "bytes": 5553,
+      "sha256": "737a0b31957f92fdc5019d7b6e2cc3f6064b3e3898d7882394d72faf99839496"
     },
     "crates/nazo-state-server/tests/lua_trace_hooks.rs": {
       "bytes": 6357,
@@ -1558,8 +1558,8 @@
       "sha256": "61c4213e99ed68f179362664c7a54ad54ad8a3451fc3218895bc8b18fe7e7142"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 81434,
-      "sha256": "b5240425fdbde1a0ce7adb554646919eb59429ae276b483f4e6d50f9a6251399"
+      "bytes": 81485,
+      "sha256": "53e84c78144eb57e8528bb541c0126fce377665313ff26e203eaf8e2a6ff6798"
     },
     "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs": {
       "bytes": 6207,
@@ -1568,6 +1568,10 @@
     "crates/nazo-state-server/tests/protocol/replication_capability.rs": {
       "bytes": 6323,
       "sha256": "259c917a6b73074485c057add05580f1e9a17a1a240b74c939fb49c2506b5753"
+    },
+    "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
     },
     "crates/nazo-state-server/tests/protocol/search.rs": {
       "bytes": 5515,
@@ -1624,6 +1628,18 @@
     "crates/nazo-state-server/tests/session_routes.rs": {
       "bytes": 4382,
       "sha256": "d6c4fb699d7419abebfbb24c9ed4c396e352c95df0629d874cd28ca3ef20bf8e"
+    },
+    "crates/nazo-state-server/tests/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "crates/nazo-state-server/tests/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
     },
     "crates/nazo-state-server/tests/support/family_contract.rs": {
       "bytes": 8445,
@@ -1872,6 +1888,14 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-on-demand-common-oracle.json": {
+      "bytes": 3085,
+      "sha256": "c173c649f64437c3950ea88fca42c0874dfccbb4a5f0878b2040f33940da273b"
+    },
+    "docs/convergence/lua-on-demand-common-oracle.md": {
+      "bytes": 3601,
+      "sha256": "3a9239d2d58bdefb86ec3ec218d4d67f7c1f5a3b6b82a491dcb30bab90d4e5d5"
     },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,

@@ -5,6 +5,8 @@ mod lua_bootstrap;
 mod lua_capability;
 mod probabilistic_capability;
 mod replication_capability;
+#[cfg(feature = "lua")]
+mod script_cache_contract;
 #[cfg(feature = "search")]
 mod search;
 mod search_capability;

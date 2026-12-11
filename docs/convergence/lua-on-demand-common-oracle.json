@@ -1,0 +1,78 @@
+{
+  "base_commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "common_test_sources": {
+    "crates/nazo-state-server/tests/lua_runtime.rs": {
+      "bytes": 5553,
+      "sha256": "737a0b31957f92fdc5019d7b6e2cc3f6064b3e3898d7882394d72faf99839496"
+    },
+    "crates/nazo-state-server/tests/protocol/mod.rs": {
+      "bytes": 81485,
+      "sha256": "53e84c78144eb57e8528bb541c0126fce377665313ff26e203eaf8e2a6ff6798"
+    },
+    "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "crates/nazo-state-server/tests/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "crates/nazo-state-server/tests/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    },
+    "crates/nazo-state-server/tests/tcp.rs": {
+      "bytes": 23035,
+      "sha256": "757c3107944f919c8fa0c49e5caa9ff85dad4b19b6c3c2263296af0a9064b211"
+    }
+  },
+  "coverage": {
+    "cells": 12,
+    "modes": [
+      "memory",
+      "write",
+      "sync"
+    ],
+    "paths": [
+      "embedded",
+      "tcp"
+    ],
+    "protocols": [
+      "RESP2",
+      "RESP3"
+    ]
+  },
+  "exact_targets": {
+    "lua_runtime": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+    "tcp": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage"
+  },
+  "existing_entry_files_recovered_by_removing_only_added_module_declarations": true,
+  "feature_boundary": "existing lua_runtime file gate preserved; only new TCP module has a lua gate",
+  "inherited_files_byte_identical": {
+    "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "crates/nazo-state-server/tests/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "crates/nazo-state-server/tests/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    }
+  },
+  "inherited_oracle_commit": "4d6bb451020e2b528fca8f189ef9521b7769dbc0",
+  "ordinary_tcp_harness_unchanged": true,
+  "required_next": "same optimized public targets on both immutable native arms in isolated Actions",
+  "schema": "pr158.lua-on-demand-common-oracle.v1",
+  "validation": "native Git byte comparisons and rustfmt syntax/formatting only; no local Rust build or product execution"
+}
