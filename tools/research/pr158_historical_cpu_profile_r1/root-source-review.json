@@ -1,0 +1,55 @@
+{
+  "schema": "pr158-historical-profile-root-source-review-r1",
+  "complete": true,
+  "frozen_files_checked": 15,
+  "exact_original_measurement_files": 3,
+  "artifact_selected_member_pins": 7,
+  "fixed_case_count": 24,
+  "pure_text_parser_fixture_negatives_rejected": 15,
+  "parser_fixture_sha256": "18fa6cb75a90e04a8ca553a55a1a39b540d35eab8b9565afe41e40d70dbd65b3",
+  "actual_perf_or_product_executions": 0,
+  "runtime_or_product_helper_imports_by_review": 0,
+  "same_uid_direct_children_only": true,
+  "signal_only_unreaped_owned_children_or_leader": true,
+  "quiescent_before_archive": true,
+  "API_credential_never_forwarded_to_signed_blob_or_products": true,
+  "reviewed_files": [
+    "profile_adapter.py",
+    "cell.py",
+    "ci.py",
+    "artifact.py",
+    "perf_parse.py",
+    "parser-fixtures.py",
+    "pr158-historical-cpu-profile-r1.yml",
+    "README.md",
+    "plan.json"
+  ],
+  "remaining_actual_gates": [
+    "Installed perf user-only event availability and monotonic timestamps",
+    "Actual ping/enable/disable ACK behavior",
+    "Actual perf sample-index grammar and source frames",
+    "No lost records; cleanup and archive completion"
+  ],
+  "limits": [
+    "cpu-clock:u samples user mode only; kernel and total CPU remain separate original measurements",
+    "499Hz and 8192-byte DWARF stack perturb execution and can miss or truncate frames",
+    "No sampled throughput acceptance, no e08 result, no cross-host pooling",
+    "Kernel/perf capability is unexecuted; no silent alternate event or privilege mode"
+  ],
+  "primary_contract_reference": {
+    "url": "https://github.com/torvalds/linux/blob/v6.8/tools/perf/Documentation/perf-record.txt",
+    "retrieved_via_GitHub": true,
+    "confirmed": [
+      "control descriptors and ack newline",
+      "ping enable disable commands",
+      "delay=-1 disabled start",
+      "strict-freq",
+      "CLOCK_MONOTONIC"
+    ]
+  },
+  "preparation_failure": {
+    "kind": "TypeError in first offline root checker",
+    "detail": "The external stream receipt members field is a count; actual rows are in files. No parser, profiler or product ran before that schema correction."
+  },
+  "status": "Ready for real diagnostic CI; no product optimization accepted."
+}

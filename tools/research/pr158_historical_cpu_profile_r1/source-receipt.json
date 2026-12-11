@@ -1,0 +1,91 @@
+{
+  "actual_product_or_tool_execution": false,
+  "compiler_execution": false,
+  "complete": true,
+  "files": {
+    "README.md": {
+      "bytes": 8218,
+      "sha256": "17944a9ee276c07beeceba54472b134008b4b7207ed15b7c5786fa94ae3e51b4"
+    },
+    "artifact-pins.json": {
+      "bytes": 3383,
+      "sha256": "b8b8947a9c71ed1566459556056917c9bf84536b02f581ca0542c1ca09d12f13"
+    },
+    "artifact.py": {
+      "bytes": 9407,
+      "sha256": "b1b2b093e29bc67addaf52ef76d41e1e20f9c4917c0b244d00c1f8da66f25147"
+    },
+    "author-static-proof.json": {
+      "bytes": 3953,
+      "sha256": "aaf38a343e5d94f05261fdfd184ff5cc35c2d47ee3edea9ab9221b5798d55558"
+    },
+    "cell.py": {
+      "bytes": 7191,
+      "sha256": "5d511bd95395fc6064c6396753e64423fe9855b1bcb1e2920e019afaee271074"
+    },
+    "ci.py": {
+      "bytes": 10927,
+      "sha256": "2ba09cce1b8240ac215bc7b004e11f0133d1317c2c8fa60976695dcb6360fb33"
+    },
+    "deployment.json": {
+      "bytes": 4424,
+      "sha256": "1bcb091cb28a5d10fee3651d7811cb8c63d174fc818b77a7ec253c905b1e2256"
+    },
+    "engine-ci-branch-exclusion.yml": {
+      "bytes": 15277,
+      "sha256": "a11a9c2915652177351a0ee48b9d1bfbf141e1464f6fae82757cc412684326f3"
+    },
+    "frozen/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "frozen/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "frozen/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "parser-fixtures.py": {
+      "bytes": 3294,
+      "sha256": "5e4dd1e0ea8d522df7d2ec243600370cf0d1314705428065d3bc1c76e1740477"
+    },
+    "perf_parse.py": {
+      "bytes": 2335,
+      "sha256": "72206963f151d17e2ee04add43169e78cc2b9b848d9a6cde825cfc2046aafc27"
+    },
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "pr158-historical-cpu-profile-r1.yml": {
+      "bytes": 2095,
+      "sha256": "f8e3e1767e0b3403239c56553abfd89d73997201038fe248631e0696b0d1cd48"
+    },
+    "profile_adapter.py": {
+      "bytes": 17404,
+      "sha256": "17ddff72d4957accf33298665437011980047a8df79d338edeab961ca4da0249"
+    },
+    "publication-files.json": {
+      "bytes": 154811,
+      "sha256": "3933256fceee3d6c0a47e6247683e302c8ec7362b0fd31e81b018a5108a6df5f"
+    },
+    "source-pins.json": {
+      "bytes": 2122,
+      "sha256": "3e6cc7f3005621afde3a069d607562d7187e8c5b0d3041f2e06b345ebbed3380"
+    },
+    "topology.py": {
+      "bytes": 1453,
+      "sha256": "e80e928bb93f06d123523a16abe5977b30a71a950615aa538a7a7272273acc74"
+    }
+  },
+  "helper_import_or_execution": false,
+  "root_publication_required": true,
+  "schema": "pr158-historical-cpu-profile-source-receipt-r1",
+  "status": "frozen source-only; independent peer and actual CI pending"
+}

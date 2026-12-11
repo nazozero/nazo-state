@@ -1,0 +1,89 @@
+{
+  "actual_fixtures_run": false,
+  "all_7_member_pins_equal_to_preserved_stream_verification": true,
+  "cells": 24,
+  "complete": true,
+  "engine_ci_change": {
+    "after": {
+      "bytes": 15277,
+      "sha256": "a11a9c2915652177351a0ee48b9d1bfbf141e1464f6fae82757cc412684326f3"
+    },
+    "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "before": {
+      "bytes": 15207,
+      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+    },
+    "only_change": "exclude only this diagnostic research push branch; no product jobs altered"
+  },
+  "frequency_request": {
+    "is_performance_claim": false,
+    "prior_discussion_hz": 997,
+    "selected_hz": 499
+  },
+  "frozen_copies": {
+    "driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    }
+  },
+  "inherited_cases_equal_after_reversing_only_ms_and_provenance_field": true,
+  "known_limits": [
+    "Historical 6b/7b only, no current e08 acceptance",
+    "Profiler/controller compete on original client/controller mask; throughput diagnostic only",
+    "Sampling window envelopes snapshot/barrier gaps, not instruction-exact timed interval",
+    "8192-byte DWARF stack capture and sampled source evidence do not prove every frame complete",
+    "No actual kernel event/ACK/parser/report compatibility has yet been observed"
+  ],
+  "normal_original_child_adapters": [
+    "measurement.subprocess proxy preserves Popen command/env/preexec; forbids unexpected Memory reopen run",
+    "process_metrics.snapshot controls the same direct target PID before delegating to the exact original snapshot",
+    "cell_directory retains private temporary files; original archive deferred to proven cleanup"
+  ],
+  "original_manifest_roles_and_actual_3x2_compiler_settings_checked": true,
+  "owned_exact": {
+    "bytes": 3680,
+    "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+  },
+  "ownership_static_paths": [
+    "Popen attempt recorded before creation, successful Popen registered before group check",
+    "ready already checked by original run_cell before disabled perf attach",
+    "partial attach/control/error propagates through original product finally and adapter recorder cleanup",
+    "every explicit child signal preceded by poll is None; once reaped only wait/status/absence",
+    "report utilities run only after original products and recorder are reaped",
+    "live leader group scan after known children wait; unknown members forbid original raw hashing",
+    "outer unchanged owned.py checks group absence after leader reap; unknown group forbids compression/copy/hash",
+    "perf raw compression only after outer quiescence and verified decoded SHA before deleting raw copy"
+  ],
+  "parser_fixture_scope": "synthetic exact grammar and 15 rejection cases (11 sample + 4 stack), future CI only",
+  "python_ast_parse_files": [
+    "artifact.py",
+    "cell.py",
+    "ci.py",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "parser-fixtures.py",
+    "perf_parse.py",
+    "profile_adapter.py",
+    "topology.py"
+  ],
+  "schema": "pr158-historical-cpu-profile-author-static-proof-r1",
+  "scope": "Author static bytes/AST/identity only. No helper import/execution, parser fixture execution, perf, product, driver or compiler run. Independent review and actual CI remain pending.",
+  "selected_cases": [
+    "01-native-memory-get-v32-p16",
+    "02-native-memory-set-v32-p16",
+    "04-native-memory-mixed50-v32-p16",
+    "07-native-memory-queue8-v32-p16",
+    "17-tcp4-memory-get-v64-p16",
+    "18-tcp4-memory-set-v64-p16"
+  ],
+  "topology_function_ast_equal": true
+}
