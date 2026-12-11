@@ -7109,6 +7109,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-e-20261211/knn/README.md": {
+      "bytes": 2336,
+      "sha256": "578c9dadf21c479b084b7ee99e76cf4167efa218dd0289bc311106c3611223b7"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8294,8 +8298,8 @@
       "sha256": "751e8a698c2e771ae4f27ebdd69efb931f211de0507ad43c0288cb8551d4e8c7"
     },
     "src/native/search.rs": {
-      "bytes": 92390,
-      "sha256": "d65bac839ad96879f3cfaa60531b76387cba988d8f0d6d64cb18553cc26da0fa"
+      "bytes": 93058,
+      "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
     },
     "src/native/search/expression.rs": {
       "bytes": 29474,
@@ -8576,6 +8580,10 @@
     "src/native/search/vector_score_tests.rs": {
       "bytes": 5646,
       "sha256": "0a50604a352a17648684a61a433a23fc112fb21943a541ca24116bc6ccff33e1"
+    },
+    "src/native/search/vector_selection_tests.rs": {
+      "bytes": 19539,
+      "sha256": "2bcedaad84bb3b33c3aa129be5845a04b72b3c3d678d1b23d5032860d95cb0e1"
     },
     "src/native/set.rs": {
       "bytes": 8131,
