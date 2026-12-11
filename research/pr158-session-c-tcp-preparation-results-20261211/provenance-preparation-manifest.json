@@ -1,0 +1,118 @@
+{
+  "actual_run_artifact_audited": false,
+  "archive": {
+    "bytes": 221620,
+    "path": "provenance-preparation-20261211.tar.xz",
+    "sha256": "8f008b105b9d0dd025e1340a198b9a0c98651883f21f78e151389fcfa76ee399"
+  },
+  "compiler_product_tcp_executed_locally": false,
+  "file_count": 25,
+  "files": {
+    "PREPARATION.json": {
+      "bytes": 4438,
+      "sha256": "cd5a89ae3d5b5ef303ff5864f730260ed1dd2d454e67e2109fb69a32e0ced772"
+    },
+    "README.md": {
+      "bytes": 6442,
+      "sha256": "835c3b1291530cc1cebc62d85f0a01388b8b52cc94722e09d304ea6a3bf17a69"
+    },
+    "audit_provenance.py": {
+      "bytes": 36389,
+      "sha256": "ae17202ac405df684a6246083d164b31aaccfafb489daf5442bea1ab5e4cbf00"
+    },
+    "evidence_primitives.py": {
+      "bytes": 13549,
+      "sha256": "fea39cddef38a5303df1a540d07c11ebbc53f49cf81f946e0185c2d3917b116b"
+    },
+    "model-v1/construction-failure.json": {
+      "bytes": 326,
+      "sha256": "c155735fcb7da0c87d7ddc95024679ea90d5557a6714343a3e9d7965214137f8"
+    },
+    "model-v2/SYNTHETIC-duplicate-member.zip": {
+      "bytes": 220,
+      "sha256": "11859dcac4e22f1a8717d0a7f201fd460e0c5ffd42320bd13192238d1edf3ee4"
+    },
+    "model-v2/SYNTHETIC-positive.zip": {
+      "bytes": 328,
+      "sha256": "7a350021b95f8ba0cdcfdf85110ada5638713d07c9cb906c77a7cb5ce493939f"
+    },
+    "model-v2/SYNTHETIC-traversal-member.zip": {
+      "bytes": 139,
+      "sha256": "4830caf7bc80c763dd43295322971fb8deb92e7fcf8e11b08b367d0611d34729"
+    },
+    "model-v2/result.json": {
+      "bytes": 11121,
+      "sha256": "981ab5874c9e559d9b5a43ee9510b48e9b7d2bd82fe5b3f75fafce1e91677383"
+    },
+    "model-v3/SYNTHETIC-duplicate-member.zip": {
+      "bytes": 220,
+      "sha256": "79f8379e6de96a47f1dd29c8cdd9c2d562955dd4f4dcfb061222d29924f9118d"
+    },
+    "model-v3/SYNTHETIC-positive.zip": {
+      "bytes": 328,
+      "sha256": "52ed244b3554f993bbc866df5c4f92adb1588620ab23537c845c1d421d06702b"
+    },
+    "model-v3/SYNTHETIC-traversal-member.zip": {
+      "bytes": 139,
+      "sha256": "6f5255020c5ead366e3331fd21c5430408d9a4048e97b0b4c0577befb4086c58"
+    },
+    "model-v3/result.json": {
+      "bytes": 11121,
+      "sha256": "5876567f040756ac1adb1ffe0068dad21ebd3a592f01e3b80d93b1a3f00afca9"
+    },
+    "model_check.py": {
+      "bytes": 7989,
+      "sha256": "e80b2578b845c4536e0b43440593b16785c13f756b607de737f54094cb2d4284"
+    },
+    "oracle-anchors.json": {
+      "bytes": 4184,
+      "sha256": "d07e884c53b940c9d3544a4b345a05b4b5118143f194699da117cfa15732ad3c"
+    },
+    "protocol_checks.py": {
+      "bytes": 14381,
+      "sha256": "7ee8fadaeaf98961a6f01cbbf3538d6e5e845fb501dfe3fb6525e329fcaed193"
+    },
+    "published-study.json": {
+      "bytes": 80456,
+      "sha256": "1ac832142fc547bb2d7cc3bb5723f6c9918c9cc5c4f249d3449b06c7a2a92f7b"
+    },
+    "source-anchors.json": {
+      "bytes": 625546,
+      "sha256": "a7e9c960b677b2344c9a021065cfb4662bc3030324307e505db689694c0d203b"
+    },
+    "source-inputs/baseline-git-tree.z": {
+      "bytes": 251362,
+      "sha256": "cabc144b3fb110d12eccc12d905e9ee15623555cf659303d3fdf6aacbe1da267"
+    },
+    "source-inputs/baseline-source-manifest.json": {
+      "bytes": 414348,
+      "sha256": "6a1d54176e5c0dafe54a1f416a7f328840af0774af504314906b14889925e89d"
+    },
+    "source-inputs/candidate-git-tree.z": {
+      "bytes": 251362,
+      "sha256": "c220191d54062c7991dc7a18ab7df2ebf912ad74f749c83ec2fde4e874d7e81f"
+    },
+    "source-inputs/candidate-source-manifest.json": {
+      "bytes": 414348,
+      "sha256": "cdc0404cde7193528e8420ff7447f3b1ff204bfcbe0daa2419b78feaa477c5b6"
+    },
+    "source-inputs/fetch-identities.json": {
+      "bytes": 629,
+      "sha256": "3688bcfb8605ddc6575108bfb80f743b67e4ed0c44621ab5622d944645617b78"
+    },
+    "source-inputs/intermediate-git-tree.z": {
+      "bytes": 251362,
+      "sha256": "bda8e15df535c0f731dff8afb3c21b3b1f18366495963d70c2a2ae55e81b72e4"
+    },
+    "source-inputs/intermediate-source-manifest.json": {
+      "bytes": 414348,
+      "sha256": "bbaaa10fb723f8de50cdc3b712316232c9dc89531f87d8438c072f2dfbf50b29"
+    }
+  },
+  "initial_auditor_construction_failure_preserved": true,
+  "model_checks": 27,
+  "research_commit": "ed9bff056cebebd3fb28d05e72832293cdb5a5e5",
+  "schema": "session-c-independent-provenance-preparation-v1",
+  "snapshot_clock_tool": "2026-12-11 16:46:57 UTC",
+  "uncompressed_bytes": 2815075
+}

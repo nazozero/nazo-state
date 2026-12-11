@@ -7882,8 +7882,8 @@
       "sha256": "4062f8a74072e56bf5f4242df40fb5a501973a517553db22640081fdb9b001a0"
     },
     "research/pr158-session-c-tcp-preparation-results-20261211/README.md": {
-      "bytes": 2018,
-      "sha256": "7face761c29b713594d3ce4404f27fe49a2d86569dd12ff7dd83ccd04495ae9c"
+      "bytes": 2676,
+      "sha256": "e0ddc23b17bd604eb2c0091e0078f92c5a2fb0af8ff2f3e41e73ea8d1889b362"
     },
     "research/pr158-session-c-tcp-preparation-results-20261211/artifact-manifest.json": {
       "bytes": 13537,
@@ -7893,9 +7893,17 @@
       "bytes": 43316,
       "sha256": "a7c82e58ea3759906b4e33483e8003b2650ac331ea8d5b4b3ebce042baf14af1"
     },
+    "research/pr158-session-c-tcp-preparation-results-20261211/provenance-preparation-20261211.tar.xz": {
+      "bytes": 221620,
+      "sha256": "8f008b105b9d0dd025e1340a198b9a0c98651883f21f78e151389fcfa76ee399"
+    },
+    "research/pr158-session-c-tcp-preparation-results-20261211/provenance-preparation-manifest.json": {
+      "bytes": 4357,
+      "sha256": "8772b705a28e71c86d03b9931eb05895e6d62db57fb5d2ca7557abf08b2fff2e"
+    },
     "research/pr158-session-c-tcp-preparation-results-20261211/verify_evidence.py": {
-      "bytes": 815,
-      "sha256": "64f8da4202d4d8f51fdd34cc78ab0f602e9d05e9da9da55b0de2fa139217e6f0"
+      "bytes": 937,
+      "sha256": "3dcfbe7660b9f91900872e762acdcfb6870d72de4482ec983e0c1a2c1aa00db6"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
