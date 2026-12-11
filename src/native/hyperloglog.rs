@@ -98,7 +98,12 @@ impl HyperLogLog {
         !std::mem::replace(&mut self.dense, true)
     }
     pub fn dense(raw: &[u8]) -> io::Result<bool> {
-        Ok(Self::check_header(raw)?[4] == 0)
+        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
+        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
+        {
+            return Err(invalid(WRONG));
+        }
+        Ok(raw[4] == 0)
     }
     fn check_header(raw: &[u8]) -> io::Result<&[u8]> {
         let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
@@ -185,7 +190,11 @@ impl HyperLogLog {
             header,
         };
         let Some(raw) = raw else { return Ok(result) };
-        let raw = Self::check_header(raw)?;
+        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
+        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
+        {
+            return Err(invalid(WRONG));
+        }
         result.header.copy_from_slice(&raw[..16]);
         result.dense = raw[4] == 0;
         if result.dense {
@@ -199,7 +208,30 @@ impl HyperLogLog {
                 *value = ((bits >> shift) & 63) as u8;
             }
         } else {
-            Self::visit_sparse(raw, |range, value| result.registers[range].fill(value))?;
+            let mut at = 16;
+            let mut index = 0usize;
+            while at < raw.len() {
+                let byte = raw[at];
+                at += 1;
+                let (value, count) = if byte & 128 != 0 {
+                    (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
+                } else if byte & 64 != 0 {
+                    let next = *raw.get(at).ok_or_else(|| invalid(CORRUPT))?;
+                    at += 1;
+                    (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
+                } else {
+                    (0, usize::from(byte & 63) + 1)
+                };
+                let end = index
+                    .checked_add(count)
+                    .filter(|&end| end <= REGISTERS)
+                    .ok_or_else(|| invalid(CORRUPT))?;
+                result.registers[index..end].fill(value);
+                index = end;
+            }
+            if index != REGISTERS {
+                return Err(invalid(CORRUPT));
+            }
         }
         Ok(result)
     }
