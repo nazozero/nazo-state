@@ -1,5 +1,5 @@
 use super::vector_capability::request;
-use super::{Frame, Limits, RespVersion, Server, decode, hello};
+use super::{Directory, Frame, Limits, RespVersion, Server, decode, hello};
 use nazo_state::ByteStore;
 use nazo_state_server::EmbeddedCommands;
 use std::net::TcpStream;
@@ -71,6 +71,18 @@ fn native_fanout_matches_embedded_queries_in_both_protocols_and_logical_database
             expected.command(&command).unwrap()
         );
     }
+    // The automatic standalone topology must keep local execution available,
+    // including when a build has no cluster owner to bind to the coordinator.
+    let query = [
+        b"TS.MGET".as_slice(),
+        b"WITHLABELS",
+        b"FILTER",
+        b"site=local",
+    ];
+    assert_eq!(
+        request(&mut control, RespVersion::Resp2, &query),
+        expected.command(&query).unwrap()
+    );
     configure(&mut control, b"a", &coordinator, None);
     for database in [b"0".as_slice(), b"7"] {
         request(&mut control, RespVersion::Resp2, &[b"SELECT", database]);
@@ -338,4 +350,169 @@ fn native_fanout_matches_embedded_queries_in_both_protocols_and_logical_database
         panic!("invalid INFO")
     };
     assert!(!String::from_utf8_lossy(info).contains("cmdstat_eval"));
+}
+
+#[test]
+fn native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen() {
+    const T: u64 = 9_007_199_254_740_993;
+    let coordinator = Server::start(None);
+    let mut control = coordinator.connect();
+    for mode in ["write", "sync"] {
+        let mut previous_dumps = None;
+        for (first, sum) in [(1, 28), (10, 37)] {
+            let directory = Directory::new();
+            let peer = Server::start_mode(Some(&directory.0), Some(mode));
+            let mut remote = peer.connect();
+            let store = ByteStore::new(4);
+            let oracle = EmbeddedCommands::memory(&store);
+            let mut expected = oracle.connect(RespVersion::Resp2);
+            let mut seed = |command: &[&[u8]]| {
+                let actual = request(&mut remote, RespVersion::Resp2, command);
+                let expected = expected.command(command).unwrap();
+                assert!(!expected.starts_with(b"-"), "{command:?}: {expected:?}");
+                assert_eq!(actual, expected);
+            };
+            // DB0 must remain distinct from the persisted DB7 query context.
+            seed(&[
+                b"TS.ADD",
+                b"sentinel",
+                b"1",
+                b"70",
+                b"LABELS",
+                b"site",
+                b"rollup",
+            ]);
+            seed(&[b"SELECT", b"7"]);
+            seed(&[
+                b"TS.CREATE",
+                b"source",
+                b"ENCODING",
+                b"UNCOMPRESSED",
+                b"CHUNK_SIZE",
+                b"48",
+                b"RETENTION",
+                b"1",
+                b"LABELS",
+                b"site",
+                b"source",
+            ]);
+            seed(&[b"TS.CREATE", b"destination", b"LABELS", b"site", b"rollup"]);
+            seed(&[
+                b"TS.CREATERULE",
+                b"source",
+                b"destination",
+                b"AGGREGATION",
+                b"sum",
+                b"1000",
+                T.to_string().as_bytes(),
+            ]);
+            for i in 0..7 {
+                let timestamp = (T + i * 10).to_string();
+                let value = (if i == 0 { first } else { i + 1 }).to_string();
+                seed(&[b"TS.ADD", b"source", timestamp.as_bytes(), value.as_bytes()]);
+            }
+            let latest = format!("*2\r\n:{T}\r\n+{sum}\r\n").into_bytes();
+            assert_eq!(
+                request(
+                    &mut remote,
+                    RespVersion::Resp2,
+                    &[b"TS.GET", b"destination", b"LATEST"]
+                ),
+                latest
+            );
+            assert_eq!(
+                request(
+                    &mut remote,
+                    RespVersion::Resp2,
+                    &[b"TS.RANGE", b"destination", b"-", b"+"]
+                ),
+                b"*0\r\n"
+            );
+            let dumps = [b"source".as_slice(), b"destination"]
+                .map(|key| request(&mut remote, RespVersion::Resp2, &[b"DUMP", key]));
+            if let Some(previous) = &previous_dumps {
+                assert_eq!(previous, &dumps, "retired first sample leaked into DUMP");
+            }
+            previous_dumps = Some(dumps.clone());
+            // Every mutation above was acknowledged. This is process-reopen
+            // coverage for Write/Sync, not a power-loss or fsync-fault proof.
+            drop(remote);
+            drop(peer);
+            let peer = Server::start_mode(Some(&directory.0), Some(mode));
+            let mut remote = peer.connect();
+            assert_eq!(
+                request(&mut remote, RespVersion::Resp2, &[b"SELECT", b"7"]),
+                b"+OK\r\n"
+            );
+            assert_eq!(
+                request(
+                    &mut remote,
+                    RespVersion::Resp2,
+                    &[b"TS.GET", b"destination", b"LATEST"]
+                ),
+                latest,
+                "{mode} lost its acknowledged open Context"
+            );
+            for (key, dump) in [b"source".as_slice(), b"destination"]
+                .into_iter()
+                .zip(dumps)
+            {
+                assert_eq!(
+                    request(&mut remote, RespVersion::Resp2, &[b"DUMP", key]),
+                    dump
+                );
+            }
+            configure(&mut control, b"a", &coordinator, Some(&peer));
+            let queries: &[&[&[u8]]] = &[
+                &[b"TS.QUERYINDEX", b"site=rollup"],
+                &[
+                    b"TS.MGET",
+                    b"LATEST",
+                    b"WITHLABELS",
+                    b"FILTER",
+                    b"site=rollup",
+                ],
+                &[
+                    b"TS.MRANGE",
+                    b"-",
+                    b"+",
+                    b"LATEST",
+                    b"FILTER",
+                    b"site=rollup",
+                ],
+                &[
+                    b"TS.MREVRANGE",
+                    b"-",
+                    b"+",
+                    b"LATEST",
+                    b"COUNT",
+                    b"1",
+                    b"FILTER",
+                    b"site=rollup",
+                ],
+            ];
+            for version in [RespVersion::Resp2, RespVersion::Resp3] {
+                let mut client = coordinator.connect();
+                hello(&mut client, version);
+                let mut expected = oracle.connect(version);
+                for database in [b"7".as_slice(), b"0"] {
+                    assert_eq!(
+                        request(&mut client, version, &[b"SELECT", database]),
+                        b"+OK\r\n"
+                    );
+                    expected.command(&[b"SELECT", database]).unwrap();
+                    for query in queries {
+                        let actual = request(&mut client, version, query);
+                        let expected = expected.command(query).unwrap();
+                        assert_eq!(
+                            actual, expected,
+                            "{mode}, DB {database:?}, {version:?}, {query:?}"
+                        );
+                    }
+                }
+            }
+            let info = request(&mut remote, RespVersion::Resp2, &[b"INFO", b"COMMANDSTATS"]);
+            assert!(!String::from_utf8_lossy(&info).contains("cmdstat_eval"));
+        }
+    }
 }

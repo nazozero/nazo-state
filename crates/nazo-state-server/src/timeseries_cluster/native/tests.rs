@@ -5,6 +5,9 @@ use crate::{
 };
 use nazo_state::{ByteStore, native::timeseries::TimeSeries};
 
+#[path = "transport_tests.rs"]
+mod transport;
+
 struct Operation {
     data: Vec<u8>,
     spans: Vec<(usize, usize)>,
@@ -320,8 +323,18 @@ fn native_latest_keeps_retired_contributions_that_both_dumps_omit() {
             assert_eq!(rows.len(), 1);
             assert_eq!(rows[0].samples, vec![(T, expected)]);
         }
-        // The compatibility script still asks the old shard to use its real
-        // Context, but must reject a timestamp that Lua cannot carry exactly.
+    }
+}
+
+// Keep the legacy Lua oracle separate from the native-only contract. A build
+// without Lua can omit this test while still running every native assertion.
+#[test]
+fn legacy_latest_rejects_unrepresentable_open_compaction_context() {
+    for first in [1, 10] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp2);
+        retained_source(&mut client, first);
         let reply = client
             .command(&[
                 b"EVAL_RO",
@@ -405,14 +418,6 @@ fn native_envelope_inherits_command_and_key_permissions_without_source_grants() 
         .unwrap();
     assert!(invalid.starts_with(b"-ERR Invalid native"));
     assert_eq!(admin.command(&[b"GET", b"forbidden"]).unwrap(), resp::NIL);
-    let script = admin
-        .command(&[
-            b"EVAL_RO",
-            b"return redis.call('TS._LOCAL','1','5000','TS.QUERYINDEX','site=rollup')",
-            b"0",
-        ])
-        .unwrap();
-    assert!(script.starts_with(b"-"));
     ok(
         &mut admin,
         &[b"CONFIG", b"SET", b"requirepass", b"test-password"],
@@ -420,6 +425,41 @@ fn native_envelope_inherits_command_and_key_permissions_without_source_grants() 
     let mut unauthenticated = runtime.connect(RespVersion::Resp2);
     let reply = unauthenticated.command(&local(&operation)).unwrap();
     assert!(reply.starts_with(b"-NOAUTH "), "{reply:?}");
+}
+
+#[test]
+fn legacy_lua_rejects_the_native_shard_envelope_in_script_context() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut admin = runtime.connect(RespVersion::Resp2);
+    let script = admin
+        .command(&[
+            b"EVAL_RO",
+            b"return redis.call('TS._LOCAL','1','5000','TS.QUERYINDEX','site=rollup')",
+            b"0",
+        ])
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&script).contains(super::super::CONTEXT),
+        "the Lua oracle must reach the script-context gate: {script:?}"
+    );
+}
+
+#[test]
+fn native_unknown_protocol_version_replies_explicitly_directly_and_in_exec() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let args = [LOCAL, b"2", b"5000", b"TS.QUERYINDEX", b"site=rollup"];
+    let direct = client.command(&args).unwrap();
+    assert!(matches!(decoded(&direct), Frame::Error(message) if message == UNSUPPORTED));
+    ok(&mut client, &[b"MULTI"]);
+    assert_eq!(client.command(&args).unwrap(), b"+QUEUED\r\n");
+    let reply = client.command(&[b"EXEC"]).unwrap();
+    assert_eq!(
+        decoded(&reply),
+        Frame::Array(vec![Frame::Error(UNSUPPORTED)])
+    );
 }
 
 #[test]
