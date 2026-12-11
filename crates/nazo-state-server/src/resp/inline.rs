@@ -93,10 +93,7 @@ impl Inline {
     }
 
     pub(super) fn args(&self) -> Args<'_> {
-        Args {
-            bytes: &self.data,
-            spans: &self.spans,
-        }
+        Args::from_spans(&self.data, &self.spans)
     }
 }
 
