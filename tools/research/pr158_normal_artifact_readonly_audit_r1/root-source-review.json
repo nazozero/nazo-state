@@ -1,0 +1,59 @@
+{
+  "schema": "pr158-root-normal-artifact-auditor-source-review-r1",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "parent_product_unchanged": true,
+  "agent_source_receipt": {
+    "bytes": 19451,
+    "sha256": "43c6b68d6c15e4d7c32310eb947019eecaf43ff6d2526d7d316c020162ccbbd4"
+  },
+  "reviewed_source_files": {
+    "audit.py": {
+      "bytes": 30818,
+      "sha256": "b2b109bacc9452dc75914818597b638d5f59d82b76ceb91778aafc186fa77700"
+    },
+    "contracts.py": {
+      "bytes": 14993,
+      "sha256": "49b1bae0e39f7e287f9eda2789b9633500ed413a81c05605520ddc7ce4a9f692"
+    },
+    "stream_archive.py": {
+      "bytes": 7991,
+      "sha256": "1d617adcd8e682dff2d0f293ce1c84c21d6a076992cb8ffd555db5c676cd73bb"
+    },
+    "pins.json": {
+      "bytes": 16673,
+      "sha256": "bab20468ea89968b525d0ff8bac771f576bae1849802faed98ebc79f2bfc24a5"
+    },
+    "fixtures.py": {
+      "bytes": 7498,
+      "sha256": "a0810beb693a1f1081861e8065ca075513dcbb840392e9c97464a5fbd03a13bb"
+    },
+    "README.md": {
+      "bytes": 8611,
+      "sha256": "2461be543740068955746f36ffead8621db5cd3a615eda2f3cddc9f37516e6e3"
+    },
+    "source-proof.json": {
+      "bytes": 26925,
+      "sha256": "633b947514ed469f21b18c5f3acc344b6c5d15cc445c0a8a083a906704059c03"
+    },
+    "download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    }
+  },
+  "new_root_files": {
+    "show_review.py": {
+      "bytes": 1335,
+      "sha256": "245f25be3a8e6d5500ddefe5a5175724e1d8d0cc3e95a8179d4696612a02c750"
+    },
+    "workflow": {
+      "bytes": 1589,
+      "sha256": "121d1cd9d7a82c865035607800eaa9e3e040aab2cfe9a51ad832e166c8fb7d91"
+    }
+  },
+  "review": "Root read all executable audit/contract/stream/transport sources, fixtures and declared limits. The 25-field normal base projection is preserved; four controls fields are disjoint additions. Full ZIP/member/ELF bodies and raw compiler contracts are required. Original dependency rlib bodies absent from artifacts remain unverified as bodies. Parser/archive fixtures use inert bytes only. All Python checks and six real-artifact audits are prospective until this workflow executes.",
+  "authorization": "User authorized ongoing PR158 architecture and performance research; existing research branches and CI authority retained. No PR ref update, new PR, merge, product changes or messaging.",
+  "permissions": "contents:read actions:read; API credential limited to exact GitHub API reads; redirected storage download has no Authorization header.",
+  "performance_claim": false,
+  "normal_builds_or_products_executed_by_this_helper": 0,
+  "engine_ci_change": "Only this research branch excluded from inherited product CI; reverse edit is exact e08."
+}

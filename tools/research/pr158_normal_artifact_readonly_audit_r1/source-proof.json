@@ -1,0 +1,815 @@
+{
+  "schema": "pr158-normal-artifact-auditor-source-static-provenance-r1",
+  "scope": "JavaScript string/hash and public Git-object verification only; Python parsing, fixture execution and artifact auditing have not run.",
+  "python_parse_executed": false,
+  "fixture_executions": 0,
+  "product_executions": 0,
+  "compiler_executions": 0,
+  "artifact_body_downloads": 0,
+  "exact_extracted_functions": [
+    {
+      "name": "require",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "fba5518dbbe127c5d736b6a2ef99ebbb28b24be84759bc3ce649d93a6815e637"
+    },
+    {
+      "name": "sha",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "e9293c392e87c2ab411bacc40070aee1d9da5b6360605d6a5e71684b541018ed"
+    },
+    {
+      "name": "read",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "57c008ff4bfd843af6966be9c8f759d607e4e71c0efff98d7835454798353429"
+    },
+    {
+      "name": "save",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "d9f8bbd25325fca8cdc668c8157f2ee89d653d6698705f44d07bfba99a6d0e57"
+    },
+    {
+      "name": "cargo_rows",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "522a5b7679e5445826ade99d4153d4e6e0b274897e0a5779354cc724680a6e94"
+    },
+    {
+      "name": "selected",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "afd0c829058f3feb6b0fe507a9f4a89cf1dd2b561e8fcf076dffadcc280adf7f"
+    },
+    {
+      "name": "link_profiles",
+      "origin": "e6e3781c49d433de8d5238ec592ab940ea445cce:tools/research/pr158_admission_ci_measure_r1/artifact_import.py",
+      "sha256": "3c28767eadce77c5c4f13da29344fd386ab79232cc82358dbfd3f281ba1e7481"
+    },
+    {
+      "name": "normal_rustc_contract",
+      "origin": "27e5f37d4d0e51001d1cefe89327ddce89d7a216:tools/research/pr158_lua_compiled_body_r2_service_build_r1/build.py",
+      "sha256": "3377f723e48ebd14d8cc71a96ac0950cb1714843eac87d7743a40349e5dbd90e"
+    },
+    {
+      "name": "feature_contract",
+      "origin": "27e5f37d4d0e51001d1cefe89327ddce89d7a216:tools/research/pr158_lua_compiled_body_r2_service_build_r1/common.py",
+      "sha256": "0b667c481da38319ae2461cf3f168a910c8028d82aa55e24ca237594ed8b8778"
+    }
+  ],
+  "parameterized_functions": [
+    {
+      "name": "comparison_contract",
+      "changes": [
+        "function accepts explicit fixed contract",
+        "source_contract receives explicit fixed contract"
+      ],
+      "exact_reverse_to_original": true
+    },
+    {
+      "name": "release_contract",
+      "changes": [
+        "builder_common.CURRENT_BUILDER replaced by contract['builder_kind']"
+      ],
+      "exact_reverse_to_original": true
+    }
+  ],
+  "new_code": [
+    "source_contract in contracts.py",
+    "audit.py",
+    "stream_archive.py",
+    "fixtures.py"
+  ],
+  "published_helper_parser_equality": [
+    {
+      "family": "zero",
+      "rustc_parser_exact": true,
+      "comparison_body_exact": true
+    },
+    {
+      "family": "memory",
+      "rustc_parser_exact": true,
+      "comparison_body_exact": true
+    }
+  ],
+  "product_git_identities": [
+    {
+      "source": "5c45bdab9931321fef099f0af18342bec340ef7e",
+      "tree": "ea1fa3cfc60d50844a956451141a7289bff35eb6",
+      "parents": [
+        "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+      ]
+    },
+    {
+      "source": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+      "tree": "80978c44f9529f06a90d868f7e4f6b61e504dde6",
+      "parents": [
+        "5c45bdab9931321fef099f0af18342bec340ef7e"
+      ]
+    },
+    {
+      "source": "639b16925e0bbbf395a519a79e58d81310f922b8",
+      "tree": "d13ca749004438ed6ebee100ac76baebae957626",
+      "parents": [
+        "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+      ]
+    },
+    {
+      "source": "ebe138e483e6f00db40a590fb00779f72773182e",
+      "tree": "dc858910ff6925d7f30b559165727041a4ace4f1",
+      "parents": [
+        "639b16925e0bbbf395a519a79e58d81310f922b8"
+      ]
+    },
+    {
+      "source": "2292ed18925212a7366de46b8b710fc7aa29a756",
+      "tree": "a0306786e6a1f0351a0420ac94a963a35d0dfc66",
+      "parents": [
+        "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b"
+      ]
+    },
+    {
+      "source": "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0",
+      "tree": "05f00b70c8721fef08d5ba4089d572f2b8bec4c8",
+      "parents": [
+        "2292ed18925212a7366de46b8b710fc7aa29a756"
+      ]
+    }
+  ],
+  "helpers": [
+    {
+      "group": "zero",
+      "commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "prefix": "tools/research/pr158_zero_generation_r4_service_build_r1",
+      "normal_helper_files": 14,
+      "ci_wrapper_pins": {
+        "PLAN.md": {
+          "bytes": 1293,
+          "sha256": "999a71d941c221e445f83c27d1cdf25f8ab5b4fa34bcd48debe195f7aa4a5ad7"
+        },
+        "build.py": {
+          "bytes": 26208,
+          "sha256": "71be50d8169396b905f06f16c82c3769575420d7c6d5f2e4d9b6570ab2eae7e3"
+        },
+        "ci-build.py": {
+          "bytes": 14071,
+          "sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6"
+        },
+        "common.py": {
+          "bytes": 10650,
+          "sha256": "93e09410c72ea900b0feee77c60e96ceeb975db810617502fa4dea1936e6bb2c"
+        },
+        "compute.lua": {
+          "bytes": 69,
+          "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+        },
+        "driver.rs": {
+          "bytes": 22218,
+          "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+        },
+        "frozen-originals.json": {
+          "bytes": 422,
+          "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+        },
+        "library.lua": {
+          "bytes": 713,
+          "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+        },
+        "panel.json": {
+          "bytes": 10458,
+          "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+        },
+        "pr158-zero-generation-r4-service-artifacts-r1.yml": {
+          "bytes": 3019,
+          "sha256": "6dbb98d1d392124004139b82d0a0cafc095c24b72126b66cad05ca14fa7ed267"
+        },
+        "read.lua": {
+          "bytes": 40,
+          "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+        },
+        "run.py": {
+          "bytes": 25071,
+          "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+        },
+        "set_value.lua": {
+          "bytes": 51,
+          "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+        },
+        "smoke.json": {
+          "bytes": 37186,
+          "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+        },
+        "summary.py": {
+          "bytes": 5784,
+          "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+        },
+        "write_read.lua": {
+          "bytes": 165,
+          "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+        }
+      },
+      "public_directory_blob_ids": [
+        {
+          "path": "PLAN.md",
+          "git_blob": "3acc4cd802eb2efa242de0cb9957b4d14d648f5e",
+          "bytes": 1293
+        },
+        {
+          "path": "build.py",
+          "git_blob": "1908365b5eec39ac649c9d2c4a3bf97099ccfce7",
+          "bytes": 26208
+        },
+        {
+          "path": "ci-build.py",
+          "git_blob": "708aa834af97fc39045c278a64c51a63da109dc3",
+          "bytes": 14071
+        },
+        {
+          "path": "common.py",
+          "git_blob": "eb8460eac40d48fd27c46d10bd1bdffccec850cf",
+          "bytes": 10650
+        },
+        {
+          "path": "compute.lua",
+          "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+          "bytes": 69
+        },
+        {
+          "path": "driver.rs",
+          "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+          "bytes": 22218
+        },
+        {
+          "path": "engine-ci.yml",
+          "git_blob": "1aa56e81c4cbcd1ac7a3d3010d76af6f1a1d8175",
+          "bytes": 15291
+        },
+        {
+          "path": "frozen-originals.json",
+          "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+          "bytes": 422
+        },
+        {
+          "path": "library.lua",
+          "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+          "bytes": 713
+        },
+        {
+          "path": "panel.json",
+          "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+          "bytes": 10458
+        },
+        {
+          "path": "pr158-zero-generation-r4-service-artifacts-r1.yml",
+          "git_blob": "33ed0148fa593d634a64e7bbf399fc0bc3e8cf55",
+          "bytes": 3019
+        },
+        {
+          "path": "read.lua",
+          "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+          "bytes": 40
+        },
+        {
+          "path": "root-source-review.json",
+          "git_blob": "4bd4ae87db58ece4962376d64f7ffe6128c27d47",
+          "bytes": 2756
+        },
+        {
+          "path": "run.py",
+          "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+          "bytes": 25071
+        },
+        {
+          "path": "set_value.lua",
+          "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+          "bytes": 51
+        },
+        {
+          "path": "smoke.json",
+          "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+          "bytes": 37186
+        },
+        {
+          "path": "source-pins.json",
+          "git_blob": "11ac88c74bea356a0e3de16fb0e96cbaf970bc41",
+          "bytes": 2016
+        },
+        {
+          "path": "source-receipt.json",
+          "git_blob": "94a626f8f692965cf5f5ec66a5510e05ab71796f",
+          "bytes": 2662
+        },
+        {
+          "path": "summary.py",
+          "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+          "bytes": 5784
+        },
+        {
+          "path": "write_read.lua",
+          "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+          "bytes": 165
+        }
+      ]
+    },
+    {
+      "group": "lua_body",
+      "commit": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+      "prefix": "tools/research/pr158_lua_compiled_body_r2_service_build_r1",
+      "normal_helper_files": 14,
+      "ci_wrapper_pins": {
+        "PLAN.md": {
+          "bytes": 1636,
+          "sha256": "bd4cd22c20a219bec97443b3cd8d1081fd12b085b1aa6a30f453de57a1375743"
+        },
+        "build.py": {
+          "bytes": 26216,
+          "sha256": "91c9c8c4a8baa3fe0dee80344595d87a362a43cda9ad12c494b7d42665d28557"
+        },
+        "ci-build.py": {
+          "bytes": 14081,
+          "sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e"
+        },
+        "common.py": {
+          "bytes": 10658,
+          "sha256": "578f59c1a24f4f4702a1507cfc4d855d9eafd48175e5778edd579af0b7c916e3"
+        },
+        "compute.lua": {
+          "bytes": 69,
+          "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+        },
+        "driver.rs": {
+          "bytes": 22218,
+          "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+        },
+        "frozen-originals.json": {
+          "bytes": 422,
+          "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+        },
+        "library.lua": {
+          "bytes": 713,
+          "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+        },
+        "panel.json": {
+          "bytes": 10458,
+          "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+        },
+        "pr158-lua-compiled-body-r2-service-artifacts-r1.yml": {
+          "bytes": 3030,
+          "sha256": "ec1d344f61c0b5118db5eb6d35b694e1a4b7f3ef2e6a415f5a8dcd645ad7ce1e"
+        },
+        "read.lua": {
+          "bytes": 40,
+          "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+        },
+        "run.py": {
+          "bytes": 25071,
+          "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+        },
+        "set_value.lua": {
+          "bytes": 51,
+          "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+        },
+        "smoke.json": {
+          "bytes": 37186,
+          "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+        },
+        "summary.py": {
+          "bytes": 5784,
+          "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+        },
+        "write_read.lua": {
+          "bytes": 165,
+          "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+        }
+      },
+      "public_directory_blob_ids": [
+        {
+          "path": "PLAN.md",
+          "git_blob": "b53ee35f1e8b21e800cf5aa624c4ba2dce334ff5",
+          "bytes": 1636
+        },
+        {
+          "path": "build.py",
+          "git_blob": "a1cf05564d4ff2e33bdc1d9695f8a4148f530de7",
+          "bytes": 26216
+        },
+        {
+          "path": "ci-build.py",
+          "git_blob": "d9a72b684baac55a44226aafacbf03fdafabc681",
+          "bytes": 14081
+        },
+        {
+          "path": "common.py",
+          "git_blob": "a89f88f53f52aedaa869787e1f6b57388a75e29d",
+          "bytes": 10658
+        },
+        {
+          "path": "compute.lua",
+          "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+          "bytes": 69
+        },
+        {
+          "path": "driver.rs",
+          "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+          "bytes": 22218
+        },
+        {
+          "path": "engine-ci.yml",
+          "git_blob": "14e1f91c1eae873f1a9fc0d5a49a7cb4fb77aded",
+          "bytes": 15293
+        },
+        {
+          "path": "frozen-originals.json",
+          "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+          "bytes": 422
+        },
+        {
+          "path": "library.lua",
+          "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+          "bytes": 713
+        },
+        {
+          "path": "panel.json",
+          "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+          "bytes": 10458
+        },
+        {
+          "path": "pr158-lua-compiled-body-r2-service-artifacts-r1.yml",
+          "git_blob": "8bbc7122e5cff1d175c588ea2a792fbd2101be0b",
+          "bytes": 3030
+        },
+        {
+          "path": "read.lua",
+          "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+          "bytes": 40
+        },
+        {
+          "path": "root-source-review.json",
+          "git_blob": "b5127872fe6b92f49ef12d7c0d800cb2daf023f9",
+          "bytes": 2733
+        },
+        {
+          "path": "run.py",
+          "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+          "bytes": 25071
+        },
+        {
+          "path": "set_value.lua",
+          "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+          "bytes": 51
+        },
+        {
+          "path": "smoke.json",
+          "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+          "bytes": 37186
+        },
+        {
+          "path": "source-pins.json",
+          "git_blob": "8c62d4c6f64aed6bfef25f3de31c7b6e2d1357b3",
+          "bytes": 2018
+        },
+        {
+          "path": "source-receipt.json",
+          "git_blob": "09ae3a89d0acb2da8231691f30e1da758a4e3743",
+          "bytes": 2668
+        },
+        {
+          "path": "summary.py",
+          "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+          "bytes": 5784
+        },
+        {
+          "path": "write_read.lua",
+          "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+          "bytes": 165
+        }
+      ]
+    },
+    {
+      "group": "memory_route",
+      "commit": "4d5d16a23fc546c7144bd62f7a56810af503cbe4",
+      "prefix": "tools/research/pr158_memory_put_route_service_build_r1",
+      "normal_helper_files": 14,
+      "ci_wrapper_pins": {
+        "PLAN.md": {
+          "bytes": 1401,
+          "sha256": "c75bba5a3707a378efda27c76ed6847da89b73c8003f561abed0c8e3a522a367"
+        },
+        "build.py": {
+          "bytes": 26200,
+          "sha256": "8cb2f6e802bbfd3cba6c6e4d7cda613f2291d7b07fa9d4a56aaa21097861b3e5"
+        },
+        "ci-build.py": {
+          "bytes": 14063,
+          "sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e"
+        },
+        "common.py": {
+          "bytes": 10642,
+          "sha256": "71d5b1323105c6637b4f8e833728788670ea7bf351d961a2f98364044b69f11e"
+        },
+        "compute.lua": {
+          "bytes": 69,
+          "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+        },
+        "driver.rs": {
+          "bytes": 22218,
+          "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+        },
+        "frozen-originals.json": {
+          "bytes": 422,
+          "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+        },
+        "library.lua": {
+          "bytes": 713,
+          "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+        },
+        "panel.json": {
+          "bytes": 10458,
+          "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+        },
+        "pr158-memory-put-route-service-artifacts-r1.yml": {
+          "bytes": 3005,
+          "sha256": "b01e6f64f2b57614d34b7ac105d130d3d103d9a1fc608a1b8fe63e1cdf437f77"
+        },
+        "read.lua": {
+          "bytes": 40,
+          "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+        },
+        "run.py": {
+          "bytes": 25071,
+          "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+        },
+        "set_value.lua": {
+          "bytes": 51,
+          "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+        },
+        "smoke.json": {
+          "bytes": 37186,
+          "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+        },
+        "summary.py": {
+          "bytes": 5784,
+          "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+        },
+        "write_read.lua": {
+          "bytes": 165,
+          "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+        }
+      },
+      "public_directory_blob_ids": [
+        {
+          "path": "PLAN.md",
+          "git_blob": "454ea2012acbbc1a0c0f4c994ac1dfd8557eeaf6",
+          "bytes": 1401
+        },
+        {
+          "path": "build.py",
+          "git_blob": "4e83e1f7d122fd67e0bc3700a39759925eb366eb",
+          "bytes": 26200
+        },
+        {
+          "path": "ci-build.py",
+          "git_blob": "b814aaac24df1102038ac143b33d07d06c254833",
+          "bytes": 14063
+        },
+        {
+          "path": "common.py",
+          "git_blob": "45454fb55f40202d81e622c2ec88888f93f841a5",
+          "bytes": 10642
+        },
+        {
+          "path": "compute.lua",
+          "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+          "bytes": 69
+        },
+        {
+          "path": "driver.rs",
+          "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+          "bytes": 22218
+        },
+        {
+          "path": "engine-ci.yml",
+          "git_blob": "26319e4971bdae330c9ce6891dc50db6f944d667",
+          "bytes": 15289
+        },
+        {
+          "path": "frozen-originals.json",
+          "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+          "bytes": 422
+        },
+        {
+          "path": "library.lua",
+          "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+          "bytes": 713
+        },
+        {
+          "path": "panel.json",
+          "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+          "bytes": 10458
+        },
+        {
+          "path": "pr158-memory-put-route-service-artifacts-r1.yml",
+          "git_blob": "bc235b3e361941e09fd4ea4a5ca18045fe92ddba",
+          "bytes": 3005
+        },
+        {
+          "path": "read.lua",
+          "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+          "bytes": 40
+        },
+        {
+          "path": "root-source-review.json",
+          "git_blob": "455b5f52fe15bc283fa564fd24fea2645bd2e16d",
+          "bytes": 2116
+        },
+        {
+          "path": "run.py",
+          "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+          "bytes": 25071
+        },
+        {
+          "path": "set_value.lua",
+          "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+          "bytes": 51
+        },
+        {
+          "path": "smoke.json",
+          "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+          "bytes": 37186
+        },
+        {
+          "path": "source-pins.json",
+          "git_blob": "3e1177d914e9a7cb38ec8e4cc25b8d48889119e0",
+          "bytes": 2014
+        },
+        {
+          "path": "source-receipt.json",
+          "git_blob": "6b979a711e3aa6d0ac49bdcb90cb04e26a6a3d98",
+          "bytes": 2669
+        },
+        {
+          "path": "summary.py",
+          "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+          "bytes": 5784
+        },
+        {
+          "path": "write_read.lua",
+          "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+          "bytes": 165
+        }
+      ]
+    }
+  ],
+  "download_reference": {
+    "commit": "905f2153c81cb8805ae58dbcf5e0199d6eb5c3f0",
+    "path": "tools/research/pr158_readonly_panel_review_r1/download.py",
+    "blob": "4749da9a05b3ed47d650b9c0f13693b5806d03f1",
+    "bytes": 7944,
+    "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9",
+    "reuse": "Definitions imported only. Original main is never called; its 128MiB-member extractor is unchanged and is not used for normal 200MB tar."
+  },
+  "strict_limits": "Only the archived six ELF bodies are independently rehashed; absent rlib/.so bodies are not. Registry cache reuse remains permitted while every local producer is required fresh. No performance acceptance.",
+  "pending_validation": [
+    "Independent parent source review",
+    "Python AST/syntax check",
+    "Pure synthetic parser/archive fixtures",
+    "Actual fixed six-artifact streaming audit"
+  ],
+  "controls_projection": [
+    {
+      "family": "zero",
+      "normal_base_keys": [
+        "complete",
+        "builder_kind",
+        "original_builder_executed",
+        "source",
+        "repository",
+        "profile",
+        "checked_in_release_profile",
+        "service_codegen_units",
+        "service_codegen_override_applied",
+        "native_only",
+        "rustc",
+        "cargo",
+        "environment",
+        "wrapper_sha256",
+        "driver_source_sha256",
+        "artifacts",
+        "normal_libraries",
+        "normal_rustc_contract",
+        "normal_rustc_contract_sha256",
+        "local_producer_artifacts",
+        "normal_command",
+        "normal_stream_sha256",
+        "normal_stderr_sha256",
+        "compile_affinity",
+        "affinity_is_scheduling_only"
+      ],
+      "controls_added_keys": [
+        "binaries",
+        "available_surfaces",
+        "native_surface_contract",
+        "commands"
+      ],
+      "overlap": [],
+      "normal_written_before_links": true,
+      "controls_constructed_with": "dict(base, binaries=..., available_surfaces=..., native_surface_contract=..., commands=...)",
+      "normal_command_is_singular_and_retained": true,
+      "command_loop_rebinds_new_list_not_mutates_normal_list": true
+    },
+    {
+      "family": "lua",
+      "normal_base_keys": [
+        "complete",
+        "builder_kind",
+        "original_builder_executed",
+        "source",
+        "repository",
+        "profile",
+        "checked_in_release_profile",
+        "service_codegen_units",
+        "service_codegen_override_applied",
+        "native_only",
+        "rustc",
+        "cargo",
+        "environment",
+        "wrapper_sha256",
+        "driver_source_sha256",
+        "artifacts",
+        "normal_libraries",
+        "normal_rustc_contract",
+        "normal_rustc_contract_sha256",
+        "local_producer_artifacts",
+        "normal_command",
+        "normal_stream_sha256",
+        "normal_stderr_sha256",
+        "compile_affinity",
+        "affinity_is_scheduling_only"
+      ],
+      "controls_added_keys": [
+        "binaries",
+        "available_surfaces",
+        "native_surface_contract",
+        "commands"
+      ],
+      "overlap": [],
+      "normal_written_before_links": true,
+      "controls_constructed_with": "dict(base, binaries=..., available_surfaces=..., native_surface_contract=..., commands=...)",
+      "normal_command_is_singular_and_retained": true,
+      "command_loop_rebinds_new_list_not_mutates_normal_list": true
+    },
+    {
+      "family": "memory",
+      "normal_base_keys": [
+        "complete",
+        "builder_kind",
+        "original_builder_executed",
+        "source",
+        "repository",
+        "profile",
+        "checked_in_release_profile",
+        "service_codegen_units",
+        "service_codegen_override_applied",
+        "native_only",
+        "rustc",
+        "cargo",
+        "environment",
+        "wrapper_sha256",
+        "driver_source_sha256",
+        "artifacts",
+        "normal_libraries",
+        "normal_rustc_contract",
+        "normal_rustc_contract_sha256",
+        "local_producer_artifacts",
+        "normal_command",
+        "normal_stream_sha256",
+        "normal_stderr_sha256",
+        "compile_affinity",
+        "affinity_is_scheduling_only"
+      ],
+      "controls_added_keys": [
+        "binaries",
+        "available_surfaces",
+        "native_surface_contract",
+        "commands"
+      ],
+      "overlap": [],
+      "normal_written_before_links": true,
+      "controls_constructed_with": "dict(base, binaries=..., available_surfaces=..., native_surface_contract=..., commands=...)",
+      "normal_command_is_singular_and_retained": true,
+      "command_loop_rebinds_new_list_not_mutates_normal_list": true
+    }
+  ],
+  "static_review_attempts": [
+    {
+      "attempt": 1,
+      "check": "base/controls keyword roster",
+      "result": "reviewer string-extractor excluded digits in sha256 names; assertion stopped, no helper execution"
+    },
+    {
+      "attempt": 2,
+      "check": "base/controls keyword count",
+      "result": "reviewer's manual expected count was 26, actual source has 25; assertion stopped, no helper execution"
+    },
+    {
+      "attempt": 3,
+      "result": "Compared the complete explicit 25-key roster to all three exact public constructors, plus exact four disjoint controls additions; passed."
+    }
+  ]
+}
