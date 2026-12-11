@@ -1,0 +1,926 @@
+{
+  "candidate_accepted": false,
+  "created_at_utc": "2026-12-11T18:51:36.262466+00:00",
+  "exact_source_receipts": [
+    {
+      "bytes": 34445,
+      "commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "git_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+      "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+      "sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008"
+    },
+    {
+      "bytes": 65446,
+      "commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "git_blob": "6424851501543d9cb61086fd46fd6136c72202f3",
+      "path": "crates/nazo-state-server/src/session.rs",
+      "sha256": "bbc4879260a2205520a71c5938fa8315df98e010a4d9f5fb8b87575932ec9130"
+    },
+    {
+      "bytes": 35125,
+      "commit": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "git_blob": "86b5ebb96136850da0d1253d2d251e0510d37eb7",
+      "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+      "sha256": "1a7b2b832a45f0ca349fe88e4ead8efce2b4540a65d2906028c071d4d29cc381"
+    },
+    {
+      "bytes": 65446,
+      "commit": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "git_blob": "6424851501543d9cb61086fd46fd6136c72202f3",
+      "path": "crates/nazo-state-server/src/session.rs",
+      "sha256": "bbc4879260a2205520a71c5938fa8315df98e010a4d9f5fb8b87575932ec9130"
+    }
+  ],
+  "input": {
+    "bytes": 521425,
+    "original_audit_assertions": 138117,
+    "original_audit_verified": true,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first.json",
+    "run_id": 48844910011,
+    "sha256": "ee1cb75eeaccab24712479331bf09f01ab833834380ea3858a82dd83c44438aa"
+  },
+  "interpretation": "A real +24-byte shared receiver increase exists but does not consume the measured complete-window savings. All eight pairs have lower final cumulative requested allocation bytes, unchanged requested reallocation bytes and lower new-byte peaks, with equal final residual layouts. This is a net requested-memory improvement within the private instrumented fixture, not a hidden transfer that leaves that measured aggregate unchanged or worse. Positive object-count/deallocation/interval findings remain explicit; no overall product Pareto claim follows.",
+  "measurement_performed": false,
+  "method": "Read the already independently audited JSON once; recompute phase/pair deltas from its parent/candidate counters, inspect exact native Git product sources. No ZIP opened, no original audit replay, no product execution, no gate modification.",
+  "ownership": {
+    "bind": "Old one Arc<dyn Fn(Task)> owns a closure containing two thin Weak captures; new Weak<dyn Executor> reuses the original Arc<E> allocation and pairs it with a Weak<Waiters> in OnceLock<Binding>.",
+    "coordinator": "Waiters contains Arc<Coordinator>; changing its separate payload by -8 leaves Waiters size/alignment unchanged.",
+    "receiver": "Binding.clone occurs once outside for 0..4, inside the already existing receiver Arc allocation. +24 is one shared receiver payload, not four receiver allocations.",
+    "teardown": "The receiver Binding contains Weak owners; temporary strong upgrades are local to execute. Actual fixture confirms task budgets released, owners no longer upgrade and all four worker TIDs absent before the final snapshot.",
+    "workers": "Old worker closures capture a thin receiver Arc and a fat executor Arc. New workers capture only the receiver Arc. Their expected capture payloads are 24 to 8 bytes each on the declared x86_64 build."
+  },
+  "phase_profiles": {
+    "full-service": {
+      "entry_requested_alloc_delta_each_pair": [
+        -128,
+        -80,
+        -32,
+        -80
+      ],
+      "equal_final_epoch_residual_bytes": 280,
+      "equal_final_epoch_residual_layouts_all_eight_processes": [
+        [
+          8,
+          8,
+          1,
+          false
+        ],
+        [
+          16,
+          8,
+          1,
+          false
+        ],
+        [
+          64,
+          8,
+          1,
+          false
+        ],
+        [
+          192,
+          64,
+          1,
+          false
+        ]
+      ],
+      "equal_final_epoch_residual_objects": 4,
+      "failed_allocs_and_reallocs_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "final_minus_fixed_minus80_model_each_pair": [
+        -96,
+        0,
+        48,
+        -48
+      ],
+      "final_peak_new_bytes_delta_each_pair": [
+        -117,
+        -58,
+        -24,
+        -101
+      ],
+      "final_requested_alloc_delta_each_pair": [
+        -176,
+        -80,
+        -32,
+        -128
+      ],
+      "final_requested_realloc_delta_each_pair": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "model_residuals_are_multiples_of_48": true,
+      "observer_alloc_calls_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "observer_requested_bytes_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "phases": [
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_peak_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_alloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "before-runtime-construction"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "new_peak_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_alloc_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "runtime-constructed"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": -1,
+              "median": -1.0,
+              "min": -1
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "new_peak_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "peak_live_slots": {
+              "max": -1,
+              "median": -1.0,
+              "min": -1
+            },
+            "requested_alloc_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "bound-no-queue"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -1.0,
+              "min": -2
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "new_peak_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": -1.0,
+              "min": -2
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "four-workers-at-entry-gate"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -1.0,
+              "min": -2
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "new_peak_bytes": {
+              "max": -24,
+              "median": -79.5,
+              "min": -107
+            },
+            "peak_live_slots": {
+              "max": 1,
+              "median": 1.0,
+              "min": -4
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "four-private-error-task-callbacks-complete-retained"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -1.5,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -32,
+              "median": -104.0,
+              "min": -176
+            },
+            "new_peak_bytes": {
+              "max": -24,
+              "median": -79.5,
+              "min": -117
+            },
+            "peak_live_slots": {
+              "max": 1,
+              "median": 1.0,
+              "min": -4
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -104.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "replies-delivered-tasks-released"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -1.5,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": -1.5,
+              "min": -3
+            },
+            "new_live_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_peak_bytes": {
+              "max": -24,
+              "median": -79.5,
+              "min": -117
+            },
+            "peak_live_slots": {
+              "max": 1,
+              "median": 1.0,
+              "min": -4
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -104.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "owners-dropped-four-worker-tids-gone"
+        }
+      ]
+    },
+    "timeseries-only": {
+      "entry_requested_alloc_delta_each_pair": [
+        -80,
+        -80,
+        -80,
+        -176
+      ],
+      "equal_final_epoch_residual_bytes": 88,
+      "equal_final_epoch_residual_layouts_all_eight_processes": [
+        [
+          8,
+          8,
+          1,
+          false
+        ],
+        [
+          16,
+          8,
+          1,
+          false
+        ],
+        [
+          64,
+          8,
+          1,
+          false
+        ]
+      ],
+      "equal_final_epoch_residual_objects": 3,
+      "failed_allocs_and_reallocs_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "final_minus_fixed_minus80_model_each_pair": [
+        48,
+        0,
+        48,
+        -96
+      ],
+      "final_peak_new_bytes_delta_each_pair": [
+        -70,
+        -80,
+        -101,
+        -190
+      ],
+      "final_requested_alloc_delta_each_pair": [
+        -32,
+        -80,
+        -32,
+        -176
+      ],
+      "final_requested_realloc_delta_each_pair": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "model_residuals_are_multiples_of_48": true,
+      "observer_alloc_calls_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "observer_requested_bytes_all_phases": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0
+      },
+      "phases": [
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_peak_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_alloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "before-runtime-construction"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "new_peak_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "requested_alloc_bytes": {
+              "max": -8,
+              "median": -8.0,
+              "min": -8
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "runtime-constructed"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": -1,
+              "median": -1.0,
+              "min": -1
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "new_peak_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "peak_live_slots": {
+              "max": -1,
+              "median": -1.0,
+              "min": -1
+            },
+            "requested_alloc_bytes": {
+              "max": -40,
+              "median": -40.0,
+              "min": -40
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "bound-no-queue"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": -1,
+              "median": -1.0,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -80,
+              "median": -80.0,
+              "min": -176
+            },
+            "new_peak_bytes": {
+              "max": -32,
+              "median": -80.0,
+              "min": -128
+            },
+            "peak_live_slots": {
+              "max": 0,
+              "median": -1.0,
+              "min": -2
+            },
+            "requested_alloc_bytes": {
+              "max": -80,
+              "median": -80.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "four-workers-at-entry-gate"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": -1,
+              "median": -1.0,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -80,
+              "median": -80.0,
+              "min": -176
+            },
+            "new_peak_bytes": {
+              "max": -80,
+              "median": -90.5,
+              "min": -190
+            },
+            "peak_live_slots": {
+              "max": -1,
+              "median": -3.0,
+              "min": -5
+            },
+            "requested_alloc_bytes": {
+              "max": -80,
+              "median": -80.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "four-private-error-task-callbacks-complete-retained"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -0.5,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 1,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_live_bytes": {
+              "max": -32,
+              "median": -56.0,
+              "min": -224
+            },
+            "new_peak_bytes": {
+              "max": -70,
+              "median": -90.5,
+              "min": -190
+            },
+            "peak_live_slots": {
+              "max": -1,
+              "median": -3.0,
+              "min": -5
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -56.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "replies-delivered-tasks-released"
+        },
+        {
+          "cumulative_candidate_minus_parent": {
+            "alloc_calls": {
+              "max": 0,
+              "median": -0.5,
+              "min": -3
+            },
+            "dealloc_calls": {
+              "max": 0,
+              "median": -0.5,
+              "min": -3
+            },
+            "new_live_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            },
+            "new_peak_bytes": {
+              "max": -70,
+              "median": -90.5,
+              "min": -190
+            },
+            "peak_live_slots": {
+              "max": -1,
+              "median": -3.0,
+              "min": -5
+            },
+            "requested_alloc_bytes": {
+              "max": -32,
+              "median": -56.0,
+              "min": -176
+            },
+            "requested_realloc_bytes": {
+              "max": 0,
+              "median": 0.0,
+              "min": 0
+            }
+          },
+          "name": "owners-dropped-four-worker-tids-gone"
+        }
+      ]
+    }
+  },
+  "positive_cumulative_deltas_retained": [
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 0,
+      "phase": 4,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 1,
+      "phase": 4,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 2,
+      "phase": 4,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 0,
+      "phase": 5,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 1,
+      "phase": 5,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 2,
+      "phase": 5,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 0,
+      "phase": 6,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 1,
+      "phase": 6,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "peak_live_slots",
+      "pair": 2,
+      "phase": 6,
+      "profile": "full-service"
+    },
+    {
+      "delta": 1,
+      "metric": "dealloc_calls",
+      "pair": 3,
+      "phase": 5,
+      "profile": "timeseries-only"
+    },
+    {
+      "delta": 48,
+      "metric": "freed_bytes",
+      "pair": 3,
+      "phase": 5,
+      "profile": "timeseries-only"
+    }
+  ],
+  "positive_interval_deltas_retained": [
+    {
+      "delta": 1,
+      "from_phase": 2,
+      "metric": "alloc_calls",
+      "pair": 2,
+      "profile": "full-service",
+      "to_phase": 3
+    },
+    {
+      "delta": 8,
+      "from_phase": 2,
+      "metric": "requested_alloc_bytes",
+      "pair": 2,
+      "profile": "full-service",
+      "to_phase": 3
+    },
+    {
+      "delta": 1,
+      "from_phase": 4,
+      "metric": "alloc_calls",
+      "pair": 0,
+      "profile": "timeseries-only",
+      "to_phase": 5
+    },
+    {
+      "delta": 48,
+      "from_phase": 4,
+      "metric": "requested_alloc_bytes",
+      "pair": 0,
+      "profile": "timeseries-only",
+      "to_phase": 5
+    },
+    {
+      "delta": 1,
+      "from_phase": 4,
+      "metric": "alloc_calls",
+      "pair": 2,
+      "profile": "timeseries-only",
+      "to_phase": 5
+    },
+    {
+      "delta": 48,
+      "from_phase": 4,
+      "metric": "requested_alloc_bytes",
+      "pair": 2,
+      "profile": "timeseries-only",
+      "to_phase": 5
+    },
+    {
+      "delta": 1,
+      "from_phase": 4,
+      "metric": "dealloc_calls",
+      "pair": 3,
+      "profile": "timeseries-only",
+      "to_phase": 5
+    }
+  ],
+  "product_execution": false,
+  "products": {
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc"
+  },
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-bind.all-thread-net-resource-interpretation.v1",
+  "scope_boundaries": [
+    "The registered quantitative_resource_gate is none: every raw cumulative counter and pair/phase signed delta remains a finding; audit/layout success is not numerical resource acceptance.",
+    "Every epoch includes real product work plus FullFirstUseSource, fixture coordination/waiting and standard-library activity. observer=false and product_new_* labels do not isolate pure product allocations.",
+    "Event records contain no allocation TID or call stack; the multiples-of-48 deviation is observed, not assigned to a worker, parker, allocator implementation or fixture cause.",
+    "Rust requested bytes and instrumented logical peaks do not establish actual allocator size classes, page/RSS/PSS costs, thread stacks, executable mapping size, CPU or latency.",
+    "All 16 traces cover four actual private TS.MGET wrong-arity tasks, without valid distributed queries or an external peer.",
+    "Equal 88/280-byte tails mean no additional epoch residual in this fixture; they do not mean zero leaks or identify residual ownership."
+  ],
+  "source_fixed_requested_byte_model": {
+    "coordinator_heap_payload": -8,
+    "evidence_boundary": "Coordinator/receiver layouts and isolated construction/bind deltas are measured. The four closure capture sizes are a source-level footprint model for this exact x86_64 type configuration, consistent with the independent earlier caller result; no call-stack/TID allocation-site labeling is available and the model is not substituted for measured totals.",
+    "single_bind_executor_allocation": -32,
+    "single_shared_receiver_payload": 24,
+    "sum": -80,
+    "worker_closure_capture_payload_each": -16,
+    "workers": 4
+  },
+  "stopping_assessment": "No observed failure of the registered audit/layout invariants or confirmed aggregate requested-byte regression establishes a new disqualifying result in this private facet. Proceeding to the originally frozen hot verification is consistent with the existing stopping rule, with no threshold change. Physical/cross-node/performance/cold facets remain unverified until their own original gates."
+}

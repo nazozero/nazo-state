@@ -1,0 +1,42 @@
+{
+  "schema": "session-g.ts-bind.private-allocation-native-object-preflight.v1",
+  "at_utc": "2026-12-11T18:30:48.825837+00:00",
+  "repository": "/workspace/scratch/024e410a9d99/nazo-state-g",
+  "alternate": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+  "lazy_fetch_enabled": false,
+  "source_bodies_read": false,
+  "source_digest_cache_created_or_changed": false,
+  "ZIPs_read": false,
+  "runtime_or_measurement_executed": false,
+  "scope": "native exact commit/tree/parent plus full tracked source object existence/type; no substitute for later SHA256 content validation",
+  "commits": {
+    "baseline": {
+      "commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+      "parent": "fcc83e90960a2a588eda794d59a133e05526d23f",
+      "tracked_source_files": 2691
+    },
+    "candidate": {
+      "commit": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "tree": "b41bcea0478c1f4f5d6b47a397b7eed027243897",
+      "parent": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "tracked_source_files": 2699
+    },
+    "study": {
+      "commit": "4f24e8b374f755b6d4341e77c2912520c3436947",
+      "tree": "b1ad9ad7599d1da5bf7b34bd6958d02311989ab4",
+      "parent": "7333c1cecee4058b1a877498bd643eab20797a52",
+      "tracked_source_files": 2717
+    },
+    "prepared": {
+      "commit": "7333c1cecee4058b1a877498bd643eab20797a52",
+      "tree": "0681349759dbe190fcfb68b5ba554ce7d34955ec",
+      "parent": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3"
+    }
+  },
+  "missing": [],
+  "unexpected": [],
+  "unique_source_blobs": 2679,
+  "existing_blob_logical_bytes": 235120724,
+  "complete": true
+}

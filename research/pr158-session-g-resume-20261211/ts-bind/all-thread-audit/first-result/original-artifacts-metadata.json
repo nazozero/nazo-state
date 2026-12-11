@@ -1,0 +1,44 @@
+{
+  "head_sha": "4f24e8b374f755b6d4341e77c2912520c3436947",
+  "run_id": 48844910011,
+  "run_attempt": 1,
+  "artifacts": [
+    {
+      "at_utc": "2026-12-11T18:30:57.404273+00:00",
+      "id": 16555597914,
+      "run_id": 48844910011,
+      "head_sha": "4f24e8b374f755b6d4341e77c2912520c3436947",
+      "profile": "timeseries-only",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-all-thread-original/session-g-ts-bind-allocation-timeseries-only-48844910011-1.zip",
+      "bytes": 51015668,
+      "sha256": "1a04be7606525a2ddd9f6b5f6bd07f8fa5e6dd36afd2ef1ffd3272597bd0e0a2",
+      "downloaded_once": true,
+      "archive_opened": false
+    },
+    {
+      "at_utc": "2026-12-11T18:40:40.320778+00:00",
+      "id": 16557309652,
+      "run_id": 48844910011,
+      "head_sha": "4f24e8b374f755b6d4341e77c2912520c3436947",
+      "profile": "full-service",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-all-thread-original/session-g-ts-bind-allocation-full-service-48844910011-1.zip",
+      "bytes": 125717314,
+      "sha256": "c3cf1f2c7bec964ecacbf33797c57142783b51b298d079e009381c825a9ed09c",
+      "downloaded_once": true,
+      "archive_opened": false
+    }
+  ],
+  "original_run": {
+    "id": 48844910011,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "4f24e8b374f755b6d4341e77c2912520c3436947",
+    "run_attempt": 1,
+    "created_at": "2026-12-11T18:13:27Z",
+    "updated_at": "2026-12-11T18:37:40Z",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48844910011"
+  },
+  "recorded_at_utc": "2026-12-11T18:41:41.268867+00:00",
+  "outer_frozen_git_commit": "fa9d306cf567d8a1f3760d714e2657986e4d7b78",
+  "archive_content_opened_before_this_receipt": false
+}

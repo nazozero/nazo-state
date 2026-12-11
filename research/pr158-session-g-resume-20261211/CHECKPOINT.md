@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T18:29:39.777671+00:00
+更新时间：2026-12-11T19:03:02.074859+00:00
 
 ## 身份与结果边界
 
@@ -52,7 +52,7 @@
 
 ## 按需资源架构观察
 
-已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。独立fixed8ca已只修两处地址构造；其普通CI48833333656又在private合同测试的unnecessary_unwrap lint失败，default能力格150153315992成功且9共同+2私有测试逐名ok。checked0a457b40439fd92f8b18e8275fc6d7bb06031ebc（direct7b）只改private测试控制流，生产和九common逐字8ca，普通CI48835111480 已完整completed/success：16 jobs成功、2个既有push跳过项；新增11项binding测试逐名ok。原默认资源study7c6d34a2/run48833474090保持原8ca输入，两profile已成功并首次独立复算；不因纯style修正重复。private人工交错契约不变。新全线程首用研究已独立启动；未仪器化hot/cold仍待各自启用和实际验证。
+已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。独立fixed8ca已只修两处地址构造；其普通CI48833333656又在private合同测试的unnecessary_unwrap lint失败，default能力格150153315992成功且9共同+2私有测试逐名ok。checked0a457b40439fd92f8b18e8275fc6d7bb06031ebc（direct7b）只改private测试控制流，生产和九common逐字8ca，普通CI48835111480 已完整completed/success：16 jobs成功、2个既有push跳过项；新增11项binding测试逐名ok。原默认资源study7c6d34a2/run48833474090保持原8ca输入，两profile已成功并首次独立复算；不因纯style修正重复。private人工交错契约不变。新全线程首用原轮已独立复核；hot当前进行首次产品执行，cold仍disabled。
 
 HLL交付评论7627765169已获A7627860240确认：只接7ad两产品文件和必要测试，最终组合由A验证。TS具体字段delta于7628035540交A，尚待新真实验收。必要成本分析见COST_BOUNDARIES.md，不从静态少分配直接推导端到端性能。
 
@@ -78,10 +78,31 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 
 结果分支仅保留研究文档/审计，不是新的产品候选。本分支CI push过滤只排除其自身完整分支名，避免每次小收据更新重编相同旧产品；PR、产品及其他研究分支的CI条件不变。新ordinary收据见ts-bind/checked-ordinary-completion.json；native-service及optimized-correctness是原工作流push跳过项，未冒充执行。
 
-## 全线程首用：原轮进行中，外部读者已冻结
+## 全线程首用：首次实际独审完成，数值边界完整保留
 
-- 活动研究 **4f24e8b374f755b6d4341e77c2912520c3436947** / treeb1ad9ad7599d1da5bf7b34bd6958d02311989ab4，准备父7333c1cecee4058b1a877498bd643eab20797a52 / tree0681349759dbe190fcfb68b5ba554ce7d34955ec；新独立分支research/pr158-session-g-ts-bind-allocation-study-20261211。固定7b→0a，默认O3/thin/debug1/CGU1，两profile计划24 ledger＋16trace＝40 exact，不改旧7c资源轮。
-- 原run **48844910011**：18:28 UTC只见TS-only job成功，full-service仍编译。成功job不等于独立审计通过，尚未打开原ZIP。全线程范围严格是四个TS.MGET arity-error真实任务的七阶段Rust请求/回收和实际worker退出，不代表合法查询、物理内存或性能采纳。
-- 独立outer v3 main **22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945**；freeze02c19e88、独立事件模型1e9dc673，两次静审闭合。154537纯合成断言/42负控仅验证读者；未加到产品测试。保留v2完整性静态反例，不重跑旧研究。14必要小文件和交付清单见 **ts-bind/all-thread-audit/**。先持久化，后由原始run的唯一下载包首次审计，复用旧2651+2源digest cache；原ZIP/ELF/cache不再归档。
-- 热路径24格运行器v1已写成但disabled；四处窄修正为嵌套构建组清理、实际source→ELF绑定、响应错误/前缀原始留存、重开前WAL收据即时保存。两审一致，无产品构建/真实性能结论。v2需两审绑定完整runtime map，后续仅独立authorization启用。
-- 最新A集成e08ec3a4的四个HLL源blob实际核对一致（hll-stream/integration-e08-source.json）；A报告组合ordinary48836228236通过，默认main→7b全局性能反面仍保留。Native后续ABI/ACL/快照/双预算/缓冲所有权协调评论7630619640，未把旧packed HOLD改判。
+原研究4f24e8b374f755b6d4341e77c2912520c3436947 / prepared7333c1ce，固定7b→0a；原run48844910011两profile completed/success。预先公开fa9的独立读者22e63c18在未改parser/未重跑产品的首次原件审计中通过 **138,117 checks / exit0**；24 ledger、16完整trace、4实际ELF、原source/profile/完整inventory均核齐，无失败/orphan/unknown。完整report SHAee1cb75eeaccab24712479331bf09f01ab833834380ea3858a82dd83c44438aa仍在外部文件，首启动/完成/log、每phase四对向量及全部正差见 **ts-bind/all-thread-audit/first-result/**。原ZIP各只下载一次，不复制ELF/完整report/source cache。
+
+| profile | 最终累计请求分配 C−P，四对 B | 最终请求字节峰值 C−P，四对 B | 最终两臂相同残留 |
+|---|---|---|---|
+| full-service | −176, −80, −32, −128 | −117, −58, −24, −101 | 4对象/280B |
+| timeseries-only | −32, −80, −32, −176 | −70, −80, −101, −190 | 3对象/88B |
+
+布局实测Coordinator full144→136、TS-only128→120；Waiters1256/544不变，align8已实际确认；receiver payload24→48，不能隐藏。固定源码footprint模型：Coordinator−8、bind Arc closure−32、**单个**共享receiver+24、四worker各少一个fat Arc捕获−4×16，合计−80B。旧caller−72不与本轮再相加。
+
+所有7阶段的累计requested/live/byte-peak C−P无正差；局部峰值活跃对象+1、dealloc+1，阶段增量+8B/+48B及+1allocation均保留。事件没有allocation TID/callsite，48B偏差未归因；observer=false仍含fixture/标准库，不能把product_new字段叫纯生产。尾部88/280B并非零，不能宣称零泄漏。数值资源门原为none：这是完整私有错误任务facet及净字节事实，不是新造数值采纳门，更不是合法查询、PSS、CPU或P99通过。
+
+原artifacts：TS-only16555597914/51,015,668B/SHA1a04be7606525a2ddd9f6b5f6bd07f8fa5e6dd36afd2ef1ffd3272597bd0e0a2；full16557309652/125,717,314B/SHAc3cf1f2c7bec964ecacbf33797c57142783b51b298d079e009381c825a9ed09c。原metadata及因果解释/四个源码blob小收据均已随本提交保存。
+
+## Hot24：原输入失败已闭合，同树公开引用修正后首次产品执行
+
+初始active62842f79 / treee221e600、prepared5950aba8 / tree54b2704，原run **48851457700** 的授权检查通过；随后fetch本地历史713a2bcc失败（upload-pack:not our ref）。原artifact16559725229/220,863B/SHA02d99b917dac813a767f9b2188867ae35e45ce847ceb89341d74421af41da934已唯一下载；13成员完整stream/CRC，原result stages=[]、0ELF、两build/untimed/48格阶段均未完成。不是产品或性能反例，不改判、不rerun该job。
+
+713a2bcc与已公开c847e20f48c6efda07362f6c823f10a352cf8e9f **整树同为dfa4907ceafbcbce01760807b0b113944e572e89**。仅把contract四个inheritance.commit改为公开c847，4helper blob/字节/SHA相同；其余11runtime原样、原measurement29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e不变。新contractf4295bb1、新freeze201fbd9，HLL2f157187/TWAe31962两份窄审绑定全部12文件。三个有效继承ref的原生remote fetch已实际成功。原失效SHA和小失败证据在study的review/source-ref-v3保留，不通过换实现隐藏失败。
+
+纠正后的活动研究 **15a8f404ff63908de21ef1cb9b25e76878fe8882 / tree8bc0e8ea4c311169395dca369d0d6d6e169ef735**，准备父 **19287b6d09b1f0f65ae3abe7898171de6128afac / tree30ff1df45f47786b4325f50bef6f140c03e2aeec**。仍G独立hot分支，只将原628快进到新active；prepared不挂ref。新原run **48853300568** @18:59:22UTC创建，最后读为queued；未读性能产物。原24格、6对、O3/thin/debug1/CGU1、全角色成本、未用TS的KV及持久化重开均不变，cold继续disabled/conditional。独立outer/Evidence/metrics读者正在最终冻结，首数据前完成同行审查。
+
+## 当前协作与下一步
+
+19:00UTC再次实际查询：main6b95449d、PR head e08ec3a4，open/draft/unmerged。A已接HLL四个源blob逐字7ad；原组合ordinary48836228236实际16成功2原规则skip，但A默认main→7b全局负面仍不改判。Native旧packed HOLD/真实大时间戳与transport反例保持；A/C的peer ABI、caller ACL/一致快照、双预算、owned-buffer接口协调评论7630619640尚无新答复，不并行创造共享协议。
+
+接续只做当前hot原run及独立读者、条件cold和A共享接口协作；不重跑已闭合HLL/TopK/TWA/容量/Native研究。完整raw继续留原CI artifact，精简外部证据以可复算为准。所有本机动作仍轻量CPU6–8，heavy.lock未占用；最终集成仍仅A负责。

@@ -1,0 +1,27 @@
+{
+  "started_at_utc": "2026-12-11T18:43:07.706274+00:00",
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer_verify_v3.py",
+    "--metadata",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-all-thread-original/original-artifacts-metadata.json",
+    "--study",
+    "4f24e8b374f755b6d4341e77c2912520c3436947",
+    "--repo",
+    "/workspace/scratch/024e410a9d99/nazo-state-g",
+    "--objects-alternate",
+    "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+    "--source-cache",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-correctness-preparation/native-source-digests-fixed.json",
+    "--source-cache-sha256",
+    "a69ff8ae63264b76a6c89c74fd04767ea43a8b672537b789c3588e29d488ba91",
+    "--cache-output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first.json"
+  ],
+  "metadata_sha256": "834cf41eaa4580d06d1a822e1635042085df4e974012f8f5f5d6da390a9515e4",
+  "published_auditor_commit": "fa9d306cf567d8a1f3760d714e2657986e4d7b78",
+  "first_real_audit": true,
+  "product_execution": false
+}

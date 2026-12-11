@@ -1,0 +1,63 @@
+{
+  "schema": "session-g.ts-bind.private-allocation-first-result-delivery.v1",
+  "source_artifact_metadata": "/workspace/scratch/024e410a9d99/g-results/ts-bind-all-thread-original/original-artifacts-metadata.json",
+  "source_artifact_metadata_sha256": "834cf41eaa4580d06d1a822e1635042085df4e974012f8f5f5d6da390a9515e4",
+  "first_report_external": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first.json",
+    "bytes": 521425,
+    "sha256": "ee1cb75eeaccab24712479331bf09f01ab833834380ea3858a82dd83c44438aa"
+  },
+  "new_source_cache_external": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "bytes": 373814,
+    "sha256": "64a8e84179262793926e19009d02665e22ed21430062d2079311d9fd1ebdf0e0"
+  },
+  "small_git_delivery": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-first-summary.json",
+      "name": "outer-first-summary.json",
+      "bytes": 51529,
+      "sha256": "8ef86511baada185c8ae41f168c044e689bd1cb24fcb8a063db2139f9ae44f95"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/OUTER-FIRST-HANDOFF.md",
+      "name": "OUTER-FIRST-HANDOFF.md",
+      "bytes": 6061,
+      "sha256": "4ac7e712fabacf5d2e4ae3d0cc6da5a25fe1a8bc3689a6c299806f6a34bc1848"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first-launch.json",
+      "name": "outer-review-first-launch.json",
+      "bytes": 1288,
+      "sha256": "b260866d6ca4b84cf4a00b6880a59717ec4f45a6da60b94e2c5453a91e3c5f49"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first-completion.json",
+      "name": "outer-review-first-completion.json",
+      "bytes": 1401,
+      "sha256": "a45037e1673d876f6e13fa9e3c555d557f136f22cf8f451acb769b35d5a28f32"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-review-first.log",
+      "name": "outer-review-first.log",
+      "bytes": 787,
+      "sha256": "472cf433147c2e4180ae6f7293174866d370beefc16fd84bb79ac96e6b6d92f6"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/native-object-preflight-first.json",
+      "name": "native-object-preflight-first.json",
+      "bytes": 1662,
+      "sha256": "1db799a036c99520840548edf6fa23a594aca1a6ca4714c102f495cdf69f7080"
+    }
+  ],
+  "total_small_file_bytes": 62728,
+  "audit_assertions": 138117,
+  "candidate_accepted": false,
+  "scope": "Private arity-error lifecycle and source-bound allocation evidence only; no quantitative resource/performance gate added",
+  "do_not_duplicate": [
+    "original two ZIP bodies",
+    "actual ELF bodies",
+    "complete source digest cache",
+    "complete raw report unless explicitly desired; reproducible from original artifacts and frozen auditor"
+  ]
+}
