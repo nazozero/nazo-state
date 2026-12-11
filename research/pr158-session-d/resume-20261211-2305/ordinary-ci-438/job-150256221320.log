@@ -1,0 +1,2666 @@
+﻿2026-12-11T19:49:47.5260712Z Current runner version: '2.338.2'
+2026-12-11T19:49:47.5288218Z ##[group]Runner Image Provisioner
+2026-12-11T19:49:47.5289268Z Hosted Compute Agent
+2026-12-11T19:49:47.5289859Z Version: 20261111.635
+2026-12-11T19:49:47.5290544Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T19:49:47.5291301Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T19:49:47.5292034Z Worker ID: {0deeb7e7-064c-417a-993e-07720bc5753f}
+2026-12-11T19:49:47.5292781Z Region: eastus
+2026-12-11T19:49:47.5293317Z Cloud: Azure
+2026-12-11T19:49:47.5293886Z ##[endgroup]
+2026-12-11T19:49:47.5295393Z ##[group]Operating System
+2026-12-11T19:49:47.5296137Z Ubuntu
+2026-12-11T19:49:47.5296715Z 26.04.1
+2026-12-11T19:49:47.5297216Z LTS
+2026-12-11T19:49:47.5297794Z ##[endgroup]
+2026-12-11T19:49:47.5300333Z ##[group]Runner Image
+2026-12-11T19:49:47.5301054Z Image: ubuntu-26.04
+2026-12-11T19:49:47.5301660Z Version: 20261129.15.1
+2026-12-11T19:49:47.5303175Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T19:49:47.5304732Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T19:49:47.5305766Z ##[endgroup]
+2026-12-11T19:49:47.5306873Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T19:49:47.5309237Z Contents: read
+2026-12-11T19:49:47.5309864Z Metadata: read
+2026-12-11T19:49:47.5310564Z ##[endgroup]
+2026-12-11T19:49:47.5312850Z Secret source: Actions
+2026-12-11T19:49:47.5313919Z Cache mode: write
+2026-12-11T19:49:47.5314631Z Prepare workflow directory
+2026-12-11T19:49:47.5798878Z Prepare all required actions
+2026-12-11T19:49:47.5910803Z Getting action download info
+2026-12-11T19:49:47.9528504Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T19:49:48.2186610Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-11T19:49:48.3276922Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-11T19:49:48.5218712Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-11T19:49:48.8170958Z Complete job name: correctness
+2026-12-11T19:49:48.9187596Z ##[group]Run actions/checkout@v4
+2026-12-11T19:49:48.9188950Z with:
+2026-12-11T19:49:48.9189426Z   persist-credentials: false
+2026-12-11T19:49:48.9189979Z   repository: nazozero/nazo-state
+2026-12-11T19:49:48.9193918Z   token: ***
+2026-12-11T19:49:48.9194371Z   ssh-strict: true
+2026-12-11T19:49:48.9194824Z   ssh-user: git
+2026-12-11T19:49:48.9195257Z   clean: true
+2026-12-11T19:49:48.9195699Z   sparse-checkout-cone-mode: true
+2026-12-11T19:49:48.9196228Z   fetch-depth: 1
+2026-12-11T19:49:48.9196664Z   fetch-tags: false
+2026-12-11T19:49:48.9197116Z   show-progress: true
+2026-12-11T19:49:48.9197568Z   lfs: false
+2026-12-11T19:49:48.9198274Z   submodules: false
+2026-12-11T19:49:48.9198746Z   set-safe-directory: true
+2026-12-11T19:49:48.9199267Z   allow-unsafe-pr-checkout: false
+2026-12-11T19:49:48.9200141Z env:
+2026-12-11T19:49:48.9200800Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:48.9201561Z ##[endgroup]
+2026-12-11T19:49:49.6311417Z Syncing repository: nazozero/nazo-state
+2026-12-11T19:49:49.6314656Z ##[group]Getting Git version info
+2026-12-11T19:49:49.6316107Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T19:49:49.6318412Z [command]/usr/bin/git version
+2026-12-11T19:49:49.6655737Z git version 2.56.1
+2026-12-11T19:49:49.6683808Z ##[endgroup]
+2026-12-11T19:49:49.6695308Z Temporarily overriding HOME='/home/runner/work/_temp/9b272d46-95c7-401a-8aa8-f79e62733bbd' before making global git config changes
+2026-12-11T19:49:49.6699992Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T19:49:49.6704123Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T19:49:49.6791260Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T19:49:49.6796059Z ##[group]Initializing the repository
+2026-12-11T19:49:49.6802561Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T19:49:49.7181160Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T19:49:49.7201000Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T19:49:49.7205973Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T19:49:49.7209903Z hint: call:
+2026-12-11T19:49:49.7211826Z hint:
+2026-12-11T19:49:49.7214057Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T19:49:49.7217074Z hint:
+2026-12-11T19:49:49.7219918Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T19:49:49.7223999Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T19:49:49.7227370Z hint:
+2026-12-11T19:49:49.7229535Z hint: 	git branch -m <name>
+2026-12-11T19:49:49.7231713Z hint:
+2026-12-11T19:49:49.7234482Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T19:49:49.7239524Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T19:49:49.7246851Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T19:49:49.7284798Z ##[endgroup]
+2026-12-11T19:49:49.7287422Z ##[group]Disabling automatic garbage collection
+2026-12-11T19:49:49.7290016Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T19:49:49.7337376Z ##[endgroup]
+2026-12-11T19:49:49.7340779Z ##[group]Setting up auth
+2026-12-11T19:49:49.7348817Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T19:49:49.7425951Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T19:49:49.8207646Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T19:49:49.8247166Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T19:49:49.8529701Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T19:49:49.8568301Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T19:49:49.8861823Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T19:49:49.8975581Z ##[endgroup]
+2026-12-11T19:49:49.8977515Z ##[group]Fetching the repository
+2026-12-11T19:49:49.8988257Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +438213bf57f89b9711aeb235dde752641820c953:refs/remotes/origin/research/pr158-session-d-resume-results-20261211
+2026-12-11T19:49:56.5605812Z From https://github.com/nazozero/nazo-state
+2026-12-11T19:49:56.5607181Z  * [new ref]         438213bf57f89b9711aeb235dde752641820c953 -> origin/research/pr158-session-d-resume-results-20261211
+2026-12-11T19:49:56.5611734Z ##[endgroup]
+2026-12-11T19:49:56.5612254Z ##[group]Determining the checkout info
+2026-12-11T19:49:56.5614264Z ##[endgroup]
+2026-12-11T19:49:56.5622147Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T19:49:56.5684956Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T19:49:56.5740808Z ##[group]Checking out the ref
+2026-12-11T19:49:56.5762699Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-d-resume-results-20261211 refs/remotes/origin/research/pr158-session-d-resume-results-20261211
+2026-12-11T19:49:57.4338275Z Switched to a new branch 'research/pr158-session-d-resume-results-20261211'
+2026-12-11T19:49:57.4344725Z branch 'research/pr158-session-d-resume-results-20261211' set up to track 'origin/research/pr158-session-d-resume-results-20261211'.
+2026-12-11T19:49:57.4399813Z ##[endgroup]
+2026-12-11T19:49:57.4474503Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T19:49:57.4507078Z 438213bf57f89b9711aeb235dde752641820c953
+2026-12-11T19:49:57.4529309Z ##[group]Removing auth
+2026-12-11T19:49:57.4531822Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T19:49:57.4574713Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T19:49:57.4894025Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T19:49:57.4922175Z http.https://github.com/.extraheader
+2026-12-11T19:49:57.4934120Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T19:49:57.4977087Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T19:49:57.5311323Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T19:49:57.5347185Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T19:49:57.5635478Z ##[endgroup]
+2026-12-11T19:49:57.6013546Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-11T19:49:57.6013907Z with:
+2026-12-11T19:49:57.6014141Z   toolchain: 1.100.0
+2026-12-11T19:49:57.6014384Z   components: rustfmt, clippy
+2026-12-11T19:49:57.6014633Z env:
+2026-12-11T19:49:57.6015000Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:57.6015468Z ##[endgroup]
+2026-12-11T19:49:57.6084400Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T19:49:57.6145552Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T19:49:57.6145999Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T19:49:57.6146599Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T19:49:57.6147184Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T19:49:57.6147495Z [36;1m  exit 1[0m
+2026-12-11T19:49:57.6148125Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T19:49:57.6148590Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T19:49:57.6149156Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:49:57.6149711Z [36;1m  else[0m
+2026-12-11T19:49:57.6150141Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:49:57.6150619Z [36;1m  fi[0m
+2026-12-11T19:49:57.6150958Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T19:49:57.6151515Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:49:57.6152008Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T19:49:57.6152553Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:49:57.6153076Z [36;1melse[0m
+2026-12-11T19:49:57.6153291Z [36;1m  delimiter=EOF[0m
+2026-12-11T19:49:57.6153616Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T19:49:57.6154151Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:49:57.6154591Z [36;1mfi[0m
+2026-12-11T19:49:57.6193338Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:49:57.6193731Z env:
+2026-12-11T19:49:57.6194343Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:57.6194779Z   toolchain: 1.100.0
+2026-12-11T19:49:57.6195011Z ##[endgroup]
+2026-12-11T19:49:57.6319994Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=23]
+2026-12-11T19:49:57.6324930Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T19:49:57.6362207Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T19:49:57.6362730Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T19:49:57.6397592Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:49:57.6398174Z env:
+2026-12-11T19:49:57.6398536Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:57.6398963Z ##[endgroup]
+2026-12-11T19:49:57.6470446Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=14]
+2026-12-11T19:49:57.6473536Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T19:49:57.6504015Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T19:49:57.6504430Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T19:49:57.6505230Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T19:49:57.6506295Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T19:49:57.6506641Z [36;1mfi[0m
+2026-12-11T19:49:57.6541351Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:49:57.6541723Z env:
+2026-12-11T19:49:57.6542077Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:57.6542538Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:49:57.6542807Z ##[endgroup]
+2026-12-11T19:49:57.6611792Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=13]
+2026-12-11T19:49:57.6614501Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T19:49:57.6623359Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T19:49:57.6640554Z ##[start-action display=rustup toolchain install 1.100.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T19:49:57.6663218Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T19:49:57.6663964Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T19:49:57.6664444Z [36;1mflags=()[0m
+2026-12-11T19:49:57.6664751Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T19:49:57.6665189Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T19:49:57.6665791Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T19:49:57.6666265Z [36;1mlog=$(mktemp)[0m
+2026-12-11T19:49:57.6666517Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T19:49:57.6666792Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T19:49:57.6667389Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T19:49:57.6668279Z [36;1m    break[0m
+2026-12-11T19:49:57.6668515Z [36;1m  else[0m
+2026-12-11T19:49:57.6668747Z [36;1m    status=$?[0m
+2026-12-11T19:49:57.6668991Z [36;1m  fi[0m
+2026-12-11T19:49:57.6669306Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T19:49:57.6669887Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T19:49:57.6670382Z [36;1m    exit "$status"[0m
+2026-12-11T19:49:57.6670630Z [36;1m  fi[0m
+2026-12-11T19:49:57.6671013Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T19:49:57.6671659Z [36;1m  sleep 30[0m
+2026-12-11T19:49:57.6671899Z [36;1mdone[0m
+2026-12-11T19:49:57.6707744Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:49:57.6708370Z env:
+2026-12-11T19:49:57.6708729Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:49:57.6709182Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:49:57.6709455Z   toolchain: 1.100.0
+2026-12-11T19:49:57.6709689Z   targets: 
+2026-12-11T19:49:57.6709907Z   components: rustfmt, clippy
+2026-12-11T19:49:57.6710173Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T19:49:57.6710430Z ##[endgroup]
+2026-12-11T19:49:57.7924585Z info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T19:49:58.1482724Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T19:49:58.1483384Z info: downloading 5 components
+2026-12-11T19:50:06.9124737Z 
+2026-12-11T19:50:06.9196273Z   1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T19:50:06.9196798Z 
+2026-12-11T19:50:06.9374577Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=9273]
+2026-12-11T19:50:06.9413473Z ##[start-action display=rustup default 1.100.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T19:50:06.9439257Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T19:50:06.9439683Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T19:50:06.9472342Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:06.9472702Z env:
+2026-12-11T19:50:06.9473048Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:06.9473484Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:06.9473746Z   toolchain: 1.100.0
+2026-12-11T19:50:06.9473963Z ##[endgroup]
+2026-12-11T19:50:06.9577341Z info: using existing install for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T19:50:06.9588540Z info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T19:50:06.9588881Z 
+2026-12-11T19:50:06.9657153Z   1.100.0-x86_64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T19:50:06.9657539Z 
+2026-12-11T19:50:06.9658856Z info: note that the toolchain '1.100.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/nazo-state/nazo-state/rust-toolchain.toml')
+2026-12-11T19:50:06.9677333Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=26]
+2026-12-11T19:50:06.9681558Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T19:50:06.9700218Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T19:50:06.9701118Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T19:50:06.9701817Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T19:50:06.9702342Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T19:50:06.9734465Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:06.9734814Z env:
+2026-12-11T19:50:06.9735159Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:06.9735603Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:06.9735880Z   toolchain: 1.100.0
+2026-12-11T19:50:06.9736098Z ##[endgroup]
+2026-12-11T19:50:07.0096734Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=41]
+2026-12-11T19:50:07.0099991Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T19:50:07.0119955Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T19:50:07.0120379Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T19:50:07.0120896Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T19:50:07.0121196Z [36;1mfi[0m
+2026-12-11T19:50:07.0153949Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:07.0154315Z env:
+2026-12-11T19:50:07.0154668Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.0155103Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.0155365Z ##[endgroup]
+2026-12-11T19:50:07.0221476Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=12]
+2026-12-11T19:50:07.0223922Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T19:50:07.0241952Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T19:50:07.0242330Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T19:50:07.0242670Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T19:50:07.0242977Z [36;1mfi[0m
+2026-12-11T19:50:07.0274514Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:07.0274890Z env:
+2026-12-11T19:50:07.0275230Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.0275658Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.0275918Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:07.0276138Z ##[endgroup]
+2026-12-11T19:50:07.0338453Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=11]
+2026-12-11T19:50:07.0342344Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T19:50:07.0362082Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T19:50:07.0362625Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T19:50:07.0363349Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T19:50:07.0364112Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T19:50:07.0364748Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T19:50:07.0365310Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T19:50:07.0365846Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T19:50:07.0366458Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T19:50:07.0367003Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T19:50:07.0367358Z [36;1m  fi[0m
+2026-12-11T19:50:07.0367556Z [36;1mfi[0m
+2026-12-11T19:50:07.0398918Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:07.0399272Z env:
+2026-12-11T19:50:07.0399618Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.0400073Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.0400340Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:07.0400566Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:07.0400799Z   toolchain: 1.100.0
+2026-12-11T19:50:07.0401008Z ##[endgroup]
+2026-12-11T19:50:07.0714331Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=37]
+2026-12-11T19:50:07.0718809Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T19:50:07.0737383Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T19:50:07.0738493Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T19:50:07.0739157Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T19:50:07.0739661Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T19:50:07.0739984Z [36;1mfi[0m
+2026-12-11T19:50:07.0772435Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:07.0772790Z env:
+2026-12-11T19:50:07.0773133Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.0773559Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.0773822Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:07.0774057Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:07.0774296Z   toolchain: 1.100.0
+2026-12-11T19:50:07.0774514Z ##[endgroup]
+2026-12-11T19:50:07.0962799Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=24]
+2026-12-11T19:50:07.0968047Z ##[start-action display=rustc +1.100.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T19:50:07.0986392Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T19:50:07.0986782Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T19:50:07.1019207Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T19:50:07.1019584Z env:
+2026-12-11T19:50:07.1019920Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.1020352Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.1020623Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:07.1020856Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:07.1021094Z   toolchain: 1.100.0
+2026-12-11T19:50:07.1021312Z ##[endgroup]
+2026-12-11T19:50:07.1187045Z rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T19:50:07.1187705Z binary: rustc
+2026-12-11T19:50:07.1188634Z commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T19:50:07.1189236Z commit-date: 2026-11-09
+2026-12-11T19:50:07.1189844Z host: x86_64-unknown-linux-gnu
+2026-12-11T19:50:07.1190504Z release: 1.100.0
+2026-12-11T19:50:07.1191038Z LLVM version: 23.1.5
+2026-12-11T19:50:07.1206948Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=23]
+2026-12-11T19:50:07.1321839Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-11T19:50:07.1322160Z with:
+2026-12-11T19:50:07.1322395Z   cache-on-failure: true
+2026-12-11T19:50:07.1322654Z   workspaces: .
+acceptance
+
+2026-12-11T19:50:07.1322908Z   prefix-key: v0-rust
+2026-12-11T19:50:07.1323134Z   add-job-id-key: true
+2026-12-11T19:50:07.1323380Z   add-rust-environment-hash-key: true
+2026-12-11T19:50:07.1323662Z   cache-targets: true
+2026-12-11T19:50:07.1323893Z   cache-all-crates: false
+2026-12-11T19:50:07.1324139Z   cache-workspace-crates: false
+2026-12-11T19:50:07.1324389Z   save-if: true
+2026-12-11T19:50:07.1324604Z   cache-provider: github
+2026-12-11T19:50:07.1324839Z   cache-bin: true
+2026-12-11T19:50:07.1325062Z   lookup-only: false
+2026-12-11T19:50:07.1325280Z   cmd-format: {0}
+2026-12-11T19:50:07.1325495Z env:
+2026-12-11T19:50:07.1325829Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:07.1326255Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:07.1326546Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:07.1326770Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:07.1327004Z ##[endgroup]
+2026-12-11T19:50:08.9214023Z ##[group]Cache Configuration
+2026-12-11T19:50:08.9214552Z Cache Provider:
+2026-12-11T19:50:08.9214902Z     github
+2026-12-11T19:50:08.9215234Z Workspaces:
+2026-12-11T19:50:08.9215608Z     /home/runner/work/nazo-state/nazo-state
+2026-12-11T19:50:08.9216156Z     /home/runner/work/nazo-state/nazo-state/acceptance
+2026-12-11T19:50:08.9216546Z Cache Paths:
+2026-12-11T19:50:08.9216787Z     /home/runner/.cargo/bin
+2026-12-11T19:50:08.9217072Z     /home/runner/.cargo/.crates.toml
+2026-12-11T19:50:08.9217526Z     /home/runner/.cargo/.crates2.json
+2026-12-11T19:50:08.9218176Z     /home/runner/.cargo/registry
+2026-12-11T19:50:08.9218606Z     /home/runner/.cargo/git
+2026-12-11T19:50:08.9218923Z     /home/runner/work/nazo-state/nazo-state/target
+2026-12-11T19:50:08.9219339Z     /home/runner/work/nazo-state/nazo-state/acceptance/target
+2026-12-11T19:50:08.9219710Z Restore Key:
+2026-12-11T19:50:08.9219993Z     v0-rust-correctness-Linux-x64-e198e085
+2026-12-11T19:50:08.9220318Z Cache Key:
+2026-12-11T19:50:08.9220908Z     v0-rust-correctness-Linux-x64-e198e085-b6e3179b
+2026-12-11T19:50:08.9221494Z .. Prefix:
+2026-12-11T19:50:08.9221858Z   - v0-rust-correctness-Linux-x64
+2026-12-11T19:50:08.9222302Z .. Environment considered:
+2026-12-11T19:50:08.9222570Z   - Rust Versions:
+2026-12-11T19:50:08.9222956Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T19:50:08.9223531Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T19:50:08.9223953Z   - CARGO_HOME
+2026-12-11T19:50:08.9224177Z   - CARGO_INCREMENTAL
+2026-12-11T19:50:08.9224417Z   - CARGO_TERM_COLOR
+2026-12-11T19:50:08.9224666Z .. Lockfiles considered:
+2026-12-11T19:50:08.9225029Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.lock
+2026-12-11T19:50:08.9225559Z   - /home/runner/work/nazo-state/nazo-state/acceptance/Cargo.toml
+2026-12-11T19:50:08.9226013Z   - /home/runner/work/nazo-state/nazo-state/Cargo.lock
+2026-12-11T19:50:08.9226411Z   - /home/runner/work/nazo-state/nazo-state/Cargo.toml
+2026-12-11T19:50:08.9226893Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io/Cargo.toml
+2026-12-11T19:50:08.9227492Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries/Cargo.toml
+2026-12-11T19:50:08.9228420Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-regex/Cargo.toml
+2026-12-11T19:50:08.9229113Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal/Cargo.toml
+2026-12-11T19:50:08.9230083Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence/Cargo.toml
+2026-12-11T19:50:08.9230713Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml
+2026-12-11T19:50:08.9231245Z   - /home/runner/work/nazo-state/nazo-state/rust-toolchain.toml
+2026-12-11T19:50:08.9232026Z ##[endgroup]
+2026-12-11T19:50:08.9232252Z 
+2026-12-11T19:50:08.9232427Z ... Restoring cache ...
+2026-12-11T19:50:08.9925709Z Cache hit for: v0-rust-correctness-Linux-x64-e198e085-b6e3179b
+2026-12-11T19:50:09.3239326Z Received 29188549 of 29188549 (100.0%), 100.1 MBs/sec
+2026-12-11T19:50:09.3239912Z Cache Size: ~28 MB (29188549 B)
+2026-12-11T19:50:09.3266070Z [command]/usr/bin/tar -xf /home/runner/work/_temp/1411d783-e67c-4c07-8585-7d90a7d210d7/cache.tzst -P -C /home/runner/work/nazo-state/nazo-state --use-compress-program unzstd
+2026-12-11T19:50:09.5524457Z Cache restored successfully
+2026-12-11T19:50:09.5540628Z Restored from cache key "v0-rust-correctness-Linux-x64-e198e085-b6e3179b" full match: true.
+2026-12-11T19:50:09.5710731Z ##[group]Run python3 tools/source_manifest.py check
+2026-12-11T19:50:09.5711194Z [36;1mpython3 tools/source_manifest.py check[0m
+2026-12-11T19:50:09.5746582Z shell: /usr/bin/bash -e {0}
+2026-12-11T19:50:09.5746857Z env:
+2026-12-11T19:50:09.5747216Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:09.5747677Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:09.5748145Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:09.5748383Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:09.5748650Z   CACHE_ON_FAILURE: true
+2026-12-11T19:50:09.5748881Z ##[endgroup]
+2026-12-11T19:50:09.9499227Z {
+2026-12-11T19:50:09.9500205Z   "passed": false,
+2026-12-11T19:50:09.9500764Z   "files": 2752,
+2026-12-11T19:50:09.9501414Z   "failures": [
+2026-12-11T19:50:09.9501874Z     {
+2026-12-11T19:50:09.9502415Z       "path": "research/pr158-session-d/resume-20261211-2305/CHECKPOINT.md",
+2026-12-11T19:50:09.9502919Z       "expected": null,
+2026-12-11T19:50:09.9503466Z       "actual": {
+2026-12-11T19:50:09.9503913Z         "sha256": "f82ffde4630696b6846e9c412febb928650792a543eb60ff4980db654b675901",
+2026-12-11T19:50:09.9504402Z         "bytes": 15129
+2026-12-11T19:50:09.9504895Z       }
+2026-12-11T19:50:09.9505169Z     },
+2026-12-11T19:50:09.9505528Z     {
+2026-12-11T19:50:09.9506013Z       "path": "research/pr158-session-d/resume-20261211-2305/architecture/ENGINE_COST_REVIEW.md",
+2026-12-11T19:50:09.9506752Z       "expected": null,
+2026-12-11T19:50:09.9507074Z       "actual": {
+2026-12-11T19:50:09.9508202Z         "sha256": "770293f00a3dce4c810a1adb403efd8c75892110ca6d9993e8829096da8ed81a",
+2026-12-11T19:50:09.9508897Z         "bytes": 14967
+2026-12-11T19:50:09.9509406Z       }
+2026-12-11T19:50:09.9509748Z     },
+2026-12-11T19:50:09.9510039Z     {
+2026-12-11T19:50:09.9510581Z       "path": "research/pr158-session-d/resume-20261211-2305/architecture/NEW_VM_ALLOCATION_BOUNDARY.md",
+2026-12-11T19:50:09.9511285Z       "expected": null,
+2026-12-11T19:50:09.9511609Z       "actual": {
+2026-12-11T19:50:09.9512120Z         "sha256": "6c239922e8f7d61b284824b25e604bd8dccbe30ba9d93aacbb590d7cebdc5f07",
+2026-12-11T19:50:09.9512635Z         "bytes": 5926
+2026-12-11T19:50:09.9513047Z       }
+2026-12-11T19:50:09.9513337Z     },
+2026-12-11T19:50:09.9513611Z     {
+2026-12-11T19:50:09.9514167Z       "path": "research/pr158-session-d/resume-20261211-2305/architecture/ON_DEMAND_SHUTDOWN_REVIEW.md",
+2026-12-11T19:50:09.9514792Z       "expected": null,
+2026-12-11T19:50:09.9515171Z       "actual": {
+2026-12-11T19:50:09.9515633Z         "sha256": "e2003c40ebbd4336f2d031cab71c2b63c904ef37cd7d104030ed8490d936207b",
+2026-12-11T19:50:09.9516129Z         "bytes": 5594
+2026-12-11T19:50:09.9516511Z       }
+2026-12-11T19:50:09.9516816Z     },
+2026-12-11T19:50:09.9517120Z     {
+2026-12-11T19:50:09.9517670Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/auditor-publication.json",
+2026-12-11T19:50:09.9518691Z       "expected": null,
+2026-12-11T19:50:09.9519072Z       "actual": {
+2026-12-11T19:50:09.9519557Z         "sha256": "d7f6875d84f0996da00d9b3790bf92e8e35a2647a702b03dc1017a5414c91ee4",
+2026-12-11T19:50:09.9520092Z         "bytes": 350
+2026-12-11T19:50:09.9520456Z       }
+2026-12-11T19:50:09.9520722Z     },
+2026-12-11T19:50:09.9521069Z     {
+2026-12-11T19:50:09.9521636Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/dual-reader-gate.json",
+2026-12-11T19:50:09.9522349Z       "expected": null,
+2026-12-11T19:50:09.9522674Z       "actual": {
+2026-12-11T19:50:09.9523110Z         "sha256": "aaf1336868736ed3da92db5ce48bda150b30f462abf89325c382c682e3e0dc04",
+2026-12-11T19:50:09.9523674Z         "bytes": 850
+2026-12-11T19:50:09.9524049Z       }
+2026-12-11T19:50:09.9524367Z     },
+2026-12-11T19:50:09.9524651Z     {
+2026-12-11T19:50:09.9525160Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/evidence-locations.json",
+2026-12-11T19:50:09.9525900Z       "expected": null,
+2026-12-11T19:50:09.9526217Z       "actual": {
+2026-12-11T19:50:09.9526970Z         "sha256": "924868c3309933c1913562c448c8ff2cb3be9dcb5f4cb7f1470ca551b20988cf",
+2026-12-11T19:50:09.9527479Z         "bytes": 1213
+2026-12-11T19:50:09.9527994Z       }
+2026-12-11T19:50:09.9528335Z     },
+2026-12-11T19:50:09.9528770Z     {
+2026-12-11T19:50:09.9529430Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/frozen-protocol.json",
+2026-12-11T19:50:09.9530088Z       "expected": null,
+2026-12-11T19:50:09.9530434Z       "actual": {
+2026-12-11T19:50:09.9530935Z         "sha256": "b233b4a923d263b7ea4cd76dfae865511a322bb02fb7e9cf2129d95b3ae97641",
+2026-12-11T19:50:09.9531427Z         "bytes": 8987
+2026-12-11T19:50:09.9531814Z       }
+2026-12-11T19:50:09.9532087Z     },
+2026-12-11T19:50:09.9532391Z     {
+2026-12-11T19:50:09.9532999Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/local-small-package-receipt.json",
+2026-12-11T19:50:09.9533648Z       "expected": null,
+2026-12-11T19:50:09.9534054Z       "actual": {
+2026-12-11T19:50:09.9534489Z         "sha256": "e6e01071e2d7d91049ce6123ea31d610e4a972fcddfbbc86eb214fb07c08cc93",
+2026-12-11T19:50:09.9535011Z         "bytes": 2280
+2026-12-11T19:50:09.9535365Z       }
+2026-12-11T19:50:09.9535657Z     },
+2026-12-11T19:50:09.9536259Z     {
+2026-12-11T19:50:09.9536775Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/.gitattributes",
+2026-12-11T19:50:09.9537431Z       "expected": null,
+2026-12-11T19:50:09.9537787Z       "actual": {
+2026-12-11T19:50:09.9539176Z         "sha256": "9ae2ee8655086f0a41d73b453903e34697daa954264ddf45ef4b08b0908ee63d",
+2026-12-11T19:50:09.9540126Z         "bytes": 92
+2026-12-11T19:50:09.9540647Z       }
+2026-12-11T19:50:09.9541259Z     },
+2026-12-11T19:50:09.9541766Z     {
+2026-12-11T19:50:09.9542632Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/REPORT.md",
+2026-12-11T19:50:09.9543772Z       "expected": null,
+2026-12-11T19:50:09.9544431Z       "actual": {
+2026-12-11T19:50:09.9545242Z         "sha256": "5c4a145f168414fba7d8987f2a827ec2b35429492c2ac8924c50024480dbacf3",
+2026-12-11T19:50:09.9546070Z         "bytes": 22456
+2026-12-11T19:50:09.9546656Z       }
+2026-12-11T19:50:09.9547123Z     },
+2026-12-11T19:50:09.9547607Z     {
+2026-12-11T19:50:09.9548761Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/all-32-cases.csv",
+2026-12-11T19:50:09.9549778Z       "expected": null,
+2026-12-11T19:50:09.9550392Z       "actual": {
+2026-12-11T19:50:09.9550940Z         "sha256": "14208d022df7acabe229860232d51f361e7a7930dcd8026fc410372872a1bde3",
+2026-12-11T19:50:09.9551481Z         "bytes": 73520
+2026-12-11T19:50:09.9551880Z       }
+2026-12-11T19:50:09.9552146Z     },
+2026-12-11T19:50:09.9552445Z     {
+2026-12-11T19:50:09.9552991Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/all-32-table.md",
+2026-12-11T19:50:09.9553640Z       "expected": null,
+2026-12-11T19:50:09.9554045Z       "actual": {
+2026-12-11T19:50:09.9554482Z         "sha256": "cd7244c0ee450ddc28a2d097976c0f8a6d5f97d0bad3888e9ff69be3e022ea95",
+2026-12-11T19:50:09.9555006Z         "bytes": 2584
+2026-12-11T19:50:09.9555325Z       }
+2026-12-11T19:50:09.9555650Z     },
+2026-12-11T19:50:09.9555975Z     {
+2026-12-11T19:50:09.9556486Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/controls.log",
+2026-12-11T19:50:09.9557110Z       "expected": null,
+2026-12-11T19:50:09.9557509Z       "actual": {
+2026-12-11T19:50:09.9558161Z         "sha256": "309201b9083d56fb70b29fe0c0cd6c0638a8a90066a4cbfb1f0ebba86e8e80cc",
+2026-12-11T19:50:09.9558628Z         "bytes": 5140
+2026-12-11T19:50:09.9558845Z       }
+2026-12-11T19:50:09.9559034Z     },
+2026-12-11T19:50:09.9559221Z     {
+2026-12-11T19:50:09.9559701Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/derived-findings.json",
+2026-12-11T19:50:09.9560258Z       "expected": null,
+2026-12-11T19:50:09.9560712Z       "actual": {
+2026-12-11T19:50:09.9561075Z         "sha256": "25dd5bff1d229aca955fa4d0a043325cb35871962f1c4a9e3fecc5462377fc7d",
+2026-12-11T19:50:09.9561494Z         "bytes": 91580
+2026-12-11T19:50:09.9561711Z       }
+2026-12-11T19:50:09.9561890Z     },
+2026-12-11T19:50:09.9562066Z     {
+2026-12-11T19:50:09.9562520Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/interpret_cache.py",
+2026-12-11T19:50:09.9563045Z       "expected": null,
+2026-12-11T19:50:09.9563269Z       "actual": {
+2026-12-11T19:50:09.9563619Z         "sha256": "f130e306b60527a4b17ad868c6dcff1920f9e6751fbf936f18a24bcbf12a2a67",
+2026-12-11T19:50:09.9564065Z         "bytes": 18178
+2026-12-11T19:50:09.9564287Z       }
+2026-12-11T19:50:09.9564466Z     },
+2026-12-11T19:50:09.9564653Z     {
+2026-12-11T19:50:09.9565139Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/interpretation-receipt.json",
+2026-12-11T19:50:09.9565701Z       "expected": null,
+2026-12-11T19:50:09.9565921Z       "actual": {
+2026-12-11T19:50:09.9566270Z         "sha256": "f071ab28bf9a4f6bc4e80ee3ef575db103b4b38591be1e12437497d8d0b94c15",
+2026-12-11T19:50:09.9566677Z         "bytes": 4741
+2026-12-11T19:50:09.9566886Z       }
+2026-12-11T19:50:09.9567066Z     },
+2026-12-11T19:50:09.9567251Z     {
+2026-12-11T19:50:09.9567711Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/original-receipt.json",
+2026-12-11T19:50:09.9568432Z       "expected": null,
+2026-12-11T19:50:09.9568800Z       "actual": {
+2026-12-11T19:50:09.9569153Z         "sha256": "c812b457fe36f4ab85feaaf3adc14401fc4006cc566328a56b3492b6a70ad09e",
+2026-12-11T19:50:09.9569558Z         "bytes": 2462
+2026-12-11T19:50:09.9569765Z       }
+2026-12-11T19:50:09.9569945Z     },
+2026-12-11T19:50:09.9570124Z     {
+2026-12-11T19:50:09.9570563Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/phase-costs.csv",
+2026-12-11T19:50:09.9571071Z       "expected": null,
+2026-12-11T19:50:09.9571296Z       "actual": {
+2026-12-11T19:50:09.9571642Z         "sha256": "5f91e411aba743a6b3c70016674021afd3cf6013e58ecd8637dfef5602a77536",
+2026-12-11T19:50:09.9572056Z         "bytes": 118105
+2026-12-11T19:50:09.9572274Z       }
+2026-12-11T19:50:09.9572459Z     },
+2026-12-11T19:50:09.9572640Z     {
+2026-12-11T19:50:09.9573117Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/metrics/source-attribution.json",
+2026-12-11T19:50:09.9573660Z       "expected": null,
+2026-12-11T19:50:09.9573890Z       "actual": {
+2026-12-11T19:50:09.9574238Z         "sha256": "45d67f27a91ca08af4726cb347b09fa9080f920ba2fcf8ec7dee633fccfb14ce",
+2026-12-11T19:50:09.9574663Z         "bytes": 1317
+2026-12-11T19:50:09.9574877Z       }
+2026-12-11T19:50:09.9575062Z     },
+2026-12-11T19:50:09.9575245Z     {
+2026-12-11T19:50:09.9575642Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/REPORT.md",
+2026-12-11T19:50:09.9576141Z       "expected": null,
+2026-12-11T19:50:09.9576368Z       "actual": {
+2026-12-11T19:50:09.9576715Z         "sha256": "8833a217fbdf9902bf80074db319bab8c425aef83cf0de64314a020e4a4c3557",
+2026-12-11T19:50:09.9577117Z         "bytes": 1472
+2026-12-11T19:50:09.9577335Z       }
+2026-12-11T19:50:09.9577516Z     },
+2026-12-11T19:50:09.9577702Z     {
+2026-12-11T19:50:09.9578255Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/audit.stderr",
+2026-12-11T19:50:09.9578753Z       "expected": null,
+2026-12-11T19:50:09.9578981Z       "actual": {
+2026-12-11T19:50:09.9579326Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9579723Z         "bytes": 0
+2026-12-11T19:50:09.9579929Z       }
+2026-12-11T19:50:09.9580109Z     },
+2026-12-11T19:50:09.9580293Z     {
+2026-12-11T19:50:09.9580695Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/audit.stdout",
+2026-12-11T19:50:09.9581183Z       "expected": null,
+2026-12-11T19:50:09.9581548Z       "actual": {
+2026-12-11T19:50:09.9581883Z         "sha256": "257de3b1d17737218f58e25617143d016d450cbdfe1596313618ed8137598e84",
+2026-12-11T19:50:09.9582277Z         "bytes": 114
+2026-12-11T19:50:09.9582489Z       }
+2026-12-11T19:50:09.9582676Z     },
+2026-12-11T19:50:09.9582854Z     {
+2026-12-11T19:50:09.9583287Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/cell-bindings.jsonl",
+2026-12-11T19:50:09.9583803Z       "expected": null,
+2026-12-11T19:50:09.9584038Z       "actual": {
+2026-12-11T19:50:09.9584376Z         "sha256": "7f976c500ad5ae252d322f5aef0f700eb051de384255d31b6a74475eaecc0a3b",
+2026-12-11T19:50:09.9584780Z         "bytes": 407254
+2026-12-11T19:50:09.9584993Z       }
+2026-12-11T19:50:09.9585186Z     },
+2026-12-11T19:50:09.9585368Z     {
+2026-12-11T19:50:09.9585770Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/controls.log",
+2026-12-11T19:50:09.9586257Z       "expected": null,
+2026-12-11T19:50:09.9586477Z       "actual": {
+2026-12-11T19:50:09.9586834Z         "sha256": "f796470a85cc61a2b8ce8ba5a52de7c5fcf6f64c3eee339c6f7cc57f7d9ac7f4",
+2026-12-11T19:50:09.9587241Z         "bytes": 803
+2026-12-11T19:50:09.9587448Z       }
+2026-12-11T19:50:09.9587625Z     },
+2026-12-11T19:50:09.9587807Z     {
+2026-12-11T19:50:09.9588407Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/exit-code.txt",
+2026-12-11T19:50:09.9588897Z       "expected": null,
+2026-12-11T19:50:09.9589251Z       "actual": {
+2026-12-11T19:50:09.9589594Z         "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+2026-12-11T19:50:09.9589992Z         "bytes": 2
+2026-12-11T19:50:09.9590191Z       }
+2026-12-11T19:50:09.9590372Z     },
+2026-12-11T19:50:09.9590551Z     {
+2026-12-11T19:50:09.9591056Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/original-artifact-metadata.json",
+2026-12-11T19:50:09.9591648Z       "expected": null,
+2026-12-11T19:50:09.9591874Z       "actual": {
+2026-12-11T19:50:09.9592223Z         "sha256": "d4bb0845b7ae457c3ab679af6c052ad14eea0715d4f3ffafb5f80f4ee09d357c",
+2026-12-11T19:50:09.9592637Z         "bytes": 745
+2026-12-11T19:50:09.9592846Z       }
+2026-12-11T19:50:09.9593027Z     },
+2026-12-11T19:50:09.9593209Z     {
+2026-12-11T19:50:09.9593718Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/original-artifact-provenance.json",
+2026-12-11T19:50:09.9594297Z       "expected": null,
+2026-12-11T19:50:09.9594522Z       "actual": {
+2026-12-11T19:50:09.9594863Z         "sha256": "73b7cee3a69bec83f5584606fa5e33bd6e820d409caf4e0f02b1e93fa143185e",
+2026-12-11T19:50:09.9595278Z         "bytes": 1127
+2026-12-11T19:50:09.9595487Z       }
+2026-12-11T19:50:09.9595671Z     },
+2026-12-11T19:50:09.9595857Z     {
+2026-12-11T19:50:09.9596279Z       "path": "research/pr158-session-d/resume-20261211-2305/cache-performance-audit/source/receipt.json",
+2026-12-11T19:50:09.9596776Z       "expected": null,
+2026-12-11T19:50:09.9596999Z       "actual": {
+2026-12-11T19:50:09.9597340Z         "sha256": "06343fba727ec5d9c4e983638917b669381dd68661dfd8fbd0f639e3b0abf1d1",
+2026-12-11T19:50:09.9597742Z         "bytes": 10890
+2026-12-11T19:50:09.9598120Z       }
+2026-12-11T19:50:09.9598304Z     },
+2026-12-11T19:50:09.9598487Z     {
+2026-12-11T19:50:09.9598852Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/PRELIMINARY.md",
+2026-12-11T19:50:09.9599311Z       "expected": null,
+2026-12-11T19:50:09.9599539Z       "actual": {
+2026-12-11T19:50:09.9599887Z         "sha256": "6de06479745ec2b388a37ac3e1ace168f7036f7bbbcdf96a0b80674acb448fa3",
+2026-12-11T19:50:09.9600286Z         "bytes": 5298
+2026-12-11T19:50:09.9600499Z       }
+2026-12-11T19:50:09.9600680Z     },
+2026-12-11T19:50:09.9600861Z     {
+2026-12-11T19:50:09.9601242Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/REPORT-INVARIANTS.md",
+2026-12-11T19:50:09.9601848Z       "expected": null,
+2026-12-11T19:50:09.9602073Z       "actual": {
+2026-12-11T19:50:09.9602414Z         "sha256": "7604bea258ead2f5a72bfef7e4811e41a5ed1063b7040e090ed7b3b6eb230666",
+2026-12-11T19:50:09.9602813Z         "bytes": 8699
+2026-12-11T19:50:09.9603026Z       }
+2026-12-11T19:50:09.9603206Z     },
+2026-12-11T19:50:09.9603383Z     {
+2026-12-11T19:50:09.9603794Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/REPORT-STUDY-REVIEW.md",
+2026-12-11T19:50:09.9604266Z       "expected": null,
+2026-12-11T19:50:09.9604497Z       "actual": {
+2026-12-11T19:50:09.9604839Z         "sha256": "9451da505b3ecfb6e583aff63e0689eac03de1ebde586e788460f73b6f527121",
+2026-12-11T19:50:09.9605241Z         "bytes": 4345
+2026-12-11T19:50:09.9605446Z       }
+2026-12-11T19:50:09.9605631Z     },
+2026-12-11T19:50:09.9605808Z     {
+2026-12-11T19:50:09.9606142Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/REPORT.md",
+2026-12-11T19:50:09.9606565Z       "expected": null,
+2026-12-11T19:50:09.9606788Z       "actual": {
+2026-12-11T19:50:09.9607128Z         "sha256": "bc69934b2221008a7dc067b50c9fa0b6e2375b076e61054dd323cac054f62e47",
+2026-12-11T19:50:09.9607525Z         "bytes": 6871
+2026-12-11T19:50:09.9607732Z       }
+2026-12-11T19:50:09.9608046Z     },
+2026-12-11T19:50:09.9608235Z     {
+2026-12-11T19:50:09.9608607Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/api-artifacts.json",
+2026-12-11T19:50:09.9609081Z       "expected": null,
+2026-12-11T19:50:09.9609298Z       "actual": {
+2026-12-11T19:50:09.9609778Z         "sha256": "43f63c13c50be304296bcff7e2ea63d4cf26ad26b6eee20a3c72808c7290b888",
+2026-12-11T19:50:09.9610177Z         "bytes": 623
+2026-12-11T19:50:09.9610385Z       }
+2026-12-11T19:50:09.9610564Z     },
+2026-12-11T19:50:09.9610753Z     {
+2026-12-11T19:50:09.9611124Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/api-metadata.json",
+2026-12-11T19:50:09.9611577Z       "expected": null,
+2026-12-11T19:50:09.9611798Z       "actual": {
+2026-12-11T19:50:09.9612141Z         "sha256": "fceff07e2a62df318b9f5ce919b0cf49a4ab524915ab15e1578de4bcaa8c5cd4",
+2026-12-11T19:50:09.9612549Z         "bytes": 2757
+2026-12-11T19:50:09.9612757Z       }
+2026-12-11T19:50:09.9612940Z     },
+2026-12-11T19:50:09.9613116Z     {
+2026-12-11T19:50:09.9613469Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.stderr",
+2026-12-11T19:50:09.9613902Z       "expected": null,
+2026-12-11T19:50:09.9614122Z       "actual": {
+2026-12-11T19:50:09.9614460Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9614857Z         "bytes": 0
+2026-12-11T19:50:09.9615062Z       }
+2026-12-11T19:50:09.9615242Z     },
+2026-12-11T19:50:09.9615423Z     {
+2026-12-11T19:50:09.9615768Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.stdout",
+2026-12-11T19:50:09.9616207Z       "expected": null,
+2026-12-11T19:50:09.9616428Z       "actual": {
+2026-12-11T19:50:09.9616768Z         "sha256": "b76a47cda48f6a8e6e7a20c03d4fbe90826ecca1407630dddb1cc9892053bd2b",
+2026-12-11T19:50:09.9617172Z         "bytes": 337
+2026-12-11T19:50:09.9617385Z       }
+2026-12-11T19:50:09.9617567Z     },
+2026-12-11T19:50:09.9617745Z     {
+2026-12-11T19:50:09.9618388Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.v1.stderr",
+2026-12-11T19:50:09.9618859Z       "expected": null,
+2026-12-11T19:50:09.9619081Z       "actual": {
+2026-12-11T19:50:09.9619425Z         "sha256": "5cc31060bc766d37e3f1b144c759e3e68def2d2d45750d5ec11a1f2c72fc037a",
+2026-12-11T19:50:09.9620004Z         "bytes": 1179
+2026-12-11T19:50:09.9620381Z       }
+2026-12-11T19:50:09.9620705Z     },
+2026-12-11T19:50:09.9621011Z     {
+2026-12-11T19:50:09.9621639Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.v1.stdout",
+2026-12-11T19:50:09.9622416Z       "expected": null,
+2026-12-11T19:50:09.9622809Z       "actual": {
+2026-12-11T19:50:09.9623339Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9623759Z         "bytes": 0
+2026-12-11T19:50:09.9623972Z       }
+2026-12-11T19:50:09.9624169Z     },
+2026-12-11T19:50:09.9624362Z     {
+2026-12-11T19:50:09.9624753Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.v2.stderr",
+2026-12-11T19:50:09.9625213Z       "expected": null,
+2026-12-11T19:50:09.9625443Z       "actual": {
+2026-12-11T19:50:09.9625787Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9626194Z         "bytes": 0
+2026-12-11T19:50:09.9626394Z       }
+2026-12-11T19:50:09.9626575Z     },
+2026-12-11T19:50:09.9626761Z     {
+2026-12-11T19:50:09.9627123Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit.v2.stdout",
+2026-12-11T19:50:09.9627565Z       "expected": null,
+2026-12-11T19:50:09.9627786Z       "actual": {
+2026-12-11T19:50:09.9628390Z         "sha256": "b43e7c7fe4698b4c91912ccfe9eb72c42bb0ee6268b7b5990ad9afa42e22b92d",
+2026-12-11T19:50:09.9628806Z         "bytes": 4091
+2026-12-11T19:50:09.9629021Z       }
+2026-12-11T19:50:09.9629204Z     },
+2026-12-11T19:50:09.9629393Z     {
+2026-12-11T19:50:09.9629768Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit_evidence.py",
+2026-12-11T19:50:09.9630225Z       "expected": null,
+2026-12-11T19:50:09.9630447Z       "actual": {
+2026-12-11T19:50:09.9630789Z         "sha256": "691f04df61270607e4e12702ab45164c1f14dd75f1c4c125983b306c3da8bfad",
+2026-12-11T19:50:09.9631354Z         "bytes": 26689
+2026-12-11T19:50:09.9631569Z       }
+2026-12-11T19:50:09.9631756Z     },
+2026-12-11T19:50:09.9631941Z     {
+2026-12-11T19:50:09.9632333Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit_evidence.v1.py",
+2026-12-11T19:50:09.9632808Z       "expected": null,
+2026-12-11T19:50:09.9633033Z       "actual": {
+2026-12-11T19:50:09.9633381Z         "sha256": "6f3db8628585e0437fd5e3c8dd9f8867ea05eeb0aa14d83408bcef4931650d2e",
+2026-12-11T19:50:09.9633794Z         "bytes": 24221
+2026-12-11T19:50:09.9634007Z       }
+2026-12-11T19:50:09.9634194Z     },
+2026-12-11T19:50:09.9634387Z     {
+2026-12-11T19:50:09.9634782Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/audit_evidence.v2.py",
+2026-12-11T19:50:09.9635254Z       "expected": null,
+2026-12-11T19:50:09.9635478Z       "actual": {
+2026-12-11T19:50:09.9635827Z         "sha256": "b4fcd4dfa9079de372b99ac42c8f1f7c5e246ee89347a30a7bf17c292b06b4be",
+2026-12-11T19:50:09.9636252Z         "bytes": 24459
+2026-12-11T19:50:09.9636465Z       }
+2026-12-11T19:50:09.9636649Z     },
+2026-12-11T19:50:09.9636836Z     {
+2026-12-11T19:50:09.9637213Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/file-manifest.json",
+2026-12-11T19:50:09.9637713Z       "expected": null,
+2026-12-11T19:50:09.9638077Z       "actual": {
+2026-12-11T19:50:09.9638425Z         "sha256": "bb8fa7836fbb43d4dd7497ca03c9d23fa75ef293f70ef5a5e9ec7f03fb9515a2",
+2026-12-11T19:50:09.9638843Z         "bytes": 3203
+2026-12-11T19:50:09.9639059Z       }
+2026-12-11T19:50:09.9639242Z     },
+2026-12-11T19:50:09.9639425Z     {
+2026-12-11T19:50:09.9639794Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/production.diff",
+2026-12-11T19:50:09.9640249Z       "expected": null,
+2026-12-11T19:50:09.9640467Z       "actual": {
+2026-12-11T19:50:09.9640804Z         "sha256": "fa0036fd625d047daf89ef833601fc0254e5bcd28d8a9327a94f4d3f249f8802",
+2026-12-11T19:50:09.9641205Z         "bytes": 1237
+2026-12-11T19:50:09.9641424Z       }
+2026-12-11T19:50:09.9641611Z     },
+2026-12-11T19:50:09.9641794Z     {
+2026-12-11T19:50:09.9642151Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/receipt.json",
+2026-12-11T19:50:09.9642589Z       "expected": null,
+2026-12-11T19:50:09.9642817Z       "actual": {
+2026-12-11T19:50:09.9643156Z         "sha256": "092c179ad15adc1b073e8af836b36aa6c38174f439ad18cfc5311996e3b5f25c",
+2026-12-11T19:50:09.9643729Z         "bytes": 29966
+2026-12-11T19:50:09.9643945Z       }
+2026-12-11T19:50:09.9644137Z     },
+2026-12-11T19:50:09.9644317Z     {
+2026-12-11T19:50:09.9644682Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/receipt.v2.json",
+2026-12-11T19:50:09.9645136Z       "expected": null,
+2026-12-11T19:50:09.9645362Z       "actual": {
+2026-12-11T19:50:09.9645710Z         "sha256": "8fdd9aac07815a3e9ed5c6eb8d4e99e0ddd64bc63e5fa213560f9d32ceb2ec26",
+2026-12-11T19:50:09.9646160Z         "bytes": 33694
+2026-12-11T19:50:09.9646385Z       }
+2026-12-11T19:50:09.9646574Z     },
+2026-12-11T19:50:09.9646765Z     {
+2026-12-11T19:50:09.9647160Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/study-controls.stderr",
+2026-12-11T19:50:09.9647639Z       "expected": null,
+2026-12-11T19:50:09.9647968Z       "actual": {
+2026-12-11T19:50:09.9648324Z         "sha256": "47f2cc101999516aadd8edc9d42d6e29f31410bceef225161608dcc7fb3ec1de",
+2026-12-11T19:50:09.9648734Z         "bytes": 2021
+2026-12-11T19:50:09.9648947Z       }
+2026-12-11T19:50:09.9649130Z     },
+2026-12-11T19:50:09.9649319Z     {
+2026-12-11T19:50:09.9649708Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/study-controls.stdout",
+2026-12-11T19:50:09.9650187Z       "expected": null,
+2026-12-11T19:50:09.9650405Z       "actual": {
+2026-12-11T19:50:09.9650751Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9651149Z         "bytes": 0
+2026-12-11T19:50:09.9651483Z       }
+2026-12-11T19:50:09.9651663Z     },
+2026-12-11T19:50:09.9651841Z     {
+2026-12-11T19:50:09.9652277Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/study-review-source-after.json",
+2026-12-11T19:50:09.9652792Z       "expected": null,
+2026-12-11T19:50:09.9653012Z       "actual": {
+2026-12-11T19:50:09.9653355Z         "sha256": "d995ac94c58ec5b55d952a7f91d9ed79e47c725292069c6c03e6e74fe6f7ba3a",
+2026-12-11T19:50:09.9653764Z         "bytes": 1127
+2026-12-11T19:50:09.9653979Z       }
+2026-12-11T19:50:09.9654169Z     },
+2026-12-11T19:50:09.9654352Z     {
+2026-12-11T19:50:09.9654789Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/study-review-source-before.json",
+2026-12-11T19:50:09.9655303Z       "expected": null,
+2026-12-11T19:50:09.9655524Z       "actual": {
+2026-12-11T19:50:09.9655861Z         "sha256": "d995ac94c58ec5b55d952a7f91d9ed79e47c725292069c6c03e6e74fe6f7ba3a",
+2026-12-11T19:50:09.9656271Z         "bytes": 1127
+2026-12-11T19:50:09.9656490Z       }
+2026-12-11T19:50:09.9656673Z     },
+2026-12-11T19:50:09.9656855Z     {
+2026-12-11T19:50:09.9657391Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/supplemental/candidate/d-completion-count-correctness.yml",
+2026-12-11T19:50:09.9658265Z       "expected": null,
+2026-12-11T19:50:09.9658491Z       "actual": {
+2026-12-11T19:50:09.9658842Z         "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d",
+2026-12-11T19:50:09.9659258Z         "bytes": 1722
+2026-12-11T19:50:09.9659493Z       }
+2026-12-11T19:50:09.9659687Z     },
+2026-12-11T19:50:09.9659879Z     {
+2026-12-11T19:50:09.9660417Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-audit/supplemental/parent/d-completion-count-correctness.yml",
+2026-12-11T19:50:09.9661029Z       "expected": null,
+2026-12-11T19:50:09.9661251Z       "actual": {
+2026-12-11T19:50:09.9661600Z         "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d",
+2026-12-11T19:50:09.9662022Z         "bytes": 1722
+2026-12-11T19:50:09.9662244Z       }
+2026-12-11T19:50:09.9662432Z     },
+2026-12-11T19:50:09.9662611Z     {
+2026-12-11T19:50:09.9663003Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/REPORT-OWNER.md",
+2026-12-11T19:50:09.9663478Z       "expected": null,
+2026-12-11T19:50:09.9663702Z       "actual": {
+2026-12-11T19:50:09.9664035Z         "sha256": "c15fe6ba8720627634281428a4b347b91b86d30855d09b4c029dfa569ba08b62",
+2026-12-11T19:50:09.9664577Z         "bytes": 5208
+2026-12-11T19:50:09.9664797Z       }
+2026-12-11T19:50:09.9664984Z     },
+2026-12-11T19:50:09.9665164Z     {
+2026-12-11T19:50:09.9665540Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/REPRODUCE.md",
+2026-12-11T19:50:09.9666001Z       "expected": null,
+2026-12-11T19:50:09.9666231Z       "actual": {
+2026-12-11T19:50:09.9666576Z         "sha256": "4385e59efdee167ad320fc429dd465e029ac9c0dc3b332e0a0066fae6ff7194c",
+2026-12-11T19:50:09.9683999Z         "bytes": 926
+2026-12-11T19:50:09.9684269Z       }
+2026-12-11T19:50:09.9684470Z     },
+2026-12-11T19:50:09.9684672Z     {
+2026-12-11T19:50:09.9685143Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/audit_owner_maintenance.py",
+2026-12-11T19:50:09.9685692Z       "expected": null,
+2026-12-11T19:50:09.9685925Z       "actual": {
+2026-12-11T19:50:09.9686283Z         "sha256": "7222b7e86f007b346d35642a2bc86e6cdf115378073b06e3aa0cce4fea5aa903",
+2026-12-11T19:50:09.9686709Z         "bytes": 11152
+2026-12-11T19:50:09.9686934Z       }
+2026-12-11T19:50:09.9687118Z     },
+2026-12-11T19:50:09.9687301Z     {
+2026-12-11T19:50:09.9687770Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/first-artifact-provenance.json",
+2026-12-11T19:50:09.9688517Z       "expected": null,
+2026-12-11T19:50:09.9688743Z       "actual": {
+2026-12-11T19:50:09.9689085Z         "sha256": "162f64c784c2f4f8917eac7df266383d9a7e89cb971151909384a102d46bc716",
+2026-12-11T19:50:09.9689768Z         "bytes": 976
+2026-12-11T19:50:09.9689993Z       }
+2026-12-11T19:50:09.9690180Z     },
+2026-12-11T19:50:09.9690363Z     {
+2026-12-11T19:50:09.9690800Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/first-failure-audit.json",
+2026-12-11T19:50:09.9691319Z       "expected": null,
+2026-12-11T19:50:09.9691552Z       "actual": {
+2026-12-11T19:50:09.9691894Z         "sha256": "f61b3bd4731ec77140881417613f365ada408bbfba523bbcd02a87748a620d0b",
+2026-12-11T19:50:09.9692517Z         "bytes": 1894
+2026-12-11T19:50:09.9692731Z       }
+2026-12-11T19:50:09.9692918Z     },
+2026-12-11T19:50:09.9693099Z     {
+2026-12-11T19:50:09.9693576Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/first-offline-build-validation.json",
+2026-12-11T19:50:09.9694133Z       "expected": null,
+2026-12-11T19:50:09.9694361Z       "actual": {
+2026-12-11T19:50:09.9694715Z         "sha256": "b0e97cceeddbf78f66df6aa92bd96beb8b5e26c342bb0d360577c0856aefa2a3",
+2026-12-11T19:50:09.9695136Z         "bytes": 456
+2026-12-11T19:50:09.9695345Z       }
+2026-12-11T19:50:09.9695535Z     },
+2026-12-11T19:50:09.9695716Z     {
+2026-12-11T19:50:09.9696130Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/first-receipt.json",
+2026-12-11T19:50:09.9696644Z       "expected": null,
+2026-12-11T19:50:09.9696867Z       "actual": {
+2026-12-11T19:50:09.9697222Z         "sha256": "8e027ad2689a73a1388d62f3350f258ab2673ceb8070d4faabc4af7a9b38df63",
+2026-12-11T19:50:09.9697631Z         "bytes": 6786
+2026-12-11T19:50:09.9698077Z       }
+2026-12-11T19:50:09.9698326Z     },
+2026-12-11T19:50:09.9698516Z     {
+2026-12-11T19:50:09.9699025Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/maintenance-artifact-provenance.json",
+2026-12-11T19:50:09.9699593Z       "expected": null,
+2026-12-11T19:50:09.9699813Z       "actual": {
+2026-12-11T19:50:09.9700161Z         "sha256": "50d3b551ebe5a7faf243403ab9dd185633b254a6285fd875aed2beabd61bbe13",
+2026-12-11T19:50:09.9700574Z         "bytes": 883
+2026-12-11T19:50:09.9700776Z       }
+2026-12-11T19:50:09.9700954Z     },
+2026-12-11T19:50:09.9701133Z     {
+2026-12-11T19:50:09.9701598Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/maintenance-commit-provenance.json",
+2026-12-11T19:50:09.9702146Z       "expected": null,
+2026-12-11T19:50:09.9702364Z       "actual": {
+2026-12-11T19:50:09.9702927Z         "sha256": "2d0bafa71cfd75762dfb2f6a6160e6dbd44aa0154cefb2597cc74099e1f0fae2",
+2026-12-11T19:50:09.9703341Z         "bytes": 180
+2026-12-11T19:50:09.9703547Z       }
+2026-12-11T19:50:09.9703730Z     },
+2026-12-11T19:50:09.9703906Z     {
+2026-12-11T19:50:09.9704385Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/maintenance-independent-receipt.json",
+2026-12-11T19:50:09.9704947Z       "expected": null,
+2026-12-11T19:50:09.9705162Z       "actual": {
+2026-12-11T19:50:09.9705494Z         "sha256": "6c3df1ac405418e6ced979e49b4b7661f940dd539987f8af1b772cd5d4ce7a3c",
+2026-12-11T19:50:09.9705907Z         "bytes": 2371
+2026-12-11T19:50:09.9706107Z       }
+2026-12-11T19:50:09.9706289Z     },
+2026-12-11T19:50:09.9706469Z     {
+2026-12-11T19:50:09.9706925Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/ordinary-named-test-proof.json",
+2026-12-11T19:50:09.9707455Z       "expected": null,
+2026-12-11T19:50:09.9707673Z       "actual": {
+2026-12-11T19:50:09.9708131Z         "sha256": "59725d3803d72d22cd611c410117e1566227deec51d9f086ce6676347b7b6bee",
+2026-12-11T19:50:09.9708545Z         "bytes": 1009
+2026-12-11T19:50:09.9708758Z       }
+2026-12-11T19:50:09.9708943Z     },
+2026-12-11T19:50:09.9709125Z     {
+2026-12-11T19:50:09.9709584Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/portable-auditor-change.json",
+2026-12-11T19:50:09.9710130Z       "expected": null,
+2026-12-11T19:50:09.9710350Z       "actual": {
+2026-12-11T19:50:09.9710692Z         "sha256": "27313589c3bd7fd58cb18b7d2badd7c1422396ed84dcc8547be283a133bd737c",
+2026-12-11T19:50:09.9711228Z         "bytes": 551
+2026-12-11T19:50:09.9711444Z       }
+2026-12-11T19:50:09.9711631Z     },
+2026-12-11T19:50:09.9711810Z     {
+2026-12-11T19:50:09.9712271Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-owner-audit/portable-independent-receipt.json",
+2026-12-11T19:50:09.9712824Z       "expected": null,
+2026-12-11T19:50:09.9713040Z       "actual": {
+2026-12-11T19:50:09.9713372Z         "sha256": "68e870a38f29a40496f10ca227872632cb07aa58d23b206a267f50a63b7ab7cf",
+2026-12-11T19:50:09.9713762Z         "bytes": 2437
+2026-12-11T19:50:09.9713970Z       }
+2026-12-11T19:50:09.9714149Z     },
+2026-12-11T19:50:09.9714323Z     {
+2026-12-11T19:50:09.9714793Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/AUDITOR-CORRECTION.md",
+2026-12-11T19:50:09.9715345Z       "expected": null,
+2026-12-11T19:50:09.9715572Z       "actual": {
+2026-12-11T19:50:09.9715918Z         "sha256": "9f1485fa3243cdee1662b0fe1d6b71e12a35712c955fc8a7b069668841153ea6",
+2026-12-11T19:50:09.9716322Z         "bytes": 973
+2026-12-11T19:50:09.9716526Z       }
+2026-12-11T19:50:09.9716709Z     },
+2026-12-11T19:50:09.9716888Z     {
+2026-12-11T19:50:09.9717308Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/REPORT.md",
+2026-12-11T19:50:09.9717810Z       "expected": null,
+2026-12-11T19:50:09.9718150Z       "actual": {
+2026-12-11T19:50:09.9718491Z         "sha256": "cf9be07fa38a84c0847336d52b0276472e067ee6df14d0eae7da793656e61772",
+2026-12-11T19:50:09.9718891Z         "bytes": 13172
+2026-12-11T19:50:09.9719102Z       }
+2026-12-11T19:50:09.9719282Z     },
+2026-12-11T19:50:09.9719470Z     {
+2026-12-11T19:50:09.9719983Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/all-main-order-sensitivity.json",
+2026-12-11T19:50:09.9720586Z       "expected": null,
+2026-12-11T19:50:09.9720807Z       "actual": {
+2026-12-11T19:50:09.9721159Z         "sha256": "8b443aa428f925580d4b5c9be775a0a50d339d4e385c3aebfdedd1034527da72",
+2026-12-11T19:50:09.9721576Z         "bytes": 2614
+2026-12-11T19:50:09.9721788Z       }
+2026-12-11T19:50:09.9721970Z     },
+2026-12-11T19:50:09.9722157Z     {
+2026-12-11T19:50:09.9722643Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/audit_measurements.py",
+2026-12-11T19:50:09.9723210Z       "expected": null,
+2026-12-11T19:50:09.9723548Z       "actual": {
+2026-12-11T19:50:09.9723904Z         "sha256": "bf87f0e15a4f318d0e3760847b6ddd5e74d31288afa3043bd2dce1cd34fc2f28",
+2026-12-11T19:50:09.9724311Z         "bytes": 24242
+2026-12-11T19:50:09.9724518Z       }
+2026-12-11T19:50:09.9724693Z     },
+2026-12-11T19:50:09.9724871Z     {
+2026-12-11T19:50:09.9725382Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/audit_measurements.v1.py",
+2026-12-11T19:50:09.9725957Z       "expected": null,
+2026-12-11T19:50:09.9726182Z       "actual": {
+2026-12-11T19:50:09.9726534Z         "sha256": "199d0053a103ffc757bd8692a9130263dd3dc41a3be9247de571c89b7bf7c3e5",
+2026-12-11T19:50:09.9726937Z         "bytes": 24204
+2026-12-11T19:50:09.9727153Z       }
+2026-12-11T19:50:09.9727334Z     },
+2026-12-11T19:50:09.9727524Z     {
+2026-12-11T19:50:09.9728116Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/concurrent-6-cases.csv",
+2026-12-11T19:50:09.9728682Z       "expected": null,
+2026-12-11T19:50:09.9728903Z       "actual": {
+2026-12-11T19:50:09.9729253Z         "sha256": "c31855785adf5ed18c43cabef8cce9f851841ef51bfd7f53d08cd29856a627b0",
+2026-12-11T19:50:09.9729659Z         "bytes": 1416
+2026-12-11T19:50:09.9729866Z       }
+2026-12-11T19:50:09.9730040Z     },
+2026-12-11T19:50:09.9730221Z     {
+2026-12-11T19:50:09.9730709Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/evidence-locations.json",
+2026-12-11T19:50:09.9731271Z       "expected": null,
+2026-12-11T19:50:09.9731615Z       "actual": {
+2026-12-11T19:50:09.9731955Z         "sha256": "cdfc0e85b16ef7fe716a9227cc929d311ad3e6373ef3641c42129d18f363bb27",
+2026-12-11T19:50:09.9732358Z         "bytes": 917
+2026-12-11T19:50:09.9732564Z       }
+2026-12-11T19:50:09.9732744Z     },
+2026-12-11T19:50:09.9732922Z     {
+2026-12-11T19:50:09.9733402Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/extract_cpu_partition.py",
+2026-12-11T19:50:09.9733971Z       "expected": null,
+2026-12-11T19:50:09.9734189Z       "actual": {
+2026-12-11T19:50:09.9734523Z         "sha256": "83c13b8007daa36ca85e5a40fc621e61eca83a28b8d15309c86f1e996080d5f0",
+2026-12-11T19:50:09.9734932Z         "bytes": 2244
+2026-12-11T19:50:09.9735139Z       }
+2026-12-11T19:50:09.9735317Z     },
+2026-12-11T19:50:09.9735492Z     {
+2026-12-11T19:50:09.9735948Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/first-receipt.json",
+2026-12-11T19:50:09.9736497Z       "expected": null,
+2026-12-11T19:50:09.9736719Z       "actual": {
+2026-12-11T19:50:09.9737053Z         "sha256": "551c9420b817349b43970dd11abbce3e15db4777fd962cc6df380758c007b20c",
+2026-12-11T19:50:09.9737447Z         "bytes": 232
+2026-12-11T19:50:09.9737662Z       }
+2026-12-11T19:50:09.9738036Z     },
+2026-12-11T19:50:09.9738272Z     {
+2026-12-11T19:50:09.9738721Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/first-stderr.txt",
+2026-12-11T19:50:09.9739270Z       "expected": null,
+2026-12-11T19:50:09.9739489Z       "actual": {
+2026-12-11T19:50:09.9739822Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9740222Z         "bytes": 0
+2026-12-11T19:50:09.9740431Z       }
+2026-12-11T19:50:09.9740616Z     },
+2026-12-11T19:50:09.9740795Z     {
+2026-12-11T19:50:09.9741242Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/first-stdout.txt",
+2026-12-11T19:50:09.9741770Z       "expected": null,
+2026-12-11T19:50:09.9742008Z       "actual": {
+2026-12-11T19:50:09.9742334Z         "sha256": "d77399c8fb90926b18f53545848fc1774256c7f4e4f1614de26b321e4c7d7240",
+2026-12-11T19:50:09.9742735Z         "bytes": 144
+2026-12-11T19:50:09.9742942Z       }
+2026-12-11T19:50:09.9743128Z     },
+2026-12-11T19:50:09.9743306Z     {
+2026-12-11T19:50:09.9743781Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/main-30-cases.csv",
+2026-12-11T19:50:09.9744432Z       "expected": null,
+2026-12-11T19:50:09.9744659Z       "actual": {
+2026-12-11T19:50:09.9744987Z         "sha256": "88848dc69717bdc592ded4699b0501488bd266631fa2e04f74e15df8c8b0db36",
+2026-12-11T19:50:09.9745378Z         "bytes": 7949
+2026-12-11T19:50:09.9745584Z       }
+2026-12-11T19:50:09.9745767Z     },
+2026-12-11T19:50:09.9745947Z     {
+2026-12-11T19:50:09.9746447Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/observed-cpu-partition.json",
+2026-12-11T19:50:09.9747033Z       "expected": null,
+2026-12-11T19:50:09.9747251Z       "actual": {
+2026-12-11T19:50:09.9747589Z         "sha256": "e5a0662534e53741813a88bc968d2d74c52dc2465837a5fe89d99a336b76dd20",
+2026-12-11T19:50:09.9748093Z         "bytes": 1532
+2026-12-11T19:50:09.9748303Z       }
+2026-12-11T19:50:09.9748479Z     },
+2026-12-11T19:50:09.9748665Z     {
+2026-12-11T19:50:09.9749152Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/order-counterexample.json",
+2026-12-11T19:50:09.9749721Z       "expected": null,
+2026-12-11T19:50:09.9749940Z       "actual": {
+2026-12-11T19:50:09.9750278Z         "sha256": "c14817979a9fe4965cf0a05d969e07880c3d77af07a8a783d03fc948a658a1c4",
+2026-12-11T19:50:09.9750679Z         "bytes": 4139
+2026-12-11T19:50:09.9750884Z       }
+2026-12-11T19:50:09.9751063Z     },
+2026-12-11T19:50:09.9751252Z     {
+2026-12-11T19:50:09.9751684Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/receipt.json",
+2026-12-11T19:50:09.9752342Z       "expected": null,
+2026-12-11T19:50:09.9752568Z       "actual": {
+2026-12-11T19:50:09.9752914Z         "sha256": "462b2bf9a0269b9fd632cee349b7b9b16eaec294527d39f90d7b54864b1387c5",
+2026-12-11T19:50:09.9753335Z         "bytes": 583680
+2026-12-11T19:50:09.9753547Z       }
+2026-12-11T19:50:09.9753731Z     },
+2026-12-11T19:50:09.9753915Z     {
+2026-12-11T19:50:09.9754392Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/render-receipt.json",
+2026-12-11T19:50:09.9754946Z       "expected": null,
+2026-12-11T19:50:09.9755168Z       "actual": {
+2026-12-11T19:50:09.9755502Z         "sha256": "2856a7a17efd343756530766e36bc375cecbbe81df8093f05e29cf84eeb9d021",
+2026-12-11T19:50:09.9755911Z         "bytes": 1054
+2026-12-11T19:50:09.9756119Z       }
+2026-12-11T19:50:09.9756297Z     },
+2026-12-11T19:50:09.9756476Z     {
+2026-12-11T19:50:09.9756921Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/render_report.py",
+2026-12-11T19:50:09.9757451Z       "expected": null,
+2026-12-11T19:50:09.9757668Z       "actual": {
+2026-12-11T19:50:09.9758125Z         "sha256": "aae877923d653fc807ccea1a5f27c7a71772a1ad655ed1b4f6de03d3dcc26362",
+2026-12-11T19:50:09.9758538Z         "bytes": 16422
+2026-12-11T19:50:09.9758746Z       }
+2026-12-11T19:50:09.9758925Z     },
+2026-12-11T19:50:09.9759104Z     {
+2026-12-11T19:50:09.9759564Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/startup-6-cases.csv",
+2026-12-11T19:50:09.9760110Z       "expected": null,
+2026-12-11T19:50:09.9760334Z       "actual": {
+2026-12-11T19:50:09.9760669Z         "sha256": "42f0e8ee82165af9232da172b84b8e458d09291b5f4fff164e1d4abfcebb51eb",
+2026-12-11T19:50:09.9761069Z         "bytes": 1077
+2026-12-11T19:50:09.9761289Z       }
+2026-12-11T19:50:09.9761467Z     },
+2026-12-11T19:50:09.9761650Z     {
+2026-12-11T19:50:09.9762074Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/stderr.txt",
+2026-12-11T19:50:09.9762591Z       "expected": null,
+2026-12-11T19:50:09.9762812Z       "actual": {
+2026-12-11T19:50:09.9763147Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9763540Z         "bytes": 0
+2026-12-11T19:50:09.9763740Z       }
+2026-12-11T19:50:09.9763926Z     },
+2026-12-11T19:50:09.9764107Z     {
+2026-12-11T19:50:09.9764656Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/metrics/stdout.txt",
+2026-12-11T19:50:09.9765173Z       "expected": null,
+2026-12-11T19:50:09.9765399Z       "actual": {
+2026-12-11T19:50:09.9765735Z         "sha256": "c392af52b88634e64590ab669274cb247ba4d169c02e97ef3ed0357311a941be",
+2026-12-11T19:50:09.9766130Z         "bytes": 445
+2026-12-11T19:50:09.9766339Z       }
+2026-12-11T19:50:09.9766529Z     },
+2026-12-11T19:50:09.9766711Z     {
+2026-12-11T19:50:09.9767129Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/REPORT.md",
+2026-12-11T19:50:09.9767626Z       "expected": null,
+2026-12-11T19:50:09.9767950Z       "actual": {
+2026-12-11T19:50:09.9768290Z         "sha256": "83a55ced441cbdc8c609003b22188533fbfc2ed3bc138145542f1d365e5504e7",
+2026-12-11T19:50:09.9768694Z         "bytes": 5295
+2026-12-11T19:50:09.9768898Z       }
+2026-12-11T19:50:09.9769078Z     },
+2026-12-11T19:50:09.9769263Z     {
+2026-12-11T19:50:09.9769755Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/initial-reader-receipt.json",
+2026-12-11T19:50:09.9770329Z       "expected": null,
+2026-12-11T19:50:09.9770552Z       "actual": {
+2026-12-11T19:50:09.9770897Z         "sha256": "aa7770f35e32b6d7b6771247850c967ebf9f9d33f8de73b8db816fb40b8e63d5",
+2026-12-11T19:50:09.9771299Z         "bytes": 7255
+2026-12-11T19:50:09.9771507Z       }
+2026-12-11T19:50:09.9771686Z     },
+2026-12-11T19:50:09.9771870Z     {
+2026-12-11T19:50:09.9772387Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/local-small-package-receipt.json",
+2026-12-11T19:50:09.9773113Z       "expected": null,
+2026-12-11T19:50:09.9773332Z       "actual": {
+2026-12-11T19:50:09.9773669Z         "sha256": "737b3ea129a8748ed53c9ef515980ad43170345317e81014695ac97800001636",
+2026-12-11T19:50:09.9774059Z         "bytes": 2972
+2026-12-11T19:50:09.9774266Z       }
+2026-12-11T19:50:09.9774446Z     },
+2026-12-11T19:50:09.9774624Z     {
+2026-12-11T19:50:09.9775279Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/completion-original/provenance.json",
+2026-12-11T19:50:09.9776002Z       "expected": null,
+2026-12-11T19:50:09.9776221Z       "actual": {
+2026-12-11T19:50:09.9776558Z         "sha256": "6cf3bd61cf32ce3e573ad8a2524dc7007e479d8b58d9803792cb077a44fb215c",
+2026-12-11T19:50:09.9776969Z         "bytes": 1136
+2026-12-11T19:50:09.9777187Z       }
+2026-12-11T19:50:09.9777363Z     },
+2026-12-11T19:50:09.9777549Z     {
+2026-12-11T19:50:09.9778454Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/completion-original/source-artifact.json",
+2026-12-11T19:50:09.9779200Z       "expected": null,
+2026-12-11T19:50:09.9779419Z       "actual": {
+2026-12-11T19:50:09.9779744Z         "sha256": "91612a779408fecd836b022a3ffb767811eaa8aff48668378433e874e715bb90",
+2026-12-11T19:50:09.9780150Z         "bytes": 754
+2026-12-11T19:50:09.9780362Z       }
+2026-12-11T19:50:09.9780554Z     },
+2026-12-11T19:50:09.9780734Z     {
+2026-12-11T19:50:09.9781378Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/completion-original/source-run.json",
+2026-12-11T19:50:09.9782091Z       "expected": null,
+2026-12-11T19:50:09.9782309Z       "actual": {
+2026-12-11T19:50:09.9782649Z         "sha256": "a8a473722adbd1c1ee22c0c8f7af7b4baad1d90e2e9b5142de111823d7f5bb67",
+2026-12-11T19:50:09.9783073Z         "bytes": 12086
+2026-12-11T19:50:09.9783293Z       }
+2026-12-11T19:50:09.9783473Z     },
+2026-12-11T19:50:09.9783647Z     {
+2026-12-11T19:50:09.9784299Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/REPORT.md",
+2026-12-11T19:50:09.9785034Z       "expected": null,
+2026-12-11T19:50:09.9785251Z       "actual": {
+2026-12-11T19:50:09.9785724Z         "sha256": "b5176695ced7eb3bfdd3038fd6a1c8c6b27916f568a208fb532ad2c2c031d1f6",
+2026-12-11T19:50:09.9786145Z         "bytes": 2601
+2026-12-11T19:50:09.9786360Z       }
+2026-12-11T19:50:09.9786544Z     },
+2026-12-11T19:50:09.9786727Z     {
+2026-12-11T19:50:09.9787399Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/audit.stderr",
+2026-12-11T19:50:09.9788261Z       "expected": null,
+2026-12-11T19:50:09.9788484Z       "actual": {
+2026-12-11T19:50:09.9788826Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9789223Z         "bytes": 0
+2026-12-11T19:50:09.9789427Z       }
+2026-12-11T19:50:09.9789608Z     },
+2026-12-11T19:50:09.9789786Z     {
+2026-12-11T19:50:09.9790457Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/audit.stdout",
+2026-12-11T19:50:09.9791210Z       "expected": null,
+2026-12-11T19:50:09.9791431Z       "actual": {
+2026-12-11T19:50:09.9791768Z         "sha256": "81f654c0f6bd2e2481b571eafba42af4e0b0e9056a177013146a92d8cd1149f8",
+2026-12-11T19:50:09.9792171Z         "bytes": 120
+2026-12-11T19:50:09.9792392Z       }
+2026-12-11T19:50:09.9792576Z     },
+2026-12-11T19:50:09.9792757Z     {
+2026-12-11T19:50:09.9793414Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/controls.log",
+2026-12-11T19:50:09.9794285Z       "expected": null,
+2026-12-11T19:50:09.9794507Z       "actual": {
+2026-12-11T19:50:09.9794848Z         "sha256": "eebdf77e5e0298b5de5d357574056296dfb741d5a5900fdac0902f3fabc993ba",
+2026-12-11T19:50:09.9795248Z         "bytes": 780
+2026-12-11T19:50:09.9795456Z       }
+2026-12-11T19:50:09.9795649Z     },
+2026-12-11T19:50:09.9795826Z     {
+2026-12-11T19:50:09.9796503Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/git-fetch.stderr",
+2026-12-11T19:50:09.9797259Z       "expected": null,
+2026-12-11T19:50:09.9797478Z       "actual": {
+2026-12-11T19:50:09.9797817Z         "sha256": "cfcd01ad6b72f8d9eb02fbcb57f69593cc7357323003aa924f16fedbe4c04059",
+2026-12-11T19:50:09.9798332Z         "bytes": 272
+2026-12-11T19:50:09.9798536Z       }
+2026-12-11T19:50:09.9798721Z     },
+2026-12-11T19:50:09.9798899Z     {
+2026-12-11T19:50:09.9799575Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/git-fetch.stdout",
+2026-12-11T19:50:09.9800339Z       "expected": null,
+2026-12-11T19:50:09.9800566Z       "actual": {
+2026-12-11T19:50:09.9800904Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9801300Z         "bytes": 0
+2026-12-11T19:50:09.9801499Z       }
+2026-12-11T19:50:09.9801681Z     },
+2026-12-11T19:50:09.9801857Z     {
+2026-12-11T19:50:09.9802523Z       "path": "research/pr158-session-d/resume-20261211-2305/completion-performance-audit/source/original-independent-artifact/independent-completion-audit/receipt.json",
+2026-12-11T19:50:09.9803263Z       "expected": null,
+2026-12-11T19:50:09.9803486Z       "actual": {
+2026-12-11T19:50:09.9803823Z         "sha256": "548587e369c2f48ef28bdf951efd34523d20dd44d94fbe191b2b84ad0d4e3fa1",
+2026-12-11T19:50:09.9804224Z         "bytes": 11977
+2026-12-11T19:50:09.9804436Z       }
+2026-12-11T19:50:09.9804621Z     },
+2026-12-11T19:50:09.9804809Z     {
+2026-12-11T19:50:09.9805137Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/REPORT.md",
+2026-12-11T19:50:09.9805550Z       "expected": null,
+2026-12-11T19:50:09.9805772Z       "actual": {
+2026-12-11T19:50:09.9806113Z         "sha256": "a10c98f3300d705b8cda808141017aa4d05fa872b6f6f3a51ddcd8de128df782",
+2026-12-11T19:50:09.9806516Z         "bytes": 7473
+2026-12-11T19:50:09.9806727Z       }
+2026-12-11T19:50:09.9807028Z     },
+2026-12-11T19:50:09.9807222Z     {
+2026-12-11T19:50:09.9807638Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/all-20-paired-cases.csv",
+2026-12-11T19:50:09.9808229Z       "expected": null,
+2026-12-11T19:50:09.9808457Z       "actual": {
+2026-12-11T19:50:09.9808809Z         "sha256": "ccfd08c8cac70aededd28f2d9a3aa066d448500656d8184e040a84ab22bebc66",
+2026-12-11T19:50:09.9809217Z         "bytes": 1826
+2026-12-11T19:50:09.9809425Z       }
+2026-12-11T19:50:09.9809605Z     },
+2026-12-11T19:50:09.9809789Z     {
+2026-12-11T19:50:09.9810169Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/file-manifest.json",
+2026-12-11T19:50:09.9810622Z       "expected": null,
+2026-12-11T19:50:09.9810841Z       "actual": {
+2026-12-11T19:50:09.9811189Z         "sha256": "1843adcfe546f7ae9ccbf53bf3a23fea33d7fddda618c1b7e12cfd6d8b284de0",
+2026-12-11T19:50:09.9811603Z         "bytes": 2508
+2026-12-11T19:50:09.9811808Z       }
+2026-12-11T19:50:09.9811988Z     },
+2026-12-11T19:50:09.9812172Z     {
+2026-12-11T19:50:09.9812610Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/measurements/audit_measurements.py",
+2026-12-11T19:50:09.9813122Z       "expected": null,
+2026-12-11T19:50:09.9813343Z       "actual": {
+2026-12-11T19:50:09.9813690Z         "sha256": "a95f09c8d8e829c815de8169a16ebea786a5bc03499beed70cf13bab57fa5d66",
+2026-12-11T19:50:09.9814104Z         "bytes": 12728
+2026-12-11T19:50:09.9814317Z       }
+2026-12-11T19:50:09.9814500Z     },
+2026-12-11T19:50:09.9814811Z     {
+2026-12-11T19:50:09.9815256Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/measurements/measurement-receipt.json",
+2026-12-11T19:50:09.9815786Z       "expected": null,
+2026-12-11T19:50:09.9816009Z       "actual": {
+2026-12-11T19:50:09.9816345Z         "sha256": "07487e10f5962a6ef1726f441cb2917602a7fae9a37ddff79a233e9cf1482331",
+2026-12-11T19:50:09.9816748Z         "bytes": 116127
+2026-12-11T19:50:09.9816970Z       }
+2026-12-11T19:50:09.9817151Z     },
+2026-12-11T19:50:09.9817335Z     {
+2026-12-11T19:50:09.9817798Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/measurements/preliminary-paired-table.json",
+2026-12-11T19:50:09.9818626Z       "expected": null,
+2026-12-11T19:50:09.9818852Z       "actual": {
+2026-12-11T19:50:09.9819198Z         "sha256": "cab1dfeb3469e29929c975f212c589ecd5a8d7523844141a66d3b9fdd00c10f4",
+2026-12-11T19:50:09.9819608Z         "bytes": 30391
+2026-12-11T19:50:09.9819834Z       }
+2026-12-11T19:50:09.9820021Z     },
+2026-12-11T19:50:09.9820208Z     {
+2026-12-11T19:50:09.9820585Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/REPORT.md",
+2026-12-11T19:50:09.9821037Z       "expected": null,
+2026-12-11T19:50:09.9821264Z       "actual": {
+2026-12-11T19:50:09.9821612Z         "sha256": "f91d8d828bd45fe941cda8dace38ad7f1ca875d13bd8aa63d2639714c6298048",
+2026-12-11T19:50:09.9822020Z         "bytes": 7638
+2026-12-11T19:50:09.9822232Z       }
+2026-12-11T19:50:09.9822419Z     },
+2026-12-11T19:50:09.9822598Z     {
+2026-12-11T19:50:09.9822988Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/audit-files.json",
+2026-12-11T19:50:09.9823457Z       "expected": null,
+2026-12-11T19:50:09.9823693Z       "actual": {
+2026-12-11T19:50:09.9824526Z         "sha256": "0167ada65ce9c7b8cf40d54e73938e9955db14df109b91d35dbc60e41fe54b59",
+2026-12-11T19:50:09.9824936Z         "bytes": 1561
+2026-12-11T19:50:09.9825323Z       }
+2026-12-11T19:50:09.9825628Z     },
+2026-12-11T19:50:09.9825963Z     {
+2026-12-11T19:50:09.9826612Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/audit.stderr",
+2026-12-11T19:50:09.9827415Z       "expected": null,
+2026-12-11T19:50:09.9827795Z       "actual": {
+2026-12-11T19:50:09.9828550Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9829250Z         "bytes": 0
+2026-12-11T19:50:09.9829474Z       }
+2026-12-11T19:50:09.9829674Z     },
+2026-12-11T19:50:09.9830031Z     {
+2026-12-11T19:50:09.9830428Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/audit.stdout",
+2026-12-11T19:50:09.9830901Z       "expected": null,
+2026-12-11T19:50:09.9831126Z       "actual": {
+2026-12-11T19:50:09.9831480Z         "sha256": "ababd42acc9c6e565e2acb7795368e16302d7c4d0eddd1c3abd088d50e301b6d",
+2026-12-11T19:50:09.9831890Z         "bytes": 1102
+2026-12-11T19:50:09.9832115Z       }
+2026-12-11T19:50:09.9832318Z     },
+2026-12-11T19:50:09.9832498Z     {
+2026-12-11T19:50:09.9833115Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/audit_evalsha_sources.py",
+2026-12-11T19:50:09.9833638Z       "expected": null,
+2026-12-11T19:50:09.9833860Z       "actual": {
+2026-12-11T19:50:09.9834208Z         "sha256": "62cfc340efeca2c02a3a2e7c9a6959f33d7de8c83449b1b09808e9b52f825c15",
+2026-12-11T19:50:09.9834617Z         "bytes": 31747
+2026-12-11T19:50:09.9834838Z       }
+2026-12-11T19:50:09.9835020Z     },
+2026-12-11T19:50:09.9835204Z     {
+2026-12-11T19:50:09.9835595Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/controls.stderr",
+2026-12-11T19:50:09.9836070Z       "expected": null,
+2026-12-11T19:50:09.9836298Z       "actual": {
+2026-12-11T19:50:09.9836635Z         "sha256": "f60e755c086f2773b30f135ab3124856cd73542eab38fcb6b9faf928b8163c02",
+2026-12-11T19:50:09.9837083Z         "bytes": 1948
+2026-12-11T19:50:09.9837298Z       }
+2026-12-11T19:50:09.9837481Z     },
+2026-12-11T19:50:09.9837660Z     {
+2026-12-11T19:50:09.9838462Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/controls.stdout",
+2026-12-11T19:50:09.9838957Z       "expected": null,
+2026-12-11T19:50:09.9839190Z       "actual": {
+2026-12-11T19:50:09.9839541Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9839946Z         "bytes": 0
+2026-12-11T19:50:09.9840148Z       }
+2026-12-11T19:50:09.9840335Z     },
+2026-12-11T19:50:09.9840516Z     {
+2026-12-11T19:50:09.9840948Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/github-provenance.json",
+2026-12-11T19:50:09.9841460Z       "expected": null,
+2026-12-11T19:50:09.9841696Z       "actual": {
+2026-12-11T19:50:09.9842053Z         "sha256": "ac0b36594a7674090be6ae7fd889e8aaeabc9891124a4c96a41319dd23e1766c",
+2026-12-11T19:50:09.9842460Z         "bytes": 1763
+2026-12-11T19:50:09.9842673Z       }
+2026-12-11T19:50:09.9842856Z     },
+2026-12-11T19:50:09.9843044Z     {
+2026-12-11T19:50:09.9843480Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/receipt-first.json",
+2026-12-11T19:50:09.9843968Z       "expected": null,
+2026-12-11T19:50:09.9844187Z       "actual": {
+2026-12-11T19:50:09.9844531Z         "sha256": "8645ab603fcb53a6876a08ec1a58d4efc5f4b346a496215ff6581c46f4aa2525",
+2026-12-11T19:50:09.9844943Z         "bytes": 1865
+2026-12-11T19:50:09.9845156Z       }
+2026-12-11T19:50:09.9845336Z     },
+2026-12-11T19:50:09.9845522Z     {
+2026-12-11T19:50:09.9845926Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/receipt-second.json",
+2026-12-11T19:50:09.9846411Z       "expected": null,
+2026-12-11T19:50:09.9846630Z       "actual": {
+2026-12-11T19:50:09.9846974Z         "sha256": "5be40b38802aef19889fa2f96d2dd8362a94fcfca4daba5bc764c2c8b1bf4b42",
+2026-12-11T19:50:09.9847389Z         "bytes": 1725
+2026-12-11T19:50:09.9847597Z       }
+2026-12-11T19:50:09.9847777Z     },
+2026-12-11T19:50:09.9848201Z     {
+2026-12-11T19:50:09.9848629Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/receipt-third.json",
+2026-12-11T19:50:09.9849132Z       "expected": null,
+2026-12-11T19:50:09.9849357Z       "actual": {
+2026-12-11T19:50:09.9849710Z         "sha256": "4fe6dab65c3c5e03ab6a56cf859523a83cd40029b6dee6d826a93243d3b34777",
+2026-12-11T19:50:09.9850130Z         "bytes": 10188
+2026-12-11T19:50:09.9850344Z       }
+2026-12-11T19:50:09.9850527Z     },
+2026-12-11T19:50:09.9850705Z     {
+2026-12-11T19:50:09.9851216Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/receipt.json",
+2026-12-11T19:50:09.9851685Z       "expected": null,
+2026-12-11T19:50:09.9851911Z       "actual": {
+2026-12-11T19:50:09.9852250Z         "sha256": "90fafc68e76e8549b2488ee6d5ff299ed8c99841f58f1d069b5ce3bb0f746dbf",
+2026-12-11T19:50:09.9852655Z         "bytes": 14974
+2026-12-11T19:50:09.9852874Z       }
+2026-12-11T19:50:09.9853057Z     },
+2026-12-11T19:50:09.9853239Z     {
+2026-12-11T19:50:09.9853674Z       "path": "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/test_audit_evalsha_sources.py",
+2026-12-11T19:50:09.9854212Z       "expected": null,
+2026-12-11T19:50:09.9854431Z       "actual": {
+2026-12-11T19:50:09.9854765Z         "sha256": "8b710b050ad485eeda19f26896c455080aa007803ceba22904a751d59d722192",
+2026-12-11T19:50:09.9855168Z         "bytes": 3119
+2026-12-11T19:50:09.9855389Z       }
+2026-12-11T19:50:09.9855570Z     },
+2026-12-11T19:50:09.9855754Z     {
+2026-12-11T19:50:09.9856158Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/REPORT.md",
+2026-12-11T19:50:09.9856655Z       "expected": null,
+2026-12-11T19:50:09.9856882Z       "actual": {
+2026-12-11T19:50:09.9857221Z         "sha256": "828f4b16d5c0839b6aa81e5af83d284a36ca4f82414c48e23a897d6cd35b414f",
+2026-12-11T19:50:09.9857623Z         "bytes": 4472
+2026-12-11T19:50:09.9858044Z       }
+2026-12-11T19:50:09.9858299Z     },
+2026-12-11T19:50:09.9858494Z     {
+2026-12-11T19:50:09.9859007Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/local-small-package-receipt.json",
+2026-12-11T19:50:09.9859745Z       "expected": null,
+2026-12-11T19:50:09.9859988Z       "actual": {
+2026-12-11T19:50:09.9860339Z         "sha256": "8fea3bdabb098639a19b5a740303f124b13c6423809149da912a91d0ff9aaa8b",
+2026-12-11T19:50:09.9860755Z         "bytes": 3039
+2026-12-11T19:50:09.9860970Z       }
+2026-12-11T19:50:09.9861169Z     },
+2026-12-11T19:50:09.9861354Z     {
+2026-12-11T19:50:09.9862013Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/REPORT.md",
+2026-12-11T19:50:09.9862735Z       "expected": null,
+2026-12-11T19:50:09.9862966Z       "actual": {
+2026-12-11T19:50:09.9863317Z         "sha256": "d4b120ac6b0abaede1d4f533938722a7cbda7fe25d9e22a4e79791c859994060",
+2026-12-11T19:50:09.9863734Z         "bytes": 1348
+2026-12-11T19:50:09.9863943Z       }
+2026-12-11T19:50:09.9864128Z     },
+2026-12-11T19:50:09.9864321Z     {
+2026-12-11T19:50:09.9865015Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/artifact-provenance.json",
+2026-12-11T19:50:09.9865789Z       "expected": null,
+2026-12-11T19:50:09.9866011Z       "actual": {
+2026-12-11T19:50:09.9866352Z         "sha256": "d0ae1b2d58ef5101c60acc605e7392d9063d36004e72c26af82351c03a8e579f",
+2026-12-11T19:50:09.9866756Z         "bytes": 1142
+2026-12-11T19:50:09.9866970Z       }
+2026-12-11T19:50:09.9867154Z     },
+2026-12-11T19:50:09.9867345Z     {
+2026-12-11T19:50:09.9868113Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/audit.stderr",
+2026-12-11T19:50:09.9868831Z       "expected": null,
+2026-12-11T19:50:09.9869053Z       "actual": {
+2026-12-11T19:50:09.9869399Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9869804Z         "bytes": 0
+2026-12-11T19:50:09.9870012Z       }
+2026-12-11T19:50:09.9870196Z     },
+2026-12-11T19:50:09.9870391Z     {
+2026-12-11T19:50:09.9871038Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/audit.stdout",
+2026-12-11T19:50:09.9871758Z       "expected": null,
+2026-12-11T19:50:09.9871984Z       "actual": {
+2026-12-11T19:50:09.9872517Z         "sha256": "f6f5ac5d1201a14821741cdfe9212cfaa0e80a96840168db096e17121679f1be",
+2026-12-11T19:50:09.9872926Z         "bytes": 110
+2026-12-11T19:50:09.9873142Z       }
+2026-12-11T19:50:09.9873322Z     },
+2026-12-11T19:50:09.9873507Z     {
+2026-12-11T19:50:09.9874213Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/compiler-diagnostics.json",
+2026-12-11T19:50:09.9874997Z       "expected": null,
+2026-12-11T19:50:09.9875222Z       "actual": {
+2026-12-11T19:50:09.9875566Z         "sha256": "2270672d2790adf497b5cf1000e49e120eee3925ba928ccf7c3c835cc6ab8b97",
+2026-12-11T19:50:09.9875983Z         "bytes": 50
+2026-12-11T19:50:09.9876193Z       }
+2026-12-11T19:50:09.9876378Z     },
+2026-12-11T19:50:09.9876561Z     {
+2026-12-11T19:50:09.9877203Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/controls.log",
+2026-12-11T19:50:09.9878056Z       "expected": null,
+2026-12-11T19:50:09.9878280Z       "actual": {
+2026-12-11T19:50:09.9878612Z         "sha256": "67e9be532a59df9952ee88afe0098536e90b0a389f82e5884b0cb989b214fb3d",
+2026-12-11T19:50:09.9879023Z         "bytes": 691
+2026-12-11T19:50:09.9879233Z       }
+2026-12-11T19:50:09.9879415Z     },
+2026-12-11T19:50:09.9879597Z     {
+2026-12-11T19:50:09.9880253Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/git-fetch.stderr",
+2026-12-11T19:50:09.9881117Z       "expected": null,
+2026-12-11T19:50:09.9881340Z       "actual": {
+2026-12-11T19:50:09.9881678Z         "sha256": "a3c02c56e366a5d5ecfb17c37352b3a34cbf55488a4ffa40c929185506cbf362",
+2026-12-11T19:50:09.9881770Z         "bytes": 196
+2026-12-11T19:50:09.9881853Z       }
+2026-12-11T19:50:09.9881932Z     },
+2026-12-11T19:50:09.9882018Z     {
+2026-12-11T19:50:09.9882565Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/git-fetch.stdout",
+2026-12-11T19:50:09.9882663Z       "expected": null,
+2026-12-11T19:50:09.9882750Z       "actual": {
+2026-12-11T19:50:09.9882967Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9883058Z         "bytes": 0
+2026-12-11T19:50:09.9883140Z       }
+2026-12-11T19:50:09.9883217Z     },
+2026-12-11T19:50:09.9883299Z     {
+2026-12-11T19:50:09.9883874Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/git-source-hash.stderr",
+2026-12-11T19:50:09.9883968Z       "expected": null,
+2026-12-11T19:50:09.9884055Z       "actual": {
+2026-12-11T19:50:09.9884263Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9884352Z         "bytes": 0
+2026-12-11T19:50:09.9884435Z       }
+2026-12-11T19:50:09.9884513Z     },
+2026-12-11T19:50:09.9884598Z     {
+2026-12-11T19:50:09.9885175Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/producer-receipt.json",
+2026-12-11T19:50:09.9885263Z       "expected": null,
+2026-12-11T19:50:09.9885349Z       "actual": {
+2026-12-11T19:50:09.9885571Z         "sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+2026-12-11T19:50:09.9885659Z         "bytes": 34600
+2026-12-11T19:50:09.9885743Z       }
+2026-12-11T19:50:09.9885825Z     },
+2026-12-11T19:50:09.9885909Z     {
+2026-12-11T19:50:09.9886448Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/independent-on-demand-audit/receipt.json",
+2026-12-11T19:50:09.9886539Z       "expected": null,
+2026-12-11T19:50:09.9886631Z       "actual": {
+2026-12-11T19:50:09.9886848Z         "sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+2026-12-11T19:50:09.9887061Z         "bytes": 8620
+2026-12-11T19:50:09.9887151Z       }
+2026-12-11T19:50:09.9887236Z     },
+2026-12-11T19:50:09.9887315Z     {
+2026-12-11T19:50:09.9888002Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/on-demand-original/provenance.json",
+2026-12-11T19:50:09.9888100Z       "expected": null,
+2026-12-11T19:50:09.9888194Z       "actual": {
+2026-12-11T19:50:09.9888418Z         "sha256": "d0ae1b2d58ef5101c60acc605e7392d9063d36004e72c26af82351c03a8e579f",
+2026-12-11T19:50:09.9888510Z         "bytes": 1142
+2026-12-11T19:50:09.9888598Z       }
+2026-12-11T19:50:09.9888682Z     },
+2026-12-11T19:50:09.9888764Z     {
+2026-12-11T19:50:09.9889300Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/on-demand-original/source-artifact.json",
+2026-12-11T19:50:09.9889399Z       "expected": null,
+2026-12-11T19:50:09.9889484Z       "actual": {
+2026-12-11T19:50:09.9889719Z         "sha256": "bf532fd3fcaa3caa5f55256d1fc35b23f6c001356adc31fae6a33e9f7b9b123a",
+2026-12-11T19:50:09.9889803Z         "bytes": 762
+2026-12-11T19:50:09.9889890Z       }
+2026-12-11T19:50:09.9889976Z     },
+2026-12-11T19:50:09.9890055Z     {
+2026-12-11T19:50:09.9890567Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/original-independent-artifact/on-demand-original/source-run.json",
+2026-12-11T19:50:09.9890664Z       "expected": null,
+2026-12-11T19:50:09.9890747Z       "actual": {
+2026-12-11T19:50:09.9891082Z         "sha256": "c373d0606839ee4017b4454c26d6612149e780ec3bb4bc6673c598aeba19ab84",
+2026-12-11T19:50:09.9891174Z         "bytes": 12058
+2026-12-11T19:50:09.9891252Z       }
+2026-12-11T19:50:09.9891334Z     },
+2026-12-11T19:50:09.9891410Z     {
+2026-12-11T19:50:09.9891753Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/e97-compile-failure/PROVENANCE.json",
+2026-12-11T19:50:09.9891846Z       "expected": null,
+2026-12-11T19:50:09.9891932Z       "actual": {
+2026-12-11T19:50:09.9892145Z         "sha256": "f9a0a93409777e628f27c011071c25246916ec7028db4371f61288062ed12138",
+2026-12-11T19:50:09.9892234Z         "bytes": 716
+2026-12-11T19:50:09.9892312Z       }
+2026-12-11T19:50:09.9892394Z     },
+2026-12-11T19:50:09.9892473Z     {
+2026-12-11T19:50:09.9892790Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/e97-compile-failure/REPORT.md",
+2026-12-11T19:50:09.9892882Z       "expected": null,
+2026-12-11T19:50:09.9892963Z       "actual": {
+2026-12-11T19:50:09.9893193Z         "sha256": "7cfa51fff4ed311c7e94668c5daaaa25dd273684f1c66fea27b91aaca7b474c6",
+2026-12-11T19:50:09.9893283Z         "bytes": 1313
+2026-12-11T19:50:09.9893363Z       }
+2026-12-11T19:50:09.9893447Z     },
+2026-12-11T19:50:09.9893534Z     {
+2026-12-11T19:50:09.9893906Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/e97-compile-failure/compiler-diagnostics.json",
+2026-12-11T19:50:09.9894004Z       "expected": null,
+2026-12-11T19:50:09.9894087Z       "actual": {
+2026-12-11T19:50:09.9894309Z         "sha256": "01b6043155a1afa854deaac4b2e4c32d8238f2f6416e78c93e13bfe66cbbc271",
+2026-12-11T19:50:09.9894399Z         "bytes": 332
+2026-12-11T19:50:09.9894479Z       }
+2026-12-11T19:50:09.9894563Z     },
+2026-12-11T19:50:09.9894645Z     {
+2026-12-11T19:50:09.9894965Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-audit/e97-compile-failure/receipt.json",
+2026-12-11T19:50:09.9895060Z       "expected": null,
+2026-12-11T19:50:09.9895150Z       "actual": {
+2026-12-11T19:50:09.9895360Z         "sha256": "785784c2a301abe851304b964248947643f55dae21bb7efade184a48bc73c26a",
+2026-12-11T19:50:09.9895449Z         "bytes": 1509
+2026-12-11T19:50:09.9895527Z       }
+2026-12-11T19:50:09.9895614Z     },
+2026-12-11T19:50:09.9895698Z     {
+2026-12-11T19:50:09.9896073Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/COMPILED-GATE-HANDOFF.json",
+2026-12-11T19:50:09.9896289Z       "expected": null,
+2026-12-11T19:50:09.9896383Z       "actual": {
+2026-12-11T19:50:09.9896603Z         "sha256": "dc75aa717fa29e6388469abf4fbd6c7e9fcc3a1919fddda91fc78ce5a34975ca",
+2026-12-11T19:50:09.9896694Z         "bytes": 2563
+2026-12-11T19:50:09.9896773Z       }
+2026-12-11T19:50:09.9896856Z     },
+2026-12-11T19:50:09.9911743Z     {
+2026-12-11T19:50:09.9912178Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/COMPILED-GATE.md",
+2026-12-11T19:50:09.9912287Z       "expected": null,
+2026-12-11T19:50:09.9912390Z       "actual": {
+2026-12-11T19:50:09.9912625Z         "sha256": "6d24981f97b446d043ce5c64e2e3b073720efb2019104f05f63fea6b3549fd5b",
+2026-12-11T19:50:09.9912717Z         "bytes": 4416
+2026-12-11T19:50:09.9912797Z       }
+2026-12-11T19:50:09.9912882Z     },
+2026-12-11T19:50:09.9912964Z     {
+2026-12-11T19:50:09.9913482Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/bare-flag-original-controls.json",
+2026-12-11T19:50:09.9913581Z       "expected": null,
+2026-12-11T19:50:09.9913671Z       "actual": {
+2026-12-11T19:50:09.9913899Z         "sha256": "e872eaa97162d06ae2c22d80f7f628b05fd0e616dcfbefa5d605d97c7356bbe5",
+2026-12-11T19:50:09.9913989Z         "bytes": 4790
+2026-12-11T19:50:09.9914067Z       }
+2026-12-11T19:50:09.9914149Z     },
+2026-12-11T19:50:09.9914233Z     {
+2026-12-11T19:50:09.9914686Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/combined-receipt.json",
+2026-12-11T19:50:09.9914993Z       "expected": null,
+2026-12-11T19:50:09.9915079Z       "actual": {
+2026-12-11T19:50:09.9915302Z         "sha256": "4c24e6085bd0159cb6dd15e7f8bda4dc2b47b4bfff96e4df90118a321541df29",
+2026-12-11T19:50:09.9915391Z         "bytes": 599
+2026-12-11T19:50:09.9915474Z       }
+2026-12-11T19:50:09.9915553Z     },
+2026-12-11T19:50:09.9915633Z     {
+2026-12-11T19:50:09.9916058Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/combined.stderr",
+2026-12-11T19:50:09.9916156Z       "expected": null,
+2026-12-11T19:50:09.9916243Z       "actual": {
+2026-12-11T19:50:09.9916460Z         "sha256": "ea1d9805b853856247b062cb860a4001f1ebce6b27dc7416920569812cbce1b7",
+2026-12-11T19:50:09.9916550Z         "bytes": 4450
+2026-12-11T19:50:09.9916634Z       }
+2026-12-11T19:50:09.9916711Z     },
+2026-12-11T19:50:09.9916793Z     {
+2026-12-11T19:50:09.9917241Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/combined.stdout",
+2026-12-11T19:50:09.9917335Z       "expected": null,
+2026-12-11T19:50:09.9917424Z       "actual": {
+2026-12-11T19:50:09.9917639Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9917730Z         "bytes": 0
+2026-12-11T19:50:09.9917813Z       }
+2026-12-11T19:50:09.9918036Z     },
+2026-12-11T19:50:09.9918120Z     {
+2026-12-11T19:50:09.9918568Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/final-receipt.json",
+2026-12-11T19:50:09.9918656Z       "expected": null,
+2026-12-11T19:50:09.9918745Z       "actual": {
+2026-12-11T19:50:09.9918959Z         "sha256": "643f805d78b8c5f9dc8d157777ae478296ffa3d85d5f2b37db10974864d7972f",
+2026-12-11T19:50:09.9919050Z         "bytes": 1095
+2026-12-11T19:50:09.9919134Z       }
+2026-12-11T19:50:09.9919208Z     },
+2026-12-11T19:50:09.9919287Z     {
+2026-12-11T19:50:09.9919719Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/final.stderr",
+2026-12-11T19:50:09.9919808Z       "expected": null,
+2026-12-11T19:50:09.9919898Z       "actual": {
+2026-12-11T19:50:09.9920110Z         "sha256": "6ecd9c289e1f0b824e442e9e599c300331889fa723d92c0117220cbb582feea2",
+2026-12-11T19:50:09.9920193Z         "bytes": 4822
+2026-12-11T19:50:09.9920277Z       }
+2026-12-11T19:50:09.9920352Z     },
+2026-12-11T19:50:09.9920559Z     {
+2026-12-11T19:50:09.9920988Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/final.stdout",
+2026-12-11T19:50:09.9921077Z       "expected": null,
+2026-12-11T19:50:09.9921164Z       "actual": {
+2026-12-11T19:50:09.9921384Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9921468Z         "bytes": 0
+2026-12-11T19:50:09.9921555Z       }
+2026-12-11T19:50:09.9921639Z     },
+2026-12-11T19:50:09.9921722Z     {
+2026-12-11T19:50:09.9922169Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/initial-receipt.json",
+2026-12-11T19:50:09.9922257Z       "expected": null,
+2026-12-11T19:50:09.9922346Z       "actual": {
+2026-12-11T19:50:09.9922563Z         "sha256": "52f905f79c3ac8684d6cd391ad75408f499e38b5c0e840de5f91e5e9217dae1d",
+2026-12-11T19:50:09.9922649Z         "bytes": 599
+2026-12-11T19:50:09.9922736Z       }
+2026-12-11T19:50:09.9922819Z     },
+2026-12-11T19:50:09.9922898Z     {
+2026-12-11T19:50:09.9923324Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/initial.stderr",
+2026-12-11T19:50:09.9923420Z       "expected": null,
+2026-12-11T19:50:09.9923500Z       "actual": {
+2026-12-11T19:50:09.9923720Z         "sha256": "13423cbf205cc8eafb07c11036dfc54cc477be7a9019a4a183c97df982666f50",
+2026-12-11T19:50:09.9923804Z         "bytes": 3842
+2026-12-11T19:50:09.9924003Z       }
+2026-12-11T19:50:09.9924087Z     },
+2026-12-11T19:50:09.9924163Z     {
+2026-12-11T19:50:09.9924591Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/initial.stdout",
+2026-12-11T19:50:09.9924684Z       "expected": null,
+2026-12-11T19:50:09.9924765Z       "actual": {
+2026-12-11T19:50:09.9924981Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9925066Z         "bytes": 0
+2026-12-11T19:50:09.9925151Z       }
+2026-12-11T19:50:09.9925233Z     },
+2026-12-11T19:50:09.9925308Z     {
+2026-12-11T19:50:09.9925837Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/pre-bare-flag/COMPILED-GATE-HANDOFF.json",
+2026-12-11T19:50:09.9925930Z       "expected": null,
+2026-12-11T19:50:09.9926010Z       "actual": {
+2026-12-11T19:50:09.9926228Z         "sha256": "699d825ca7e6669ebd6123eab34ad5d466b6b6a551164ebd979d82a33ae41d2c",
+2026-12-11T19:50:09.9926319Z         "bytes": 2169
+2026-12-11T19:50:09.9926396Z       }
+2026-12-11T19:50:09.9926477Z     },
+2026-12-11T19:50:09.9926555Z     {
+2026-12-11T19:50:09.9927059Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/pre-bare-flag/demand_compiled_gate.py",
+2026-12-11T19:50:09.9927155Z       "expected": null,
+2026-12-11T19:50:09.9927235Z       "actual": {
+2026-12-11T19:50:09.9927459Z         "sha256": "5da2bc190e81fb1a98e9c3740d11b67fba68c7f50a9237da834bccf876f28e9d",
+2026-12-11T19:50:09.9927549Z         "bytes": 44039
+2026-12-11T19:50:09.9927627Z       }
+2026-12-11T19:50:09.9927709Z     },
+2026-12-11T19:50:09.9927792Z     {
+2026-12-11T19:50:09.9928412Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/pre-bare-flag/test_demand_compiled_gate.py",
+2026-12-11T19:50:09.9928506Z       "expected": null,
+2026-12-11T19:50:09.9928590Z       "actual": {
+2026-12-11T19:50:09.9928812Z         "sha256": "55617b6d8bd5e9f44d8e70bd1eab5932c247be950b85ff5a07e5eb15645a65e6",
+2026-12-11T19:50:09.9928901Z         "bytes": 20772
+2026-12-11T19:50:09.9928978Z       }
+2026-12-11T19:50:09.9929060Z     },
+2026-12-11T19:50:09.9929147Z     {
+2026-12-11T19:50:09.9929575Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/scope-receipt.json",
+2026-12-11T19:50:09.9929784Z       "expected": null,
+2026-12-11T19:50:09.9929877Z       "actual": {
+2026-12-11T19:50:09.9930088Z         "sha256": "7371dcd0ae1dc26b54000350c8e12be61e1500f66e4b2545a773be110e995c76",
+2026-12-11T19:50:09.9930178Z         "bytes": 776
+2026-12-11T19:50:09.9930256Z       }
+2026-12-11T19:50:09.9930340Z     },
+2026-12-11T19:50:09.9930421Z     {
+2026-12-11T19:50:09.9930821Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/scope.stderr",
+2026-12-11T19:50:09.9930916Z       "expected": null,
+2026-12-11T19:50:09.9931007Z       "actual": {
+2026-12-11T19:50:09.9931216Z         "sha256": "aa644236c727c3dad0ed7ff92b3570652e88b38c098480c087e7cc401cf55e05",
+2026-12-11T19:50:09.9931307Z         "bytes": 4652
+2026-12-11T19:50:09.9931392Z       }
+2026-12-11T19:50:09.9931469Z     },
+2026-12-11T19:50:09.9931552Z     {
+2026-12-11T19:50:09.9931951Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/scope.stdout",
+2026-12-11T19:50:09.9932047Z       "expected": null,
+2026-12-11T19:50:09.9932136Z       "actual": {
+2026-12-11T19:50:09.9932345Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9932433Z         "bytes": 0
+2026-12-11T19:50:09.9932518Z       }
+2026-12-11T19:50:09.9932594Z     },
+2026-12-11T19:50:09.9932677Z     {
+2026-12-11T19:50:09.9933149Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/compiled-gate-controls/small-original-controls.json",
+2026-12-11T19:50:09.9933362Z       "expected": null,
+2026-12-11T19:50:09.9933453Z       "actual": {
+2026-12-11T19:50:09.9933679Z         "sha256": "c9b8f77d4afc5f01aecdb15189bd037ebafa3e5ca4d4302d4fb09a07c3619337",
+2026-12-11T19:50:09.9933770Z         "bytes": 2127
+2026-12-11T19:50:09.9933854Z       }
+2026-12-11T19:50:09.9933931Z     },
+2026-12-11T19:50:09.9934014Z     {
+2026-12-11T19:50:09.9934379Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/demand_compiled_gate.py",
+2026-12-11T19:50:09.9934468Z       "expected": null,
+2026-12-11T19:50:09.9934555Z       "actual": {
+2026-12-11T19:50:09.9934768Z         "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d",
+2026-12-11T19:50:09.9934861Z         "bytes": 44842
+2026-12-11T19:50:09.9934946Z       }
+2026-12-11T19:50:09.9935022Z     },
+2026-12-11T19:50:09.9935107Z     {
+2026-12-11T19:50:09.9935441Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/demand_source.py",
+2026-12-11T19:50:09.9935535Z       "expected": null,
+2026-12-11T19:50:09.9935625Z       "actual": {
+2026-12-11T19:50:09.9935837Z         "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523",
+2026-12-11T19:50:09.9935921Z         "bytes": 8353
+2026-12-11T19:50:09.9936008Z       }
+2026-12-11T19:50:09.9936084Z     },
+2026-12-11T19:50:09.9936171Z     {
+2026-12-11T19:50:09.9936561Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/reuse-static-review/REPORT.md",
+2026-12-11T19:50:09.9936654Z       "expected": null,
+2026-12-11T19:50:09.9936741Z       "actual": {
+2026-12-11T19:50:09.9936960Z         "sha256": "afb70e3639da75b9246a8e6d3f849a1ea0683ee049fca8e5f1ee73b840c768a8",
+2026-12-11T19:50:09.9937045Z         "bytes": 2840
+2026-12-11T19:50:09.9937127Z       }
+2026-12-11T19:50:09.9937204Z     },
+2026-12-11T19:50:09.9937285Z     {
+2026-12-11T19:50:09.9937693Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/reuse-static-review/receipt.json",
+2026-12-11T19:50:09.9937782Z       "expected": null,
+2026-12-11T19:50:09.9938027Z       "actual": {
+2026-12-11T19:50:09.9938259Z         "sha256": "faaaa0dae21737a7f51bcbb709f90e6fb8b6dc0e7afe7e931e38c7c60bda964f",
+2026-12-11T19:50:09.9938342Z         "bytes": 2708
+2026-12-11T19:50:09.9938424Z       }
+2026-12-11T19:50:09.9938505Z     },
+2026-12-11T19:50:09.9938582Z     {
+2026-12-11T19:50:09.9939083Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/test_demand_compiled_gate.py",
+2026-12-11T19:50:09.9939175Z       "expected": null,
+2026-12-11T19:50:09.9939262Z       "actual": {
+2026-12-11T19:50:09.9939483Z         "sha256": "c06fe53d24a2a2f873da76ef8bb263ab70e449b19788ebc5e67dda4d1b568358",
+2026-12-11T19:50:09.9939569Z         "bytes": 22061
+2026-12-11T19:50:09.9939655Z       }
+2026-12-11T19:50:09.9939738Z     },
+2026-12-11T19:50:09.9939814Z     {
+2026-12-11T19:50:09.9940185Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/test_demand_source.py",
+2026-12-11T19:50:09.9940280Z       "expected": null,
+2026-12-11T19:50:09.9940362Z       "actual": {
+2026-12-11T19:50:09.9940594Z         "sha256": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9",
+2026-12-11T19:50:09.9940678Z         "bytes": 5200
+2026-12-11T19:50:09.9940760Z       }
+2026-12-11T19:50:09.9940845Z     },
+2026-12-11T19:50:09.9940925Z     {
+2026-12-11T19:50:09.9941282Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/corrected-reader-ci-observation.json",
+2026-12-11T19:50:09.9941379Z       "expected": null,
+2026-12-11T19:50:09.9941460Z       "actual": {
+2026-12-11T19:50:09.9941680Z         "sha256": "5f7ab3b55417f7d5ed2994b476c5ce6d6b44fe75113b6a1c51c09e89552dce8d",
+2026-12-11T19:50:09.9941766Z         "bytes": 8543
+2026-12-11T19:50:09.9941852Z       }
+2026-12-11T19:50:09.9941933Z     },
+2026-12-11T19:50:09.9942011Z     {
+2026-12-11T19:50:09.9942490Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/boundary.json",
+2026-12-11T19:50:09.9942585Z       "expected": null,
+2026-12-11T19:50:09.9942669Z       "actual": {
+2026-12-11T19:50:09.9942897Z         "sha256": "1f42c3d91c55e513fdcc7e021115adc8c7c7146b52c8994d08e99b03dc74cc6f",
+2026-12-11T19:50:09.9942986Z         "bytes": 1095
+2026-12-11T19:50:09.9943063Z       }
+2026-12-11T19:50:09.9943149Z     },
+2026-12-11T19:50:09.9943230Z     {
+2026-12-11T19:50:09.9943742Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/compiled-source-bindings/REPORT.md",
+2026-12-11T19:50:09.9943837Z       "expected": null,
+2026-12-11T19:50:09.9943920Z       "actual": {
+2026-12-11T19:50:09.9944149Z         "sha256": "fe1e39aceb7bcb6a20239b1992cbe0067e8a40c5531a96a95f2cb889c56436b1",
+2026-12-11T19:50:09.9944238Z         "bytes": 4587
+2026-12-11T19:50:09.9944317Z       }
+2026-12-11T19:50:09.9944400Z     },
+2026-12-11T19:50:09.9944481Z     {
+2026-12-11T19:50:09.9944966Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/compiled-source-bindings/bind_initial_bodies.py",
+2026-12-11T19:50:09.9945062Z       "expected": null,
+2026-12-11T19:50:09.9945144Z       "actual": {
+2026-12-11T19:50:09.9945362Z         "sha256": "147b0925f866811fe8455658d9524202f4779b2cc43eada24b8a9aeca064652d",
+2026-12-11T19:50:09.9945455Z         "bytes": 12209
+2026-12-11T19:50:09.9945537Z       }
+2026-12-11T19:50:09.9945621Z     },
+2026-12-11T19:50:09.9945708Z     {
+2026-12-11T19:50:09.9946186Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/compiled-source-bindings/bind_initial_sources.py",
+2026-12-11T19:50:09.9946280Z       "expected": null,
+2026-12-11T19:50:09.9946369Z       "actual": {
+2026-12-11T19:50:09.9946593Z         "sha256": "edb401bdb26ccf7d7a627f53b38e3ba050caa4a6b91a545cf6ba7d866bfedf5d",
+2026-12-11T19:50:09.9946685Z         "bytes": 8364
+2026-12-11T19:50:09.9946764Z       }
+2026-12-11T19:50:09.9946849Z     },
+2026-12-11T19:50:09.9946933Z     {
+2026-12-11T19:50:09.9947430Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/compiled-source-bindings/compiled-body-bindings.json",
+2026-12-11T19:50:09.9947527Z       "expected": null,
+2026-12-11T19:50:09.9947614Z       "actual": {
+2026-12-11T19:50:09.9948048Z         "sha256": "9b65ba2473068cc746c0d86fa01e4337b61f8afc24c79879d03fe4e4d8f5f374",
+2026-12-11T19:50:09.9948148Z         "bytes": 17508
+2026-12-11T19:50:09.9948226Z       }
+2026-12-11T19:50:09.9948308Z     },
+2026-12-11T19:50:09.9948388Z     {
+2026-12-11T19:50:09.9948896Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/compiled-source-bindings/native-source-bindings.json",
+2026-12-11T19:50:09.9948991Z       "expected": null,
+2026-12-11T19:50:09.9949077Z       "actual": {
+2026-12-11T19:50:09.9949293Z         "sha256": "58c07ad1d916f4d27c0d670c131bec7a56c4492fab13eac422a631c25c813ccf",
+2026-12-11T19:50:09.9949385Z         "bytes": 50716
+2026-12-11T19:50:09.9949476Z       }
+2026-12-11T19:50:09.9949553Z     },
+2026-12-11T19:50:09.9949638Z     {
+2026-12-11T19:50:09.9950098Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection-48847522485-local-receipt.json",
+2026-12-11T19:50:09.9950185Z       "expected": null,
+2026-12-11T19:50:09.9950277Z       "actual": {
+2026-12-11T19:50:09.9950504Z         "sha256": "5acf6105ecc5e8fe10e600b9d9d8a5ff5f32dbb6d87dbaaf5925d0d838eb1db1",
+2026-12-11T19:50:09.9950590Z         "bytes": 197
+2026-12-11T19:50:09.9950675Z       }
+2026-12-11T19:50:09.9950752Z     },
+2026-12-11T19:50:09.9950849Z     {
+2026-12-11T19:50:09.9951344Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/controls.stderr",
+2026-12-11T19:50:09.9951434Z       "expected": null,
+2026-12-11T19:50:09.9951640Z       "actual": {
+2026-12-11T19:50:09.9951853Z         "sha256": "f38c6861117f6a26a58bc45c924d59d51053205c1452eda6ef4a62603697f675",
+2026-12-11T19:50:09.9951938Z         "bytes": 1170
+2026-12-11T19:50:09.9952023Z       }
+2026-12-11T19:50:09.9952106Z     },
+2026-12-11T19:50:09.9952183Z     {
+2026-12-11T19:50:09.9952670Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/controls.stdout",
+2026-12-11T19:50:09.9952759Z       "expected": null,
+2026-12-11T19:50:09.9952848Z       "actual": {
+2026-12-11T19:50:09.9953064Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9953148Z         "bytes": 0
+2026-12-11T19:50:09.9953234Z       }
+2026-12-11T19:50:09.9953314Z     },
+2026-12-11T19:50:09.9953390Z     {
+2026-12-11T19:50:09.9953860Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/exit-code.txt",
+2026-12-11T19:50:09.9953955Z       "expected": null,
+2026-12-11T19:50:09.9954036Z       "actual": {
+2026-12-11T19:50:09.9954252Z         "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+2026-12-11T19:50:09.9954334Z         "bytes": 2
+2026-12-11T19:50:09.9954417Z       }
+2026-12-11T19:50:09.9954496Z     },
+2026-12-11T19:50:09.9954572Z     {
+2026-12-11T19:50:09.9955032Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/gate.json",
+2026-12-11T19:50:09.9955125Z       "expected": null,
+2026-12-11T19:50:09.9955205Z       "actual": {
+2026-12-11T19:50:09.9955424Z         "sha256": "a84fc8ed2ad7345842040b4fb0b182daef47c04e21cef27d3c3206ff459fb784",
+2026-12-11T19:50:09.9955515Z         "bytes": 855
+2026-12-11T19:50:09.9955592Z       }
+2026-12-11T19:50:09.9955676Z     },
+2026-12-11T19:50:09.9955752Z     {
+2026-12-11T19:50:09.9956279Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/inspection-exit-code.txt",
+2026-12-11T19:50:09.9956375Z       "expected": null,
+2026-12-11T19:50:09.9956458Z       "actual": {
+2026-12-11T19:50:09.9956676Z         "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+2026-12-11T19:50:09.9956761Z         "bytes": 2
+2026-12-11T19:50:09.9956839Z       }
+2026-12-11T19:50:09.9956920Z     },
+2026-12-11T19:50:09.9956999Z     {
+2026-12-11T19:50:09.9957584Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/inspection.stderr",
+2026-12-11T19:50:09.9957679Z       "expected": null,
+2026-12-11T19:50:09.9957761Z       "actual": {
+2026-12-11T19:50:09.9958085Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9958175Z         "bytes": 0
+2026-12-11T19:50:09.9958255Z       }
+2026-12-11T19:50:09.9958339Z     },
+2026-12-11T19:50:09.9958427Z     {
+2026-12-11T19:50:09.9958916Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/inspection.stdout",
+2026-12-11T19:50:09.9959011Z       "expected": null,
+2026-12-11T19:50:09.9959102Z       "actual": {
+2026-12-11T19:50:09.9959313Z         "sha256": "51990d540cdb44f075aebd6ae4882152105ca1c1b1de8d6302fac3c6ed581df1",
+2026-12-11T19:50:09.9959406Z         "bytes": 203
+2026-12-11T19:50:09.9959487Z       }
+2026-12-11T19:50:09.9959572Z     },
+2026-12-11T19:50:09.9959655Z     {
+2026-12-11T19:50:09.9960137Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/source-commit.txt",
+2026-12-11T19:50:09.9960233Z       "expected": null,
+2026-12-11T19:50:09.9960323Z       "actual": {
+2026-12-11T19:50:09.9960541Z         "sha256": "a84146dfffeebeafc421a1d9388f308dd87ebc33e8ca251955a222f787b90e0f",
+2026-12-11T19:50:09.9960631Z         "bytes": 41
+2026-12-11T19:50:09.9960888Z       }
+2026-12-11T19:50:09.9960973Z     },
+2026-12-11T19:50:09.9961053Z     {
+2026-12-11T19:50:09.9961536Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/source-sha256.txt",
+2026-12-11T19:50:09.9961629Z       "expected": null,
+2026-12-11T19:50:09.9961715Z       "actual": {
+2026-12-11T19:50:09.9961928Z         "sha256": "fe16aa05c0b638f31d31743969a1da5dde55577238cc369d47de7356baf6c666",
+2026-12-11T19:50:09.9962019Z         "bytes": 524
+2026-12-11T19:50:09.9962104Z       }
+2026-12-11T19:50:09.9962181Z     },
+2026-12-11T19:50:09.9962265Z     {
+2026-12-11T19:50:09.9962748Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-controls/source-tree.txt",
+2026-12-11T19:50:09.9962843Z       "expected": null,
+2026-12-11T19:50:09.9962929Z       "actual": {
+2026-12-11T19:50:09.9963140Z         "sha256": "ab3b5b9134592b29e9295bcbb7f137dffa245dec3c3496fe824a1dcf0357b368",
+2026-12-11T19:50:09.9963236Z         "bytes": 41
+2026-12-11T19:50:09.9963321Z       }
+2026-12-11T19:50:09.9963399Z     },
+2026-12-11T19:50:09.9963483Z     {
+2026-12-11T19:50:09.9963999Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/archive-members.jsonl",
+2026-12-11T19:50:09.9964087Z       "expected": null,
+2026-12-11T19:50:09.9964181Z       "actual": {
+2026-12-11T19:50:09.9964398Z         "sha256": "b9fa5c25c99a06cf049bba97455f06e5e01f3e16f4c2c6d1c607938581e4d3ca",
+2026-12-11T19:50:09.9964491Z         "bytes": 88630
+2026-12-11T19:50:09.9964576Z       }
+2026-12-11T19:50:09.9964654Z     },
+2026-12-11T19:50:09.9964735Z     {
+2026-12-11T19:50:09.9965243Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/failure-summary.json",
+2026-12-11T19:50:09.9965329Z       "expected": null,
+2026-12-11T19:50:09.9965417Z       "actual": {
+2026-12-11T19:50:09.9965639Z         "sha256": "b94e8c339ea009b8c40bdbd700119cff3c85b20001dfcb3682f0f581ed7bac74",
+2026-12-11T19:50:09.9965722Z         "bytes": 6983
+2026-12-11T19:50:09.9965804Z       }
+2026-12-11T19:50:09.9965880Z     },
+2026-12-11T19:50:09.9965966Z     {
+2026-12-11T19:50:09.9966616Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/inspection-receipt.json",
+2026-12-11T19:50:09.9966708Z       "expected": null,
+2026-12-11T19:50:09.9966797Z       "actual": {
+2026-12-11T19:50:09.9967018Z         "sha256": "8cd8584d0ce30138783d3d8c7cee9996d9139cbdc5a4e4b8c4bb744ce90ae1bd",
+2026-12-11T19:50:09.9967102Z         "bytes": 6800
+2026-12-11T19:50:09.9967187Z       }
+2026-12-11T19:50:09.9967268Z     },
+2026-12-11T19:50:09.9967343Z     {
+2026-12-11T19:50:09.9967935Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/provenance.json",
+2026-12-11T19:50:09.9968031Z       "expected": null,
+2026-12-11T19:50:09.9968118Z       "actual": {
+2026-12-11T19:50:09.9968335Z         "sha256": "ecbd4298eb980ecb682316a00b2a867e9bbf5261f003998af8d7862488d6d54e",
+2026-12-11T19:50:09.9968418Z         "bytes": 1453
+2026-12-11T19:50:09.9968500Z       }
+2026-12-11T19:50:09.9968580Z     },
+2026-12-11T19:50:09.9968656Z     {
+2026-12-11T19:50:09.9969172Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/source-artifact.json",
+2026-12-11T19:50:09.9969266Z       "expected": null,
+2026-12-11T19:50:09.9969348Z       "actual": {
+2026-12-11T19:50:09.9969563Z         "sha256": "ce6f91bed8d42d97e80dcf4d7776341d2d409420844bcc57e81544628988503d",
+2026-12-11T19:50:09.9969647Z         "bytes": 743
+2026-12-11T19:50:09.9969730Z       }
+2026-12-11T19:50:09.9969813Z     },
+2026-12-11T19:50:09.9969889Z     {
+2026-12-11T19:50:09.9970542Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/source-run.json",
+2026-12-11T19:50:09.9970636Z       "expected": null,
+2026-12-11T19:50:09.9970717Z       "actual": {
+2026-12-11T19:50:09.9970929Z         "sha256": "a17368df410d7776caf8a7e4ac682c5180288310e5f6ed71e88913383b3b1640",
+2026-12-11T19:50:09.9971021Z         "bytes": 12075
+2026-12-11T19:50:09.9971103Z       }
+2026-12-11T19:50:09.9971193Z     },
+2026-12-11T19:50:09.9971272Z     {
+2026-12-11T19:50:09.9971962Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/common/demand_protocol.json",
+2026-12-11T19:50:09.9972057Z       "expected": null,
+2026-12-11T19:50:09.9972138Z       "actual": {
+2026-12-11T19:50:09.9972352Z         "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719",
+2026-12-11T19:50:09.9972440Z         "bytes": 14342
+2026-12-11T19:50:09.9972524Z       }
+2026-12-11T19:50:09.9972606Z     },
+2026-12-11T19:50:09.9972682Z     {
+2026-12-11T19:50:09.9973393Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa-panel.stderr",
+2026-12-11T19:50:09.9973485Z       "expected": null,
+2026-12-11T19:50:09.9973570Z       "actual": {
+2026-12-11T19:50:09.9973800Z         "sha256": "fe7aa82fe324f6aad123a7bdc70b99090b2f65f718dae2f2bb987757bfc37030",
+2026-12-11T19:50:09.9973890Z         "bytes": 891
+2026-12-11T19:50:09.9973967Z       }
+2026-12-11T19:50:09.9974050Z     },
+2026-12-11T19:50:09.9974132Z     {
+2026-12-11T19:50:09.9974795Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa-panel.stdout",
+2026-12-11T19:50:09.9974889Z       "expected": null,
+2026-12-11T19:50:09.9974980Z       "actual": {
+2026-12-11T19:50:09.9975198Z         "sha256": "57d623d2de29f2cdbe2b7c6fbd52e019cf1135bd91a879b39f1f2e3f5cd40050",
+2026-12-11T19:50:09.9975291Z         "bytes": 161
+2026-12-11T19:50:09.9975373Z       }
+2026-12-11T19:50:09.9975457Z     },
+2026-12-11T19:50:09.9975541Z     {
+2026-12-11T19:50:09.9976353Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa-partial-audit.stderr",
+2026-12-11T19:50:09.9976454Z       "expected": null,
+2026-12-11T19:50:09.9976541Z       "actual": {
+2026-12-11T19:50:09.9976754Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9976842Z         "bytes": 0
+2026-12-11T19:50:09.9976928Z       }
+2026-12-11T19:50:09.9977006Z     },
+2026-12-11T19:50:09.9977089Z     {
+2026-12-11T19:50:09.9977778Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa-partial-audit.stdout",
+2026-12-11T19:50:09.9977978Z       "expected": null,
+2026-12-11T19:50:09.9978071Z       "actual": {
+2026-12-11T19:50:09.9978287Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:09.9978376Z         "bytes": 0
+2026-12-11T19:50:09.9978460Z       }
+2026-12-11T19:50:09.9978535Z     },
+2026-12-11T19:50:09.9978625Z     {
+2026-12-11T19:50:09.9979323Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa/cell-0000/command.json",
+2026-12-11T19:50:09.9979410Z       "expected": null,
+2026-12-11T19:50:09.9979499Z       "actual": {
+2026-12-11T19:50:09.9979715Z         "sha256": "893c39074df1e35f1c70965418fab98c80def1cf03b834fc7172c5f7b4595d8a",
+2026-12-11T19:50:09.9979797Z         "bytes": 968
+2026-12-11T19:50:09.9980002Z       }
+2026-12-11T19:50:09.9980078Z     },
+2026-12-11T19:50:09.9980162Z     {
+2026-12-11T19:50:09.9980870Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa/cell-0000/driver.stderr",
+2026-12-11T19:50:09.9980956Z       "expected": null,
+2026-12-11T19:50:09.9981042Z       "actual": {
+2026-12-11T19:50:09.9981261Z         "sha256": "fde746c31513ec12d547484b071e28ce8f7b29eafd48538633fc1bf268a931ca",
+2026-12-11T19:50:09.9981344Z         "bytes": 1668
+2026-12-11T19:50:09.9981427Z       }
+2026-12-11T19:50:09.9981509Z     },
+2026-12-11T19:50:09.9981585Z     {
+2026-12-11T19:50:09.9982280Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa/cell-0000/driver.stdout",
+2026-12-11T19:50:09.9982368Z       "expected": null,
+2026-12-11T19:50:09.9982462Z       "actual": {
+2026-12-11T19:50:09.9982684Z         "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf",
+2026-12-11T19:50:09.9982767Z         "bytes": 4074
+2026-12-11T19:50:09.9982851Z       }
+2026-12-11T19:50:09.9982933Z     },
+2026-12-11T19:50:09.9983011Z     {
+2026-12-11T19:50:09.9983677Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa/partial.json",
+2026-12-11T19:50:09.9983772Z       "expected": null,
+2026-12-11T19:50:09.9983854Z       "actual": {
+2026-12-11T19:50:09.9984071Z         "sha256": "154ef323a77f243b3945ce87bf161d35f76f3eb940b918b3e6b4bb2e61db6a8c",
+2026-12-11T19:50:09.9984152Z         "bytes": 212
+2026-12-11T19:50:09.9984236Z       }
+2026-12-11T19:50:09.9984320Z     },
+2026-12-11T19:50:09.9984396Z     {
+2026-12-11T19:50:09.9985050Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/demand-aa/runs.jsonl",
+2026-12-11T19:50:09.9985145Z       "expected": null,
+2026-12-11T19:50:09.9985226Z       "actual": {
+2026-12-11T19:50:09.9985443Z         "sha256": "a11cbd359127639dc47f3f35e22e60ba815c739b2cc116df265faa500a1e0f7c",
+2026-12-11T19:50:09.9985533Z         "bytes": 8742
+2026-12-11T19:50:09.9985611Z       }
+2026-12-11T19:50:09.9985693Z     },
+2026-12-11T19:50:09.9985770Z     {
+2026-12-11T19:50:09.9986540Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-performance-evidence/evidence-sha256.jsonl",
+2026-12-11T19:50:09.9986637Z       "expected": null,
+2026-12-11T19:50:09.9986721Z       "actual": {
+2026-12-11T19:50:09.9986938Z         "sha256": "cc8e968dd5d2cd280613f7939b2b6049e0bf1a724026d58cd48d8ce681c999e0",
+2026-12-11T19:50:09.9987029Z         "bytes": 40258
+2026-12-11T19:50:09.9987109Z       }
+2026-12-11T19:50:09.9987195Z     },
+2026-12-11T19:50:09.9987279Z     {
+2026-12-11T19:50:09.9987996Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-preflight/analysis-controls.log",
+2026-12-11T19:50:09.9988094Z       "expected": null,
+2026-12-11T19:50:09.9988176Z       "actual": {
+2026-12-11T19:50:09.9988406Z         "sha256": "59aff2678d9c197d3bdd41020764e0925ce6a80c1a0fde162dea6e8ae98b5bbb",
+2026-12-11T19:50:09.9988496Z         "bytes": 234
+2026-12-11T19:50:09.9988574Z       }
+2026-12-11T19:50:09.9988658Z     },
+2026-12-11T19:50:09.9988742Z     {
+2026-12-11T19:50:09.9989324Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-preflight/native-ci.log",
+2026-12-11T19:50:09.9989418Z       "expected": null,
+2026-12-11T19:50:09.9989506Z       "actual": {
+2026-12-11T19:50:09.9989721Z         "sha256": "f43615e95bd1ca7a5318c7716771702eee6aebe9b5a9bc71a6b1829cc1ebfec4",
+2026-12-11T19:50:09.9989932Z         "bytes": 2042
+2026-12-11T19:50:09.9990010Z       }
+2026-12-11T19:50:09.9990096Z     },
+2026-12-11T19:50:09.9990182Z     {
+2026-12-11T19:50:09.9990798Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-preflight/runner-controls.log",
+2026-12-11T19:50:09.9990893Z       "expected": null,
+2026-12-11T19:50:09.9990985Z       "actual": {
+2026-12-11T19:50:09.9991198Z         "sha256": "a108399c6be9890db2bb6f4227fde4eb5192b804d168da079b3a7803ad9c0850",
+2026-12-11T19:50:09.9991289Z         "bytes": 142
+2026-12-11T19:50:09.9991375Z       }
+2026-12-11T19:50:09.9991459Z     },
+2026-12-11T19:50:09.9991544Z     {
+2026-12-11T19:50:09.9992146Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/inspection/demand-failure-inspection/unpacked/demand-preflight/source-manifest.log",
+2026-12-11T19:50:09.9992243Z       "expected": null,
+2026-12-11T19:50:09.9992331Z       "actual": {
+2026-12-11T19:50:09.9992532Z         "sha256": "a1a8c34254d5697a2e33082b48a0050ec3524d62394938ba674ab221f96bc268",
+2026-12-11T19:50:09.9992625Z         "bytes": 56
+2026-12-11T19:50:09.9992709Z       }
+2026-12-11T19:50:09.9992787Z     },
+2026-12-11T19:50:09.9992872Z     {
+2026-12-11T19:50:09.9993257Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/job150173507045.raw.log",
+2026-12-11T19:50:09.9993346Z       "expected": null,
+2026-12-11T19:50:09.9993431Z       "actual": {
+2026-12-11T19:50:09.9993640Z         "sha256": "2580cd4370d58194f3239ada9e9476015a737736022eb686461b4e09c8e49ddc",
+2026-12-11T19:50:09.9993732Z         "bytes": 44587
+2026-12-11T19:50:09.9993815Z       }
+2026-12-11T19:50:09.9993892Z     },
+2026-12-11T19:50:09.9993975Z     {
+2026-12-11T19:50:09.9994376Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/first-failure-48839008374/validator-diagnostic.json",
+2026-12-11T19:50:09.9994470Z       "expected": null,
+2026-12-11T19:50:09.9994558Z       "actual": {
+2026-12-11T19:50:09.9994780Z         "sha256": "ede9707805ee98b4b63e5e31b3ef65730c95c7f618abae3e73100736c92d7d66",
+2026-12-11T19:50:09.9994865Z         "bytes": 4911
+2026-12-11T19:50:09.9994949Z       }
+2026-12-11T19:50:09.9995026Z     },
+2026-12-11T19:50:09.9995107Z     {
+2026-12-11T19:50:09.9995491Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/frozen-study.json",
+2026-12-11T19:50:09.9995583Z       "expected": null,
+2026-12-11T19:50:09.9995671Z       "actual": {
+2026-12-11T19:50:09.9995890Z         "sha256": "c9280bb6389c2338af4ac99247b6bd24cc0fe33fde930725b3641b3ec366b587",
+2026-12-11T19:50:09.9995973Z         "bytes": 1461
+2026-12-11T19:50:09.9996059Z       }
+2026-12-11T19:50:09.9996137Z     },
+2026-12-11T19:50:09.9996219Z     {
+2026-12-11T19:50:09.9996524Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/integration-e08/REPORT.md",
+2026-12-11T19:50:09.9996617Z       "expected": null,
+2026-12-11T19:50:09.9996705Z       "actual": {
+2026-12-11T19:50:09.9996921Z         "sha256": "28bc53a94f46fabd1ac356c3c17823c3b34b57576e95c269c37c56d7a445c619",
+2026-12-11T19:50:09.9997006Z         "bytes": 10650
+2026-12-11T19:50:09.9997093Z       }
+2026-12-11T19:50:09.9997176Z     },
+2026-12-11T19:50:09.9997256Z     {
+2026-12-11T19:50:09.9997633Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/integration-e08/collaboration-comments.json",
+2026-12-11T19:50:09.9997723Z       "expected": null,
+2026-12-11T19:50:09.9997811Z       "actual": {
+2026-12-11T19:50:09.9998125Z         "sha256": "4da35c037702913612b6b992e7f37956ed3e6036f6e9df895873358ddc46d434",
+2026-12-11T19:50:09.9998212Z         "bytes": 4521
+2026-12-11T19:50:09.9998296Z       }
+2026-12-11T19:50:09.9998377Z     },
+2026-12-11T19:50:09.9998455Z     {
+2026-12-11T19:50:09.9998788Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/integration-e08/source-proof.json",
+2026-12-11T19:50:09.9999000Z       "expected": null,
+2026-12-11T19:50:09.9999083Z       "actual": {
+2026-12-11T19:50:09.9999294Z         "sha256": "269cf365321d5446404ebabc73a432781284b73d01c7a2a500077ce7f17bde66",
+2026-12-11T19:50:09.9999380Z         "bytes": 17460
+2026-12-11T19:50:09.9999465Z       }
+2026-12-11T19:50:09.9999550Z     },
+2026-12-11T19:50:09.9999627Z     {
+2026-12-11T19:50:09.9999956Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/maintenance-ci-observation.json",
+2026-12-11T19:50:10.0000050Z       "expected": null,
+2026-12-11T19:50:10.0000132Z       "actual": {
+2026-12-11T19:50:10.0000355Z         "sha256": "49b6c0e16da963d97ee799a1b4d979fc7b849334fe3eb226723fe731da0c1023",
+2026-12-11T19:50:10.0000447Z         "bytes": 1462
+2026-12-11T19:50:10.0000544Z       }
+2026-12-11T19:50:10.0000628Z     },
+2026-12-11T19:50:10.0000706Z     {
+2026-12-11T19:50:10.0001076Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/COPY-RECEIPT.json",
+2026-12-11T19:50:10.0001176Z       "expected": null,
+2026-12-11T19:50:10.0001259Z       "actual": {
+2026-12-11T19:50:10.0001478Z         "sha256": "7d2d11a663eab1a0d7f8e7303bfeaa627e013ab135cf3a9435b611332d527a10",
+2026-12-11T19:50:10.0001569Z         "bytes": 10193
+2026-12-11T19:50:10.0001648Z       }
+2026-12-11T19:50:10.0001733Z     },
+2026-12-11T19:50:10.0001810Z     {
+2026-12-11T19:50:10.0002187Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/RESOURCE-REVIEW.md",
+2026-12-11T19:50:10.0002284Z       "expected": null,
+2026-12-11T19:50:10.0002365Z       "actual": {
+2026-12-11T19:50:10.0002589Z         "sha256": "81e9ca56bd3d5d469b34ad7953a7937cac6d444c24cc16f3423f92b8b5503a17",
+2026-12-11T19:50:10.0002680Z         "bytes": 2054
+2026-12-11T19:50:10.0002757Z       }
+2026-12-11T19:50:10.0002842Z     },
+2026-12-11T19:50:10.0002922Z     {
+2026-12-11T19:50:10.0003303Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/HANDOFF.json",
+2026-12-11T19:50:10.0003402Z       "expected": null,
+2026-12-11T19:50:10.0003483Z       "actual": {
+2026-12-11T19:50:10.0003700Z         "sha256": "937b62ca8070f4dc8d73f765ae2104558a320e6cd61362d35ecb23f9e5aa7971",
+2026-12-11T19:50:10.0003793Z         "bytes": 3972
+2026-12-11T19:50:10.0003871Z       }
+2026-12-11T19:50:10.0003955Z     },
+2026-12-11T19:50:10.0004035Z     {
+2026-12-11T19:50:10.0004539Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/README.md",
+2026-12-11T19:50:10.0004638Z       "expected": null,
+2026-12-11T19:50:10.0004719Z       "actual": {
+2026-12-11T19:50:10.0004938Z         "sha256": "3545d6e0c37fd8273c4e6b3be225dae212cd66463213871852436170b50e7961",
+2026-12-11T19:50:10.0005028Z         "bytes": 8336
+2026-12-11T19:50:10.0005105Z       }
+2026-12-11T19:50:10.0005187Z     },
+2026-12-11T19:50:10.0005269Z     {
+2026-12-11T19:50:10.0005700Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/final-receipt.json",
+2026-12-11T19:50:10.0005799Z       "expected": null,
+2026-12-11T19:50:10.0005886Z       "actual": {
+2026-12-11T19:50:10.0006099Z         "sha256": "79b8eb4f571d2063976caa1bb87b831b64e4591f1fdd2329ed48341fdf0719ca",
+2026-12-11T19:50:10.0006186Z         "bytes": 2330
+2026-12-11T19:50:10.0006264Z       }
+2026-12-11T19:50:10.0006350Z     },
+2026-12-11T19:50:10.0006442Z     {
+2026-12-11T19:50:10.0006843Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/final.stderr",
+2026-12-11T19:50:10.0006935Z       "expected": null,
+2026-12-11T19:50:10.0007025Z       "actual": {
+2026-12-11T19:50:10.0007232Z         "sha256": "7294c893d3ce717f3330e5fd85ae09d8f218d345e42d9edecad992128b6ea9db",
+2026-12-11T19:50:10.0007322Z         "bytes": 6068
+2026-12-11T19:50:10.0007408Z       }
+2026-12-11T19:50:10.0007485Z     },
+2026-12-11T19:50:10.0007665Z     {
+2026-12-11T19:50:10.0008202Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/final.stdout",
+2026-12-11T19:50:10.0008299Z       "expected": null,
+2026-12-11T19:50:10.0008388Z       "actual": {
+2026-12-11T19:50:10.0008600Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0008689Z         "bytes": 0
+2026-12-11T19:50:10.0008772Z       }
+2026-12-11T19:50:10.0008854Z     },
+2026-12-11T19:50:10.0008938Z     {
+2026-12-11T19:50:10.0009358Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/first-receipt.json",
+2026-12-11T19:50:10.0009454Z       "expected": null,
+2026-12-11T19:50:10.0009541Z       "actual": {
+2026-12-11T19:50:10.0009744Z         "sha256": "8990de9e306723a153b55d933c452cf926e3540ae88c2cd67600e9e33496c645",
+2026-12-11T19:50:10.0009834Z         "bytes": 884
+2026-12-11T19:50:10.0009917Z       }
+2026-12-11T19:50:10.0009998Z     },
+2026-12-11T19:50:10.0010082Z     {
+2026-12-11T19:50:10.0010482Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/first.stderr",
+2026-12-11T19:50:10.0010571Z       "expected": null,
+2026-12-11T19:50:10.0010659Z       "actual": {
+2026-12-11T19:50:10.0010875Z         "sha256": "5b26b21ccae4979850a8bc8995afc72a9de703582f915e5bc976a18465e21460",
+2026-12-11T19:50:10.0010964Z         "bytes": 6068
+2026-12-11T19:50:10.0011052Z       }
+2026-12-11T19:50:10.0011129Z     },
+2026-12-11T19:50:10.0011212Z     {
+2026-12-11T19:50:10.0011612Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/first.stdout",
+2026-12-11T19:50:10.0011701Z       "expected": null,
+2026-12-11T19:50:10.0011791Z       "actual": {
+2026-12-11T19:50:10.0012011Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0012094Z         "bytes": 0
+2026-12-11T19:50:10.0012185Z       }
+2026-12-11T19:50:10.0012262Z     },
+2026-12-11T19:50:10.0012348Z     {
+2026-12-11T19:50:10.0012806Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/post-review-receipt.json",
+2026-12-11T19:50:10.0012895Z       "expected": null,
+2026-12-11T19:50:10.0012984Z       "actual": {
+2026-12-11T19:50:10.0013331Z         "sha256": "c52d77fce19de08742a0b6a943ac0a00b28176748c4f5eba063b63e3cb042c4b",
+2026-12-11T19:50:10.0013422Z         "bytes": 2636
+2026-12-11T19:50:10.0013509Z       }
+2026-12-11T19:50:10.0013585Z     },
+2026-12-11T19:50:10.0013671Z     {
+2026-12-11T19:50:10.0014099Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/post-review.stderr",
+2026-12-11T19:50:10.0014188Z       "expected": null,
+2026-12-11T19:50:10.0014279Z       "actual": {
+2026-12-11T19:50:10.0014479Z         "sha256": "3169522a5ba7218c469992151084b704510f9e62405707c03d9b5113d382fe1f",
+2026-12-11T19:50:10.0014566Z         "bytes": 6068
+2026-12-11T19:50:10.0014651Z       }
+2026-12-11T19:50:10.0014734Z     },
+2026-12-11T19:50:10.0014809Z     {
+2026-12-11T19:50:10.0015236Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/controls/post-review.stdout",
+2026-12-11T19:50:10.0015323Z       "expected": null,
+2026-12-11T19:50:10.0015409Z       "actual": {
+2026-12-11T19:50:10.0015628Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0015710Z         "bytes": 0
+2026-12-11T19:50:10.0015792Z       }
+2026-12-11T19:50:10.0015874Z     },
+2026-12-11T19:50:10.0015952Z     {
+2026-12-11T19:50:10.0016421Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/d-independent-demand-reuse-audit.yml",
+2026-12-11T19:50:10.0016514Z       "expected": null,
+2026-12-11T19:50:10.0016594Z       "actual": {
+2026-12-11T19:50:10.0016809Z         "sha256": "e83195b58e7ba5b770b414c427effca8138eb6029e4e53378e24c4112b32d215",
+2026-12-11T19:50:10.0017010Z         "bytes": 9365
+2026-12-11T19:50:10.0017096Z       }
+2026-12-11T19:50:10.0017176Z     },
+2026-12-11T19:50:10.0017252Z     {
+2026-12-11T19:50:10.0017692Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/fetch_demand_reuse_artifact.py",
+2026-12-11T19:50:10.0017785Z       "expected": null,
+2026-12-11T19:50:10.0018041Z       "actual": {
+2026-12-11T19:50:10.0018264Z         "sha256": "b375e180ffb99c6ec2d9844a4c32008251c8b9365f2514e391da95e52b3293d4",
+2026-12-11T19:50:10.0018353Z         "bytes": 14609
+2026-12-11T19:50:10.0018431Z       }
+2026-12-11T19:50:10.0018515Z     },
+2026-12-11T19:50:10.0018591Z     {
+2026-12-11T19:50:10.0019023Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/finish_demand_reuse_audit.py",
+2026-12-11T19:50:10.0019116Z       "expected": null,
+2026-12-11T19:50:10.0019202Z       "actual": {
+2026-12-11T19:50:10.0019421Z         "sha256": "a67ed50bba716f1a10ebcd12e2b2bc63b5fef8f687b852559855f491165c0ca8",
+2026-12-11T19:50:10.0019511Z         "bytes": 12068
+2026-12-11T19:50:10.0019589Z       }
+2026-12-11T19:50:10.0019670Z     },
+2026-12-11T19:50:10.0019745Z     {
+2026-12-11T19:50:10.0020137Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/source-case.json",
+2026-12-11T19:50:10.0020239Z       "expected": null,
+2026-12-11T19:50:10.0020321Z       "actual": {
+2026-12-11T19:50:10.0020545Z         "sha256": "aa3f91a3ff4e4f717e7f6d94993525bbb3ac0beab8df5d9ade9685ce413ce552",
+2026-12-11T19:50:10.0020635Z         "bytes": 637
+2026-12-11T19:50:10.0020713Z       }
+2026-12-11T19:50:10.0020796Z     },
+2026-12-11T19:50:10.0020886Z     {
+2026-12-11T19:50:10.0021334Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/test_fetch_demand_reuse_artifact.py",
+2026-12-11T19:50:10.0021435Z       "expected": null,
+2026-12-11T19:50:10.0021517Z       "actual": {
+2026-12-11T19:50:10.0021729Z         "sha256": "f308475b759406fffaa2107809620f92d1d2386dff1912f2c67eb32a261c0bf8",
+2026-12-11T19:50:10.0021824Z         "bytes": 13707
+2026-12-11T19:50:10.0021902Z       }
+2026-12-11T19:50:10.0021989Z     },
+2026-12-11T19:50:10.0022071Z     {
+2026-12-11T19:50:10.0022633Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/harness/test_finish_demand_reuse_audit.py",
+2026-12-11T19:50:10.0022731Z       "expected": null,
+2026-12-11T19:50:10.0022817Z       "actual": {
+2026-12-11T19:50:10.0023036Z         "sha256": "cb18445c1acaca8e0fc6e92bdc01dfba349067feb05b93449ffb8265a2532c45",
+2026-12-11T19:50:10.0023127Z         "bytes": 10804
+2026-12-11T19:50:10.0023207Z       }
+2026-12-11T19:50:10.0023289Z     },
+2026-12-11T19:50:10.0023371Z     {
+2026-12-11T19:50:10.0023727Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/DESIGN.md",
+2026-12-11T19:50:10.0023829Z       "expected": null,
+2026-12-11T19:50:10.0023918Z       "actual": {
+2026-12-11T19:50:10.0024131Z         "sha256": "11d50f58cf6d564f53e9df3a0da60ba0e2630b03574f19f0f60433ba5870454e",
+2026-12-11T19:50:10.0024221Z         "bytes": 5881
+2026-12-11T19:50:10.0024310Z       }
+2026-12-11T19:50:10.0024387Z     },
+2026-12-11T19:50:10.0024468Z     {
+2026-12-11T19:50:10.0024842Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/HANDOFF.json",
+2026-12-11T19:50:10.0024940Z       "expected": null,
+2026-12-11T19:50:10.0025028Z       "actual": {
+2026-12-11T19:50:10.0025234Z         "sha256": "6e35cb7127641babae164204530789a1b602620fed4a2edc2118594ad29c6595",
+2026-12-11T19:50:10.0025327Z         "bytes": 6073
+2026-12-11T19:50:10.0025413Z       }
+2026-12-11T19:50:10.0025491Z     },
+2026-12-11T19:50:10.0025577Z     {
+2026-12-11T19:50:10.0025927Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/STATE.md",
+2026-12-11T19:50:10.0026138Z       "expected": null,
+2026-12-11T19:50:10.0026229Z       "actual": {
+2026-12-11T19:50:10.0026446Z         "sha256": "92ce1249a5843f0db0ec08deba6ad01ff94c123ba8269b562b06acb230bca2e7",
+2026-12-11T19:50:10.0026537Z         "bytes": 3164
+2026-12-11T19:50:10.0026618Z       }
+2026-12-11T19:50:10.0026695Z     },
+2026-12-11T19:50:10.0026780Z     {
+2026-12-11T19:50:10.0027194Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/audit_demand_metrics.py",
+2026-12-11T19:50:10.0027283Z       "expected": null,
+2026-12-11T19:50:10.0027373Z       "actual": {
+2026-12-11T19:50:10.0027589Z         "sha256": "15cc1cb8efc07fb150f9a56016b865e390f09d4e585072f7d38efc12fe771957",
+2026-12-11T19:50:10.0027678Z         "bytes": 13156
+2026-12-11T19:50:10.0027762Z       }
+2026-12-11T19:50:10.0027938Z     },
+2026-12-11T19:50:10.0028021Z     {
+2026-12-11T19:50:10.0028447Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/envelope-1.stderr",
+2026-12-11T19:50:10.0028538Z       "expected": null,
+2026-12-11T19:50:10.0028624Z       "actual": {
+2026-12-11T19:50:10.0028847Z         "sha256": "91d78accde73ad71d07ae2dff64ea2d1cbd08aa8f3eb625b8aa202783506ac20",
+2026-12-11T19:50:10.0028931Z         "bytes": 106
+2026-12-11T19:50:10.0029015Z       }
+2026-12-11T19:50:10.0029091Z     },
+2026-12-11T19:50:10.0029174Z     {
+2026-12-11T19:50:10.0029597Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/envelope-1.stdout",
+2026-12-11T19:50:10.0029684Z       "expected": null,
+2026-12-11T19:50:10.0029773Z       "actual": {
+2026-12-11T19:50:10.0029986Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0030068Z         "bytes": 0
+2026-12-11T19:50:10.0030151Z       }
+2026-12-11T19:50:10.0030227Z     },
+2026-12-11T19:50:10.0030313Z     {
+2026-12-11T19:50:10.0030746Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/final-receipt.json",
+2026-12-11T19:50:10.0030834Z       "expected": null,
+2026-12-11T19:50:10.0030921Z       "actual": {
+2026-12-11T19:50:10.0031131Z         "sha256": "170370728536887f564dddee4b49e080c76807c827bd3ea123534527f1eed1d0",
+2026-12-11T19:50:10.0031215Z         "bytes": 2248
+2026-12-11T19:50:10.0031302Z       }
+2026-12-11T19:50:10.0031514Z     },
+2026-12-11T19:50:10.0031597Z     {
+2026-12-11T19:50:10.0032001Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/final.stderr",
+2026-12-11T19:50:10.0032089Z       "expected": null,
+2026-12-11T19:50:10.0032179Z       "actual": {
+2026-12-11T19:50:10.0032392Z         "sha256": "162a0d8e553b1604c4f833c203cf4e20c2c49e12174c062ced732ee58f5da2da",
+2026-12-11T19:50:10.0032474Z         "bytes": 6594
+2026-12-11T19:50:10.0032559Z       }
+2026-12-11T19:50:10.0032646Z     },
+2026-12-11T19:50:10.0032724Z     {
+2026-12-11T19:50:10.0033124Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/final.stdout",
+2026-12-11T19:50:10.0033218Z       "expected": null,
+2026-12-11T19:50:10.0033299Z       "actual": {
+2026-12-11T19:50:10.0033516Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0033602Z         "bytes": 0
+2026-12-11T19:50:10.0033691Z       }
+2026-12-11T19:50:10.0033774Z     },
+2026-12-11T19:50:10.0033851Z     {
+2026-12-11T19:50:10.0034250Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/first.stderr",
+2026-12-11T19:50:10.0034343Z       "expected": null,
+2026-12-11T19:50:10.0034424Z       "actual": {
+2026-12-11T19:50:10.0034642Z         "sha256": "aebf7d4c683d4a411cb81fe7b7d88126fc021d448a1a622d4b0903ed796e2e75",
+2026-12-11T19:50:10.0034731Z         "bytes": 122
+2026-12-11T19:50:10.0034983Z       }
+2026-12-11T19:50:10.0035066Z     },
+2026-12-11T19:50:10.0035144Z     {
+2026-12-11T19:50:10.0035544Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/first.stdout",
+2026-12-11T19:50:10.0035639Z       "expected": null,
+2026-12-11T19:50:10.0035724Z       "actual": {
+2026-12-11T19:50:10.0035941Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0036034Z         "bytes": 0
+2026-12-11T19:50:10.0036115Z       }
+2026-12-11T19:50:10.0036201Z     },
+2026-12-11T19:50:10.0036278Z     {
+2026-12-11T19:50:10.0036713Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/integrated-1.stderr",
+2026-12-11T19:50:10.0036808Z       "expected": null,
+2026-12-11T19:50:10.0036892Z       "actual": {
+2026-12-11T19:50:10.0037113Z         "sha256": "5c90bec80da6587724f664d7f181ed6bbcd35588da01e6176a5cedb3077a8a50",
+2026-12-11T19:50:10.0037209Z         "bytes": 106
+2026-12-11T19:50:10.0037286Z       }
+2026-12-11T19:50:10.0037369Z     },
+2026-12-11T19:50:10.0037454Z     {
+2026-12-11T19:50:10.0037976Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/controls/integrated-1.stdout",
+2026-12-11T19:50:10.0038073Z       "expected": null,
+2026-12-11T19:50:10.0038156Z       "actual": {
+2026-12-11T19:50:10.0038378Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0038465Z         "bytes": 0
+2026-12-11T19:50:10.0038541Z       }
+2026-12-11T19:50:10.0038622Z     },
+2026-12-11T19:50:10.0038703Z     {
+2026-12-11T19:50:10.0039119Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/fixtures/first-driver.json",
+2026-12-11T19:50:10.0039210Z       "expected": null,
+2026-12-11T19:50:10.0039296Z       "actual": {
+2026-12-11T19:50:10.0039513Z         "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf",
+2026-12-11T19:50:10.0039604Z         "bytes": 4074
+2026-12-11T19:50:10.0039681Z       }
+2026-12-11T19:50:10.0039762Z     },
+2026-12-11T19:50:10.0039843Z     {
+2026-12-11T19:50:10.0040287Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/fixtures/first-partial-row.jsonl",
+2026-12-11T19:50:10.0040382Z       "expected": null,
+2026-12-11T19:50:10.0040467Z       "actual": {
+2026-12-11T19:50:10.0040796Z         "sha256": "a11cbd359127639dc47f3f35e22e60ba815c739b2cc116df265faa500a1e0f7c",
+2026-12-11T19:50:10.0040891Z         "bytes": 8742
+2026-12-11T19:50:10.0040975Z       }
+2026-12-11T19:50:10.0041051Z     },
+2026-12-11T19:50:10.0041132Z     {
+2026-12-11T19:50:10.0041519Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/frozen-inputs.json",
+2026-12-11T19:50:10.0041612Z       "expected": null,
+2026-12-11T19:50:10.0041698Z       "actual": {
+2026-12-11T19:50:10.0041923Z         "sha256": "d7bb0096a9dffefc36bcf6d7f83846e618b40bcb69aa681360f87dfdfbf073cc",
+2026-12-11T19:50:10.0042011Z         "bytes": 1174
+2026-12-11T19:50:10.0042093Z       }
+2026-12-11T19:50:10.0042170Z     },
+2026-12-11T19:50:10.0042253Z     {
+2026-12-11T19:50:10.0042703Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/initial-first-cell-regression.json",
+2026-12-11T19:50:10.0042799Z       "expected": null,
+2026-12-11T19:50:10.0042887Z       "actual": {
+2026-12-11T19:50:10.0043093Z         "sha256": "bb18683154d4ff3d37f874f1d1f18052c42a64d9340d667233e62870e1733dbb",
+2026-12-11T19:50:10.0043181Z         "bytes": 4129
+2026-12-11T19:50:10.0043263Z       }
+2026-12-11T19:50:10.0043339Z     },
+2026-12-11T19:50:10.0043424Z     {
+2026-12-11T19:50:10.0043830Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/metrics.py",
+2026-12-11T19:50:10.0043918Z       "expected": null,
+2026-12-11T19:50:10.0044127Z       "actual": {
+2026-12-11T19:50:10.0044342Z         "sha256": "d9fcdd82ba8e3bf7353f3f0cf6e17006045a41b6099c6d30643ab4ce4a6dc6aa",
+2026-12-11T19:50:10.0044433Z         "bytes": 41506
+2026-12-11T19:50:10.0044515Z       }
+2026-12-11T19:50:10.0044593Z     },
+2026-12-11T19:50:10.0044677Z     {
+2026-12-11T19:50:10.0045038Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/panel.py",
+2026-12-11T19:50:10.0045129Z       "expected": null,
+2026-12-11T19:50:10.0045219Z       "actual": {
+2026-12-11T19:50:10.0045441Z         "sha256": "8a82c63f1277f252a0cfdfc859c156974807d517b6effa7501a2cb3d031f97f3",
+2026-12-11T19:50:10.0045527Z         "bytes": 21446
+2026-12-11T19:50:10.0045612Z       }
+2026-12-11T19:50:10.0045690Z     },
+2026-12-11T19:50:10.0045775Z     {
+2026-12-11T19:50:10.0046156Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/protocol.json",
+2026-12-11T19:50:10.0046248Z       "expected": null,
+2026-12-11T19:50:10.0046337Z       "actual": {
+2026-12-11T19:50:10.0046547Z         "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719",
+2026-12-11T19:50:10.0046631Z         "bytes": 14342
+2026-12-11T19:50:10.0046728Z       }
+2026-12-11T19:50:10.0046806Z     },
+2026-12-11T19:50:10.0046890Z     {
+2026-12-11T19:50:10.0047275Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/metrics/test_metrics.py",
+2026-12-11T19:50:10.0047365Z       "expected": null,
+2026-12-11T19:50:10.0047453Z       "actual": {
+2026-12-11T19:50:10.0047666Z         "sha256": "4d2c577716e422b073294dfd51baa9cfef69c5e908779474cd3c776a022dff81",
+2026-12-11T19:50:10.0047749Z         "bytes": 39027
+2026-12-11T19:50:10.0047933Z       }
+2026-12-11T19:50:10.0048021Z     },
+2026-12-11T19:50:10.0048100Z     {
+2026-12-11T19:50:10.0048524Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/harness.stderr",
+2026-12-11T19:50:10.0048616Z       "expected": null,
+2026-12-11T19:50:10.0048703Z       "actual": {
+2026-12-11T19:50:10.0048921Z         "sha256": "5b26b21ccae4979850a8bc8995afc72a9de703582f915e5bc976a18465e21460",
+2026-12-11T19:50:10.0049006Z         "bytes": 6068
+2026-12-11T19:50:10.0049090Z       }
+2026-12-11T19:50:10.0049176Z     },
+2026-12-11T19:50:10.0049252Z     {
+2026-12-11T19:50:10.0049785Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/harness.stdout",
+2026-12-11T19:50:10.0049882Z       "expected": null,
+2026-12-11T19:50:10.0049966Z       "actual": {
+2026-12-11T19:50:10.0050183Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0050265Z         "bytes": 0
+2026-12-11T19:50:10.0050349Z       }
+2026-12-11T19:50:10.0050433Z     },
+2026-12-11T19:50:10.0050511Z     {
+2026-12-11T19:50:10.0050930Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/metrics.stderr",
+2026-12-11T19:50:10.0051026Z       "expected": null,
+2026-12-11T19:50:10.0051107Z       "actual": {
+2026-12-11T19:50:10.0051318Z         "sha256": "1019c53069c817efa90b6a7c3824da1e375128fc4e9ad40924e13d1f885f3004",
+2026-12-11T19:50:10.0051408Z         "bytes": 6594
+2026-12-11T19:50:10.0051485Z       }
+2026-12-11T19:50:10.0051568Z     },
+2026-12-11T19:50:10.0051648Z     {
+2026-12-11T19:50:10.0052066Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/metrics.stdout",
+2026-12-11T19:50:10.0052160Z       "expected": null,
+2026-12-11T19:50:10.0052242Z       "actual": {
+2026-12-11T19:50:10.0052458Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0052545Z         "bytes": 0
+2026-12-11T19:50:10.0052625Z       }
+2026-12-11T19:50:10.0052707Z     },
+2026-12-11T19:50:10.0052783Z     {
+2026-12-11T19:50:10.0053207Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/receipt.json",
+2026-12-11T19:50:10.0053413Z       "expected": null,
+2026-12-11T19:50:10.0053494Z       "actual": {
+2026-12-11T19:50:10.0053713Z         "sha256": "8967dd889ec22e66c48997450395c17bbfb0fb19ff84b7bceb98f71e166aa25e",
+2026-12-11T19:50:10.0053803Z         "bytes": 11029
+2026-12-11T19:50:10.0053881Z       }
+2026-12-11T19:50:10.0053964Z     },
+2026-12-11T19:50:10.0054050Z     {
+2026-12-11T19:50:10.0054464Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/source.stderr",
+2026-12-11T19:50:10.0054556Z       "expected": null,
+2026-12-11T19:50:10.0054638Z       "actual": {
+2026-12-11T19:50:10.0054866Z         "sha256": "3a89cf5c2cf12da676dcbb1e7db60f33c8faaccfce826e2839acf4a9687ec377",
+2026-12-11T19:50:10.0054956Z         "bytes": 7736
+2026-12-11T19:50:10.0055034Z       }
+2026-12-11T19:50:10.0055119Z     },
+2026-12-11T19:50:10.0055205Z     {
+2026-12-11T19:50:10.0055614Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/relocation-controls/source.stdout",
+2026-12-11T19:50:10.0055706Z       "expected": null,
+2026-12-11T19:50:10.0055791Z       "actual": {
+2026-12-11T19:50:10.0055999Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0056087Z         "bytes": 0
+2026-12-11T19:50:10.0056165Z       }
+2026-12-11T19:50:10.0056253Z     },
+2026-12-11T19:50:10.0056335Z     {
+2026-12-11T19:50:10.0056681Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/DESIGN.md",
+2026-12-11T19:50:10.0056779Z       "expected": null,
+2026-12-11T19:50:10.0056870Z       "actual": {
+2026-12-11T19:50:10.0057083Z         "sha256": "013c03440fced491eb8e8ecf812548d0eb2aa30e864a184f769444f261a53567",
+2026-12-11T19:50:10.0057175Z         "bytes": 2774
+2026-12-11T19:50:10.0057255Z       }
+2026-12-11T19:50:10.0057344Z     },
+2026-12-11T19:50:10.0057427Z     {
+2026-12-11T19:50:10.0057786Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/HANDOFF.json",
+2026-12-11T19:50:10.0057984Z       "expected": null,
+2026-12-11T19:50:10.0058074Z       "actual": {
+2026-12-11T19:50:10.0058294Z         "sha256": "4e0d9ea5e1fa42c73229be39c2ae53e1d21bac1f6ca25f132fb8afc3649e0507",
+2026-12-11T19:50:10.0058384Z         "bytes": 1214
+2026-12-11T19:50:10.0058592Z       }
+2026-12-11T19:50:10.0058672Z     },
+2026-12-11T19:50:10.0058756Z     {
+2026-12-11T19:50:10.0059108Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/HANDOFF.md",
+2026-12-11T19:50:10.0059202Z       "expected": null,
+2026-12-11T19:50:10.0059290Z       "actual": {
+2026-12-11T19:50:10.0059500Z         "sha256": "742c1e182c1a2073ee804ef61a0c3982a1b77ce87666f25df290fd3b2924ef14",
+2026-12-11T19:50:10.0059597Z         "bytes": 4753
+2026-12-11T19:50:10.0059687Z       }
+2026-12-11T19:50:10.0059765Z     },
+2026-12-11T19:50:10.0059850Z     {
+2026-12-11T19:50:10.0060199Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/STATE.json",
+2026-12-11T19:50:10.0060294Z       "expected": null,
+2026-12-11T19:50:10.0060382Z       "actual": {
+2026-12-11T19:50:10.0060583Z         "sha256": "0321c9c93a03c42379571f375830a217043c8e3828144d71ee576b1242597cbb",
+2026-12-11T19:50:10.0060677Z         "bytes": 481
+2026-12-11T19:50:10.0060764Z       }
+2026-12-11T19:50:10.0060842Z     },
+2026-12-11T19:50:10.0060924Z     {
+2026-12-11T19:50:10.0061344Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-final/receipt.json",
+2026-12-11T19:50:10.0061432Z       "expected": null,
+2026-12-11T19:50:10.0061519Z       "actual": {
+2026-12-11T19:50:10.0061728Z         "sha256": "4231a0a2790784dd0c2ea287f7c96beea6ebd20117162b075b88846d5e2728ff",
+2026-12-11T19:50:10.0061817Z         "bytes": 1485
+2026-12-11T19:50:10.0062017Z       }
+2026-12-11T19:50:10.0062094Z     },
+2026-12-11T19:50:10.0062175Z     {
+2026-12-11T19:50:10.0062576Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-final/stderr",
+2026-12-11T19:50:10.0062663Z       "expected": null,
+2026-12-11T19:50:10.0062748Z       "actual": {
+2026-12-11T19:50:10.0062980Z         "sha256": "1bf1963d5adce2b236c2acbe557b24b9effb98e25e4ab9bcb4ee94ed5e6bc319",
+2026-12-11T19:50:10.0063066Z         "bytes": 7736
+2026-12-11T19:50:10.0063153Z       }
+2026-12-11T19:50:10.0063231Z     },
+2026-12-11T19:50:10.0063312Z     {
+2026-12-11T19:50:10.0063704Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-final/stdout",
+2026-12-11T19:50:10.0063792Z       "expected": null,
+2026-12-11T19:50:10.0063878Z       "actual": {
+2026-12-11T19:50:10.0064093Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0064177Z         "bytes": 0
+2026-12-11T19:50:10.0064262Z       }
+2026-12-11T19:50:10.0064338Z     },
+2026-12-11T19:50:10.0064421Z     {
+2026-12-11T19:50:10.0064830Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-initial.stderr",
+2026-12-11T19:50:10.0064918Z       "expected": null,
+2026-12-11T19:50:10.0065006Z       "actual": {
+2026-12-11T19:50:10.0065222Z         "sha256": "da5f8ac447c949392840c2d8a9f9fd709437018f2805c604650dc0f2bec5040a",
+2026-12-11T19:50:10.0065304Z         "bytes": 754
+2026-12-11T19:50:10.0065387Z       }
+2026-12-11T19:50:10.0065470Z     },
+2026-12-11T19:50:10.0065547Z     {
+2026-12-11T19:50:10.0065954Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-initial.stdout",
+2026-12-11T19:50:10.0066041Z       "expected": null,
+2026-12-11T19:50:10.0066127Z       "actual": {
+2026-12-11T19:50:10.0066340Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0066426Z         "bytes": 0
+2026-12-11T19:50:10.0066510Z       }
+2026-12-11T19:50:10.0066594Z     },
+2026-12-11T19:50:10.0066672Z     {
+2026-12-11T19:50:10.0067107Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-refined/receipt.json",
+2026-12-11T19:50:10.0067199Z       "expected": null,
+2026-12-11T19:50:10.0067279Z       "actual": {
+2026-12-11T19:50:10.0067579Z         "sha256": "1097d68efc04e43243627245a595d53984b00f5bbc5ccaa2df91ec590af29b5e",
+2026-12-11T19:50:10.0067670Z         "bytes": 1221
+2026-12-11T19:50:10.0067756Z       }
+2026-12-11T19:50:10.0067944Z     },
+2026-12-11T19:50:10.0068025Z     {
+2026-12-11T19:50:10.0068434Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-refined/stderr",
+2026-12-11T19:50:10.0068529Z       "expected": null,
+2026-12-11T19:50:10.0068610Z       "actual": {
+2026-12-11T19:50:10.0068824Z         "sha256": "b6511889766cc42926e85aa04bd521fa3c48b1b4af15a152745e65081a7c17b7",
+2026-12-11T19:50:10.0068914Z         "bytes": 7195
+2026-12-11T19:50:10.0068991Z       }
+2026-12-11T19:50:10.0069072Z     },
+2026-12-11T19:50:10.0069153Z     {
+2026-12-11T19:50:10.0069556Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/controls-refined/stdout",
+2026-12-11T19:50:10.0069654Z       "expected": null,
+2026-12-11T19:50:10.0069739Z       "actual": {
+2026-12-11T19:50:10.0069957Z         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+2026-12-11T19:50:10.0070046Z         "bytes": 0
+2026-12-11T19:50:10.0070125Z       }
+2026-12-11T19:50:10.0070210Z     },
+2026-12-11T19:50:10.0070286Z     {
+2026-12-11T19:50:10.0070693Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/demand_compiled_gate.py",
+2026-12-11T19:50:10.0070790Z       "expected": null,
+2026-12-11T19:50:10.0070992Z       "actual": {
+2026-12-11T19:50:10.0071212Z         "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d",
+2026-12-11T19:50:10.0071308Z         "bytes": 44842
+2026-12-11T19:50:10.0071386Z       }
+2026-12-11T19:50:10.0071467Z     },
+2026-12-11T19:50:10.0071550Z     {
+2026-12-11T19:50:10.0071943Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/demand_reuse_source.py",
+2026-12-11T19:50:10.0072044Z       "expected": null,
+2026-12-11T19:50:10.0072126Z       "actual": {
+2026-12-11T19:50:10.0072350Z         "sha256": "15f92c4e525cb372e65f3728ad1e5b6f50eea2eb15ddec2ff899da94448c041f",
+2026-12-11T19:50:10.0072443Z         "bytes": 66688
+2026-12-11T19:50:10.0072522Z       }
+2026-12-11T19:50:10.0072603Z     },
+2026-12-11T19:50:10.0072684Z     {
+2026-12-11T19:50:10.0073057Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/demand_source.py",
+2026-12-11T19:50:10.0073159Z       "expected": null,
+2026-12-11T19:50:10.0073245Z       "actual": {
+2026-12-11T19:50:10.0073457Z         "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523",
+2026-12-11T19:50:10.0073549Z         "bytes": 8353
+2026-12-11T19:50:10.0073626Z       }
+2026-12-11T19:50:10.0073707Z     },
+2026-12-11T19:50:10.0073789Z     {
+2026-12-11T19:50:10.0074216Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/native-input-preflight.json",
+2026-12-11T19:50:10.0074311Z       "expected": null,
+2026-12-11T19:50:10.0074398Z       "actual": {
+2026-12-11T19:50:10.0074607Z         "sha256": "ea51772afb2b1a3db37a95acb0a0434ab56ac5c709e368304103093862bc1bbf",
+2026-12-11T19:50:10.0074695Z         "bytes": 1793
+2026-12-11T19:50:10.0074780Z       }
+2026-12-11T19:50:10.0074857Z     },
+2026-12-11T19:50:10.0074939Z     {
+2026-12-11T19:50:10.0075351Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit/source/test_demand_reuse_source.py",
+2026-12-11T19:50:10.0075447Z       "expected": null,
+2026-12-11T19:50:10.0075534Z       "actual": {
+2026-12-11T19:50:10.0075744Z         "sha256": "e6e11b6510a769447e7f3fd54540cd1ec04f047f4a7c94367d5ca7d897ec8af1",
+2026-12-11T19:50:10.0075834Z         "bytes": 32835
+2026-12-11T19:50:10.0075918Z       }
+2026-12-11T19:50:10.0075998Z     },
+2026-12-11T19:50:10.0076080Z     {
+2026-12-11T19:50:10.0076517Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/publication-checkpoint.json",
+2026-12-11T19:50:10.0076616Z       "expected": null,
+2026-12-11T19:50:10.0076705Z       "actual": {
+2026-12-11T19:50:10.0076916Z         "sha256": "309ba49a5c9b0bade238207908d1b9aa304d10a2e48501b2dcc35527914d07ab",
+2026-12-11T19:50:10.0077007Z         "bytes": 1142
+2026-12-11T19:50:10.0077090Z       }
+2026-12-11T19:50:10.0077167Z     },
+2026-12-11T19:50:10.0077250Z     {
+2026-12-11T19:50:10.0077572Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/reuse-launch-observation.json",
+2026-12-11T19:50:10.0077665Z       "expected": null,
+2026-12-11T19:50:10.0077752Z       "actual": {
+2026-12-11T19:50:10.0078067Z         "sha256": "b5eace5316106f42f7b93fe491b560f4ce93c4564a67f25053a00be1df02810d",
+2026-12-11T19:50:10.0078160Z         "bytes": 9830
+2026-12-11T19:50:10.0078245Z       }
+2026-12-11T19:50:10.0078321Z     },
+2026-12-11T19:50:10.0078403Z     {
+2026-12-11T19:50:10.0078748Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/reuse-ordinary-ci-observation.json",
+2026-12-11T19:50:10.0078836Z       "expected": null,
+2026-12-11T19:50:10.0078925Z       "actual": {
+2026-12-11T19:50:10.0079139Z         "sha256": "2f9b692df50b4d879f5ba682536af09371b7e94aa7ba34bf5a7f5a9a4de73f31",
+2026-12-11T19:50:10.0079227Z         "bytes": 8114
+2026-12-11T19:50:10.0079312Z       }
+2026-12-11T19:50:10.0079391Z     },
+2026-12-11T19:50:10.0079474Z     {
+2026-12-11T19:50:10.0079768Z       "path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/reuse-publication.json",
+2026-12-11T19:50:10.0079972Z       "expected": null,
+2026-12-11T19:50:10.0080063Z       "actual": {
+2026-12-11T19:50:10.0080284Z         "sha256": "8084ef477e1c3e76b784ffec39d8d19edba720a38cdd5e54a1c8b71ab3f639fc",
+2026-12-11T19:50:10.0080368Z         "bytes": 4134
+2026-12-11T19:50:10.0080450Z       }
+2026-12-11T19:50:10.0080526Z     }
+2026-12-11T19:50:10.0080612Z   ]
+2026-12-11T19:50:10.0080702Z }
+2026-12-11T19:50:10.0092220Z ##[error]Process completed with exit code 1.
+2026-12-11T19:50:10.0218936Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T19:50:10.0219058Z with:
+2026-12-11T19:50:10.0219178Z   name: dependencies-48862294061-1
+2026-12-11T19:50:10.0219302Z   path: target/rust-dependencies.json
+2026-12-11T19:50:10.0219406Z   if-no-files-found: warn
+2026-12-11T19:50:10.0219499Z   compression-level: 6
+2026-12-11T19:50:10.0219595Z   overwrite: false
+2026-12-11T19:50:10.0219695Z   include-hidden-files: false
+2026-12-11T19:50:10.0219781Z env:
+2026-12-11T19:50:10.0220054Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T19:50:10.0220158Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T19:50:10.0220256Z   CARGO_INCREMENTAL: 0
+2026-12-11T19:50:10.0220354Z   CARGO_TERM_COLOR: always
+2026-12-11T19:50:10.0220445Z   CACHE_ON_FAILURE: true
+2026-12-11T19:50:10.0220542Z ##[endgroup]
+2026-12-11T19:50:10.2029520Z (node:2661) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T19:50:10.2030479Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T19:50:10.2063288Z ##[warning]No files were found with the provided path: target/rust-dependencies.json. No artifacts will be uploaded.
+2026-12-11T19:50:10.2363859Z Post job cleanup.
+2026-12-11T19:50:10.3717762Z Cache up-to-date.
+2026-12-11T19:50:10.3899221Z Post job cleanup.
+2026-12-11T19:50:10.4888285Z [command]/usr/bin/git version
+2026-12-11T19:50:10.4935405Z git version 2.56.1
+2026-12-11T19:50:10.4980710Z Temporarily overriding HOME='/home/runner/work/_temp/67b42d76-58e3-41f0-9b9e-4be5f06cf5d7' before making global git config changes
+2026-12-11T19:50:10.4982179Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T19:50:10.4985648Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T19:50:10.5031059Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T19:50:10.5072793Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T19:50:10.5507775Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T19:50:10.5585128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T19:50:10.6046713Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T19:50:10.6082735Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T19:50:10.6571531Z Cleaning up orphan processes
+2026-12-11T19:50:10.7099391Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

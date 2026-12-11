@@ -1,0 +1,20 @@
+{
+  "schema": "pr158.d-results-manifest-repair.v1",
+  "observed_utc": "2026-12-11T19:56:58Z",
+  "base_sha": "438213bf57f89b9711aeb235dde752641820c953",
+  "failed_run": 48862294061,
+  "failed_jobs": [
+    150256221320,
+    150256222010
+  ],
+  "failed_step": "Check frozen source identity",
+  "inherited_entries": 2474,
+  "missing_entries": 278,
+  "missing_native_blob_bytes_rehashed": 3178340,
+  "native_missing_entries_all_equal_failed_ci_actual": true,
+  "inherited_validation": "The exact base run compared all 2752 tracked non-manifest inputs. Its only 278 mismatches had expected:null; the 2474 inherited entries were preserved, not reconstructed from sparse filesystem.",
+  "raw_job_log_sha256": "ea9ef2cc75bc7125ae6b614cd74241654d5866c065542e180e9bb04aa9ec0064",
+  "raw_job_log_bytes": 184030,
+  "product_changes": 0,
+  "frozen_study_changes": 0
+}
