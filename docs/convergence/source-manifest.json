@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-g-native-ts.yml": {
+      "bytes": 2217,
+      "sha256": "69a21e6526bdbc8633d84d113cfc60284474440c4fd4aa29a7fc8c59a98cf051"
+    },
     ".github/workflows/session-g-study.yml": {
       "bytes": 4710,
       "sha256": "65e298cc639ed6178deef941a9fbde8fe00b3de1c5c96bdba0d38b0255483944"
@@ -9212,6 +9216,58 @@
     "tools/redis_compat/persistence.py": {
       "bytes": 12366,
       "sha256": "021ade41e9b94a82ba37ee4e45e060108ebe6d2491a4d74dbaf26efebb7e466e"
+    },
+    "tools/redis_compat/pr158_native_ts/README.md": {
+      "bytes": 14982,
+      "sha256": "818ce575f182ad137fd0b17428a5d07a4208aa7093698fa675f309eaffc91afb"
+    },
+    "tools/redis_compat/pr158_native_ts/adapter-import-receipt.json": {
+      "bytes": 442,
+      "sha256": "244ef0b722e8aa583346628a1e40a228e51731cea1ee97ee55719feb3642539e"
+    },
+    "tools/redis_compat/pr158_native_ts/adapter-static-review.json": {
+      "bytes": 2447,
+      "sha256": "aace9958233c7374abc10a046b1b2da661b71bf6a89a445b74e91cf7f0d604d2"
+    },
+    "tools/redis_compat/pr158_native_ts/baseline-control.json": {
+      "bytes": 1038,
+      "sha256": "756ba2f30362f8aaaf01f0134724324a631a0d04f876857f16ee96cf2abcc874"
+    },
+    "tools/redis_compat/pr158_native_ts/baseline-distributed.patch": {
+      "bytes": 697,
+      "sha256": "ef0869c171101ab362534107b63d9c99542bb94cd47f27bc457fbc5a9fe00963"
+    },
+    "tools/redis_compat/pr158_native_ts/build_driver.py": {
+      "bytes": 1897,
+      "sha256": "6c2d879202a951ed81a80bbd58b7c63f46703a6f9c5961f899d68166debfcda5"
+    },
+    "tools/redis_compat/pr158_native_ts/cloud.py": {
+      "bytes": 16583,
+      "sha256": "65e7f4480786a15d8f5a208cfe557f1dbe997894c87f7e36040e18d3c37bf248"
+    },
+    "tools/redis_compat/pr158_native_ts/compatibility-static.json": {
+      "bytes": 776,
+      "sha256": "bfbd60317cae5d8f78e1e8527ee0d650860cf11359cea88e5fc0e7899e4316c8"
+    },
+    "tools/redis_compat/pr158_native_ts/compatibility.py": {
+      "bytes": 17718,
+      "sha256": "ccf757f8bdb78e5ab3542c7834b0390512ad0d96534e1e66526f7246f890180c"
+    },
+    "tools/redis_compat/pr158_native_ts/driver.rs": {
+      "bytes": 6964,
+      "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
+    },
+    "tools/redis_compat/pr158_native_ts/preflight_checks.py": {
+      "bytes": 5878,
+      "sha256": "caea699f25fb6ebc3e87c615b5ab043e9f9a9b00aa689a1538997bc0ace303b1"
+    },
+    "tools/redis_compat/pr158_native_ts/ready-receipt.json": {
+      "bytes": 1706,
+      "sha256": "de949b34ec50f539f752f67f0e5a28cefc96066e6bc1b415d48190f80e271831"
+    },
+    "tools/redis_compat/pr158_native_ts/run.py": {
+      "bytes": 38841,
+      "sha256": "7e0f1b5ae8ebe7ede0811798bdda7629921e71fee4c4dbd5a2802fbe2177403d"
     },
     "tools/redis_compat/pr158_performance/.gitignore": {
       "bytes": 13,

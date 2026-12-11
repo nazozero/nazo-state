@@ -1,0 +1,13 @@
+{
+  "base_commit": "fd4f648f7c6a4225071186e6448045717e7799e8",
+  "candidate_commit": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+  "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+  "before_sha256": "f807637afb23857c042479dd34dbe1d0dc4c432236d7cfff66a792753893d3f6",
+  "after_sha256": "f3390a565721fd766939657516b580a971cb3c7d9143d3c4ab36562cd3a81629",
+  "patch_sha256": "ef0869c171101ab362534107b63d9c99542bb94cd47f27bc457fbc5a9fe00963",
+  "new_predicate_sha256": "d5f91f337e363fd65cae8e84ace087f61f578fde65149973214214eb2c64d1dc",
+  "purpose": "Match A's no-allocation Coordinator::distributed predicate in both arms; keep legacy Lua shard transport in the baseline.",
+  "scope": "One function hunk only; no checked-topology, Native TS, deadline, query, feature, storage or persistence change in this control patch.",
+  "initial_candidate_commit": "f0ba1b4a44818959d818ba3cc8b9eb84a098b494",
+  "candidate_delta_note": "c7 changes two test fixture inputs plus manifest and preserved CI logs; production source equals f0."
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "pr158.native-ts.harness.ready.v1",
+  "at_utc": "2026-12-11T11:01:00Z",
+  "frozen_files": {
+    "run.py": {
+      "sha256": "7e0f1b5ae8ebe7ede0811798bdda7629921e71fee4c4dbd5a2802fbe2177403d",
+      "bytes": 38841
+    },
+    "driver.rs": {
+      "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a",
+      "bytes": 6964
+    },
+    "build_driver.py": {
+      "sha256": "6c2d879202a951ed81a80bbd58b7c63f46703a6f9c5961f899d68166debfcda5",
+      "bytes": 1897
+    },
+    "README.md": {
+      "sha256": "818ce575f182ad137fd0b17428a5d07a4208aa7093698fa675f309eaffc91afb",
+      "bytes": 14982
+    },
+    "baseline-distributed.patch": {
+      "sha256": "ef0869c171101ab362534107b63d9c99542bb94cd47f27bc457fbc5a9fe00963",
+      "bytes": 697
+    },
+    "baseline-control.json": {
+      "sha256": "756ba2f30362f8aaaf01f0134724324a631a0d04f876857f16ee96cf2abcc874",
+      "bytes": 1038
+    },
+    "preflight_checks.py": {
+      "sha256": "caea699f25fb6ebc3e87c615b5ab043e9f9a9b00aa689a1538997bc0ace303b1",
+      "bytes": 5878
+    },
+    "static-checks.json": {
+      "sha256": "c592c742d550c7c65e880309c794268e9a386704aa43f765610d40068a8c9e55",
+      "bytes": 704
+    },
+    "static-checks.log": {
+      "sha256": "4dc81bd94b6fcabb6ec46a0b2b4b51d3ee60f5609edb036704889d425c170c2d",
+      "bytes": 1242
+    }
+  },
+  "baseline": "fd4f648f7c6a4225071186e6448045717e7799e8 + baseline-distributed.patch",
+  "candidate": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+  "status": "static/source ready for isolated hosted build and real service preflight; no local build/performance claims",
+  "aa_pairs": 4,
+  "ab_pairs": 4,
+  "runtime_seconds": 900,
+  "product_sources_modified": false
+}

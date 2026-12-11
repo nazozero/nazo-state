@@ -1,0 +1,58 @@
+name: Session G native TimeSeries protocol study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-g-native-study-20261211
+    paths:
+      - 'tools/redis_compat/pr158_native_ts/**'
+      - '.github/workflows/session-g-native-ts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-g-native-ts-study
+  cancel-in-progress: false
+
+jobs:
+  paired-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build both complete arms and measure their same-runner differences
+        run: >-
+          python3 tools/redis_compat/pr158_native_ts/cloud.py
+          --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/pr158-session-g-native-ts"
+          --execute --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve all outcomes and original build receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-native-ts-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/pr158-session-g-native-ts/**
+            !${{ runner.temp }}/pr158-session-g-native-ts/source/**
+            !${{ runner.temp }}/pr158-session-g-native-ts/frozen-source-*/**
+            !${{ runner.temp }}/pr158-session-g-native-ts/private-target/**
+            !${{ runner.temp }}/pr158-session-g-native-ts/builds/**/server
+            !${{ runner.temp }}/pr158-session-g-native-ts/builds/**/native-driver
+            !${{ runner.temp }}/pr158-session-g-native-ts/builds/**/commands-driver
+            !${{ runner.temp }}/pr158-session-g-native-ts/builds/**/wire-driver
+            !${{ runner.temp }}/pr158-session-g-native-ts/wire-build/driver
+            !${{ runner.temp }}/pr158-session-g-native-ts/off-build/server

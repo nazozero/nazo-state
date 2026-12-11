@@ -1,0 +1,18 @@
+{
+  "schema": "pr158.native-ts.compatibility.static.v1",
+  "at_utc": "2026-12-11T11:10:34Z",
+  "path": "/workspace/scratch/82f6a664f763/validation/native-ts-perf-20261211/compatibility.py",
+  "sha256": "ccf757f8bdb78e5ab3542c7834b0390512ad0d96534e1e66526f7246f890180c",
+  "bytes": 17718,
+  "checks": [
+    "Python AST",
+    "CLI --help",
+    "exact inherited RESP request/response parsing",
+    "fresh two-connection fallback trace classifier rejects single/reordered/reused trace",
+    "nine predeclared ordinary/large-raw public old-peer queries plus two large-LATEST and two off-peer probes"
+  ],
+  "services_started": false,
+  "performance_run": false,
+  "rust_compiled": false,
+  "status": "source ready; actual immutable old/off ELF execution pending hosted workflow"
+}

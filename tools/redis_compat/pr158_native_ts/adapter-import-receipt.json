@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "subprocesses_forbidden": true,
+  "adapter_sha256": "65e7f4480786a15d8f5a208cfe557f1dbe997894c87f7e36040e18d3c37bf248",
+  "helper_from_frozen": true,
+  "json_sha256": "07c8bb3a46ec8ddf77c5d6c11781bc483bcb32f112e8b9442dcb64f65d967dd2",
+  "loaded_frozen_modules": [
+    "client_replies",
+    "matrix",
+    "persistence",
+    "replication_offsets",
+    "streams",
+    "timeseries_cluster",
+    "topology",
+    "wire"
+  ]
+}

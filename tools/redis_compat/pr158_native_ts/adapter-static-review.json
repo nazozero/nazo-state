@@ -1,0 +1,38 @@
+{
+  "kind": "static-plan-and-import-only",
+  "no_compile_or_service": true,
+  "plan_only_completed": true,
+  "original_freeze_import_result": {
+    "exception": "FileNotFoundError",
+    "missing": "tools/redis_compat/compatibility_scope.json",
+    "chain": [
+      "run.inherit",
+      "timeseries_cluster",
+      "persistence",
+      "matrix"
+    ]
+  },
+  "demonstrated_fix": {
+    "description": "Only this evidence sandbox was supplemented with the exact original JSON; no root source edited",
+    "path": "tools/redis_compat/compatibility_scope.json",
+    "sha256": "07c8bb3a46ec8ddf77c5d6c11781bc483bcb32f112e8b9442dcb64f65d967dd2"
+  },
+  "frozen_imports_after_supplement": {
+    "wire": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/wire.py",
+    "matrix": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/matrix.py",
+    "streams": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/streams.py",
+    "client_replies": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/client_replies.py",
+    "replication_offsets": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/replication_offsets.py",
+    "topology": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/topology.py",
+    "persistence": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/persistence.py",
+    "timeseries_cluster": "/workspace/scratch/82f6a664f763/validation/native-hosted-static-review-20261211/harness/tools/redis_compat/timeseries_cluster.py"
+  },
+  "parsed_files_sha256": {
+    "cloud.py": "7f26994719ad498a1037bf20ef483576344c39f11b27419c95cd1d1e252f2251",
+    "run.py": "7e0f1b5ae8ebe7ede0811798bdda7629921e71fee4c4dbd5a2802fbe2177403d",
+    "compatibility.py": "ccf757f8bdb78e5ab3542c7834b0390512ad0d96534e1e66526f7246f890180c",
+    "build_driver.py": "6c2d879202a951ed81a80bbd58b7c63f46703a6f9c5961f899d68166debfcda5",
+    "preflight_checks.py": "caea699f25fb6ebc3e87c615b5ab043e9f9a9b00aa689a1538997bc0ace303b1"
+  },
+  "remaining_comment": "Original adapter imports shared helper before freeze; recommend loading helper and Commands from frozen copy."
+}
