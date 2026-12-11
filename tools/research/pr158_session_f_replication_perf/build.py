@@ -274,7 +274,7 @@ def build_all(repository, work, output, plan, step):
                   repository, env, 60)
     summaries = re.findall(r"^test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out; finished in .+$",
                            Path(tested[0]).read_text(), re.MULTILINE)
-    require(len(summaries) == 1 and int(summaries[0]) >= 4, "ordinary driver controls did not all execute and pass")
+    require(len(summaries) == 1 and int(summaries[0]) == 6, "the frozen six ordinary driver controls did not all execute and pass")
     step("driver-build", [*flags, str(driver_source), "-o", str(driver)], repository, env, 120)
     require(digest(driver_source) == driver_source_hash, "driver source changed during its builds")
     save(output / "driver-identity.json", {"source_sha256": driver_source_hash, "command_prefix": flags,

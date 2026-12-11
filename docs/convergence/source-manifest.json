@@ -26,8 +26,8 @@
       "sha256": "4702eec5f302c7e6bbf6245e1aac407025c78759accbbe1d2b774261f9d4fc7d"
     },
     ".github/workflows/pr158-session-f-replication-perf.yml": {
-      "bytes": 3437,
-      "sha256": "7a7f929a2174160b792cae80e53d336944f89eecced92aec70a6fb9e190b61ed"
+      "bytes": 11042,
+      "sha256": "9d8c76d2369dcf5c2814c50fee653491911023bbd6701220bca566f024d0a70c"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -9934,8 +9934,8 @@
       "sha256": "5ee6e15022ff63968f129b5212387f52042b8dd4e808ccbc1631e3f7f19711bf"
     },
     "tools/research/pr158_session_f_replication_perf/build.py": {
-      "bytes": 17080,
-      "sha256": "af0d849a199f18638202f6007eea6f1f792c2c46ff9d4caa1854fb1b3018de7f"
+      "bytes": 17095,
+      "sha256": "045d71d22536d82d8b8190673f6077d321ca681d9b676ef80c070f7bb58dafa0"
     },
     "tools/research/pr158_session_f_replication_perf/checks.py": {
       "bytes": 14942,

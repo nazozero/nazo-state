@@ -21,6 +21,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run f-repl-perf]')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    outputs:
+      artifact_id: ${{ steps.observations.outputs.artifact-id }}
+      artifact_url: ${{ steps.observations.outputs.artifact-url }}
+      artifact_digest: ${{ steps.observations.outputs.artifact-digest }}
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
@@ -70,6 +74,7 @@ jobs:
             --output "$RUNNER_TEMP/pr158-f-replication-evidence"
 
       - name: Retain all observations and failures
+        id: observations
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -77,9 +82,119 @@ jobs:
           path: |
             ${{ runner.temp }}/pr158-f-replication-preflight
             ${{ runner.temp }}/pr158-f-replication-evidence
-            !${{ runner.temp }}/pr158-f-replication-evidence/builds/parent/server
-            !${{ runner.temp }}/pr158-f-replication-evidence/builds/candidate/server
-            !${{ runner.temp }}/pr158-f-replication-evidence/builds/driver
-            !${{ runner.temp }}/pr158-f-replication-evidence/builds/driver-tests
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
+
+  preserve-raw-evidence:
+    needs: isolated-paired-study
+    if: always() && needs.isolated-paired-study.outputs.artifact_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      F_EVIDENCE_BRANCH: research/pr158-session-f-replication-perf-evidence-20261211
+      F_ARTIFACT_ID: ${{ needs.isolated-paired-study.outputs.artifact_id }}
+      F_ARTIFACT_URL: ${{ needs.isolated-paired-study.outputs.artifact_url }}
+      F_ARTIFACT_DIGEST: ${{ needs.isolated-paired-study.outputs.artifact_digest }}
+      F_STUDY_JOB_RESULT: ${{ needs.isolated-paired-study.result }}
+    steps:
+      - name: Check out native Git for the independent evidence branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: evidence-repository
+          persist-credentials: true
+
+      - name: Download the exact published artifact directly to this runner
+        uses: actions/download-artifact@v4
+        with:
+          name: pr158-f-replication-perf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-f-replication-downloaded
+
+      - name: Select the evidence branch without rewriting its history
+        working-directory: evidence-repository
+        run: |
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if git ls-remote --exit-code --heads origin "$F_EVIDENCE_BRANCH" > "$RUNNER_TEMP/pr158-f-evidence-ref.txt"; then
+            git fetch --no-tags origin "refs/heads/$F_EVIDENCE_BRANCH:refs/remotes/origin/$F_EVIDENCE_BRANCH"
+            git switch --detach "refs/remotes/origin/$F_EVIDENCE_BRANCH"
+          else
+            git switch --detach "$GITHUB_SHA"
+          fi
+          git status --porcelain=v1 --untracked-files=all > "$RUNNER_TEMP/pr158-f-evidence-before.txt"
+          test ! -s "$RUNNER_TEMP/pr158-f-evidence-before.txt"
+
+      - name: Preserve all non-ELF files and bind the excluded actual executables
+        working-directory: evidence-repository
+        run: |
+          python3 -B - <<'PY'
+          from datetime import datetime, timezone
+          import hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+          source = Path(os.environ['RUNNER_TEMP']) / 'pr158-f-replication-downloaded'
+          target = Path('research/pr158-session-f/20261211/replication-perf/runs') / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+          target.mkdir(parents=True, exist_ok=False)
+          excluded = {'builds/parent/server', 'builds/candidate/server', 'builds/driver', 'builds/driver-tests'}
+          rows = {}
+          for path in sorted(source.rglob('*')):
+              assert not path.is_symlink(), 'artifact contains a symlink: ' + str(path)
+              if not path.is_file():
+                  continue
+              relative = path.relative_to(source)
+              logical = relative.as_posix()
+              if relative.parts[0] == 'pr158-f-replication-evidence':
+                  logical = Path(*relative.parts[1:]).as_posix()
+              with path.open('rb') as stream:
+                  sha = hashlib.file_digest(stream, 'sha256').hexdigest()
+              omitted = logical in excluded
+              rows[relative.as_posix()] = {'bytes': path.stat().st_size, 'sha256': sha,
+                                          'retained_in_git': not omitted,
+                                          'reason': 'actual executable retained in the published Actions artifact' if omitted else None}
+              if not omitted:
+                  with path.open('rb') as stream:
+                      assert stream.read(4) != b'\x7fELF', 'unexpected executable outside explicit exclusions: ' + logical
+                  destination = target / 'raw' / relative
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(path, destination)
+                  with destination.open('rb') as stream:
+                      assert hashlib.file_digest(stream, 'sha256').hexdigest() == sha
+          assert rows, 'downloaded artifact has no files'
+          receipt = {'schema': 'pr158-f-native-evidence-retention-v1', 'session': 'F',
+                     'actual_utc': datetime.now(timezone.utc).isoformat(),
+                     'workflow_source_sha': os.environ['GITHUB_SHA'],
+                     'study_job_result': os.environ['F_STUDY_JOB_RESULT'],
+                     'run_id': os.environ['GITHUB_RUN_ID'], 'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                     'artifact': {'id': os.environ['F_ARTIFACT_ID'], 'url': os.environ['F_ARTIFACT_URL'],
+                                  'digest': os.environ['F_ARTIFACT_DIGEST'], 'retention_days': 90},
+                     'parent': 'b266f875110e982443b9a03512973e52739253b2',
+                     'candidate': '03faf3de748948bbdf0a33b5de83edbedd969618',
+                     'git_evidence_base': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                     'origin_main': subprocess.check_output(['git', 'rev-parse', 'refs/remotes/origin/main'], text=True).strip(),
+                     'source_transport': 'native checkout and direct Actions artifact download; filesystem copy; no model transfer',
+                     'scope': 'complete uploaded non-ELF preflight, raw logs, offsets, histograms, receipts and any failed runtime stores; original failures retained',
+                     'excluded_executables': sorted(excluded), 'files': rows}
+          (target / 'retention-receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          (target / 'README.md').write_text(
+              '# Session F replication measurement evidence\n\n'
+              'This run retains its original successful or failed observations. It does not turn a failed measurement into an accepted result.\n\n'
+              'The published Actions artifact contains the actual product and driver executables. This Git record contains every uploaded non-ELF file, plus the exact artifact ID and each downloaded file hash. '
+              'The four named executable paths are deliberately absent from Git; their hashes and artifact location are retained. Sources and Cargo target directories were never uploaded. '
+              'Nested metadata directories named sources remain valid evidence and are retained.\n')
+          print(json.dumps({'saved_run': str(target), 'downloaded_files': len(rows),
+                            'git_files': sum(row['retained_in_git'] for row in rows.values()),
+                            'excluded_elf_files': sum(not row['retained_in_git'] for row in rows.values())}))
+          PY
+
+      - name: Freeze and push only the dedicated F evidence branch
+        working-directory: evidence-repository
+        run: |
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          python3 -B tools/source_manifest.py freeze > "$RUNNER_TEMP/pr158-f-evidence-freeze.json"
+          python3 -B tools/source_manifest.py check > "$RUNNER_TEMP/pr158-f-evidence-check.json"
+          git add -- "research/pr158-session-f/20261211/replication-perf/runs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" docs/convergence/source-manifest.json
+          git -c user.name='Session F evidence' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(replication): retain run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT raw evidence [skip ci]"
+          git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"
+          git rev-parse HEAD > "$RUNNER_TEMP/pr158-f-evidence-commit.txt"
