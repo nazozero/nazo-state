@@ -1,0 +1,76 @@
+{
+  "aa_boundary_checks": {
+    "failed": 4,
+    "interpretation": "preset median drift screen, not statistical confidence; every anomalous pair retained",
+    "qualified": 92,
+    "total": 96
+  },
+  "allocation_cells": 0,
+  "analysis_complete": true,
+  "analysis_files": 8,
+  "analysis_integrity_errors": 0,
+  "analyzer_sha256": "90f346e60339d4f23710838baad63e2da0821c156174e4e17ca37e9236fb8708",
+  "archive_bytes": 1795840,
+  "archive_format": "tar.xz",
+  "archive_git_blob_sha": "d62abaa0e2110caef2bcd0d5bee23901b7832d05",
+  "archive_sha256": "90fc3af73e991e07ad3708504414b409bd36de919fec097d17a96cb8e87f4ac7",
+  "archived_files": 1259,
+  "artifact": 16519129277,
+  "automatic_adoption": false,
+  "compression": {
+    "check": "CRC64",
+    "format": "XZ",
+    "nice": 19,
+    "preset": 4,
+    "single_process": true
+  },
+  "correctness_exercises": 9,
+  "durable_correctness_reopens": 6,
+  "frozen_analyzer_review_files": 3,
+  "independent_review_sha256": "a9a07647f7d25a12d7a38d8e5e2475e5d832764431704e6207e376dd8fdb1688",
+  "interpretation": "All original cells and unfavorable observations retained. No AA subtraction, outlier deletion or automatic acceptance. Sync samples now exceed 100 in every cell but throughput changes remain small and mixed. No direct 9282-to-3da pair exists; stage median ratios cannot establish combined-candidate performance. No new allocation measurements were run.",
+  "interpretation_sha256": "105a8aa3341ccbc16319a851f11cdf30d46e8be12a5ab31fa40bae560e33e650",
+  "job": 149939478286,
+  "member_hash_verification": "all 1258 payload members matched; the manifest itself matched its separately recorded SHA-256",
+  "member_manifest_entries": 1258,
+  "member_manifest_name": "SHA256-MANIFEST.json",
+  "member_manifest_sha256": "eddd28ee08bea7f13fc5d79653c3e6ce1ada410a6ee487fe2116d83574734ebb",
+  "native_inline_ab_rss": {
+    "candidate_after_higher_pairs": 79,
+    "candidate_before_higher_pairs": 79,
+    "cells": 168,
+    "paired_after_difference_median_kib": 196.0,
+    "paired_before_difference_median_kib": 198.0,
+    "pairs": 84,
+    "statistic": "median of candidate-minus-parent differences within actual AB pairs; not difference of arm medians"
+  },
+  "old_regression_analysis_outputs_included": false,
+  "original_analyzer_sha256": "8c8d0610d383f957be82c3445dff0c03a262dbfc48bc8450b0cb56fa75b21b7c",
+  "original_bytes": 34949879,
+  "original_files": 1244,
+  "original_zip_bytes": 5663968,
+  "original_zip_sha256": "b86ea7aab34f3fc952e9a7719ff6caebebe5884535adfff4ee2c45374c2a934d",
+  "performance_cells": 640,
+  "raw_input_inventory_exact_match": true,
+  "reviewer_recommendations": {
+    "inline_3da": "whole-chain adoption deferred because TCP ordinary k128 and Native RSS regressions remain",
+    "pop_9282": "retain prior combination recommendation, without a consistent strict-Sync throughput claim",
+    "skip_ab91": "ordinary Native range k128 regression repeats; do not claim resolved"
+  },
+  "run": 48772362987,
+  "source_ref_order": [
+    "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "9282c53e288455277cdcaee80ec9246690f9c3bf",
+    "ab91cbfbacecb87ceab32cf4c63e83002dab3a88",
+    "3da253a6f352051182f43bd6b0ebd0c2ad52830b"
+  ],
+  "source_tree_order": [
+    "c91a238e945668baa3a291efc6ee47609bcacc4b",
+    "314b4dba5aea00605f5f5cb8b1f57aa0572b0999",
+    "8e5f00e44b3cb30480d318313fb14091c094c679",
+    "d811cc7dec0a89437407ce9816f756152e1d8d67"
+  ],
+  "summary_recomputations": 12,
+  "workflow_head": "20c84cc2d37a79ba98bc3c1a597b71eb709da833",
+  "workflow_tree": "026a2fbe8fc1906ec1500c05c6d45fb8bf980e3c"
+}
