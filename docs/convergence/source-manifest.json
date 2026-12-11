@@ -1050,12 +1050,12 @@
       "sha256": "cf92d97346eb64077cab5f65392b51a35bf0feaa33f541252de420d87485e631"
     },
     "crates/nazo-state-server/src/replication/effects.rs": {
-      "bytes": 17506,
-      "sha256": "b1bfc64942174fd626ca1522d9ab6836ace6007f76fb458994bb2e12e529da78"
+      "bytes": 17769,
+      "sha256": "0b9dd5da78d17397ed60ba5b43b232fe877babcc810bca5d813578f343c4a22a"
     },
     "crates/nazo-state-server/src/replication/effects_tests.rs": {
-      "bytes": 12421,
-      "sha256": "d43b533d6a3348094d2b8a2a1de1676cf455ed3c916054cbe041d860b12470b7"
+      "bytes": 12815,
+      "sha256": "d536a03b07ebe58073f28b5449fff8154c55e0671fbf4d8eb2d332f0904415e7"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
       "bytes": 10310,

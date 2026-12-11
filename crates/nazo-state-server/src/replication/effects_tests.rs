@@ -1,5 +1,6 @@
 use super::*;
 use nazo_state::{Change, EntryRef};
+use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
@@ -171,6 +172,7 @@ fn root_metadata_panic_restores_the_inactive_effect_context() {
 #[test]
 fn nested_metadata_panic_preserves_accepted_outer_effects() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     let baseline = snapshot();
     let db = Probe::default();
@@ -213,6 +215,7 @@ fn nested_metadata_panic_preserves_accepted_outer_effects() {
 #[test]
 fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     let baseline = snapshot();
     let db = Probe::default();
@@ -274,6 +277,7 @@ fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_t
 #[test]
 fn active_effect_scopes_restore_context_before_publication_and_after_all_exits() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     // Seed an enclosing collector separately from its owner. Each command
     // must acquire and release its own owner while restoring this collector.
@@ -290,6 +294,7 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         Error,
         Unwind,
         EmptyFinish,
+        #[cfg(feature = "lua")]
         ScriptFinish,
         EncodingError,
         PublicationPanic,
@@ -300,17 +305,21 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         Exit::Error,
         Exit::Unwind,
         Exit::EmptyFinish,
+        #[cfg(feature = "lua")]
         Exit::ScriptFinish,
         Exit::EncodingError,
         Exit::PublicationPanic,
         Exit::Finish,
     ] {
         let db = Probe::default();
+        #[cfg(feature = "lua")]
         let args = if matches!(exit, Exit::ScriptFinish) {
             Args::from_spans(b"EVALreturn 00", &[(0, 4), (4, 12), (12, 13)])
         } else {
             inner_args()
         };
+        #[cfg(not(feature = "lua"))]
+        let args = inner_args();
         let command = Command::begin_enabled(&db, 0, args, true);
         let token = owner();
         assert_ne!(token, 0);
@@ -338,7 +347,11 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
                     .is_err()
                 );
             }
-            Exit::EmptyFinish | Exit::ScriptFinish | Exit::Finish => {
+            Exit::EmptyFinish | Exit::Finish => {
+                command.finish(&db, 0, args, b"+OK\r\n");
+            }
+            #[cfg(feature = "lua")]
+            Exit::ScriptFinish => {
                 command.finish(&db, 0, args, b"+OK\r\n");
             }
             Exit::EncodingError => {

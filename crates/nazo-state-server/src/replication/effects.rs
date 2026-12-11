@@ -2,8 +2,10 @@
 //! frames until its storage commit succeeds; the key observer identifies the
 //! writes that those frames cover without reading storage under a shard guard.
 use crate::{engine::Engine, resp::Args};
+#[cfg(feature = "lua")]
+use std::cell::Cell;
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     collections::BTreeSet,
     io,
     sync::atomic::{AtomicU64, Ordering},
@@ -28,25 +30,35 @@ enum Replacement {
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
 thread_local! {
     static CURRENT: RefCell<Context> = RefCell::default();
+    #[cfg(feature = "lua")]
     static PROPAGATION: Cell<u8> = const { Cell::new(3) };
 }
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
 /// A Lua command's explicit propagation policy. The guard is confined to the
 /// executing thread and restores the enclosing invocation on errors or unwind.
+#[cfg(feature = "lua")]
 pub(crate) struct Propagation(u8, std::marker::PhantomData<std::rc::Rc<()>>);
+#[cfg(feature = "lua")]
 impl Propagation {
     pub(crate) fn enter(mask: u8) -> Self {
         Self(PROPAGATION.replace(mask), Default::default())
     }
 }
+#[cfg(feature = "lua")]
 impl Drop for Propagation {
     fn drop(&mut self) {
         PROPAGATION.set(self.0);
     }
 }
+#[cfg(feature = "lua")]
 pub(crate) fn replicate_enabled() -> bool {
     PROPAGATION.get() & 2 != 0
+}
+#[cfg(not(feature = "lua"))]
+#[inline(always)]
+pub(crate) fn replicate_enabled() -> bool {
+    true
 }
 
 pub(crate) struct Owner(Option<u64>, std::marker::PhantomData<std::rc::Rc<()>>);
