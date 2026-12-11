@@ -50,6 +50,11 @@ MIXED_EMBEDDED = [
     'embedded::search_tests::legacy_add_reuses_the_transaction_and_script_storage_scope',
     'embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes',
 ]
+EXPIRY_ACCESS = [
+    'embedded::memory_tests::memory_expiration_and_ttl_reads_preserve_frequency',
+    'embedded::memory_tests::ordinary_expiration_reads_preserve_frequency_in_memory_write_and_sync',
+    MIXED_EMBEDDED[0],
+]
 GENERATED_COMMAND_FILES = {'command_metadata.rs', 'command_catalog.json', 'command_documentation.json'}
 
 
@@ -217,6 +222,8 @@ def check_codegen(stderr, output):
 
 
 def tests_for(lua, scope='capability'):
+    if scope == 'expiry-access':
+        return {'nazo_state_server': list(EXPIRY_ACCESS)}
     if scope == 'mixed-embedded':
         return {'nazo_state_server': list(MIXED_EMBEDDED)}
     tests = {name: list(names) for name, names in COMMON.items()}
@@ -382,7 +389,7 @@ def run_configuration(source, output, target, lua, scope='capability'):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', required=True)
-    parser.add_argument('--scope', choices=['capability', 'mixed-embedded'], default='capability')
+    parser.add_argument('--scope', choices=['capability', 'mixed-embedded', 'expiry-access'], default='capability')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--target', type=Path, required=True)
     args = parser.parse_args()

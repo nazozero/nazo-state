@@ -7,7 +7,7 @@
       "reviewed_feature_closure_sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
     },
     {
-      "candidate_sha256": "9f273c77b9df62d2e17245367b55e794d66d87e9b222f674888840490767eb16",
+      "candidate_sha256": "936fe9ef67c87ffb1c4b3604038125ae780e09802c2ecf21f9d88adba2bbfde6",
       "original_source_sha256": "7ce8e62857e64d780cdb51799f0c80df966cea7e27ff5eee402171bdfdea9544",
       "path": "crates/nazo-state-server/src/embedded/memory_tests.rs",
       "relation": "test-only closure: retain every full-feature assertion; no-Lua ordinary/EXEC fixtures establish shared LFU/search/list/TTL/no-evict/reopen observations without invoking Lua"

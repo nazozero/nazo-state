@@ -9,6 +9,10 @@
       "bytes": 8321,
       "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
     },
+    ".github/workflows/d-memory-ttl-access.yml": {
+      "bytes": 1696,
+      "sha256": "025edac0c489ab68dacbda84f4730d168097d975b4362efa15c44eb85b729c13"
+    },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1845,
       "sha256": "a532131c64c597bef09d16f8446579083335c9af2a65397501a1a00c6ee90999"
@@ -906,8 +910,8 @@
       "sha256": "1e97f9f3000c07be79214ac325aba7f5418fe9512b8b2357078d2319d9057468"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
-      "bytes": 7875,
-      "sha256": "9f273c77b9df62d2e17245367b55e794d66d87e9b222f674888840490767eb16"
+      "bytes": 13951,
+      "sha256": "936fe9ef67c87ffb1c4b3604038125ae780e09802c2ecf21f9d88adba2bbfde6"
     },
     "crates/nazo-state-server/src/embedded/native_persistence_tests.rs": {
       "bytes": 6912,
@@ -7147,7 +7151,7 @@
     },
     "research/pr158-session-d-eager-modules/source-equivalence.json": {
       "bytes": 15115,
-      "sha256": "ca20de2442950641f5c414aa3e41903f7a1959e6953713e6f23cfb1203c3a8b1"
+      "sha256": "e2547a71a8d2504473b0c602994382bfff9cdc34fa76cb3cd4ac41fa5b6d1819"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
@@ -9045,9 +9049,13 @@
       "bytes": 7011,
       "sha256": "c365401429d3f0aeafe7b1c846f20af6d3e514ef97fec5b5aeaefb2dabb32af4"
     },
+    "tools/redis_compat/eager_lua_gate/compare_expiry_access.py": {
+      "bytes": 9415,
+      "sha256": "1d82343eb71e483890dc4fd1e75f4f5010abcdb399c457614774126fcad3e10d"
+    },
     "tools/redis_compat/eager_lua_gate/run_gates.py": {
-      "bytes": 22729,
-      "sha256": "03be4670cbc542b32a12c2de2c9b05c01ca408b453ba54f247f3345871070045"
+      "bytes": 23063,
+      "sha256": "6643f745648122b740221f4c1dc183b138302ad9a93da9294f67dc48347e2c18"
     },
     "tools/redis_compat/eager_lua_gate/test_generated_sources.py": {
       "bytes": 3665,

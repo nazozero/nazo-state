@@ -1,0 +1,56 @@
+name: D Memory expiration access contract
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-memory-ttl-notouch-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-memory-ttl-access-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  common-parent-and-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch immutable eager source for inherited ownership checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 1267f6822fb2c9bfd1eaec2fa6718b7966be413a
+      - name: Run common full and no-Lua metadata oracle
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          parent_sha=$(git rev-parse "$CANDIDATE_SHA^")
+          python3 tools/redis_compat/eager_lua_gate/compare_expiry_access.py \
+            --parent "$parent_sha" \
+            --candidate "$CANDIDATE_SHA" \
+            --out "$RUNNER_TEMP/memory-ttl-evidence" \
+            --target "$RUNNER_TEMP/memory-ttl-target"
+      - name: Preserve every success and failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-ttl-access-evidence
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/memory-ttl-evidence
