@@ -5,6 +5,14 @@ use super::*;
 use crate::ByteStore;
 
 const KEY: &[u8] = b"single-read";
+type VisitCase<'a> = (
+    i64,
+    i64,
+    Option<usize>,
+    Option<usize>,
+    &'a [usize],
+    Option<io::ErrorKind>,
+);
 
 // Freeze the old visitor, including reverse buffering before the first
 // callback. Discarded records use one(), as in the recovered A parent, so this
@@ -166,14 +174,7 @@ fn single_read_keeps_error_precedence_and_callback_timing() -> io::Result<()> {
     // first, last, damaged record, callback stop, observed logical positions,
     // error. Damage beyond the visited side must remain unobserved; reverse
     // multi-row traversal validates selected records before invoking callbacks.
-    let cases: &[(
-        i64,
-        i64,
-        Option<usize>,
-        Option<usize>,
-        &[usize],
-        Option<io::ErrorKind>,
-    )] = &[
+    let cases: &[VisitCase<'_>] = &[
         (1, 1, Some(0), None, &[], Some(InvalidData)),
         (1, 1, Some(1), None, &[], Some(InvalidData)),
         (1, 1, Some(4), None, &[1], None),
