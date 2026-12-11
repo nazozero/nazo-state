@@ -11,8 +11,8 @@
       "bytes": 30901
     },
     "crates/nazo-state-server/src/script/running_tests.rs": {
-      "sha256": "73c42204e2881f384029dae8ca3e6b7f960dc3c1f490a9a5a98bf8e29d6b34d7",
-      "bytes": 10083
+      "sha256": "e52bd396433c474c503a9322fdbf016a12ff91e7e2ad01ad02e0c3290bfc1167",
+      "bytes": 10119
     },
     "Cargo.toml": {
       "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17",
@@ -85,7 +85,7 @@
       "negative_sha256": "2869d8da806c5e41b70fd19f5c6910cab23c7db96f7c932a27641ca050c4fa89",
       "test": "script::running_tests::completed_fcall_releases_each_library_command_and_preserves_binary_upvalues",
       "expected_panic_lines": [
-        111
+        113
       ],
       "expected_marker": "finished-fcall-retained-host-owners",
       "description": "Remove only the host-detail release body; the previous completed command remains owned."
@@ -99,7 +99,7 @@
       "negative_sha256": "82e0dd610a32d40f35f975ff8aa818cb77f105a8eb22818c146954cae3ba5670",
       "test": "script::running_tests::function_stats_rechecks_completion_before_reading_retired_command",
       "expected_panic_lines": [
-        257
+        259
       ],
       "expected_marker": "finished-stats-serialized-retired-command",
       "description": "Remove only the phase check after acquiring RunDetails; completion may have retired that command."
@@ -116,5 +116,13 @@
     "workflow_minutes": 25,
     "performance_claim": false
   },
-  "additional_integration_gate": "Full candidate CI and existing real-socket lua_busy.py FCALL STATS/KILL contract."
+  "additional_integration_gate": "Full candidate CI and existing real-socket lua_busy.py FCALL STATS/KILL contract.",
+  "revision": {
+    "kind": "test helper lint equivalent",
+    "original_test_sha256": "73c42204e2881f384029dae8ca3e6b7f960dc3c1f490a9a5a98bf8e29d6b34d7",
+    "original_gate_run": 48782790201,
+    "original_remote_head": "fa9ce4de3935ce5ad2e5dd93a234f67c9244214e",
+    "failed_normal_ci": 48782789933,
+    "failure": "Clippy chunks_exact_to_as_chunks at running_tests.rs:97; before runtime workspace tests"
+  }
 }

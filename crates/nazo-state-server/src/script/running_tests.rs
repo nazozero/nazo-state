@@ -94,7 +94,9 @@ fn field<'frame, 'bytes>(value: &'frame Frame<'bytes>, name: &[u8]) -> &'frame F
             .find_map(|(key, value)| (key == &Frame::Bulk(name)).then_some(value))
             .expect("missing RESP3 field"),
         Frame::Array(entries) => entries
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .find_map(|pair| (pair[0] == Frame::Bulk(name)).then_some(&pair[1]))
             .expect("missing RESP2 field"),
         other => panic!("expected a map-shaped reply, got {other:?}"),
