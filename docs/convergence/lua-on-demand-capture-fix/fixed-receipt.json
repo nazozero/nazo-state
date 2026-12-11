@@ -1,0 +1,7 @@
+{
+  "time": "2026-12-11T16:41:16.435314+00:00",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exit": 0,
+  "scope": "Standalone language typechecking only, under exclusive shared flock; not product build or semantics/performance evidence",
+  "source_sha256": "d02286c938fcbf047efebb312d5e6eda27ffa74fa1b47490cb787ad84d70a097"
+}

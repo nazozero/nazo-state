@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-11T16:40:21.233935+00:00",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "executed": true,
+  "exit": 1,
+  "scope": "Standalone borrow-capture language probe under shared exclusive flock; no product build, benchmark, or API semantic evidence",
+  "source_sha256": "e3b734bf6a9f5049c1e04e0087df3e5cd77b95544196a731283696910428f138"
+}

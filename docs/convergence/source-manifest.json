@@ -1262,8 +1262,8 @@
       "sha256": "4d8ea8c94d345b8b97573796a881d49cbe4810c4ed63640dd40fcf9fc3a1acab"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 8461,
-      "sha256": "aa39c46c5de9c87ae6c014d5fd07604c3d6464fd3d459f073728811c4be2daa4"
+      "bytes": 8536,
+      "sha256": "816b18e5886f05902da6bac116578a6fe5dcc59985ee8825c3b84283d59c2d42"
     },
     "crates/nazo-state-server/src/script/work/resource_tests.rs": {
       "bytes": 23898,
@@ -1902,8 +1902,52 @@
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
     "docs/convergence/lua-on-demand-candidate-identity.json": {
-      "bytes": 6133,
-      "sha256": "7dfb5d49ede03c50bc1d59ac8720538877030c8d9a926d90750837fa09d68dbf"
+      "bytes": 6504,
+      "sha256": "f7ab3c555d3c77b556b900caeaf9ef193b1c29cb90181a21e1ee4e1e48dfddf9"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/REPORT.md": {
+      "bytes": 1329,
+      "sha256": "90038baf45e84e5f6f3d755283f2ff92ecb0e205f588e49ad5a4be7e3120a38c"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed-controls.stderr.txt": {
+      "bytes": 120,
+      "sha256": "772ec5c11676ce9bbbc3e5b758cfd744e523679fb17ce196341d5281b64ff385"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed-receipt.json": {
+      "bytes": 335,
+      "sha256": "b49b05e03990d416cdb039d239a0bb810e57b6f7334ea8bba679ff0e5510e09a"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed-stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/fixed.rs": {
+      "bytes": 353,
+      "sha256": "d02286c938fcbf047efebb312d5e6eda27ffa74fa1b47490cb787ad84d70a097"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/receipt.json": {
+      "bytes": 359,
+      "sha256": "4661b0a1f2f19fed63392f9cdfe262694f4be7b7d67e7aafc2357c226a97bd09"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/source.rs": {
+      "bytes": 334,
+      "sha256": "e3b734bf6a9f5049c1e04e0087df3e5cd77b95544196a731283696910428f138"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/stderr.txt": {
+      "bytes": 720,
+      "sha256": "d899f21a49d64046c4a58b3980c0717f0917880bed578054138ebc91fb30c2a0"
+    },
+    "docs/convergence/lua-on-demand-capture-fix/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "docs/convergence/lua-on-demand-common-oracle.json": {
       "bytes": 3085,
@@ -1914,12 +1958,12 @@
       "sha256": "3a9239d2d58bdefb86ec3ec218d4d67f7c1f5a3b6b82a491dcb30bab90d4e5d5"
     },
     "docs/convergence/lua-on-demand-native-static.json": {
-      "bytes": 2314,
-      "sha256": "0058a5f29b36ec043448eec0cea593b7daf19d3f6554c574f52541b1ce169074"
+      "bytes": 2634,
+      "sha256": "0714daab8bb367a9c916de99ead2bdda6143a18171e6671b77fca8f5c21b5020"
     },
     "docs/convergence/lua-on-demand-native.md": {
-      "bytes": 5922,
-      "sha256": "5bf8a9551b160be0ec3e90ca4b3604ad29836946ff938f448faf6b569805f436"
+      "bytes": 6512,
+      "sha256": "20961deb8c1073016b1a865fcc34ef1a24db1b3da07a0b731cfdcb15eb826ff6"
     },
     "docs/convergence/lua-on-demand-resource-controls/before-recovery-controls.stderr.txt": {
       "bytes": 3031,

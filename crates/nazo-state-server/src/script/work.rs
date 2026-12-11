@@ -76,14 +76,16 @@ impl Executor {
         }
         let factory = self.factory.get().ok_or(io::ErrorKind::NotConnected)?;
         let mut factory = factory.lock().unwrap();
-        let starter = factory.as_mut().ok_or(io::ErrorKind::NotConnected)?;
-        let shared = starter
+        let shared = factory
+            .as_ref()
+            .ok_or(io::ErrorKind::NotConnected)?
             .shared
             .upgrade()
             .ok_or(io::ErrorKind::NotConnected)?;
         // This cold fence shares the terminal STOPPED publication mutex. A
         // standalone atomic read would still permit a check/start race.
         shared.shutdown.with_start(|| {
+            let starter = factory.as_mut().ok_or(io::ErrorKind::NotConnected)?;
             // The successful claim is held across initialization and dispatch.
             // This cold mutex never participates in an already started dispatch.
             let source = starter.source.clone();

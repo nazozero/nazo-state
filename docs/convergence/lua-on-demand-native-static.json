@@ -34,6 +34,14 @@
   "rustfmt": "1.11.0-stable (20ddd01716 2026-11-25)",
   "schema": "pr158.lua-on-demand-static.v2",
   "source_reviewer": "D root plus independent d_checkpoint_review; actual source inspected; no benchmark result inferred",
+  "type_capture_correction": {
+    "corrected_probe_metadata_exit": 0,
+    "evidence": "docs/convergence/lua-on-demand-capture-fix",
+    "language_probe_rustc": "1.100.1",
+    "original_candidate": "e97b5a09177f3f16ac79c3224478cb348a143eb2",
+    "original_diagnostic": "E0499",
+    "product_compiled_or_run": false
+  },
   "unchanged_paths": {
     "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
     "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",

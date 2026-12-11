@@ -24,7 +24,7 @@ busy、脚本cjson Config、函数目录Config及跨调用Random四个Arc分别�
 - 独立审查没有发现额外强引用环。成功启动后factory=None是必要边界；若factory长期保留source，会使原panic后的source释放断言失效。
 - 新8项私有/公开行为测试源码已提供：未用资源、登记后零worker入口与drop、一次启动错误/EOF/Permit/同registration重试/热复用、未用catalog reset、已有cjson callback reset、跨EVAL/FCALL/两种SCRIPT FLUSH/FUNCTION FLUSH的随机序列与runtime隔离；真实step→SHUTDOWN NOW→首次dispatch拒绝；真实SHUTDOWN SAVE发布I/O失败→恢复准入→首次Lua成功。只计测试源码，不计通过。
 
-实际格式工具rustfmt1.11.0-stable，非Rust类型检查；本机没有Rust编译、产品进程或性能实验；G已释放锁，但后续重验证仍使用隔离runner。源/静态收据见lua-on-demand-native-static.json。
+实际格式工具rustfmt1.11.0-stable，非Rust类型检查；本机没有产品编译、产品进程或性能实验；仅在共享flock独占下以Rust1.100.1对两段标准库语言probe执行metadata类型检查，保留E0499及修正通过，不能替代Rust1.100.0产品门；G已释放锁，但后续重验证仍使用隔离runner。源/静态收据见lua-on-demand-native-static.json。
 
 ## 冷启动与终态关闭
 
@@ -37,3 +37,7 @@ A已在#158评论7627258331同意这一处共享边界。`Shutdown::with_start`�
 ## 后续验收
 
 共享公开trace将覆盖RESP2/3×Embedded/TCP×Memory/Write/Sync、缓存/函数/原生写错误前缀与正常重开，并与基线使用同一源。候选新增资源/失败门与共有语义门分开记录。真实完整功能研究必须计入构造至首ACK及关闭、普通流量中的首次激活、热Lua与普通控制、全进程CPU、stage内存和足量普通请求尾样本；少量独立冷事件不能宣称p99。父与候选采用同一实际feature/profile/ELF绑定，AA全门先于AB，失败/全部不利对原样保留。本研究与私有资源门采用当前A默认发布ThinLTO/debug1/CGU1；A负责最终组合验收。
+
+## 首次捕获修正
+
+发布e97后复核发现cold closure同时捕获factory外部的可变starter借用及对factory的写入。独立语言probe确认E0499；后继改为closure前只以as_ref取得独立shared Arc，closure内才as_mut取得starter。生产顺序、关闭fence、热路径、所有测试与实验合同不变。完整原型/修正语言输出见lua-on-demand-capture-fix，原e97及其实际CI保留。

@@ -1,4 +1,9 @@
 {
+  "capture_maintenance": {
+    "changed_product_path": "crates/nazo-state-server/src/script/work.rs",
+    "original_published_candidate": "e97b5a09177f3f16ac79c3224478cb348a143eb2",
+    "scope": "Only move starter mutable borrow inside cold closure; native_local_source_commit still identifies the original source snapshot, this path is superseded by current hash."
+  },
   "changed_source": {
     ".github/workflows/d-on-demand-resource-correctness.yml": {
       "bytes": 2137,
@@ -25,8 +30,8 @@
       "sha256": "451101ac6ac6655b1eb56a0d5e64ead1a53e049ad226b1febbdf240902055677"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 8461,
-      "sha256": "aa39c46c5de9c87ae6c014d5fd07604c3d6464fd3d459f073728811c4be2daa4"
+      "bytes": 8536,
+      "sha256": "816b18e5886f05902da6bac116578a6fe5dcc59985ee8825c3b84283d59c2d42"
     },
     "crates/nazo-state-server/src/script/work/resource_tests.rs": {
       "bytes": 23898,
