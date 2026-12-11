@@ -1,4 +1,4 @@
-//! Sequential, verified Lua command benchmark over EmbeddedCommands or TCP.
+//! Verified public Lua command research over EmbeddedCommands or TCP.
 //!
 //! Run one workload per fresh process and, for TCP, use an isolated external
 //! server. The benchmark owns only its named key and function library; it never
@@ -11,14 +11,17 @@
 //!   lua_path_bench --path tcp --mode memory --addr 127.0.0.1:6380 --pid 1234 --workload get
 //!
 //! Every command is checked, including setup, the cold call, warmup, and the
-//! terminal GET. Latencies are individual acknowledged commands, without
-//! pipelining, and exclude response validation. Throughput and process CPU
+//! terminal GET. Individual connections do not pipeline; demand activation
+//! cases use two concurrent connections with an explicit arrival schedule.
+//! Latencies are individual acknowledged commands and exclude response validation. Throughput and process CPU
 //! include validation and sample recording. Embedded process memory/CPU include
 //! the driver; TCP reports server and driver separately. Retained latency sample
 //! storage is reported explicitly and is not the driver's total allocation.
 //! The output retains raw CPU clock readings and an exact, complete latency
-//! histogram. Histogram construction and JSON encoding occur after all timing,
-//! CPU and memory observations. Linux provides high-resolution process CPU
+//! histogram. Each research module declares its phase and complete-lifecycle
+//! ledger; demand lifecycle accounting includes sample/histogram materialization
+//! while its cold business-ACK chain uses only light clock observations.
+//! Linux provides high-resolution process CPU
 //! clocks and /proc RSS/PSS. Other targets report these metrics as unavailable.
 
 #![recursion_limit = "512"]

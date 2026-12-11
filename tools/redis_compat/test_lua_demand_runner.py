@@ -131,14 +131,42 @@ class BudgetAndEvidenceControls(unittest.TestCase):
     def test_private_receipt_identity_and_hash(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'synthetic.json'
-            path.write_text(json.dumps({'source_sha': 'a' * 40, 'source_tree': 'b' * 40, 'passed': True}))
+            features = ['cluster','default','json','lua','probabilistic','replication','search','sentinel','timeseries','vector']
+            receipt = {'schema':'pr158.on-demand-resource-correctness.v1','status':'complete',
+                'source_sha':'a' * 40,'source_tree':'b' * 40,'exacts':[f'synthetic_{i}' for i in range(11)],
+                'positive_results':[{'exact':f'synthetic_{i}','passed':True} for i in range(11)],
+                'negative_result':{'expected_failure':True,'marker':'synthetic fence','panic':['synthetic_6','synthetic.rs','1','1']},
+                'source_inputs_match_after_normal_build':True,'restored_inputs_match':True,
+                'final_inputs_match':True,'shutdown_source_restored':True,
+                'negative_source':{'path':'crates/nazo-state-server/src/shutdown.rs',
+                    'normal':{'bytes':198,'sha256':'d'*64},'negative':{'bytes':100,'sha256':'e'*64}},
+                'normal_binary':{'sha256':'f'*64,'runtime_libraries':{'synthetic':{}},
+                    'actual_codegen':{'features':features,'flags':{'opt-level':'3','lto':'thin','codegen-units':'1','debuginfo':'1'}}},
+                'negative_binary':{'sha256':'0'*64,'runtime_libraries':{'synthetic':{}}}}
+            receipt['negative_binary']['actual_codegen']=copy.deepcopy(receipt['normal_binary']['actual_codegen'])
+            path.write_text(json.dumps(receipt))
             p = {'parent_commit': '0' * 40, 'candidate_commit': 'a' * 40, 'candidate_tree': 'b' * 40,
-                'required_correctness_gate': {'receipt_sha256': ci.sha(path)}}
+                'build':{'expected_features':{'nazo-state-server':features}},
+                'required_correctness_gate': {'positive_exact_count':11,'positive_exacts':receipt['exacts'],'receipt_sha256': ci.sha(path),
+                    'negative_marker':'synthetic fence','negative_exact':'synthetic_6'}}
             self.assertEqual(ci.private_gate(path, p)['sha256'], ci.sha(path))
             wrong = copy.deepcopy(p); wrong['candidate_commit'] = 'c' * 40
             with self.assertRaises(ValueError):
                 ci.private_gate(path, wrong)
-            path.write_text(path.read_text() + '\n')
+            for mutate in (
+                lambda r:r.update(status='failed'),
+                lambda r:r['positive_results'][0].update(passed=False),
+                lambda r:r['positive_results'].pop(),
+                lambda r:r['negative_result'].update(expected_failure=False),
+                lambda r:r.update(restored_inputs_match=False),
+                lambda r:r['negative_source']['negative'].update(bytes=99),
+                lambda r:r['normal_binary']['actual_codegen']['flags'].update(lto='off'),
+            ):
+                bad=copy.deepcopy(receipt);mutate(bad);path.write_text(json.dumps(bad))
+                updated=copy.deepcopy(p);updated['required_correctness_gate']['receipt_sha256']=ci.sha(path)
+                with self.assertRaises(ValueError):
+                    ci.private_gate(path,updated)
+            path.write_text(json.dumps(receipt)+'\n')
             with self.assertRaises(ValueError):
                 ci.private_gate(path, p)
 

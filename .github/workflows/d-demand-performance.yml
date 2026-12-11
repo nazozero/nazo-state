@@ -44,6 +44,7 @@ jobs:
           with open(os.environ['GITHUB_ENV'], 'a') as stream:
               stream.write('PARENT_SHA=' + p['parent_commit'] + '\n')
               stream.write('CANDIDATE_SHA=' + p['candidate_commit'] + '\n')
+              stream.write('PRODUCTION_BASE=' + p['production_base'] + '\n')
           PY
           python3 tools/source_manifest.py check > "$RUNNER_TEMP/demand-preflight/source-manifest.log" 2>&1
           python3 tools/redis_compat/test_lua_demand_study.py > "$RUNNER_TEMP/demand-preflight/analysis-controls.log" 2>&1
@@ -54,6 +55,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$PARENT_SHA"
           git fetch --no-tags --depth=1 origin "$CANDIDATE_SHA"
+          git fetch --no-tags --depth=1 origin "$PRODUCTION_BASE"
       - name: Build native release, verify public contracts, run all 54 AA cases before AB
         shell: bash
         run: |

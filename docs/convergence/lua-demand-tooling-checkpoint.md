@@ -28,9 +28,19 @@ run locally for this checkpoint.
 
 The approved protocol has 54 cases: 18 constructor/first-use cases with 24 pairs,
 24 steady cases with six pairs and both five seconds and 10,000 ACKs, and 12
-activation cases with 24 pairs. Every activation observation has a fresh runtime,
+activation cases with 24 pairs. Cold denotes a fresh runtime/process; OS page caches are not evicted.
+Every activation observation has a fresh runtime,
 30,000 scheduled GETs at 5,000/s, and first/hot native-writing Lua events at two
-and four seconds. All 1,728 AA cells must pass before any AB cell. Raw first-use
+and four seconds. All 1,728 AA cells must pass before any AB cell. Each AA primary metric must
+pass its original bound for both the overall paired median and each order
+stratum (parent-first and peer-first). Steady strata have three pairs each;
+cold/activation strata have twelve each. This prospective strengthening inherits
+the prior completion study's counterexample: opposite first/second effects can
+cancel in a balanced overall median. It does not alter or rerun that older
+study and does not reduce any sample count or tolerance. The extracted prior
+case, original archive identity and independent audit hash are retained in
+`lua-demand-controls/order-counterexample.json`; it distinguishes the directly
+recomputed alternating-block contrast from root's raw-order review. Raw first-use
 samples support paired median/min/max, not a first-event P99 claim.
 
 Cold constructor→business-ACK chains use only monotonic/process-clock boundary
@@ -50,7 +60,10 @@ partial cell is rejected as incomplete and retained without a retry or a weaker
 threshold. Failed observations are not a fault-performance experiment.
 
 The complete-cell ledger includes construction, preparation, sample buffers,
-histograms, serialization, normal close and durable reopen. Its waited-child CPU
+histograms, serialization, normal close and durable reopen. The private prerequisite uses the original
+`pr158.on-demand-resource-correctness.v1` receipt: complete status, eleven
+positive exacts, the 98-byte negative, restored inputs and native codegen; no
+synthetic top-level pass flag is inserted. Its waited-child CPU
 total and inner process/phase CPU are alternate ledgers and are not added. The
 controller's CPU is reported separately. Embedded memory includes driver samples;
 it cannot be interpreted as isolated product allocation. TCP server and driver
@@ -77,11 +90,15 @@ identity, global deadlines, original private-receipt identity, bounded file
 references, zero-command readiness and deferred cold readiness memory. Their
 stdout/stderr and exact source hashes are kept under `lua-demand-controls/`.
 They are synthetic controls, not a Rust typecheck or an end-to-end product gate.
-Rustfmt parsing passed. The independent analyzer and its adversarial controls are
-being prepared separately. Full source-manifest checking belongs to the complete
+Rustfmt parsing passed. The independent analyzer passed 99 synthetic controls,
+including all 54 valid case shapes, original private-gate schema, immutable
+command receipts, deferred cold observation and both AA execution-order strata.
+The runner passed 24 synthetic controls. These counts are complementary control
+suites, not measured product observations. Full source-manifest checking belongs to the complete
 Actions checkout; this sparse working tree updates only declared changed entries.
 
-Next: finish independent schema/negative-control alignment, freeze the actual
-private correctness receipt, record all tooling changes, then hand the exact
-tool tree to session D/root for publication. Session A remains responsible for
+Next: await and independently audit the actual `c752…` private correctness
+artifact; freeze its original receipt hash and the protocol canonical identity;
+then hand the exact closed tool tree to session D/root for publication. No demand
+measurement may precede that gate. Session A remains responsible for
 any final product integration.

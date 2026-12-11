@@ -1,0 +1,157 @@
+{
+  "interpretation": "The balanced overall median hides opposite alternating-block effects. Session D root independently reviewed the raw ordering and identified the first/second reversal. This extracted receipt alone does not relabel the blocks as specific parent/peer-first roles.",
+  "original_archive": {
+    "bytes": 145248349,
+    "members": 4603,
+    "sha256": "c787f2c6f8242def7c989f707ffb0065a8bcb6cc46b0a98612cc95a8d285c59c"
+  },
+  "original_artifact_id": 16546492237,
+  "original_workflow_run": 48813408572,
+  "prior_protocol_not_rewritten": true,
+  "prospective_response": "Before any new demand data: all primary AA metrics must satisfy their original bounds for the total median and both actual execution-order strata; no old study result, threshold or sample count is changed.",
+  "recomputed_throughput_ratios": {
+    "even_block_median": 0.847882014654167,
+    "odd_block_median": 1.246040172465995,
+    "original_bounds": [
+      0.95,
+      1.05
+    ],
+    "overall_median": 1.0056112559817758
+  },
+  "recorded_utc": "2026-12-11T17:07:51.014367+00:00",
+  "schema": "pr158.lua-demand-prospective-order-counterexample.v1",
+  "selected_prior_case": {
+    "all_samples_at_least_10000": true,
+    "faster_pairs": 3,
+    "less_cpu_pairs": 3,
+    "mode": "memory",
+    "paired_medians": {
+      "cold_command_ns": 1.1410168645802379,
+      "commands_per_second": 1.0056112559817758,
+      "cpu_ns_per_op": 1.0145528446649625,
+      "p99_us": 0.9283880191381877,
+      "pss_kib": 1.0019298970255057,
+      "rss_kib": 1.0024398854191883,
+      "setup_seconds": 0.9870157061832264,
+      "total_cpu_ns_per_op": 1.0125459277143163
+    },
+    "paired_ratios": {
+      "cold_command_ns": [
+        1.1141718952295587,
+        1.2868719985223496,
+        1.0382955771305287,
+        0.9132162543263684,
+        1.199290904315854,
+        1.167861833930917
+      ],
+      "commands_per_second": [
+        0.8870327477555868,
+        1.124189764207965,
+        0.719062730879956,
+        1.246040172465995,
+        0.847882014654167,
+        1.3201898376515904
+      ],
+      "cpu_ns_per_op": [
+        1.1644910646895046,
+        0.8646146246404203,
+        1.5024995984260372,
+        0.7560767882708466,
+        1.2078114402122848,
+        0.7072145244930643
+      ],
+      "p99_us": [
+        1.0872347460758953,
+        0.7423113370089592,
+        1.5761934963099629,
+        0.7695412922004802,
+        1.3639325091881058,
+        0.7231047307866106
+      ],
+      "pss_kib": [
+        0.8273852295409182,
+        0.9918124899662867,
+        0.9940457032507242,
+        1.0117810684774606,
+        1.0098140908002873,
+        1.024232501023332
+      ],
+      "rss_kib": [
+        0.8520032706459526,
+        0.9907103825136612,
+        0.9969821673525378,
+        1.0094654788418709,
+        1.0078976034858387,
+        1.02396878483835
+      ],
+      "setup_seconds": [
+        0.8323737942034368,
+        0.7753294601105285,
+        0.9933814242689206,
+        0.9806499880975322,
+        1.0772443140519896,
+        1.2195799050103686
+      ],
+      "total_cpu_ns_per_op": [
+        1.114904764576616,
+        0.9101870908520164,
+        1.320786767376574,
+        0.833593529863592,
+        1.1327782118528766,
+        0.7828520910075543
+      ]
+    },
+    "parent_medians": {
+      "commands_per_second": 36248.742523928275,
+      "cpu_ns_per_op": 15321.493287347032,
+      "p99_us": 46.7495
+    },
+    "path": "tcp",
+    "peer_medians": {
+      "commands_per_second": 36955.75929242691,
+      "cpu_ns_per_op": 14980.808753043773,
+      "p99_us": 45.2965
+    },
+    "sample_counts": [
+      {
+        "block": 0,
+        "parent_samples": 162827,
+        "peer_samples": 144433
+      },
+      {
+        "block": 1,
+        "parent_samples": 190500,
+        "peer_samples": 214158
+      },
+      {
+        "block": 2,
+        "parent_samples": 213468,
+        "peer_samples": 153497
+      },
+      {
+        "block": 3,
+        "parent_samples": 171988,
+        "peer_samples": 214304
+      },
+      {
+        "block": 4,
+        "parent_samples": 212413,
+        "peer_samples": 180101
+      },
+      {
+        "block": 5,
+        "parent_samples": 143508,
+        "peer_samples": 189457
+      }
+    ],
+    "workload": "get"
+  },
+  "source_receipt": {
+    "bytes": 1039797,
+    "checks": 11849651,
+    "errors": 0,
+    "path": "/workspace/scratch/62d50354bee5/completion-performance-metric-audit/receipt.json",
+    "sha256": "27c2d0948c8f417521d11e036b23e00f099526c0a1c663f14489e2b81e1f36e6",
+    "valid": true
+  }
+}

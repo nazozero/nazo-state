@@ -1,0 +1,48 @@
+{
+  "checked_utc": "2026-12-11 17:08:56 UTC",
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools/redis_compat",
+    "-p",
+    "test_lua_demand_study.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "logs": {
+    "controls.stderr": {
+      "bytes": 13969,
+      "sha256": "1e684eefdf6a4616c62b5d699985859d0d49ce05a68b2048a005d1d8f9e30fd9"
+    },
+    "controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "product_or_rust_executed": false,
+  "schema": "pr158.lua-demand-analyzer-controls.v1",
+  "scope": "All original 85 controls plus native private raw schema/freeze boundaries and prospective order-stratified AA gates. Includes the previously observed completion same-ELF ratio counterexample; old completion protocol/run unchanged.",
+  "seconds": 2.217,
+  "source_files": {
+    "docs/convergence/lua-on-demand-study.md": {
+      "bytes": 14585,
+      "sha256": "7697868d26c9d47912c74685994cbc619b341a9cf074529bfa8e012f05c63805"
+    },
+    "tools/redis_compat/demand_protocol.json": {
+      "bytes": 12324,
+      "sha256": "88a374e5e79f9dc4202a6399c1d7938f80cb3d4cefecc281d880f5026f6ed351"
+    },
+    "tools/redis_compat/lua_demand_analyze.py": {
+      "bytes": 74239,
+      "sha256": "b39667fb475eddf247bb998b41fd7c8b2a67daf3b898c3fbed5366d5baf83458"
+    },
+    "tools/redis_compat/test_lua_demand_study.py": {
+      "bytes": 58581,
+      "sha256": "aabf5ef6c197a667b0bfbd8f50677a40289555c331c74b4e0f87d0c0976af4d9"
+    }
+  },
+  "tests": 99
+}

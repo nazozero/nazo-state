@@ -103,6 +103,18 @@ def verify_codegen(row, log, filename=None):
 
 def verify_source_pair(repo, p):
     proof = {'roles': {}, 'common_oracle_sources': {}}
+    baseline = p['production_base']
+    require(git(repo, 'rev-parse', baseline + '^{commit}').decode().strip() == baseline,
+        'frozen A production baseline missing')
+    baseline_tree = git(repo, 'rev-parse', baseline + '^{tree}').decode().strip()
+    require(baseline_tree == p['production_base_tree'], 'A production tree identity differs')
+    common_paths = git(repo, 'diff', '--name-only', baseline, p['parent_commit']).decode().splitlines()
+    allowed_common = set(ORACLE_FILES) | {'docs/convergence/source-manifest.json',
+        'docs/convergence/lua-on-demand-common-oracle.json', 'docs/convergence/lua-on-demand-common-oracle.md'}
+    require(set(common_paths) <= allowed_common, 'common oracle tree changes A production inputs')
+    proof['production_base'] = {'commit': baseline,
+        'tree': baseline_tree,
+        'common_only_paths': common_paths, 'verified': True}
     for role in ('parent', 'candidate'):
         commit = p[role + '_commit']
         require(git(repo, 'rev-parse', commit + '^{commit}').decode().strip() == commit,
@@ -138,11 +150,39 @@ def private_gate(path, p):
     require(re.fullmatch('[0-9a-f]{64}', expected.get('receipt_sha256', '')) is not None,
         'actual private correctness evidence has not been frozen')
     require(sha(path) == expected['receipt_sha256'], 'private gate evidence differs from frozen original')
-    # Its complete schema is retained verbatim. Independent audit must name the
-    # exact candidate, preserve positive/negative evidence, and say passed.
+    # Preserve the actual gate's original schema, without inserting a synthetic
+    # top-level pass flag or treating a language probe as a product result.
     receipt = json.loads(Path(path).read_text())
-    require(receipt['source_sha'] == p['candidate_commit'] and receipt['source_tree'] == p['candidate_tree']
-        and receipt['passed'] is True, 'actual private gate did not accept this candidate')
+    require(receipt['schema'] == 'pr158.on-demand-resource-correctness.v1'
+        and receipt['status'] == 'complete' and receipt['source_sha'] == p['candidate_commit']
+        and receipt['source_tree'] == p['candidate_tree'], 'actual private gate did not complete this candidate')
+    positive = receipt['positive_results']
+    require(len(positive) == expected['positive_exact_count'] == 11
+        and len({item['exact'] for item in positive}) == 11
+        and [item['exact'] for item in positive] == receipt['exacts'] == expected['positive_exacts']
+        and all(item['passed'] is True and 'error' not in item for item in positive),
+        'private gate does not contain eleven completed unique positive exacts')
+    require(receipt['negative_result']['expected_failure'] is True
+        and receipt['negative_result']['marker'] == expected['negative_marker']
+        and receipt['negative_result']['panic'][0] == expected['negative_exact']
+        and all(receipt[key] is True for key in ('source_inputs_match_after_normal_build',
+            'restored_inputs_match', 'final_inputs_match', 'shutdown_source_restored')),
+        'private negative/restoration proof incomplete')
+    negative = receipt['negative_source']
+    require(negative['path'] == 'crates/nazo-state-server/src/shutdown.rs'
+        and negative['normal']['bytes'] - negative['negative']['bytes'] == 98
+        and negative['normal']['sha256'] != negative['negative']['sha256'],
+        'private negative is not the sole declared 98-byte STOPPED removal')
+    normal = receipt['normal_binary']
+    require(normal['sha256'] != receipt['negative_binary']['sha256']
+        and normal['runtime_libraries'] == receipt['negative_binary']['runtime_libraries'],
+        'normal/negative ELF or unchanged runtime library identity differs')
+    for name in ('normal_binary', 'negative_binary'):
+        codegen = receipt[name]['actual_codegen']
+        require(all(codegen['flags'].get(key) == value for key, value in
+            {'opt-level': '3', 'lto': 'thin', 'codegen-units': '1', 'debuginfo': '1'}.items())
+            and sorted(codegen['features']) == sorted(p['build']['expected_features']['nazo-state-server']),
+            'private gate did not execute the native full default release configuration')
     return {'path': str(path), 'sha256': sha(path), 'bytes': Path(path).stat().st_size, 'receipt': receipt}
 
 

@@ -82,6 +82,22 @@
       "sha256": "757c3107944f919c8fa0c49e5caa9ff85dad4b19b6c3c2263296af0a9064b211"
     }
   },
+  "production_base": {
+    "commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "common_only_paths": [
+      "crates/nazo-state-server/tests/lua_runtime.rs",
+      "crates/nazo-state-server/tests/protocol/mod.rs",
+      "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+      "crates/nazo-state-server/tests/support/cache_contract.rs",
+      "crates/nazo-state-server/tests/support/cache_embedded.rs",
+      "crates/nazo-state-server/tests/support/directory.rs",
+      "docs/convergence/lua-on-demand-common-oracle.json",
+      "docs/convergence/lua-on-demand-common-oracle.md",
+      "docs/convergence/source-manifest.json"
+    ],
+    "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+    "verified": true
+  },
   "roles": {
     "candidate": {
       "commit": "c75287c813c0bd89055128c993192cf76de910c5",
