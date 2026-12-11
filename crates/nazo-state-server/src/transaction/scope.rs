@@ -394,6 +394,13 @@ impl Transaction {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
                 let args = command.args();
+                #[cfg(feature = "timeseries")]
+                let _deadline = match &command.keys {
+                    Keys::TimeseriesLocal(deadline) => Some(
+                        crate::timeseries_cluster::native::Deadline::enter(**deadline),
+                    ),
+                    _ => None,
+                };
                 let _authority = connection.authority();
                 let _access = nazo_state::AccessNoTouch::client(connection.no_touch());
                 let version = connection.version();

@@ -13,9 +13,10 @@ for i = 1,nfilters do
     for j = 1,n do choices[ARGV[p]] = true; p = p+1 end
     filters[i] = {name,negative,n,choices}
 end
-local command, exact = {}, false
+local command, exact, latest = {}, false, false
 while p <= #ARGV do
     command[#command+1] = ARGV[p]
+    if string.upper(ARGV[p]) == 'LATEST' then latest = true end
     local number = tonumber(ARGV[p])
     if number and math.abs(number) >= 9007199254740992 then exact = true end
     p = p+1
@@ -44,13 +45,32 @@ repeat
         if matched then
             if not withLabels then labels = {} end
             local samples = {}
-            if mode ~= 0 and (largeTimestamp or exact) then
+            local context = latest and source
+            if mode ~= 0 and (largeTimestamp or exact) and not context then
                 result[#result+1] = {key,labels,redis.call('DUMP',key),source and redis.call('DUMP',source) or false}
             else
               if mode ~= 0 then
                 local args = {command[1],key}
                 for i = 2,#command do args[#args+1] = command[i] end
                 samples = redis.call(unpack(args))
+                if context then
+                    -- DUMP omits rules and their aggregation contexts; retained
+                    -- source samples cannot reconstruct an unfinished bucket.
+                    -- Let this shard use its real context, then fail explicitly
+                    -- if Lua cannot carry an exact returned timestamp. An empty
+                    -- destination can already have such a LATEST bucket.
+                    if mode == 1 then
+                        if samples[1] and math.abs(samples[1]) >= 9007199254740992 then
+                            return redis.error_reply('ERR TSDB: shard requires native protocol for exact LATEST compaction state')
+                        end
+                    else
+                        for _,sample in ipairs(samples) do
+                            if math.abs(sample[1]) >= 9007199254740992 then
+                                return redis.error_reply('ERR TSDB: shard requires native protocol for exact LATEST compaction state')
+                            end
+                        end
+                    end
+                end
               end
               result[#result+1] = {key,labels,samples}
             end

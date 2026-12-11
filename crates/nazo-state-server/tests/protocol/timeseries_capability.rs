@@ -128,6 +128,23 @@ fn timeseries_capability_keeps_compaction_atomic_in_multi() {
 fn timeseries_capability_absence_rejects_every_execution_entry() {
     let server = Server::start(None);
     let mut socket = server.connect();
+    let envelope = [
+        b"TS._LOCAL".as_slice(),
+        b"1",
+        b"5000",
+        b"TS.MGET",
+        b"FILTER",
+        b"site=x",
+    ];
+    let disabled = request(&mut socket, RespVersion::Resp2, &envelope);
+    assert!(disabled.starts_with(b"-NAZOTS_DISABLED "), "{disabled:?}");
+    expect(&mut socket, &[&[b"MULTI"]], b"+OK\r\n");
+    assert_eq!(
+        request(&mut socket, RespVersion::Resp2, &envelope),
+        disabled
+    );
+    let aborted = request(&mut socket, RespVersion::Resp2, &[b"EXEC"]);
+    assert!(aborted.starts_with(b"-EXECABORT"), "{aborted:?}");
     for command in [
         &[b"TS.CREATE".as_slice(), b"blocked"][..],
         &[b"TS.READ", b"blocked", b"-", b"BLOCK", b"1", b"1"],

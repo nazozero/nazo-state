@@ -483,10 +483,15 @@ impl Cluster {
             .is_some()
     }
     #[cfg(feature = "timeseries")]
-    pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
-        Self::primary_topology(&self.state_source().lock().unwrap())
+    pub(crate) fn checked_timeseries_topology(
+        &self,
+    ) -> Option<crate::timeseries_cluster::Topology> {
+        self.checked_primary_topology()
     }
     pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
+        self.checked_primary_topology()
+    }
+    fn checked_primary_topology(&self) -> Option<topology::Topology> {
         let source = self.state_source();
         let state = source.lock().unwrap();
         (!state.fenced).then(|| Self::primary_topology(&state))

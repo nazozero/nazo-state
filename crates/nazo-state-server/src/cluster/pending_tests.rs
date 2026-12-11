@@ -478,6 +478,8 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     assert!(out.is_empty());
     assert!(fixture.cluster().state.lock().unwrap().fenced);
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_fenced(&store, &fixture.waiters);
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(
         std::fs::read(fixture.directory.join("previous.conf")).unwrap(),
@@ -512,6 +514,8 @@ fn shared_configuration_prepare_failure_fences_routing() {
         "shared routing changed before the configuration image could be prepared"
     );
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_fenced(&store, &fixture.waiters);
     assert!(
         fixture
             .cluster()
@@ -548,6 +552,8 @@ fn shared_configuration_rename_failure_fences_routing() {
         "shared routing changed even though rename did not publish its image"
     );
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_fenced(&store, &fixture.waiters);
 }
 
 #[test]
@@ -690,4 +696,38 @@ fn rejected_durable_exec_reopens_with_original_key_and_slot_owner() {
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(fixture.image(), previous);
     assert_eq!(fixture.prepared(), 0);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn checked_timeseries_topology_observes_shared_and_private_save_failure() {
+    let mut fixture = Fixture::new();
+    let memory = Memory::new(4);
+    assert!(fixture.cluster().checked_timeseries_topology().is_some());
+    let original = fixture.set_config_path(fixture.directory.join("missing").join("nodes.conf"));
+    let mut out = Vec::new();
+    assert!(fixture.transfer(&memory, &mut out).is_err());
+    fixture.set_config_path(original);
+    assert!(fixture.cluster().checked_timeseries_topology().is_none());
+
+    // A private draft rejected before the native commit has not changed the
+    // published topology and must not disable the committed TimeSeries view.
+    let mut fixture = Fixture::new();
+    let memory = store();
+    let original = fixture.set_config_path(fixture.directory.join("missing").join("nodes.conf"));
+    let mut connection = session(&fixture.waiters);
+    fixture.queue(&memory, &mut connection);
+    out.clear();
+    assert!(
+        command(
+            &memory,
+            &mut connection,
+            &fixture.waiters,
+            &[b"EXEC"],
+            &mut out,
+        )
+        .is_err()
+    );
+    fixture.set_config_path(original);
+    assert!(fixture.cluster().checked_timeseries_topology().is_some());
 }

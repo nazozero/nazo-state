@@ -100,6 +100,11 @@ struct Command {
 
 enum Keys {
     Scope,
+    /// Keep the absolute arrival deadline only for a native shard RPC. The
+    /// boxed payload fits the existing key-plan enum without growing every
+    /// queued command when this capability is unused.
+    #[cfg(feature = "timeseries")]
+    TimeseriesLocal(Box<Instant>),
     HashImport,
     Replica,
     Select,
@@ -435,6 +440,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "timeseries")]
         b"TS.READ" => (one, n >= 3),
         #[cfg(feature = "timeseries")]
+        b"TS._LOCAL" => (
+            Keys::TimeseriesLocal(Box::new(crate::timeseries_cluster::native::deadline(
+                crate::timeseries_cluster::native::operation_args(a)
+                    .map_or(0, |(milliseconds, _)| milliseconds),
+            ))),
+            n >= 2,
+        ),
+        #[cfg(feature = "timeseries")]
         b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => (Keys::Scope, n >= 2),
         #[cfg(feature = "timeseries")]
         b"TS.MGET" => (Keys::Scope, n >= 3),
@@ -647,6 +660,12 @@ impl Transaction {
         }
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
+            #[cfg(not(feature = "timeseries"))]
+            if *reason == "command not supported in MULTI"
+                && resp::unavailable_capability(out, args)
+            {
+                return;
+            }
             if *reason == "wrong number of arguments" {
                 if crate::search::is_command(args.at(0)) {
                     crate::search::wrong_arity(args, out);
@@ -663,6 +682,13 @@ impl Transaction {
         let len = args.tail(0).map(<[u8]>::len).sum::<usize>();
         // Account for all copied bytes and argument metadata, including empties.
         let footprint = len + args.len() * size_of::<(usize, usize)>() + size_of::<Command>();
+        #[cfg(feature = "timeseries")]
+        let footprint = footprint
+            + if matches!(keys, Keys::TimeseriesLocal(_)) {
+                size_of::<Instant>()
+            } else {
+                0
+            };
         if self.bytes.saturating_add(footprint) > QUEUE_BYTES {
             self.poisoned = true;
             error(out, "-ERR transaction queue limit exceeded");
@@ -740,10 +766,10 @@ impl Transaction {
         }
         if crate::replication::replaying()
             || waiters.primary.active()
-            || self.commands.iter().any(|command| {
-                matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
-                    || crate::persistence::deferred(command.args())
-            })
+            || self
+                .commands
+                .iter()
+                .any(|command| command.scoped() || crate::persistence::deferred(command.args()))
         {
             return self.execute_scoped(
                 db,
@@ -805,6 +831,8 @@ impl Transaction {
                         }
                     }
                     Keys::None | Keys::Replica | Keys::HashImport | Keys::Scope => {}
+                    #[cfg(feature = "timeseries")]
+                    Keys::TimeseriesLocal(_) => unreachable!("native shard RPC uses a scope"),
                     Keys::SketchMerge => {
                         qualified.push((selected, args.at(1)));
                         if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
@@ -1204,9 +1232,45 @@ fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
 }
 
 impl Command {
+    fn scoped(&self) -> bool {
+        match self.keys {
+            Keys::Script | Keys::HashImport | Keys::Scope => true,
+            #[cfg(feature = "timeseries")]
+            Keys::TimeseriesLocal(_) => true,
+            _ => false,
+        }
+    }
     fn args(&self) -> Args<'_> {
         Args::from_spans(&self.data, &self.spans)
     }
+}
+
+#[cfg(all(test, feature = "timeseries"))]
+#[test]
+fn native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan() {
+    assert_eq!(size_of::<Keys>(), 2 * size_of::<usize>());
+    let words = [
+        b"TS._LOCAL".as_slice(),
+        b"1",
+        b"5000",
+        b"TS.QUERYINDEX",
+        b"x=y",
+    ];
+    let mut data = Vec::new();
+    let spans: Vec<_> = words
+        .into_iter()
+        .map(|word| {
+            let start = data.len();
+            data.extend_from_slice(word);
+            (start, data.len())
+        })
+        .collect();
+    let before = Instant::now();
+    let Keys::TimeseriesLocal(deadline) = plan(Args::from_spans(&data, &spans)).unwrap() else {
+        panic!("native shard command did not retain its queue deadline");
+    };
+    assert!(*deadline >= before + std::time::Duration::from_secs(5));
+    assert!(*deadline <= Instant::now() + std::time::Duration::from_secs(5));
 }
 
 pub(super) struct AtomicRows<'a> {

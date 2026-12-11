@@ -1,4 +1,7 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
+#[cfg(test)]
+pub(crate) mod fence_tests;
+pub(crate) mod native;
 pub(crate) use crate::cluster::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
@@ -152,9 +155,14 @@ impl Row {
         bytes
     }
 }
-pub(crate) struct Request {
+pub(crate) struct Request<'a> {
+    /// The original operation is borrowed until the scoped fan-out completes.
+    /// Native peers reuse its parser instead of rebuilding filter expressions.
+    pub(crate) operation: Args<'a>,
+    pub(crate) database: u64,
     pub(crate) mode: u8,
     pub(crate) multi: bool,
+    pub(crate) column_count: usize,
     pub(crate) labels: bool,
     pub(crate) skip_denied: bool,
     pub(crate) filters: Vec<(Vec<u8>, bool, Vec<Vec<u8>>)>,
@@ -208,16 +216,34 @@ pub(crate) fn denied_context() -> io::Error {
     error(CONTEXT)
 }
 impl Coordinator {
-    pub(crate) fn topology(&self) -> Topology {
+    pub(crate) fn check_available(&self) -> io::Result<()> {
+        if self
+            .cluster
+            .get()
+            .and_then(Weak::upgrade)
+            .is_some_and(|cluster| cluster.routing_fenced())
+        {
+            return Err(error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-')));
+        }
+        Ok(())
+    }
+    pub(crate) fn topology(&self) -> io::Result<Topology> {
         match self.source.lock().unwrap().clone() {
-            Source::Explicit(topology) => topology,
+            Source::Explicit(topology) => {
+                self.check_available()?;
+                Ok(topology)
+            }
             Source::Automatic(password) => self.cluster.get().and_then(Weak::upgrade).map_or_else(
-                || Topology {
-                    own: String::new(),
-                    shards: Vec::new(),
+                || {
+                    Ok(Topology {
+                        own: String::new(),
+                        shards: Vec::new(),
+                    })
                 },
                 |cluster| {
-                    let mut topology = cluster.timeseries_topology();
+                    let mut topology = cluster.checked_timeseries_topology().ok_or_else(|| {
+                        error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-'))
+                    })?;
                     let password = password.unwrap_or_else(|| {
                         self.settings
                             .get()
@@ -227,13 +253,20 @@ impl Coordinator {
                     for shard in &mut topology.shards {
                         shard.password.clone_from(&password);
                     }
-                    topology
+                    Ok(topology)
                 },
             ),
         }
     }
     pub(crate) fn distributed(&self) -> bool {
-        self.topology().distributed()
+        match &*self.source.lock().unwrap() {
+            Source::Explicit(topology) => topology.distributed(),
+            Source::Automatic(_) => self
+                .cluster
+                .get()
+                .and_then(Weak::upgrade)
+                .is_some_and(|cluster| cluster.has_multiple_shards()),
+        }
     }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>, blocked: Option<&str>) -> bool {
         if args
@@ -283,7 +316,11 @@ impl Coordinator {
         auth: Auth,
         client: &Arc<Record>,
     ) -> io::Result<Option<Pending>> {
-        if !query(args.at(0)) || !self.distributed() {
+        if !query(args.at(0)) {
+            return Ok(None);
+        }
+        self.check_available()?;
+        if !self.distributed() {
             return Ok(None);
         }
         let Some(execute) = self.execute.get() else {
@@ -370,7 +407,7 @@ impl Coordinator {
     pub(crate) fn collect(
         &self,
         topology: &Topology,
-        request: &Request,
+        request: &Request<'_>,
         budget: &mut QueryBudget,
     ) -> io::Result<Vec<Row>> {
         let peers = topology
@@ -384,6 +421,7 @@ impl Coordinator {
         let deadline = DEADLINE
             .get()
             .unwrap_or_else(|| Instant::now() + Duration::from_secs(5));
+        let _deadline = native::Deadline::enter(deadline);
         let user = USER.with(|current| current.borrow().clone());
         let mut rows = Vec::new();
         // A request has at most four simultaneous connections, independently
@@ -406,15 +444,17 @@ impl Coordinator {
             });
             for result in received {
                 let batch = result?;
+                check_deadline()?;
                 for row in &batch {
                     budget.charge(row.owned_bytes())?;
                 }
                 rows.extend(batch);
             }
         }
-        if &self.topology() != topology {
+        if &self.topology()? != topology {
             return Err(error(TOPOLOGY));
         }
+        check_deadline()?;
         Ok(rows)
     }
 }
@@ -589,9 +629,24 @@ fn request(
     socket.set_write_timeout(Some(remaining(deadline)?))?;
     let mut wire = Vec::new();
     for args in commands {
+        let start = wire.len();
         crate::replication::primary::wire(&mut wire, args);
+        if wire.len() - start > resp::MAX_FRAME {
+            return Err(error(
+                "ERR Time-series shard request exceeds protocol limit",
+            ));
+        }
     }
-    socket.write_all(&wire)?;
+    let mut remaining_wire = wire.as_slice();
+    while !remaining_wire.is_empty() {
+        socket.set_write_timeout(Some(remaining(deadline)?))?;
+        match socket.write(remaining_wire) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(count) => remaining_wire = &remaining_wire[count..],
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
     let mut input = Vec::new();
     let mut decoder = resp_codec::Decoder::default();
     let mut pending = commands.len();
@@ -606,6 +661,9 @@ fn request(
             .map_err(io::Error::other)?
         {
             if let Frame::Error(message) = frame {
+                if native::unsupported_command(commands[commands.len() - pending], message) {
+                    return Err(native::unsupported());
+                }
                 return Err(remote_error(message));
             }
             pending -= 1;
@@ -630,7 +688,9 @@ fn request(
     }
 }
 fn remote_error(message: &[u8]) -> io::Error {
-    if let Some(message) = message.strip_prefix(b"NOPERM ") {
+    if message.starts_with(b"CLUSTERDOWN ") || message.starts_with(b"NAZOTS_DISABLED ") {
+        error(String::from_utf8_lossy(message).into_owned())
+    } else if let Some(message) = message.strip_prefix(b"NOPERM ") {
         error(format!(
             "NOPERM Multi-keys command failed. {}",
             String::from_utf8_lossy(message)
@@ -642,29 +702,48 @@ fn remote_error(message: &[u8]) -> io::Error {
         ))
     }
 }
-fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io::Result<Vec<Row>> {
-    let run = || -> io::Result<Vec<Row>> {
+fn collect(
+    peer: &Shard,
+    query: &Request<'_>,
+    deadline: Instant,
+    user: &[u8],
+) -> io::Result<Vec<Row>> {
+    // Scoped threads do not inherit the caller's TLS. The explicit deadline
+    // also bounds CPU decoding after the final socket read has completed.
+    let _deadline = native::Deadline::enter(deadline);
+    let fetch = |native_request: bool| -> io::Result<Vec<Row>> {
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
         if !peer.password.is_empty() {
             request(&mut socket, &[&[b"AUTH", &peer.password]], deadline)?;
         }
-        let mut owned = vec![
-            query.mode.to_string().into_bytes(),
-            query.filters.len().to_string().into_bytes(),
-            u8::from(query.labels).to_string().into_bytes(),
-        ];
-        for (name, negative, values) in &query.filters {
-            owned.extend([
-                name.clone(),
-                u8::from(*negative).to_string().into_bytes(),
-                values.len().to_string().into_bytes(),
-            ]);
-            owned.extend(values.iter().cloned());
+        if query.database != 0 {
+            let database = query.database.to_string();
+            request(&mut socket, &[&[b"SELECT", database.as_bytes()]], deadline)?;
         }
-        owned.extend(query.command.iter().cloned());
-        let mut words = vec![b"EVAL_RO".as_slice(), QUERY, b"0"];
-        words.extend(owned.iter().map(Vec::as_slice));
+        let mut owned = Vec::new();
+        let milliseconds = remaining(deadline)?.as_millis().min(5_000).to_string();
+        let words = if native_request {
+            native::request_args(query, milliseconds.as_bytes())
+        } else {
+            owned.extend([
+                query.mode.to_string().into_bytes(),
+                query.filters.len().to_string().into_bytes(),
+                u8::from(query.labels).to_string().into_bytes(),
+            ]);
+            for (name, negative, values) in &query.filters {
+                owned.extend([
+                    name.clone(),
+                    u8::from(*negative).to_string().into_bytes(),
+                    values.len().to_string().into_bytes(),
+                ]);
+                owned.extend(values.iter().cloned());
+            }
+            owned.extend(query.command.iter().cloned());
+            let mut words = vec![b"EVAL_RO".as_slice(), QUERY, b"0"];
+            words.extend(owned.iter().map(Vec::as_slice));
+            words
+        };
         let check_access = query.mode != 0 || query.skip_denied;
         // Module callbacks validate the named caller's shard-local key grants.
         // Read those grants and the matching data at one remote transaction
@@ -703,9 +782,16 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
             (None, frame)
         };
         if let Frame::Error(message) = frame {
+            if native_request && native::unsupported_reply(message) {
+                return Err(native::unsupported());
+            }
             return Err(remote_error(message));
         }
-        let mut rows = parse_rows(frame, query)?;
+        let mut rows = if native_request {
+            native::parse(frame, query)?
+        } else {
+            parse_rows(frame, query)?
+        };
         if let Some(patterns) = patterns {
             let allowed = |row: &Row| {
                 patterns
@@ -720,21 +806,33 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         }
         Ok(rows)
     };
-    run().map_err(|e| {
-        if matches!(
-            e.kind(),
-            io::ErrorKind::TimedOut
-                | io::ErrorKind::WouldBlock
-                | io::ErrorKind::ConnectionRefused
-                | io::ErrorKind::UnexpectedEof
-                | io::ErrorKind::ConnectionReset
-        ) {
-            error(TIMEOUT)
-        } else {
-            e
-        }
-    })
+    // A rejected queued command can leave EXECABORT and queued replies in the
+    // old socket. Each attempt owns its connection and the same hard deadline.
+    let result = match fetch(true) {
+        Err(error) if native::is_unsupported(&error) => fetch(false),
+        result => result,
+    };
+    result
+        .and_then(|rows| {
+            check_deadline()?;
+            Ok(rows)
+        })
+        .map_err(|e| {
+            if matches!(
+                e.kind(),
+                io::ErrorKind::TimedOut
+                    | io::ErrorKind::WouldBlock
+                    | io::ErrorKind::ConnectionRefused
+                    | io::ErrorKind::UnexpectedEof
+                    | io::ErrorKind::ConnectionReset
+            ) {
+                error(TIMEOUT)
+            } else {
+                e
+            }
+        })
 }
+
 fn read_patterns(frame: Frame<'_>) -> io::Result<Vec<Vec<u8>>> {
     if matches!(frame, Frame::NullBulk | Frame::NullArray | Frame::Null) {
         return Err(error(
@@ -805,10 +903,13 @@ fn sample(frame: Frame<'_>) -> io::Result<Sample> {
     let (timestamp, value) = pair(frame)?;
     Ok((timestamp, nazo_state::native::parse_float(bytes(value)?)?))
 }
-fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
+fn parse_rows(frame: Frame<'_>, query: &Request<'_>) -> io::Result<Vec<Row>> {
     let mut rows = Vec::new();
     let mut budget = QueryBudget::default();
-    for value in array(frame)? {
+    for (i, value) in array(frame)?.into_iter().enumerate() {
+        if i.is_multiple_of(1024) {
+            check_deadline()?;
+        }
         budget.charge(2 * std::mem::size_of::<Row>())?;
         let mut values = array(value)?.into_iter();
         let key = bytes(
@@ -894,6 +995,9 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                     let time =
                         u64::try_from(time).map_err(|_| error("ERR Invalid shard timestamp"))?;
                     let values = parts.collect::<Vec<_>>();
+                    if values.len() != query.column_count {
+                        return Err(error("ERR Invalid shard sample width"));
+                    }
                     if columns.is_empty() {
                         budget.charge(
                             values

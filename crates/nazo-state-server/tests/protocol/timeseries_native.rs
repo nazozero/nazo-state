@@ -1,0 +1,340 @@
+use super::vector_capability::request;
+use super::{Frame, Limits, RespVersion, Server, decode, hello};
+use nazo_state::ByteStore;
+use nazo_state_server::EmbeddedCommands;
+use std::net::TcpStream;
+
+fn configure(socket: &mut TcpStream, own: &[u8], a: &Server, b: Option<&Server>) {
+    let address_a = format!("@{}", a.address);
+    let address_b = b.map(|server| format!("@{}", server.address));
+    let ranges = if b.is_some() { b"2".as_slice() } else { b"1" };
+    let mut command = vec![
+        b"TIMESERIES.CLUSTERSET".as_slice(),
+        b"HASHFUNC",
+        b"CRC16",
+        b"NUMSLOTS",
+        b"16384",
+        b"MYID",
+        own,
+        b"RANGES",
+        ranges,
+        b"SHARD",
+        b"a",
+        b"ADDR",
+        address_a.as_bytes(),
+        b"MASTER",
+    ];
+    if let Some(address_b) = &address_b {
+        command.extend([
+            b"SHARD".as_slice(),
+            b"b",
+            b"ADDR",
+            address_b.as_bytes(),
+            b"MASTER",
+        ]);
+    }
+    assert_eq!(request(socket, RespVersion::Resp2, &command), b"+OK\r\n");
+}
+
+#[test]
+fn native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases() {
+    let coordinator = Server::start(None);
+    let peer = Server::start(None);
+    let mut control = coordinator.connect();
+    let mut remote = peer.connect();
+    let store = ByteStore::new(4);
+    let oracle = EmbeddedCommands::memory(&store);
+    let mut expected = oracle.connect(RespVersion::Resp2);
+    // The same logical key has different values in DB0 and DB7.
+    for (database, value) in [(b"0".as_slice(), b"7".as_slice()), (b"7", b"42")] {
+        assert_eq!(
+            request(&mut control, RespVersion::Resp2, &[b"SELECT", database]),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            expected.command(&[b"SELECT", database]).unwrap(),
+            b"+OK\r\n"
+        );
+        let command = [
+            b"TS.ADD".as_slice(),
+            b"local",
+            b"1",
+            value,
+            b"LABELS",
+            b"site",
+            b"local",
+            b"region",
+            b"east",
+        ];
+        assert_eq!(
+            request(&mut control, RespVersion::Resp2, &command),
+            expected.command(&command).unwrap()
+        );
+    }
+    configure(&mut control, b"a", &coordinator, None);
+    for database in [b"0".as_slice(), b"7"] {
+        request(&mut control, RespVersion::Resp2, &[b"SELECT", database]);
+        expected.command(&[b"SELECT", database]).unwrap();
+        let query = [
+            b"TS.MGET".as_slice(),
+            b"WITHLABELS",
+            b"FILTER",
+            b"site=local",
+        ];
+        assert_eq!(
+            request(&mut control, RespVersion::Resp2, &query),
+            expected.command(&query).unwrap()
+        );
+    }
+    // Populate only the other shard, including an open bucket whose early
+    // contributions have been physically removed from source retention.
+    for database in [b"0".as_slice(), b"7"] {
+        assert_eq!(
+            request(&mut remote, RespVersion::Resp2, &[b"SELECT", database]),
+            b"+OK\r\n"
+        );
+        expected.command(&[b"SELECT", database]).unwrap();
+        let command = [
+            b"TS.ADD".as_slice(),
+            b"remote-db",
+            b"3",
+            database,
+            b"LABELS",
+            b"site",
+            b"data",
+        ];
+        assert_eq!(
+            request(&mut remote, RespVersion::Resp2, &command),
+            expected.command(&command).unwrap()
+        );
+    }
+    let t = 9_007_199_254_740_993u64.to_string();
+    let mut seed = |command: &[&[u8]]| {
+        let actual = request(&mut remote, RespVersion::Resp2, command);
+        let expected = expected.command(command).unwrap();
+        assert!(!expected.starts_with(b"-"), "{command:?}: {expected:?}");
+        assert_eq!(actual, expected);
+    };
+    seed(&[
+        b"TS.CREATE",
+        b"source",
+        b"UNCOMPRESSED",
+        b"CHUNK_SIZE",
+        b"48",
+        b"RETENTION",
+        b"1",
+        b"LABELS",
+        b"site",
+        b"source",
+        b"region",
+        b"east",
+    ]);
+    for (destination, aggregate) in [
+        (b"sum".as_slice(), b"sum".as_slice()),
+        (b"average", b"avg"),
+        (b"weighted", b"twa"),
+    ] {
+        seed(&[
+            b"TS.CREATE",
+            destination,
+            b"LABELS",
+            b"site",
+            b"rollup",
+            b"region",
+            b"east",
+        ]);
+        seed(&[
+            b"TS.CREATERULE",
+            b"source",
+            destination,
+            b"AGGREGATION",
+            aggregate,
+            b"1000",
+            t.as_bytes(),
+        ]);
+    }
+    for (i, value) in [b"1".as_slice(), b"-0", b"3", b"nan", b"5", b"-1", b"7"]
+        .into_iter()
+        .enumerate()
+    {
+        let timestamp = (9_007_199_254_740_993u64 + i as u64 * 10).to_string();
+        seed(&[b"TS.ADD", b"source", timestamp.as_bytes(), value]);
+    }
+    for i in 0..64 {
+        let timestamp = i.to_string();
+        let value = if i % 3 == 0 {
+            "nan".to_owned()
+        } else {
+            i.to_string()
+        };
+        seed(&[
+            b"TS.ADD",
+            b"plain",
+            timestamp.as_bytes(),
+            value.as_bytes(),
+            b"LABELS",
+            b"site",
+            b"plain",
+            b"region",
+            b"west",
+        ]);
+    }
+    configure(&mut control, b"a", &coordinator, Some(&peer));
+    configure(&mut remote, b"b", &coordinator, Some(&peer));
+    let queries: Vec<Vec<&[u8]>> = vec![
+        vec![b"TS.QUERYINDEX", b"site=(source,rollup,plain,local,data)"],
+        vec![b"TS.QUERYLABELS", b"LABELS"],
+        vec![b"TS.QUERYLABELS", b"VALUES", b"site"],
+        vec![
+            b"TS.MGET",
+            b"LATEST",
+            b"WITHLABELS",
+            b"FILTER",
+            b"site=rollup",
+        ],
+        vec![
+            b"TS.MGET",
+            b"LATEST",
+            b"SELECTED_LABELS",
+            b"missing",
+            b"site",
+            b"FILTER",
+            b"site=rollup",
+        ],
+        vec![
+            b"TS.MRANGE",
+            b"-",
+            b"+",
+            b"LATEST",
+            b"FILTER",
+            b"site=rollup",
+        ],
+        vec![
+            b"TS.MREVRANGE",
+            b"-",
+            b"+",
+            b"LATEST",
+            b"COUNT",
+            b"1",
+            b"FILTER",
+            b"site=rollup",
+        ],
+        vec![
+            b"TS.MRANGE",
+            t.as_bytes(),
+            b"+",
+            b"LATEST",
+            b"ALIGN",
+            t.as_bytes(),
+            b"AGGREGATION",
+            b"sum,avg",
+            b"4",
+            b"COUNT",
+            b"1",
+            b"FILTER",
+            b"site=rollup",
+        ],
+        vec![
+            b"TS.MRANGE",
+            b"-",
+            b"+",
+            b"AGGREGATION",
+            b"min,countnan",
+            b"1",
+            b"COUNT",
+            b"0",
+            b"FILTER",
+            b"site=plain",
+        ],
+        vec![
+            b"TS.MRANGE",
+            b"-",
+            b"+",
+            b"AGGREGATION",
+            b"min,countnan",
+            b"1",
+            b"COUNT",
+            b"3",
+            b"FILTER",
+            b"site=plain",
+        ],
+        vec![
+            b"TS.MREVRANGE",
+            b"-",
+            b"+",
+            b"AGGREGATION",
+            b"min,countnan",
+            b"1",
+            b"COUNT",
+            b"3",
+            b"FILTER",
+            b"site=plain",
+        ],
+        vec![
+            b"TS.MRANGE",
+            b"-",
+            b"+",
+            b"AGGREGATION",
+            b"sum,avg",
+            b"2",
+            b"EMPTY",
+            b"COUNT",
+            b"3",
+            b"FILTER",
+            b"site=plain",
+        ],
+        vec![
+            b"TS.MRANGE",
+            b"-",
+            b"+",
+            b"LATEST",
+            b"FILTER",
+            b"site=rollup",
+            b"GROUPBY",
+            b"region",
+            b"REDUCE",
+            b"sum",
+        ],
+        vec![b"TS.MGET", b"WITHLABELS", b"FILTER", b"site=(local,data)"],
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut client = coordinator.connect();
+        hello(&mut client, version);
+        let mut expected = oracle.connect(version);
+        assert_eq!(
+            request(&mut client, version, &[b"SELECT", b"7"]),
+            b"+OK\r\n"
+        );
+        expected.command(&[b"SELECT", b"7"]).unwrap();
+        for query in &queries {
+            let actual = request(&mut client, version, query);
+            let expected = expected.command(query).unwrap();
+            assert!(
+                !actual.starts_with(b"-"),
+                "{query:?}: {}",
+                String::from_utf8_lossy(&actual)
+            );
+            assert_eq!(actual, expected, "{query:?}");
+        }
+        request(&mut client, version, &[b"SELECT", b"0"]);
+        expected.command(&[b"SELECT", b"0"]).unwrap();
+        let query = [
+            b"TS.MGET".as_slice(),
+            b"WITHLABELS",
+            b"FILTER",
+            b"site=(local,data)",
+        ];
+        assert_eq!(
+            request(&mut client, version, &query),
+            expected.command(&query).unwrap()
+        );
+    }
+    let info = request(&mut remote, RespVersion::Resp2, &[b"INFO", b"COMMANDSTATS"]);
+    let (Frame::Bulk(info), _) = decode(&info, RespVersion::Resp2, Limits::default())
+        .unwrap()
+        .unwrap()
+    else {
+        panic!("invalid INFO")
+    };
+    assert!(!String::from_utf8_lossy(info).contains("cmdstat_eval"));
+}

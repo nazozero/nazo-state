@@ -156,7 +156,7 @@ fn topology<E: Engine>(engine: &E) -> io::Result<Option<(&Coordinator, Topology)
     let Some(coordinator) = engine.time_series_cluster() else {
         return Ok(None);
     };
-    let topology = coordinator.topology();
+    let topology = coordinator.topology()?;
     if !topology.distributed() {
         return Ok(None);
     }
@@ -193,9 +193,10 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    local: bool,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_inner(engine, verb, a, out, v);
+    let result = execute_inner(engine, verb, a, out, v, local);
     finish(result, out, start)
 }
 fn execute_inner<E: Engine>(
@@ -204,6 +205,7 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    local: bool,
 ) -> io::Result<()> {
     let only = verb == b"TS.QUERYINDEX";
     let get = verb == b"TS.MGET";
@@ -309,7 +311,7 @@ fn execute_inner<E: Engine>(
     if !matchers.iter().any(|m| !m.negative && !m.values.is_empty()) {
         return Err(invalid("ERR TSDB: please provide at least one matcher"));
     }
-    let remote = topology(engine)?;
+    let remote = if local { None } else { topology(engine)? };
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
@@ -319,7 +321,7 @@ fn execute_inner<E: Engine>(
     if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
         engine.visit_live_rows(&mut |key, value| {
             visited += 1;
-            if remote.is_some() && visited.is_multiple_of(1024) {
+            if visited.is_multiple_of(1024) {
                 crate::timeseries_cluster::check_deadline()?;
             }
             if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
@@ -356,7 +358,11 @@ fn execute_inner<E: Engine>(
                 } else if get {
                     view.last.into_iter().collect()
                 } else if multi {
-                    columns = Some(selection.columns(&view, lo, hi)?);
+                    let mut values = selection.columns(&view, lo, hi)?;
+                    if local {
+                        trim_columns(&mut values, selection.count, rev)?;
+                    }
+                    columns = Some(values);
                     Vec::new()
                 } else {
                     selection.rows(&view, lo, hi, rev)?
@@ -393,7 +399,11 @@ fn execute_inner<E: Engine>(
         hit.samples = if get {
             view.meta.latest.or(view.last).into_iter().collect()
         } else if multi {
-            hit.columns = Some(selection.columns(&view, lo, hi)?);
+            let mut columns = selection.columns(&view, lo, hi)?;
+            if local {
+                trim_columns(&mut columns, selection.count, rev)?;
+            }
+            hit.columns = Some(columns);
             Vec::new()
         } else {
             selection.rows(&view, lo, hi, rev)?
@@ -418,6 +428,8 @@ fn execute_inner<E: Engine>(
         };
         command.extend(opts.iter().map(|option| option.to_vec()));
         let request = Request {
+            operation: a,
+            database: engine.replication_database(),
             mode: if only {
                 0
             } else if get {
@@ -426,6 +438,17 @@ fn execute_inner<E: Engine>(
                 2
             },
             multi,
+            column_count: if multi {
+                selection
+                    .agg
+                    .as_ref()
+                    .unwrap()
+                    .0
+                    .split(|&byte| byte == b',')
+                    .count()
+            } else {
+                0
+            },
             labels: !only && (selector.all || !selector.keys.is_empty() || groupby.is_some()),
             skip_denied: false,
             filters: filters(&matchers),
@@ -464,6 +487,9 @@ fn execute_inner<E: Engine>(
             }
             hits.push(hit);
         }
+    }
+    if local {
+        return emit_local(out, &hits);
     }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
@@ -571,14 +597,143 @@ fn execute_inner<E: Engine>(
     Ok(())
 }
 
+fn emit_local(out: &mut Vec<u8>, hits: &[Hit]) -> io::Result<()> {
+    crate::timeseries_cluster::native::begin(out, hits.len())?;
+    for hit in hits {
+        crate::timeseries_cluster::native::row(
+            out,
+            &hit.key,
+            &hit.labels,
+            &hit.samples,
+            hit.columns.as_deref(),
+        )?;
+    }
+    Ok(())
+}
+
+/// COUNT applies to the aligned union, not independently to each aggregation.
+/// Find its boundary with O(number of columns) temporary storage, then retain
+/// the selected timestamps. Normalizing duplicate timestamps keeps the last
+/// value, exactly as read::aligned does. Release discarded storage before a
+/// Hit enters the retained-result budget, not just before its wire encoding.
+fn trim_columns(
+    columns: &mut [Vec<Sample>],
+    count: Option<usize>,
+    reverse: bool,
+) -> io::Result<()> {
+    crate::timeseries_cluster::check_deadline()?;
+    if count == Some(0) {
+        for column in columns {
+            *column = Vec::new();
+        }
+        return Ok(());
+    }
+    for column in columns.iter_mut() {
+        let mut ascending = true;
+        for (i, pair) in column.windows(2).enumerate() {
+            if i.is_multiple_of(1024) {
+                crate::timeseries_cluster::check_deadline()?;
+            }
+            ascending &= pair[0].0 < pair[1].0;
+        }
+        if !ascending {
+            // Decodable imported data need not have been produced by the
+            // normal append path. Stable sorting preserves the last value
+            // for duplicate timestamps, just as read::aligned does.
+            column.sort_by_key(|sample| sample.0);
+            let mut keep = 0usize;
+            for at in 0..column.len() {
+                if at.is_multiple_of(1024) {
+                    crate::timeseries_cluster::check_deadline()?;
+                }
+                let sample = column[at];
+                if keep > 0 && column[keep - 1].0 == sample.0 {
+                    column[keep - 1] = sample;
+                } else {
+                    column[keep] = sample;
+                    keep += 1;
+                }
+            }
+            if keep < column.len() {
+                column.truncate(keep);
+                *column = std::mem::take(column).into_boxed_slice().into_vec();
+            }
+        }
+    }
+    let Some(limit) = count else {
+        return crate::timeseries_cluster::check_deadline();
+    };
+    let total = columns
+        .iter()
+        .fold(0usize, |total, column| total.saturating_add(column.len()));
+    if limit >= total {
+        return crate::timeseries_cluster::check_deadline();
+    }
+    let priority = |timestamp: u64| {
+        if reverse {
+            timestamp
+        } else {
+            u64::MAX - timestamp
+        }
+    };
+    let mut heap = std::collections::BinaryHeap::with_capacity(columns.len());
+    for (column, values) in columns.iter().enumerate() {
+        if !values.is_empty() {
+            let at = if reverse { values.len() - 1 } else { 0 };
+            heap.push((priority(values[at].0), column, at));
+        }
+    }
+    let (mut previous, mut distinct, mut visited, mut boundary) = (None, 0usize, 0usize, None);
+    while let Some((_, column, at)) = heap.pop() {
+        if visited.is_multiple_of(1024) {
+            crate::timeseries_cluster::check_deadline()?;
+        }
+        visited += 1;
+        let timestamp = columns[column][at].0;
+        if previous != Some(timestamp) {
+            distinct += 1;
+            if distinct == limit {
+                boundary = Some(timestamp);
+                break;
+            }
+            previous = Some(timestamp);
+        }
+        let next = if reverse {
+            at.checked_sub(1)
+        } else {
+            (at + 1 < columns[column].len()).then_some(at + 1)
+        };
+        if let Some(next) = next {
+            heap.push((priority(columns[column][next].0), column, next));
+        }
+    }
+    if let Some(boundary) = boundary {
+        for column in columns {
+            let previous = column.len();
+            column.retain(|&(timestamp, _)| {
+                if reverse {
+                    timestamp >= boundary
+                } else {
+                    timestamp <= boundary
+                }
+            });
+            if column.len() < previous {
+                *column = std::mem::take(column).into_boxed_slice().into_vec();
+            }
+        }
+    }
+    crate::timeseries_cluster::check_deadline()
+}
+
 pub(super) fn label_values<E: Engine>(
     engine: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    local: bool,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = label_values_inner(engine, a, out, v);
+    let result = label_values_inner(engine, a, out, v, local);
     finish(result, out, start)
 }
 fn label_values_inner<E: Engine>(
@@ -586,6 +741,7 @@ fn label_values_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    local: bool,
 ) -> io::Result<()> {
     let all = eq(a.at(1), b"LABELS");
     if !all && !eq(a.at(1), b"VALUES") {
@@ -613,15 +769,16 @@ fn label_values_inner<E: Engine>(
             return Err(invalid("ERR TSDB: please provide at least one matcher"));
         }
     }
-    let remote = topology(engine)?;
+    let remote = if local { None } else { topology(engine)? };
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut words = std::collections::BTreeSet::new();
+    let mut hits = Vec::new();
     let mut visited = 0usize;
     if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
         engine.visit_live_rows(&mut |key, value| {
             visited += 1;
-            if remote.is_some() && visited.is_multiple_of(1024) {
+            if visited.is_multiple_of(1024) {
                 crate::timeseries_cluster::check_deadline()?;
             }
             if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
@@ -632,6 +789,22 @@ fn label_values_inner<E: Engine>(
             }
             let view = TimeSeries::open(value)?;
             if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
+                if local {
+                    let hit = Hit {
+                        key: key.to_vec(),
+                        labels: view
+                            .meta
+                            .labels
+                            .iter()
+                            .map(|&(name, value)| (name.to_vec(), value.to_vec()))
+                            .collect(),
+                        samples: Vec::new(),
+                        columns: None,
+                    };
+                    budget.charge(hit.owned_bytes())?;
+                    hits.push(hit);
+                    return Ok(());
+                }
                 for (label, val) in view.meta.labels {
                     if let Some(word) = if all {
                         Some(label)
@@ -649,8 +822,11 @@ fn label_values_inner<E: Engine>(
     }
     if let Some((coordinator, topology)) = &remote {
         let request = Request {
+            operation: a,
+            database: engine.replication_database(),
             mode: 0,
             multi: false,
+            column_count: 0,
             labels: true,
             skip_denied: true,
             filters: filters(&matchers),
@@ -670,6 +846,9 @@ fn label_values_inner<E: Engine>(
             }
         }
     }
+    if local {
+        return emit_local(out, &hits);
+    }
     count(
         out,
         if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -681,3 +860,6 @@ fn label_values_inner<E: Engine>(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod native_tests;

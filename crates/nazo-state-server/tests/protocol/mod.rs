@@ -2,6 +2,8 @@ mod probabilistic_capability;
 mod search;
 mod sentinel;
 mod timeseries_capability;
+#[cfg(feature = "timeseries")]
+mod timeseries_native;
 mod vector;
 mod vector_capability;
 use super::{Directory, Server, expect, frame};
