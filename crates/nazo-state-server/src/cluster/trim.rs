@@ -13,7 +13,7 @@ impl Cluster {
             // both paths, avoiding an inverse order with a standalone TRIMSLOTS.
             let source = self.state_source();
             let state = source.lock().unwrap();
-            if !crate::replication::replaying() && state.own.master.is_none() {
+            if !crate::replay::replaying() && state.own.master.is_none() {
                 for &(first, last) in ranges {
                     for slot in first..=last {
                         if owns(&state.own, slot) || state.importing.contains_key(&slot) {

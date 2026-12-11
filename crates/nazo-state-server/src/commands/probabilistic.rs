@@ -92,7 +92,7 @@ fn execute_inner<E: Engine>(
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let seeded = matches!(verb, b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED");
-    if seeded && !crate::replication::replaying() {
+    if seeded && !crate::replay::replaying() {
         return Ok(false);
     }
     if n < 2 {

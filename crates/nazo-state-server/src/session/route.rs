@@ -171,7 +171,7 @@ mod tests {
                 assert_eq!(
                     route == Route::Blocking,
                     crate::blocking_list::is_command(verb)
-                        || crate::replication::is_wait(verb)
+                        || crate::acknowledgement::is_wait(verb)
                         || [
                             b"XREAD".as_slice(),
                             b"XREADGROUP",

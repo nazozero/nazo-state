@@ -33,8 +33,8 @@ pub(super) fn request(
 ) -> io::Result<Vec<u8>> {
     let mut socket = TcpStream::connect_timeout(&address, remaining(deadline)?)?;
     let mut wire = Vec::new();
-    crate::replication::primary::wire(&mut wire, &[b"AUTH", b"internal connection", secret]);
-    crate::replication::primary::wire(&mut wire, command);
+    crate::resp::command(&mut wire, &[b"AUTH", b"internal connection", secret]);
+    crate::resp::command(&mut wire, command);
     if wire.len() > resp::MAX_FRAME {
         return Err(io::Error::other(
             "Search shard request exceeds service limit",

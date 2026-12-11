@@ -1,4 +1,5 @@
 //! RESP command sessions over the native store, in process or over TCP.
+mod acknowledgement;
 mod acl;
 mod admission;
 mod blocking_list;
@@ -14,7 +15,9 @@ mod debug;
 mod diagnostics;
 mod embedded;
 mod engine;
+mod hash_slot;
 mod himport;
+mod identity;
 mod keyspace;
 mod limits;
 mod lolwut;
@@ -25,10 +28,13 @@ mod persistence;
 mod pipeline;
 mod published;
 mod pubsub;
+mod rdb;
 mod reactor;
+mod replay;
 mod replication;
 mod resp;
 pub mod resp_codec;
+mod runtime;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
 mod search;
@@ -40,10 +46,11 @@ mod shutdown;
 mod sync_group;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
+mod topology;
 mod transaction;
 mod transfer;
 
-use engine::{Engine, Memory, Persisted, ReadReply, execute_with_reply};
+use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -755,7 +762,7 @@ impl Connection {
                     _admission.during_script()
                         || crate::search_cluster::unlocked(waiters, args)
                         || crate::persistence::unlocked(args)
-                        || crate::replication::is_wait(args.at(0))
+                        || crate::acknowledgement::is_wait(args.at(0))
                         || [
                             b"ROLE".as_slice(),
                             b"INFO",

@@ -408,7 +408,7 @@ fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
         }
     }
 }
-use crate::replication::rdb::{crc64, length, lzf, take};
+use crate::rdb::{crc64, length, lzf, take};
 
 /// An isolated catalog for full synchronization. Loading source may execute
 /// library initialization, so both the VMs and codec settings must remain

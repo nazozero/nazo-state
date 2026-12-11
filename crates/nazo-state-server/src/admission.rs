@@ -188,7 +188,7 @@ impl Drop for StopAccept<'_> {
     }
 }
 
-pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
+pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
     listener: TcpListener,
     db: E,
     limit: usize,
@@ -216,8 +216,7 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
         poll
     };
     let broker = nazo_state::pubsub::PubSub::default();
-    let (db, waiters) =
-        crate::replication::follower::bind(db, listener.local_addr()?, broker.clone())?;
+    let (db, waiters) = crate::runtime::bind(db, listener.local_addr()?, broker.clone())?;
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
@@ -237,18 +236,20 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
                     .spawn_scoped(scope, move || {
-                        if E::MAY_BLOCK {
+                        if <E::View<'static> as Engine>::MAY_BLOCK {
                             crate::sync_group::bind_worker(id);
                         }
                         let _stop = StopAccept(stop);
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
-                        reactor::run(source, db, broker, waiters, capacity, id == 0, || {
-                            #[cfg(target_os = "linux")]
-                            let placement = (bound, unsafe { libc::gettid() });
-                            #[cfg(not(target_os = "linux"))]
-                            let placement = ();
-                            initialized.send(placement).map_err(io::Error::other)
+                        db.with_engine(|db| {
+                            reactor::run(source, db, broker, waiters, capacity, id == 0, || {
+                                #[cfg(target_os = "linux")]
+                                let placement = (bound, unsafe { libc::gettid() });
+                                #[cfg(not(target_os = "linux"))]
+                                let placement = ();
+                                initialized.send(placement).map_err(io::Error::other)
+                            })
                         })
                     })?,
             );
@@ -288,7 +289,7 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
                 result => break result.map(|(s, _)| s),
             }
         };
-        let result = dispatch::<E>(next_socket, &mut workers, &waiters);
+        let result = dispatch::<E::View<'static>>(next_socket, &mut workers, &waiters);
         drop(workers); // EOF wakes every surviving worker.
         for join in joins {
             join.join()

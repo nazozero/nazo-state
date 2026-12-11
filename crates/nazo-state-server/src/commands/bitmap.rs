@@ -55,7 +55,7 @@ pub(super) fn run<E: Engine>(
     ver: RespVersion,
 ) -> io::Result<bool> {
     let n = a.len();
-    if name == b"BITCONVERT" && crate::replication::replaying() {
+    if name == b"BITCONVERT" && crate::replay::replaying() {
         if n != 2 {
             resp::wrong_arity(out, name);
         } else {
@@ -148,7 +148,7 @@ pub(super) fn run<E: Engine>(
         }
         for field in &operations {
             if field.offset > i64::MAX as u64
-                || !crate::replication::replaying()
+                || !crate::replay::replaying()
                     && field.offset / 8 >= engine.bitmap_max_bytes() as u64
             {
                 return Err(invalid("ERR bit offset is not an integer or out of range"));
@@ -157,7 +157,7 @@ pub(super) fn run<E: Engine>(
         let result = db.bitfields(
             a.at(1),
             &operations,
-            if crate::replication::replaying() {
+            if crate::replay::replaying() {
                 usize::MAX
             } else {
                 engine.bitmap_max_bytes().saturating_add(8)
@@ -216,7 +216,7 @@ pub(super) fn run<E: Engine>(
             n >= 5,
         )?;
         int(out, result);
-    } else if name == b"BITOP" || name == b"BITROAROP" && crate::replication::replaying() {
+    } else if name == b"BITOP" || name == b"BITROAROP" && crate::replay::replaying() {
         if n < 4 {
             resp::wrong_arity(out, name);
             return Ok(true);
@@ -264,7 +264,7 @@ pub(super) fn run<E: Engine>(
             let result = bitmap_operation(
                 &inputs,
                 &op,
-                name == b"BITROAROP" || engine.bitmap_roaring() && !crate::replication::replaying(),
+                name == b"BITROAROP" || engine.bitmap_roaring() && !crate::replay::replaying(),
                 engine.bitmap_max_bytes(),
             )?;
             let len = if let Some(raw) = &result {
@@ -291,7 +291,7 @@ pub(super) fn run<E: Engine>(
 pub(super) fn offset(raw: &[u8], limit: usize) -> io::Result<u64> {
     integer::<i64>(raw)
         .ok()
-        .filter(|&n| n >= 0 && (crate::replication::replaying() || (n as u64 / 8) < limit as u64))
+        .filter(|&n| n >= 0 && (crate::replay::replaying() || (n as u64 / 8) < limit as u64))
         .map(|n| n as u64)
         .ok_or_else(|| invalid("ERR bit offset is not an integer or out of range"))
 }

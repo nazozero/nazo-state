@@ -93,10 +93,10 @@ impl Flags {
         };
         let keys = crate::commands::key_arguments(args, 0).unwrap_or_default();
         if let Some((first, _)) = keys.first() {
-            let slot = crate::cluster::slot(first);
+            let slot = crate::hash_slot::slot(first);
             if keys
                 .iter()
-                .any(|(key, _)| crate::cluster::slot(key) != slot)
+                .any(|(key, _)| crate::hash_slot::slot(key) != slot)
             {
                 crate::resp::error(
                     out,

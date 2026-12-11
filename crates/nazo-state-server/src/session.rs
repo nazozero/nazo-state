@@ -90,7 +90,7 @@ pub(super) enum Blocked {
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
     ScriptRoute(crate::script::route::Pending),
-    Replicas(crate::replication::Wait),
+    Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
@@ -866,7 +866,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
     ) -> io::Result<()> {
-        debug_assert!(crate::replication::replaying());
+        debug_assert!(crate::replay::replaying());
         debug_assert!(self.transaction.is_none());
         let mut transaction = crate::transaction::Transaction::default();
         transaction.queue(args, out);
@@ -1356,8 +1356,8 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = a.at(0);
-        if crate::replication::is_wait(word) {
-            if let Some(wait) = crate::replication::wait(
+        if crate::acknowledgement::is_wait(word) {
+            if let Some(wait) = crate::acknowledgement::wait(
                 a,
                 true,
                 Some(delivery.waiters.primary.clone()),
@@ -1624,7 +1624,7 @@ impl Session {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
                 let selected = if delivery.waiters.cluster.is_some() {
-                    crate::cluster::select_database(a.at(1)).map(|()| 0)
+                    crate::hash_slot::select_database(a.at(1)).map(|()| 0)
                 } else {
                     delivery.waiters.databases.select(a.at(1))
                 };

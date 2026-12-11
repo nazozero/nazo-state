@@ -3,7 +3,7 @@
 //! native store owns its Memory/Write/Sync durability contract.
 use crate::{
     database::{Database, DatabaseLimit},
-    engine::{self, Engine, Persisted},
+    engine::{self, Engine, PersistedView},
     resp::{Args, Decoder, Frame},
     resp_codec::RespVersion,
     session::{Delivery, Session, Waiters},
@@ -13,8 +13,8 @@ use std::io;
 
 enum Storage<'a> {
     Memory(&'a ByteStore),
-    Sync(Persisted<true, &'a DurableStore>),
-    Write(Persisted<false, &'a WriteStore>),
+    Sync(PersistedView<'a, true>),
+    Write(PersistedView<'a, false>),
 }
 
 /// Create one runtime per service and open connections on it. The script cache,
@@ -30,10 +30,10 @@ impl<'a> EmbeddedCommands<'a> {
         Self::new(Storage::Memory(store))
     }
     pub fn write(store: &'a WriteStore) -> Self {
-        Self::new(Storage::Write(Persisted::borrowed(store)))
+        Self::new(Storage::Write(PersistedView::borrowed(store)))
     }
     pub fn sync(store: &'a DurableStore) -> Self {
-        Self::new(Storage::Sync(Persisted::borrowed(store)))
+        Self::new(Storage::Sync(PersistedView::borrowed(store)))
     }
     fn new(store: Storage<'a>) -> Self {
         let broker = PubSub::default();
@@ -312,7 +312,7 @@ fn dispatch_inner<E: Engine>(
             .is_some_and(crate::client::pause::Admission::during_script)
             && !crate::persistence::unlocked(args)
             && !crate::search_cluster::unlocked(waiters, args)
-            && !crate::replication::is_wait(args.at(0))
+            && !crate::acknowledgement::is_wait(args.at(0))
             && ![
                 b"ROLE".as_slice(),
                 b"INFO",

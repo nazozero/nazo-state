@@ -4,10 +4,8 @@ use std::path::{Path, PathBuf};
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "nazo-embedded-native-{}",
-            crate::replication::primary::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("nazo-embedded-native-{}", crate::identity::new()));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }

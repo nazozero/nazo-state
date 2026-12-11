@@ -130,7 +130,7 @@ impl Engine for Memory {
             }
             Ok((edits, result))
         };
-        if crate::replication::replaying() {
+        if crate::replay::replaying() {
             self.transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
         } else {
             self.transaction_scope_with_publish(apply, crate::client::tracking::published)

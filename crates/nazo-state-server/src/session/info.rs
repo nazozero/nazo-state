@@ -35,7 +35,7 @@ pub(crate) fn run(
     if section(b"SERVER") {
         let (id, port) = shared
             .server_info
-            .get_or_init(|| (crate::replication::primary::id(), 0));
+            .get_or_init(|| (crate::identity::new(), 0));
         text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel_mode(){"sentinel"}else if shared.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
         text.push_str(&shared.shutdown.info());
     }

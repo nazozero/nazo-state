@@ -146,7 +146,7 @@ fn full_sync_keeps_metadata_reachable(active: bool) {
     let source = Memory::new(4);
     Engine::put(&source, b"incoming", b"committed", None).unwrap();
     let snapshot = Engine::command_scope(&source, |read| {
-        Ok((Vec::new(), super::super::primary::State::snapshot(read)?))
+        Ok((Vec::new(), crate::rdb::snapshot(read)?))
     })
     .unwrap();
     let (address, sent, finish, upstream) = upstream(snapshot);

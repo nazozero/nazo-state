@@ -46,7 +46,7 @@ impl<'a> ScopeRows<'a> {
                 offset: 0,
                 tracking_keys: None,
                 expired: BTreeMap::new(),
-                replay: crate::replication::replaying(),
+                replay: crate::replay::replaying(),
             },
         }
     }
@@ -429,7 +429,7 @@ impl Transaction {
                 }
                 if matches!(command.keys, Keys::Select) {
                     let selected_id = if waiters.cluster.is_some() {
-                        crate::cluster::select_database(args.at(1)).map(|()| 0)
+                        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                     } else {
                         waiters.databases.select(args.at(1))
                     };
@@ -514,8 +514,8 @@ impl Transaction {
                     }
                     continue;
                 }
-                if crate::replication::is_wait(args.at(0)) {
-                    crate::replication::wait(
+                if crate::acknowledgement::is_wait(args.at(0)) {
+                    crate::acknowledgement::wait(
                         args,
                         false,
                         Some(waiters.primary.clone()),

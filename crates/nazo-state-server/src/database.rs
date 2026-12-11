@@ -622,3 +622,13 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_pairs(entries, |pairs| self.engine.replace_many(pairs))
     }
 }
+
+pub(crate) fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
+    if k.first() != Some(&255) {
+        return Ok((0, k));
+    }
+    let (db, key) = k[1..]
+        .split_first_chunk::<8>()
+        .ok_or_else(|| io::Error::other("unsupported service metadata in replication snapshot"))?;
+    Ok((u64::from_be_bytes(*db), key))
+}

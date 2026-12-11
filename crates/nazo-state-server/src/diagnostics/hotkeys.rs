@@ -207,7 +207,7 @@ impl Stats {
         s.all_bytes = s.all_bytes.saturating_add(bytes);
         let selected = s.slots.as_ref().is_none_or(|slots| {
             slots
-                .binary_search(&crate::cluster::slot(keys[0].0))
+                .binary_search(&crate::hash_slot::slot(keys[0].0))
                 .is_ok()
         });
         if !selected {

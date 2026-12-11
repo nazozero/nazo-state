@@ -1,4 +1,5 @@
 //! Actual downstream sessions, byte offsets and bounded PSYNC history.
+use crate::{database::unpack, identity::new as id, rdb::deadline, resp::command as wire};
 use crate::{
     engine::Engine,
     resp::{self, Args},
@@ -12,7 +13,7 @@ use std::{
         atomic::{AtomicBool, AtomicI64, Ordering},
     },
     thread,
-    time::{Duration, UNIX_EPOCH},
+    time::Duration,
 };
 const BACKLOG: usize = 1 << 20;
 #[derive(Clone, Copy)]
@@ -165,44 +166,18 @@ pub(crate) struct Options {
     pub(crate) eof: bool,
     pub(crate) psync2: bool,
 }
+impl From<Options> for crate::rdb::SnapshotOptions {
+    fn from(options: Options) -> Self {
+        Self {
+            exclude_data: options.exclude_data,
+            exclude_functions: options.exclude_functions,
+            no_checksum: options.no_checksum,
+        }
+    }
+}
 struct Feedback {
     ack: Option<i64>,
     last_ack: std::time::Instant,
-}
-pub(crate) fn wire(out: &mut Vec<u8>, args: &[&[u8]]) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', args.len() as i64));
-    for s in args {
-        resp::bulk(out, Some(s));
-    }
-}
-pub(crate) fn unpack(k: &[u8]) -> io::Result<(u64, &[u8])> {
-    if k.first() != Some(&255) {
-        return Ok((0, k));
-    }
-    let (db, key) = k[1..]
-        .split_first_chunk::<8>()
-        .ok_or_else(|| io::Error::other("unsupported service metadata in replication snapshot"))?;
-    Ok((u64::from_be_bytes(*db), key))
-}
-fn deadline(at: Option<std::time::Instant>) -> io::Result<Option<u64>> {
-    at.map(|at| {
-        crate::engine::clock()
-            .sample_at(at)
-            .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-            .and_then(|value| u64::try_from(value.as_millis()).ok())
-            .ok_or_else(|| io::Error::other("invalid replication TTL"))
-    })
-    .transpose()
-}
-pub(crate) fn id() -> String {
-    use sha1::{Digest, Sha1};
-    use std::hash::{BuildHasher, RandomState};
-    let rng = RandomState::new();
-    let mut hash = Sha1::new();
-    for i in 0..4 {
-        hash.update(rng.hash_one(i).to_le_bytes());
-    }
-    format!("{:x}", hash.finalize())
 }
 impl State {
     pub(crate) fn offset(&self) -> i64 {
@@ -262,7 +237,7 @@ impl State {
                 }
                 continue;
             }
-            if super::rdb::search::metadata(physical) {
+            if crate::rdb::search::metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
             }
             let (database, key) = unpack(physical)?;
@@ -271,8 +246,8 @@ impl State {
                 selected = Some(database);
             }
             if let Some(row) = row {
-                let data = super::rdb::object_at(row.value, key, true)?;
-                let dump = super::rdb::dump(&data);
+                let data = crate::rdb::object_at(row.value, key, true)?;
+                let dump = crate::rdb::dump(&data);
                 wire(
                     &mut fallback,
                     &[
@@ -316,85 +291,6 @@ impl State {
         self.id = id();
         self.backlog.clear();
         self.offset = 0;
-    }
-    pub(crate) fn snapshot(read: &dyn nazo_state::TransactionRead) -> io::Result<Vec<u8>> {
-        Self::snapshot_with(read, Options::default())
-    }
-    fn snapshot_with(
-        read: &dyn nazo_state::TransactionRead,
-        options: Options,
-    ) -> io::Result<Vec<u8>> {
-        let mut out = b"REDIS0017".to_vec();
-        if !options.exclude_functions
-            && let Some(row) = read.entry(crate::script::library::CATALOG)
-        {
-            if row.expires_at.is_some() {
-                return Err(io::Error::other("function catalog has an expiration"));
-            }
-            out.extend_from_slice(
-                crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
-            );
-        }
-        let catalog = if options.exclude_data {
-            None
-        } else {
-            read.entry(nazo_state::native::search::order::CATALOG)
-        };
-        if let Some(row) = catalog {
-            if row.expires_at.is_some() {
-                return Err(io::Error::other("Search metadata has an expiration"));
-            }
-            super::rdb::search::before(row.value, &mut out)?;
-        }
-        let mut selected = None;
-        if !options.exclude_data {
-            read.visit(&mut |physical, row| {
-                if physical == crate::script::library::CATALOG
-                    || super::rdb::search::metadata(physical)
-                {
-                    return Ok(());
-                }
-                let (database, key) = unpack(physical)?;
-                if selected != Some(database) {
-                    out.push(254);
-                    super::rdb::len(&mut out, database);
-                    selected = Some(database);
-                }
-                if let Some(at) = deadline(row.expires_at)? {
-                    out.push(252);
-                    out.extend_from_slice(&at.to_le_bytes());
-                }
-                if row.no_evict {
-                    out.push(241);
-                }
-                if nazo_state::native::value_type(row.value)? == "string" {
-                    // Large strings already have their final RDB representation.
-                    // Avoid allocating and copying a second complete object body.
-                    out.push(0);
-                    super::rdb::string_out(&mut out, key);
-                    super::rdb::string_out(&mut out, nazo_state::native::decode_string(row.value)?);
-                } else {
-                    let data = super::rdb::object_at(row.value, key, true)?;
-                    out.push(data[0]);
-                    super::rdb::string_out(&mut out, key);
-                    out.extend_from_slice(&data[1..]);
-                }
-                Ok(())
-            })?;
-        }
-        if let Some(row) = catalog {
-            super::rdb::search::after(row.value, &mut out)?;
-        }
-        out.push(255);
-        // Values are emitted without compression, also satisfying an explicit
-        // rdb-no-compress request without an alternate snapshot encoder.
-        let checksum = if options.no_checksum {
-            0
-        } else {
-            super::rdb::crc64(&out)
-        };
-        out.extend_from_slice(&checksum.to_le_bytes());
-        Ok(out)
     }
 }
 impl Primary {
@@ -770,7 +666,7 @@ impl Primary {
                 let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
                 let publications = std::mem::take(&mut *self.publications.lock().unwrap());
                 s.refresh(Some(read), &dirty, publications)?;
-                Ok((Vec::new(), State::snapshot_with(read, options)?))
+                Ok((Vec::new(), crate::rdb::snapshot_with(read, options.into())?))
             })?;
             let mut buf = if legacy {
                 Vec::new()

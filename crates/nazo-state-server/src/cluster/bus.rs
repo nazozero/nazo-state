@@ -213,7 +213,7 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
             shard_id: extensions
                 .shard_id
                 .or_else(|| s.nodes.get(&id).map(|node| node.shard_id.clone()))
-                .unwrap_or_else(crate::replication::primary::id),
+                .unwrap_or_else(crate::identity::new),
             address,
             bus,
             epoch,

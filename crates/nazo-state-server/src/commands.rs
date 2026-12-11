@@ -95,7 +95,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         self.0.memory_view()
     }
     fn native_bitmap_roaring(&self) -> bool {
-        self.0.bitmap_roaring() && !crate::replication::replaying()
+        self.0.bitmap_roaring() && !crate::replay::replaying()
     }
     fn native_array_config(&self) -> nazo_state::native::ArrayConfig {
         self.0.array_config()
@@ -130,7 +130,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         change_result(edit, |apply| self.0.indexed_update(key, intent, apply))
     }
     fn native_lazy_expiry_enabled(&self) -> bool {
-        self.0.lazy_expiry_enabled() && !crate::replication::replaying()
+        self.0.lazy_expiry_enabled() && !crate::replay::replaying()
     }
     fn native_entry<R>(
         &self,
@@ -1048,7 +1048,7 @@ fn dispatch<E: Engine>(
                     key(),
                     offset,
                     bit,
-                    if crate::replication::replaying() {
+                    if crate::replay::replaying() {
                         usize::MAX
                     } else {
                         adapter.0.bitmap_max_bytes()

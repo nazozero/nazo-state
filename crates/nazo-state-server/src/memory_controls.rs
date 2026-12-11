@@ -213,7 +213,7 @@ impl Manager {
     }
     pub(crate) fn over_limit(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<bool> {
         let limit = self.limit.load(Ordering::Acquire);
-        if limit == 0 || crate::replication::replaying() {
+        if limit == 0 || crate::replay::replaying() {
             return Ok(false);
         }
         if waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
@@ -229,7 +229,7 @@ impl Manager {
     ) -> io::Result<Pressure> {
         if !self.enabled()
             || (waiters.clients.script_active() && !script_owner)
-            || crate::replication::replaying()
+            || crate::replay::replaying()
         {
             return Ok(Pressure::default());
         }
@@ -263,7 +263,7 @@ impl Manager {
         deny: bool,
         script_owner: bool,
     ) -> io::Result<bool> {
-        if !self.enabled() || crate::replication::replaying() {
+        if !self.enabled() || crate::replay::replaying() {
             return Ok(true);
         }
         let options = self.options();
@@ -338,7 +338,7 @@ impl Manager {
                         .0
                 };
                 let candidate = &candidates[index];
-                let (id, key) = crate::replication::primary::unpack(&candidate.key)?;
+                let (id, key) = crate::database::unpack(&candidate.key)?;
                 let database = crate::database::Database::new(db, id).with_waiters(waiters);
                 let mut command = Vec::with_capacity(3 + key.len());
                 command.extend_from_slice(b"DEL");

@@ -1,9 +1,9 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
-pub(crate) use crate::cluster::topology::{Shard, Topology};
+pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,
-    engine::Engine,
+    engine::EngineSource,
     resp::{self, Args},
     resp_codec::{self, Frame, RespVersion},
     session::Waiters,
@@ -521,7 +521,7 @@ fn parse_topology(args: Args<'_>) -> io::Result<Topology> {
     })
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
@@ -543,31 +543,40 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             if client.closed.load(std::sync::atomic::Ordering::Acquire) {
                 return;
             }
-            let _user = User::enter(task.auth.name(), task.deadline);
-            let _authority = task.auth.enter();
-            let _clock = crate::command_clock::CommandClock::enter();
-            let database =
-                crate::database::Database::new(&*db, task.database).with_waiters(&shared);
-            let args = Args::from_spans(&task.data, &task.spans);
-            let _diagnostics = crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
-            let _tracking = shared.tracking.enter(&client, false);
-            let observation = crate::diagnostics::Probe::start(args).location(task.database, false);
-            let read = crate::client::tracking::read(args, false);
-            let mut out = Vec::new();
-            let result = if Instant::now() >= task.deadline {
-                resp::error(&mut out, &format!("-{TIMEOUT}"));
-                Ok(())
-            } else {
-                crate::commands::timeseries::multi_query(&database, args, &mut out, task.version)
-            };
-            read.finish(result.is_ok());
-            if let Err(error) = result {
-                out.clear();
-                resp::error(&mut out, &format!("-ERR {error}"));
-            }
-            observation.finish(args, &out, 0);
-            *task.reply.lock().unwrap() = Some(out);
-            client.wake();
+            db.with_engine(|db| {
+                let _user = User::enter(task.auth.name(), task.deadline);
+                let _authority = task.auth.enter();
+                let _clock = crate::command_clock::CommandClock::enter();
+                let database =
+                    crate::database::Database::new(db, task.database).with_waiters(&shared);
+                let args = Args::from_spans(&task.data, &task.spans);
+                let _diagnostics =
+                    crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+                let _tracking = shared.tracking.enter(&client, false);
+                let observation =
+                    crate::diagnostics::Probe::start(args).location(task.database, false);
+                let read = crate::client::tracking::read(args, false);
+                let mut out = Vec::new();
+                let result = if Instant::now() >= task.deadline {
+                    resp::error(&mut out, &format!("-{TIMEOUT}"));
+                    Ok(())
+                } else {
+                    crate::commands::timeseries::multi_query(
+                        &database,
+                        args,
+                        &mut out,
+                        task.version,
+                    )
+                };
+                read.finish(result.is_ok());
+                if let Err(error) = result {
+                    out.clear();
+                    resp::error(&mut out, &format!("-ERR {error}"));
+                }
+                observation.finish(args, &out, 0);
+                *task.reply.lock().unwrap() = Some(out);
+                client.wake();
+            });
         }))
         .map_err(|_| io::Error::other("time-series query executor already bound"))?;
     Ok(())
@@ -589,7 +598,7 @@ fn request(
     socket.set_write_timeout(Some(remaining(deadline)?))?;
     let mut wire = Vec::new();
     for args in commands {
-        crate::replication::primary::wire(&mut wire, args);
+        crate::resp::command(&mut wire, args);
     }
     socket.write_all(&wire)?;
     let mut input = Vec::new();
@@ -852,9 +861,9 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
             // Lua numbers cannot preserve timestamps above 2^53. Only those
             // series take this exact binary fallback; ordinary ranges carry
             // their selected samples and never copy the complete series.
-            let encoded = Some(crate::replication::rdb::timeseries_dump(dump)?);
+            let encoded = Some(crate::rdb::timeseries_dump(dump)?);
             let source = match values.next() {
-                Some(Frame::Bulk(dump)) => Some(crate::replication::rdb::timeseries_dump(dump)?),
+                Some(Frame::Bulk(dump)) => Some(crate::rdb::timeseries_dump(dump)?),
                 Some(Frame::NullBulk | Frame::NullArray | Frame::Null) | None => None,
                 _ => return Err(error("ERR Invalid shard source")),
             };

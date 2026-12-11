@@ -110,7 +110,7 @@ pub(crate) fn canonical_sequence(commands: &[&[&[u8]]]) {
         if current.keys.is_some() {
             let mut frame = Vec::new();
             for args in commands {
-                super::primary::wire(&mut frame, args);
+                crate::resp::command(&mut frame, args);
             }
             current.replacement = Some(Replacement::Command(frame));
         }
@@ -121,7 +121,7 @@ pub(crate) fn force(args: &[&[u8]]) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
             let mut frame = Vec::new();
-            super::primary::wire(&mut frame, args);
+            crate::resp::command(&mut frame, args);
             current.replacement = Some(Replacement::ForcedCommand(frame));
         }
     });
@@ -404,12 +404,12 @@ fn encode(
     let raw = verbatim(name) && !(name.eq_ignore_ascii_case(b"SET") && args.len() != 3);
     if success && raw {
         for physical in keys.intersection(absent) {
-            let (database, logical) = super::primary::unpack(physical)?;
+            let (database, logical) = crate::database::unpack(physical)?;
             select(&mut frame, database);
-            super::primary::wire(&mut frame, &[b"DEL", logical]);
+            crate::resp::command(&mut frame, &[b"DEL", logical]);
         }
         select(&mut frame, id);
-        super::primary::wire(&mut frame, &args.tail(0).collect::<Vec<_>>());
+        crate::resp::command(&mut frame, &args.tail(0).collect::<Vec<_>>());
         return Ok(frame);
     }
     if success && search(&mut frame, id, args, keys)? {
@@ -464,7 +464,7 @@ fn search(
         select(out, id);
         let mut words = vec![name];
         words.extend(args.tail(1));
-        super::primary::wire(out, &words);
+        crate::resp::command(out, &words);
         return Ok(true);
     }
     Ok(false)
@@ -480,21 +480,21 @@ fn drop_frame(
         .iter()
         .filter(|key| key.as_slice() != nazo_state::native::search::order::CATALOG)
     {
-        let (database, logical) = super::primary::unpack(key)?;
+        let (database, logical) = crate::database::unpack(key)?;
         select(out, database);
-        super::primary::wire(out, &[b"DEL", logical]);
+        crate::resp::command(out, &[b"DEL", logical]);
     }
     select(out, id);
-    super::primary::wire(out, &[b"_FT._DROPINDEXIFX", index, b"_FORCEKEEPDOCS"]);
+    crate::resp::command(out, &[b"_FT._DROPINDEXIFX", index, b"_FORCEKEEPDOCS"]);
     Ok(())
 }
 
 fn select(out: &mut Vec<u8>, id: u64) {
-    super::primary::wire(out, &[b"SELECT", id.to_string().as_bytes()]);
+    crate::resp::command(out, &[b"SELECT", id.to_string().as_bytes()]);
 }
 
 fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-    let (id, key) = super::primary::unpack(physical)?;
+    let (id, key) = crate::database::unpack(physical)?;
     select(out, id);
     db.replication_entry(physical, |entry| -> io::Result<()> {
         if let Some(entry) = entry {
@@ -509,9 +509,9 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
                 })
                 .transpose()?
                 .unwrap_or(0);
-            let body = super::rdb::object_at(entry.value, key, true)?;
-            let dump = super::rdb::dump(&body);
-            super::primary::wire(
+            let body = crate::rdb::object_at(entry.value, key, true)?;
+            let dump = crate::rdb::dump(&body);
+            crate::resp::command(
                 out,
                 &[
                     b"RESTORE",
@@ -522,7 +522,7 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
                     b"ABSTTL",
                 ],
             );
-            super::primary::wire(
+            crate::resp::command(
                 out,
                 &[
                     b"BLESS",
@@ -532,7 +532,7 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
                 ],
             );
         } else {
-            super::primary::wire(out, &[b"DEL", key]);
+            crate::resp::command(out, &[b"DEL", key]);
         }
         Ok(())
     })?

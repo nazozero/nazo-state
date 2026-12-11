@@ -506,7 +506,7 @@ fn rejected_durable_exec_reopens_with_original_key_and_slot_owner() {
     let previous = fixture.image();
     {
         let native = nazo_state::DurableStore::open_with_shards(&directory, 1).unwrap();
-        let store = crate::engine::Persisted::borrowed(&native);
+        let store = crate::engine::PersistedView::borrowed(&native);
         Engine::put(&store, KEY, b"retained", None).unwrap();
         let inspect = || {
             fixture.assert_prepared(&previous);

@@ -18,25 +18,27 @@ fn schedule(
 
 pub(super) fn serve(
     listener: TcpListener,
-    db: impl Engine + Send + Sync + 'static,
+    db: impl EngineSource + Send + Sync + 'static,
     limit: usize,
 ) -> io::Result<()> {
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
     let broker = nazo_state::pubsub::PubSub::default();
-    let (db, waiters) = crate::replication::follower::bind(db, address, broker.clone())?;
-    run(
-        admission::Source::Listener(listener),
-        &*db,
-        &broker,
-        &waiters,
-        limit,
-        true,
-        || {
-            println!("{address}");
-            io::stdout().flush()
-        },
-    )
+    let (db, waiters) = crate::runtime::bind(db, address, broker.clone())?;
+    db.with_engine(|db| {
+        run(
+            admission::Source::Listener(listener),
+            db,
+            &broker,
+            &waiters,
+            limit,
+            true,
+            || {
+                println!("{address}");
+                io::stdout().flush()
+            },
+        )
+    })
 }
 
 pub(super) fn run<E: Engine>(

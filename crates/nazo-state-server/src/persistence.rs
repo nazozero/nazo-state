@@ -8,7 +8,7 @@ mod modules;
 mod tests;
 
 use crate::{
-    engine::Engine,
+    engine::{Engine, EngineSource},
     resp::{self, Args},
     resp_codec::RespVersion,
     session::Waiters,
@@ -477,8 +477,8 @@ fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<
     if !db.native_durable() {
         let path = options.directory.join(&options.filename);
         if path.is_file() {
-            let _replay = crate::replication::Replay::enter();
-            crate::replication::rdb::install(db, &fs::read(path)?, shared.databases, || {
+            let _replay = crate::replay::Replay::enter();
+            crate::rdb::install(db, &fs::read(path)?, shared.databases, || {
                 shared.scripts.reload_functions()
             })?;
         }
@@ -486,12 +486,12 @@ fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<
     Ok(())
 }
 
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
+pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
     let persistence = &shared.persistence;
-    recover(&**db, shared, &persistence.options())?;
+    db.with_engine(|db| recover(db, shared, &persistence.options()))?;
     let backend = Arc::downgrade(db);
     let waiters = Arc::downgrade(shared);
     persistence
@@ -499,7 +499,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         .set(Arc::new(move |epoch| {
             let db = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
             let shared = waiters.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-            run_job(&*db, &shared, epoch)
+            db.with_engine(|db| run_job(db, &shared, epoch))
         }))
         .map_err(|_| io::Error::other("snapshots already bound"))?;
     crate::shutdown::bind(db, shared)?;
@@ -526,12 +526,7 @@ fn run_job(db: &impl Engine, shared: &Waiters, epoch: u64) -> io::Result<()> {
     file.publish()
 }
 fn snapshot(db: &impl Engine) -> io::Result<Vec<u8>> {
-    db.command_scope(|read| {
-        Ok((
-            Vec::new(),
-            crate::replication::primary::State::snapshot(read)?,
-        ))
-    })
+    db.command_scope(|read| Ok((Vec::new(), crate::rdb::snapshot(read)?)))
 }
 fn help(out: &mut Vec<u8>, lines: &[&str]) {
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
@@ -589,7 +584,7 @@ impl AtomicFile {
         let temporary = parent.join(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),
-            crate::replication::primary::id()
+            crate::identity::new()
         ));
         let file = OpenOptions::new()
             .create_new(true)

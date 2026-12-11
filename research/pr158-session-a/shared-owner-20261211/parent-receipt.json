@@ -1,0 +1,33 @@
+{
+  "source_sha256": "4a55e7246a0be4f65635586c742493ca662f006d7fb6f35b6591657c59171177",
+  "oracle_elf_sha256": "5072799f8b2dda3ba3143504e9f03c3842184dce9518c67d198c0cc96a5c8a15",
+  "server": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/parent-ci/server",
+    "sha256": "6892322a5eb96491e80370ec5786e8ac67c545f5b161282b353c08651d771062"
+  },
+  "server_source": {
+    "head": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "head_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+    "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dirty": false,
+    "untracked": {}
+  },
+  "server_profile": "ci-release",
+  "server_manifest_sha256": "2d82dba150686aa26cd3c2200674a4617d64fe8c4f39a2589096198c37c94af1",
+  "command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/c6d5bfbc1488/sync-group-oracle-v2",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "data_root": "/workspace/scratch/c6d5bfbc1488/validation/sync-group-common-parent-v2/state-roots",
+  "performance_sampling": false,
+  "started_at": "2026-12-11T09:33:11.344467+00:00",
+  "scope": "48 isolated process-crash/reopen cases; no coalescing or power-loss proof",
+  "exit_code": 0,
+  "wall_seconds": 1.1835667120003563,
+  "log_sha256": "73e25dd4659c307b13eb8c73b0258150491b4f81fad59f5c132752b5d64974ea",
+  "completed_cases": 48
+}
