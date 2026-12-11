@@ -7322,8 +7322,8 @@
       "sha256": "2a9da4acb022977888d69f9a5d861e4f0eab8ea44361851f3d3b8b0d341bf49b"
     },
     "research/pr158-session-d/resume-20261211-2305/CHECKPOINT.md": {
-      "bytes": 15932,
-      "sha256": "7efd3399c22b8ca5ce58ad329ec30fcca75636cd1c59469cf350b24cc6a7a690"
+      "bytes": 16436,
+      "sha256": "6ad48417ef0af43fed605be9dc6956a93e681970511c8b78c36ef45e99fd60b5"
     },
     "research/pr158-session-d/resume-20261211-2305/architecture/ENGINE_COST_REVIEW.md": {
       "bytes": 14967,
@@ -7796,6 +7796,14 @@
     "research/pr158-session-d/resume-20261211-2305/evalsha-audit/sources/test_audit_evalsha_sources.py": {
       "bytes": 3119,
       "sha256": "8b710b050ad485eeda19f26896c455080aa007803ceba22904a751d59d722192"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/ARCHITECTURE-HANDOFF-DRAFT.md": {
+      "bytes": 7204,
+      "sha256": "48ed77773f9c5ed889091db478af5a75d87376ae9861ba8a6265195802ef09ed"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/SCOPE-AND-LIMITS-DRAFT.md": {
+      "bytes": 5457,
+      "sha256": "f777c668608fff1568f472c537fa08e63ef1f54297df5c404033f2a02418ec47"
     },
     "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/REPORT.md": {
       "bytes": 4472,
@@ -8440,6 +8448,10 @@
     "research/pr158-session-d/resume-20261211-2305/on-demand-study/reuse-publication.json": {
       "bytes": 4134,
       "sha256": "8084ef477e1c3e76b784ffec39d8d19edba720a38cdd5e54a1c8b71ab3f639fc"
+    },
+    "research/pr158-session-d/resume-20261211-2305/ordinary-ci-438/cdd-recovery.json": {
+      "bytes": 7676,
+      "sha256": "a4f0e065357f423a93c38f0649747b466da0697fa608236ee6469f1e7acd7832"
     },
     "research/pr158-session-d/resume-20261211-2305/ordinary-ci-438/job-150256221320.log": {
       "bytes": 184030,
