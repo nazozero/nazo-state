@@ -1,0 +1,1496 @@
+{
+  "schema": "session-c-resp3-ci-static-review-v1",
+  "complete": true,
+  "repository_mutated": false,
+  "compiler_or_product_executed": false,
+  "ci_rerun": false,
+  "logs": {
+    "gate-job-150053064474.log": {
+      "bytes": 16539,
+      "sha256": "61a0a0647eb1539358808a72034e2b555b70de3e7fb01467a76600609f1b449e"
+    },
+    "product-ci-correctness-150040719410.log": {
+      "bytes": 362440,
+      "sha256": "0352df0de73b209e12b7a2cb782717854e2db0740b65d015922aebfc4eb015bd"
+    },
+    "product-ci-release-150040718949.log": {
+      "bytes": 155367,
+      "sha256": "51cf0cf17da6b8b25e6687d7ad6e2ab22f2695525f38cc03f20912807ce0b4f3"
+    },
+    "research-ci-correctness-150053063992.log": {
+      "bytes": 47797,
+      "sha256": "197cfad8b3a5a7c6bd2eb8b8331058086d2656597941eda51c74b0265de0b010"
+    },
+    "research-ci-release-150053062905.log": {
+      "bytes": 48156,
+      "sha256": "586bf95d894e1b45ecd7b2c3b1bf195579081cdd4f589f68383f4f745b3a483d"
+    }
+  },
+  "research_companion": {
+    "head": "2643ea84c68bef6f5701f03e0e54f509df3a4909",
+    "checks": {
+      "research-ci-correctness-150053063992.log": {
+        "first_line": 387,
+        "last_line": 555,
+        "report": {
+          "passed": false,
+          "files": 2434,
+          "failures": [
+            {
+              "path": ".github/workflows/session-c-resp3-gate.yml",
+              "expected": null,
+              "actual": {
+                "sha256": "ee6844a25b6f455190adea006b870153b7ef39ea3e327e0b92d977e5cc7dd521",
+                "bytes": 1751
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/README.md",
+              "expected": null,
+              "actual": {
+                "sha256": "32b4aa188e54e3b2d49a04bf63c2ff2208938de97f56f9fae7bdc3e58a28f7d7",
+                "bytes": 4861
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/analyze_ledger.py",
+              "expected": null,
+              "actual": {
+                "sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f",
+                "bytes": 6406
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/cross-manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "a2e24b3935e652c8bb5bd27c3e46917ced23bc03fc6740faa7d75fe543ea0a11",
+                "bytes": 7170
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/cross_source_tests.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9",
+                "bytes": 11493
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/harness.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec",
+                "bytes": 269
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/limits.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11",
+                "bytes": 350
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59",
+                "bytes": 4692
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/mechanism_probe.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc",
+                "bytes": 14871
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/reference_codec.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722",
+                "bytes": 33889
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+                "bytes": 16012
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp/inline.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467",
+                "bytes": 5255
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp/quoted.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243",
+                "bytes": 2330
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp_codec.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185",
+                "bytes": 48418
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "a7353a0fa3024adf11514af769019a585caec724d0278d48631158968355735d",
+                "bytes": 2238
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/preflight/artifact-layout-review.json",
+              "expected": null,
+              "actual": {
+                "sha256": "3e8eef60c5f2994f0b77f96d045558ed0fced0561f83accc1b9baaddedbcdd79",
+                "bytes": 788
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/preflight/runner-before-artifact-layout-fix.py.txt",
+              "expected": null,
+              "actual": {
+                "sha256": "31f73b8f101d20b6ba4cbae45f8c9a0ce403b91df72968eb2bfc9e34a69e04a1",
+                "bytes": 16881
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/run_gate.py",
+              "expected": null,
+              "actual": {
+                "sha256": "5c026620a4d7699000f760c23f7789d4c158b02f89c12e3b5bed9e90dc32a32a",
+                "bytes": 18297
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/static-preparation.json",
+              "expected": null,
+              "actual": {
+                "sha256": "817ff61241cd304e02f4dc1ad0c552e16004fe3493efbc0ca10f616856f0452e",
+                "bytes": 4142
+              }
+            }
+          ]
+        }
+      },
+      "research-ci-release-150053062905.log": {
+        "first_line": 394,
+        "last_line": 563,
+        "report": {
+          "passed": false,
+          "files": 2434,
+          "failures": [
+            {
+              "path": ".github/workflows/session-c-resp3-gate.yml",
+              "expected": null,
+              "actual": {
+                "sha256": "ee6844a25b6f455190adea006b870153b7ef39ea3e327e0b92d977e5cc7dd521",
+                "bytes": 1751
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/README.md",
+              "expected": null,
+              "actual": {
+                "sha256": "32b4aa188e54e3b2d49a04bf63c2ff2208938de97f56f9fae7bdc3e58a28f7d7",
+                "bytes": 4861
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/analyze_ledger.py",
+              "expected": null,
+              "actual": {
+                "sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f",
+                "bytes": 6406
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/cross-manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "a2e24b3935e652c8bb5bd27c3e46917ced23bc03fc6740faa7d75fe543ea0a11",
+                "bytes": 7170
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/cross_source_tests.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9",
+                "bytes": 11493
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/harness.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec",
+                "bytes": 269
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/limits.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11",
+                "bytes": 350
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59",
+                "bytes": 4692
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/mechanism_probe.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc",
+                "bytes": 14871
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/reference_codec.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722",
+                "bytes": 33889
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+                "bytes": 16012
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp/inline.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467",
+                "bytes": 5255
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp/quoted.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243",
+                "bytes": 2330
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-cross-v2/resp_codec.rs",
+              "expected": null,
+              "actual": {
+                "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185",
+                "bytes": 48418
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/frozen-manifest.json",
+              "expected": null,
+              "actual": {
+                "sha256": "a7353a0fa3024adf11514af769019a585caec724d0278d48631158968355735d",
+                "bytes": 2238
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/preflight/artifact-layout-review.json",
+              "expected": null,
+              "actual": {
+                "sha256": "3e8eef60c5f2994f0b77f96d045558ed0fced0561f83accc1b9baaddedbcdd79",
+                "bytes": 788
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/preflight/runner-before-artifact-layout-fix.py.txt",
+              "expected": null,
+              "actual": {
+                "sha256": "31f73b8f101d20b6ba4cbae45f8c9a0ce403b91df72968eb2bfc9e34a69e04a1",
+                "bytes": 16881
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/run_gate.py",
+              "expected": null,
+              "actual": {
+                "sha256": "5c026620a4d7699000f760c23f7789d4c158b02f89c12e3b5bed9e90dc32a32a",
+                "bytes": 18297
+              }
+            },
+            {
+              "path": "research/pr158-session-c-resp3-gate-20261211/static-preparation.json",
+              "expected": null,
+              "actual": {
+                "sha256": "817ff61241cd304e02f4dc1ad0c552e16004fe3493efbc0ca10f616856f0452e",
+                "bytes": 4142
+              }
+            }
+          ]
+        }
+      }
+    },
+    "conclusion": "both jobs reject exactly 19 added research/workflow files missing from inherited manifest; not an extension-specific .rs rule",
+    "preceding_product_entries": 2415,
+    "actual_entries": 2434,
+    "changed_paths_match_gate_receipt": true
+  },
+  "product_profile": {
+    "source_blobs": {
+      "3207c15d75d926846fde6d3e368d4de81a4dca3d": {
+        "argv": [
+          "git",
+          "ls-tree",
+          "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+          "Cargo.toml",
+          "tools/release_observe.py"
+        ],
+        "stdout": "100644 blob 242b325e2a61f98c9a2523b42278d5d1bf0fdb18\tCargo.toml\n100644 blob 6dfb2beda1f944ebf7e9e690ec8d8c08ce7cfeb2\ttools/release_observe.py\n",
+        "stderr": "",
+        "returncode": 0
+      },
+      "3226f1cd42d45da09893312179d9f5096c01143a": {
+        "argv": [
+          "git",
+          "ls-tree",
+          "3226f1cd42d45da09893312179d9f5096c01143a",
+          "Cargo.toml",
+          "tools/release_observe.py"
+        ],
+        "stdout": "100644 blob 242b325e2a61f98c9a2523b42278d5d1bf0fdb18\tCargo.toml\n100644 blob 6dfb2beda1f944ebf7e9e690ec8d8c08ce7cfeb2\ttools/release_observe.py\n",
+        "stderr": "",
+        "returncode": 0
+      }
+    },
+    "cargo_source": {
+      "bytes": 3466,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    "observer_source": {
+      "bytes": 3927,
+      "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "declared_release": {
+      "debug": 1,
+      "lto": "thin",
+      "codegen_units": 1
+    },
+    "service_codegen_units_override": 128,
+    "evidence": "actual invoked release command and exact source/observer blob identity; no verbose rustc argv proof",
+    "distinct_from_mechanism_gate": "gate real core O0 plus module O0/probe O3, lto off for direct rustc modules"
+  },
+  "product_ci": {
+    "run_id": 48801582846,
+    "overall_status": "SUCCESS reported by root; retained logs show no error markers",
+    "correctness_frozen": {
+      "first_line": 387,
+      "last_line": 401,
+      "report": {
+        "passed": true,
+        "files": 2415,
+        "failures": []
+      }
+    },
+    "release_frozen": {
+      "first_line": 394,
+      "last_line": 409,
+      "report": {
+        "passed": true,
+        "files": 2415,
+        "failures": []
+      }
+    },
+    "new_tests": [
+      {
+        "name": "normalized_spans_match_original_wire_and_args_at_every_split",
+        "line": 3615,
+        "raw": "test resp_codec::tests::normalized_spans_match_original_wire_and_args_at_every_split ... ok"
+      },
+      {
+        "name": "normalized_spans_preserve_decode_and_argument_error_precedence",
+        "line": 3613,
+        "raw": "test resp_codec::tests::normalized_spans_preserve_decode_and_argument_error_precedence ... ok"
+      },
+      {
+        "name": "span_recording_preserves_encoder_limits_partial_bytes_and_item_counts",
+        "line": 3611,
+        "raw": "test resp_codec::tests::span_recording_preserves_encoder_limits_partial_bytes_and_item_counts ... ok"
+      }
+    ],
+    "correctness_stages": [
+      {
+        "command": "python3 tools/source_manifest.py check",
+        "first_line": 387,
+        "last_line": 401,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json",
+        "first_line": 402,
+        "last_line": 1631,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 fmt --all -- --check",
+        "first_line": 1632,
+        "last_line": 1641,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+        "first_line": 1642,
+        "last_line": 1787,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+        "first_line": 1788,
+        "last_line": 2245,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 1988,
+            "passed": 82,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2000,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2011,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2017,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2023,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2031,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2037,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2048,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2054,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2066,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2072,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2080,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2088,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2097,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2103,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2109,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2115,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2128,
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2139,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2145,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2161,
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2167,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2175,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2181,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2187,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2197,
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2203,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2223,
+            "passed": 14,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2229,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2237,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2243,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state --features persistence --locked",
+        "first_line": 2246,
+        "last_line": 2729,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 2418,
+            "passed": 147,
+            "failed": 0,
+            "ignored": 2
+          },
+          {
+            "line": 2430,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2441,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2447,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2453,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2461,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2470,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 2481,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2488,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 2500,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2506,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2514,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2521,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2530,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2543,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 2557,
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2569,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2582,
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2594,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2600,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2616,
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2624,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2632,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2640,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2649,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2659,
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2675,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 2697,
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2713,
+            "passed": 8,
+            "failed": 0,
+            "ignored": 2
+          },
+          {
+            "line": 2721,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2727,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test --workspace --all-features --locked",
+        "first_line": 2730,
+        "last_line": 3903,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 2846,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2860,
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2868,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2876,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2885,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2892,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2909,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 2915,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2923,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2945,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2951,
+            "passed": 18,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 2958,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3193,
+            "passed": 227,
+            "failed": 0,
+            "ignored": 2
+          },
+          {
+            "line": 3206,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3216,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3232,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3242,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3251,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3259,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3271,
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3278,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3290,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3304,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3313,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3320,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3329,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3342,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3356,
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3367,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3381,
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3393,
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3401,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3417,
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3425,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3433,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3441,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3449,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3460,
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3475,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3498,
+            "passed": 17,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3516,
+            "passed": 10,
+            "failed": 0,
+            "ignored": 2
+          },
+          {
+            "line": 3649,
+            "passed": 126,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 3655,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3665,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3672,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3681,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3688,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3696,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3703,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3711,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3728,
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3737,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3747,
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3755,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3773,
+            "passed": 12,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3781,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3850,
+            "passed": 63,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3856,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3862,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3868,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3874,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3880,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3889,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3895,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3902,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features vector,timeseries,probabilistic --test tcp sentinel_capability_ --locked -- --test-threads=1",
+        "first_line": 3904,
+        "last_line": 3925,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 3924,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,timeseries,probabilistic --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1",
+        "first_line": 3926,
+        "last_line": 3954,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 3944,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 3953,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1",
+        "first_line": 3955,
+        "last_line": 4019,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 4010,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 4018,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1",
+        "first_line": 4020,
+        "last_line": 4048,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 4038,
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 4047,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1",
+        "first_line": 4049,
+        "last_line": 4124,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 4106,
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 4123,
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check",
+        "first_line": 4125,
+        "last_line": 4314,
+        "error_lines": [],
+        "test_summaries": [
+          {
+            "line": 4228,
+            "passed": 8,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 4244,
+            "passed": 9,
+            "failed": 0,
+            "ignored": 1
+          },
+          {
+            "line": 4250,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "line": 4259,
+            "passed": 2,
+            "failed": 0,
+            "ignored": 1
+          }
+        ],
+        "subsequent_step_observed": true
+      }
+    ],
+    "release_stages": [
+      {
+        "command": "python3 tools/source_manifest.py check",
+        "first_line": 394,
+        "last_line": 409,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+        "first_line": 410,
+        "last_line": 710,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server",
+        "first_line": 711,
+        "last_line": 724,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server \"$RUNNER_TEMP\"",
+        "first_line": 725,
+        "last_line": 748,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "test_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj[\"executable\"] for line in sys.stdin if (obj := json.loads(line)).get(\"executable\") and obj[\"target\"][\"name\"] == \"write_contract\"))')",
+        "first_line": 749,
+        "last_line": 821,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json",
+        "first_line": 822,
+        "last_line": 833,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      },
+      {
+        "command": "test_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj[\"executable\"] for line in sys.stdin if (obj := json.loads(line)).get(\"executable\") and obj[\"target\"][\"name\"] == \"owned_many_durable\"))')",
+        "first_line": 834,
+        "last_line": 859,
+        "error_lines": [],
+        "test_summaries": [],
+        "subsequent_step_observed": true
+      }
+    ],
+    "observer_terminal_or_setup_records": [
+      {
+        "line": 709,
+        "phase": "finished",
+        "utc": "2026-12-11T14:29:41.345143+00:00",
+        "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65063178240 89913716736  42% /"
+      },
+      {
+        "line": 710,
+        "plain_status_line": "command-returncode=0 shell-status=0"
+      }
+    ]
+  },
+  "unapplied_repair": {
+    "files": [
+      "research/pr158-session-c-resp3-gate-20261211/run_gate.py",
+      "docs/convergence/source-manifest.json"
+    ],
+    "runner": {
+      "bytes": 19375,
+      "sha256": "d3dfed880d93fe92a675576d47eb1a85943afdf1802119de8ff0cd1e3a430534"
+    },
+    "source_manifest": {
+      "bytes": 418018,
+      "sha256": "1aece30048a4b356938a1dbfe97c2f98d76e3a12e67f3fd50a8db16b8659863d"
+    },
+    "patch": {
+      "bytes": 6270,
+      "sha256": "6fdcc9594445b50398505bc5d5b90d35b1fafec025edbc95012a1c57f5f03353"
+    },
+    "syntax_checked": true,
+    "executed": false,
+    "preserves": "all 2415 original product manifest entries and all metadata; adds only the exact 19 current research/workflow files",
+    "note": "runner change is included in proposed manifest hash; changing any prepared file requires a new freeze before adoption"
+  },
+  "script": {
+    "bytes": 13811,
+    "sha256": "8a08b13161950ae9c526ffc0f7b8a68d4a675c22e07b51ea2cb802bff0055a62"
+  }
+}

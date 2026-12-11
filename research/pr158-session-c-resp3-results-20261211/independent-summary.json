@@ -1,0 +1,908 @@
+{
+  "schema": "resp3-gate-independent-ledger-audit-v1",
+  "audited_at": "2026-12-11T14:53:40.446869+00:00",
+  "verified": true,
+  "archive": {
+    "path": "/workspace/scratch/17c12cd5c779/resp3-artifacts/session-c-resp3-gate-48805063131.zip",
+    "sha256": "55b4bed9671db2fce662fb1377d5c6d68adac09061cacdbe0e14fc5ce39bdbbc",
+    "bytes": 231607,
+    "members": 160,
+    "uncompressed_bytes": 1289641
+  },
+  "raw_ledger": {
+    "member": "allocation-ledger.jsonl",
+    "sha256": "81b6ecb27b2aeb047d6e1625de30d66ae0d8826adb298d3890e3b8708980266a",
+    "rows": 264,
+    "cases": 22,
+    "paired_paths": 44,
+    "arms": 2,
+    "lifecycle_stages": [
+      "after-normalize",
+      "ready-for-command",
+      "released"
+    ]
+  },
+  "primary_result": {
+    "peak": {
+      "higher": 28,
+      "lower": 0,
+      "equal": 16,
+      "minimum_delta": 0,
+      "maximum_delta": 65536
+    },
+    "ready_live": {
+      "higher": 0,
+      "lower": 0,
+      "equal": 44,
+      "minimum_delta": 0,
+      "maximum_delta": 0
+    },
+    "final_alloc_calls": {
+      "higher": 0,
+      "lower": 0,
+      "equal": 44,
+      "minimum_delta": 0,
+      "maximum_delta": 0
+    },
+    "final_realloc_calls": {
+      "higher": 0,
+      "lower": 0,
+      "equal": 44,
+      "minimum_delta": 0,
+      "maximum_delta": 0
+    },
+    "final_gross_requested_bytes": {
+      "higher": 0,
+      "lower": 0,
+      "equal": 44,
+      "minimum_delta": 0,
+      "maximum_delta": 0
+    },
+    "released_live": {
+      "higher": 0,
+      "lower": 0,
+      "equal": 44,
+      "minimum_delta": 0,
+      "maximum_delta": 0
+    },
+    "service_fallback_peak": {
+      "higher": 26,
+      "lower": 0,
+      "equal": 16,
+      "minimum_delta": 0,
+      "maximum_delta": 65536
+    }
+  },
+  "lifecycle_comparisons": {
+    "after-normalize": {
+      "live_requested_bytes": {
+        "higher": 42,
+        "lower": 0,
+        "equal": 2,
+        "minimum_delta": 0,
+        "maximum_delta": 16777216
+      },
+      "peak_live_requested_bytes": {
+        "higher": 28,
+        "lower": 0,
+        "equal": 16,
+        "minimum_delta": 0,
+        "maximum_delta": 65536
+      },
+      "alloc_calls": {
+        "higher": 42,
+        "lower": 0,
+        "equal": 2,
+        "minimum_delta": 0,
+        "maximum_delta": 1
+      },
+      "realloc_calls": {
+        "higher": 30,
+        "lower": 0,
+        "equal": 14,
+        "minimum_delta": 0,
+        "maximum_delta": 18
+      },
+      "dealloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "gross_requested_bytes": {
+        "higher": 42,
+        "lower": 0,
+        "equal": 2,
+        "minimum_delta": 0,
+        "maximum_delta": 33554368
+      },
+      "live_allocation_objects": {
+        "higher": 42,
+        "lower": 0,
+        "equal": 2,
+        "minimum_delta": 0,
+        "maximum_delta": 1
+      }
+    },
+    "ready-for-command": {
+      "live_requested_bytes": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "peak_live_requested_bytes": {
+        "higher": 28,
+        "lower": 0,
+        "equal": 16,
+        "minimum_delta": 0,
+        "maximum_delta": 65536
+      },
+      "alloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "realloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "dealloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "gross_requested_bytes": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "live_allocation_objects": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      }
+    },
+    "released": {
+      "live_requested_bytes": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "peak_live_requested_bytes": {
+        "higher": 28,
+        "lower": 0,
+        "equal": 16,
+        "minimum_delta": 0,
+        "maximum_delta": 65536
+      },
+      "alloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "realloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "dealloc_calls": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "gross_requested_bytes": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      },
+      "live_allocation_objects": {
+        "higher": 0,
+        "lower": 0,
+        "equal": 44,
+        "minimum_delta": 0,
+        "maximum_delta": 0
+      }
+    }
+  },
+  "categories": {
+    "family": {
+      "argument-attributes": {
+        "pairs": 2,
+        "peak": {
+          "higher": 2,
+          "lower": 0,
+          "equal": 0,
+          "minimum_delta": 40,
+          "maximum_delta": 40
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "attribute": {
+        "pairs": 18,
+        "peak": {
+          "higher": 12,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 65536
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 18,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 18,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "chunked": {
+        "pairs": 8,
+        "peak": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 4,
+          "minimum_delta": 0,
+          "maximum_delta": 64
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 8,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 8,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "mixed": {
+        "pairs": 4,
+        "peak": {
+          "higher": 2,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 16
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 4,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 4,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "ordinary-api-control": {
+        "pairs": 2,
+        "peak": {
+          "higher": 2,
+          "lower": 0,
+          "equal": 0,
+          "minimum_delta": 64,
+          "maximum_delta": 64
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "streamed": {
+        "pairs": 10,
+        "peak": {
+          "higher": 6,
+          "lower": 0,
+          "equal": 4,
+          "minimum_delta": 0,
+          "maximum_delta": 16384
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 10,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 10,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      }
+    },
+    "size": {
+      "argument-or-item-limit": {
+        "pairs": 6,
+        "peak": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "small": {
+        "pairs": 12,
+        "peak": {
+          "higher": 12,
+          "lower": 0,
+          "equal": 0,
+          "minimum_delta": 16,
+          "maximum_delta": 64
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 12,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 12,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "wide-with-large-payload": {
+        "pairs": 6,
+        "peak": {
+          "higher": 6,
+          "lower": 0,
+          "equal": 0,
+          "minimum_delta": 2048,
+          "maximum_delta": 65536
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 6,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "wide-with-small-payload": {
+        "pairs": 20,
+        "peak": {
+          "higher": 10,
+          "lower": 0,
+          "equal": 10,
+          "minimum_delta": 0,
+          "maximum_delta": 16384
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 20,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 20,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      }
+    },
+    "service_fallback": {
+      "False": {
+        "pairs": 2,
+        "peak": {
+          "higher": 2,
+          "lower": 0,
+          "equal": 0,
+          "minimum_delta": 64,
+          "maximum_delta": 64
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 2,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      },
+      "True": {
+        "pairs": 42,
+        "peak": {
+          "higher": 26,
+          "lower": 0,
+          "equal": 16,
+          "minimum_delta": 0,
+          "maximum_delta": 65536
+        },
+        "ready_live": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 42,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        },
+        "final_gross_requested": {
+          "higher": 0,
+          "lower": 0,
+          "equal": 42,
+          "minimum_delta": 0,
+          "maximum_delta": 0
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "case": "attribute-get",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 24,
+      "used": 24,
+      "wire_bytes": 20,
+      "argc": 2,
+      "payload_bytes": 4,
+      "wire_hash_fnv1a64": "a3923ac92e109103",
+      "argument_hash_fnv1a64": "1f9db01c3ce21e98",
+      "peak_parent": 536,
+      "peak_candidate": 600,
+      "peak_delta": 64,
+      "peak_delta_percent": 11.940298507462687,
+      "after_normalize_live_parent": 408,
+      "after_normalize_live_candidate": 472,
+      "ready_live_parent": 96,
+      "ready_live_candidate": 96,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 2,
+      "final_realloc_calls_candidate": 2,
+      "final_gross_requested_parent": 656,
+      "final_gross_requested_candidate": 656,
+      "realloc_old_requested_parent": 24,
+      "realloc_old_requested_candidate": 24
+    },
+    {
+      "case": "argument-attributes-get",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 28,
+      "used": 28,
+      "wire_bytes": 20,
+      "argc": 2,
+      "payload_bytes": 4,
+      "wire_hash_fnv1a64": "a3923ac92e109103",
+      "argument_hash_fnv1a64": "1f9db01c3ce21e98",
+      "peak_parent": 672,
+      "peak_candidate": 712,
+      "peak_delta": 40,
+      "peak_delta_percent": 5.9523809523809526,
+      "after_normalize_live_parent": 504,
+      "after_normalize_live_candidate": 568,
+      "ready_live_parent": 96,
+      "ready_live_candidate": 96,
+      "final_alloc_calls_parent": 8,
+      "final_alloc_calls_candidate": 8,
+      "final_realloc_calls_parent": 3,
+      "final_realloc_calls_candidate": 3,
+      "final_gross_requested_parent": 880,
+      "final_gross_requested_candidate": 880,
+      "realloc_old_requested_parent": 120,
+      "realloc_old_requested_candidate": 120
+    },
+    {
+      "case": "mixed-get",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 57,
+      "used": 57,
+      "wire_bytes": 22,
+      "argc": 2,
+      "payload_bytes": 6,
+      "wire_hash_fnv1a64": "66e2519fecaa0884",
+      "argument_hash_fnv1a64": "cf87635b99f2491f",
+      "peak_parent": 936,
+      "peak_candidate": 952,
+      "peak_delta": 16,
+      "peak_delta_percent": 1.7094017094017093,
+      "after_normalize_live_parent": 696,
+      "after_normalize_live_candidate": 760,
+      "ready_live_parent": 96,
+      "ready_live_candidate": 96,
+      "final_alloc_calls_parent": 10,
+      "final_alloc_calls_candidate": 10,
+      "final_realloc_calls_parent": 4,
+      "final_realloc_calls_candidate": 4,
+      "final_gross_requested_parent": 1344,
+      "final_gross_requested_candidate": 1344,
+      "realloc_old_requested_parent": 312,
+      "realloc_old_requested_candidate": 312
+    },
+    {
+      "case": "attribute-n65",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 467,
+      "used": 467,
+      "wire_bytes": 463,
+      "argc": 65,
+      "payload_bytes": 68,
+      "wire_hash_fnv1a64": "3d73e5da70ffccf2",
+      "argument_hash_fnv1a64": "bb77ae438acc5660",
+      "peak_parent": 7960,
+      "peak_candidate": 10008,
+      "peak_delta": 2048,
+      "peak_delta_percent": 25.728643216080403,
+      "after_normalize_live_parent": 3864,
+      "after_normalize_live_candidate": 5912,
+      "ready_live_parent": 2560,
+      "ready_live_candidate": 2560,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 21,
+      "final_realloc_calls_candidate": 21,
+      "final_gross_requested_parent": 19472,
+      "final_gross_requested_candidate": 19472,
+      "realloc_old_requested_parent": 9432,
+      "realloc_old_requested_candidate": 9432
+    },
+    {
+      "case": "attribute-n513",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 3604,
+      "used": 3604,
+      "wire_bytes": 3600,
+      "argc": 513,
+      "payload_bytes": 516,
+      "wire_hash_fnv1a64": "ffaceeda20563be6",
+      "argument_hash_fnv1a64": "175cc78a66aadae0",
+      "peak_parent": 61720,
+      "peak_candidate": 78104,
+      "peak_delta": 16384,
+      "peak_delta_percent": 26.545690213869086,
+      "after_normalize_live_parent": 28952,
+      "after_normalize_live_candidate": 45336,
+      "ready_live_parent": 20480,
+      "ready_live_candidate": 20480,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 33,
+      "final_realloc_calls_candidate": 33,
+      "final_gross_requested_parent": 155664,
+      "final_gross_requested_candidate": 155664,
+      "realloc_old_requested_parent": 77528,
+      "realloc_old_requested_candidate": 77528
+    },
+    {
+      "case": "attribute-n4096",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 28686,
+      "used": 28686,
+      "wire_bytes": 28682,
+      "argc": 4096,
+      "payload_bytes": 4099,
+      "wire_hash_fnv1a64": "33d3df111d870c62",
+      "argument_hash_fnv1a64": "f181f7980c2b9a6a",
+      "peak_parent": 327992,
+      "peak_candidate": 327992,
+      "peak_delta": 0,
+      "peak_delta_percent": 0.0,
+      "after_normalize_live_parent": 33048,
+      "after_normalize_live_candidate": 98584,
+      "ready_live_parent": 98304,
+      "ready_live_candidate": 98304,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 43,
+      "final_realloc_calls_candidate": 43,
+      "final_gross_requested_parent": 851984,
+      "final_gross_requested_candidate": 851984,
+      "realloc_old_requested_parent": 425688,
+      "realloc_old_requested_candidate": 425688
+    },
+    {
+      "case": "attribute-n65-key65536",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 66006,
+      "used": 66006,
+      "wire_bytes": 66002,
+      "argc": 65,
+      "payload_bytes": 65603,
+      "wire_hash_fnv1a64": "a24103631baa8587",
+      "argument_hash_fnv1a64": "97bbe71ff2109769",
+      "peak_parent": 138566,
+      "peak_candidate": 140614,
+      "peak_delta": 2048,
+      "peak_delta_percent": 1.4779960452058947,
+      "after_normalize_live_parent": 134470,
+      "after_normalize_live_candidate": 136518,
+      "ready_live_parent": 133166,
+      "ready_live_candidate": 133166,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 19,
+      "final_realloc_calls_candidate": 19,
+      "final_gross_requested_parent": 215189,
+      "final_gross_requested_candidate": 215189,
+      "realloc_old_requested_parent": 74543,
+      "realloc_old_requested_candidate": 74543
+    },
+    {
+      "case": "attribute-n513-key1048576",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 1052185,
+      "used": 1052185,
+      "wire_bytes": 1052181,
+      "argc": 513,
+      "payload_bytes": 1049091,
+      "wire_hash_fnv1a64": "07404428bc135bd3",
+      "argument_hash_fnv1a64": "124ce386c18c0a5a",
+      "peak_parent": 2154828,
+      "peak_candidate": 2171212,
+      "peak_delta": 16384,
+      "peak_delta_percent": 0.7603391082722147,
+      "after_normalize_live_parent": 2122060,
+      "after_normalize_live_candidate": 2138444,
+      "ready_live_parent": 2113588,
+      "ready_live_candidate": 2113588,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 28,
+      "final_realloc_calls_candidate": 28,
+      "final_gross_requested_parent": 3293342,
+      "final_gross_requested_candidate": 3293342,
+      "realloc_old_requested_parent": 1122098,
+      "realloc_old_requested_candidate": 1122098
+    },
+    {
+      "case": "attribute-n4096-key1048576",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 1077267,
+      "used": 1077267,
+      "wire_bytes": 1077263,
+      "argc": 4096,
+      "payload_bytes": 1052674,
+      "wire_hash_fnv1a64": "31d52eab2e322611",
+      "argument_hash_fnv1a64": "91d66df03a73b6b4",
+      "peak_parent": 2228558,
+      "peak_candidate": 2294094,
+      "peak_delta": 65536,
+      "peak_delta_percent": 2.9407356685354387,
+      "after_normalize_live_parent": 2097486,
+      "after_normalize_live_candidate": 2163022,
+      "ready_live_parent": 2162742,
+      "ready_live_candidate": 2162742,
+      "final_alloc_calls_parent": 7,
+      "final_alloc_calls_candidate": 7,
+      "final_realloc_calls_parent": 35,
+      "final_realloc_calls_candidate": 35,
+      "final_gross_requested_parent": 3932321,
+      "final_gross_requested_candidate": 3932321,
+      "realloc_old_requested_parent": 1441587,
+      "realloc_old_requested_candidate": 1441587
+    },
+    {
+      "case": "streamed-exact-max-args",
+      "legal": true,
+      "status": "ok",
+      "raw_input_bytes": 7340042,
+      "used": 7340042,
+      "wire_bytes": 7340045,
+      "argc": 1048576,
+      "payload_bytes": 1048579,
+      "wire_hash_fnv1a64": "22a31c778c3a6042",
+      "argument_hash_fnv1a64": "723d5ffd4fe4fa6a",
+      "peak_parent": 83886360,
+      "peak_candidate": 83886360,
+      "peak_delta": 0,
+      "peak_delta_percent": 0.0,
+      "after_normalize_live_parent": 8388888,
+      "after_normalize_live_candidate": 25166104,
+      "ready_live_parent": 25165824,
+      "ready_live_candidate": 25165824,
+      "final_alloc_calls_parent": 6,
+      "final_alloc_calls_candidate": 6,
+      "final_realloc_calls_parent": 75,
+      "final_realloc_calls_candidate": 75,
+      "final_gross_requested_parent": 218103792,
+      "final_gross_requested_candidate": 218103792,
+      "realloc_old_requested_parent": 109051608,
+      "realloc_old_requested_candidate": 109051608
+    },
+    {
+      "case": "attribute-max-args-item-limit",
+      "legal": false,
+      "status": "limit",
+      "raw_input_bytes": 7340049,
+      "used": 0,
+      "wire_bytes": 0,
+      "argc": 0,
+      "payload_bytes": 0,
+      "wire_hash_fnv1a64": "0000000000000000",
+      "argument_hash_fnv1a64": "0000000000000000",
+      "peak_parent": 376,
+      "peak_candidate": 376,
+      "peak_delta": 0,
+      "peak_delta_percent": 0.0,
+      "after_normalize_live_parent": 376,
+      "after_normalize_live_candidate": 376,
+      "ready_live_parent": 0,
+      "ready_live_candidate": 0,
+      "final_alloc_calls_parent": 3,
+      "final_alloc_calls_candidate": 3,
+      "final_realloc_calls_parent": 0,
+      "final_realloc_calls_candidate": 0,
+      "final_gross_requested_parent": 376,
+      "final_gross_requested_candidate": 376,
+      "realloc_old_requested_parent": 0,
+      "realloc_old_requested_candidate": 0
+    }
+  ],
+  "schedule": {
+    "full_input_pairs": 22,
+    "stepped_pairs": 22,
+    "stepped_geometry_cannot_split": [
+      "attribute-n513",
+      "chunked-n513",
+      "streamed-n513"
+    ],
+    "all_two_schedule_results_identical": true,
+    "limitation": "Prefix schedules are repeat executions, not statistical samples. A 16KiB step on a shorter request is one full call; errors may stop before all prefixes."
+  },
+  "copy_cost": {
+    "quantitatively_instrumented": false,
+    "normalized_wire_and_payload_byte_counts_equal_on_all_pairs": true,
+    "payload_materialization": "Both paths copy each accepted argument payload into the normalized wire. The recorded payload_bytes is a source-derived minimum for this materialization, not a measured memcpy counter.",
+    "removed_work": "Only the second ordinary decoder pass and rebuilding its spans are removed. resp::Decoder skips bulk contents by length and checks their suffix; it does not recopy or scan all payload bytes.",
+    "reallocation": "Gross requested bytes and old/new realloc layout sums are allocator requests, not physically copied bytes. In-place reuse and internal realloc overlap are not measured.",
+    "source_entries": [
+      "sources/reference_codec.rs",
+      "sources/resp_codec.rs",
+      "sources/resp.rs",
+      "sources/mechanism_probe.rs"
+    ]
+  },
+  "observation_limits": [
+    "Requested allocation-layout bytes only; not RSS, usable allocation size, fragmentation or allocator-internal realloc overlap.",
+    "Scope begins before constructing the extended decoder Box and ends after alternate plus decoder release; input construction and printing are excluded.",
+    "The ordinary GET pair is an API control; normal TCP ordinary requests do not execute the fallback.",
+    "Ready-for-command is an explicitly matched ownership point; after-normalize intentionally precedes the parent ordinary parse but follows candidate span production.",
+    "Cumulative peak may have been reached during earlier token-to-Frame construction. Equal final peaks do not imply no transient overlap difference.",
+    "26 module tests plus one allocation probe; no Connection/server build, TCP, latency, CPU timing or service throughput inference.",
+    "Core uses a real O0 library with eight features; module tests O0 and mechanism probe O3. This is not the prepared 24-cell full-server performance study.",
+    "No experimental binaries or source implementations were executed by this independent audit."
+  ],
+  "checks": {
+    "archive_identity": 3,
+    "new_outputs": 1,
+    "ledger_shape": 530,
+    "ledger_scope": 2,
+    "row_numbers": 2904,
+    "row_balance": 1320,
+    "pair_shape": 132,
+    "meaning": 264,
+    "lifecycle": 264,
+    "pair_equivalence": 88,
+    "schedule": 88,
+    "existing_receipt": 7,
+    "source_identity": 12,
+    "source_guard": 9,
+    "source_bytes": 20,
+    "command_exit": 47,
+    "command_output": 188,
+    "exact_tests": 80,
+    "actual_cargo": 6,
+    "profile_boundary": 1,
+    "explicit_rustc": 12,
+    "compiler_identity": 1,
+    "gate_result": 2,
+    "archive_unchanged": 1
+  },
+  "checks_total": 5982,
+  "independent_method": "Raw JSONL recalculation and archived source/command/log reconciliation; archived analyze_ledger.py is neither imported nor executed.",
+  "files": {
+    "pair_lifecycle": "/workspace/scratch/17c12cd5c779/resp3-gate-audit/pair-lifecycle.json",
+    "source_tests_profile": "/workspace/scratch/17c12cd5c779/resp3-gate-audit/source-test-profile.json"
+  },
+  "files_sha256": {
+    "pair-lifecycle.json": "1460c0440cfaf51d1de13da21155838839dc6525f46b23870a22727da3bc8be0",
+    "source-test-profile.json": "43d17f82ef53baf35efe80ad951812e275ce0b5b54d2ba0ce54731a60f0c98e0"
+  },
+  "audit_script_sha256": "d9ad29bf53f40f8fdebe5273e2b4733e74db559fc4f254834c681f46e27f0d47"
+}
