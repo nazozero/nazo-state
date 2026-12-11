@@ -85,3 +85,13 @@ A 精确记账独立产品已发布 `4d754d26e6f6eca4413bed81aa8cdef7223c5d93`�
 F 自动晋升适配已在独立 5e8 父树保存为共同 oracle `d336e765` / 产品 `9e9ab78a`，保留原 F 两文件产品 delta 和 18 个断言体，仅绑定入口改为中性 runtime。尚未编译本适配；原 F 新 paired CI48812436412 的 debug 已实际完成 parent/candidate 各 18 项，optimized 仍在运行。A 继续核实后独立接入，不把旧 candidate 0 或原拓扑成功外推为新组合通过。
 
 G 持有当前统一 heavy.lock，A 无本机编译、服务或性能负载。默认 ThinLTO/CGU1 全链路工具正在从已有实现续接，未执行的工具不计结果。B～G 已闭合负面和有效叶子均继承，不重复原研究。
+
+## 2026-12-11 17:11 UTC — selective Memory and HLL integration
+
+F promotion/deadline combination d3493173 passed run 48824801077: all 13 capability cells, strict replication union/API absence, correctness and release correctness. The standard release gate still uses service CGU128. PR7b macOS native-service was cancelled, not passed. See ci-d3493173.json.
+
+Selected next leaves: Memory common85069a9/product7a356d6 (same-Manager stale native-policy race; independent run48826219534), and HLL7ba76cf copied exactly from G7ad07880 (two product files and two oracle files). No other G candidates enter this tree. HLL independent run48820270151 remains O3/LTO-off/CGU128/debug0, TCP server-CPU only; small negative controls and PSS increase remain in G595cea68. Default combined results are still pending.
+
+The audits directory contains concise independent summaries and reusable auditors for Memory, diagnostics owner, borrowed reply fallback and thread CPU. Original raw artifacts remain in their cited runs. Owner/borrowed and CPU do not contain ELF bodies; Memory does. These correctness results do not adopt the performance candidates.
+
+Global default-profile run48827667082 has started all five frozen pairs (70 cells, at most1120 windows). No completed build/profile/performance conclusion is yet available. Borrowed argv run48831472188 failed its original common oracle: actual Map nth visits skipped spans. Both the baseline assumption and candidate shortcut must be corrected in new immutable commits; original refs and failures stay traceable. See current.json for the next actionable state.
