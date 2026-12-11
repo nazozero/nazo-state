@@ -1294,8 +1294,8 @@
       "sha256": "80491165c52eb5ab78cf0fe44cd9ae73b3f4f199e24b103db8e0740b4900a1c4"
     },
     "crates/nazo-state-server/src/sentinel.rs": {
-      "bytes": 45412,
-      "sha256": "13f8320cdfc8dba4514736ec45f0cd0776bd8a5057fce7d566c02799dcac1d72"
+      "bytes": 46650,
+      "sha256": "ba5620d665a239c6efa1b234bc5162373b041b6a7d38fba2e66665d53ae1aa05"
     },
     "crates/nazo-state-server/src/sentinel/catalog.json": {
       "bytes": 8222,
@@ -1309,9 +1309,13 @@
       "bytes": 2213,
       "sha256": "c2e3a89ecc3714ae292a80b321fe32ea587da48a62877365e8f569ef24294579"
     },
+    "crates/nazo-state-server/src/sentinel/incarnation_tests.rs": {
+      "bytes": 29352,
+      "sha256": "00968dfaa60386b50b531fbac9de85d0583af7dff6f9b1c2e1a407291a0e45c5"
+    },
     "crates/nazo-state-server/src/sentinel/monitor.rs": {
-      "bytes": 30936,
-      "sha256": "8eac37c66d7bccfd648b59cc2b996497fcd24859e2fa8c6c3ee48574c86edf31"
+      "bytes": 35265,
+      "sha256": "d0a4eb6ad289d88677623c3b115dacf27816066334bd1e6e7063c8b4aec1f80b"
     },
     "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": {
       "bytes": 19631,
@@ -1322,8 +1326,8 @@
       "sha256": "64f7f0f673084351371c68705ef3dbbc9e440b104476e9480d82419e59222db0"
     },
     "crates/nazo-state-server/src/sentinel/timeout_tests.rs": {
-      "bytes": 14294,
-      "sha256": "0e1e0b3a48a2d79da84565ac411cdeb21cfbaa103d8e070f0bba5cffb834c429"
+      "bytes": 14358,
+      "sha256": "b97da57c471fd0b66a3b45df6fbf680c306192b5463c613d1e739d3e2e78f59e"
     },
     "crates/nazo-state-server/src/sentinel/transition_tests.rs": {
       "bytes": 3106,
@@ -7320,6 +7324,38 @@
     "research/pr158-session-f/20261211/round2/summary.json": {
       "bytes": 1611,
       "sha256": "6bf6a6cb601ca9ccce6ff36b9d6e5f33f4c6899e2a1af9b35bd47f44cb468434"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/README.md": {
+      "bytes": 3787,
+      "sha256": "180a99dbd71aff4e28d1be9d61f6533e6b9618f213af3fda17ee5df7b3b67732"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/candidate.patch": {
+      "bytes": 11159,
+      "sha256": "bf34658ad9375950679329ba750b956b99a47040a28ea760cb03aa0d7a5b6ac7"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/common.patch": {
+      "bytes": 41115,
+      "sha256": "ea89431fa3deebdce8070845cb10b0aaf66b18b96307c68c72918f4245cd1068"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/files.json": {
+      "bytes": 910,
+      "sha256": "4b6fdd6ff2e6d7edf4b0671643fac91948afdcb5c10e8bb0b6b5e728264ae71c"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/independent-review.json": {
+      "bytes": 1338,
+      "sha256": "3546c940e5d2a21c33d914d08fea83337ad899ab6a5a7600bcff488afd442d0d"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/original-run-48776336813.zip": {
+      "bytes": 153631,
+      "sha256": "11d711364e20c506662b5798ababc0117cc198d7f65040573fbbd498c1348953"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/preparation.json": {
+      "bytes": 5715,
+      "sha256": "4613663adc8445a9d9b80d2d4571b9a7bf6fd72fcf900c0634ecdadfa2fae60b"
+    },
+    "research/pr158-session-f/20261211/sentinel-incarnation/verify.py": {
+      "bytes": 8588,
+      "sha256": "c9e0956c8e7feb95761819355bf70a8a6ffd3c9e4532fc1b3e9d9441a318ab27"
     },
     "research/pr158-session-f/20261211/sentinel-timeout/README.md": {
       "bytes": 731,

@@ -1,0 +1,325 @@
+diff --git a/crates/nazo-state-server/src/sentinel.rs b/crates/nazo-state-server/src/sentinel.rs
+--- a/crates/nazo-state-server/src/sentinel.rs
++++ b/crates/nazo-state-server/src/sentinel.rs
+@@ -186,6 +186,8 @@
+ 
+ #[derive(Clone, Serialize, Deserialize)]
+ struct Master {
++    #[serde(skip)]
++    incarnation: u64,
+     node: Instance,
+     quorum: usize,
+     down_after: u64,
+@@ -259,6 +261,8 @@
+ 
+ #[derive(Clone, Serialize, Deserialize)]
+ struct State {
++    #[serde(skip)]
++    incarnation_counter: u64,
+     id: String,
+     epoch: u64,
+     masters: BTreeMap<String, Master>,
+@@ -269,9 +273,31 @@
+     #[serde(skip)]
+     simulation: u8,
+ }
++impl State {
++    fn next_incarnation(&mut self) -> io::Result<u64> {
++        self.incarnation_counter = self
++            .incarnation_counter
++            .checked_add(1)
++            .ok_or_else(|| io::Error::other("Sentinel monitor identity exhausted"))?;
++        Ok(self.incarnation_counter)
++    }
++
++    fn initialize_incarnations(&mut self) -> io::Result<()> {
++        for master in self.masters.values_mut() {
++            self.incarnation_counter = self
++                .incarnation_counter
++                .checked_add(1)
++                .ok_or_else(|| io::Error::other("Sentinel monitor identity exhausted"))?;
++            master.incarnation = self.incarnation_counter;
++        }
++        Ok(())
++    }
++}
++
+ impl Default for State {
+     fn default() -> Self {
+         Self {
++            incarnation_counter: 0,
+             id: crate::replication::primary::id(),
+             epoch: 0,
+             masters: BTreeMap::new(),
+@@ -374,6 +400,7 @@
+             Err(e) if e.kind() == io::ErrorKind::NotFound => State::default(),
+             Err(e) => return Err(e),
+         };
++        state.initialize_incarnations()?;
+         for m in state.masters.values_mut() {
+             if let Some(target) = m.promoted_address.take() {
+                 let promoted = m
+@@ -738,7 +765,15 @@
+                         resp::error(out, "-ERR Invalid IP address or hostname specified");
+                         return true;
+                     };
++                    let incarnation = match s.next_incarnation() {
++                        Ok(incarnation) => incarnation,
++                        Err(error) => {
++                            resp::error(out, &format!("-ERR {error}"));
++                            return true;
++                        }
++                    };
+                     let m = Master {
++                        incarnation,
+                         node: Instance::new(address),
+                         quorum: quorum as usize,
+                         down_after: s.debug["DEFAULT-DOWN-AFTER"],
+diff --git a/crates/nazo-state-server/src/sentinel/monitor.rs b/crates/nazo-state-server/src/sentinel/monitor.rs
+--- a/crates/nazo-state-server/src/sentinel/monitor.rs
++++ b/crates/nazo-state-server/src/sentinel/monitor.rs
+@@ -64,6 +64,7 @@
+ }
+ #[derive(Default)]
+ struct Group {
++    incarnation: u64,
+     peers: BTreeMap<Address, Peer>,
+     asked: Option<Instant>,
+ }
+@@ -82,12 +83,22 @@
+ }
+ 
+ impl Worker {
+-    fn group(&mut self, name: &str, _owner: &Master) -> &mut Group {
+-        self.groups.entry(name.into()).or_default()
++    fn group(&mut self, name: &str, owner: &Master) -> &mut Group {
++        let group = self.groups.entry(name.into()).or_default();
++        if group.incarnation != owner.incarnation {
++            *group = Group {
++                incarnation: owner.incarnation,
++                ..Group::default()
++            };
++        }
++        group
+     }
+ 
+     fn round(&mut self, this: &Sentinel, state: &State) {
+         for (name, m) in &state.masters {
++            if !this.owns_monitor(name, m) {
++                continue;
++            }
+             // Probe timers and authenticated transports belong to one
+             // monitored name, even when another name uses this address.
+             let group = self.group(name, m);
+@@ -109,8 +120,12 @@
+             peers.retain(|address, _| keep.contains(address));
+         }
+         // Dropping a removed monitor closes every transport it owned.
+-        self.groups
+-            .retain(|name, _| state.masters.contains_key(name));
++        let live = this.state.lock().unwrap();
++        self.groups.retain(|name, group| {
++            live.masters
++                .get(name)
++                .is_some_and(|master| master.incarnation == group.incarnation)
++        });
+     }
+ }
+ 
+@@ -272,7 +287,7 @@
+     this: &Sentinel,
+     s: &State,
+     name: &str,
+-    _owner: &Master,
++    owner: &Master,
+     node: &Instance,
+     observed: NodeObservation,
+ ) {
+@@ -281,6 +296,9 @@
+     let Some(current) = state.masters.get_mut(name) else {
+         return;
+     };
++    if current.incarnation != owner.incarnation {
++        return;
++    }
+     let is_master = current.node.address == node.address;
+     let n = if is_master {
+         &mut current.node
+@@ -400,16 +418,27 @@
+         .collect()
+ }
+ impl Sentinel {
++    fn owns_monitor(&self, name: &str, owner: &Master) -> bool {
++        self.state
++            .lock()
++            .unwrap()
++            .masters
++            .get(name)
++            .is_some_and(|current| current.incarnation == owner.incarnation)
++    }
+     #[cfg(test)]
+     fn hello_message(&self, name: &str) -> Option<String> {
+         self.hello_message_for_monitor(name, None)
+     }
+-    fn hello_message_for_monitor(&self, name: &str, _owner: Option<&Master>) -> Option<String> {
++    fn hello_message_for_monitor(&self, name: &str, owner: Option<&Master>) -> Option<String> {
+         if self.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+             return None;
+         }
+         let s = self.state.lock().unwrap();
+         let m = s.masters.get(name)?;
++        if owner.is_some_and(|owner| owner.incarnation != m.incarnation) {
++            return None;
++        }
+         let ip = if s.config["announce-ip"].is_empty() {
+             self.address.ip().to_string()
+         } else {
+@@ -434,10 +463,13 @@
+             m.config_epoch
+         ))
+     }
+-    fn hello_from_monitor(&self, _observed: &State, _owner: &str, raw: &[u8]) {
+-        self.hello(raw);
++    fn hello_from_monitor(&self, observed: &State, owner: &str, raw: &[u8]) {
++        self.receive_hello(raw, Some((observed, owner)));
+     }
+     pub(super) fn hello(&self, raw: &[u8]) {
++        self.receive_hello(raw, None);
++    }
++    fn receive_hello(&self, raw: &[u8], source: Option<(&State, &str)>) {
+         let Ok(raw) = std::str::from_utf8(raw) else {
+             return;
+         };
+@@ -469,6 +501,21 @@
+             return;
+         };
+         let mut s = self.state.lock().unwrap();
++        if let Some((observed, owner)) = source {
++            // A subscription can carry another monitored name's HELLO. Retain
++            // that routing, but bind both source and destination to this round.
++            for name in [owner, p[4]] {
++                let Some(previous) = observed.masters.get(name) else {
++                    return;
++                };
++                if s.masters
++                    .get(name)
++                    .is_none_or(|current| current.incarnation != previous.incarnation)
++                {
++                    return;
++                }
++            }
++        }
+         if p[2] == s.id {
+             return;
+         }
+@@ -549,7 +596,7 @@
+ fn check_quorum(
+     this: &Sentinel,
+     name: &str,
+-    _owner: &Master,
++    owner: &Master,
+     peers: &mut BTreeMap<Address, Peer>,
+     keep: &mut std::collections::BTreeSet<Address>,
+ ) {
+@@ -558,6 +605,9 @@
+         let Some(m) = state.masters.get(name) else {
+             return;
+         };
++        if m.incarnation != owner.incarnation {
++            return;
++        }
+         (state.clone(), m.clone())
+     };
+     let observed = observe_quorum(&s, &m, peers, keep);
+@@ -649,7 +699,7 @@
+     let Some(current) = state.masters.get_mut(name) else {
+         return;
+     };
+-    if current.node.address != m.node.address {
++    if current.incarnation != m.incarnation || current.node.address != m.node.address {
+         return;
+     }
+     for (id, good, leader, epoch) in replies {
+@@ -816,11 +866,14 @@
+     Some(old_address)
+ }
+ 
+-fn finish_failover(this: &Sentinel, name: &str, _owner: &Master, observed: &Failover) {
++fn finish_failover(this: &Sentinel, name: &str, owner: &Master, observed: &Failover) {
+     let mut state = this.state.lock().unwrap();
+     let Some(current) = state.masters.get_mut(name) else {
+         return;
+     };
++    if current.incarnation != owner.incarnation {
++        return;
++    }
+     let Some(old_address) = complete_observed_failover(current, observed) else {
+         return;
+     };
+@@ -839,17 +892,15 @@
+     }
+ }
+ 
+-fn advance_owned(
+-    this: &Sentinel,
+-    name: &str,
+-    _owner: &Master,
+-    peers: &mut BTreeMap<Address, Peer>,
+-) {
++fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeMap<Address, Peer>) {
+     let (s, m) = {
+         let state = this.state.lock().unwrap();
+         let Some(m) = state.masters.get(name) else {
+             return;
+         };
++        if m.incarnation != owner.incarnation {
++            return;
++        }
+         (state.clone(), m.clone())
+     };
+     if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+@@ -890,6 +941,7 @@
+         }
+         let mut state = this.state.lock().unwrap();
+         if let Some(current) = state.masters.get_mut(name)
++            && current.incarnation == m.incarnation
+             && abort_observed_failover(current, &f)
+         {
+             this.event(
+@@ -913,6 +965,7 @@
+             if follow(peers, &m, &f.target, None).is_ok() {
+                 let mut state = this.state.lock().unwrap();
+                 if let Some(current) = state.masters.get_mut(name)
++                    && current.incarnation == m.incarnation
+                     && let Some(next) = current.failover.as_mut()
+                     && next.epoch == f.epoch
+                 {
+@@ -930,6 +983,9 @@
+             let Some(current) = state.masters.get_mut(name) else {
+                 return;
+             };
++            if current.incarnation != m.incarnation {
++                return;
++            }
+             let Some(next) = current.failover.as_mut() else {
+                 return;
+             };
+diff --git a/crates/nazo-state-server/src/sentinel/timeout_tests.rs b/crates/nazo-state-server/src/sentinel/timeout_tests.rs
+--- a/crates/nazo-state-server/src/sentinel/timeout_tests.rs
++++ b/crates/nazo-state-server/src/sentinel/timeout_tests.rs
+@@ -93,6 +93,7 @@
+         slave.master = Some(old.clone());
+         slave.link_up = true;
+         let m = Master {
++            incarnation: 1,
+             node: node(old.clone(), "master"),
+             quorum: 1,
+             down_after: 60_000,
+@@ -137,6 +138,7 @@
+             last_attempt: Some(now),
+         };
+         let mut state = State {
++            incarnation_counter: 1,
+             id: "a".repeat(40),
+             epoch: 7,
+             masters: [("group".into(), m)].into_iter().collect(),

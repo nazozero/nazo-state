@@ -1,0 +1,30 @@
+{
+  "README.md": {
+    "bytes": 3787,
+    "sha256": "180a99dbd71aff4e28d1be9d61f6533e6b9618f213af3fda17ee5df7b3b67732"
+  },
+  "candidate.patch": {
+    "bytes": 11159,
+    "sha256": "bf34658ad9375950679329ba750b956b99a47040a28ea760cb03aa0d7a5b6ac7"
+  },
+  "common.patch": {
+    "bytes": 41115,
+    "sha256": "ea89431fa3deebdce8070845cb10b0aaf66b18b96307c68c72918f4245cd1068"
+  },
+  "independent-review.json": {
+    "bytes": 1338,
+    "sha256": "3546c940e5d2a21c33d914d08fea83337ad899ab6a5a7600bcff488afd442d0d"
+  },
+  "original-run-48776336813.zip": {
+    "bytes": 153631,
+    "sha256": "11d711364e20c506662b5798ababc0117cc198d7f65040573fbbd498c1348953"
+  },
+  "preparation.json": {
+    "bytes": 5715,
+    "sha256": "4613663adc8445a9d9b80d2d4571b9a7bf6fd72fcf900c0634ecdadfa2fae60b"
+  },
+  "verify.py": {
+    "bytes": 8588,
+    "sha256": "c9e0956c8e7feb95761819355bf70a8a6ffd3c9e4532fc1b3e9d9441a318ab27"
+  }
+}
