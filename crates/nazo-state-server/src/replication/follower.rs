@@ -27,6 +27,10 @@ pub(crate) const STALE_ERROR: &str =
 #[path = "follower_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "follower_shutdown_tests.rs"]
+mod shutdown_tests;
+
 #[cfg(all(test, feature = "cluster"))]
 pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
     tests::with_rejected_transport(run)
