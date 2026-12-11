@@ -1,0 +1,46 @@
+{
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "new_tests": {
+    "crates/nazo-state-server/src/script/library_resource_tests.rs": "451101ac6ac6655b1eb56a0d5e64ead1a53e049ad226b1febbdf240902055677",
+    "crates/nazo-state-server/src/script/work/resource_tests.rs": "97abcc408da3090a2b6fcfe66298a2eb8926e0e0298a4ceb654ce2fa82e1552c"
+  },
+  "not_compiled_or_run": true,
+  "production_paths": [
+    "crates/nazo-state-server/src/lib.rs",
+    "crates/nazo-state-server/src/reactor.rs",
+    "crates/nazo-state-server/src/script.rs",
+    "crates/nazo-state-server/src/script/library.rs",
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/shutdown.rs"
+  ],
+  "resource_gate": {
+    "actual_rust_execution": false,
+    "inherited_worker_exacts": 3,
+    "negative_marker_lines": [
+      416,
+      417,
+      418,
+      419
+    ],
+    "negative_removed_bytes": 98,
+    "new_resource_semantic_exacts": 8,
+    "normal_exacts": 11,
+    "source_boundary": {
+      "concurrent_scope": "Shared-mutex source proof only; this exact does not dynamically exercise overlapping check/spawn order.",
+      "negative_scope": "Only the STOPPED rejection is removed; active mutex and with_start call remain."
+    }
+  },
+  "review_scope": "source ownership/control-flow and shared-mutex terminal ordering only; actual Rust correctness and whole lifecycle performance pending",
+  "rustfmt": "1.11.0-stable (20ddd01716 2026-11-25)",
+  "schema": "pr158.lua-on-demand-static.v2",
+  "source_reviewer": "D root plus independent d_checkpoint_review; actual source inspected; no benchmark result inferred",
+  "unchanged_paths": {
+    "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+    "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",
+    "crates/nazo-state-server/src/engine.rs": "d630c6066574df06324a551a9b726d4bca2b434c6ca2576c89944f8c35860b82",
+    "crates/nazo-state-server/src/function_catalog.rs": "6e6379b34e2d42a2dc88a6db1aa3ae992c8c63e2f8ba77792af8390d9a429181",
+    "crates/nazo-state-server/src/runtime.rs": "1546e64712a9bb2e425352e414b6f144b3d1c756399be8a7f2991f5061e0332e"
+  },
+  "worker_body_equal": true,
+  "worker_body_ignoring_indentation_sha256": "f0f22e0a0167ce6528a7fece76f44398e9abcad1273e4fb5873dbb5a31702c74"
+}

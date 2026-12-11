@@ -1,0 +1,9 @@
+{
+  "elapsed_seconds": 0.11782059999950434,
+  "returncode": 1,
+  "scope": "Synthetic Python evidence controls only; no Rust compilation or product execution.",
+  "sources": {
+    "tools/redis_compat/on_demand_gate/run.py": "965a4423983a9e17437850495f08a6af2219d196b41b0e6436890620e0f5be2a",
+    "tools/redis_compat/on_demand_gate/test_controls.py": "73038228d3c4afb9bea7cb57fb0bd64a05342b316b24611803f47fc82ac6c35a"
+  }
+}

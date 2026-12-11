@@ -61,6 +61,17 @@ impl Shutdown {
     pub(crate) fn stopped(&self) -> bool {
         self.stopped.load(Ordering::Acquire)
     }
+    /// Serialize cold resource activation with terminal shutdown publication.
+    /// A shutdown attempt that can still fail does not revoke this capability.
+    #[cfg(feature = "lua")]
+    pub(crate) fn with_start<R>(&self, start: impl FnOnce() -> io::Result<R>) -> io::Result<R> {
+        let _active = self.active.lock().unwrap();
+        if self.stopped() {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        start()
+    }
+
     pub(crate) fn finishing(&self) -> bool {
         self.active.lock().unwrap().as_ref().is_some_and(|attempt| {
             matches!(attempt.phase.load(Ordering::Acquire), FINISHING | STOPPED)

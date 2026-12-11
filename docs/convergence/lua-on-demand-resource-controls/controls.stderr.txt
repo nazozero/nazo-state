@@ -1,0 +1,26 @@
+test_duplicate_or_missing_features_and_codegen_are_rejected (test_controls.CargoControls.test_duplicate_or_missing_features_and_codegen_are_rejected) ... ok
+test_native_profile_and_actual_compiler_features (test_controls.CargoControls.test_native_profile_and_actual_compiler_features) ... ok
+test_old_research_codegen_does_not_count_as_native_release (test_controls.CargoControls.test_old_research_codegen_does_not_count_as_native_release) ... ok
+test_streamed_verbose_build_scripts_and_json_are_preserved (test_controls.CargoControls.test_streamed_verbose_build_scripts_and_json_are_preserved) ... ok
+test_successful_unique_terminal_is_required (test_controls.CargoControls.test_successful_unique_terminal_is_required) ... ok
+test_unknown_stdout_is_not_silently_dropped (test_controls.CargoControls.test_unknown_stdout_is_not_silently_dropped) ... ok
+test_actual_failed_shutdown_and_first_lua_recovery_observation (test_controls.ExactControls.test_actual_failed_shutdown_and_first_lua_recovery_observation) ... ok
+test_all_eleven_names_are_distinct_and_both_lifecycle_gates_are_named (test_controls.ExactControls.test_all_eleven_names_are_distinct_and_both_lifecycle_gates_are_named) ... ok
+test_missing_duplicate_and_wrong_resource_namespace_are_rejected (test_controls.ExactControls.test_missing_duplicate_and_wrong_resource_namespace_are_rejected) ... ok
+test_one_named_positive_and_actual_resource_observation (test_controls.ExactControls.test_one_named_positive_and_actual_resource_observation) ... ok
+test_recovery_cannot_mean_stopped_or_no_real_first_lua (test_controls.ExactControls.test_recovery_cannot_mean_stopped_or_no_real_first_lua) ... ok
+test_zero_wrong_ignored_duplicate_exacts_are_rejected (test_controls.ExactControls.test_zero_wrong_ignored_duplicate_exacts_are_rejected) ... ok
+test_duplicate_marker_other_thread_panic_and_pass_observation_are_rejected (test_controls.NegativeControls.test_duplicate_marker_other_thread_panic_and_pass_observation_are_rejected) ... ok
+test_one_actual_marker_failure_is_required (test_controls.NegativeControls.test_one_actual_marker_failure_is_required) ... ok
+test_success_or_unrelated_failure_cannot_replace_the_named_negative (test_controls.NegativeControls.test_success_or_unrelated_failure_cannot_replace_the_named_negative) ... ok
+test_timeout_signal_and_non_libtest_exit_are_not_negative_success (test_controls.NegativeControls.test_timeout_signal_and_non_libtest_exit_are_not_negative_success) ... ok
+test_zero_tests_wrong_assertion_and_missing_marker_are_rejected (test_controls.NegativeControls.test_zero_tests_wrong_assertion_and_missing_marker_are_rejected) ... ok
+test_marker_is_bound_to_the_actual_dispatch_assertion (test_controls.SourceControls.test_marker_is_bound_to_the_actual_dispatch_assertion) ... ok
+test_missing_modified_or_duplicate_helper_is_rejected (test_controls.SourceControls.test_missing_modified_or_duplicate_helper_is_rejected) ... ok
+test_negative_changes_only_the_existing_terminal_permission_check (test_controls.SourceControls.test_negative_changes_only_the_existing_terminal_permission_check) ... ok
+test_shared_mutex_source_boundary_preserves_the_hot_sender_return (test_controls.SourceControls.test_shared_mutex_source_boundary_preserves_the_hot_sender_return) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.002s
+
+OK

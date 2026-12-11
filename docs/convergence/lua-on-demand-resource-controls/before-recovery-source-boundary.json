@@ -1,0 +1,16 @@
+{
+  "concurrent_scope": "Shared-mutex source proof only; this exact does not dynamically exercise overlapping check/spawn order.",
+  "negative_assertion_lines": [
+    382,
+    383,
+    384,
+    385
+  ],
+  "negative_scope": "Only the STOPPED rejection is removed; active mutex and with_start call remain.",
+  "removed_bytes": 98,
+  "source_hashes": {
+    "crates/nazo-state-server/src/script/work.rs": "aa39c46c5de9c87ae6c014d5fd07604c3d6464fd3d459f073728811c4be2daa4",
+    "crates/nazo-state-server/src/script/work/resource_tests.rs": "1b05c63a98dfd2a264fe56178ef86b36692ee834096a1485c74df2c5eac01dc7",
+    "crates/nazo-state-server/src/shutdown.rs": "e53d618b6878bbefe717f98744461702951ddeeb782a445862ea07019d891014"
+  }
+}

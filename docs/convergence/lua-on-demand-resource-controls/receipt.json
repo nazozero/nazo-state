@@ -1,0 +1,13 @@
+{
+  "declared_normal_exacts": 11,
+  "elapsed_seconds": 0.09803126599945244,
+  "returncode": 0,
+  "scope": "Synthetic Python evidence controls plus actual-source boundary check only; no Rust compilation or product execution.",
+  "sources": {
+    ".github/workflows/d-on-demand-resource-correctness.yml": "fd8cd63a057ee503b81d631c4dc51e06f885961a573598d075f460f074d64bfb",
+    "crates/nazo-state-server/src/script/work/resource_tests.rs": "97abcc408da3090a2b6fcfe66298a2eb8926e0e0298a4ceb654ce2fa82e1552c",
+    "docs/convergence/lua-on-demand-resource-correctness.md": "d2860631ba00d87e4b3367c4a86b49ceb738256d47ca4dc415c3ef984a567129",
+    "tools/redis_compat/on_demand_gate/run.py": "c85d0f7c7c53bc8f46f0fd7dab0cd531c058e4a937b69574e91dab43684443c6",
+    "tools/redis_compat/on_demand_gate/test_controls.py": "b65d7134297a4a37cf01940fd81384e884bccf0763ea62591fabdf00ea2bcf10"
+  }
+}

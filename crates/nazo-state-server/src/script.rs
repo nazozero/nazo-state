@@ -19,7 +19,7 @@ use sha1::{Digest, Sha1};
 use std::{
     collections::{HashMap, VecDeque},
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::Instant,
 };
 
@@ -89,7 +89,7 @@ pub(super) struct Scripts {
     // All cached chunks are source text. An EVAL entry is eligible for Redis's
     // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
     cache: Mutex<Cache>,
-    lua_config: Arc<nazo_lua_libraries::Config>,
+    lua_config: OnceLock<Arc<nazo_lua_libraries::Config>>,
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
     watches: Mutex<Option<Arc<watch::Scope>>>,
@@ -483,7 +483,9 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
                     .any(|v| v.eq_ignore_ascii_case(a.at(2)))))
     {
         *cache.cache.lock().unwrap() = Cache::default();
-        cache.lua_config.reset();
+        if let Some(config) = cache.lua_config.get() {
+            config.reset();
+        }
         out.extend_from_slice(resp::OK);
     } else if sub.eq_ignore_ascii_case(b"KILL") && a.len() == 2 {
         cache.kill(false, out);
@@ -562,7 +564,7 @@ impl Prepared {
             }
         };
         let result = vm::Vm::with_config(
-            cache.lua_config.clone(),
+            cache.lua_config.get_or_init(Default::default).clone(),
             cache.functions.random(),
             cache.functions.bootstrap(),
         )

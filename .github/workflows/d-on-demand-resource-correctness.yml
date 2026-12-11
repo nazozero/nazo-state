@@ -1,0 +1,59 @@
+name: D native on-demand Lua resource correctness
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-on-demand-native-20261211
+      - research/pr158-session-d-on-demand-candidate-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-on-demand-resource-correctness-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-resource-exacts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check source manifest and adversarial evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/on-demand-resource-controls"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/on-demand-resource-controls/source-manifest.log" 2>&1
+          python3 -m unittest discover -s tools/redis_compat/on_demand_gate -p 'test_*.py' -v > "$RUNNER_TEMP/on-demand-resource-controls/controls.log" 2>&1
+      - name: Retain native release ELFs, precise negative, and all eleven normal exact outcomes
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/on_demand_gate/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --candidate "$CANDIDATE_SHA" \
+            --output "$RUNNER_TEMP/on-demand-resource-evidence" \
+            --target "$RUNNER_TEMP/on-demand-resource-target"
+      - name: Retain all raw outcomes and both actual test ELFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: on-demand-resource-correctness-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/on-demand-resource-evidence/**
+            ${{ runner.temp }}/on-demand-resource-controls/**

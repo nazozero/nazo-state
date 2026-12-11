@@ -592,7 +592,7 @@ impl Connection {
                     } else {
                         let pause = waiters
                             .clients
-                            .wait_for_worker(waiters.scripts.executor.busy.clone());
+                            .wait_for_worker(waiters.scripts.executor.busy().clone());
                         self.session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
                         self.session.register_wait(args, delivery, slot)?;
                         self.buffered = false;

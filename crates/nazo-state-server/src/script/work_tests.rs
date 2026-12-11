@@ -82,7 +82,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
         )
         .unwrap();
     ready.recv_timeout(Duration::from_secs(3)).unwrap();
-    assert!(!executor.busy.load(Ordering::Acquire));
+    assert!(!executor.busy().load(Ordering::Acquire));
     let mut finished = completed.take();
     assert_eq!(finished.len(), 1);
     let failed = finished.pop().unwrap();
@@ -108,7 +108,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
             )
             .is_err()
     );
-    assert!(!executor.busy.load(Ordering::Acquire));
+    assert!(!executor.busy().load(Ordering::Acquire));
     assert!(completed.take().is_empty());
     assert_eq!(next_reader.read(&mut [0]).unwrap(), 0);
     assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
@@ -137,6 +137,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
         if disconnected {
             let (sender, receiver) = mpsc::sync_channel(1);
             drop(receiver);
+            assert!(executor.factory.set(Mutex::new(None)).is_ok());
             assert!(executor.sender.set(sender).is_ok());
         }
         let mut delivery = Delivery::new(&waiters.channels, &waiters);
@@ -144,7 +145,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
         let waiting = crate::client::Record::new(91);
         waiters.clients.register(&waiting);
         waiting.wait(&wake, 19);
-        let mut pause = waiters.clients.wait_for_worker(executor.busy.clone());
+        let mut pause = waiters.clients.wait_for_worker(executor.busy().clone());
         let completed = Arc::<Completions>::default();
         let permit = Permit::acquire(&waiters).unwrap();
         let (peer, mut reader) = connection();
@@ -169,7 +170,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
                 io::ErrorKind::NotConnected
             }
         );
-        assert!(!executor.busy.load(Ordering::Acquire));
+        assert!(!executor.busy().load(Ordering::Acquire));
         assert!(pause.poll());
         assert!(delivery.take_ready().unwrap().contains(&19));
         assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
@@ -218,6 +219,14 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     let waiters = Arc::new(Waiters::default());
     let (worker_sender, worker_receiver) = mpsc::sync_channel(1);
     drop(worker_receiver);
+    assert!(
+        waiters
+            .scripts
+            .executor
+            .factory
+            .set(Mutex::new(None))
+            .is_ok()
+    );
     assert!(waiters.scripts.executor.sender.set(worker_sender).is_ok());
     let (sender, receiver) = mpsc::channel();
     let (mut wake, source) = crate::admission::wake_pair().unwrap();
@@ -249,7 +258,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     // finished releasing its claim after it closed the failed socket.
     request(&mut ordinary, SET, b"+OK\r\n");
     request(&mut ordinary, GET, b"$3\r\nyes\r\n");
-    assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+    assert!(!waiters.scripts.executor.busy().load(Ordering::Acquire));
     assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
 
     // The installed owner remains disconnected; admission and the peer slot
@@ -259,7 +268,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     replacement.write_all(EVAL).unwrap();
     assert_eq!(replacement.read(&mut [0]).unwrap(), 0);
     request(&mut ordinary, GET, b"$3\r\nyes\r\n");
-    assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+    assert!(!waiters.scripts.executor.busy().load(Ordering::Acquire));
     assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
 
     drop(sender);

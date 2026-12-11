@@ -77,7 +77,7 @@ pub(super) fn run<E: Engine>(
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
     #[cfg(feature = "lua")]
-    let script_completions = std::sync::Arc::<script::work::Completions>::default();
+    let mut script_completions: Option<std::sync::Arc<script::work::Completions>> = None;
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
@@ -85,7 +85,10 @@ pub(super) fn run<E: Engine>(
         }
         let now = Instant::now();
         #[cfg(feature = "lua")]
-        for finished in script_completions.take() {
+        for finished in script_completions
+            .as_ref()
+            .map_or_else(Vec::new, |completed| completed.take())
+        {
             let index = finished.slot;
             let peer = finished.connection;
             debug_assert!(peers[index].is_none());
@@ -280,7 +283,9 @@ pub(super) fn run<E: Engine>(
                         peer,
                         permit,
                         index,
-                        script_completions.clone(),
+                        script_completions
+                            .get_or_insert_with(Default::default)
+                            .clone(),
                         wake,
                     )
                     .is_err()

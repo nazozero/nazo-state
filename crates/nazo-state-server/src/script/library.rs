@@ -50,8 +50,8 @@ pub(super) type Catalog = BTreeMap<Vec<u8>, Arc<Library>>;
 #[derive(Default)]
 pub(super) struct VmCatalog(
     std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
-    Arc<nazo_lua_libraries::Config>,
-    Arc<super::vm::Random>,
+    std::sync::OnceLock<Arc<nazo_lua_libraries::Config>>,
+    std::sync::OnceLock<Arc<super::vm::Random>>,
     Bootstrap,
 );
 impl VmCatalog {
@@ -59,7 +59,15 @@ impl VmCatalog {
         &self.3
     }
     pub(super) fn random(&self) -> Arc<super::vm::Random> {
-        self.2.clone()
+        self.2.get_or_init(Default::default).clone()
+    }
+    fn config(&self) -> Arc<nazo_lua_libraries::Config> {
+        self.1.get_or_init(Default::default).clone()
+    }
+    fn reset_config(&self) {
+        if let Some(config) = self.1.get() {
+            config.reset();
+        }
     }
     pub(super) fn counts(&self) -> (usize, usize) {
         let cache = self.0.lock().unwrap();
@@ -72,7 +80,7 @@ impl VmCatalog {
     }
     pub(super) fn reset(&self) {
         *self.0.lock().unwrap() = None;
-        self.1.reset();
+        self.reset_config();
     }
     fn read(&self, raw: Option<&[u8]>) -> io::Result<Arc<Catalog>> {
         let Some(raw) = raw else {
@@ -85,7 +93,7 @@ impl VmCatalog {
             return Ok(defs.clone());
         }
         let defs = Arc::new(
-            deserialize(raw, self.1.clone(), self.random(), self.bootstrap())
+            deserialize(raw, self.config(), self.random(), self.bootstrap())
                 .map_err(io::Error::other)?,
         );
         *cache = Some((raw.to_vec(), defs.clone()));
@@ -255,7 +263,7 @@ pub(super) fn command(
             {
                 let lib = parse(
                     a.at(a.len() - 1),
-                    cache.1.clone(),
+                    cache.config(),
                     cache.random(),
                     cache.bootstrap(),
                 )?;
@@ -286,7 +294,7 @@ pub(super) fn command(
                 );
                 }
                 let incoming =
-                    deserialize(a.at(2), cache.1.clone(), cache.random(), cache.bootstrap())?;
+                    deserialize(a.at(2), cache.config(), cache.random(), cache.bootstrap())?;
                 if policy.eq_ignore_ascii_case(b"FLUSH") {
                     next.clear();
                 }
@@ -315,7 +323,7 @@ pub(super) fn command(
             }
             Ok(name) => {
                 if sub.eq_ignore_ascii_case(b"FLUSH") {
-                    cache.1.reset();
+                    cache.reset_config();
                 }
                 let change = if next.is_empty() {
                     *cache.0.lock().unwrap() = None;
@@ -557,3 +565,7 @@ fn deserialize(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+#[path = "library_resource_tests.rs"]
+mod resource_tests;
