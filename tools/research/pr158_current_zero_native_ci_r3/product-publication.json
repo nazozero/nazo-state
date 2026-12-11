@@ -1,0 +1,18 @@
+{
+  "schema": "pr158-zero-generation-r3-remote-publication",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "common": {
+    "local": "f38f1c4cd7d9d92b6f317b0afcb0d60fdf079892",
+    "public": "5c45bdab9931321fef099f0af18342bec340ef7e",
+    "tree": "ea1fa3cfc60d50844a956451141a7289bff35eb6",
+    "branch": "research/pr158-current-zero-generation-common-r3"
+  },
+  "candidate": {
+    "local": "e44f2eb0136533e61a6c7ca515108aedbc2e9570",
+    "public": "e87c494fb5fa6622d60b80dbfe320ac494059b4e",
+    "tree": "9c35944b3e93f2caef8830e488913a8b64715495",
+    "branch": "research/pr158-current-zero-generation-r3"
+  },
+  "independent_peer_sha256": "73398d76d9e6ae395d111ec277361ed14d00931c487bc3e30c2afa78c85e3c08",
+  "scope": "Exact common and candidate Git trees published for isolated correctness/performance research; PR branch unchanged; no performance acceptance."
+}

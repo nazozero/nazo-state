@@ -1,0 +1,74 @@
+{
+  "name": "PR158 current e08 Zero-generation intact indexed update Native research R3",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-current-zero-native-ci-r3"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-current-zero-native-ci-r3",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "native": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen research helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact product pair",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "e87c494fb5fa6622d60b80dbfe320ac494059b4e",
+            "fetch-depth": 2,
+            "persist-credentials": false,
+            "sparse-checkout": "/*\n!/research/",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Install exact compiler",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Run fixed serial gates builds and Native panels",
+          "if": "always() && !cancelled()",
+          "run": "python3 harness/tools/research/pr158_current_zero_native_ci_r3/ci.py --source source --private native-private --output native-results"
+        },
+        {
+          "name": "Retain source identities raw outcomes and all failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-current-zero-native-ci-r3-${{ github.run_id }}",
+            "path": "native-results",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
