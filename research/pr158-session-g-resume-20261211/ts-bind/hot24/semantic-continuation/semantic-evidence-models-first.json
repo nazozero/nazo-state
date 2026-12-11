@@ -1,0 +1,159 @@
+{
+  "actual_constructor_run": false,
+  "adapter_sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b",
+  "broad_or_closed_models_rerun": false,
+  "cases": [
+    {
+      "archive_streams": 0,
+      "expected_rejection": false,
+      "guards": 1108,
+      "name": "seven_magic_values_inherited_without_read_and_reported_separately",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "expected_rejection": false,
+      "guards": 1102,
+      "name": "commands_return_bound_dictionary_without_serialization_or_rebinding",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "expected_rejection": false,
+      "guards": 1133,
+      "name": "exact_three_oracle_local_bodies_used_without_archive_stream",
+      "passed": true
+    },
+    {
+      "archive_streams": 1,
+      "expected_rejection": false,
+      "guards": 1112,
+      "name": "present_unfinished_TS_member_retains_original_full_hash_gate",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('only unfinished oracle/Native/present-TS semantic members may be read')",
+      "expected_rejection": true,
+      "guards": 1104,
+      "name": "cached_closed_KV_json_is_not_reopened",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('only unfinished oracle/Native/present-TS semantic members may be read')",
+      "expected_rejection": true,
+      "guards": 1104,
+      "name": "cached_source_manifest_is_not_reopened",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('only unfinished oracle/Native/present-TS semantic members may be read')",
+      "expected_rejection": true,
+      "guards": 1104,
+      "name": "full_ELF_bytes_cannot_be_read",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('closed histograms cannot be read in semantic continuation')",
+      "expected_rejection": true,
+      "guards": 1102,
+      "name": "histogram_cannot_be_read_under_allowed_TS_root",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('only unfinished oracle/Native/present-TS semantic members may be read')",
+      "expected_rejection": true,
+      "guards": 1104,
+      "name": "absent_AB_slot_cannot_gain_access_from_inventory_membership",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('only unfinished oracle/Native/present-TS semantic members may be read')",
+      "expected_rejection": true,
+      "guards": 1104,
+      "name": "undeclared_fifth_Native_control_cannot_be_read",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('use inherited original command dictionaries, never reread their bytes')",
+      "expected_rejection": true,
+      "guards": 1103,
+      "name": "command_original_bytes_must_not_be_rebound",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('every inherited body magic has its own actual ledger record')",
+      "expected_rejection": true,
+      "guards": 12,
+      "name": "missing_magic_ledger_record_rejected",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('exact completed prior four-byte magic evidence')",
+      "expected_rejection": true,
+      "guards": 6,
+      "name": "wrong_magic_value_rejected",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('exact completed prior four-byte magic evidence')",
+      "expected_rejection": true,
+      "guards": 6,
+      "name": "wrong_magic_body_identity_rejected",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('local oracle identity has original inventory and exact prior ledger support')",
+      "expected_rejection": true,
+      "guards": 1098,
+      "name": "oracle_cache_wrong_original_identity_rejected",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('exact three original oracle diagnostic bodies only')",
+      "expected_rejection": true,
+      "guards": 1097,
+      "name": "oracle_cache_missing_prior_semantic_proof_rejected",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('closed KV semantic result is actually complete')",
+      "expected_rejection": true,
+      "guards": 16,
+      "name": "prior_KV_false_gate_cannot_be_inherited",
+      "passed": true
+    },
+    {
+      "archive_streams": 0,
+      "error": "ValueError('all original command members were already identity bound')",
+      "expected_rejection": true,
+      "guards": 3,
+      "name": "prior_command_binding_count_must_be_complete",
+      "passed": true
+    }
+  ],
+  "cases_total": 18,
+  "expected_rejections": 14,
+  "failures": [],
+  "finished_at": "2026-12-11T20:56:26.506179+00:00",
+  "guard_calls": 14418,
+  "original_artifact_read": false,
+  "passed": true,
+  "product_run": false,
+  "schema": "session-g.ts-hot.semantic-evidence-focused.v1",
+  "self_sha256": "42aa0c27a08ca9b4845c7a6125fd7f4093dab4ed116f59410897a7abc40df429",
+  "started_at": "2026-12-11T20:56:26.336399+00:00",
+  "synthetic_archive_scope": "in-memory spy only; no ZIP opened"
+}

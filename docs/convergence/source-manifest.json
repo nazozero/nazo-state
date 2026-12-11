@@ -7242,16 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 29122,
-      "sha256": "dc347fe314e7dc3f1c2d53de42a954928825efdbacb4909a8f6aa1152b054394"
+      "bytes": 29741,
+      "sha256": "01889b1ee6f73145d9a15fd51353938af12fb04fe6f0d15e3e9c113ded82944b"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 10838,
-      "sha256": "70944e35d3eccea6d6f1e038167c472e8bbc76d010d2cc095f55e9059096c31b"
+      "bytes": 11534,
+      "sha256": "9c3d016b2160ccdd5acc176c3c9f706362ad2eddfafcd16f8440663abf57be65"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -8148,6 +8148,82 @@
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/publication-and-original-failure.json": {
       "bytes": 4251,
       "sha256": "b8a6677abc798f2de3886193c0a0e165b3bc48d8480104cf3036cd0e3e47c9c3"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/README.semantic-continuation.md": {
+      "bytes": 7352,
+      "sha256": "ae040a6d3ee60098122741770047a205dde0942a6c43276682ca9f0b96f2f67d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/hot_semantic_continuation_v1.py": {
+      "bytes": 20097,
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/hot_semantic_evidence_models_v1.py": {
+      "bytes": 13096,
+      "sha256": "42aa0c27a08ca9b4845c7a6125fd7f4093dab4ed116f59410897a7abc40df429"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/hot_semantic_evidence_v1.py": {
+      "bytes": 11809,
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/hot_semantic_restore_models_twa_v1.py": {
+      "bytes": 13517,
+      "sha256": "79fec719710e2207cd4e2771d713125d3e7c032b221ca71ebca3533d47c9f5cf"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/hot_semantic_restore_v1.py": {
+      "bytes": 9654,
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/launch_semantic_continuation_first.py": {
+      "bytes": 6615,
+      "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-continuation-delivery-v1.json": {
+      "bytes": 13709,
+      "sha256": "21756ae999cee78db80ed2b342a07688bc969fcf8f3664425758a1c9e9baf97f"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-continuation-design-v1.json": {
+      "bytes": 6019,
+      "sha256": "02ad46c5d2b5235bb6a16157029a4cdca933c21cf2bc42e5eb6cd4f337e5657d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-continuation-freeze-v1.json": {
+      "bytes": 15407,
+      "sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-evidence-freeze-v1.json": {
+      "bytes": 4635,
+      "sha256": "d3634bffb9efe5b8b5746df081ae42d06591d3d6c0f8309fc37ec4d5c9936da2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-evidence-models-first.json": {
+      "bytes": 5242,
+      "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-launcher-minimal.diff": {
+      "bytes": 2360,
+      "sha256": "9c1ecb43ea91055cd632bc91a5763d2d97a1c8624c5dcf611e9f9ab95b62ddcd"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-restore-models-first.json": {
+      "bytes": 3856,
+      "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-runtime-map-v1.json": {
+      "bytes": 6177,
+      "sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/static-review-execution-semantic-evidence-v1.json": {
+      "bytes": 5083,
+      "sha256": "89998f3731e8ed237a0193d3cdf57fafc99af063160d8b4b11a983424783664d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/static-review-hll-semantic-continuation-v1.json": {
+      "bytes": 14978,
+      "sha256": "8547de31b8b9087fc2a66622ac3d46b6be11958404e66f77cea663e5d84546f2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/static-review-root-semantic-continuation-v1.json": {
+      "bytes": 3636,
+      "sha256": "2a7e98c631a04458c1abe9baef79d9df89ce8f1c10ad1ffe530f12c3836dcc22"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/static-review-twa-semantic-continuation-v1.json": {
+      "bytes": 7659,
+      "sha256": "7a2fd66779106f05c7fd4ef0d3e04d9190d0d8d2688a375b40d7ed1e07c0f237"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/README.supplement.md": {
       "bytes": 8534,

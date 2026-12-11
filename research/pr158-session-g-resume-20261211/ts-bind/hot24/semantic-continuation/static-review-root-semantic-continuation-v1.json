@@ -1,0 +1,75 @@
+{
+  "actual_continuation_executed": false,
+  "at_utc": "2026-12-11T21:02:01.733779+00:00",
+  "authorization_scope": "Publish exact reviewed freeze, then execute one first continuation of only remaining semantic/global gates; no product rerun, source re-audit, numerical recomputation, cold run, adoption, or merge.",
+  "blocking_findings": [],
+  "files": {
+    "hot_semantic_continuation_v1.py": {
+      "bytes": 20097,
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "hot_semantic_evidence_v1.py": {
+      "bytes": 11809,
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "hot_semantic_restore_v1.py": {
+      "bytes": 9654,
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "launch_semantic_continuation_first.py": {
+      "bytes": 6615,
+      "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+    },
+    "semantic-evidence-models-first.json": {
+      "bytes": 5242,
+      "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+    },
+    "semantic-restore-models-first.json": {
+      "bytes": 3856,
+      "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+    },
+    "semantic-runtime-map-v1.json": {
+      "bytes": 6177,
+      "sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f"
+    },
+    "static-review-execution-semantic-evidence-v1.json": {
+      "bytes": 5083,
+      "sha256": "89998f3731e8ed237a0193d3cdf57fafc99af063160d8b4b11a983424783664d"
+    },
+    "static-review-hll-semantic-continuation-v1.json": {
+      "bytes": 14978,
+      "sha256": "8547de31b8b9087fc2a66622ac3d46b6be11958404e66f77cea663e5d84546f2"
+    },
+    "static-review-twa-semantic-continuation-v1.json": {
+      "bytes": 7659,
+      "sha256": "7a2fd66779106f05c7fd4ef0d3e04d9190d0d8d2688a375b40d7ed1e07c0f237"
+    }
+  },
+  "findings": [
+    "The read policy permits only original unfinished oracle, four Native controls and 252 present TS semantic roots; closed histograms, KV semantics, source and ELF bodies cannot be newly streamed.",
+    "Prior command dictionaries, seven actual magic prefixes and three retained oracle diagnostic members are linked to exact immutable prior reports and ledger identities.",
+    "The continuation restores precise command/process maps, runs original global schedule, retains 36 absent slots, and withdraws eligibility on late failure.",
+    "The one-shot launcher requires exact published Git freeze, hashes all dynamic modules/static dependencies, requires affinity CPU 6-8, writes outputs exclusively, and permits no retry.",
+    "The 18 Evidence and 14 restore first-model results are supporting boundary tests; they do not establish any product or actual semantic result."
+  ],
+  "new_tests_run": false,
+  "original_archive_opened_in_this_review": false,
+  "product_executed": false,
+  "read_scope": {
+    "current_segment": [
+      "full hot_semantic_evidence_v1.py in two bounded reads",
+      "full launch_semantic_continuation_first.py",
+      "remaining first 44 lines of hot_semantic_continuation_v1.py",
+      "exact model/reviewer identity and result summaries"
+    ],
+    "inherited_root_review": [
+      "full semantic continuation design",
+      "full restore helper",
+      "coordinator lines 45 through end",
+      "original Functional.launch does not mutate completion dictionaries",
+      "original source, overlay, supplement and launcher control boundaries"
+    ]
+  },
+  "reviewer": "G/root",
+  "schema": "session-g.ts-hot.semantic-continuation-root-review.v1"
+}

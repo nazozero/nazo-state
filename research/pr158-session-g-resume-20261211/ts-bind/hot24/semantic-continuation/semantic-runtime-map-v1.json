@@ -1,0 +1,108 @@
+{
+  "actual_semantic_audit_run": false,
+  "at_utc": "2026-12-11T20:58:25.835114+00:00",
+  "closed_metrics_module_not_imported": true,
+  "launcher": {
+    "bytes": 6615,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_semantic_continuation_first.py",
+    "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+  },
+  "modules": {
+    "common": {
+      "bytes": 21467,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_coordinator_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "coordinator": {
+      "bytes": 20097,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_continuation_v1.py",
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "evidence": {
+      "bytes": 11809,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_v1.py",
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "functional": {
+      "bytes": 38815,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_functional_numeric_simple_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_numeric_simple_v2.py",
+      "published_commit": "1453356ea8ba84797cc780848ccda477fbe12e66",
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "outer": {
+      "bytes": 28886,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_outer_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "overlay": {
+      "bytes": 10300,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_gate_overlay_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_gate_overlay_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "restore": {
+      "bytes": 9654,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_v1.py",
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "source": {
+      "bytes": 32674,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/hot_source_view_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+      "published_commit": "e2cbd99fe34ec6f5e352c31468252d5603cd4ffa",
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    }
+  },
+  "old_source_methods_invoked": "constructor plus remaining-global fetch command metadata only; never study/run/build/finish",
+  "python_dependencies": {
+    "hot_evidence_v1": {
+      "bytes": 10375,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/prefix-reader/hot_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "published_commit": "6fda1ed39d0c4e5d7533d1f10c7998afd930acd2",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1": {
+      "bytes": 38800,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_functional_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_resp_numeric_simple_v2": {
+      "bytes": 9797,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_resp_numeric_simple_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_numeric_simple_v2.py",
+      "published_commit": "1453356ea8ba84797cc780848ccda477fbe12e66",
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "hot_resp_v1": {
+      "bytes": 9791,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_resp_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1": {
+      "bytes": 32265,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_source_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "hot_supplement_evidence_v1": {
+      "bytes": 21040,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    }
+  },
+  "schema": "session-g.ts-hot.semantic-runtime-map.v1"
+}

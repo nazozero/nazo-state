@@ -27,7 +27,7 @@
     "caller_resource_checks": 41871,
     "caller_resource_run": 48833474090,
     "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-    "candidate_status": "HOLD;source/8ELF aliases complete;288KV functional proved;oracle numeric marker and252TS/global gates remain incomplete",
+    "candidate_status": "HOLD;Source/8ELF aliases and288KV functional closed;thin remaining semantics/global continuation frozen, not executed",
     "cold": "proposal only;disabled;only consider if original stopping contract permits;no warm substitute",
     "cold_feasibility": "Existing network driver always warms at least one query;must not use for true-cold. Existing sampler is already all-thread process CPU clock;light owned-child11checks validate this host only. No cold execution.",
     "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
@@ -95,7 +95,7 @@
       "functional_sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c",
       "producer_Native_controls_were_run": true,
       "reader_guards": 4147,
-      "status": "minimal marker+static import only;independently reviewed;remaining semantic continuation not executed",
+      "status": "minimal marker+static import published1453356;13first focused controls complete;real remaining semantics not yet executed",
       "uncompleted_scope": "their independent4Native audits plus remainingoracle/252TS/global"
     },
     "oracle_diagnostic": {
@@ -110,6 +110,26 @@
     "ordinary_jobs": "16success/2original push skips",
     "ordinary_run": 48835111480,
     "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
+    "semantic_continuation": {
+      "absent_slots_unknown": 36,
+      "actual_executed": false,
+      "adoption_authorized": false,
+      "directory": "ts-bind/hot24/semantic-continuation",
+      "first_models": {
+        "read_boundary": 18,
+        "restore": 14
+      },
+      "freeze_sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2",
+      "product_rerun": false,
+      "reviewers": [
+        "HLL",
+        "TWA",
+        "execution",
+        "root"
+      ],
+      "runtime_map_sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f",
+      "scope": "only unfinished oracle,4Native control audits,252TS andoriginal global schedule;inherit closedSource/8ELF/3472commands/288KV/540math"
+    },
     "source_adapter": {
       "directory": "ts-bind/hot24/compiler-view-adapter",
       "focused_first_controls": 10,
@@ -117,7 +137,7 @@
       "positive_controls": 2,
       "required_rejections": 8,
       "source_sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a",
-      "status": "minimal representation-only candidate independently reviewed; not yet executed in actual supplemental audit; first failure unchanged"
+      "status": "actual first supplement closed source on both arms and8aliases/7bodies;first compiler representation failure retained"
     },
     "unfinished_gates_supplement": {
       "absent_AB_slots_still_unknown": 36,
@@ -183,11 +203,11 @@
   "evidence_index": "CHECKPOINT.md;current-head/;ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
   "resume_steps": [
-    "Retain e444 first supplemental failure and572362B targeted3member oracle diagnostic.",
-    "Freeze/publish minimal RESP sample marker support plus only functional-import variant;preserve timestamps/finite/f64bits/raw gates.",
-    "Continue only unfinished oracle/4Native/252TS/global lifecycle;inherit Source/ELF/3472commands/288KV/540numbers;never rerun previous launchers.",
-    "Apply original stopping rule only after qualifying AB adverse evidence;all unexecuted facets remain unknown;A alone integrates."
+    "Publish exact semantic-continuation freeze70060c07 and verify same native Git tree.",
+    "Execute launcher63331 once onCPU6-8;do not invoke previous launchers or rerun closed gates.",
+    "Retain every prior andnew failure;only eligible AB adverse withremaining gates complete may trigger original cold stopping rule.",
+    "Publish small first result andfinal compact checkpoint;A alone integrates;Native peer ABI/ACL/snapshot/budgets requireA/C decision."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T20:54:54.120313+00:00"
+  "updated_at_utc": "2026-12-11T21:03:03.996670+00:00"
 }

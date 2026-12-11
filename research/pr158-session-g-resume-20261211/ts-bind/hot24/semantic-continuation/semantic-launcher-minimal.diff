@@ -1,0 +1,39 @@
+--- published-launch-supplement-e19
++++ launch-semantic-continuation-first
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""One-shot launch of separately published unfinished-gates supplement.
++"""One-shot launch of separately published remaining semantic audit.
+ 
+ Contains no scientific interpretation, retries, product or metric execution.
+ It verifies publication and preserves the separate first supplemental result.
+@@ -16,7 +16,7 @@
+ import sys
+ 
+ ROOT = Path("/workspace/scratch/024e410a9d99")
+-OUTPUT = ROOT / "g-results/ts-bind-hot-unfinished-gates-first"
++OUTPUT = ROOT / "g-results/ts-bind-hot-semantic-continuation-first"
+ 
+ 
+ def utc(): return dt.datetime.now(dt.timezone.utc).isoformat()
+@@ -49,9 +49,10 @@
+         raise SystemExit("Supplement first output already exists; overwrite and automatic retry are forbidden")
+     environment = dict(os.environ, GIT_NO_LAZY_FETCH="1", PYTHONDONTWRITEBYTECODE="1",
+         GIT_ALTERNATE_OBJECT_DIRECTORIES=str(ROOT / "g-ts-source-audit.git/objects"))
+-    launch = dict(schema="session-g.ts-hot.unfinished-gates-first-launch.v1", started_at=utc(),
++    launch = dict(schema="session-g.ts-hot.semantic-continuation-first-launch.v1", started_at=utc(),
+         original_run=48856166807, original_head="89db6ef49da2953918b285b357b24cb4c4d3a13b",
+         first_failure_report_sha256="83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
++        first_supplement_report_sha256="e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+         freeze=dict(path=str(args.freeze), sha256=args.freeze_sha256), publication=args.publication,
+         affinity=sorted(os.sched_getaffinity(0)), launcher=proof(Path(__file__)),
+         product_execution=False, metrics_recomputed=False, original_first_report_overwritten=False,
+@@ -67,7 +68,7 @@
+         if hashlib.sha256(raw).hexdigest() != args.freeze_sha256:
+             raise ValueError("Frozen supplemental contract changed")
+         freeze = json.loads(raw)
+-        if freeze["ready_for_actual_supplement"] is not True:
++        if freeze["ready_for_actual_semantic_continuation"] is not True:
+             raise ValueError("Supplemental review has not closed")
+         published = subprocess.run(["git", "-C", str(ROOT / "nazo-state-g"), "show",
+             args.publication + ":" + freeze["publication_path"]], env=environment,

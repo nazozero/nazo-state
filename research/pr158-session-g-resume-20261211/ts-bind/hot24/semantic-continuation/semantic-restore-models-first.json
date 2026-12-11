@@ -1,0 +1,113 @@
+{
+  "actual_reports_or_archive_read": false,
+  "cases": [
+    {
+      "expected_rejection": false,
+      "guard_calls": 36,
+      "name": "exact_17_closed_source_commands_restored",
+      "passed": true
+    },
+    {
+      "expected_rejection": false,
+      "guard_calls": 4922,
+      "name": "exact_288_KV_rows_720_children_and_432_timed_associations_restored",
+      "passed": true
+    },
+    {
+      "error": "ValueError('restored process has an already-bound original launch/completion: builds/baseline/cargo-build')",
+      "expected_rejection": true,
+      "guard_calls": 24,
+      "name": "missing_required_source_command_rejected",
+      "passed": true
+    },
+    {
+      "expected_rejection": false,
+      "guard_calls": 36,
+      "name": "extra_build_child_not_auto_classified",
+      "passed": true
+    },
+    {
+      "error": "ValueError('restored process has an already-bound original launch/completion: cells/02/aa/pair-0-0-candidate/reopen-driver')",
+      "expected_rejection": true,
+      "guard_calls": 1328,
+      "name": "missing_persistent_KV_child_rejected",
+      "passed": true
+    },
+    {
+      "expected_rejection": false,
+      "guard_calls": 4922,
+      "name": "extra_KV_child_not_auto_classified",
+      "passed": true
+    },
+    {
+      "error": "ValueError('prior timed PID/ELF/completion tuple matches restored original KV process')",
+      "expected_rejection": true,
+      "guard_calls": 897,
+      "name": "wrong_timed_PID_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('restored actual KV process is the exact original source alias')",
+      "expected_rejection": true,
+      "guard_calls": 894,
+      "name": "wrong_child_source_alias_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('original completed KV semantic gate is required before metadata restoration')",
+      "expected_rejection": true,
+      "guard_calls": 890,
+      "name": "previous_KV_functional_false_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('original completed KV outer proof patch is required')",
+      "expected_rejection": true,
+      "guard_calls": 891,
+      "name": "previous_KV_source_patch_false_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('prior timed PID/ELF/completion tuple matches restored original KV process')",
+      "expected_rejection": true,
+      "guard_calls": 897,
+      "name": "wrong_original_completion_SHA_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('all and only actual inherited timed KV roles')",
+      "expected_rejection": true,
+      "guard_calls": 2483,
+      "name": "missing_timed_service_role_rejected",
+      "passed": true
+    },
+    {
+      "error": "ValueError('no absent observation may be restored as completed KV')",
+      "expected_rejection": true,
+      "guard_calls": 578,
+      "name": "absent_KV_slot_cannot_be_restored",
+      "passed": true
+    },
+    {
+      "error": "ValueError('exact completed inherited source arm: candidate')",
+      "expected_rejection": true,
+      "guard_calls": 13,
+      "name": "wrong_candidate_source_snapshot_rejected",
+      "passed": true
+    }
+  ],
+  "cases_total": 14,
+  "closed_suites_rerun": false,
+  "expected_rejections": 10,
+  "failures": [],
+  "finished_at": "2026-12-11T20:59:17.469261+00:00",
+  "guard_calls": 18811,
+  "helper_sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6",
+  "passed": true,
+  "product_run": false,
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.semantic-restore-focused.v1",
+  "scope": "Independent synthetic metadata recovery models; no original KV payload, source, ELF, metric or function gate replay.",
+  "self_sha256": "79fec719710e2207cd4e2771d713125d3e7c032b221ca71ebca3533d47c9f5cf",
+  "started_at": "2026-12-11T20:59:17.292465+00:00"
+}

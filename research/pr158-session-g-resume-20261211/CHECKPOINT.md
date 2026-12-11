@@ -168,3 +168,8 @@ cf3b91e公开冻结后，唯一补审20:42:16–20:42:22UTC执行，exit1、无t
 ## 时序数值reader最小修正已冻结
 
 新的RESP d107只在sample_range数值marker集合加入+；新的Functional cd986仅改静态import，其余函数体逐字等于68cc。旧module保持原样，有限值/f64 bits/u64 timestamp/row形状/完整raw门均未放宽。freeze3fd5eb0a、1179B精确diff、13例/4147guard首次定向收据7034以及HLLffce/Root851f无阻断审查在ts-bind/hot24/numeric-simple-reader。已提取首完整response的1024样本逐时间戳/位校验通过，旧reader仍拒；非数/NaN/Inf/1ULP/错timestamp/负零位误差保持拒绝。这不是其余oracle、4 Native独立验收、252TS或全局排程通过；薄continuation尚未执行。原producer实际已运行4Native控制，只有独立验收未完成，不能把它与36个原未执行AB窗口混同。
+
+
+## 2026-12-11T21:03:03.996670+00:00：仅未完成语义的续审冻结
+
+精确入口见 `ts-bind/hot24/semantic-continuation/`，freeze `70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2`。新增读取边界18例、元数据恢复14例均首次通过；四路静审无剩余阻断，未执行真实续审。只继续原 oracle、4个Native控制审计、252个TS观察和全局排程；恢复已闭合Source/8ELF/3472命令成员/288KV/540数值。原两次失败、36个未执行槽、原门和反面全部保留。先公开并原生fetch同树，再一次执行；此准备不构成采用结论。

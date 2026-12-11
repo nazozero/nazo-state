@@ -1,0 +1,73 @@
+{
+  "actual_semantic_continuation_executed": false,
+  "at_utc": "2026-12-11T20:57:46.345017+00:00",
+  "authorship": {
+    "authored_frozen_base_Evidence": false,
+    "authored_semantic_coordinator_and_restore": true,
+    "authored_this_Evidence_adapter": false,
+    "performed_separate_authorized_first_oracle_diagnosis": true
+  },
+  "blocking_findings": [],
+  "boundaries": [
+    "This is static independent component review, not evidence that the real constructor or remaining oracle/Native/TS audits succeeded.",
+    "Parent constructor still loads pinned local metadata and original ZIP directory metadata. No full body/inventory stream repetition is claimed or permitted.",
+    "Adapter proof does not itself close the process restoration or global schedule; those remain coordinator duties and distinct reviews.",
+    "Numerical results, prior failures, absent36ABslots, whole-Hot/HOLD and cold/adoption boundaries remain unchanged."
+  ],
+  "files": {
+    "hot_semantic_continuation_v1.py": {
+      "bytes": 20097,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_continuation_v1.py",
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "hot_semantic_evidence_v1.py": {
+      "bytes": 11809,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_v1.py",
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "semantic-evidence-freeze-v1.json": {
+      "bytes": 4635,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-freeze-v1.json",
+      "sha256": "d3634bffb9efe5b8b5746df081ae42d06591d3d6c0f8309fc37ec4d5c9936da2"
+    },
+    "semantic-evidence-models-first.json": {
+      "bytes": 5242,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-models-first.json",
+      "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+    }
+  },
+  "model_evidence": {
+    "author_reported_cases": 18,
+    "author_reported_expected_rejections": 14,
+    "author_reported_guards": 14418,
+    "independently_rerun": false,
+    "original_ZIP_used_by_models": false,
+    "receipt_sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+  },
+  "models_rerun": false,
+  "observations": [
+    "Prior e444 source.complete and 8/7 aliases/body counts, prior3472command member binding, prior ledger complete magic roster and immutable original archive identity are explicitly joined. The coordinator supplies hard fixed input SHA pins.",
+    "Every inherited magic value comes from its actual body_prefix_complete original ledger record, matching full body identity and original4returnedbytes. No inventedmagic or oldbase newly-read prefix counters.",
+    "Exactly three retained oracle helper bodies are associated with original inventory, exact ZIP CRC metadata and earlier completed semantic event/sequence, then consumed by the unchanged full SHA/size local-file gate.",
+    "Read access denies closed source/build/body/KV/histogram and undeclared or absent TS/Native paths. Only exact252 prior incomplete present TS roots and the declared untimed scopes may provide new semantic bodies.",
+    "All original bound command dictionaries return deep copies directly and are labelled inherited; pure completion member identity remains available for restored-process association. read(command) is refused, so the3472closed bindings are not recomputed.",
+    "New adapter report separates inherited magic and command metadata from new semantic streams. Frozen base retains attempted-stream failure tracking, bounded SHA/EOF reads and unchanged-archive close guard.",
+    "Current coordinator uses json for original command records and body for completion metadata. Its closed source/KV recovery and new functional methods therefore fit the access policy without reopening prior data."
+  ],
+  "original_archive_opened_in_this_review": false,
+  "product_executed": false,
+  "read_scope": [
+    "Complete 201-line adapter, constructor, exact ledger selection, access policy, inherited command/body paths and report.",
+    "Relevant unchanged base constructor, actual body_prefix_complete event schema, diagnostic local-member consumer, json/read/body and close/report paths.",
+    "Exact original supplemental coordinator failed-observation serialization: TS rows use error, not unknown; no invented original schema.",
+    "18-case first pure-model receipt and freeze identities read without rerunning the models."
+  ],
+  "ready_for_combined_freeze_subject_to_other_scopes": true,
+  "reviewer": "/root/execution_recon",
+  "schema": "session-g.ts-hot.semantic-evidence-independent-review.v1"
+}

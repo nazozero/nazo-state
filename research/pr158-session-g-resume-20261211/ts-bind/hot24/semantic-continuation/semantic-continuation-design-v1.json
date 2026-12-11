@@ -1,0 +1,101 @@
+{
+  "at_utc": "2026-12-11T20:48:34.942340+00:00",
+  "evidence_boundary": {
+    "closed_layers_forbidden": [
+      "Sources.run",
+      "Sources.build",
+      "Sources.finish",
+      "new source hashing",
+      "ELF body or magic reread",
+      "full command_union scan or3472 rebinding loop",
+      "timed ordinary KV functional methods",
+      "audit_metrics",
+      "histogram reads",
+      "verify_remaining",
+      "inventory sweep"
+    ],
+    "existing_proofs": "Inherit exact first report/source/ELF/3472 command bindings/288KV/540numbers. Preserve both prior failures as separate immutable stages.",
+    "metadata": "Load the sealed local inventory/index and original command dictionaries needed to address selected bodies; no original inventory body reopen or full member/body scan. Declare any unavoidable metadata namespace processing separately from original-body IO.",
+    "new_original_bodies": "Only unclosed oracle/Native/TS and final global required small original records. Reuse three retained oracle diagnostic bodies; do not reread their ZIP bytes."
+  },
+  "implementation_dependency": "Wait for TWA explicit numeric_simple_v2 files and HLL review; no monkey patch or old module mutation. Coordinator will only restore described metadata, call unclosed functional methods, and run frozen global schedule.",
+  "inputs": {
+    "first_full_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+    "first_supplement_ledger_sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06",
+    "first_supplement_report_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+    "oracle_diagnostic_sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d",
+    "unchanged_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6"
+  },
+  "new_scope": [
+    "standalone oracle using explicit new RESP/Functional versions after independent review",
+    "four previously unentered Native controls",
+    "exact252 still-incomplete TS observations; never call timed ordinary KV methods again",
+    "complete unchanged global lifecycle/command-roster/AA-to-AB schedule over newTS plus inheritedKV descriptions"
+  ],
+  "process_map_gap": {
+    "expected_roles": {
+      "commands_memory": [
+        "measurement"
+      ],
+      "commands_persistent": [
+        "measurement",
+        "reopen-driver"
+      ],
+      "tcp_memory": [
+        "server-initial",
+        "measurement"
+      ],
+      "tcp_persistent": [
+        "server-initial",
+        "measurement",
+        "server-reopen",
+        "reopen-driver"
+      ]
+    },
+    "missing_record": "Fail or retain unknown; never insert zero/placeholder process. No KV response/metric/reopen semantics rerun.",
+    "observed_fact": "Functional.processes was not serialized in e444; the 288 completed KV result rows and their timed-process proof patches were serialized. Original complete command dictionaries and their3472 member identities were independently bound.",
+    "reconstruction": "For each exact completed KV directory enumerate only the original frozen method call roster. Copy its original completion objects from the already bound command union; never synthesize timestamps/PIDs/ELF identities. Require prior functional=true, matching arm, full timed role proof tuple and exact source alias.",
+    "serialized_before": false,
+    "timed_role_binding": "Prior patch actual_process_elfs supplies process_directory/completion_member/completion_sha256/pid/bytes/sha. Link each to the same original command completion and source alias; reopen children derive from the exact already-passed KV method roster, not substituted timed roles."
+  },
+  "reporting": {
+    "36_absent_AB_slots_preserved": true,
+    "adopt": false,
+    "all576_slots_preserved": true,
+    "all_Hot_pass_authorized": false,
+    "any_error_retracts_eligible_adverse": true,
+    "cold_authorized": false,
+    "new_and_inherited_checks_separate": true,
+    "only_complete_AB_may_be_attributed": true,
+    "three_absent_AB_stages_preserved": true
+  },
+  "required_inherited_fields": {
+    "first_full": [
+      "original_artifact",
+      "identity",
+      "metrics including all576 observation slots and every numerical result",
+      "commands.original_commands including exact launch/completion dictionaries",
+      "original_terminal_state"
+    ],
+    "first_supplement": [
+      "source.complete/builds/aliases/run_config/study_root/output_root/work_root/source_commit/measurement_sha256/inherited_helpers",
+      "inherited_command_bindings=1736/3472",
+      "functional.observations exact288 complete and252 incomplete rows",
+      "gate_overlay.observation_gate_patches with each prior KV actual_process_elfs/elf_identity/source_gate/independent_functional_gate",
+      "inherited_numeric_canonical_sha256",
+      "supplemental_reads body magic/full-hash inheritance and no member failures",
+      "verification_errors preserved as prior-stage history"
+    ],
+    "oracle_diagnostic": [
+      "three exact retained member paths/SHA/size/CRC from original standalone helper",
+      "actual first +1.25 representation; original failure still retained"
+    ]
+  },
+  "schema": "session-g.ts-hot.semantic-continuation-design.v1",
+  "source_command_map_gap": {
+    "fetch_boundary": "Optional original fetch metadata was not yet checked by the failed global schedule. The unchanged schedule may still check these few original dictionaries for exact ref/cwd/timeout/order. This is a new remaining global metadata gate, not Source.run/build/finish, a fetch, or a source rehash.",
+    "reconstruction": "Restore only source-preflight and exact source-method command keys (two outer builds; checkout/original-manifest-check/cargo-build/move-source per arm; direct driver commands from the8 closed aliases). No arbitrary builds prefix is classified as validated.",
+    "serialized_before": false
+  },
+  "status": "design only; no actual continuation and no runtime implementation"
+}

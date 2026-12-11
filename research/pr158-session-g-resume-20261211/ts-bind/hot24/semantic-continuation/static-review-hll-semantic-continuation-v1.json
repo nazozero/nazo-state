@@ -1,0 +1,216 @@
+{
+  "at_utc": "2026-12-11T21:01:05.001174+00:00",
+  "authorship_boundary": "Reviewer authored none of the new restore, continuation, Evidence, launcher, numeric-reader adaptation or focused models. Earlier independently authored numerical module remains frozen and is not imported or run here.",
+  "blocking_findings": [],
+  "decision": "No remaining static blocker in the exact narrow continuation and access policy. Ready for Root to bind this reviewed map into the separately published execution freeze. No real continuation or final Hot acceptance is claimed by this review.",
+  "focused_results_read_not_rerun": {
+    "evidence_access": {
+      "cases": 18,
+      "expected_rejections": 14,
+      "freeze": {
+        "bytes": 4635,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-freeze-v1.json",
+        "sha256": "d3634bffb9efe5b8b5746df081ae42d06591d3d6c0f8309fc37ec4d5c9936da2"
+      },
+      "guard_calls": 14418,
+      "model": {
+        "bytes": 13096,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_models_v1.py",
+        "sha256": "42aa0c27a08ca9b4845c7a6125fd7f4093dab4ed116f59410897a7abc40df429"
+      },
+      "model_review_scope": "Read actual case actions, expected semantic failures and synthetic installation/stream spy bindings. Author result is inherited; real constructor was not executed.",
+      "receipt": {
+        "bytes": 5242,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-models-first.json",
+        "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+      }
+    },
+    "metadata_recovery": {
+      "cases": 14,
+      "expected_rejections": 10,
+      "guard_calls": 18811,
+      "model": {
+        "bytes": 13517,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_models_twa_v1.py",
+        "sha256": "79fec719710e2207cd4e2771d713125d3e7c032b221ca71ebca3533d47c9f5cf"
+      },
+      "model_review_scope": "Read actual restore invocations and positive/negative metadata mutations. Missing children, wrong PID/alias/SHA/roles, false prior gates, absent slot and wrong source snapshot are rejected; extra children remain unclassified.",
+      "receipt": {
+        "bytes": 3856,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-restore-models-first.json",
+        "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+      }
+    },
+    "numeric_adapter": {
+      "cases": 13,
+      "expected_rejections": 10,
+      "independent_review": {
+        "bytes": 7928,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-numeric-simple-v2.json",
+        "sha256": "ffce0b1fcc0c2a572d676c6e5db9c46fddadb4db17f60d0d3cfcbda55a4f36fd"
+      },
+      "reader_guards": 4147,
+      "receipt": {
+        "bytes": 4830,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/numeric-simple-models-first.json",
+        "sha256": "7034a5391b7717a6d52c57af0d813509371283f2858408e142dc71c4ff4b5d64"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "input-lineage",
+      "result": "Coordinator requires exact first83057878, first-supplement e4444c33, prior ledger328728e8, oracle diagnostic a139d0df, source diagnostic3b5af71b and contractf4295bb1. The inherited source must be complete with no unknown, exact known prior failure shapes, 1736 commands/3472 bound member references and the same original numeric canonical digest."
+    },
+    {
+      "id": "source-method-restoration",
+      "result": "Restore builds exactly 17 command keys from the actual prior source method call roster: preflight; both outer builds; checkout/manifest/cargo/move per arm; four baseline and two candidate drivers. Source arms and all eight aliases are exact. Extra build namespace members remain excluded from the validated map and are left for the unchanged global roster gate."
+    },
+    {
+      "id": "KV-restoration",
+      "result": "Only all 288 originally present ordinary KV observations with prior functional/source success may restore. Mode/surface determine exactly the original measurement/server/reopen children. Prior timed-role PID, source alias, driver identity and completion member SHA are cross-associated. Missing/false/absent/extra semantics are not promoted. The independent synthetic fixture confirms 720 children and 432 timed associations; no actual KV payload is reread."
+    },
+    {
+      "id": "source-execution-boundary",
+      "result": "The Source object receives the exact prior completed report and constructor metadata; no Source.run/study/build/finish or compiler/source/ELF gate is called again. Only remaining global optional-fetch checks can call Source.command on inherited command dictionaries. Original body/magic/source checks are not silently represented as newly run."
+    },
+    {
+      "id": "Evidence-old-proof-inheritance",
+      "result": "Prior 3472 bound command dictionaries are deep-copied without original-byte reread or serialization/hash rebinding. All seven actual prefix_complete ledger entries must match prior complete membership, original body identity, four bytes and ELF magic. Their values stay in inherited metadata, leaving new-prefix counters empty."
+    },
+    {
+      "id": "Evidence-local-oracle",
+      "result": "Exactly three already extracted oracle helper members are joined to the original archive identity, inventory SHA/size, ZIP CRC metadata and precise prior ledger sequence/proof. Their required semantic bytes can be read locally with the frozen base full-byte SHA/size guard, avoiding another original archive stream for those three members."
+    },
+    {
+      "id": "Evidence-access-and-failure",
+      "result": "New byte access is limited to exact present 252 TS roots, oracle, four declared Native controls and untimed/result.json. Closed KV/source/ELF/histogram/absent-AB bytes are rejected even if cached or listed in inventory. Frozen base retains per-member attempted/read/cache/EOF/hash/failure and close behavior. Constructor central-directory/pinned-metadata checks are metadata validation, not a new full-member CRC/hash scan."
+    },
+    {
+      "id": "remaining-semantic-work",
+      "result": "Coordinator separately audits the standalone oracle and four Native controls, then only present TS observations. Oracle is populated only after all existing snapshot/public-response/process gates succeed. A missing oracle leaves TS deferred and explicitly unknown. Native language describes four audits of already executed controls, not four new product executions."
+    },
+    {
+      "id": "numerical-and-plan-preservation",
+      "result": "Common present_roster preserves all 576 slots and yields only 540 original present observations. Restored KV and new TS must total exactly 288+252. Overlay changes only outer-proof fields and the original complete numerical canonical digest is rechecked; three absent AB stages/36 observations, original negative results and all ratios/thresholds stay unchanged."
+    },
+    {
+      "id": "final-global-gates",
+      "result": "The frozen Outer9702 schedule is still newly required after semantics. Restored original process intervals are fed into the existing whole-command membership, observation-family lifecycle, source/AA to AB and actual original terminal-state checks; restoration does not pre-approve this unresolved gate."
+    },
+    {
+      "id": "status-and-recovery",
+      "result": "Full executed-scope eligibility requires no errors, all untimed controls, 540 complete semantic observations, every executed-stage proof and successful global schedule. Only phase AB negatives can enter eligible_adverse_cells. Any late recovery/close failure clears audit/complete/eligible flags while retaining original negatives. Finally saves compact recovery membership references instead of copying/revalidating large command dictionaries."
+    },
+    {
+      "id": "launcher-boundary",
+      "result": "Launcher is the prior reviewed one-shot mechanism with only new output/schema/activation names and prior-report receipt added. It requires exact CPU6-8, fresh fixed output, a Git-published freeze matching local bytes and all module/dependency hashes; no automatic retry or overwrite. The inherited 1800-second process handling is not an additional process-group-emptiness proof after an already exited leader."
+    }
+  ],
+  "remaining_boundaries": [
+    "Original first and first-supplement failures remain independently preserved; this preparation does not supersede them with a claimed success.",
+    "Actual remaining oracle/Native/TS and global closure still await the separately published Root execution freeze and first real continuation outcome.",
+    "The 540 numerical observations are inherited from the original audit without arithmetic replay; this receipt does not assert that all 24 planned cells passed.",
+    "Candidate-attributable adverse conclusions must use validated phase AB results; AA results describe same-ELF stability controls.",
+    "No automatic adoption, cold experiment authorization, current-PR integration validation, profile widening or endpoint/performance acceptance follows from this static review."
+  ],
+  "reviewed_scope": [
+    "Read complete restore1d9e, continuation466fa and Evidence646499; reviewed the entire launcher63331 delta against the previously independently reviewed e19 launcher.",
+    "Compared necessary delegated methods with the frozen base Evidence58893, Source8dcc command/build, Functionalcd986 launch/kv/oracle, common2b9 roster/process/stage helpers and Outer9702 command-roster interface. Prior broader reviews are inherited, not repeated.",
+    "Verified all 8 dynamic modules, 6 static dependencies and launcher against the exact runtime-map file hashes. New numeric d107/cd986 and the unused old modules imported by Outer are all explicitly bound."
+  ],
+  "reviewer": "/root/hll_topk_checkpoint",
+  "runtime_map": {
+    "bytes": 6177,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-runtime-map-v1.json",
+    "sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f"
+  },
+  "runtime_sources": {
+    "common": {
+      "bytes": 21467,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "coordinator": {
+      "bytes": 20097,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_continuation_v1.py",
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "evidence": {
+      "bytes": 11809,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_v1.py",
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "functional": {
+      "bytes": 38815,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_numeric_simple_v2.py",
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "hot_evidence_v1": {
+      "bytes": 10375,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1": {
+      "bytes": 38800,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_resp_numeric_simple_v2": {
+      "bytes": 9797,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_numeric_simple_v2.py",
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "hot_resp_v1": {
+      "bytes": 9791,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1": {
+      "bytes": 32265,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "hot_supplement_evidence_v1": {
+      "bytes": 21040,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "launcher": {
+      "bytes": 6615,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_semantic_continuation_first.py",
+      "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+    },
+    "outer": {
+      "bytes": 28886,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "overlay": {
+      "bytes": 10300,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_gate_overlay_v1.py",
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "restore": {
+      "bytes": 9654,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_v1.py",
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "source": {
+      "bytes": 32674,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    }
+  },
+  "schema": "session-g.ts-hot.semantic-continuation-independent-review.v1",
+  "validation_scope": {
+    "closed_source_ELF_KV_or_metrics_reaudited": false,
+    "focused_or_broad_models_rerun": false,
+    "frozen_source_reports_or_artifacts_modified": false,
+    "original_ZIP_opened": false,
+    "product_build_service_benchmark_run": false,
+    "real_continuation_constructor_or_audit_executed": false,
+    "real_data_read_in_this_chain_review": "Only previously reviewed small diagnostic metadata and the locally retained first-response identity/prefix for the numeric adapter; no original ZIP, large audit report, histogram, ELF body or closed KV payload was read for this continuation review.",
+    "resource_scope": "All commands taskset6-8 with PYTHONDONTWRITEBYTECODE=1. No product execution or publication."
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "at_utc": "2026-12-11T21:02:27.783836+00:00",
+  "authorship": {
+    "Evidence_adapter_models_and_restore_models": "/root/twa_capacity_closeout",
+    "Evidence_independent_review": "/root/execution_recon and /root/hll_topk_checkpoint",
+    "producer_author_boundary": "TWA authored producer and new Evidence; his review covers execution_recon restoration/coordinator, not independent authorship of his own code",
+    "restore_coordinator_launcher": "/root/execution_recon",
+    "restore_coordinator_launcher_independent_review": "/root/twa_capacity_closeout and /root/hll_topk_checkpoint"
+  },
+  "design": {
+    "bytes": 6019,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-continuation-design-v1.json",
+    "sha256": "02ad46c5d2b5235bb6a16157029a4cdca933c21cf2bc42e5eb6cd4f337e5657d"
+  },
+  "evidence_component_freeze": {
+    "bytes": 4635,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-freeze-v1.json",
+    "sha256": "d3634bffb9efe5b8b5746df081ae42d06591d3d6c0f8309fc37ec4d5c9936da2"
+  },
+  "inherited_scope": {
+    "AA_stages": 24,
+    "AB_stages": 21,
+    "command_member_binding_loop_repeated": false,
+    "command_member_bindings": 3472,
+    "complete_ELF_hashes_recomputed": false,
+    "numerical_observations": 540,
+    "numerical_recomputation": false,
+    "ordinary_KV_processes_recovered_from_exact_original_method_roster": 720,
+    "ordinary_KV_semantic_observations": 288,
+    "ordinary_KV_timed_roles_associated": 432,
+    "original_command_records": 1736,
+    "source_ELF_aliases": 8,
+    "source_arms_complete": 2,
+    "source_command_keys": 17,
+    "unique_ELF_bodies": 7
+  },
+  "inputs": {
+    "contract": {
+      "bytes": 17959,
+      "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+      "sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6"
+    },
+    "first_report": {
+      "bytes": 20312006,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+      "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+    },
+    "oracle_diagnostic": {
+      "bytes": 3936,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/diagnostic-first.json",
+      "sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d"
+    },
+    "prior_ledger": {
+      "bytes": 6554534,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl",
+      "sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06"
+    },
+    "prior_supplement": {
+      "bytes": 738881,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+      "sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+    },
+    "source_diagnostic": {
+      "bytes": 3876,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/diagnostic-receipt.json",
+      "sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9"
+    }
+  },
+  "launcher": {
+    "bytes": 6615,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_semantic_continuation_first.py",
+    "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+  },
+  "launcher_delta_from_published_e19": {
+    "bytes": 2360,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-launcher-minimal.diff",
+    "sha256": "9c1ecb43ea91055cd632bc91a5763d2d97a1c8624c5dcf611e9f9ab95b62ddcd"
+  },
+  "models": {
+    "evidence": {
+      "cases": 18,
+      "guards": 14418,
+      "original_artifact_read": false,
+      "receipt": {
+        "bytes": 5242,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-models-first.json",
+        "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+      },
+      "source": {
+        "bytes": 13096,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_models_v1.py",
+        "sha256": "42aa0c27a08ca9b4845c7a6125fd7f4093dab4ed116f59410897a7abc40df429"
+      }
+    },
+    "restore": {
+      "cases": 14,
+      "guards": 18811,
+      "original_artifact_read": false,
+      "receipt": {
+        "bytes": 3856,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-restore-models-first.json",
+        "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+      },
+      "source": {
+        "bytes": 13517,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_models_twa_v1.py",
+        "sha256": "79fec719710e2207cd4e2771d713125d3e7c032b221ca71ebca3533d47c9f5cf"
+      }
+    }
+  },
+  "modules": {
+    "common": {
+      "bytes": 21467,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_coordinator_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "coordinator": {
+      "bytes": 20097,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_continuation_v1.py",
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "evidence": {
+      "bytes": 11809,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_v1.py",
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "functional": {
+      "bytes": 38815,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_functional_numeric_simple_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_numeric_simple_v2.py",
+      "published_commit": "1453356ea8ba84797cc780848ccda477fbe12e66",
+      "sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c"
+    },
+    "outer": {
+      "bytes": 28886,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_outer_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "overlay": {
+      "bytes": 10300,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_gate_overlay_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_gate_overlay_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "restore": {
+      "bytes": 9654,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_v1.py",
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "source": {
+      "bytes": 32674,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/hot_source_view_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+      "published_commit": "e2cbd99fe34ec6f5e352c31468252d5603cd4ffa",
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    }
+  },
+  "new_scope": {
+    "Native_controls_were_already_run_by_original_producer": true,
+    "absent_AB_observation_slots_preserved": 36,
+    "all_declared_observation_slots": 576,
+    "global_schedule_original_present_stages": 45,
+    "original_producer_skipped_AB_stages": [
+      15,
+      16,
+      17
+    ],
+    "remaining_Native_control_audits": 4,
+    "remaining_TS_observation_audits": 252,
+    "remaining_standalone_oracle_audits": 1,
+    "unknown_commands_are_never_classified_by_prefix": true
+  },
+  "outputs": {
+    "directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first",
+    "names": [
+      "launch.json",
+      "completion.json",
+      "stdout.log",
+      "stderr.log",
+      "report.json",
+      "reads.jsonl"
+    ],
+    "overwrite": false
+  },
+  "prior_publications": {
+    "compiler_view_adapter": "e2cbd99fe34ec6f5e352c31468252d5603cd4ffa",
+    "first_supplement_failure_and_oracle_diagnosis": "94026f343d7e6219721172ec53347b43b5367c4f",
+    "first_supplement_runtime": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+    "minimal_numeric_reader": "1453356ea8ba84797cc780848ccda477fbe12e66",
+    "original_first_failure": "555ef36c52aef2cde81039501261da0846d9e918"
+  },
+  "process_recovery": {
+    "KV": "exact surface/persistence child set linked to prior completion/PID/alias/member tuple; no synthesized process or time",
+    "compact_index_retained_even_on_later_failure": true,
+    "original_large_command_dictionaries_duplicated": false,
+    "source": "exact seventeen originally validated method-call keys; optional fetch metadata belongs to remaining global gate"
+  },
+  "publication_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/semantic-continuation/semantic-continuation-freeze-v1.json",
+  "python_dependencies": {
+    "hot_evidence_v1": {
+      "bytes": 10375,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/prefix-reader/hot_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "published_commit": "6fda1ed39d0c4e5d7533d1f10c7998afd930acd2",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1": {
+      "bytes": 38800,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_functional_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_resp_numeric_simple_v2": {
+      "bytes": 9797,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/numeric-simple-reader/hot_resp_numeric_simple_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_numeric_simple_v2.py",
+      "published_commit": "1453356ea8ba84797cc780848ccda477fbe12e66",
+      "sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e"
+    },
+    "hot_resp_v1": {
+      "bytes": 9791,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_resp_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1": {
+      "bytes": 32265,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_source_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "hot_supplement_evidence_v1": {
+      "bytes": 21040,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "published_commit": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    }
+  },
+  "read_policy": {
+    "all_selected_new_body_reads_still_require_original_SHA_size_EOF": true,
+    "closed_nonbody_universe_ceiling": {
+      "bytes": 962304377,
+      "members": 110554
+    },
+    "current_directory_metadata_and_local_pinned_inventory_loaded": true,
+    "local_oracle_bytes": 572362,
+    "local_oracle_members_reused": 3,
+    "new_ELF_magic_streams": 0,
+    "new_body_roots": "exact prior unfinished oracle/four Native/252 present TS paths; no absent or closed path",
+    "new_original_histogram_reads": false,
+    "original_whole_body_scan": false,
+    "prior_actual_magic_values_inherited_from_ledger": 7,
+    "source_and_KV_body_reads": false
+  },
+  "readme": {
+    "bytes": 7352,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/README.semantic-continuation.md",
+    "sha256": "ae040a6d3ee60098122741770047a205dde0942a6c43276682ca9f0b96f2f67d"
+  },
+  "ready_for_actual_semantic_continuation": true,
+  "reviews": {
+    "static-review-execution-semantic-evidence-v1.json": {
+      "bytes": 5083,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-execution-semantic-evidence-v1.json",
+      "sha256": "89998f3731e8ed237a0193d3cdf57fafc99af063160d8b4b11a983424783664d"
+    },
+    "static-review-hll-semantic-continuation-v1.json": {
+      "bytes": 14978,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-semantic-continuation-v1.json",
+      "sha256": "8547de31b8b9087fc2a66622ac3d46b6be11958404e66f77cea663e5d84546f2"
+    },
+    "static-review-twa-semantic-continuation-v1.json": {
+      "bytes": 7659,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-twa-semantic-continuation-v1.json",
+      "sha256": "7a2fd66779106f05c7fd4ef0d3e04d9190d0d8d2688a375b40d7ed1e07c0f237"
+    }
+  },
+  "root_review_addendum": "Root may append its final review as a separate publication file without changing this runtime freeze.",
+  "runtime_map": {
+    "bytes": 6177,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-runtime-map-v1.json",
+    "sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f"
+  },
+  "schema": "session-g.ts-hot.semantic-continuation-freeze.v1",
+  "status": "Final prospective runtime, necessary focused first models and independent component/chain reviews closed. Root publication and explicit one-shot authorization still required before actual continuation.",
+  "stop_and_interpretation": {
+    "AA_instability_remains_control_quality": true,
+    "actual_continuation_has_run": false,
+    "adopt": false,
+    "adverse_candidate_attribution": "only phase=ab and all required observed evidence complete",
+    "all_Hot_pass_authorized": false,
+    "any_late_error_retracts_eligible_adverse": true,
+    "automatic_retry": false,
+    "cold_authorized": false,
+    "decision_before_actual_continuation": "HOLD"
+  }
+}

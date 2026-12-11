@@ -1,0 +1,84 @@
+{
+  "actual_continuation_authorized_by_this_file": false,
+  "actual_continuation_executed": false,
+  "author": "/root/twa_capacity_closeout",
+  "author_focused_validation": {
+    "cases": 18,
+    "exit_code": 0,
+    "expected_rejections": 14,
+    "guard_calls": 14418,
+    "receipt": {
+      "bytes": 5242,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-models-first.json",
+      "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+    },
+    "scope": "Synthetic metadata, in-memory byte-stream spy and tiny temporary local files. No original ZIP, actual constructor or real continuation. Original closed model suites not rerun."
+  },
+  "boundaries": [
+    "This author also authored the producer and base SupplementalEvidence/gate overlay. Independent review is required for this new access-policy layer.",
+    "The parent constructor still validates pinned metadata and original central-directory namespace when actually instantiated. This preparation did not instantiate it against the real archive.",
+    "The original non-body universe remains only an upper IO ceiling; stricter access roots are not an instruction to enumerate or read all their members.",
+    "Source/command/KV/process recovery and final lifecycle/schedule completion are separate coordinator responsibilities. This component does not promote any existing unknown or adverse result."
+  ],
+  "constructor": {
+    "additional_keyword_arguments": [
+      "prior_supplement_path",
+      "prior_supplement_sha256",
+      "prior_ledger_path",
+      "prior_ledger_sha256",
+      "oracle_diagnostic_path",
+      "oracle_diagnostic_sha256"
+    ],
+    "class": "SemanticContinuationEvidence",
+    "inherits": "SupplementalEvidence",
+    "public_interfaces": [
+      "first_report",
+      "prior_supplement",
+      "names",
+      "read",
+      "json",
+      "body",
+      "report",
+      "close",
+      "phase"
+    ],
+    "same_base_keyword_arguments": true
+  },
+  "exact_prior_inputs": {
+    "oracle_diagnostic_sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d",
+    "prior_ledger_sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06",
+    "prior_supplement_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+  },
+  "files": {
+    "hot_semantic_evidence_models_v1.py": {
+      "bytes": 13096,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_models_v1.py",
+      "sha256": "42aa0c27a08ca9b4845c7a6125fd7f4093dab4ed116f59410897a7abc40df429"
+    },
+    "hot_semantic_evidence_v1.py": {
+      "bytes": 11809,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_evidence_v1.py",
+      "sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b"
+    },
+    "semantic-evidence-models-first.json": {
+      "bytes": 5242,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-evidence-models-first.json",
+      "sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+    }
+  },
+  "frozen_at": "2026-12-11T20:56:57.259510+00:00",
+  "policy": [
+    "Three retained oracle helper members are joined to original inventory, original ZIP CRC metadata and the precise prior semantic-read ledger sequence before local reuse.",
+    "Seven actual prior body_prefix_complete records supply exact magic values. No body/prefix stream and no fabricated magic bytes; inherited values stay separate from new-read counters.",
+    "Original command/completion JSON dictionaries inherit already completed 3472 member bindings and return deep copies, without reserialization or another per-member SHA pass. Pure member identity access remains available.",
+    "New byte reads are confined to oracle, four declared Native controls, untimed/result.json and exact 252 previously present unfinished TS observation roots. Closed KV/source/body/histogram and absent AB byte reads fail.",
+    "Frozen base owns metadata namespace checks, byte limits, every new necessary semantic SHA/size/EOF read, failure ledger, cache and close behavior. No full original member scan or numerical recomputation is added."
+  ],
+  "requires_independent_review": true,
+  "schema": "session-g.ts-hot.semantic-evidence-freeze.v1",
+  "unchanged_base": {
+    "bytes": 21040,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+    "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+  }
+}

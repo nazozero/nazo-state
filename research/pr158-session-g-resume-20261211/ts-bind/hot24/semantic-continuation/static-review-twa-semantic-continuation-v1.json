@@ -1,0 +1,115 @@
+{
+  "at_utc": "2026-12-11T21:00:37.445982+00:00",
+  "authorship_boundary": {
+    "independent_scope": "This receipt independently reviews execution-authored restore helper, continuation coordinator and one-shot launcher. It is not an independent review of my own Evidence, numeric adapter or producer; those require HLL/root reviews.",
+    "reviewed_runtime_author": "/root/execution_recon",
+    "reviewer_authored": [
+      "Hot producer",
+      "SupplementalEvidence and gate overlay",
+      "new SemanticContinuationEvidence access-policy adapter",
+      "numeric simple-string reader adaptation",
+      "the focused metadata recovery model file bound here"
+    ]
+  },
+  "blocking_findings": [],
+  "files": {
+    "hot_semantic_continuation_v1.py": {
+      "bytes": 20097,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_continuation_v1.py",
+      "sha256": "466fa1577a878eb25a22bfceef214edb2686285e5eaae67f9a8e2c9d49041f48"
+    },
+    "hot_semantic_restore_models_twa_v1.py": {
+      "bytes": 13517,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_models_twa_v1.py",
+      "sha256": "79fec719710e2207cd4e2771d713125d3e7c032b221ca71ebca3533d47c9f5cf"
+    },
+    "hot_semantic_restore_v1.py": {
+      "bytes": 9654,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_semantic_restore_v1.py",
+      "sha256": "1d9e76eddecfe4f0c75cd0ffc7ca1627d84ba913bb505feeea165bae391b47d6"
+    },
+    "launch_semantic_continuation_first.py": {
+      "bytes": 6615,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_semantic_continuation_first.py",
+      "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+    },
+    "semantic-restore-models-first.json": {
+      "bytes": 3856,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-restore-models-first.json",
+      "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+    }
+  },
+  "focused_validation": {
+    "cases": 14,
+    "coverage": [
+      "Exact 17 source commands.",
+      "Synthetic 288 KV rows, 720 exact child processes and 432 timed associations.",
+      "Missing required source/KV children fail.",
+      "Extra build/KV children remain unclassified, not auto-verified.",
+      "Wrong PID, source alias, original completion SHA or timed-role set fail.",
+      "False prior functional/source gates, absent KV slots and wrong candidate source snapshot fail."
+    ],
+    "executions": 1,
+    "exit_code": 0,
+    "expected_rejections": 10,
+    "guard_calls": 18811,
+    "old_closed_suites_rerun": false,
+    "receipt": {
+      "bytes": 3856,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-restore-models-first.json",
+      "sha256": "29809d4b69cd439940964d2e33efdcc1498aa72576e856826e96eb9ae4418d7b"
+    },
+    "scope": "Independent new helper models on synthetic metadata only; no actual 288 KV records, source, ELF, metric or payload was read by the models."
+  },
+  "limits": [
+    "No original ZIP was opened during this review and no real semantic continuation was executed.",
+    "A pure member identity reference is not a fresh byte stream or a new source/ELF verification. All previously closed proofs retain their original scope.",
+    "The original IO universe bound is an upper ceiling, not a claim of necessary or completed reads.",
+    "Static review and focused fixtures establish no product performance improvement, final oracle success or completed real global schedule."
+  ],
+  "next_action": "Root may combine independent component/coordinator reviews with exact frozen publication before its separately authorized one-shot remaining-semantic audit.",
+  "own_component_cross_references": {
+    "evidence_code_sha256": "64649915a19012b29ebbff9c680602a7bd86c5042e816c925de3595e1552db2b",
+    "evidence_freeze_sha256": "d3634bffb9efe5b8b5746df081ae42d06591d3d6c0f8309fc37ec4d5c9936da2",
+    "not_independently_reviewed_here": true,
+    "own_evidence_models_sha256": "1ad087b07ea9ae739e85187e1f006af0321a908899d92c94b959d529ee6949f7"
+  },
+  "read_scope": [
+    "Read all 162 lines of frozen restore helper 1d9e, including source and KV membership restoration.",
+    "Read all 316 lines of new coordinator 466fa and all 124 lines of launcher 63331.",
+    "Used already-reviewed frozen functional/outer/gate interfaces; did not replay their old model suites or execute their real gates."
+  ],
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.semantic-continuation-static-review.v1",
+  "status": "complete; no remaining static blocker in reviewed metadata recovery/coordinator/launcher scope",
+  "verified_observations": [
+    {
+      "finding": "Source recovery requires the exact completed 8 aliases / 7 bodies proof and exact base/candidate snapshots, reconstructs precisely 17 already-verified command calls, and leaves extra build children unclassified for the unchanged global command-roster gate.",
+      "scope": "closed source metadata"
+    },
+    {
+      "finding": "KV recovery requires all 288 original present/complete KV observations and their true functional/source patches. Exact child membership is chosen by embedded versus TCP and Memory versus Write/Sync; each actual completion must equal its source alias. Timed PID, role, ELF bytes/hash and original completion member SHA are joined to the already-verified patch. Extra children are excluded from verified process maps.",
+      "scope": "closed KV metadata"
+    },
+    {
+      "finding": "Only remaining standalone oracle and four Native control audits plus 252 present TS observations run. Four Native controls are audited independently of oracle success. With an incomplete oracle, TS observations are explicitly deferred and their bodies are not read. Restored KV metadata is never sent through the functional KV data gate again.",
+      "scope": "remaining semantics"
+    },
+    {
+      "finding": "Original numeric report is only copied and canonical-hash checked for immutability. No metrics audit, histogram replay, original source build/finish, complete member pass or command-member rebinding is called. Prior failures, original negatives and absent slots remain visible.",
+      "scope": "inherited calculations"
+    },
+    {
+      "finding": "Final gate-only overlay and frozen global schedule receive restored and newly verified process dictionaries. Completion requires all observed functional gates, untimed gate, present-stage proofs and schedule, with no errors. AB-only adverse eligibility remains conditional on those actual outer proofs. Unknown/skipped AB slots are preserved; HOLD and no-adoption/no-cold authorization remain explicit.",
+      "scope": "global gate and attribution"
+    },
+    {
+      "finding": "Compact recovery index records exact original completion references and whether the containing functional scope completed, including after later failure. Recovery/close errors retract derived completeness and eligible_adverse_cells; fresh output and ledger use exclusive create.",
+      "scope": "failure retention"
+    },
+    {
+      "finding": "Launcher independently binds publication bytes, frozen runtime/dependencies and its own identity, requires CPU 6-8, launches once with original logs retained, and has bounded subprocess wait. Its killpg behavior is conditional on a still-live coordinator; this is not an observed proof that an exited process group contains no descendants.",
+      "scope": "launcher"
+    }
+  ]
+}
