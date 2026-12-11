@@ -1461,6 +1461,10 @@
       "bytes": 4382,
       "sha256": "d6c4fb699d7419abebfbb24c9ed4c396e352c95df0629d874cd28ca3ef20bf8e"
     },
+    "crates/nazo-state-server/tests/sync_group_recovery.rs": {
+      "bytes": 8976,
+      "sha256": "4a55e7246a0be4f65635586c742493ca662f006d7fb6f35b6591657c59171177"
+    },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 23035,
       "sha256": "757c3107944f919c8fa0c49e5caa9ff85dad4b19b6c3c2263296af0a9064b211"
@@ -7144,6 +7148,26 @@
     "research/pr158-session-a/recovered-handoffs-20261211/timeseries-topology-predicate-1d837.patch": {
       "bytes": 814,
       "sha256": "3b353c95fc22420dc4cdffcf0dd13dd5d0a366a33c9b839952e0aeb8c4734d06"
+    },
+    "research/pr158-session-a/shared-owner-20261211/README.md": {
+      "bytes": 2749,
+      "sha256": "c584c16598552426970742e4ac55a6d06609b090178033ea68b9b916eaaeb29f"
+    },
+    "research/pr158-session-a/shared-owner-20261211/parent-receipt.json": {
+      "bytes": 1345,
+      "sha256": "8b27e5c41708b93c5a11c2b771c361fcee9dcc709864d687c09b6449d8fd1b94"
+    },
+    "research/pr158-session-a/shared-owner-20261211/parent-run.log": {
+      "bytes": 5622,
+      "sha256": "73e25dd4659c307b13eb8c73b0258150491b4f81fad59f5c132752b5d64974ea"
+    },
+    "research/pr158-session-a/shared-owner-20261211/superseded-v1-receipt.json": {
+      "bytes": 1226,
+      "sha256": "c22ad541910e2447983caf90b9a926e8cecf5f35fbe1b10954f450b43c0acb96"
+    },
+    "research/pr158-session-a/shared-owner-20261211/superseded-v1-run.log": {
+      "bytes": 929,
+      "sha256": "a394fda616895bfbd0e2fa880053eb042033dbfe80792dc2db13535bca2fbba3"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
