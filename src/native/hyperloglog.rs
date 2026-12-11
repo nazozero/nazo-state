@@ -8,6 +8,8 @@ const WRONG: &str = "WRONGTYPE Key is not a valid HyperLogLog string value.";
 const CORRUPT: &str = "INVALIDOBJ Corrupted HLL object detected";
 static LANES: AtomicBool = AtomicBool::new(true);
 
+mod count;
+
 fn lane_mode() -> bool {
     if !LANES.load(Ordering::Relaxed) {
         return false;
@@ -358,20 +360,9 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn pfcount(&self, key: &[u8]) -> io::Result<u64> {
-        self.edit(key, |raw| {
-            let mut sketch = HyperLogLog::decode(raw)?;
-            if raw.is_none() {
-                return Ok((Change::Keep, 0));
-            }
-            if sketch.header[15] & 128 == 0 {
-                return Ok((
-                    Change::Keep,
-                    u64::from_le_bytes(sketch.header[8..16].try_into().unwrap()),
-                ));
-            }
-            let count = sketch.estimate();
-            sketch.header[8..16].copy_from_slice(&count.to_le_bytes());
-            Ok((Change::set(encode_owned_string(sketch.encoded())), count))
-        })
+        self.edit(key, count::read)
     }
 }
+
+#[cfg(test)]
+mod tests;

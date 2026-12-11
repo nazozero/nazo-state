@@ -1,0 +1,60 @@
+{
+  "base_commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "base_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+  "files": {
+    "src/native/hyperloglog.rs": {
+      "bytes": 12426,
+      "sha256": "bf94f9b8898daee9649d07682854c633f0bda83603ef02efc91416695db294b9"
+    },
+    "src/native/hyperloglog/count.rs": {
+      "bytes": 6965,
+      "sha256": "3cf55851756dd67827e88bc3d716452fcc1a5b1867c92e58bc3b5b744c0c38de"
+    },
+    "src/native/hyperloglog/tests.rs": {
+      "bytes": 18497,
+      "sha256": "b05d51fbdaed6654b09b913ed2f745c660c42e24b22b62269c6a7ad7c3c02d53"
+    },
+    "src/native/hyperloglog/tests/parent_3207.rs": {
+      "bytes": 6271,
+      "sha256": "386962216273176db34db712dfaf68f160dde7e1bb005e8a98af2f8567c20507"
+    }
+  },
+  "frozen_parent_oracle_byte_identical_to_e87": true,
+  "independent_static_review": {
+    "finding": "No static semantic mismatch found for packed alignment, canonical threshold, full sparse validation, reserved header bytes, all ranks or repeated high-bit cache Put.",
+    "reviewer": "/root/hll_topk_checkpoint",
+    "scope": "count.rs and five added tests; no edits or product execution"
+  },
+  "inherited_five_test_prefix_byte_identical_to_e87": true,
+  "prior_counterexamples": "e87f0f6 and ba452da remain rejected; this candidate has no measured outcome",
+  "private_estimate_arithmetic_tail_matches_parent": true,
+  "production_source_status": "candidate only; no compiler, product process, correctness test or benchmark executed",
+  "recorded_at_utc": "2026-12-11T15:43:02.275283+00:00",
+  "rustfmt": {
+    "check_passed": true,
+    "toolchain": "1.100.1 (formatting only)",
+    "unavailable_component": "The local 1.100.0 toolchain has no rustfmt binary; no compiler substitution was made.",
+    "version": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)"
+  },
+  "schema": "pr158.session-g.hll-stream.static-review.v1",
+  "tests_executed": 0,
+  "tests_in_source": 10,
+  "unchanged_original_method_bodies": {
+    "add": true,
+    "configure_simd": true,
+    "decode": true,
+    "dense": true,
+    "encoded": true,
+    "estimate": true,
+    "make_dense": true,
+    "merge": true,
+    "murmur": true,
+    "pfadd": true,
+    "registers": true,
+    "self_test": true,
+    "sigma": true,
+    "simd_enabled": true,
+    "sparse_description": true,
+    "tau": true
+  }
+}
