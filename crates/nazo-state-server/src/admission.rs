@@ -216,8 +216,7 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
         poll
     };
     let broker = nazo_state::pubsub::PubSub::default();
-    let (db, waiters) =
-        crate::replication::follower::bind(db, listener.local_addr()?, broker.clone())?;
+    let (db, waiters) = crate::runtime::bind(db, listener.local_addr()?, broker.clone())?;
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);

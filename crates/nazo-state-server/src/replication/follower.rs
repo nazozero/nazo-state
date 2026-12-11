@@ -342,41 +342,13 @@ impl Follower {
         }
     }
 }
-pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
-    db: E,
-    address: SocketAddr,
-    broker: nazo_state::pubsub::PubSub,
-) -> io::Result<(Arc<E>, Arc<Waiters>)> {
-    let db = Arc::new(db);
-    let port = address.port();
-    let shards = nazo_state::pubsub::PubSub::default();
-    let primary = Arc::<super::primary::Primary>::default();
-    let follower = Arc::<Follower>::default();
-    let cluster = crate::cluster::Cluster::open(
-        address,
-        broker.clone(),
-        shards.clone(),
-        primary.clone(),
-        follower.clone(),
-    )?;
-    let waiters = Arc::new(Waiters {
-        #[cfg(feature = "sentinel")]
-        sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
-        channels: broker,
-        cluster,
-        shards,
-        primary,
-        follower,
-        ..Default::default()
-    });
-    let _ = waiters.server_info.set((crate::identity::new(), port));
-    waiters.acl.configure()?;
-    waiters.config.initialize(&*db)?;
-    waiters.memory.initialize(&*db)?;
-    crate::script::work::install(db.clone(), &waiters)?;
-    crate::persistence::bind(&db, &waiters)?;
+pub(crate) fn initialize<E: Engine + Send + Sync + 'static>(
+    db: &Arc<E>,
+    waiters: &Arc<Waiters>,
+    port: u16,
+) -> io::Result<()> {
     if E::ATOMIC_COMMANDS {
-        let backend = Arc::downgrade(&db);
+        let backend = Arc::downgrade(db);
         waiters
             .follower
             .set_role
@@ -386,8 +358,8 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                 }
             }))
             .map_err(|_| io::Error::other("replication role already configured"))?;
-        let backend = Arc::downgrade(&db);
-        let shared = Arc::downgrade(&waiters);
+        let backend = Arc::downgrade(db);
+        let shared = Arc::downgrade(waiters);
         waiters
             .follower
             .start
@@ -416,20 +388,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             }))
             .map_err(|_| io::Error::other("replication already configured"))?;
     }
-    super::failover::bind(&db, &waiters)?;
-    #[cfg(feature = "timeseries")]
-    crate::timeseries_cluster::bind(&db, &waiters)?;
-    crate::search_cluster::bind(&db, &waiters)?;
-    if let Some(cluster) = waiters.cluster.as_ref() {
-        cluster.resume()?;
-    }
-    if let Some(&addr) = INITIAL.get() {
-        if !E::ATOMIC_COMMANDS {
-            return Err(io::Error::other("replica requires atomic storage"));
-        }
-        waiters.follower.configure(Some(addr))?;
-    }
-    Ok((db, waiters))
+    Ok(())
 }
 fn write_command(s: &mut TcpStream, words: &[&[u8]]) -> io::Result<()> {
     let mut msg = Vec::new();

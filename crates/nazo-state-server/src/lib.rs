@@ -1,4 +1,5 @@
 //! RESP command sessions over the native store, in process or over TCP.
+mod acknowledgement;
 mod acl;
 mod admission;
 mod blocking_list;
@@ -32,6 +33,7 @@ mod replay;
 mod replication;
 mod resp;
 pub mod resp_codec;
+mod runtime;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
 mod search;
@@ -758,7 +760,7 @@ impl Connection {
                     _admission.during_script()
                         || crate::search_cluster::unlocked(waiters, args)
                         || crate::persistence::unlocked(args)
-                        || crate::replication::is_wait(args.at(0))
+                        || crate::acknowledgement::is_wait(args.at(0))
                         || [
                             b"ROLE".as_slice(),
                             b"INFO",

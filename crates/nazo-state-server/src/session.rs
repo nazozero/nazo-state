@@ -90,7 +90,7 @@ pub(super) enum Blocked {
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
     ScriptRoute(crate::script::route::Pending),
-    Replicas(crate::replication::Wait),
+    Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
@@ -1356,8 +1356,8 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         let word = a.at(0);
-        if crate::replication::is_wait(word) {
-            if let Some(wait) = crate::replication::wait(
+        if crate::acknowledgement::is_wait(word) {
+            if let Some(wait) = crate::acknowledgement::wait(
                 a,
                 true,
                 Some(delivery.waiters.primary.clone()),

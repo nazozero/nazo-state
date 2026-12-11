@@ -1048,8 +1048,8 @@ impl Transaction {
                             continue;
                         }
                         let keys = &keys[range.clone()];
-                        if crate::replication::is_wait(args.at(0)) {
-                            crate::replication::wait(
+                        if crate::acknowledgement::is_wait(args.at(0)) {
+                            crate::acknowledgement::wait(
                                 args,
                                 false,
                                 Some(waiters.primary.clone()),

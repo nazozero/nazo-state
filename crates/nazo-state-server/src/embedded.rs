@@ -312,7 +312,7 @@ fn dispatch_inner<E: Engine>(
             .is_some_and(crate::client::pause::Admission::during_script)
             && !crate::persistence::unlocked(args)
             && !crate::search_cluster::unlocked(waiters, args)
-            && !crate::replication::is_wait(args.at(0))
+            && !crate::acknowledgement::is_wait(args.at(0))
             && ![
                 b"ROLE".as_slice(),
                 b"INFO",
