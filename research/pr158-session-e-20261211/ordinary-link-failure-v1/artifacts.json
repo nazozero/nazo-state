@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "id": 16525224969,
+      "name": "session-e-ordinary-48790843961-1",
+      "size_in_bytes": 15252621,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16525224969",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16525224969/zip",
+      "expired": false,
+      "created_at": "2026-12-11T13:26:32Z",
+      "expires_at": "2027-01-10T13:26:30Z",
+      "updated_at": "2026-12-11T13:26:32Z",
+      "digest": "sha256:406effb59693e0e19dcd084e4bee582aafbda107c7cb46eee5d8bce894851ac1",
+      "workflow_run": {
+        "id": 48790843961,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-e-ordinary-benchmark-20261211",
+        "head_sha": "535561d8584b2826aa0dd11d90524d4b0b785e1b"
+      }
+    }
+  ]
+}

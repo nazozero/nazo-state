@@ -7130,8 +7130,8 @@
       "sha256": "b8d78d2aca4a04431eb37500345ae5068ed39f753c21a05a62beb2c65949321c"
     },
     "research/pr158-session-e-20261211/README-ordinary-execution.md": {
-      "bytes": 3246,
-      "sha256": "02b765b84e99cf8d12f010750d7ce0e5ea2a43d584dcd580e227535e07b44b87"
+      "bytes": 4670,
+      "sha256": "5f0ecb29c8a9a99aed78f2e8cf863bae48f5a819eb248c0baddb8799fe2595e6"
     },
     "research/pr158-session-e-20261211/README-ordinary-workflow.md": {
       "bytes": 1519,
@@ -7293,6 +7293,34 @@
       "bytes": 32793,
       "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b"
     },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/artifacts.json": {
+      "bytes": 883,
+      "sha256": "7352c186a2a3ab1e3f92104922d3e7c1b4e914fca3eac7bf2a4d4a7962d4f19d"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/job-log-receipt.json": {
+      "bytes": 225,
+      "sha256": "c92d4b9df93c1ce613c0c679aa8acebbbd1e9fb4a22329122b05d8248eb993a4"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/job.log.gz": {
+      "bytes": 10194,
+      "sha256": "240ace6ed9ac17de63c017175eafbd61897c062dbff96a83022da054eec05022"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/jobs.json": {
+      "bytes": 1541,
+      "sha256": "c457c6e93dd33f04b03d8b62098280aa9fa09b7661c212e4fa1eab8dbcf81f55"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/members.tar.xz": {
+      "bytes": 409524,
+      "sha256": "efcc8c67a23fdef0f13a60c7d4b0fc741bf11deb8a0434a3b3ec1abbcef0e24b"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/receipt.json": {
+      "bytes": 19226,
+      "sha256": "bb5ebaf3ed68d7dd34aadb0f74c3fbffbf8f889bf5c45f744e8cf29d946fb23a"
+    },
+    "research/pr158-session-e-20261211/ordinary-link-failure-v1/run.json": {
+      "bytes": 13385,
+      "sha256": "9bac597c018c7114d1a1aff9738550d8ddffd86bd334d90c0e9d1390548e225c"
+    },
     "research/pr158-session-e-20261211/ordinary-source-gate.json": {
       "bytes": 8414,
       "sha256": "1e9fbb1beedf5851987721349ce8875676396f82fdd6cea0932cfe229ca7bd22"
@@ -7314,8 +7342,8 @@
       "sha256": "576bd18f664e15a364166f37e056e520aad32b6abe11981125b8828fd8fea731"
     },
     "research/pr158-session-e-20261211/ordinary_driver.rs": {
-      "bytes": 12265,
-      "sha256": "0ca60fca0da70afeb08e003ce7d9df8c6dbceb1ca805691901206a8a9507a880"
+      "bytes": 12273,
+      "sha256": "bbcc8f06f59060d421fbbab2e47b228e46d9251f3e43ab8dd42c199baa6d2a1f"
     },
     "research/pr158-session-e-20261211/ordinary_study.py": {
       "bytes": 26669,

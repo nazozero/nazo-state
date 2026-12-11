@@ -54,3 +54,27 @@ This workload covers ordinary Memory GET and changed-value SET/GET through
 Native, EmbeddedCommands and one-client P1 TCP. It does not measure invoked
 JSON/Search capability performance, saturation, durable writes, crash
 recovery or cross-node operations. Results must retain that scope.
+
+## First execution failure and narrow continuation
+
+Run `48790843961` (research `535561d8584b2826aa0dd11d90524d4b0b785e1b`)
+failed before any product operation, preflight or timed sample. The full
+product Cargo build exited zero. Linking the standalone Native driver then
+reported E0432 because it imported `Native` from the crate root. The actual
+public type is `nazo_state::native::Native`; the root exports `ByteStore` and
+the public `native` module, but does not re-export this type.
+
+The continuation changes only that import in the eight executable harness
+inputs. Their other seven files, the driver body, product SHA, generated
+plans, toolchain, feature closures, profiles, pair order, measurement windows,
+thresholds and budgets are unchanged. This repairs an observed harness
+compilation error; it is not a rerun of a failed A/A result. No A/A or A/B
+samples existed in the first run.
+
+`ordinary-link-failure-v1/` preserves all 88 non-ELF artifact members exactly,
+the complete job log, metadata and a manifest of all 89 original members.
+The never-executed 79,567,144-byte server ELF is represented by its original
+byte count and SHA256; its bytes and the ZIP container are not in this small
+source evidence package. The original artifact remains identified by its
+GitHub artifact ID and complete ZIP SHA256. No performance result is inferred
+from the successful product build or from the unexecuted executable.
