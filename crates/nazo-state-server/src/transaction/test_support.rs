@@ -1,17 +1,24 @@
 //! A deterministic storage-contract gate: run the complete command closure,
 //! inspect its prepared side effects, then accept or reject the native commit.
+#[cfg(feature = "cluster")]
+use crate::engine::LiveRowVisitor;
 use crate::{
-    engine::{Engine, LiveRowVisitor},
+    engine::Engine,
     resp::Args,
     session::{Delivery, Session, Waiters},
 };
+#[cfg(feature = "cluster")]
 use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
-use std::{io, time::Instant};
+use std::io;
+#[cfg(feature = "cluster")]
+use std::time::Instant;
 
+#[cfg(feature = "cluster")]
 pub(crate) struct RejectScope<'a, E> {
     pub(crate) inner: &'a E,
     pub(crate) before_commit: &'a dyn Fn() -> io::Result<()>,
 }
+#[cfg(feature = "cluster")]
 impl<E: Engine> Engine for RejectScope<'_, E> {
     const ATOMIC_COMMANDS: bool = true;
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {

@@ -23,10 +23,31 @@ fn lua_capability_discovery_and_configuration_match_compiled_commands() {
     let expected_top = catalog
         .keys()
         .filter(|name| !name.contains('|') && (cfg!(feature = "lua") || !scripts.contains(name)))
+        .filter(|name| {
+            cfg!(feature = "replication")
+                || !matches!(
+                    name.as_str(),
+                    "failover" | "psync" | "replconf" | "replicaof" | "slaveof" | "sync"
+                )
+        })
+        .filter(|name| {
+            cfg!(feature = "cluster")
+                || !matches!(
+                    name.as_str(),
+                    "cluster"
+                        | "asking"
+                        | "readonly"
+                        | "readwrite"
+                        | "search.clusterinfo"
+                        | "search.clusterrefresh"
+                )
+        })
         .filter(|name| match docs[*name]["module"].as_str() {
             Some("vectorset") => cfg!(feature = "vector"),
             Some("timeseries") => cfg!(feature = "timeseries"),
             Some("bf") => cfg!(feature = "probabilistic"),
+            Some("ReJSON") => cfg!(feature = "json"),
+            Some("search") => cfg!(feature = "search"),
             _ => true,
         })
         .count();

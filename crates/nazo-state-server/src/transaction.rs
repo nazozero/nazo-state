@@ -10,7 +10,7 @@ use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
 use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
 mod scope;
-#[cfg(test)]
+#[cfg(all(test, feature = "replication"))]
 pub(crate) mod test_support;
 #[cfg(any(feature = "lua", feature = "search"))]
 pub(super) use scope::ScopeRows;
