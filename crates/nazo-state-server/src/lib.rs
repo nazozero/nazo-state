@@ -33,6 +33,7 @@ pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod script;
 mod search;
 mod search_cluster;
+#[cfg(feature = "sentinel")]
 mod sentinel;
 mod session;
 mod shutdown;
@@ -1037,10 +1038,29 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("address encoding")?
         .parse()?;
     let mut options = args.collect::<Vec<_>>();
+    #[cfg(not(feature = "sentinel"))]
+    {
+        // Inspect option positions, not values such as a password beginning
+        // with "--sentinel". All other options take one value, except the
+        // replica endpoint's host and port. This scan performs no I/O.
+        let mut remaining = options.iter();
+        while let Some(arg) = remaining.next() {
+            if arg.as_encoded_bytes().starts_with(b"--sentinel") {
+                return Err("Sentinel support is not compiled in".into());
+            }
+            if arg.as_encoded_bytes().starts_with(b"--") {
+                remaining.next();
+                if arg == "--replicaof" {
+                    remaining.next();
+                }
+            }
+        }
+    }
     let persistence_options = persistence::arguments(&mut options)?;
     persistence::INITIAL
         .set(persistence_options)
         .map_err(|_| "persistence already configured")?;
+    #[cfg(feature = "sentinel")]
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
         options.remove(index);
         let mut file = PathBuf::from("sentinel-state.json");
@@ -1361,6 +1381,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("unknown server option".into());
     }
+    #[cfg(feature = "sentinel")]
     if sentinel::enabled()
         && (cluster::CONFIG.get().is_some() || replication::follower::INITIAL.get().is_some())
     {

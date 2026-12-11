@@ -36,9 +36,10 @@ pub(crate) fn run(
         let (id, port) = shared
             .server_info
             .get_or_init(|| (crate::replication::primary::id(), 0));
-        text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel.is_some(){"sentinel"}else if shared.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
+        text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel_mode(){"sentinel"}else if shared.cluster.is_some(){"cluster"}else{"standalone"},std::process::id(),id,port));
         text.push_str(&shared.shutdown.info());
     }
+    #[cfg(feature = "sentinel")]
     if section(b"SENTINEL")
         && let Some(sentinel) = &shared.sentinel
     {
@@ -50,7 +51,7 @@ pub(crate) fn run(
             u8::from(shared.cluster.is_some())
         ));
     }
-    if section(b"KEYSPACE") && shared.sentinel.is_none() {
+    if section(b"KEYSPACE") && !shared.sentinel_mode() {
         let mut counts = std::collections::BTreeMap::<u64, usize>::new();
         db.visit_live_rows(&mut |key, _| {
             let id = if key.first() == Some(&255) {
@@ -69,7 +70,7 @@ pub(crate) fn run(
             text.push_str(&format!("db{id}:keys={count}\r\n"));
         }
     }
-    if section(b"REPLICATION") && shared.sentinel.is_none() {
+    if section(b"REPLICATION") && !shared.sentinel_mode() {
         let mut replication = shared
             .cluster
             .as_ref()
@@ -89,7 +90,7 @@ pub(crate) fn run(
         }
         text.push_str(&replication);
     }
-    if section(b"PERSISTENCE") && shared.sentinel.is_none() {
+    if section(b"PERSISTENCE") && !shared.sentinel_mode() {
         text.push_str(&shared.persistence.info());
     }
     crate::client::text_reply(out, text.as_bytes(), version);

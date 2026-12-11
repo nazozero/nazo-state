@@ -18,17 +18,18 @@ include!(concat!(env!("OUT_DIR"), "/command_metadata.rs"));
 
 #[inline]
 pub(crate) fn names() -> &'static [Metadata] {
+    #[cfg(feature = "sentinel")]
     if crate::sentinel::enabled() {
-        SENTINEL_COMMANDS
-    } else {
-        COMMANDS
+        return SENTINEL_COMMANDS;
     }
+    COMMANDS
 }
 
 // Open-addressed slots are built from the immutable registered names. Both
 // hits and misses compare the full bytes, so a hash collision cannot change
 // authorization or command identity. The maximum length bounds unknown input.
 fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(usize, &'static Metadata)> {
+    #[cfg(feature = "sentinel")]
     let (all, slots, maximum) = if crate::sentinel::enabled() {
         (
             SENTINEL_COMMANDS,
@@ -38,6 +39,8 @@ fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(usize, &'s
     } else {
         (COMMANDS, COMMANDS_SLOTS, COMMANDS_MAX)
     };
+    #[cfg(not(feature = "sentinel"))]
+    let (all, slots, maximum) = (COMMANDS, COMMANDS_SLOTS, COMMANDS_MAX);
     find_in(all, slots, maximum, raw, len)
 }
 
@@ -108,7 +111,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     #[test]
-    fn compact_metadata_preserves_both_catalogs() {
+    fn compact_metadata_preserves_compiled_catalogs() {
         for (all, slots, maximum, source) in [
             (
                 COMMANDS,
@@ -116,6 +119,7 @@ mod tests {
                 COMMANDS_MAX,
                 include_str!("catalog.json"),
             ),
+            #[cfg(feature = "sentinel")]
             (
                 SENTINEL_COMMANDS,
                 SENTINEL_COMMANDS_SLOTS,

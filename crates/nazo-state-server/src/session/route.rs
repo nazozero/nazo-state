@@ -11,6 +11,7 @@ pub(super) enum Route {
     Role,
     Follower,
     Info,
+    #[cfg(feature = "sentinel")]
     Sentinel,
     Config,
     Persistence,
@@ -62,6 +63,7 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         b"ROLE" => Route::Role,
         b"REPLICAOF" | b"SLAVEOF" => Route::Follower,
         b"INFO" => Route::Info,
+        #[cfg(feature = "sentinel")]
         b"SENTINEL" => Route::Sentinel,
         b"CONFIG" => Route::Config,
         b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => {
@@ -110,6 +112,7 @@ mod tests {
         let mut names = BTreeSet::new();
         for json in [
             include_str!("../commands/catalog.json"),
+            #[cfg(feature = "sentinel")]
             include_str!("../sentinel/catalog.json"),
         ] {
             let catalog: BTreeMap<String, serde_json::Value> = serde_json::from_str(json).unwrap();

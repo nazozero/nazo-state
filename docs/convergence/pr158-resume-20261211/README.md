@@ -53,3 +53,11 @@ Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下�
 远端 `cbc1078` 在发出最后 FAILOVER 前新增 Redis 集群拓扑已识别该副本的就绪条件；`9466152` 修正 Search catalog fixture 的 client/bus 端口选择。两项历史均保留。前者的提交描述报告了就绪竞态；本目录的独立诊断未复现原 CI 失败，不把作者描述替代为已核验根因。
 
 本次仅补齐失败现场：对新增拓扑就绪等待和原反向切换等待分别记录原异常栈；逐项读取双方 ROLE/INFO replication 及四节点 CLUSTER INFO/NODES，并在 fixture 清理前保存各节点各次启动日志尾部。某个节点、日志或 stderr 写入失败均不替换原异常。所有原请求、断言、等待时限和成功 JSON 保持不变；5 项 Python oracle 通过，包含实际 wait_for 超时、记录故障及真实子进程日志隔离。源码 SHA、原始日志和 AST 对照见 `cluster-failure-observability.json`。这不代替真实 Cluster 场景通过或全局验收。
+
+## Sentinel 独立能力边界
+
+服务端 `sentinel` Cargo feature 默认开启。关闭时 Sentinel runtime、目录和 Waiters 的 Sentinel 字段不参与构建；显式 Sentinel 启动参数在监听或打开存储前返回能力错误。常规 RESP2/3 数据服务、普通参数值、复制和原生持久化继续保留。此提交只完成 Sentinel 这一项编译边界，不声称其余八项模块已经完成，也不把 reduced 构建当作 full-feature 性能验收。
+
+相同 oracle 在父版默认、候选默认、候选关闭 Sentinel 三格实际执行，各 3 项全部通过。覆盖 HELLO/INFO/COMMAND/data mode、看起来像 Sentinel 参数的普通密码，以及默认功能的 MYID 跨进程重启与配置落盘；关闭后覆盖四种 Sentinel 启动参数、占用的监听地址及既有状态文件不变。独立符号检查确认关闭构建没有 Sentinel 模块符号；这只证明代码边界，不代表运行时内存收益。
+
+接到 `035f130` 后，集成源码 `c5ed4fb` 又通过完整 workspace/all-targets/all-features 的 Clippy `-D warnings` 和 3 项真实 TCP 检查。CI 已增加关闭 Sentinel 的 TCP 检查。共 9 项独立场景测试及 3 项集成测试，均为 O0 真实执行；完整命令、实际 core/server feature、源 tree、ELF SHA 和原始测试日志见 `sentinel-capability.json`。生产源在归档收据时未再修改。全功能性能、跨平台与全局复核仍未完成。

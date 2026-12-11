@@ -1,4 +1,5 @@
 mod search;
+mod sentinel;
 mod vector;
 use super::{Directory, Server, expect, frame};
 use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode};

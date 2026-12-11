@@ -115,6 +115,13 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
+The server's `sentinel` Cargo feature is enabled by default. Building
+`nazo-state-server` with `--no-default-features` excludes its Sentinel runtime,
+catalog and per-server resources. A build without this feature rejects Sentinel
+startup options before binding a listener or opening a state directory. Its
+ordinary data service, replication and native persistence remain available.
+This switch currently controls only Sentinel.
+
 Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
 
 The embedded crate is the default workspace member. It has no service or

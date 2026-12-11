@@ -244,7 +244,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                     .clients
                     .shutdown_quiesce(&*db, attempt.generation, true);
                 quiesced = true;
-                let save = flags.save && shared.sentinel.is_none();
+                let save = flags.save && !shared.sentinel_mode();
                 shared
                     .persistence
                     .shutdown(&*db, &shared, save, flags.force)

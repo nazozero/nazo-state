@@ -360,6 +360,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower.clone(),
     )?;
     let waiters = Arc::new(Waiters {
+        #[cfg(feature = "sentinel")]
         sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
         channels: broker,
         cluster,

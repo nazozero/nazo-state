@@ -230,7 +230,7 @@ impl Controls<'_> {
             *self.name = name.to_vec();
         }
         *self.version = version;
-        let fields = if waiters.sentinel.is_some() { 6 } else { 7 };
+        let fields = if waiters.sentinel_mode() { 6 } else { 7 };
         out.extend_from_slice(resp::numeric_line(
             &mut [0; 24],
             if version == RespVersion::Resp3 {
@@ -251,7 +251,7 @@ impl Controls<'_> {
         bulk(out, Some(b"mode"));
         bulk(
             out,
-            Some(if waiters.sentinel.is_some() {
+            Some(if waiters.sentinel_mode() {
                 b"sentinel"
             } else if waiters.cluster.is_some() {
                 b"cluster"
@@ -259,7 +259,7 @@ impl Controls<'_> {
                 b"standalone"
             }),
         );
-        if waiters.sentinel.is_none() {
+        if !waiters.sentinel_mode() {
             bulk(out, Some(b"role"));
             bulk(
                 out,

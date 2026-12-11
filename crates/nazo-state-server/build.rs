@@ -7,6 +7,7 @@ fn main() {
     let mut generated = String::new();
     for (constant, path) in [
         ("COMMANDS", "src/commands/catalog.json"),
+        #[cfg(feature = "sentinel")]
         ("SENTINEL_COMMANDS", "src/sentinel/catalog.json"),
     ] {
         println!("cargo:rerun-if-changed={path}");

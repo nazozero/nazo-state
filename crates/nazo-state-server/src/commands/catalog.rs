@@ -8,12 +8,14 @@ type Catalog = BTreeMap<String, Vec<Value>>;
 fn catalog() -> &'static Catalog {
     static ENTRIES: OnceLock<Catalog> = OnceLock::new();
     ENTRIES.get_or_init(|| {
-        serde_json::from_str(if crate::sentinel::enabled() {
+        let source = include_str!("catalog.json");
+        #[cfg(feature = "sentinel")]
+        let source = if crate::sentinel::enabled() {
             include_str!("../sentinel/catalog.json")
         } else {
-            include_str!("catalog.json")
-        })
-        .expect("command metadata")
+            source
+        };
+        serde_json::from_str(source).expect("command metadata")
     })
 }
 fn documentation() -> &'static BTreeMap<String, Value> {
@@ -21,12 +23,14 @@ fn documentation() -> &'static BTreeMap<String, Value> {
     // Public protocol documentation captured from the pinned Redis 8.12.0
     // distribution. Only registered commands are exposed below.
     ENTRIES.get_or_init(|| {
-        serde_json::from_str(if crate::sentinel::enabled() {
+        let source = include_str!("documentation.json");
+        #[cfg(feature = "sentinel")]
+        let source = if crate::sentinel::enabled() {
             include_str!("../sentinel/documentation.json")
         } else {
-            include_str!("documentation.json")
-        })
-        .expect("command documentation")
+            source
+        };
+        serde_json::from_str(source).expect("command documentation")
     })
 }
 

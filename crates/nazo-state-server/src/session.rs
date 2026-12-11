@@ -56,6 +56,7 @@ pub(super) struct Waiters {
     pub(super) debugger: crate::debug::Debugger,
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
+    #[cfg(feature = "sentinel")]
     pub(super) sentinel: Option<Arc<crate::sentinel::Sentinel>>,
     pub(super) shards: PubSub,
     pub(super) channels: PubSub,
@@ -67,6 +68,20 @@ pub(super) struct Waiters {
     pub(super) search: crate::search::Catalog,
     pub(super) lists: Arc<crate::blocking_list::Broker>,
     pub(super) streams: Arc<crate::blocking_stream::Broker>,
+}
+
+impl Waiters {
+    #[inline]
+    pub(crate) fn sentinel_mode(&self) -> bool {
+        #[cfg(feature = "sentinel")]
+        {
+            self.sentinel.is_some()
+        }
+        #[cfg(not(feature = "sentinel"))]
+        {
+            false
+        }
+    }
 }
 
 pub(super) enum Blocked {
@@ -601,6 +616,7 @@ impl Session {
         out: &mut Vec<u8>,
     ) -> bool {
         self.record.note_command(args);
+        #[cfg(feature = "sentinel")]
         if crate::sentinel::enabled() && crate::commands::metadata::resolve(args).is_none() {
             resp::unknown_command(out, args);
             return false;
@@ -1276,6 +1292,7 @@ impl Session {
                 Ok(true)
             }
             Route::Role => {
+                #[cfg(feature = "sentinel")]
                 if let Some(sentinel) = &delivery.waiters.sentinel {
                     return Ok(sentinel.command(a, self.version, out));
                 }
@@ -1290,6 +1307,7 @@ impl Session {
                 Ok(delivery.waiters.follower.command(a, out))
             }
             Route::Follower => Ok(delivery.waiters.follower.command(a, out)),
+            #[cfg(feature = "sentinel")]
             Route::Sentinel => Ok(delivery
                 .waiters
                 .sentinel
@@ -1298,6 +1316,7 @@ impl Session {
             Route::Connection => {
                 // Sentinel owns PUBLISH's HELLO-channel restriction; normal
                 // publishing keeps the connection's ordinary Pub/Sub path.
+                #[cfg(feature = "sentinel")]
                 if a.at(0).eq_ignore_ascii_case(b"PUBLISH")
                     && let Some(sentinel) = &delivery.waiters.sentinel
                 {
