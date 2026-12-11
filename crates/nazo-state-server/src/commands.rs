@@ -26,8 +26,11 @@ mod hfield;
 pub(crate) use help::{run as builtin_help, validate as validate_builtin_help};
 mod hll;
 mod iterate;
+#[cfg(feature = "json")]
 mod json;
+#[cfg(feature = "json")]
 mod json_edit;
+#[cfg(feature = "json")]
 mod json_get;
 pub(crate) mod metadata;
 pub(crate) mod migrate;
@@ -698,6 +701,7 @@ fn dispatch<E: Engine>(
         b"MIGRATE" => migrate::run(adapter.0, a, out)?,
         b"TRIMSLOTS" => migrate::trim(adapter.0, a, out)?,
         b"COMMAND" => catalog::run(a, out, v),
+        #[cfg(feature = "json")]
         b"JSON.MSET" => return json::mset(adapter.0, a, out, v),
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
         b"RANDOMKEY" if n == 1 => {
@@ -1095,6 +1099,7 @@ fn dispatch<E: Engine>(
             };
             return Ok(coordinator.command(a, out, blocked));
         }
+        #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
     }

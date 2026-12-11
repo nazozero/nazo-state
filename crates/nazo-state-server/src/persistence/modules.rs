@@ -3,6 +3,7 @@ use super::*;
 // These capabilities are linked Rust implementations. They register the same
 // module names that client capability discovery receives from Redis 8.12.
 const BUILTINS: &[(&[u8], i64)] = &[
+    #[cfg(feature = "json")]
     (b"ReJSON", 81200),
     (b"search", 81201),
     #[cfg(feature = "timeseries")]
