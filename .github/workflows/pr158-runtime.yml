@@ -1,0 +1,43 @@
+{
+  "name": "PR158 matched system runtime",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-matched-runtime-20261211-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "capture": {
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 10,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Capture compatible system runtime",
+          "run": "python3 tools/research/pr158_runtime_r1/capture.py"
+        },
+        {
+          "name": "Retain exact runtime libraries and provenance",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-system-runtime-${{ github.run_id }}",
+            "path": "runtime-artifact",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
+
