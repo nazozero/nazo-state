@@ -6869,6 +6869,18 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/pr158-20261211-isolation-r2/README.md": {
+      "bytes": 3247,
+      "sha256": "9a438ba2fdd61fc2779db09303934e01f1b72c6c9b10074982e0c2df5e53e07a"
+    },
+    "research/pr158-20261211-isolation-r2/evidence-index.json": {
+      "bytes": 331088,
+      "sha256": "0349389d2b41e072e8ed0f0bc2beb424b8d1f294de99840de361138bdaf3e1d5"
+    },
+    "research/pr158-20261211-isolation-r2/evidence.tar.gz": {
+      "bytes": 8499105,
+      "sha256": "b3e87848c540635479046f65ffdb481105d4d5fac4cda56392e046c656a14afd"
+    },
     "research/pr158-20261211-isolation/README.md": {
       "bytes": 8202,
       "sha256": "fd61890bc05349ac55365a4ca96186fa2f469cb77fd72130650c2dcac66bae45"
