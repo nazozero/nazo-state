@@ -39,10 +39,8 @@ impl Drop for Snapshot {
 }
 impl Snapshot {
     fn new() -> io::Result<Self> {
-        let path = std::env::temp_dir().join(format!(
-            "nazo-debug-{}.snapshot",
-            crate::replication::primary::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("nazo-debug-{}.snapshot", crate::identity::new()));
         let file = OpenOptions::new()
             .read(true)
             .write(true)

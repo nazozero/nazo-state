@@ -866,7 +866,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
     ) -> io::Result<()> {
-        debug_assert!(crate::replication::replaying());
+        debug_assert!(crate::replay::replaying());
         debug_assert!(self.transaction.is_none());
         let mut transaction = crate::transaction::Transaction::default();
         transaction.queue(args, out);

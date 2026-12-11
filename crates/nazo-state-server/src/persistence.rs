@@ -477,8 +477,8 @@ fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<
     if !db.native_durable() {
         let path = options.directory.join(&options.filename);
         if path.is_file() {
-            let _replay = crate::replication::Replay::enter();
-            crate::replication::rdb::install(db, &fs::read(path)?, shared.databases, || {
+            let _replay = crate::replay::Replay::enter();
+            crate::rdb::install(db, &fs::read(path)?, shared.databases, || {
                 shared.scripts.reload_functions()
             })?;
         }
@@ -526,12 +526,7 @@ fn run_job(db: &impl Engine, shared: &Waiters, epoch: u64) -> io::Result<()> {
     file.publish()
 }
 fn snapshot(db: &impl Engine) -> io::Result<Vec<u8>> {
-    db.command_scope(|read| {
-        Ok((
-            Vec::new(),
-            crate::replication::primary::State::snapshot(read)?,
-        ))
-    })
+    db.command_scope(|read| Ok((Vec::new(), crate::rdb::snapshot(read)?)))
 }
 fn help(out: &mut Vec<u8>, lines: &[&str]) {
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
@@ -589,7 +584,7 @@ impl AtomicFile {
         let temporary = parent.join(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),
-            crate::replication::primary::id()
+            crate::identity::new()
         ));
         let file = OpenOptions::new()
             .create_new(true)

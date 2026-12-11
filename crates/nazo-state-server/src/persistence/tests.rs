@@ -7,7 +7,7 @@ impl Directory {
     fn new() -> Self {
         let path = std::env::temp_dir().join(format!(
             "nazo-native-persistence-{}",
-            crate::replication::primary::id()
+            crate::identity::new()
         ));
         fs::create_dir_all(&path).unwrap();
         Self(path)

@@ -167,7 +167,7 @@ impl Follower {
         !self.serve_stale() && self.active() && !self.connected()
     }
     pub(crate) fn permits(&self, args: Args<'_>) -> bool {
-        super::replaying()
+        crate::replay::replaying()
             || !self.stale()
             || crate::script::entry(args.at(0))
             || command_allows_stale(args)
@@ -369,7 +369,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower,
         ..Default::default()
     });
-    let _ = waiters.server_info.set((super::primary::id(), port));
+    let _ = waiters.server_info.set((crate::identity::new(), port));
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
     waiters.memory.initialize(&*db)?;
@@ -536,7 +536,7 @@ fn receive(
         if shared.follower.state.lock().unwrap().epoch != epoch {
             return Ok(());
         }
-        selected = super::rdb::install(db, &snapshot, shared.databases, || {
+        selected = crate::rdb::install(db, &snapshot, shared.databases, || {
             shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
                 shared.primary.snapshot_installed(state);
@@ -618,7 +618,7 @@ fn receive(
             let resp::Frame::Command(end) = frame else {
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
-            let _replay = super::Replay::enter();
+            let _replay = crate::replay::Replay::enter();
             let _clock = crate::command_clock::CommandClock::enter();
             let original = decoder.command(&buf);
             let rewritten = replay_search(original);
@@ -791,7 +791,7 @@ fn receive(
 /// Rewrite only the supported mutations, before MULTI queues command metadata.
 /// Client requests never pass through this path; ordinary frames stay borrowed.
 fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
-    if !super::replaying() {
+    if !crate::replay::replaying() {
         return None;
     }
     let public = a.at(0).strip_prefix(b"_")?;

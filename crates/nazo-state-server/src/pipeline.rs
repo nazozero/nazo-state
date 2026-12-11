@@ -940,7 +940,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             batch.entry(index)
         };
         Ok(read(entry.filter(|entry| {
-            crate::replication::replaying() || entry.expires_at.is_none_or(|deadline| deadline > at)
+            crate::replay::replaying() || entry.expires_at.is_none_or(|deadline| deadline > at)
         })))
     }
 

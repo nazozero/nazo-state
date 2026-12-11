@@ -118,7 +118,7 @@ fn index_permissions_cover_prefixes_and_require_read_access() {
 
 fn apply_local(db: &impl Engine, waiters: &Waiters, command: &[&[u8]]) -> Outcome {
     let mut raw = Vec::new();
-    crate::replication::primary::wire(&mut raw, command);
+    crate::resp::command(&mut raw, command);
     let mut decoder = resp::Decoder::default();
     assert!(matches!(
         decoder.parse(&raw).unwrap(),
@@ -183,10 +183,8 @@ fn verify_directory(runtime: &EmbeddedCommands<'_>) {
 }
 #[test]
 fn shard_directory_changes_reopen_from_native_wal() {
-    let root = std::env::temp_dir().join(format!(
-        "nazo-search-directory-{}",
-        crate::replication::primary::id()
-    ));
+    let root =
+        std::env::temp_dir().join(format!("nazo-search-directory-{}", crate::identity::new()));
     {
         let write = WriteStore::open(root.join("write")).unwrap();
         directory_changes(&Persisted::<false, _>::borrowed(&write));

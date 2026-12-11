@@ -163,9 +163,9 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                 if select { command(&mut writer, &[b"SELECT", database.to_string().as_bytes()])?; }
                 for &(key, _, entry) in &present {
                     let ttl = entry.expires_at.map_or(0, |at| at.saturating_duration_since(now).as_millis().max(1));
-                    let mut dump = crate::replication::rdb::object_at(entry.value, key, false)?;
+                    let mut dump = crate::rdb::object_at(entry.value, key, false)?;
                     dump.extend_from_slice(&17_u16.to_le_bytes());
-                    dump.extend_from_slice(&crate::replication::rdb::crc64(&dump).to_le_bytes());
+                    dump.extend_from_slice(&crate::rdb::crc64(&dump).to_le_bytes());
                     let verb: &[u8] = if engine.cluster_mode() { b"RESTORE-ASKING" } else { b"RESTORE" };
                     let ttl = ttl.to_string();
                     let mut args = vec![verb, key, ttl.as_bytes(), dump.as_slice()];

@@ -582,8 +582,8 @@ impl Cluster {
             .open(lock_path)?;
         lock.try_lock().map_err(io::Error::other)?;
         let mut own = Node {
-            id: crate::replication::primary::id(),
-            shard_id: crate::replication::primary::id(),
+            id: crate::identity::new(),
+            shard_id: crate::identity::new(),
             address,
             bus: bus_port,
             epoch: 0,
@@ -635,7 +635,7 @@ impl Cluster {
                                     && value.bytes().all(|byte| byte.is_ascii_hexdigit())
                             })
                             .map(str::to_owned)
-                            .unwrap_or_else(crate::replication::primary::id),
+                            .unwrap_or_else(crate::identity::new),
                         address: entry["address"]
                             .as_str()
                             .and_then(|v| v.parse().ok())

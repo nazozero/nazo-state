@@ -500,3 +500,10 @@ mod tests {
         assert!(d.parse(b"\r\n*1\r\n\r\n").is_err());
     }
 }
+
+pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
+    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
+    for s in args {
+        bulk(out, Some(s));
+    }
+}

@@ -51,8 +51,8 @@ impl Admission {
         let (asking, cluster_readonly) = ROUTING.get();
         Self {
             oom: crate::memory_controls::pre_command_oom(),
-            replica: waiters.follower.active() && !crate::replication::replaying(),
-            stale: waiters.follower.stale() && !crate::replication::replaying(),
+            replica: waiters.follower.active() && !crate::replay::replaying(),
+            stale: waiters.follower.stale() && !crate::replay::replaying(),
             asking,
             cluster_readonly,
         }

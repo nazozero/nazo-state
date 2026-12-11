@@ -237,8 +237,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
         b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
         b"BITOP" => (Keys::Bitmap, n >= 4),
-        b"BITROAROP" if crate::replication::replaying() => (Keys::Bitmap, n >= 4),
-        b"BITCONVERT" if crate::replication::replaying() => (one, n == 2),
+        b"BITROAROP" if crate::replay::replaying() => (Keys::Bitmap, n >= 4),
+        b"BITCONVERT" if crate::replay::replaying() => (one, n == 2),
         b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
         b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
         b"BITRANGEINTARRAY" => (one, n >= 4),
@@ -414,9 +414,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "probabilistic")]
         b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
         #[cfg(feature = "probabilistic")]
-        b"TOPK._ADD_SEEDED" if crate::replication::replaying() => (one, n >= 4),
+        b"TOPK._ADD_SEEDED" if crate::replay::replaying() => (one, n >= 4),
         #[cfg(feature = "probabilistic")]
-        b"TOPK._INCRBY_SEEDED" if crate::replication::replaying() => {
+        b"TOPK._INCRBY_SEEDED" if crate::replay::replaying() => {
             (one, n >= 5 && !n.is_multiple_of(2))
         }
         #[cfg(feature = "probabilistic")]
@@ -738,7 +738,7 @@ impl Transaction {
             }
             return Ok(());
         }
-        if crate::replication::replaying()
+        if crate::replay::replaying()
             || waiters.primary.active()
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
@@ -1235,7 +1235,7 @@ impl<'a> AtomicRows<'a> {
             offset: 0,
             tracking_keys: None,
             expired: BTreeMap::new(),
-            replay: crate::replication::replaying(),
+            replay: crate::replay::replaying(),
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
     }

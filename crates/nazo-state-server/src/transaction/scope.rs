@@ -46,7 +46,7 @@ impl<'a> ScopeRows<'a> {
                 offset: 0,
                 tracking_keys: None,
                 expired: BTreeMap::new(),
-                replay: crate::replication::replaying(),
+                replay: crate::replay::replaying(),
             },
         }
     }

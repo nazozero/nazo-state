@@ -589,7 +589,7 @@ fn request(
     socket.set_write_timeout(Some(remaining(deadline)?))?;
     let mut wire = Vec::new();
     for args in commands {
-        crate::replication::primary::wire(&mut wire, args);
+        crate::resp::command(&mut wire, args);
     }
     socket.write_all(&wire)?;
     let mut input = Vec::new();
@@ -852,9 +852,9 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
             // Lua numbers cannot preserve timestamps above 2^53. Only those
             // series take this exact binary fallback; ordinary ranges carry
             // their selected samples and never copy the complete series.
-            let encoded = Some(crate::replication::rdb::timeseries_dump(dump)?);
+            let encoded = Some(crate::rdb::timeseries_dump(dump)?);
             let source = match values.next() {
-                Some(Frame::Bulk(dump)) => Some(crate::replication::rdb::timeseries_dump(dump)?),
+                Some(Frame::Bulk(dump)) => Some(crate::rdb::timeseries_dump(dump)?),
                 Some(Frame::NullBulk | Frame::NullArray | Frame::Null) | None => None,
                 _ => return Err(error("ERR Invalid shard source")),
             };

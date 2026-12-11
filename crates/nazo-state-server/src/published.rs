@@ -140,7 +140,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
             }
             Ok((edits, result))
         };
-        if crate::replication::replaying() {
+        if crate::replay::replaying() {
             self.0.search_transaction_replay_scope_with_publish(
                 apply,
                 crate::client::tracking::published,

@@ -722,7 +722,7 @@ impl<const SYNC: bool, S: std::borrow::Borrow<PersistentStore<SYNC>>> Engine
             }
             Ok((edits, result))
         };
-        if crate::replication::replaying() {
+        if crate::replay::replaying() {
             self.store
                 .borrow()
                 .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
@@ -1700,7 +1700,7 @@ fn execute_inner<E: Engine>(
             }
         }
         b"DUMP" | b"RESTORE" | b"RESTORE-ASKING" => {
-            if !crate::replication::rdb::command(db, args, out)? {
+            if !crate::rdb::command(db, args, out)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);

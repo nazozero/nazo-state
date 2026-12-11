@@ -962,7 +962,7 @@ pub(crate) fn command(
                 at
             };
             out.extend_from_slice(resp::OK);
-            let change = if !super::replaying() && at.is_some_and(|t| t <= now) {
+            let change = if !crate::replay::replaying() && at.is_some_and(|t| t <= now) {
                 if old.is_some() {
                     Change::Delete
                 } else {
@@ -1215,4 +1215,96 @@ mod collection_codec_tests {
             );
         }
     }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct SnapshotOptions {
+    pub(crate) exclude_data: bool,
+    pub(crate) exclude_functions: bool,
+    pub(crate) no_checksum: bool,
+}
+
+pub(crate) fn deadline(at: Option<std::time::Instant>) -> io::Result<Option<u64>> {
+    at.map(|at| {
+        crate::engine::clock()
+            .sample_at(at)
+            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|value| u64::try_from(value.as_millis()).ok())
+            .ok_or_else(|| io::Error::other("invalid replication TTL"))
+    })
+    .transpose()
+}
+
+pub(crate) fn snapshot(read: &dyn nazo_state::TransactionRead) -> io::Result<Vec<u8>> {
+    snapshot_with(read, SnapshotOptions::default())
+}
+pub(crate) fn snapshot_with(
+    read: &dyn nazo_state::TransactionRead,
+    options: SnapshotOptions,
+) -> io::Result<Vec<u8>> {
+    let mut out = b"REDIS0017".to_vec();
+    if !options.exclude_functions
+        && let Some(row) = read.entry(crate::script::library::CATALOG)
+    {
+        if row.expires_at.is_some() {
+            return Err(io::Error::other("function catalog has an expiration"));
+        }
+        out.extend_from_slice(
+            crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
+        );
+    }
+    let catalog = if options.exclude_data {
+        None
+    } else {
+        read.entry(nazo_state::native::search::order::CATALOG)
+    };
+    if let Some(row) = catalog {
+        if row.expires_at.is_some() {
+            return Err(io::Error::other("Search metadata has an expiration"));
+        }
+        search::before(row.value, &mut out)?;
+    }
+    let mut selected = None;
+    if !options.exclude_data {
+        read.visit(&mut |physical, row| {
+            if physical == crate::script::library::CATALOG || search::metadata(physical) {
+                return Ok(());
+            }
+            let (database, key) = crate::database::unpack(physical)?;
+            if selected != Some(database) {
+                out.push(254);
+                len(&mut out, database);
+                selected = Some(database);
+            }
+            if let Some(at) = deadline(row.expires_at)? {
+                out.push(252);
+                out.extend_from_slice(&at.to_le_bytes());
+            }
+            if row.no_evict {
+                out.push(241);
+            }
+            if nazo_state::native::value_type(row.value)? == "string" {
+                // Large strings already have their final RDB representation.
+                // Avoid allocating and copying a second complete object body.
+                out.push(0);
+                string_out(&mut out, key);
+                string_out(&mut out, nazo_state::native::decode_string(row.value)?);
+            } else {
+                let data = object_at(row.value, key, true)?;
+                out.push(data[0]);
+                string_out(&mut out, key);
+                out.extend_from_slice(&data[1..]);
+            }
+            Ok(())
+        })?;
+    }
+    if let Some(row) = catalog {
+        search::after(row.value, &mut out)?;
+    }
+    out.push(255);
+    // Values are emitted without compression, also satisfying an explicit
+    // rdb-no-compress request without an alternate snapshot encoder.
+    let checksum = if options.no_checksum { 0 } else { crc64(&out) };
+    out.extend_from_slice(&checksum.to_le_bytes());
+    Ok(out)
 }

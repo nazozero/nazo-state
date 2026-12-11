@@ -158,7 +158,7 @@ fn pop(
         if format == ReplyFormat::String {
             return Err(super::invalid("ERR wrong reply format"));
         }
-        if v == RespVersion::Resp2 && !crate::replication::replaying() {
+        if v == RespVersion::Resp2 && !crate::replay::replaying() {
             return Err(super::invalid(
                 "ERR FORMAT argument is not supported on RESP2",
             ));

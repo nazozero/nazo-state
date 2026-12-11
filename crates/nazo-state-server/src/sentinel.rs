@@ -272,7 +272,7 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            id: crate::replication::primary::id(),
+            id: crate::identity::new(),
             epoch: 0,
             masters: BTreeMap::new(),
             config: [
