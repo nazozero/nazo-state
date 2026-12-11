@@ -98,12 +98,55 @@ impl HyperLogLog {
         !std::mem::replace(&mut self.dense, true)
     }
     pub fn dense(raw: &[u8]) -> io::Result<bool> {
+        Ok(Self::check_header(raw)?[4] == 0)
+    }
+    fn check_header(raw: &[u8]) -> io::Result<&[u8]> {
         let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
         if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
         {
             return Err(invalid(WRONG));
         }
-        Ok(raw[4] == 0)
+        Ok(raw)
+    }
+    fn visit_sparse(raw: &[u8], mut run: impl FnMut(std::ops::Range<usize>, u8)) -> io::Result<()> {
+        let mut at = 16;
+        let mut index = 0usize;
+        while at < raw.len() {
+            let byte = raw[at];
+            at += 1;
+            let (value, count) = if byte & 128 != 0 {
+                (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
+            } else if byte & 64 != 0 {
+                let next = *raw.get(at).ok_or_else(|| invalid(CORRUPT))?;
+                at += 1;
+                (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
+            } else {
+                (0, usize::from(byte & 63) + 1)
+            };
+            let end = index
+                .checked_add(count)
+                .filter(|&end| end <= REGISTERS)
+                .ok_or_else(|| invalid(CORRUPT))?;
+            run(index..end, value);
+            index = end;
+        }
+        if index != REGISTERS {
+            return Err(invalid(CORRUPT));
+        }
+        Ok(())
+    }
+    fn cached_count(raw: Option<&[u8]>) -> io::Result<Option<u64>> {
+        let Some(raw) = raw else { return Ok(None) };
+        let raw = Self::check_header(raw)?;
+        if raw[15] & 128 != 0 {
+            return Ok(None);
+        }
+        // All dense 6-bit values are decodable. Sparse cache hits must still
+        // validate every run and its complete coverage before returning a count.
+        if raw[4] == 1 {
+            Self::visit_sparse(raw, |_, _| {})?;
+        }
+        Ok(Some(u64::from_le_bytes(raw[8..16].try_into().unwrap())))
     }
     pub fn sparse_description(raw: &[u8]) -> io::Result<String> {
         if Self::dense(raw)? {
@@ -142,11 +185,7 @@ impl HyperLogLog {
             header,
         };
         let Some(raw) = raw else { return Ok(result) };
-        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
-        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
-        {
-            return Err(invalid(WRONG));
-        }
+        let raw = Self::check_header(raw)?;
         result.header.copy_from_slice(&raw[..16]);
         result.dense = raw[4] == 0;
         if result.dense {
@@ -160,30 +199,7 @@ impl HyperLogLog {
                 *value = ((bits >> shift) & 63) as u8;
             }
         } else {
-            let mut at = 16;
-            let mut index = 0usize;
-            while at < raw.len() {
-                let byte = raw[at];
-                at += 1;
-                let (value, count) = if byte & 128 != 0 {
-                    (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
-                } else if byte & 64 != 0 {
-                    let next = *raw.get(at).ok_or_else(|| invalid(CORRUPT))?;
-                    at += 1;
-                    (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
-                } else {
-                    (0, usize::from(byte & 63) + 1)
-                };
-                let end = index
-                    .checked_add(count)
-                    .filter(|&end| end <= REGISTERS)
-                    .ok_or_else(|| invalid(CORRUPT))?;
-                result.registers[index..end].fill(value);
-                index = end;
-            }
-            if index != REGISTERS {
-                return Err(invalid(CORRUPT));
-            }
+            Self::visit_sparse(raw, |range, value| result.registers[range].fill(value))?;
         }
         Ok(result)
     }
@@ -359,15 +375,12 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn pfcount(&self, key: &[u8]) -> io::Result<u64> {
         self.edit(key, |raw| {
+            if let Some(count) = HyperLogLog::cached_count(raw)? {
+                return Ok((Change::Keep, count));
+            }
             let mut sketch = HyperLogLog::decode(raw)?;
             if raw.is_none() {
                 return Ok((Change::Keep, 0));
-            }
-            if sketch.header[15] & 128 == 0 {
-                return Ok((
-                    Change::Keep,
-                    u64::from_le_bytes(sketch.header[8..16].try_into().unwrap()),
-                ));
             }
             let count = sketch.estimate();
             sketch.header[8..16].copy_from_slice(&count.to_le_bytes());
@@ -375,3 +388,6 @@ impl<B: NativeBackend> Native<B> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;
