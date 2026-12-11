@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-worker-correctness-d.yml": {
+      "bytes": 2369,
+      "sha256": "e2f144a1cc90a6f2c880a1af15908825a33a415413bc26d64b16af08d38bbd3a"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -1118,8 +1122,8 @@
       "sha256": "54190de8a06f6ae70742658f656a9eb6c4f77b5b82376f630a001b2d3238819d"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 15763,
-      "sha256": "9be196c7b33c832377897008424fec9420e1524f7e2f40c2462f37480fa6007f"
+      "bytes": 16154,
+      "sha256": "a9eac9ba764df70c0bc74f4b4d4a22e125345d825c0ee86f56fff2fd0f6f85dc"
     },
     "crates/nazo-state-server/src/replay.rs": {
       "bytes": 437,
@@ -1222,8 +1226,12 @@
       "sha256": "84bd909b3625eb038385473a8b105b51213fe9f580914b843e40df0078f0d850"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 4383,
-      "sha256": "f3eaeb8f5b65fefd10f3cc7143a1b94b0b79a297a425192120dc6832d06b6d6b"
+      "bytes": 5676,
+      "sha256": "97d9c78e8e61e866a8e20af4a0c377a5f6f525978dcc38d312284b6c1307569f"
+    },
+    "crates/nazo-state-server/src/script/work_tests.rs": {
+      "bytes": 9902,
+      "sha256": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 33530,
@@ -7273,6 +7281,22 @@
       "bytes": 50872,
       "sha256": "a8f843e4d3e0ed62bb165e4a98a72f2f654c9a55a43e7646f4861226335fb287"
     },
+    "research/pr158-session-a/lua-worker-integration-20261211/README.md": {
+      "bytes": 4030,
+      "sha256": "2bc141ec317bc4a2f5f7e462e833f21c14188f97c6223053a619169273308d80"
+    },
+    "research/pr158-session-a/lua-worker-integration-20261211/composition.json": {
+      "bytes": 887,
+      "sha256": "5ac6be47f3bfe4342eae6ff8225050586a8888772104b23bb1f64f8009afdb81"
+    },
+    "research/pr158-session-a/lua-worker-integration-20261211/independent-receipt.json": {
+      "bytes": 7173,
+      "sha256": "ca121410343e03754b24b28baaa88a9bec28828f1876595136ae9e21e18da912"
+    },
+    "research/pr158-session-a/lua-worker-integration-20261211/original-controls.zip": {
+      "bytes": 127718,
+      "sha256": "be5a91291cc0426c5670273565769c0366b4d5f47bd669eb74dbe2b792755ad6"
+    },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,
       "sha256": "4cceaf2fafa0212a3c51c09bb50fbc341f98a1d2e2741b6676e9c97eef49253e"
@@ -10152,6 +10176,26 @@
     "tools/redis_compat/wire.py": {
       "bytes": 4088,
       "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    "tools/redis_compat/worker_correctness/README.md": {
+      "bytes": 3837,
+      "sha256": "33719ccecacd1b8d291ea8bb52d1449ae377b13ca068670105aefdefb56521bc"
+    },
+    "tools/redis_compat/worker_correctness/protocol.json": {
+      "bytes": 4397,
+      "sha256": "b94806c0d611949862733bf07d00c607504f79ffd044d8409091cb52249f8760"
+    },
+    "tools/redis_compat/worker_correctness/reactor_dispatch_propagation.patch": {
+      "bytes": 1240,
+      "sha256": "c2844f6fac8728d7bba30a980ad2fac7c13562d6d614bd6b8f8c9574a1f3939f"
+    },
+    "tools/redis_compat/worker_correctness/run_worker_negative.py": {
+      "bytes": 20925,
+      "sha256": "e91aecfc851f1be5a47ef821e0ea780bde6abea3e1acbfbbb36ce6d894e0350a"
+    },
+    "tools/redis_compat/worker_correctness/worker_receiver_unwind.patch": {
+      "bytes": 546,
+      "sha256": "150b5f67c799a9464764500a2cdad3a6463b46ec021c6586757004e03cfd355a"
     },
     "tools/release_observe.py": {
       "bytes": 3927,

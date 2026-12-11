@@ -1,0 +1,153 @@
+{
+  "run": 48774308934,
+  "job": 149946102507,
+  "head": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
+  "tree": "6aec8fca23167050ed9e47081036cecf6eaaad24",
+  "production_commits": [
+    "b4b65e57282a71c97e73d8bc73c8617c0a5932d3",
+    "f03198d52ed4b49ab67f8fb0f82844a7a743b079"
+  ],
+  "zip_sha256": "be5a91291cc0426c5670273565769c0366b4d5f47bd669eb74dbe2b792755ad6",
+  "inventory_files_verified": 89,
+  "tests": [
+    {
+      "command": "candidate/test-panicking_worker_disconnects_before_releasing_its_claim",
+      "test": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "exit_code": 0,
+      "timed_out": false,
+      "result": "pass",
+      "stdout": "\nrunning 1 test\ntest script::work::tests::panicking_worker_disconnects_before_releasing_its_claim ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.07s\n\n",
+      "relevant_stderr": [
+        "thread 'nazo-lua' (7921) panicked at crates/nazo-state-server/src/script/work.rs:122:25:"
+      ],
+      "binary_sha256": "2ca987c1f5b1d9491bd058ae61cc8f95291efb0dc6fcf87f37ed75b72bf9352b"
+    },
+    {
+      "command": "candidate/test-failed_dispatch_keeps_reactor_connections_alive",
+      "test": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "exit_code": 0,
+      "timed_out": false,
+      "result": "pass",
+      "stdout": "\nrunning 1 test\ntest script::work::tests::failed_dispatch_keeps_reactor_connections_alive ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.00s\n\n",
+      "relevant_stderr": [],
+      "binary_sha256": "2ca987c1f5b1d9491bd058ae61cc8f95291efb0dc6fcf87f37ed75b72bf9352b"
+    },
+    {
+      "command": "candidate/test-failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "test": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "exit_code": 0,
+      "timed_out": false,
+      "result": "pass",
+      "stdout": "\nrunning 1 test\ntest script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.00s\n\n",
+      "relevant_stderr": [],
+      "binary_sha256": "2ca987c1f5b1d9491bd058ae61cc8f95291efb0dc6fcf87f37ed75b72bf9352b"
+    },
+    {
+      "command": "worker_receiver_unwind/test",
+      "test": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "exit_code": 101,
+      "timed_out": false,
+      "result": "exact-production-counterfactual-failure",
+      "stdout": "\nrunning 1 test\ntest script::work::tests::panicking_worker_disconnects_before_releasing_its_claim ... FAILED\n\nfailures:\n\nfailures:\n    script::work::tests::panicking_worker_disconnects_before_releasing_its_claim\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.07s\n\n",
+      "relevant_stderr": [
+        "thread 'nazo-lua' (8123) panicked at crates/nazo-state-server/src/script/work.rs:122:25:",
+        "thread 'script::work::tests::panicking_worker_disconnects_before_releasing_its_claim' (8122) panicked at crates/nazo-state-server/src/script/work_tests.rs:99:5:",
+        "assertion failed: executor.dispatch(&waiters.clients, next,",
+        "             at ./crates/nazo-state-server/src/script/work_tests.rs:99:5",
+        "             at ./crates/nazo-state-server/src/script/work_tests.rs:50:61"
+      ],
+      "binary_sha256": "a3b3929afab31869cc0b696c8b2637c44f8335f29cf4410a571b186d1d89b7f7"
+    },
+    {
+      "command": "reactor_dispatch_propagation/test",
+      "test": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "exit_code": 101,
+      "timed_out": false,
+      "result": "exact-production-counterfactual-failure",
+      "stdout": "\nrunning 1 test\ntest script::work::tests::failed_dispatch_keeps_reactor_connections_alive ... FAILED\n\nfailures:\n\nfailures:\n    script::work::tests::failed_dispatch_keeps_reactor_connections_alive\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.07s\n\n",
+      "relevant_stderr": [
+        "thread 'script::work::tests::failed_dispatch_keeps_reactor_connections_alive' (8337) panicked at crates/nazo-state-server/src/script/work_tests.rs:206:35:",
+        "called `Result::unwrap()` on an `Err` value: Os { code: 104, kind: ConnectionReset, message: \"Connection reset by peer\" }",
+        "             at ./crates/nazo-state-server/src/script/work_tests.rs:206:35",
+        "             at ./crates/nazo-state-server/src/script/work_tests.rs:250:5",
+        "             at ./crates/nazo-state-server/src/script/work_tests.rs:211:53"
+      ],
+      "binary_sha256": "80c4461ae470c22b7197f16efa88f455dcd931377d069535350f9e1fd832e51c"
+    }
+  ],
+  "builds": {
+    "candidate": {
+      "sha256": "2ca987c1f5b1d9491bd058ae61cc8f95291efb0dc6fcf87f37ed75b72bf9352b",
+      "bytes": 448906880,
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 1,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "source_unchanged": true,
+      "production_changed_paths": []
+    },
+    "worker_receiver_unwind": {
+      "sha256": "a3b3929afab31869cc0b696c8b2637c44f8335f29cf4410a571b186d1d89b7f7",
+      "bytes": 448906752,
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 1,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "source_unchanged": true,
+      "production_changed_paths": [
+        "crates/nazo-state-server/src/script/work.rs"
+      ]
+    },
+    "reactor_dispatch_propagation": {
+      "sha256": "80c4461ae470c22b7197f16efa88f455dcd931377d069535350f9e1fd832e51c",
+      "bytes": 448906864,
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 1,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "source_unchanged": true,
+      "production_changed_paths": [
+        "crates/nazo-state-server/src/reactor.rs"
+      ]
+    }
+  },
+  "source_hashes": {
+    "crates/nazo-state-server/src/script/work.rs": "81a3cba4876809be4468ba56c0b7fd33468bef592beaedc3f01b323cf02bcd61",
+    "crates/nazo-state-server/src/reactor.rs": "07d56ea59f1c337c3148236de17cae417b07e81a20912fcb9348afb7dbf1642a",
+    "crates/nazo-state-server/src/script/work_tests.rs": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1"
+  },
+  "ELF_limit": "ELF hashes are recorded runtime identities; ELF bytes are not archived here."
+}

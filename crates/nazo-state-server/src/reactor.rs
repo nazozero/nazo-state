@@ -267,13 +267,23 @@ pub(super) fn run<E: Engine>(
                 }
                 let wake = pubsub.notifier()?;
                 let (peer, permit) = peers[index].take().unwrap();
-                waiters.scripts.executor.dispatch(
-                    peer,
-                    permit,
-                    index,
-                    script_completions.clone(),
-                    wake,
-                )?;
+                if waiters
+                    .scripts
+                    .executor
+                    .dispatch(
+                        &waiters.clients,
+                        peer,
+                        permit,
+                        index,
+                        script_completions.clone(),
+                        wake,
+                    )
+                    .is_err()
+                {
+                    // Dispatch returns the rejected socket, permit and claim.
+                    // Keep unrelated peers alive and reuse the vacated slot.
+                    free.push(index);
+                }
                 continue;
             }
             if peer.interests() != before
