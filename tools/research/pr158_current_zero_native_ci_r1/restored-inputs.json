@@ -1,0 +1,47 @@
+[
+  {
+    "bytes": 19037,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-measure-r3/driver.rs",
+    "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  {
+    "bytes": 20483,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-measure-r3/run.py",
+    "sha256": "fb7f652f9a9c41f35e7a42bb91405059623cc173e1da3256e6f2fa82de6396b0"
+  },
+  {
+    "bytes": 3669,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-measure-r3/summary.py",
+    "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+  },
+  {
+    "bytes": 23458,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-capability-controls-r1/driver.rs",
+    "sha256": "7e571fc4611334e837b225c0532c62c2b1fbc328a574f054a17fe85582550e4a"
+  },
+  {
+    "bytes": 20924,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-capability-controls-r1/run.py",
+    "sha256": "17fafc814f9bacb5fe26c659df4706217a230b4af270c1352b8b2554f25b5c4a"
+  },
+  {
+    "bytes": 3669,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-capability-controls-r1/summary.py",
+    "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+  },
+  {
+    "bytes": 9896,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-capability-controls-r1/build.py",
+    "sha256": "08c8b5897038dcdacf50f8179efacaa677aeb6c4e76910ad6440083ea4036050"
+  },
+  {
+    "bytes": 4194,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovered-r2/recovery/native-pair-gates.py",
+    "sha256": "6a2d7bfe6fbc660f5bcc5c8518b7347a22ff0f57c16037f3356b4a55e1ebe2f7"
+  },
+  {
+    "bytes": 28864,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/bootstrap-ci-measure-r2/ci-measure.py",
+    "sha256": "39468d067ef926287720ca668a8a4da23ce268f3b4e59a654e5cc00c5110c285"
+  }
+]

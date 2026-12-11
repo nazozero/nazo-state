@@ -1,0 +1,33 @@
+{
+  "actual_execution": false,
+  "limits": [
+    "Memory performance only; durable tests are correctness not durable performance",
+    "7b core pair not final d349 binary acceptance"
+  ],
+  "receipt": {
+    "bytes": 3819,
+    "sha256": "29087071c414078989cef1cb9b0cd61a9b686e0a314cbe690fdd79cdd2e5f8e6"
+  },
+  "root_review": [
+    "Focused diff confirms only schema,pins,correct cfg gates and features changed",
+    "Default-fixed must contain none of 7 Search-only new oracles; all must run every name with ok",
+    "Three original actual ACK/kill parent tests mandatory in both cfg; only exact two child helpers ignored",
+    "Full standalone Native O3 uses explicit no-default, replication plus other8 expected flags. Native service feature array match does not assert actual fullservice Cargo closure",
+    "Original 324 cases/seed/timing/hist loop unchanged; preserves both parents and negative controls",
+    "All published tree IDs previously returned equal to local content trees; CI rechecks exact public heads/trees/direct ancestry before any compiler starts"
+  ],
+  "schema": "pr158-current-zero-native-ci-root-source-peer-r1",
+  "source_critical_files_verified": 26,
+  "source_only": true,
+  "unchanged_executable_files": [
+    "analyze.py",
+    "owned.py",
+    "native-pair-gates.py",
+    "controls/driver.rs",
+    "controls/run.py",
+    "controls/summary.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/summary.py"
+  ]
+}

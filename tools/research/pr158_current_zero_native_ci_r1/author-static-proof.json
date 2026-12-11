@@ -1,0 +1,205 @@
+{
+  "ACK_and_ignored_names_unchanged": true,
+  "byte_identical_predecessor_members": {
+    "analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "native-pair-gates.py": {
+      "bytes": 4194,
+      "sha256": "6a2d7bfe6fbc660f5bcc5c8518b7347a22ff0f57c16037f3356b4a55e1ebe2f7"
+    },
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    }
+  },
+  "cells": 324,
+  "ci_orchestrator_exact_after_schema_label_reversal": true,
+  "common_cfg": {
+    "all": {
+      "all_must_be_ok": true,
+      "compiled": 7
+    },
+    "byte_memory_module_cfg": "all(test,feature=search)",
+    "default-fixed": {
+      "compiled": 0,
+      "explicit_absence_required": true
+    },
+    "order_tests_cfg": "all(test,feature=persistence)",
+    "search_module_cfg": "feature=search"
+  },
+  "common_oracles": [
+    "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+    "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+    "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+    "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+    "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+    "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+    "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
+  ],
+  "complete_correctness_gates": 4,
+  "core_Cargo_release_profile": {
+    "codegen-units": 1,
+    "debug": 1,
+    "lto": "thin"
+  },
+  "driver_kinds": "unchanged ordinary owned Native and unchanged borrowed Native capability controls; compare only same kind/features",
+  "executed_helpers_or_products": false,
+  "full_feature_array_matches_current_service_core_dependency": true,
+  "full_transitive_service_closure_proven": false,
+  "imported_helpers": false,
+  "normal_builds": 4,
+  "original_build_body_exact_after_reversing_documented_feature_metadata_delta": true,
+  "pending_actual": [
+    "public Git HEAD/tree/direct ancestry",
+    "Cargo actual feature arrays/profiles/fresh artifacts",
+    "all four complete test rosters with common0/7 vs7/7 and three real ACK results",
+    "normal library identity and driver links",
+    "all324 measured raw/final/activation/hist/process results; no automated performance acceptance"
+  ],
+  "pinned_critical_files_per_role": 13,
+  "predecessor_receipt": {
+    "bytes": 4885,
+    "sha256": "c66b210dfa3412801394d0aae10bb5413c8ce7bd70a56e6bff2f49eee02e4b23"
+  },
+  "python_ast_parse_only": true,
+  "schedule_static_digests": {
+    "default-ordinary-memory": {
+      "cells": 81,
+      "order_sha256": "901fedb58dc0518d18044f3f67f5c09adcf4dfaca3223fa8369dd777b523c9b3"
+    },
+    "full-lfu": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-lrm": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-lru": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-none": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-observer": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-ordinary-memory": {
+      "cells": 81,
+      "order_sha256": "901fedb58dc0518d18044f3f67f5c09adcf4dfaca3223fa8369dd777b523c9b3"
+    },
+    "full-search_match": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-search_other": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-search_other_query": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    },
+    "full-watch_other": {
+      "cells": 18,
+      "order_sha256": "885e24832b43f2fdd5f33396886ae70f5dc5ed434a32f6359d725b64a7f59632"
+    }
+  },
+  "schema": "pr158-current-zero-native-ci-author-static-proof-r1",
+  "source_derived_all_test_features": [
+    "default",
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "postcard-codec",
+    "probabilistic",
+    "replication",
+    "search",
+    "sharded-bytes",
+    "timeseries",
+    "vector"
+  ],
+  "source_derived_native_features": {
+    "default": [
+      "default",
+      "fixed-clock",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "timeseries",
+      "vector"
+    ],
+    "full": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "source_pair": {
+    "candidate": {
+      "head": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
+      "local_content_revision": "a525f6571da488ecf9d4197bd84994fbfe252e11",
+      "tree": "f20f3beb4e219856400da9832c4a5996d11142c6"
+    },
+    "parent": {
+      "head": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
+      "local_content_revision": "d9799c366735f9db289adb74344092511b505774",
+      "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+    }
+  },
+  "unchanged_build_functions_AST": [
+    "sha",
+    "file_identity",
+    "git",
+    "source_identity"
+  ],
+  "unchanged_ci_functions_AST": [
+    "sha",
+    "identity",
+    "read",
+    "git",
+    "check_source",
+    "archive_gate_copies",
+    "alias_manifest"
+  ]
+}

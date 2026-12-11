@@ -1,0 +1,614 @@
+--- totals-kit/build.py
++++ current-zero-kit/build.py
+@@ -13,8 +13,8 @@
+ 
+ HERE = Path(__file__).resolve().parent
+ FEATURES = {
+-    'default': ['default', 'fixed-clock', 'persistence', 'probabilistic', 'timeseries', 'vector'],
+-    'full': ['default', 'fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'search', 'timeseries', 'vector'],
++    'default': ['default', 'fixed-clock', 'persistence', 'probabilistic', 'replication', 'timeseries', 'vector'],
++    'full': ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector'],
+ }
+ PROFILE = dict(opt_level='3', debuginfo=1, debug_assertions=False, overflow_checks=False, test=False)
+ 
+@@ -60,10 +60,14 @@
+             env.pop(key)
+     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='1', CARGO_INCREMENTAL='0')
+     rustc, cargo = 'rustc', 'cargo'
+-    manifest = dict(builder_kind='pr158-native-normal-ci-r1', complete=False, source=before,
++    manifest = dict(builder_kind='pr158-current-zero-native-normal-ci-r1', complete=False, source=before,
+         repository=str(repo), profile='ci-release', checked_in_release_profile=profile,
+         service_codegen_units=128, native_only=True, available_surfaces=['native'], wrapper_sha256=sha(__file__),
+-        native_feature_contract=args.features, requested_features='fixed-clock' if args.features == 'default' else 'fixed-clock,key-watch,json,search',
++        native_feature_contract=args.features,
++        default_features_enabled=args.features == 'default',
++        standalone_native_build=True, service_dependency_closure_proven=False,
++        feature_roster_scope='core-default' if args.features == 'default' else 'same first-party features as current service Native dependency; independent Native Cargo closure',
++        requested_features='fixed-clock' if args.features == 'default' else 'fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector',
+         rustc=subprocess.check_output([rustc, '-Vv'], env=env, text=True),
+         cargo=subprocess.check_output([cargo, '-V'], env=env, text=True).strip(),
+         environment={k:v for k,v in env.items() if k.startswith('CARGO_PROFILE_') or k in
+@@ -93,7 +97,8 @@
+                              '-p', 'nazo-state', '-p', 'nazo-linux-io'])
+             rows = command('native', [cargo, 'build', '--release', '--offline', '--locked', '--verbose',
+                 '--message-format=json-render-diagnostics', '-p', 'nazo-state', '--lib', '--features',
+-                manifest['requested_features'], '--config', 'profile.release.package.nazo-state-server.codegen-units=128'], True)
++                manifest['requested_features'], *([] if args.features == 'default' else ['--no-default-features']),
++                '--config', 'profile.release.package.nazo-state-server.codegen-units=128'], True)
+             require(any(row.get('reason') == 'build-finished' and row['success'] for row in rows), 'Cargo build-finished missing')
+             artifacts = [row for row in rows if row.get('reason') == 'compiler-artifact']
+             # Preserve actual fresh compiler invocations as well as Cargo artifact profiles.
+--- totals-kit/ci.py
++++ current-zero-kit/ci.py
+@@ -21,9 +21,8 @@
+ 
+ HERE = Path(__file__).resolve().parent
+ EXPECTED_ALL = ['default', 'fixed-clock', 'json', 'key-watch', 'persistence', 'postcard-codec',
+-                'probabilistic', 'search', 'sharded-bytes', 'timeseries', 'vector']
+-COMMON = ['byte_memory::totals_owner_tests::totals_owner_publications_remain_local_across_writes_errors_and_unwind',
+-          'byte_memory::totals_owner_tests::totals_owner_exclusive_restore_publishes_every_edit_and_rejects_bad_preimages']
++                'probabilistic', 'replication', 'search', 'sharded-bytes', 'timeseries', 'vector']
++COMMON = ['byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage', 'byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs', 'byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners', 'byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement', 'native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections', 'native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route', 'native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership']
+ ACK = ['commit::tests::concurrent_acknowledgements_survive_process_kill',
+        'journal::tests::acknowledged_frames_survive_process_kill',
+        'durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline']
+@@ -86,7 +85,9 @@
+         statuses = re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)(?:,.*)?$', (cell / 'tests.log').read_text(), re.M)
+         require(len(statuses) == len(names) and {n for n,_ in statuses} == names, 'gate actual roster differs')
+         actual = dict(statuses)
+-        require(all(actual[name] == 'ok' for name in COMMON + ACK)
++        expected_common = COMMON if label == 'all' else []
++        require(all(actual.get(name) == 'ok' for name in expected_common + ACK)
++                and (label == 'all' or all(name not in actual for name in COMMON))
+                 and {name for name,value in actual.items() if value == 'ignored'} == IGNORED
+                 and all(value in ('ok','ignored') for value in actual.values()), 'common/ACK/ignored gate outcome differs')
+         summary = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;', (cell / 'tests.log').read_text())
+@@ -95,7 +96,11 @@
+         outputs.append(dict(role=role, features=label, passed=sum(v == 'ok' for v in actual.values()),
+                             ignored=len(IGNORED), failures=0, filtered=0,
+                             binary=identity(binary), actual_features=stage['actual_features'],
+-                            common_and_ack_all_pass=True))
++                            common_expected=len(expected_common),
++                            common_passed=sum(actual.get(name) == 'ok' for name in COMMON),
++                            common_not_compiled=COMMON if label == 'default-fixed' else [],
++                            common_scope='all seven require Search; default is an explicit absence check',
++                            ack_all_pass=True))
+     for label in ('default-fixed','all'):
+         require((directory / ('parent-' + label) / 'list.txt').read_bytes()
+                 == (directory / ('candidate-' + label) / 'list.txt').read_bytes(), 'pair rosters differ')
+@@ -148,7 +153,7 @@
+     args = parser.parse_args()
+     source, private, public = (p.resolve() for p in (args.source,args.private,args.output))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-native-ci-research-r1', complete=False, performance_accepted=False,
++    execution = dict(schema='pr158-current-zero-native-ci-research-r1', complete=False, performance_accepted=False,
+         stages=[], started_unix=time.time(), github={k:os.environ.get(k) for k in
+             ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_OS','RUNNER_ARCH')},
+         archive_policy='receipt-only-until-owned-stages-quiescent')
+--- totals-kit/plan.json
++++ current-zero-kit/plan.json
+@@ -1,5 +1,31 @@
+ {
+   "acceptance": "No automated performance adoption; retain all paired block ratios and A/A. Three blocks/min1000 are reporting conditions, not confidence bounds. Root chooses follow-up only for a concrete unresolved risk.",
++  "common_oracle_configuration": {
++    "all": {
++      "expected_compiled": 7,
++      "required_ok": [
++        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
++        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
++        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
++        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
++        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
++        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
++        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
++      ]
++    },
++    "default-fixed": {
++      "expected_compiled": 0,
++      "explicitly_absent": [
++        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
++        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
++        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
++        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
++        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
++        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
++        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
++      ]
++    }
++  },
+   "controls": [
+     {
+       "context": "none",
+@@ -162,6 +188,7 @@
+     "ordinary": 162,
+     "total": 324
+   },
++  "later_head_notice": "Root reported d34931731a2aeb5585c93c7d323a76c079c8ea8c changes only service-side paths; this experiment stays on the exact 7b-derived pair and does not claim latest-head validation.",
+   "later_predeclared_stages": [
+     {
+       "keys": 4096,
+@@ -266,6 +293,10 @@
+       "role": "candidate"
+     }
+   ],
++  "normal_feature_scope": {
++    "default": "Native default features plus fixed-clock, including replication and default markers",
++    "full": "Standalone Native normal --no-default-features: first-party feature array matches the full-service Native dependency. This is not an actual service build or proof of identical transitive normal Cargo closure."
++  },
+   "ordinary": [
+     {
+       "features": "default",
+@@ -315,7 +346,8 @@
+     "p0": "parent",
+     "p1": "exact parent ELF A/A"
+   },
+-  "schema": "pr158-native-ci-initial-plan-r1",
++  "schema": "pr158-current-zero-native-ci-initial-plan-r1",
++  "source_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+   "source_contract": "source-contract.json",
+   "state": "source-only; root executes",
+   "timing": {
+--- totals-kit/source-contract.json
++++ current-zero-kit/source-contract.json
+@@ -1,5 +1,6 @@
+ {
+-  "publication_heads_from_root": "Exact public head/tree identities were supplied by root; CI must verify them and file content before compiling. The remote objects are not currently in this local repo.",
++  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
++  "publication_heads_from_root": "Root supplied exact published direct parent/child commit IDs; both tree IDs are independently equal to the local immutable source pair. CI must check public HEAD/tree/direct ancestry before compiling.",
+   "roles": {
+     "candidate": {
+       "files": {
+@@ -8,65 +9,57 @@
+           "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+         },
+         "Cargo.toml": {
+-          "bytes": 3466,
+-          "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
++          "bytes": 3586,
++          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+         },
+-        "src/byte_memory/edit.rs": {
+-          "bytes": 5146,
+-          "sha256": "8659f16480194c370541ed4dff3bf615576b66f14352f56eac20c05517cdb3f2"
++        "crates/nazo-state-server/Cargo.toml": {
++          "bytes": 2008,
++          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+         },
+         "src/byte_memory/mod.rs": {
+-          "bytes": 47062,
+-          "sha256": "c3155d844cfdea40c5c18d84fc12a2268dbb2765dcd9926190f66353904114eb"
+-        },
+-        "src/byte_memory/read.rs": {
+-          "bytes": 9140,
+-          "sha256": "ee5567d2926ca59a4f1133d63ae9b07dd14684bcd64d552f017f8ed8c5c6651a"
+-        },
+-        "src/byte_memory/scan.rs": {
+-          "bytes": 10050,
+-          "sha256": "6b144b1c9fb01ad475399a47fe6dd24347bc62cd6184cf4a7538a0685879b069"
+-        },
+-        "src/byte_memory/scope.rs": {
+-          "bytes": 13993,
+-          "sha256": "95ec1730f086c0809a3ff23b4e9f6f00993e1c8c2f30f261562b25a62461e509"
++          "bytes": 54677,
++          "sha256": "725ff370c300df1a3680d19db2a86009b6d866d8da9fb1e2e7502b777f935184"
+         },
+         "src/byte_memory/signals.rs": {
+-          "bytes": 2448,
+-          "sha256": "0936461040d047d150c5063fe499154207274b4cf20c8b944a5c845c5addc33f"
++          "bytes": 2427,
++          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+         },
+-        "src/byte_memory/tests.rs": {
+-          "bytes": 32271,
+-          "sha256": "112926dbf5e0bdbcc044927b1b79138c4c8fe8c65faeda9add6fc3e7514aeda0"
++        "src/byte_memory/singleton_routing_tests.rs": {
++          "bytes": 8974,
++          "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+         },
+-        "src/byte_memory/totals_owner_tests.rs": {
+-          "bytes": 10483,
+-          "sha256": "99c8dbd7ebced529505f4a317e0937c67d506e1930a6276fe229026ae38c2ab9"
+-        },
+-        "src/byte_memory/transaction.rs": {
+-          "bytes": 38322,
+-          "sha256": "e0137f3124f5f25c15a766f2470aa8271fc3b8e0d3e1bef3e78f955700c6062a"
+-        },
+-        "src/byte_memory/usage.rs": {
+-          "bytes": 4770,
+-          "sha256": "9463db55af849267238943c36cbd45f880ec2c304a121778abac0652ef7c3bac"
++        "src/byte_memory/table.rs": {
++          "bytes": 59574,
++          "sha256": "3ce88643aa0be2e067b1295686f5a8612e3ecdc43d98437b519613ccbae2613f"
+         },
+         "src/byte_memory/watch.rs": {
+-          "bytes": 11848,
+-          "sha256": "d2915e7df86930e450b9da7041efcba316f513a5ca76c9f2ccea2b043df0e799"
++          "bytes": 12227,
++          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+         },
+-        "src/durable.rs": {
+-          "bytes": 84755,
+-          "sha256": "678017b6a1848c2ca2979a8bbcdf6186eb9fdaadc61b698f9df4c3f34c679d76"
++        "src/lib.rs": {
++          "bytes": 2188,
++          "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+         },
+-        "src/durable/overlap.rs": {
+-          "bytes": 19599,
+-          "sha256": "f5def2343d6fe429216d6c08515da11bd8f9017edbe40eb15fc31d75f7842ede"
++        "src/native/mod.rs": {
++          "bytes": 54525,
++          "sha256": "df355a237fe17bde469613af03e0d05e842a4a1fdfae5be6af7d46beb23974cc"
++        },
++        "src/native/search.rs": {
++          "bytes": 93058,
++          "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
++        },
++        "src/native/search/order.rs": {
++          "bytes": 66704,
++          "sha256": "7d8460161b0d069c9963b59e1d63d084f03449a76037576b664d477996b7bcc7"
++        },
++        "src/native/search/order/tests.rs": {
++          "bytes": 58368,
++          "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+         }
+       },
+-      "head": "589de02f2d7cf330d1a45efc34a054037c0728c9",
+-      "local_content_revision": "163fa5314b9121eb8f48b2e5c00beda58fecb8ba",
+-      "tree": "810fd53516c8b909cb19d31922f0473dff007b1b"
++      "head": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
++      "local_content_revision": "a525f6571da488ecf9d4197bd84994fbfe252e11",
++      "tree": "f20f3beb4e219856400da9832c4a5996d11142c6"
+     },
+     "parent": {
+       "files": {
+@@ -75,66 +68,58 @@
+           "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+         },
+         "Cargo.toml": {
+-          "bytes": 3466,
+-          "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
++          "bytes": 3586,
++          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+         },
+-        "src/byte_memory/edit.rs": {
+-          "bytes": 5134,
+-          "sha256": "513a0c48196b3b47a1672e967c19b08018c033f50884fdbca3afc54d1cc5dcef"
++        "crates/nazo-state-server/Cargo.toml": {
++          "bytes": 2008,
++          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+         },
+         "src/byte_memory/mod.rs": {
+-          "bytes": 46566,
+-          "sha256": "00285d5de1ea3dd252f443849a9e9dc671b343c02e58f73345a3b99f08f02035"
+-        },
+-        "src/byte_memory/read.rs": {
+-          "bytes": 9116,
+-          "sha256": "8cce26cd419d50b98921aa830bdc57ef26a5e7802843d23a3f8e4fd148efe218"
+-        },
+-        "src/byte_memory/scan.rs": {
+-          "bytes": 10038,
+-          "sha256": "3c81a4d2ee8a2fe889d6c68eb0a4782c8cb834e5af24a28dadf31f801c268883"
+-        },
+-        "src/byte_memory/scope.rs": {
+-          "bytes": 13929,
+-          "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
++          "bytes": 53159,
++          "sha256": "a52ec939d58b30d7898823336c55b3306cebddd63150aea76366f945d49b78b1"
+         },
+         "src/byte_memory/signals.rs": {
+           "bytes": 2320,
+           "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+         },
+-        "src/byte_memory/tests.rs": {
+-          "bytes": 32015,
+-          "sha256": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853"
++        "src/byte_memory/singleton_routing_tests.rs": {
++          "bytes": 8974,
++          "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+         },
+-        "src/byte_memory/totals_owner_tests.rs": {
+-          "bytes": 10483,
+-          "sha256": "99c8dbd7ebced529505f4a317e0937c67d506e1930a6276fe229026ae38c2ab9"
+-        },
+-        "src/byte_memory/transaction.rs": {
+-          "bytes": 37772,
+-          "sha256": "984d73e3217c3838be434f0eb1544c9c109e1408c8f6a306cdf7b291f97c39e8"
+-        },
+-        "src/byte_memory/usage.rs": {
+-          "bytes": 4825,
+-          "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
++        "src/byte_memory/table.rs": {
++          "bytes": 58829,
++          "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+         },
+         "src/byte_memory/watch.rs": {
+           "bytes": 11824,
+           "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+         },
+-        "src/durable.rs": {
+-          "bytes": 84763,
+-          "sha256": "91ea9234802172dbe002a015aa04b98d6edb154d90515a12a8097172de67633f"
++        "src/lib.rs": {
++          "bytes": 2188,
++          "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+         },
+-        "src/durable/overlap.rs": {
+-          "bytes": 19576,
+-          "sha256": "4b6031f41b542d912a0204f268104adfff110d7de947f54a872eb036da57615e"
++        "src/native/mod.rs": {
++          "bytes": 54545,
++          "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
++        },
++        "src/native/search.rs": {
++          "bytes": 93058,
++          "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
++        },
++        "src/native/search/order.rs": {
++          "bytes": 66369,
++          "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
++        },
++        "src/native/search/order/tests.rs": {
++          "bytes": 58368,
++          "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+         }
+       },
+-      "head": "52b820cfdd12dd49a935c78ea9f60ed6f7985717",
+-      "local_content_revision": "939ddcb01c48fcc7861a3cd379649349bb023ff3",
+-      "tree": "79f864174f63499416291fac56c0fc0c7559a06c"
++      "head": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
++      "local_content_revision": "d9799c366735f9db289adb74344092511b505774",
++      "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+     }
+   },
+-  "schema": "pr158-totals-ci-source-contract-r1"
++  "schema": "pr158-current-zero-native-source-contract-r1"
+ }
+--- totals-kit/README.md
++++ current-zero-kit/README.md
+@@ -1,64 +1,154 @@
+-# Independent Native correctness and O3 CI research, R1
++# Current7b Zero-generation Native paired CI, revision 1
+ 
+-**Source-only preparation. This package has not been imported, compiled or executed locally. Root publishes and executes the workflow. No performance acceptance is implied.**
++## Exact product pair and scope
+ 
+-## Fixed source pair
++This is a new, source-only adaptation of the reviewed Native Totals CI kit. It
++contains no product patch, previously measured result, or performance acceptance.
++Only root executes/publishes it.
+ 
+-The workflow checks out candidate `589de02f2d7cf330d1a45efc34a054037c0728c9` and its exact direct parent `52b820cfdd12dd49a935c78ea9f60ed6f7985717`. The public tree IDs and 15 actual source-file content identities are in `source-contract.json`. Public commit/tree IDs were supplied by root; this preparer verified the content against the corresponding local common parent `939ddcb0` and candidate `163fa531`. The CI checks exact public HEAD, tree, cleanliness and those content identities before compilation. The only publication distinction reported by root is the regenerated source manifest; this package does not substitute old local HEADs for those public identities.
++| Role | Published commit | Tree |
++| --- | --- | --- |
++| parent/common | 6d121a9a23a6c22a926ab6d45cfc436f032bd1bb | 8ba09644135ce7c8bff7fb26f55d60eeed505518 |
++| candidate | a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4 | f20f3beb4e219856400da9832c4a5996d11142c6 |
+ 
+-This pair removes per-shard owning `Arc<Totals>` and borrows the store-owned totals at the existing lock-acquisition boundary. Old write guards already borrowed totals: **this is not removal of a per-command Arc clone.** Initialization/destruction and layout can improve, while argument passing, field access or generated code can regress. Both are falsifiable outcomes. The reviewed production changes and meaningful common oracles remain independent of Singleton, controlled-upsert, lazy-usage or outline research candidates.
++Both derive from current source7b434a55b2d6718453ed5857234efed7c9eda8cb.
++The parent/candidate tree IDs independently match local immutable content
++revisionsd9799c366735f9db289adb74344092511b505774 and
++a525f6571da488ecf9d4197bd84994fbfe252e11. Root supplied the remote commit IDs;
++actual CI must prove the checkout head/tree, direct ancestry, cleanliness and
++thirteen critical files per role before compiling. Later d349 service changes
++do not broaden this experiment's source scope; no latest-head integration is
++claimed.
+ 
+-## Publish and invoke
++The normal builder is intentionally **Native-only**. The `full` arm has the same
++first-party feature array as 7b's full-service Native dependency, but this is not
++a full-service build and does not assert that transitive Cargo dependency
++variants equal the separately built normal service closure. Its manifest states
++`standalone_native_build=true` and `service_dependency_closure_proven=false`.
+ 
+-Copy this entire directory, without changing the pinned files, to `tools/research/pr158_native_research_ci_r1` on a research commit. Copy `pr158-native-totals-ci-reset2-r1.yml` to `.github/workflows/` on branch `research/pr158-native-totals-ci-reset2-r1`. Root performs this publication; it is not a PR158 production adoption or merge. The workflow uses Ubuntu 24.04, exact Rust 1.100.0 and a 90-minute job deadline. The inner owned-job deadline is 70 minutes so cleanup and artifact upload have time to finish. No Rust cache action or reused unknown target is used.
++## Narrow changes from the reviewed Totals kit
+ 
+-The workflow command is:
++The owning-process supervisor, actual test execution helper, offline analyzer,
++ordinary Rust driver, capability Rust driver, both timing runners and summaries
++are byte-identical to the independently reviewed Totals kit. Only source pins,
++first-party feature selection, seven-common-oracle verification, version labels,
++workflow product refs and explanatory plan/README change. No workload, timing
++loop, operation denominator, histogram rule, affinity policy or source algorithm
++is changed here. The exact source diff and static proof accompany this packet.
+ 
+-```sh
+-python3 harness/tools/research/pr158_native_research_ci_r1/ci.py --source source --private native-private --output native-results
+-```
++Normal first-party feature arrays are:
+ 
+-All source, private and public roots must be separate and unused as specified. Every compiler, test or measurement invocation belongs to a single owned process group. No helper in the invoked chain intentionally creates a nested session. The supervisor is copied exactly from the reviewed CI144 R2 implementation: it signals only while its child has not been reaped, then only checks process-group absence. An unknown cleanup state means receipt-only preservation, not hashing or copying possibly live evidence. No global process scanning, cross-job kill or heavy-lock bypass is performed.
++| Arm | Requested Cargo flags | Required actual Native artifact features |
++| --- | --- | --- |
++| default | --features fixed-clock | default, fixed-clock, persistence, probabilistic, replication, timeseries, vector |
++| full | --no-default-features --features fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector | fixed-clock, json, key-watch, persistence, probabilistic, replication, search, timeseries, vector |
+ 
+-## Stages and actual validation
++No marker is removed by the analyzer. Default and full source-effect contrasts
++remain separate. `full` does not include the Native `default` marker; it explicitly
++includes replication. Those details must be observed in actual Cargo artifacts,
++not inferred after a successful benchmark. The service CGU128 configuration
++argument is retained from the previous Native helper, but it is not exercised
++because no service crate is built.
+ 
+-1. Fetch locked dependencies. Create fresh private test/release target directories with owner receipts.
+-2. Run the exact restored `native-pair-gates.py`: default plus fixed-clock and all features, each for common parent and candidate, four complete Native library test binaries. The wrapper checks actual fresh Cargo artifacts, exact feature/profile contracts, identical pair rosters, every test status, both common Totals tests, three real ACK/kill/reopen parent tests and exactly the two ignored child helpers. A selected subset cannot satisfy this gate. Completed stage-copy ELFs are gzip archived only after hash/length roundtrip; Cargo target originals are never deleted by that archive step.
+-3. Build four normal Native closures: default parent/candidate and full parent/candidate. **All four normal builds use the same physical source directory**, switching exact Git HEAD between builds and cleaning core plus LinuxIO each time. Dependencies may be reused within this one job. The missing original `native-build-r1` wrapper is not claimed recovered: `build.py` is an explicit narrow reconstruction from the restored Native capability builder branch. Checked-in release profile, original parameters and the ordinary Rust driver remain fixed.
+-4. Only after every build has completed, run the declared Memory panels serially. Ordinary and capability drivers link against the exact same full normal-library closure for each full role. No compiler, ELF hashing, gzip, archive or report analysis overlaps a timed child interval. Between panels, identities and completed outputs are checked. The job makes no claim about other work on the CI host.
+-5. Independently reconstruct histogram sample counts and nearest-rank P50/P99, throughput, CPU per original unit and RSS/PSS from retained before/after numeric process samples. Report every block and all three comparisons (`c0/p0`, `c0/p1`, `p1/p0`) for all five metrics. Source identity, exact order, feature union, effective durability, shape, real final-state verification, minimum batches and duration are checked first. There is no automated winner/acceptance decision.
++## Four actual correctness gates
+ 
+-## Compilation and measurement contracts
++The original helper builds and runs the complete Native library suite, separately
++for parent/candidate default+fixed-clock and parent/candidate all-features. O0,
++assertions enabled, overflow checks enabled, debug0 and CGU256 remain the existing
++correctness profile. The actual selected test artifact must be fresh=false and
++its entire list/run roster must match; parent/candidate lists must be identical.
++No expected whole-suite pass count is invented before compilation.
+ 
+-| Item | Fixed contract |
+-|---|---|
+-| Compiler | rustc 1.100.0, commit `0ef1bc386059596dada8fb65b50425aab2ea637a` |
+-| Correctness | O0, debug assertions and overflow checks enabled, debug info 0, CGU256; full library rosters |
+-| Normal libraries | O3, ThinLTO profile, debug info 1, global CGU1; actual fresh core and LinuxIO artifacts and verbose compiler commands |
+-| Drivers | O3, ThinLTO, debug info 1, CGU1, edition2024; no native CPU specialization |
+-| Default normal Native | default, fixed-clock, persistence, probabilistic, timeseries, vector |
+-| Full normal Native | default, fixed-clock, json, key-watch, persistence, probabilistic, search, timeseries, vector |
+-| All-feature gate | full union plus postcard-codec and sharded-bytes |
+-| Roles | p0 parent, c0 candidate, p1 exact same parent ELF A/A; equal-length role/path names |
+-| Timing | 3 blocks, 1500 ms target, minimum1000 measured batches, maximum60000 ms, seed158, original shuffle/sample order |
+-| Affinity | Require at least4 allowed logical CPUs; first half for Native, last CPU reserved as unused client mask; record actual topology and reject different Native shard counts (expected256) |
+-| Latency | Whole checked batch, nearest-rank upper histogram bin bound; not per-command P99 |
+-| CPU/memory | Native includes the driver; CPU delta spans original barriers; RSS/PSS are end snapshots, with peak RSS also retained |
++The seven meaningful common oracles are:
+ 
+-All sample outputs preserve raw histogram files and the numeric before/after process samples produced by the original R3 runner. Those samples are **not literal retained `/proc` file contents**. Success artifacts contain normal driver ELFs, full build/test logs, actual Cargo rows, normal-library hashes before and after linking, test ELF gzip copies, role-view manifests, frozen panel orders and all raw rows. Alias ELF bytes are already present under builds, so the public archive preserves alias manifests rather than duplicating the same bytes for every panel. Absolute execution paths are provenance, not claims that they remain available after artifact download.
++- byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage
++- byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs
++- byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners
++- byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement
++- native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections
++- native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route
++- native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership
+ 
+-## Initial scope: 324 cells
++The ByteMemory test module is cfg(all(test,feature="search")). The Search module
++itself requires Search; its order test module additionally requires persistence.
++Consequently **default-fixed compiles zero of these seven tests**: verification
++requires explicit absence and records common_expected=0/common_passed=0 with all
++seven names in common_not_compiled. It must not report seven default passes.
++**All-features must actually run and pass all seven**, including the new
++metadata-before-catalog moved-document/FD boundary. Common test file bytes match
++between the two product roles.
+ 
+-`plan.json` is executable scope. Ordinary Memory has 9 workloads ×2 compilation feature unions ×3 roles ×3 blocks =162 cells. Full-build capability controls have 9 contexts ×2 workloads ×3 roles ×3 blocks =162 cells. All initial shapes are64 active/resident keys,32-byte values,8-byte requested keys and original pipeline16. PUSH still reports32 LPUSH units with its reset DEL timed (row pipeline33); queues report64 operations per batch.
++The expected all-features Native artifact array is: default,fixed-clock,json,
++key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,
++timeseries,vector. The three existing ACK/kill tests must run successfully in all
++four gates:
+ 
+-The control contexts are none, LRU, LFU, LRM, unrelated live WATCH, persistent observer, matching Search prefix, nonmatching registered Search prefix, and nonmatching prefix after a real query. The inherited controls validate activation and every final source value/projection membership after timing. The new WATCH control retains real public `watch_keys` tokens on distinct unrelated keys and verifies them under each key's guard after measurement; it does not fabricate product hooks or re-register during timing. Randomized routing does not guarantee a watch on every shard, and this is not a matched-key one-shot WATCH benchmark. The original persistent observer remains a separate control.
++- commit::tests::concurrent_acknowledgements_survive_process_kill
++- journal::tests::acknowledged_frames_survive_process_kill
++- durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline
+ 
+-Ordinary uses the original owned `Native` driver; capability controls use the original borrowed `Native<&ByteStore>` driver. Compare only equal source-driver/feature contracts within each panel. Full/default differences are compilation-feature isolation contrasts, not interchangeable source-effect estimates. A/A variation, three-block direction and small percentages are not causal proof. The profile and source-pair checks do not prove a whole-PR regression is resolved.
++The two real child helpers remain explicitly ignored. Nothing substitutes a
++filtered selection for the complete library gates. Exact test ELFs, logs, actual
++profiles/features and copied-ELF gzip roundtrip receipts are preserved.
+ 
+-## Declared follow-up, not executed by R1
++## Four normal O3 builds and unchanged324-cell first-stage panel
+ 
+-`plan.json` records working-set4096, value widths4KiB/512KiB,64 active keys with1M resident keys and fresh ordinary Write/Sync experiments with real close/reopen and conservative WAL bounds. These require a new frozen execution plan; R1 does not silently run them. The restored runner supports the general parameters; capability controls are Memory-only. Queue8192 stays Memory-only. No group-mode substitution or power-loss claim is allowed. Fresh ordinary persistence would not itself prove cross-build safety of existing Search catalogs; that independently discovered correctness boundary is outside this Memory-first packet. A main baseline can later be added from an exact normal artifact with a compatible driver/compiler/profile, but no historical numbers are pooled into this first candidate experiment.
++After correctness, the same physical source path is checked out serially to
++parent/candidate for both default/full normal builds. Fresh core and LinuxIO
++producers, actual rustc verbose invocations and exact normal-library identities
++are required. Root's full-service7b build is separate evidence.
+ 
+-## Source provenance and static checks
++Rust1.100 exact compiler commit0ef1bc386059596dada8fb65b50425aab2ea637a,
++checked-in release O3/ThinLTO/debug1/CGU1 and the unchanged driver O3/ThinLTO/debug1/
++CGU1 remain required. There is no target-cpu specialization, test-rlib performance
++substitution, unsafe code, storage format change, or persistence contract change.
+ 
+-`restored-inputs.json` identifies the recovered helpers. `ordinary-runner.patch` and `controls-runner.patch` show only Native-only entry rejection and moving failed temporary-file copying after known driver wait/log close. Successful timed work is unchanged. `controls-watch.patch` contains only WATCH setup/postverify additions to the inherited full control driver. `owned.py` reuses exact reviewed supervisor functions. `author-static-proof.json` reports syntax/source comparisons only; it is not independent review or runtime validation. `preparation-failures.json` preserves the source-generation/static-check corrections, including the original push-unit assumption. Unknown Popen assignment-gap ownership remains conservatively bounded by the outer process-group quiescence check, not an adversarial process-identity guarantee.
++The first-stage panel is identical to Totals:
++
++- 162ordinary Memory cells: default/full ×9workloads ×p0/c0/p1 ×3blocks.
++- 162full capability Memory cells:9contexts ×SET/HASH50 ×p0/c0/p1 ×3blocks.
++- Ordinary workloads:GET,SET,failed NX,HASH50,mixed20,mixed50,push,queue8,queue8192.
++- Contexts:none,LRU,LFU,LRM,real64unrelated WATCH tokens,real observer,matching
++  Search,nonmatching Search,and nonmatching Search after a real query.
++- p0 and p1 are hard-linked aliases of the exact same parent ELF; c0 is the
++  candidate. Role names and paths have equal lengths. Same-source binary repeats
++  remain explicitly identified, not described as another source treatment.
++- Each cell retains64active/resident keys,32-byte values,8-byte keys,256shards,
++  1500ms,minimum1000batches,seed158,three interleaved blocks. Scalar pipeline16,
++  inherited push/queue contracts and batch-P99 semantics are unchanged.
++
++The runtime requires at least four allowed logical CPUs, takes the first half
++for Native and keeps the final logical CPU as the unused client mask. Actual CPU
++topology and masks are recorded. The coordinator's scheduling and shared-host
++limits remain explicit; no whole-host exclusivity is claimed. All builds and
++archiving finish before timed panels. No local workload runs while preparing
++this packet.
++
++The original driver checks every timed reply and final state. All histograms and
++numeric process before/after samples are retained. Capability post-checks validate
++real observer/WATCH/access activation and every source-key/index projection.
++The analyzer retains all paired block ratios, throughput, CPU/operation, batch
++P99,RSS,PSS and both-parent/AA comparisons. Three blocks or a positive median
++never produce automated acceptance. Later4096keys,wide values,resident1M and
++Write/Sync stages remain declared but unexecuted, pending a concrete decision;
++this job does not silently widen the324-cell first stage.
++
++## Workflow and failure preservation
++
++Publish these sources under tools/research/pr158_current_zero_native_ci_r1 and
++install pr158-current-zero-native-ci-r1.yml into .github/workflows on the root's
++research branch. The workflow checks out exact candidate with depth2, installs
++Rust1.100, then runs the unchanged serial ownership pattern. It uses90minutes
++job timeout and70minutes internal deadline, with always-upload of retained
++native-results.
++
++The same owned process-group supervisor is inherited byte-for-byte. It never
++signals a reaped leader's old group number; uncertain cleanup stops artifact
++hashing/archive and preserves only the failure receipt. Normal failures retain
++the full quiescent evidence. No process scan, unknown-owner kill, lock bypass,
++new permission path or remote publication is part of preparing this helper.
++
++Two static source-location mistakes while preparing the packet are documented
++in preparation-notes.json. They were failed git-show reads, not compile/test or
++product failures. This packet is source-only; root review and actual CI outcomes
++are still required.
+--- totals-kit/pr158-native-totals-ci-reset2-r1.yml
++++ current-zero-kit/pr158-current-zero-native-ci-r1.yml
+@@ -1,9 +1,9 @@
+ {
+-  "name": "PR158 independent Native Totals correctness and O3 research",
++  "name": "PR158 current7b Zero-generation Native correctness and O3 research",
+   "on": {
+     "push": {
+       "branches": [
+-        "research/pr158-native-totals-ci-reset2-r1"
++        "research/pr158-current-zero-native-ci-r1"
+       ]
+     }
+   },
+@@ -11,7 +11,7 @@
+     "contents": "read"
+   },
+   "concurrency": {
+-    "group": "pr158-native-totals-ci-reset2-r1",
++    "group": "pr158-current-zero-native-ci-r1",
+     "cancel-in-progress": false
+   },
+   "jobs": {
+@@ -37,7 +37,7 @@
+           "uses": "actions/checkout@v4",
+           "with": {
+             "path": "source",
+-            "ref": "589de02f2d7cf330d1a45efc34a054037c0728c9",
++            "ref": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
+             "fetch-depth": 2,
+             "persist-credentials": false,
+             "sparse-checkout": "/*\n!/research/",
+@@ -54,14 +54,14 @@
+         {
+           "name": "Run fixed serial gates builds and Native panels",
+           "if": "always() && !cancelled()",
+-          "run": "python3 harness/tools/research/pr158_native_research_ci_r1/ci.py --source source --private native-private --output native-results"
++          "run": "python3 harness/tools/research/pr158_current_zero_native_ci_r1/ci.py --source source --private native-private --output native-results"
+         },
+         {
+           "name": "Retain source identities raw outcomes and all failures",
+           "if": "always()",
+           "uses": "actions/upload-artifact@v4",
+           "with": {
+-            "name": "pr158-native-totals-ci-reset2-r1-${{ github.run_id }}",
++            "name": "pr158-current-zero-native-ci-r1-${{ github.run_id }}",
+             "path": "native-results",
+             "if-no-files-found": "error",
+             "compression-level": 6,

@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-current-zero-native-ci-r1.yml": {
+      "bytes": 2125,
+      "sha256": "157fcce092f8553f518a90a343570055bb679354cb629879c8ab3aa625533224"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9704,6 +9708,90 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/README.md": {
+      "bytes": 9305,
+      "sha256": "47974e8d6efedaf9d29379e799835e267e3fdb01c39f13ab04e3b777608ae53d"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/author-static-proof.json": {
+      "bytes": 6850,
+      "sha256": "41a212a974147cb8165868ec01854e0881d44ac87a634b732bcd04944fd77022"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/build.py": {
+      "bytes": 10449,
+      "sha256": "56e9d8b6841daf133691f308456e7333504e221cc2c742a275f6fd323515e154"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/ci.py": {
+      "bytes": 20634,
+      "sha256": "4d229846f14e2b926186a0b5853ae0d4915948b36f38fbb85c3acf34677a459d"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/native-pair-gates.py": {
+      "bytes": 4194,
+      "sha256": "6a2d7bfe6fbc660f5bcc5c8518b7347a22ff0f57c16037f3356b4a55e1ebe2f7"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/plan.json": {
+      "bytes": 9363,
+      "sha256": "71f565975ca46d7733f503026b0a9da991c7324bb714e249669eae527eaaa0a6"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/preparation-notes.json": {
+      "bytes": 658,
+      "sha256": "0c31a17cbb365c08301ae4a402111fdc73ef56e95b990103eab778d4d96350bd"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/root-peer.json": {
+      "bytes": 1455,
+      "sha256": "6a824a417d07197352a4538680f694d81ef456db4a55d65f036c7326557a1e2a"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/source-contract.json": {
+      "bytes": 5026,
+      "sha256": "817ca8c05ac8cf06a4cf2c64411171dfcf727ffc4870216cdb3864534a54c325"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/source-pins.json": {
+      "bytes": 1258,
+      "sha256": "8effd0d4339771596c60e6208522b2699412c5337e55ed8152712ffa3cceeecd"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/source-receipt.json": {
+      "bytes": 3819,
+      "sha256": "29087071c414078989cef1cb9b0cd61a9b686e0a314cbe690fdd79cdd2e5f8e6"
+    },
+    "tools/research/pr158_current_zero_native_ci_r1/totals-to-current-zero.patch": {
+      "bytes": 42550,
+      "sha256": "b3f772efbd7d1c1acf1a551498873cbce9e406be43bf5568fc9fe1b6eec6164a"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

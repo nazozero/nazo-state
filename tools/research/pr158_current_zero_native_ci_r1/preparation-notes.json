@@ -1,0 +1,18 @@
+{
+  "schema": "pr158-current-zero-native-static-preparation-notes-r1",
+  "product_or_helper_execution": false,
+  "notes": [
+    {
+      "operation": "immutable Git source read",
+      "wrong_assumption": "src/native/search/mod.rs",
+      "actual": "src/native/search.rs",
+      "result": "git path-not-found, no compiler or source changes"
+    },
+    {
+      "operation": "immutable Git source read",
+      "wrong_assumption": "src/native/backend.rs",
+      "actual": "NativeBackend and native_search_scope are in src/native/mod.rs",
+      "result": "git path-not-found, corrected with rg on exact restored source; no compiler or source changes"
+    }
+  ]
+}

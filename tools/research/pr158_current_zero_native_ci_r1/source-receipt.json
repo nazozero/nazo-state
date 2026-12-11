@@ -1,0 +1,107 @@
+{
+  "actual_compiles": 0,
+  "actual_tests": 0,
+  "actual_workloads": 0,
+  "critical_scope": "Standalone Native normal full feature array matches source service Native union; not actual full-service compilation.",
+  "files": {
+    "README.md": {
+      "bytes": 9305,
+      "sha256": "47974e8d6efedaf9d29379e799835e267e3fdb01c39f13ab04e3b777608ae53d"
+    },
+    "analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "author-static-proof.json": {
+      "bytes": 6850,
+      "sha256": "41a212a974147cb8165868ec01854e0881d44ac87a634b732bcd04944fd77022"
+    },
+    "build.py": {
+      "bytes": 10449,
+      "sha256": "56e9d8b6841daf133691f308456e7333504e221cc2c742a275f6fd323515e154"
+    },
+    "ci.py": {
+      "bytes": 20634,
+      "sha256": "4d229846f14e2b926186a0b5853ae0d4915948b36f38fbb85c3acf34677a459d"
+    },
+    "controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "native-pair-gates.py": {
+      "bytes": 4194,
+      "sha256": "6a2d7bfe6fbc660f5bcc5c8518b7347a22ff0f57c16037f3356b4a55e1ebe2f7"
+    },
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "plan.json": {
+      "bytes": 9363,
+      "sha256": "71f565975ca46d7733f503026b0a9da991c7324bb714e249669eae527eaaa0a6"
+    },
+    "pr158-current-zero-native-ci-r1.yml": {
+      "bytes": 2125,
+      "sha256": "157fcce092f8553f518a90a343570055bb679354cb629879c8ab3aa625533224"
+    },
+    "preparation-notes.json": {
+      "bytes": 658,
+      "sha256": "0c31a17cbb365c08301ae4a402111fdc73ef56e95b990103eab778d4d96350bd"
+    },
+    "restored-inputs.json": {
+      "bytes": 2021,
+      "sha256": "c6700f38156322cc8a7aae17e61aa5985203343efc53148ffdeb930aaa68aacc"
+    },
+    "source-contract.json": {
+      "bytes": 5026,
+      "sha256": "817ca8c05ac8cf06a4cf2c64411171dfcf727ffc4870216cdb3864534a54c325"
+    },
+    "source-pins.json": {
+      "bytes": 1258,
+      "sha256": "8effd0d4339771596c60e6208522b2699412c5337e55ed8152712ffa3cceeecd"
+    },
+    "totals-to-current-zero.patch": {
+      "bytes": 42550,
+      "sha256": "b3f772efbd7d1c1acf1a551498873cbce9e406be43bf5568fc9fe1b6eec6164a"
+    }
+  },
+  "new_head_notice": "7b-derived core pair only; no d349 product validation claim.",
+  "no_old_results_reused": true,
+  "publication_location": "tools/research/pr158_current_zero_native_ci_r1",
+  "root_only_execution": true,
+  "schema": "pr158-current-zero-native-ci-source-r1",
+  "source_pair": {
+    "candidate": {
+      "head": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
+      "local_content_revision": "a525f6571da488ecf9d4197bd84994fbfe252e11",
+      "tree": "f20f3beb4e219856400da9832c4a5996d11142c6"
+    },
+    "parent": {
+      "head": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
+      "local_content_revision": "d9799c366735f9db289adb74344092511b505774",
+      "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+    }
+  },
+  "state": "source-only-frozen",
+  "workflow_name": "pr158-current-zero-native-ci-r1.yml"
+}

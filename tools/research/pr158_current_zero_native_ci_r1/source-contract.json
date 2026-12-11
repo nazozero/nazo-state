@@ -1,0 +1,125 @@
+{
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "publication_heads_from_root": "Root supplied exact published direct parent/child commit IDs; both tree IDs are independently equal to the local immutable source pair. CI must check public HEAD/tree/direct ancestry before compiling.",
+  "roles": {
+    "candidate": {
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 54677,
+          "sha256": "725ff370c300df1a3680d19db2a86009b6d866d8da9fb1e2e7502b777f935184"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 8974,
+          "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59574,
+          "sha256": "3ce88643aa0be2e067b1295686f5a8612e3ecdc43d98437b519613ccbae2613f"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/lib.rs": {
+          "bytes": 2188,
+          "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54525,
+          "sha256": "df355a237fe17bde469613af03e0d05e842a4a1fdfae5be6af7d46beb23974cc"
+        },
+        "src/native/search.rs": {
+          "bytes": 93058,
+          "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 66704,
+          "sha256": "7d8460161b0d069c9963b59e1d63d084f03449a76037576b664d477996b7bcc7"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 58368,
+          "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+        }
+      },
+      "head": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
+      "local_content_revision": "a525f6571da488ecf9d4197bd84994fbfe252e11",
+      "tree": "f20f3beb4e219856400da9832c4a5996d11142c6"
+    },
+    "parent": {
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 53159,
+          "sha256": "a52ec939d58b30d7898823336c55b3306cebddd63150aea76366f945d49b78b1"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2320,
+          "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 8974,
+          "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 58829,
+          "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 11824,
+          "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+        },
+        "src/lib.rs": {
+          "bytes": 2188,
+          "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54545,
+          "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+        },
+        "src/native/search.rs": {
+          "bytes": 93058,
+          "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 66369,
+          "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 58368,
+          "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+        }
+      },
+      "head": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
+      "local_content_revision": "d9799c366735f9db289adb74344092511b505774",
+      "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+    }
+  },
+  "schema": "pr158-current-zero-native-source-contract-r1"
+}

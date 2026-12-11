@@ -1,0 +1,361 @@
+{
+  "acceptance": "No automated performance adoption; retain all paired block ratios and A/A. Three blocks/min1000 are reporting conditions, not confidence bounds. Root chooses follow-up only for a concrete unresolved risk.",
+  "common_oracle_configuration": {
+    "all": {
+      "expected_compiled": 7,
+      "required_ok": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
+      ]
+    },
+    "default-fixed": {
+      "expected_compiled": 0,
+      "explicitly_absent": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "context": "none",
+      "features": "full",
+      "id": "full-none",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "lru",
+      "features": "full",
+      "id": "full-lru",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "lfu",
+      "features": "full",
+      "id": "full-lfu",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "lrm",
+      "features": "full",
+      "id": "full-lrm",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "watch_other",
+      "features": "full",
+      "id": "full-watch_other",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "observer",
+      "features": "full",
+      "id": "full-observer",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "search_match",
+      "features": "full",
+      "id": "full-search_match",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "search_other",
+      "features": "full",
+      "id": "full-search_other",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    },
+    {
+      "context": "search_other_query",
+      "features": "full",
+      "id": "full-search_other_query",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "set",
+        "hash50"
+      ]
+    }
+  ],
+  "correctness": [
+    {
+      "features": "default-fixed",
+      "role": "parent"
+    },
+    {
+      "features": "default-fixed",
+      "role": "candidate"
+    },
+    {
+      "features": "all",
+      "role": "parent"
+    },
+    {
+      "features": "all",
+      "role": "candidate"
+    }
+  ],
+  "cpu_policy": "first half allowed logical CPUs for Native; last logical CPU is reserved/unused client mask. Require at least 4 allowed logical CPUs and actual same 256 Native shards. Coordinator affinity inherited; record topology; no global host exclusivity claim.",
+  "cross_feature_policy": "No default/full pooled source-change conclusion. Candidate compares only to parent/AA with identical actual feature union and driver kind.",
+  "expected_cells": {
+    "active_controls": 162,
+    "ordinary": 162,
+    "total": 324
+  },
+  "later_head_notice": "Root reported d34931731a2aeb5585c93c7d323a76c079c8ea8c changes only service-side paths; this experiment stays on the exact 7b-derived pair and does not claim latest-head validation.",
+  "later_predeclared_stages": [
+    {
+      "keys": 4096,
+      "modes": [
+        "memory"
+      ],
+      "name": "working-set",
+      "resident_keys": 4096,
+      "value_bytes": 32,
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "hash50",
+        "mixed20",
+        "mixed50"
+      ]
+    },
+    {
+      "keys": 64,
+      "modes": [
+        "memory"
+      ],
+      "name": "wide-values",
+      "value_bytes": [
+        4096,
+        524288
+      ],
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "mixed50"
+      ]
+    },
+    {
+      "keys": 64,
+      "modes": [
+        "memory"
+      ],
+      "name": "resident-memory",
+      "resident_keys": 1000000,
+      "value_bytes": 32,
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "mixed50"
+      ]
+    },
+    {
+      "contract": "No Sync/Write/group-mode substitution; per-cell real close/reopen and original conservative WAL budget. queue8192 remains Memory-only under restored runner. No power-loss claim.",
+      "keys": 64,
+      "modes": [
+        "write",
+        "sync"
+      ],
+      "name": "ordinary-durability",
+      "value_bytes": 32,
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "hash50",
+        "mixed20",
+        "mixed50",
+        "push",
+        "queue8"
+      ]
+    }
+  ],
+  "no_execution_of_later_stages": true,
+  "normal_builds": [
+    {
+      "driver_kinds": [
+        "ordinary"
+      ],
+      "features": "default",
+      "role": "parent"
+    },
+    {
+      "driver_kinds": [
+        "ordinary"
+      ],
+      "features": "default",
+      "role": "candidate"
+    },
+    {
+      "driver_kinds": [
+        "ordinary",
+        "controls"
+      ],
+      "features": "full",
+      "role": "parent"
+    },
+    {
+      "driver_kinds": [
+        "ordinary",
+        "controls"
+      ],
+      "features": "full",
+      "role": "candidate"
+    }
+  ],
+  "normal_feature_scope": {
+    "default": "Native default features plus fixed-clock, including replication and default markers",
+    "full": "Standalone Native normal --no-default-features: first-party feature array matches the full-service Native dependency. This is not an actual service build or proof of identical transitive normal Cargo closure."
+  },
+  "ordinary": [
+    {
+      "features": "default",
+      "id": "default-ordinary-memory",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "hash50",
+        "mixed20",
+        "mixed50",
+        "push",
+        "queue8",
+        "queue8192"
+      ]
+    },
+    {
+      "features": "full",
+      "id": "full-ordinary-memory",
+      "key_bytes": 8,
+      "keys": 64,
+      "mode": "memory",
+      "pipeline": 16,
+      "resident_keys": 64,
+      "value_bytes": 32,
+      "workloads": [
+        "get",
+        "set",
+        "nx_fail",
+        "hash50",
+        "mixed20",
+        "mixed50",
+        "push",
+        "queue8",
+        "queue8192"
+      ]
+    }
+  ],
+  "roles": {
+    "c0": "candidate",
+    "p0": "parent",
+    "p1": "exact parent ELF A/A"
+  },
+  "schema": "pr158-current-zero-native-ci-initial-plan-r1",
+  "source_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "source_contract": "source-contract.json",
+  "state": "source-only; root executes",
+  "timing": {
+    "blocks": 3,
+    "max_ms": 60000,
+    "min_batches": 1000,
+    "ms": 1500,
+    "seed": 158,
+    "timeout": 120
+  }
+}
