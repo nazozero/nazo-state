@@ -3,6 +3,81 @@ use crate::native::search::{Field, FieldKind};
 use crate::{DurableStore, WriteStore, native::Native};
 use std::{path::PathBuf, time::SystemTime};
 
+#[test]
+fn raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation() {
+    let store = crate::ByteStore::new(4);
+    store.set(CATALOG, b"[[],[],[]]");
+    let before = store.search_cache().generation();
+    let rejected: io::Result<()> = store
+        .update_borrowed(CATALOG, |_| {
+            (
+                Change::<&[u8]>::Keep,
+                Err(io::Error::other("rejected callback")),
+            )
+        })
+        .unwrap();
+    assert!(rejected.is_err());
+    assert!(
+        store
+            .try_take(CATALOG, |_| Err::<(), _>("rejected take"))
+            .is_err()
+    );
+    assert!(
+        store
+            .edit_bytes(CATALOG, |_| {
+                Err::<(crate::ByteEdit, ()), _>(io::Error::other("rejected byte edit"))
+            })
+            .is_err()
+    );
+    assert!(store.opaque_search_catalog());
+    assert_eq!(store.search_cache().generation(), before);
+    assert_eq!(
+        store.get_owned(CATALOG).as_deref(),
+        Some(b"[[],[],[]]".as_slice())
+    );
+}
+
+#[test]
+fn raw_borrowed_pair_and_field_edit_publish_catalog_post_images() {
+    let store = crate::ByteStore::new(4);
+    let valid = b"[[],[],[]]".as_slice();
+    let invalid = vec![b'?'; valid.len()];
+    store.set(CATALOG, valid);
+    store.set(b"ordinary", b"unchanged");
+    assert!(!store.search_cache().matches(b"doc"));
+    // The equal-length borrowed pair takes the in-place copy path instead of
+    // apply_change. Compare the cache's semantic decision with the raw image.
+    store
+        .try_transaction(&[CATALOG, b"ordinary"], |_| {
+            Ok(([Change::set(invalid.as_slice()), Change::Keep], ()))
+        })
+        .unwrap();
+    assert_eq!(
+        store.get_owned(CATALOG).as_deref(),
+        Some(invalid.as_slice())
+    );
+    assert!(store.search_cache().matches(b"doc"));
+    store
+        .update_borrowed(CATALOG, |_| (Change::set(valid), ()))
+        .unwrap();
+    assert!(!store.search_cache().matches(b"doc"));
+    assert!(
+        store
+            .edit_field::<1>(
+                CATALOG,
+                0,
+                |field| {
+                    field[0] = b'{';
+                    Ok(())
+                },
+                |_, _, _| Ok(()),
+            )
+            .unwrap()
+    );
+    assert!(store.search_cache().matches(b"doc"));
+    assert!(store.opaque_search_catalog());
+}
+
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {

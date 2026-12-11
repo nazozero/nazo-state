@@ -56,9 +56,36 @@ jobs:
       - name: Check reduced native document admission with both WAL modes
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - name: Check disabled JSON and Search on TCP and embedded storage
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --test tcp --test embedded_commands --test json_capability --test search_capability capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --test tcp --test embedded_commands --test json_capability --test search_capability --test search_catalog_raw --test search_list_admission capability_ --locked -- --test-threads=1
       - name: Check JSON without Search preserves opaque catalog ownership
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,vector,timeseries,probabilistic --test tcp --test embedded_commands --test json_capability --test search_capability capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,vector,timeseries,probabilistic --test tcp --test embedded_commands --test json_capability --test search_capability --test search_catalog_raw --test search_list_admission capability_ --locked -- --test-threads=1
+      - name: Check service Search off with core Search enabled by feature unification
+        run: |
+          set -o pipefail
+          mkdir -p target
+          cargo +1.100.0 test -p nazo-state-server --no-default-features --features nazo-state/search --test search_capability --test search_catalog_raw --test search_list_admission --locked --message-format=json -- --test-threads=1 | tee target/search-union-artifacts.jsonl
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          observed = {}
+          for line in Path("target/search-union-artifacts.jsonl").read_text().splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              target = item.get("target", {})
+              if item.get("reason") != "compiler-artifact" or "lib" not in target.get("kind", []):
+                  continue
+              name = target.get("name")
+              if name in ("nazo_state", "nazo_state_server"):
+                  observed[name] = sorted(item["features"])
+          Path("target/search-union-features.json").write_text(json.dumps(observed, indent=2) + "\n")
+          print(json.dumps(observed, sort_keys=True))
+          assert "search" in observed["nazo_state"], observed
+          assert "search" not in observed["nazo_state_server"], observed
+          assert "json" not in observed["nazo_state_server"], observed
+          PY
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
@@ -70,7 +97,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/rust-dependencies.json
+          path: |
+            target/rust-dependencies.json
+            target/search-union-artifacts.jsonl
+            target/search-union-features.json
           if-no-files-found: warn
 
   optimized-correctness:

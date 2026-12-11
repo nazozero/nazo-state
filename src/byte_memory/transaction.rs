@@ -662,6 +662,7 @@ impl ByteStore {
                 table.touch(keys[i]);
                 table.modified(bucket);
                 table.value_mut(bucket).copy_from_slice(value.as_ref());
+                self.note_search_catalog(keys[i], Some(value.as_ref()));
                 continue;
             }
             retired[i] = self.apply_change(table, routes[i], keys[i], bucket, change);
@@ -751,7 +752,11 @@ impl ByteStore {
             }
             RowChange::Value(Change::Keep) => None,
             #[cfg(all(feature = "persistence", feature = "key-watch"))]
-            RowChange::MissingDelete => bucket.and_then(|b| table.remove(b)),
+            RowChange::MissingDelete => {
+                let old = bucket.and_then(|b| table.remove(b));
+                self.note_search_catalog(key, None);
+                old
+            }
             RowChange::Value(Change::Delete) => {
                 table.touch(key);
                 bucket.and_then(|b| table.remove(b))
@@ -973,12 +978,6 @@ impl ByteStore {
         let no_evict = located.and_then(|(_, e)| e).is_some_and(|row| row.no_evict);
         let pos = located.map(|(b, _)| b);
         commit(&change, no_evict)?;
-        #[cfg(not(feature = "search"))]
-        match &change {
-            Change::Keep => {}
-            Change::Delete => self.note_search_catalog(key, None),
-            Change::Put { value, .. } => self.note_search_catalog(key, Some(value)),
-        }
         let old = match change {
             Change::Keep => return Ok(None),
             Change::Delete => match pos {
@@ -997,6 +996,7 @@ impl ByteStore {
                 old
             }
         };
+        self.note_search_post_image(&table, h, key);
         drop(table);
         Ok(if live { old } else { None })
     }
@@ -1009,9 +1009,9 @@ impl ByteStore {
         key: &[u8],
         value: &[u8],
     ) -> Option<Vec<u8>> {
-        #[cfg(not(feature = "search"))]
+        let old = table.upsert(&self.hash, h, key, value, None);
         self.note_search_catalog(key, Some(value));
-        table.upsert(&self.hash, h, key, value, None)
+        old
     }
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
@@ -1023,8 +1023,8 @@ impl ByteStore {
         value: Vec<u8>,
         bucket: Option<super::table::Bucket>,
     ) -> Option<Vec<u8>> {
-        #[cfg(not(feature = "search"))]
-        self.note_search_catalog(key, Some(&value));
-        table.exchange_at(&self.hash, h, bucket, key, value, None)
+        let old = table.exchange_at(&self.hash, h, bucket, key, value, None);
+        self.note_search_post_image(table, h, key);
+        old
     }
 }

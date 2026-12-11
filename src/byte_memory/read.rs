@@ -46,6 +46,7 @@ impl ByteStore {
         {
             table.touch(key);
             retired = table.remove(bucket);
+            self.note_search_catalog(key, None);
             read(None)
         } else {
             read(located.and_then(|(_, entry)| entry))
@@ -240,6 +241,7 @@ impl ByteStore {
                     if let Some(value) = table.remove(bucket) {
                         retired.push(value);
                     }
+                    self.note_search_catalog(key, None);
                 }
             }
         }

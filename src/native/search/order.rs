@@ -11,7 +11,7 @@ use std::{
     io,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicU8, AtomicU64, Ordering},
     },
 };
 
@@ -20,6 +20,8 @@ const DOCUMENT: &[u8] = b"\xffFD";
 const COUNTER: &[u8] = b"\xffFC";
 const FORMAT: &[u8] = b"FO\x02";
 const LEGACY_FORMAT: &[u8] = b"FO\x01";
+const INVALID: u8 = 1;
+const CATALOG_PRESENT: u8 = 2;
 
 #[derive(Debug)]
 pub(crate) struct IndexedMutation;
@@ -155,7 +157,11 @@ pub struct Cache {
     indexing: AtomicU64,
     generation: AtomicU64,
     registry: ArcSwapOption<Registry>,
-    invalid: AtomicBool,
+    // Presence cannot be inferred from parsed metadata: a malformed catalog
+    // still owns its documents, while an orphan malformed FD bucket does not.
+    // Keep both facts in the existing one-byte atomic so readers never combine
+    // two different catalog generations when testing physical ownership.
+    status: AtomicU8,
     moved: ArcSwapOption<BTreeSet<Vec<u8>>>,
     moved_buckets: Mutex<BTreeMap<Vec<u8>, BTreeSet<Vec<u8>>>>,
 }
@@ -192,7 +198,14 @@ impl Cache {
         // A malformed catalog stays on the slow path, where decoding returns
         // an error before any source mutation or journal append.
         let parsed = raw.map(|raw| Registry::parse(raw, generation)).transpose();
-        self.invalid.store(parsed.is_err(), Ordering::Release);
+        let mut status = 0;
+        if raw.is_some() {
+            status |= CATALOG_PRESENT;
+        }
+        if parsed.is_err() {
+            status |= INVALID;
+        }
+        self.status.store(status, Ordering::Release);
         let registry = parsed.ok().flatten().map(Arc::new);
         if raw.is_none() {
             self.moved_buckets
@@ -224,7 +237,10 @@ impl Cache {
             })
             .is_err()
         {
-            self.invalid.store(true, Ordering::Release);
+            // FD writers own their bucket guard, not the FT guard. Preserve
+            // concurrent catalog publication's presence bit while retaining
+            // the existing conservative parse-error flag.
+            self.status.fetch_or(INVALID, Ordering::Release);
             return;
         }
         if moved.is_empty() && self.moved.load().is_none() {
@@ -251,7 +267,7 @@ impl Cache {
     /// Presence is also available to consumers that compile no query commands
     /// while another dependency enables the core Search feature.
     pub(crate) fn has_catalog(&self) -> bool {
-        self.invalid.load(Ordering::Acquire) || self.registry.load().is_some()
+        self.status.load(Ordering::Acquire) & CATALOG_PRESENT != 0
     }
 
     pub fn generation(&self) -> u64 {
@@ -272,7 +288,7 @@ impl Cache {
         if generation == 0 {
             return false;
         }
-        if self.invalid.load(Ordering::Acquire) {
+        if self.status.load(Ordering::Acquire) & INVALID != 0 {
             return true;
         }
         let registry = self.registry.load();

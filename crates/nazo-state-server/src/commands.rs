@@ -216,6 +216,17 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0.get(key, f)
     }
+    fn native_indexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        intent: nazo_state::native::WriteIntent<'_>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        // Engine::byte_edit owns service admission, including staged rows.
+        // The native default wrapper would query the Adapter's catalog from
+        // inside prepare, while Staged already holds its mutable row borrow.
+        self.native_byte_edit(key, intent, prepare)
+    }
     fn native_byte_edit<R>(
         &self,
         key: &[u8],

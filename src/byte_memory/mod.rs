@@ -298,6 +298,31 @@ impl ByteStore {
         }
     }
     #[inline]
+    fn search_metadata_key(key: &[u8]) -> bool {
+        #[cfg(feature = "search")]
+        {
+            crate::native::catalog::search_metadata(key)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            key == crate::native::catalog::SEARCH
+        }
+    }
+    /// Raw writes retain their byte-store contract. Only reserved metadata
+    /// needs a second lookup, under the original writer guard, after commit.
+    /// A deadline alone does not remove physical catalog ownership.
+    #[inline]
+    fn note_search_post_image(&self, table: &Table, hash: u64, key: &[u8]) {
+        if Self::search_metadata_key(key) {
+            self.note_search_catalog(
+                key,
+                table
+                    .find(hash, key)
+                    .map(|bucket| table.physical_entry(bucket).value),
+            );
+        }
+    }
+    #[inline]
     /// Read a live value under shared protection. To obtain independent bytes, copy inside the callback.
     pub fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         Ok(self.with_value(key, f))
@@ -339,22 +364,19 @@ impl ByteStore {
             let owned = into_owned(value);
             let mut table = table.write();
             let old = table.exchange_heap(&self.hash, h, key, owned);
-            #[cfg(not(feature = "search"))]
-            self.note_search_catalog(key, Some(&[]));
+            self.note_search_post_image(&table, h, key);
             old
         } else if key.len() > table::SHORT_KEY && can_pack(&value) {
             // Reuse an owned payload when the key fits exactly or needs only bounded growth.
             let packed = table::Packed::from_value(key, into_owned(value));
             let mut table = table.write();
             let old = table.exchange_packed(&self.hash, h, key, packed);
-            #[cfg(not(feature = "search"))]
-            self.note_search_catalog(key, Some(&[]));
+            self.note_search_post_image(&table, h, key);
             old
         } else {
             let mut table = table.write();
             let old = table.exchange(&self.hash, h, key, value.as_ref());
-            #[cfg(not(feature = "search"))]
-            self.note_search_catalog(key, Some(&[]));
+            self.note_search_post_image(&table, h, key);
             old
         };
         if live {
@@ -368,10 +390,17 @@ impl ByteStore {
     #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
-        let (changed, retired) = self.shards[self.shard_id(h)]
-            .table
-            .write()
-            .replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
+        let mut table = self.shards[self.shard_id(h)].table.write();
+        let metadata = Self::search_metadata_key(key);
+        let retained = metadata && table.find(h, key).is_some();
+        let (changed, retired) =
+            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
+        if metadata && changed {
+            self.note_search_catalog(key, Some(value));
+        } else if retained && table.find(h, key).is_none() {
+            self.note_search_catalog(key, None);
+        }
+        drop(table);
         drop(retired);
         changed
     }
@@ -456,7 +485,6 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let mut table = self.shards[self.shard_id(h)].table.write();
         let (value, retired) = table.take(h, key);
-        #[cfg(not(feature = "search"))]
         self.note_search_catalog(key, None);
         drop(table);
         drop(retired);
@@ -478,7 +506,6 @@ impl ByteStore {
             validate(entry.value)?;
             table.touch(key);
             let value = table.take_live_at(bucket);
-            #[cfg(not(feature = "search"))]
             self.note_search_catalog(key, None);
             drop(table);
             return Ok(detached_value(key.len(), Some(value)));
@@ -488,6 +515,7 @@ impl ByteStore {
         }
         table.touch(key);
         let expired = table.remove(bucket);
+        self.note_search_catalog(key, None);
         drop(table);
         drop(expired);
         Ok(None)
@@ -611,6 +639,8 @@ impl ByteStore {
             self.note(&self.shards[shard], key, at);
         } else {
             table.remove(bucket);
+            drop(table);
+            self.note_search_catalog(key, None);
         }
         Ok(true)
     }
@@ -804,10 +834,27 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
         let mut t = s.table.write();
-        let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
-        if key == crate::native::catalog::SEARCH {
-            self.note_search_catalog(key, t.read(h, key));
-        }
+        let (out, at, retired) = if Self::search_metadata_key(key) {
+            let mut changed = false;
+            let result = t.update(
+                &self.hash,
+                h,
+                key,
+                |entry, expired| {
+                    let (change, out) = f(entry, expired);
+                    changed = !matches!(change, Change::Keep);
+                    (change, out)
+                },
+                replace_heap,
+                put,
+            );
+            if changed {
+                self.note_search_post_image(&t, h, key);
+            }
+            result
+        } else {
+            t.update(&self.hash, h, key, f, replace_heap, put)
+        };
         self.note(s, key, at);
         drop(t);
         drop(retired);
@@ -861,6 +908,9 @@ impl ByteStore {
         drop(staged);
         table.modified(bucket);
         table.touch(key);
+        if Self::search_metadata_key(key) {
+            self.note_search_catalog(key, Some(table.physical_entry(bucket).value));
+        }
         Ok(true)
     }
 
@@ -875,7 +925,6 @@ impl ByteStore {
             table.touch(key);
         }
         let retired = table.remove(bucket);
-        #[cfg(not(feature = "search"))]
         self.note_search_catalog(key, None);
         drop(table);
         drop(retired);
@@ -900,6 +949,7 @@ impl ByteStore {
         if at.is_some_and(|time| Instant::now() >= time) {
             table.touch(key);
             let retired = table.remove(bucket);
+            self.note_search_catalog(key, None);
             drop(table);
             drop(retired);
         } else if old != at {
@@ -1015,9 +1065,9 @@ impl ByteStore {
                 Ok(())
             },
             |(), i, table, hash| {
-                #[cfg(not(feature = "search"))]
+                let old = table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None);
                 self.note_search_catalog(entries[i].0, Some(entries[i].1));
-                table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None)
+                old
             },
         );
         #[cfg(feature = "search")]
@@ -1234,9 +1284,9 @@ impl ByteStore {
                     count += 1;
                     table.touch(keys[i].as_ref());
                 }
-                #[cfg(not(feature = "search"))]
+                let old = table.remove(bucket);
                 self.note_search_catalog(keys[i].as_ref(), None);
-                table.remove(bucket)
+                old
             },
         )?;
         Ok(count)
@@ -1344,6 +1394,7 @@ impl ByteStore {
                             now,
                             |at| earliest = Some(earliest.map_or(at, |old: Instant| old.min(at))),
                             &mut expired,
+                            |key| self.note_search_catalog(key, None),
                         );
                         hint.store(
                             earliest.map_or(NEVER, |at| self.tick(at)),

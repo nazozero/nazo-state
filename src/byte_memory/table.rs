@@ -1468,6 +1468,7 @@ impl Table {
         now: Instant,
         mut note: impl FnMut(Instant),
         expired: &mut Vec<Vec<u8>>,
+        mut removed: impl FnMut(&[u8]),
     ) -> usize {
         let signals = &mut self.signals;
         #[cfg(feature = "key-watch")]
@@ -1476,6 +1477,7 @@ impl Table {
             signals.touch(key);
             #[cfg(feature = "key-watch")]
             watches.touch(key);
+            removed(key);
         };
         if long {
             let examined = self.long.rows.len();
