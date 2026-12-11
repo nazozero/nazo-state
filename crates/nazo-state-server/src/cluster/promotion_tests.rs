@@ -646,3 +646,125 @@ fn fenced_progress_preserves_election_epoch_and_manual_without_draining() {
     assert!(!fixture.shared.clients.pause_active());
     fixture.assert_value();
 }
+
+fn manual_deadline_after_admission_drain(expire: bool) {
+    let fixture = Fixture::new();
+    let epoch = fixture.certified();
+    let master_offset = fixture.shared.follower.offset();
+    {
+        let mut state = fixture.cluster.state.lock().unwrap();
+        // Reuse the real vote certificate and exercise the state after a
+        // manual election has acquired quorum. The manual-start/paused-offset
+        // wire exchange is outside this oracle; admission and role publication
+        // below use the actual runtime. A distant deadline makes its passage
+        // a controlled state interleave rather than a wall-clock assertion.
+        state.manual = Some(super::Manual {
+            deadline: Instant::now() + Duration::from_secs(3600),
+            master_offset: Some(master_offset),
+        });
+    }
+    let saved = std::fs::read(&fixture.cluster.file).unwrap();
+    let session = test_support::session(&fixture.shared);
+    let (bytes, spans) = words(&[b"GET", KEY]);
+    let args = Args::from_spans(&bytes, &spans);
+    let activity = fixture.shared.clients.admit_command(
+        &session.record,
+        session.pause_barrier(args),
+        false,
+        || session.pause_classification(args),
+    );
+    assert!(matches!(activity, Admission::Active { .. }));
+    let mut reply = Vec::new();
+    assert!(matches!(
+        fixture
+            .cluster
+            .route(args, false, true, session.route_keys(args), &mut reply),
+        Route::Local
+    ));
+    assert!(reply.is_empty());
+    let cluster = fixture.cluster.clone();
+    let (send, completion) = mpsc::channel();
+    let worker = thread::spawn(move || send.send(cluster.progress()).unwrap());
+    let until = Instant::now() + WAIT;
+    let early = loop {
+        match completion.try_recv() {
+            Ok(result) => break Some(result),
+            Err(mpsc::TryRecvError::Disconnected) => {
+                break Some(Err(io::Error::other("manual progress worker disconnected")));
+            }
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
+        if fixture.shared.clients.pause_active() || Instant::now() >= until {
+            break None;
+        }
+        thread::yield_now();
+    };
+    let completed_early = early.is_some();
+    let gate_closed = fixture.shared.clients.pause_active();
+    let replica_before_completion = fixture.shared.follower.active();
+    let adjusted = gate_closed
+        && fixture
+            .cluster
+            .state
+            .try_lock()
+            .ok()
+            .is_some_and(|mut state| {
+                if state.own.master.as_deref() != Some(fixture.master.as_str())
+                    || state.election.as_ref().map(|(current, _, _)| *current) != Some(epoch)
+                {
+                    return false;
+                }
+                let Some(manual) = state.manual.as_mut() else {
+                    return false;
+                };
+                if expire {
+                    manual.deadline = Instant::now() - Duration::from_secs(1);
+                }
+                true
+            });
+    let database = Database::new(&*fixture.db, 0).with_waiters(&fixture.shared);
+    let read = execute_version(&database, args, &mut reply, RespVersion::Resp2);
+    drop(activity);
+    let result = early.unwrap_or_else(|| completion.recv_timeout(WAIT).unwrap());
+    worker.join().unwrap();
+    read.unwrap();
+    result.unwrap();
+    assert_eq!(reply, b"$8\r\nretained\r\n");
+    assert!(!fixture.shared.clients.pause_active());
+    assert!(
+        !completed_early && gate_closed && replica_before_completion && adjusted,
+        "CLUSTER_PROMOTION_MANUAL_SETUP: early={completed_early} gate={gate_closed} replica={replica_before_completion} adjusted={adjusted}"
+    );
+    if expire {
+        let state = fixture.cluster.state.lock().unwrap();
+        assert!(
+            state.own.master.as_deref() == Some(fixture.master.as_str())
+                && state.owner(slot(KEY)).map(|node| node.id.as_str())
+                    == Some(fixture.master.as_str())
+                && state.own.epoch == 1
+                && state.epoch == epoch
+                && state.manual.is_none()
+                && state.election.is_none()
+                && !state.fenced
+                && fixture.shared.follower.active()
+                && std::fs::read(&fixture.cluster.file).unwrap() == saved,
+            "CLUSTER_PROMOTION_EXPIRED_MANUAL: admission drain consumed an expired manual certificate or changed the durable/native role"
+        );
+        drop(state);
+        fixture.assert_saved_role(epoch, true);
+        fixture.assert_value();
+    } else {
+        fixture.assert_promoted(epoch);
+        assert!(fixture.cluster.state.lock().unwrap().manual.is_none());
+    }
+}
+
+#[test]
+fn automatic_promotion_expires_manual_election_after_admission_drain() {
+    manual_deadline_after_admission_drain(true);
+}
+
+#[test]
+fn automatic_promotion_keeps_valid_manual_election_after_admission_drain() {
+    manual_deadline_after_admission_drain(false);
+}

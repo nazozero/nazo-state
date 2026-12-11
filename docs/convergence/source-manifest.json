@@ -706,8 +706,8 @@
       "sha256": "3b6ecca4e4f804aa3059cbea4a518431667dda31a29c3e3e95590bc94b8df2de"
     },
     "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
-      "bytes": 23664,
-      "sha256": "7f20f70cc22549d908cfd241394a6e0998e74d5a3501c517ef5ca08e3a2c0b18"
+      "bytes": 28670,
+      "sha256": "680794d488fa8742cd958d3705f97c8a009ac45f8b437d5f0ddceb97ee43bdd3"
     },
     "crates/nazo-state-server/src/cluster/slot_tests.rs": {
       "bytes": 4982,
