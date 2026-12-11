@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "498ccd1e3d248d459c59badf5adf483f8bc595c5",
+    "remote_commit": "987ccac93df01272a4a8ff7c2cb8b0ffa55b99b4",
+    "tree": "e5d3cc9642d07c8bf42b0bbcbe54da20fb9afb44",
+    "parent": "005b8217fb04791028932938a4da4517986ce6aa",
+    "branch": "research/pr158-session-e-evidence-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]

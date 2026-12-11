@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "709179054bcc5704f3615770333c45ce99cf454d",
+    "remote_commit": "8958b0ca649161e7fce8e1207ffffa98aed9892f",
+    "tree": "92d9312b630c5970b77aae3f1b4ec4e76ea2632c",
+    "parent": "987ccac93df01272a4a8ff7c2cb8b0ffa55b99b4",
+    "branch": "research/pr158-session-e-ordinary-source-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]

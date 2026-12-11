@@ -1,0 +1,441 @@
+{
+  "original_status": "failed",
+  "failed_stage": "query-aa",
+  "failed_cases": [
+    {
+      "label": "field-query-hash-n4096-d4-f0",
+      "gates": {
+        "p99_ns": {
+          "median_ratio": 1.234220328946441,
+          "inclusive_bounds": [
+            0.85,
+            1.15
+          ],
+          "passed": false
+        }
+      },
+      "recomputed_medians": {
+        "ops_per_second": 1.0099635979603097,
+        "cpu_ns_per_op": 0.9854027645506065,
+        "p99_ns": 1.234220328946441
+      },
+      "pairs": [
+        {
+          "rep": 0,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 159945,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6252.149176279346,
+              "ops_per_second": 159944.52624431325,
+              "p99_ns": 6591
+            },
+            "baseline_b": {
+              "ops": 158695,
+              "cpu_delta_ticks": 99,
+              "cpu_ns_per_op": 6238.381801569048,
+              "ops_per_second": 158694.61056342567,
+              "p99_ns": 9599
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.9921853175582992,
+            "cpu_ns_per_op": 0.9977979772519614,
+            "p99_ns": 1.4563799120012138
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 150752,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6633.411165357674,
+              "ops_per_second": 150751.77372158764,
+              "p99_ns": 9279
+            },
+            "baseline_a": {
+              "ops": 159051,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6287.291497695707,
+              "ops_per_second": 159050.050948346,
+              "p99_ns": 6591
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.9478260008262848,
+            "cpu_ns_per_op": 1.0550506792613035,
+            "p99_ns": 1.4078288575329996
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 148299,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6743.133804004073,
+              "ops_per_second": 148298.48896340703,
+              "p99_ns": 10559
+            },
+            "baseline_b": {
+              "ops": 152413,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6561.120114425935,
+              "ops_per_second": 152412.56760554572,
+              "p99_ns": 11199
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.02774187836232,
+            "cpu_ns_per_op": 0.9730075518492517,
+            "p99_ns": 1.0606118003598826
+          }
+        },
+        {
+          "rep": 3,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 155130,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6446.206407529169,
+              "ops_per_second": 155129.7676156081,
+              "p99_ns": 7839
+            },
+            "baseline_a": {
+              "ops": 144589,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 6916.155447509838,
+              "ops_per_second": 144588.90500508941,
+              "p99_ns": 9087
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.0729022922619662,
+            "cpu_ns_per_op": 0.932050538258235,
+            "p99_ns": 0.8626609442060086
+          }
+        }
+      ]
+    },
+    {
+      "label": "field-query-hash-n4096-d4-f9",
+      "gates": {
+        "p99_ns": {
+          "median_ratio": 0.7490730146906441,
+          "inclusive_bounds": [
+            0.85,
+            1.15
+          ],
+          "passed": false
+        }
+      },
+      "recomputed_medians": {
+        "ops_per_second": 1.0218428197279374,
+        "cpu_ns_per_op": 0.9815661852355699,
+        "p99_ns": 0.7490730146906441
+      },
+      "pairs": [
+        {
+          "rep": 0,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 1480,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 675675.6756756756,
+              "ops_per_second": 1479.5943381407176,
+              "p99_ns": 774143
+            },
+            "baseline_b": {
+              "ops": 1483,
+              "cpu_delta_ticks": 101,
+              "cpu_ns_per_op": 681051.9217801753,
+              "ops_per_second": 1482.3010950336916,
+              "p99_ns": 708607
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.0018293912210934,
+            "cpu_ns_per_op": 1.0079568442346596,
+            "p99_ns": 0.9153438059893327
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 1482,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 674763.8326585694,
+              "ops_per_second": 1481.5733202179372,
+              "p99_ns": 712703
+            },
+            "baseline_a": {
+              "ops": 1487,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 672494.9562878278,
+              "ops_per_second": 1486.659642654751,
+              "p99_ns": 745471
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.9965786907165038,
+            "cpu_ns_per_op": 1.0033738191632928,
+            "p99_ns": 0.9560438970798327
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 1431,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 698812.0195667365,
+              "ops_per_second": 1430.637239037846,
+              "p99_ns": 1351679
+            },
+            "baseline_b": {
+              "ops": 1491,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 670690.811535882,
+              "ops_per_second": 1490.5183464489367,
+              "p99_ns": 720895
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.0418562482347815,
+            "cpu_ns_per_op": 0.959758551307847,
+            "p99_ns": 0.5333329880837092
+          }
+        },
+        {
+          "rep": 3,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 1513,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 660938.5327164574,
+              "ops_per_second": 1512.3137135491052,
+              "p99_ns": 749567
+            },
+            "baseline_a": {
+              "ops": 1451,
+              "cpu_delta_ticks": 100,
+              "cpu_ns_per_op": 689179.8759476223,
+              "ops_per_second": 1450.8951728237635,
+              "p99_ns": 1286143
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.0423314805064845,
+            "cpu_ns_per_op": 0.9590218109715797,
+            "p99_ns": 0.5828022233919556
+          }
+        }
+      ]
+    },
+    {
+      "label": "plain-kv-tcp",
+      "gates": {
+        "cpu_ns_per_op": {
+          "median_ratio": 1.072388804518988,
+          "inclusive_bounds": [
+            0.95,
+            1.05
+          ],
+          "passed": false
+        },
+        "p99_ns": {
+          "median_ratio": 1.3977047364619883,
+          "inclusive_bounds": [
+            0.85,
+            1.15
+          ],
+          "passed": false
+        }
+      },
+      "recomputed_medians": {
+        "ops_per_second": 0.957735626035386,
+        "cpu_ns_per_op": 1.072388804518988,
+        "p99_ns": 1.3977047364619883
+      },
+      "pairs": [
+        {
+          "rep": 0,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 39256,
+              "cpu_delta_ticks": 57,
+              "cpu_ns_per_op": 14520.07336458121,
+              "ops_per_second": 39249.90931682194,
+              "p99_ns": 35103
+            },
+            "baseline_a": {
+              "ops": 40608,
+              "cpu_delta_ticks": 55,
+              "cpu_ns_per_op": 13544.129235618597,
+              "ops_per_second": 40600.731494644904,
+              "p99_ns": 33311
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.966729117232749,
+            "cpu_ns_per_op": 1.072056616707116,
+            "p99_ns": 1.0537960433490439
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 38792,
+              "cpu_delta_ticks": 56,
+              "cpu_ns_per_op": 14435.966178593524,
+              "ops_per_second": 38788.91841437657,
+              "p99_ns": 36159
+            },
+            "baseline_b": {
+              "ops": 36808,
+              "cpu_delta_ticks": 57,
+              "cpu_ns_per_op": 15485.763964355574,
+              "ops_per_second": 36800.68126451352,
+              "p99_ns": 62975
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.9487421348380228,
+            "cpu_ns_per_op": 1.0727209923308598,
+            "p99_ns": 1.741613429574933
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "baseline_b",
+            "baseline_a"
+          ],
+          "roles": {
+            "baseline_b": {
+              "ops": 37256,
+              "cpu_delta_ticks": 54,
+              "cpu_ns_per_op": 14494.309641400043,
+              "ops_per_second": 37253.11154274342,
+              "p99_ns": 74239
+            },
+            "baseline_a": {
+              "ops": 40304,
+              "cpu_delta_ticks": 54,
+              "cpu_ns_per_op": 13398.173878523223,
+              "ops_per_second": 40296.45372340767,
+              "p99_ns": 35871
+            }
+          },
+          "ratios": {
+            "ops_per_second": 0.9244761784361085,
+            "cpu_ns_per_op": 1.081812325531458,
+            "p99_ns": 2.0696105489113767
+          }
+        },
+        {
+          "rep": 3,
+          "order": [
+            "baseline_a",
+            "baseline_b"
+          ],
+          "roles": {
+            "baseline_a": {
+              "ops": 39368,
+              "cpu_delta_ticks": 54,
+              "cpu_ns_per_op": 13716.724243040033,
+              "ops_per_second": 39365.43577487906,
+              "p99_ns": 36735
+            },
+            "baseline_b": {
+              "ops": 39784,
+              "cpu_delta_ticks": 54,
+              "cpu_ns_per_op": 13573.295797305449,
+              "ops_per_second": 39781.77102736934,
+              "p99_ns": 36447
+            }
+          },
+          "ratios": {
+            "ops_per_second": 1.0105761626740575,
+            "cpu_ns_per_op": 0.9895435350894831,
+            "p99_ns": 0.9921600653327889
+          }
+        }
+      ]
+    }
+  ],
+  "raw_runs": 80,
+  "all_verified": true,
+  "stages": [
+    [
+      "baseline-preflight",
+      true,
+      true
+    ],
+    [
+      "baseline-early-aa",
+      true,
+      true
+    ],
+    [
+      "box-preflight",
+      true,
+      true
+    ],
+    [
+      "query-aa",
+      true,
+      false
+    ]
+  ],
+  "not_executed": [
+    "query-ab",
+    "refresh-aa",
+    "refresh-ab",
+    "rebuild-aa",
+    "rebuild-ab"
+  ]
+}

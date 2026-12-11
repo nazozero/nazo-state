@@ -29,6 +29,10 @@
       "bytes": 3199,
       "sha256": "d3b3f51d5014d1cc9b3979d7a114820ae028063418bdfbaaf394c8a69f335a49"
     },
+    ".github/workflows/session-e-field-continuation.yml": {
+      "bytes": 3293,
+      "sha256": "a8407f419b8362f4ba4338158c1be90272010b75ae0c63dc7efc652802e1add6"
+    },
     ".github/workflows/session-e-field-study.yml": {
       "bytes": 2708,
       "sha256": "971428ea56d85732aad5c3f7759e3c17889df1198b4f6cc6a9c7c3b2da1efdc6"
@@ -7133,6 +7137,10 @@
       "bytes": 3919,
       "sha256": "9b39d89e59f9515689bbda8dc4bcba8ab0026189dbbae4b32b582a3c32f0f8c6"
     },
+    "research/pr158-session-e-20261211/README-field-continuation.md": {
+      "bytes": 6962,
+      "sha256": "4fded92e8c9b454bb93a5acabc3ae4c93e7dfc3cb3652fb48421b50627961753"
+    },
     "research/pr158-session-e-20261211/README-field-study.md": {
       "bytes": 11267,
       "sha256": "defee726462dd08d915ef8dfd704e4ad3e8707455303cbf916441d8d7641e0e1"
@@ -7289,6 +7297,22 @@
       "bytes": 9785,
       "sha256": "faf72c2bc14e162dc524cd7f1e12fb3fe6ef1843330464e85ffd2929fced9ec1"
     },
+    "research/pr158-session-e-20261211/field-continuation-static-v1/failure-review.json": {
+      "bytes": 11808,
+      "sha256": "8b9f9b200a019e1e183752aecf35b5e758a99d163aaddddd6bd42387feb55416"
+    },
+    "research/pr158-session-e-20261211/field-continuation-static-v1/histogram-and-identity-review.json": {
+      "bytes": 1328,
+      "sha256": "49b705b03136a8b5a1086e65c659db41a582114525cd9054db32ecad7a6fab54"
+    },
+    "research/pr158-session-e-20261211/field-continuation-static-v1/plan-only-verification.json": {
+      "bytes": 857,
+      "sha256": "bba7f046e596d1724c5c193ddd11d6162b067cd9b8bcb614f8daea85a622b9b9"
+    },
+    "research/pr158-session-e-20261211/field_continuation.py": {
+      "bytes": 8573,
+      "sha256": "925ec732a1dac51b95a364a8abcf3467d49d1a9bc65e7a629b90e1ca2d8cfeca"
+    },
     "research/pr158-session-e-20261211/field_driver.rs": {
       "bytes": 34818,
       "sha256": "5da7f6f61457e117669c40517dad98b101ceb0ec59c8369d8d34001c56a11d68"
@@ -7336,6 +7360,18 @@
     "research/pr158-session-e-20261211/publications-v14.json": {
       "bytes": 379,
       "sha256": "ff26177e15e4ca218b9a4e7e4881ca6d1b2a9057debfc1a7dc64be408c6b864d"
+    },
+    "research/pr158-session-e-20261211/publications-v15.json": {
+      "bytes": 382,
+      "sha256": "0084ff09cfb8073e9e2220f02df610fd3993a1d6973d1468059f5284bbe4a839"
+    },
+    "research/pr158-session-e-20261211/publications-v18.json": {
+      "bytes": 375,
+      "sha256": "830837ef24c2e8b05247c0438c973d58ad34e2cece51f608f8251a4e08edccdb"
+    },
+    "research/pr158-session-e-20261211/publications-v19.json": {
+      "bytes": 382,
+      "sha256": "ee3dd6fa6c9be0e3c72883f58d6f308561c69758fa3646545bd867eaa9226267"
     },
     "research/pr158-session-e-20261211/publications-v2.json": {
       "bytes": 1442,

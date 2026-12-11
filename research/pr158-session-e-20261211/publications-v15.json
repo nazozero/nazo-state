@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "7dff640147f00de44afc255936098361f2f50be5",
+    "remote_commit": "3258334140f726d0d6458d3127873dcaccc8f21f",
+    "tree": "b78694966dde68a1fd21087eb7dee72db70eff02",
+    "parent": "3bcc3bf09b58505022c013ff760a9115b0d59a50",
+    "branch": "research/pr158-session-e-field-benchmark-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]

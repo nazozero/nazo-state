@@ -1,0 +1,38 @@
+[
+  {
+    "panel": "query",
+    "cases": 10,
+    "preflight": 25,
+    "aa_pairs": 6,
+    "ab_pairs": 6,
+    "milliseconds": 5000,
+    "minimum_timed_seconds": 1200,
+    "expected_total_runs": 340,
+    "same_original_cases_and_bounds": true,
+    "subprocess_artifacts_absent": true
+  },
+  {
+    "panel": "refresh",
+    "cases": 9,
+    "preflight": 25,
+    "aa_pairs": 6,
+    "ab_pairs": 6,
+    "milliseconds": 5000,
+    "minimum_timed_seconds": 1080,
+    "expected_total_runs": 316,
+    "same_original_cases_and_bounds": true,
+    "subprocess_artifacts_absent": true
+  },
+  {
+    "panel": "rebuild",
+    "cases": 9,
+    "preflight": 25,
+    "aa_pairs": 6,
+    "ab_pairs": 6,
+    "milliseconds": 5000,
+    "minimum_timed_seconds": 1080,
+    "expected_total_runs": 316,
+    "same_original_cases_and_bounds": true,
+    "subprocess_artifacts_absent": true
+  }
+]

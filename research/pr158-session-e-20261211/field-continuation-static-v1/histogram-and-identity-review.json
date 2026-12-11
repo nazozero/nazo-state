@@ -1,0 +1,41 @@
+{
+  "source_artifact_sha256": "e49700843c7c3ebd7715fc4d8366ca419923bdc420ce85bc5b43e7b94c2410f3",
+  "original_status": "failed",
+  "stages": {
+    "baseline-preflight": {
+      "runs": 50,
+      "all_histograms_and_cpu_counts_match": true,
+      "all_raw_events_match": true
+    },
+    "baseline-early-aa": {
+      "runs": 48,
+      "all_histograms_and_cpu_counts_match": true,
+      "all_raw_events_match": true,
+      "failed_gates": {}
+    },
+    "box-preflight": {
+      "runs": 50,
+      "all_histograms_and_cpu_counts_match": true,
+      "all_raw_events_match": true
+    },
+    "query-aa": {
+      "runs": 80,
+      "all_histograms_and_cpu_counts_match": true,
+      "all_raw_events_match": true,
+      "failed_gates": {
+        "field-query-hash-n4096-d4-f0": {
+          "p99_ns": 1.234220328946441
+        },
+        "field-query-hash-n4096-d4-f9": {
+          "p99_ns": 0.7490730146906441
+        },
+        "plain-kv-tcp": {
+          "cpu_ns_per_op": 1.072388804518988,
+          "p99_ns": 1.3977047364619883
+        }
+      }
+    }
+  },
+  "checks": "Recomputed every raw P99 histogram, elapsed throughput, CPU tick delta; verified raw ready/measured/done stdout and stderr, schedules and same-binary AA aliases; compared derived medians with archived summaries. No product/driver execution.",
+  "total_runs": 228
+}
