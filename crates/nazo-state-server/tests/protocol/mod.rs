@@ -1,5 +1,6 @@
 mod lua_bootstrap;
 mod probabilistic_capability;
+mod script_cache_contract;
 mod search;
 mod sentinel;
 mod timeseries_capability;

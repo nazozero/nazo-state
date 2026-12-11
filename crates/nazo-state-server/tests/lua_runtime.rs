@@ -1,6 +1,9 @@
 use nazo_state::ByteStore;
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
+#[path = "support/cache_embedded.rs"]
+mod cache_contract;
+
 #[test]
 fn function_state_and_cached_callbacks_move_between_workers() {
     let store = ByteStore::new(4);

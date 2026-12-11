@@ -1,40 +1,18 @@
 mod protocol;
 
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
+
 #[path = "../src/limits.rs"]
 mod limits;
 
 use nazo_state::{Change, DurableStore, FixedClock};
-use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-struct Directory(PathBuf);
-
-impl Directory {
-    fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let root = std::env::temp_dir();
-        loop {
-            let id = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = root.join(format!("nazo-server-test-{}-{id}", std::process::id()));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => panic!("temporary directory: {e}"),
-            }
-        }
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 struct Server {
     child: Child,
