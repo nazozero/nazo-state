@@ -1,0 +1,114 @@
+--- r1/profile_adapter.py
++++ r2/profile_adapter.py
+@@ -10,7 +10,7 @@
+ import traceback
+ 
+ from owned import require, save
+-from perf_parse import callchain_quality, parse_samples
++from perf_parse import callchain_quality, control_ack_complete, parse_samples
+ 
+ 
+ def stamp():
+@@ -159,22 +159,23 @@
+         encoded = (command + '\n').encode()
+         require(os.write(self.ctl, encoded) == len(encoded), 'partial perf control command')
+         deadline, data = time.monotonic() + 15, bytearray()
+-        with selectors.DefaultSelector() as selector:
+-            selector.register(self.ack, selectors.EVENT_READ)
+-            while not data.endswith(b'\n'):
+-                require(self.child.poll() is None, 'perf exited without control ACK')
+-                remaining = deadline - time.monotonic()
+-                require(remaining > 0, 'perf control ACK timeout')
+-                if not selector.select(min(remaining, 1)):
+-                    continue
+-                piece = os.read(self.ack, 64)
+-                require(piece, 'perf control ACK pipe closed')
+-                data.extend(piece)
+-                require(len(data) <= 64, 'unexpected perf ACK framing')
+-        require(bytes(data) == b'ack\n', 'unexpected perf ACK response')
+-        request['ack'] = stamp()
+-        request['response'] = 'ack\n'
+-        self.persist()
++        try:
++            with selectors.DefaultSelector() as selector:
++                selector.register(self.ack, selectors.EVENT_READ)
++                while not control_ack_complete(data):
++                    require(self.child.poll() is None, 'perf exited without control ACK')
++                    remaining = deadline - time.monotonic()
++                    require(remaining > 0, 'perf control ACK timeout')
++                    if not selector.select(min(remaining, 1)):
++                        continue
++                    piece = os.read(self.ack, 64)
++                    require(piece, 'perf control ACK pipe closed')
++                    data.extend(piece)
++            request['ack'] = stamp()
++            request['response'] = bytes(data).decode('ascii')
++        finally:
++            request['received_hex'] = data.hex()
++            self.persist()
+ 
+     def check_target(self, pid, boundary):
+         self.children.child(pid)
+--- r1/perf_parse.py
++++ r2/perf_parse.py
+@@ -43,3 +43,11 @@
+                 maximum_observed_frames=max(depths, default=0),
+                 samples_with_multiple_frames=sum(depth >= 2 for depth in depths),
+                 lost_records=lost, complete=bool(source_lines and max(depths, default=0) >= 2 and not lost))
++
++
++def control_ack_complete(data):
++    # evlist__ctlfd_ack writes sizeof("ack\n"), including the C string terminator.
++    frame = b'ack\n\0'
++    if not frame.startswith(data):
++        raise ValueError('unexpected perf ACK frame')
++    return data == frame
+--- r1/parser-fixtures.py
++++ r2/parser-fixtures.py
+@@ -3,7 +3,7 @@
+ import json
+ from pathlib import Path
+ import sys
+-from perf_parse import callchain_quality, parse_samples
++from perf_parse import callchain_quality, control_ack_complete, parse_samples
+ 
+ 
+ def main():
+@@ -52,8 +52,36 @@
+         if callchain_quality(text)['complete']:
+             raise AssertionError('incomplete stack fixture accepted: ' + name)
+         rejected.append(name)
++    ack = b'ack\n\0'
++    for length in range(len(ack)):
++        if control_ack_complete(ack[:length]):
++            raise AssertionError('incomplete perf ACK accepted, including a missing trailing NUL')
++    for mask in range(16):
++        chunks, start = [], 0
++        for boundary in range(1, len(ack)):
++            if mask & (1 << (boundary - 1)):
++                chunks.append(ack[start:boundary])
++                start = boundary
++        chunks.append(ack[start:])
++        buffer = bytearray()
++        for chunk in chunks:
++            buffer.extend(chunk)
++            if control_ack_complete(buffer) != (len(buffer) == len(ack)):
++                raise AssertionError('fragmented perf ACK completion differs')
++    bad_ack = [b'\0ack\n', b'ack\r\n\0', b'nack\n\0', b'ACK\n\0',
++               b'ack\n\0x', b'ack\n\0ack\n\0']
++    for value in bad_ack:
++        try:
++            control_ack_complete(value)
++        except ValueError:
++            pass
++        else:
++            raise AssertionError('invalid/extra perf ACK bytes accepted: ' + value.hex())
+     result = dict(complete=True, scope='Synthetic textual parser fixtures; no perf/product execution',
+-                  valid_sample_contract=actual, negative_cases_rejected=rejected, valid_stack=quality)
++                  valid_sample_contract=actual, negative_cases_rejected=rejected, valid_stack=quality,
++                  control_ack=dict(expected_hex=ack.hex(), all_fragment_partitions=16,
++                                   incomplete_prefixes_rejected_as_complete=5,
++                                   invalid_frames_rejected=[value.hex() for value in bad_ack]))
+     Path(sys.argv[1]).write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+ 
+ 

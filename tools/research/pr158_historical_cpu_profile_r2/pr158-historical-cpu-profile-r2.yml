@@ -1,0 +1,59 @@
+{
+  "name": "PR158 historical normal CGU1 CPU hotspot diagnostics R2",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-historical-cpu-profile-r2"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-historical-cpu-profile-r2",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "profile": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "steps": [
+        {
+          "name": "Checkout frozen diagnostic helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_historical_cpu_profile_r2",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Install distro tools and the explicit same-user event policy",
+          "run": "mkdir -p profile-results/setup\nsudo apt-get update > profile-results/setup/apt-update.log 2>&1\nsudo apt-get install -y linux-tools-generic linux-tools-common binutils > profile-results/setup/apt-install.log 2>&1\nsudo sysctl -w kernel.perf_event_paranoid=1 > profile-results/setup/perf-policy.log 2>&1\ndpkg-query -W 'linux-tools*' binutils > profile-results/setup/packages.log 2>&1"
+        },
+        {
+          "name": "Import fixed original ELF and run the diagnostic windows",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 harness/tools/research/pr158_historical_cpu_profile_r2/ci.py --private profile-private --output profile-results"
+        },
+        {
+          "name": "Retain all quiescent raw profiles reports and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-historical-cpu-profile-r2-${{ github.run_id }}",
+            "path": "profile-results",
+            "if-no-files-found": "error",
+            "compression-level": 1,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

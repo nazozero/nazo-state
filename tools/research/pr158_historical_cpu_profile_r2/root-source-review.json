@@ -1,0 +1,83 @@
+{
+  "schema": "pr158-historical-cpu-profile-r2-root-source-review",
+  "complete": true,
+  "source_receipt_sha256": "6e1f34589de87dab92e1f8436d5c4fe312dddcdbd188dd6dad5568931d2f1ad0",
+  "unchanged_contract_files": [
+    "artifact-pins.json",
+    "artifact.py",
+    "cell.py",
+    "frozen/driver.rs",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "plan.json",
+    "topology.py"
+  ],
+  "adapter_other_methods_ast_identical": true,
+  "sample_parser_ast_identical": true,
+  "workflow_only_new_identity": true,
+  "engine_workflow_only_research_branch_identity_substitution": true,
+  "initial_static_checker_corrections": [
+    "Display-title R2 was not included in the first identity normalization.",
+    "The helper replaces its one excluded research branch identity; it does not append a second exclusion."
+  ],
+  "primary_source": "Root independently fetched fixed gregkh/linux v7.0.14 evlist.c/h and checked exact Git blob hashes. sizeof ACK string writes newline plus final NUL.",
+  "control_review": "Exact five-byte prefix recognition; all read fragments consumed, no accepted optional suffix or event/permission fallback. Original 15-second control limit and boundaries retained. Actual received bytes now recorded even on failure.",
+  "actual_fixture_run": {
+    "complete": true,
+    "control_ack": {
+      "all_fragment_partitions": 16,
+      "expected_hex": "61636b0a00",
+      "incomplete_prefixes_rejected_as_complete": 5,
+      "invalid_frames_rejected": [
+        "0061636b0a",
+        "61636b0d0a00",
+        "6e61636b0a00",
+        "41434b0a00",
+        "61636b0a0078",
+        "61636b0a0061636b0a00"
+      ]
+    },
+    "negative_cases_rejected": [
+      "empty",
+      "different-process",
+      "different-event",
+      "kernel-event",
+      "no-user-filter",
+      "zero-period",
+      "zero-tid",
+      "wrong-nanosecond-width",
+      "before-enable-envelope",
+      "after-disable-envelope",
+      "unexpected-row",
+      "lost",
+      "unresolved",
+      "leaf-only",
+      "no-frame"
+    ],
+    "scope": "Synthetic textual parser fixtures; no perf/product execution",
+    "valid_sample_contract": {
+      "all_samples_in_control_envelope": true,
+      "all_samples_target_pid": true,
+      "first_sample_monotonic_ns": 20100000000,
+      "last_sample_monotonic_ns": 20200000000,
+      "reported_period_sum": 5000000,
+      "samples": 2,
+      "samples_by_tid": {
+        "1234": 1,
+        "1235": 1
+      }
+    },
+    "valid_stack": {
+      "callchain_frame_lines": 2,
+      "complete": true,
+      "lost_records": [],
+      "maximum_observed_frames": 2,
+      "samples_with_multiple_frames": 1,
+      "source_line_occurrences": 2
+    }
+  },
+  "r1_observation_limit": "Actual ping timeout and no measurement; original received-byte trace absent, so NUL reception is source-supported diagnosis, not a directly observed byte trace.",
+  "actual_perf_or_product_execution": false,
+  "performance_accepted": false
+}

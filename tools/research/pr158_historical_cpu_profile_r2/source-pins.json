@@ -1,0 +1,65 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 10103,
+      "sha256": "810161e01f6204238815b5623c33b020d797ca92854e8a0c5088256fed256849"
+    },
+    "artifact-pins.json": {
+      "bytes": 3383,
+      "sha256": "b8b8947a9c71ed1566459556056917c9bf84536b02f581ca0542c1ca09d12f13"
+    },
+    "artifact.py": {
+      "bytes": 9407,
+      "sha256": "b1b2b093e29bc67addaf52ef76d41e1e20f9c4917c0b244d00c1f8da66f25147"
+    },
+    "cell.py": {
+      "bytes": 7191,
+      "sha256": "5d511bd95395fc6064c6396753e64423fe9855b1bcb1e2920e019afaee271074"
+    },
+    "ci.py": {
+      "bytes": 10927,
+      "sha256": "c4caed47c93ddc64290bdd608c8c77db8316498134de7b23c752f8f0305b230b"
+    },
+    "frozen/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "frozen/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "frozen/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "parser-fixtures.py": {
+      "bytes": 4629,
+      "sha256": "a20e2ec1be81da94a07f3c84f9b85ddec6a724343c056cbd8c0a3dc8cd7a1b5a"
+    },
+    "perf_parse.py": {
+      "bytes": 2589,
+      "sha256": "b39e08cfdb5ac1f268c886da0e8b9007f9f64686372a802869ed7b77fd796e87"
+    },
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "pr158-historical-cpu-profile-r2.yml": {
+      "bytes": 2095,
+      "sha256": "6283ff64b974fb8029170cd60f0fa309b7f22908774a189fc0672aa4daac7155"
+    },
+    "profile_adapter.py": {
+      "bytes": 17442,
+      "sha256": "710b051d1001538fce3c2d96e1482cfe389583e682efaea04b8f808e31002b94"
+    },
+    "topology.py": {
+      "bytes": 1453,
+      "sha256": "e80e928bb93f06d123523a16abe5977b30a71a950615aa538a7a7272273acc74"
+    }
+  },
+  "schema": "pr158-historical-cpu-profile-source-pins-r2"
+}

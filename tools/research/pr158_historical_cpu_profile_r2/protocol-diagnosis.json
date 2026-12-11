@@ -1,0 +1,127 @@
+{
+  "actual_files": {
+    "recovery/historical-cpu-profile-ci-r1-actual/records/execution.json": {
+      "bytes": 118579,
+      "sha256": "1f0d27547a1fffd294f5a32d4b18f9859ded37f136fac28e1f234b488ca73c77"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/01-preflight/work/perf-version.stdout.txt": {
+      "bytes": 20,
+      "sha256": "496b3d503a88d37a5f9137643742e6101b6a7f183075dd04d279982e92dcc662"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/perf-retention.json": {
+      "bytes": 498,
+      "sha256": "027276584e4bf097d896b214a54b067a02f2cb35da558d77f8f67324fc922934"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/work/measurement-state.json": {
+      "bytes": 3372,
+      "sha256": "4db41451d50a00918e1a9a54cb08ab578fbacea325525a176d3c73acf418b038"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/record.stderr.txt": {
+      "bytes": 232,
+      "sha256": "5591112478f29a9dfb2262d73b970f80ee684bb199fab196bf3b44eba343873e"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/window.json": {
+      "bytes": 1617,
+      "sha256": "2c1ee0094cbc73dc2c30deb6ea335ba998d39ea643ce8bbc8ee5cfaeb67c2322"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/work/raw/0-baseline-native-memory-get/driver-0-stdout.jsonl": {
+      "bytes": 18,
+      "sha256": "e5acfb896dab287f62678ee3b82a8d0391417d458a498651d0c6d12d1f7d3794"
+    },
+    "recovery/historical-cpu-profile-ci-r1-actual/records/stages/02-b0-baseline-01-native-memory-get-v32-p16/work/worker.json": {
+      "bytes": 2618,
+      "sha256": "532033ba282b8fcdfe24b372acc2393a765a548e6e9619d38c00c647f2130060"
+    },
+    "recovery/historical-cpu-profile-ci-r1/history/actual-job-failure.log": {
+      "bytes": 14941,
+      "sha256": "06f2658e277b1f010330b18837460f8886856e4382b76be73f0f731e571c89ed"
+    }
+  },
+  "actual_r1": {
+    "control_trace": [
+      {
+        "ack": null,
+        "command": "ping",
+        "sent": {
+          "monotonic_ns": 121712698439,
+          "realtime_ns": 1797023831922706278
+        }
+      }
+    ],
+    "driver_ready_only": true,
+    "event": "cpu-clock:u",
+    "frequency_hz": 499,
+    "job_id": 150309829312,
+    "observed_perf_version": "perf version 7.0.14",
+    "perf_exit": 0,
+    "public_helper": "ace4ce0cb42be4e230341e1425440da63a48424f",
+    "result": null,
+    "retirement_quiescent": true,
+    "run_id": 48877459518,
+    "scope": "Selected raw failure records reviewed; root reported all 77 artifact members verified. This is not a second all-member or measurement review."
+  },
+  "bug": "R1 newline-ended frame reader waits on a complete newline+NUL frame; split reads can instead strand NUL for the next ACK.",
+  "fixed_timeout_seconds": 15,
+  "new_local_execution": false,
+  "observational_limit": "R1 retained no received ACK bytes; actual read chunk and NUL were not directly observed in its logs. The helper protocol mismatch is established by fixed source, and the timeout is consistent with it. No claim that distro binary machine code was independently disassembled.",
+  "r2_change": "Strict exact five-byte prefix/frame recognition and raw received hex on every completion/failure. No optional NUL stripping or alternate protocol fallback.",
+  "same_blob_in_independent_torvalds_v7_0_reads": true,
+  "schema": "pr158-historical-cpu-profile-protocol-diagnosis-r2",
+  "source_evidence": [
+    {
+      "blob": "d17c3b57a409c34d8b08f35def539ec627f16d19",
+      "fact": "EVLIST_CTL_CMD_ACK_TAG is the C string ack followed by newline.",
+      "path": "tools/perf/util/evlist.h",
+      "ref": "v7.0.14",
+      "repository": "gregkh/linux",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/evlist.h"
+    },
+    {
+      "blob": "591bdf0b3e2a10623afd529706244105cc600c4d",
+      "fact": "evlist__ctlfd_ack writes sizeof the string literal: five bytes including NUL. evlist__ctlfd_process acknowledges PING as well as ENABLE/DISABLE.",
+      "path": "tools/perf/util/evlist.c",
+      "ref": "v7.0.14",
+      "repository": "gregkh/linux",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/evlist.c"
+    }
+  ],
+  "unchanged_contract_files": {
+    "artifact-pins.json": {
+      "bytes": 3383,
+      "sha256": "b8b8947a9c71ed1566459556056917c9bf84536b02f581ca0542c1ca09d12f13"
+    },
+    "artifact.py": {
+      "bytes": 9407,
+      "sha256": "b1b2b093e29bc67addaf52ef76d41e1e20f9c4917c0b244d00c1f8da66f25147"
+    },
+    "cell.py": {
+      "bytes": 7191,
+      "sha256": "5d511bd95395fc6064c6396753e64423fe9855b1bcb1e2920e019afaee271074"
+    },
+    "frozen/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "frozen/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "frozen/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "topology.py": {
+      "bytes": 1453,
+      "sha256": "e80e928bb93f06d123523a16abe5977b30a71a950615aa538a7a7272273acc74"
+    }
+  },
+  "wire_frame_hex": "61636b0a00"
+}
