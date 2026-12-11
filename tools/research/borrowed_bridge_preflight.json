@@ -1,0 +1,23 @@
+{
+  "byte_identical_recovered_driver": true,
+  "common_test_files": 11,
+  "driver_copied_sha256": "893c2d83261a8c9bddac875f82fd23b1488aa469201e39cb6a12a7da0a4c5900",
+  "driver_original_sha256": "893c2d83261a8c9bddac875f82fd23b1488aa469201e39cb6a12a7da0a4c5900",
+  "gate_preflight": "source trees, immediate parent, eleven common file hashes and frozen roster verified",
+  "performance_measured": false,
+  "planned_test_invocations": 158,
+  "planned_tests_per_arm": {
+    "full-core": 43,
+    "without-search-core": 36
+  },
+  "product_candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+  "product_parent": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+  "publication_pending": true,
+  "runtime_passed": false,
+  "rust_executed": false,
+  "schema": 1,
+  "source_trees": {
+    "candidate": "2b0874bd2cc07107e174bcfb86b78c3698d37780",
+    "parent": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+  }
+}

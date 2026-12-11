@@ -1,0 +1,126 @@
+{
+  "configurations": {
+    "full-core": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "without-search-core": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "selected_tests": {
+    "full-core": {
+      "byte_memory": [
+        "arbitrary_bytes_and_ttl_survive_every_representation_transition",
+        "duplicates_cross_layout_atomicity_and_callback_unwind",
+        "size_classes_and_recycled_deadlines_keep_distinct_binary_keys_independent",
+        "heap_replacement_exposes_only_initialized_value_and_preserves_the_new_deadline",
+        "runtime_key_transaction_checks_shape_and_preserves_caller_order"
+      ],
+      "byte_reopen": [
+        "write_checkpoint_sync_append_write_reopen",
+        "malformed_complete_frames_fail_closed_and_torn_tail_is_atomic",
+        "byte_window_edges_and_repeated_keys_preserve_order_and_deadlines",
+        "owned_replacement_transfers_the_previous_value_and_survives_checkpoint",
+        "owned_bytes_follow_the_recorded_extent_format_after_reopen",
+        "checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_append",
+        "small_returned_predecessors_release_large_keys_across_reopen",
+        "foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint",
+        "wal_timestamp_range_rejects_unreadable_deadlines_before_publication"
+      ],
+      "nazo_state": [
+        "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+        "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::transaction::publication_tests::snapshot_publication_is_atomic_even_for_empty_replacements",
+        "durable::tests::publication_hook_follows_wal_success_and_is_not_called_after_write_failure",
+        "durable::tests::rejected_wal_keeps_the_original_field_and_conditional_take_value",
+        "durable::renewal_tests::renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail",
+        "durable::renewal_tests::renewal_reconstructs_resized_suffix_across_expired_images",
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag",
+        "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint",
+        "byte_memory::tests::owned_growth_slack_and_borrowed_update_preserve_exact_state",
+        "byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback",
+        "byte_memory::tests::borrowed_overwrites_reuse_capacity_at_both_ends_of_a_size_cycle",
+        "native::search::order::tests::raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation",
+        "native::search::order::tests::permanent_puts_and_bulk_replacements_commit_document_metadata",
+        "native::search::order::tests::scope_source_edits_extend_the_same_atomic_write_set",
+        "native::search::order::tests::database_exchange_preserves_document_ids_without_reindexing",
+        "native::search::order::tests::protected_object_transfers_keep_both_postings_and_explicit_metadata",
+        "native::search::order::tests::typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen",
+        "native::search::order::tests::transaction_patch_updates_document_projections_and_type_transitions"
+      ],
+      "persistence": [
+        "typed_transactions_and_consumption_survive_reopening",
+        "expired_overwrite_never_revives_previous_value",
+        "checkpoint_preserves_live_state_and_supports_subsequent_writes",
+        "checkpoint_failure_poisoning_is_visible_to_every_api",
+        "consumed_expired_and_duplicate_tokens_preserve_the_receipt",
+        "concurrent_redemptions_build_one_receipt"
+      ]
+    },
+    "without-search-core": {
+      "byte_memory": [
+        "arbitrary_bytes_and_ttl_survive_every_representation_transition",
+        "duplicates_cross_layout_atomicity_and_callback_unwind",
+        "size_classes_and_recycled_deadlines_keep_distinct_binary_keys_independent",
+        "heap_replacement_exposes_only_initialized_value_and_preserves_the_new_deadline",
+        "runtime_key_transaction_checks_shape_and_preserves_caller_order"
+      ],
+      "byte_reopen": [
+        "write_checkpoint_sync_append_write_reopen",
+        "malformed_complete_frames_fail_closed_and_torn_tail_is_atomic",
+        "byte_window_edges_and_repeated_keys_preserve_order_and_deadlines",
+        "owned_replacement_transfers_the_previous_value_and_survives_checkpoint",
+        "owned_bytes_follow_the_recorded_extent_format_after_reopen",
+        "checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_append",
+        "small_returned_predecessors_release_large_keys_across_reopen",
+        "foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint",
+        "wal_timestamp_range_rejects_unreadable_deadlines_before_publication"
+      ],
+      "nazo_state": [
+        "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+        "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::transaction::publication_tests::snapshot_publication_is_atomic_even_for_empty_replacements",
+        "durable::tests::publication_hook_follows_wal_success_and_is_not_called_after_write_failure",
+        "durable::tests::rejected_wal_keeps_the_original_field_and_conditional_take_value",
+        "durable::renewal_tests::renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail",
+        "durable::renewal_tests::renewal_reconstructs_resized_suffix_across_expired_images",
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag",
+        "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint",
+        "byte_memory::tests::owned_growth_slack_and_borrowed_update_preserve_exact_state",
+        "byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback",
+        "byte_memory::tests::borrowed_overwrites_reuse_capacity_at_both_ends_of_a_size_cycle"
+      ],
+      "persistence": [
+        "typed_transactions_and_consumption_survive_reopening",
+        "expired_overwrite_never_revives_previous_value",
+        "checkpoint_preserves_live_state_and_supports_subsequent_writes",
+        "checkpoint_failure_poisoning_is_visible_to_every_api",
+        "consumed_expired_and_duplicate_tokens_preserve_the_receipt",
+        "concurrent_redemptions_build_one_receipt"
+      ]
+    }
+  }
+}

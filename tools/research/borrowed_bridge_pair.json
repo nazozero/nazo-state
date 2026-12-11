@@ -1,0 +1,27 @@
+{
+  "arms": {
+    "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+    "parent": "e2bdf516a56862c7798bd9b96a7ad15668a1517a"
+  },
+  "common_test_files": {
+    "examples/consume_once/redeem.rs": "4ff82f640c02cad5d3975433764757a68aaef7d0ff9a46604ea9693ec7c996eb",
+    "src/byte_memory/table/memory_tests.rs": "80c5c9e029e78ede911e0120defb2ce3c3ff6d54a267d7847bc7e5e772a5e076",
+    "src/byte_memory/tests.rs": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853",
+    "src/byte_memory/transaction.rs": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874",
+    "src/durable.rs": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3",
+    "src/durable/renewal_tests.rs": "94d777b5b7aff6adcdb5e76b0d63c127d32a0af1a5a12dbbc005f865e1040f15",
+    "src/native/search/order/tests.rs": "8fe9dde09d561928b61f92d58cb088c8da73ebee19f3b82b1c51330e1caad997",
+    "src/native/tests.rs": "469ee9b6a384242714d5e7331eef5a350824acc6ba97d7f142056750d55e26fc",
+    "tests/byte_memory.rs": "d11abf18e3560aceafd7d142be5daffbcb77c98260e8ee8f9f5bd499e7f7b8da",
+    "tests/byte_reopen.rs": "502dfb18ca622805f40b62314c3673f9292cebb6a6e221c660878b4759a79611",
+    "tests/persistence.rs": "00b67562a5225a1e0c7bac898962c9483ca0fa5b9cb69149ff965ead24bcb7c9"
+  },
+  "repository": "nazozero/nazo-state",
+  "schema": 1,
+  "source_trees": {
+    "candidate": "2b0874bd2cc07107e174bcfb86b78c3698d37780",
+    "parent": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+  },
+  "test_roster_sha256": "77ee2dd8bf4fd5e9a8084ad252f329629c696d605c787501341fe6747cffad44",
+  "toolchain": "1.100.0"
+}

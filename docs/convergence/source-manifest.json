@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-borrowed-bridge-paired.yml": {
+      "bytes": 4178,
+      "sha256": "f7d62560e684587ecff29d611cfdc2c73efc945ed1c4b7104b5a7c9eea5a80c8"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -10700,6 +10704,22 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/borrowed_bridge_gate.py": {
+      "bytes": 24029,
+      "sha256": "893c2d83261a8c9bddac875f82fd23b1488aa469201e39cb6a12a7da0a4c5900"
+    },
+    "tools/research/borrowed_bridge_pair.json": {
+      "bytes": 1593,
+      "sha256": "89611ad8ae8a0a3f0f9dd68fd18103102623b449f295d578dad791808c2daf90"
+    },
+    "tools/research/borrowed_bridge_preflight.json": {
+      "bytes": 897,
+      "sha256": "1e0118a2872ad01c1bdee755891a7ca77cabbf0afa106da2d5bb00d127d21da5"
+    },
+    "tools/research/borrowed_bridge_roster.json": {
+      "bytes": 7651,
+      "sha256": "77ee2dd8bf4fd5e9a8084ad252f329629c696d605c787501341fe6747cffad44"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
