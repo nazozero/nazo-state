@@ -1,0 +1,141 @@
+{
+  "schema": "pr158-current-zero-generation-r4-independent-source-peer-r1",
+  "author_is_product_author": false,
+  "source_receipt": {
+    "path": "recovery/current-zero-generation-source-r4/source-receipt.json",
+    "bytes": 2509,
+    "sha256": "7fb98b827f4d7dd121a365d6a06810626d77289346491e27f3d0b2ce462e23e0"
+  },
+  "identities": {
+    "common": "f38f1c4cd7d9d92b6f317b0afcb0d60fdf079892",
+    "r3": "e44f2eb0136533e61a6c7ca515108aedbc2e9570",
+    "candidate": "1d657621f510830d9606cd31fd77bf4b11cf742e",
+    "candidate_tree": "80978c44f9529f06a90d868f7e4f6b61e504dde6"
+  },
+  "status": "No static blocker found in the exact R3-to-R4 extraction; actual gates still required.",
+  "actual_compiles": 0,
+  "actual_product_executions": 0,
+  "actual_performance_samples": 0,
+  "r3_to_r4_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/mod.rs",
+    "src/native/mod.rs"
+  ],
+  "proof": {
+    "exact_two_file_reconstruction": true,
+    "all_unrelated_Rust_bytes_identical": true,
+    "moved_block_normalization": "Only comments/whitespace, terminal return and closure brace spelling, and the required old singleton-pattern value dereference differ. All operation order is identical.",
+    "native_put_only_one_call_replacement": true,
+    "manifest_only_changed_records": [
+      "src/byte_memory/mod.rs",
+      "src/native/mod.rs"
+    ],
+    "full_git_tree_path_set_matches_manifest": true,
+    "unchanged_manifest_records_preserved": 2704,
+    "all_packet_file_identities_match": true,
+    "publication_payload_exact_git_bytes": true,
+    "common_test_files_byte_identical": true,
+    "added_common_test_count": 7,
+    "no_search_branches_exact_bytes_unchanged": true,
+    "multi_entry_and_iterator_paths_exact_bytes_unchanged": true
+  },
+  "findings": [
+    {
+      "topic": "Generation and lock order",
+      "detail": "Initial generation observation, metadata/ESC exclusions, write_route, actual source write guard and final generation==0 observation retain exact order. The inherited Cache::generation uses Acquire, not SeqCst. This review introduces no memory ordering change."
+    },
+    {
+      "topic": "Retired buffer and fallback ownership",
+      "detail": "Fast success retains mutation -> drop(table) -> drop(old) -> Ok. Failed guarded observation releases table at its lexical scope before unchanged borrowed_update takes its own admission route. The latter retains its independent generation observation and final source-guard recheck. Key/value remain caller-borrowed slices; removing a borrowed singleton tuple array transfers no owning payload."
+    },
+    {
+      "topic": "Mutation/listener behavior",
+      "detail": "R3 table/watch/signals and Search order files remain byte-identical. Access policy, live signal/watch/observer handling, TTL clearing, native encoding/subexpiry and reserved metadata fallback are inherited, not freshly proven by this extraction review."
+    },
+    {
+      "topic": "Feature/API and multi-entry boundary",
+      "detail": "replace_one is crate-private and cfg(search); both call sites remain cfg(search). No-Search native_put and singleton batch branches remain exact, as do zero/multiple-entry batch tails and iterator consumption. No Cargo, representation, function attribute or public API change."
+    }
+  ],
+  "shared_oracles": [
+    {
+      "path": "src/byte_memory/singleton_routing_tests.rs",
+      "bytes": 8974,
+      "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8",
+      "added_test_names": [
+        "singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement"
+      ],
+      "all_test_functions": 4
+    },
+    {
+      "path": "src/native/search/order/tests.rs",
+      "bytes": 58368,
+      "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed",
+      "added_test_names": [
+        "singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "singleton_metadata_before_catalog_retains_moved_document_ownership"
+      ],
+      "all_test_functions": 23
+    }
+  ],
+  "unchanged_sources": {
+    "src/byte_memory/table.rs": {
+      "bytes": 59574,
+      "sha256": "3ce88643aa0be2e067b1295686f5a8612e3ecdc43d98437b519613ccbae2613f"
+    },
+    "src/byte_memory/watch.rs": {
+      "bytes": 12227,
+      "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+    },
+    "src/byte_memory/signals.rs": {
+      "bytes": 2427,
+      "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+    },
+    "src/native/search/order.rs": {
+      "bytes": 66369,
+      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+    },
+    "src/byte_memory/transaction.rs": {
+      "bytes": 38128,
+      "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    }
+  },
+  "git_diff_check": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "reviewer_check_attempts": [
+    {
+      "attempt": 1,
+      "failure": "Offline AssertionError: counted all pre-existing test functions in modified order/tests.rs as newly added oracles. No proof file produced."
+    },
+    {
+      "attempt": 2,
+      "failure": "Offline AssertionError: extraction counted added helper functions as tests. No proof file produced."
+    },
+    {
+      "attempt": 3,
+      "result": "Intersected added function names with actual #[test] declarations; four singleton + three Search tests. All stated identity/reconstruction assertions passed."
+    }
+  ],
+  "limitations": [
+    "No Cargo/rustc/test ELF/product/workload execution or new machine-code inspection.",
+    "Narrow independent extraction review, not a complete renewed proof of inherited R3 architecture.",
+    "Common oracles remain unexecuted by this reviewer.",
+    "Prior actual R3 HASH50 regressions remain; unchanged tested callees do not establish instruction placement as cause.",
+    "Fresh full/default and Search/watch/access-policy 324-cell panel, TCP and durability evidence remain necessary."
+  ]
+}

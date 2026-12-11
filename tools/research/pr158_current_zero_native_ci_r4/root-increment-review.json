@@ -1,0 +1,28 @@
+{
+  "candidate_local": "1d657621f510830d9606cd31fd77bf4b11cf742e",
+  "candidate_public": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+  "ci_execution_ast_body_change": "schema identity only",
+  "common_public": "5c45bdab9931321fef099f0af18342bec340ef7e",
+  "expected_new_actual_cells": 324,
+  "no_new_product_or_workload_execution": true,
+  "prior_results_not_pooled": true,
+  "schema": "pr158-zero-r4-ci-increment-review",
+  "source_only": true,
+  "unchanged_actual_gates_build_flags_order_budgets_and_profiles": true,
+  "unchanged_byte_exact_files": [
+    "analyze.py",
+    "build.py",
+    "controls/driver.rs",
+    "controls/run.py",
+    "controls/summary.py",
+    "native-pair-gates.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/summary.py",
+    "owned.py"
+  ],
+  "workload_plan_changed_fields": [
+    "schema",
+    "later_head_notice"
+  ]
+}
