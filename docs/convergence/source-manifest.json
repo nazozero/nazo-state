@@ -1721,6 +1721,10 @@
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
+    "docs/convergence/lua-evalsha-identity-study.md": {
+      "bytes": 5831,
+      "sha256": "e1778267c19f93db4a2d1c5f70327328e86cbeb197c2508c6e63954e77cbf61e"
+    },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,
       "sha256": "102a00f88b8982bc1fa29d09b4d60045217236fff69ac3a52071f5bd3017b644"
