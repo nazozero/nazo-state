@@ -8658,8 +8658,8 @@
       "sha256": "132b427782e31df0026db0b1b5410abff3b62b1ca968aaf6b008db361ce876ce"
     },
     "src/native/timeseries/chunk.rs": {
-      "bytes": 12909,
-      "sha256": "6a1a645962284834548c6a4b1ec2fe0aabc3700d4b5b153efc0fb4c285957e4d"
+      "bytes": 21072,
+      "sha256": "bbc9a407de3e8de8ea0913acd28b9266d206777207da782f8444daf708c1d312"
     },
     "src/native/timeseries/context.rs": {
       "bytes": 13246,

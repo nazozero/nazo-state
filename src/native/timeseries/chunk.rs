@@ -291,17 +291,50 @@ impl<'a> Chunk<'a> {
     }
 }
 
-fn write_bits(data: &mut [u8], at: &mut usize, mut value: u64, mut width: usize) {
-    while width != 0 {
-        let offset = *at % 8;
-        let n = width.min(8 - offset);
-        let mask = ((1u16 << n) - 1) as u8;
-        let byte = &mut data[*at / 8];
-        *byte = (*byte & !(mask << offset)) | ((value as u8 & mask) << offset);
-        value >>= n;
-        width -= n;
-        *at += n;
+// Native chunks normally end on a word boundary, but imported chunks may have
+// a shorter final word. Keep those bytes valid without reading or writing past
+// the initialized payload, and preserve bits outside the field being changed.
+#[inline]
+fn word(data: &[u8], at: usize) -> u64 {
+    let tail = &data[at..];
+    if let Some(bytes) = tail.get(..8) {
+        u64::from_le_bytes(bytes.try_into().unwrap())
+    } else {
+        let mut bytes = [0; 8];
+        bytes[..tail.len()].copy_from_slice(tail);
+        u64::from_le_bytes(bytes)
     }
+}
+
+#[inline]
+fn store_word(data: &mut [u8], at: usize, value: u64) {
+    let n = (data.len() - at).min(8);
+    data[at..at + n].copy_from_slice(&value.to_le_bytes()[..n]);
+}
+
+fn write_bits(data: &mut [u8], at: &mut usize, value: u64, width: usize) {
+    if width == 0 {
+        return;
+    }
+    let byte_offset = *at % 8;
+    if width <= 8 - byte_offset {
+        let mask = ((1u16 << width) - 1) as u8;
+        let byte = &mut data[*at / 8];
+        *byte = (*byte & !(mask << byte_offset)) | ((value as u8 & mask) << byte_offset);
+    } else {
+        let index = *at / 64 * 8;
+        let offset = *at % 64;
+        let first = width.min(64 - offset);
+        let mask = u64::MAX >> (64 - first);
+        let updated = (word(data, index) & !(mask << offset)) | ((value & mask) << offset);
+        store_word(data, index, updated);
+        if first < width {
+            let mask = u64::MAX >> (64 - (width - first));
+            let updated = (word(data, index + 8) & !mask) | ((value >> first) & mask);
+            store_word(data, index + 8, updated);
+        }
+    }
+    *at += width;
 }
 
 pub struct Samples<'a> {
@@ -318,7 +351,7 @@ pub struct Samples<'a> {
     block: usize,
 }
 impl Samples<'_> {
-    fn read(&mut self, mut width: usize) -> io::Result<u64> {
+    fn read(&mut self, width: usize) -> io::Result<u64> {
         if width > 64
             || self
                 .bit
@@ -327,17 +360,26 @@ impl Samples<'_> {
         {
             return Err(corrupt());
         }
-        let mut result = 0;
-        let mut used = 0;
-        while width != 0 {
-            let offset = self.bit as usize % 8;
-            let n = width.min(8 - offset);
-            let mask = ((1u16 << n) - 1) as u8;
-            result |= u64::from((self.data[self.bit as usize / 8] >> offset) & mask) << used;
-            self.bit += n as u64;
-            used += n;
-            width -= n;
+        if width == 0 {
+            return Ok(0);
         }
+        let byte_offset = self.bit as usize % 8;
+        let result = if width <= 8 - byte_offset {
+            let mask = ((1u16 << width) - 1) as u8;
+            u64::from((self.data[self.bit as usize / 8] >> byte_offset) & mask)
+        } else {
+            let index = self.bit as usize / 64 * 8;
+            let offset = self.bit as usize % 64;
+            let first = width.min(64 - offset);
+            let low = word(self.data, index) >> offset;
+            let value = if first < width {
+                low | (word(self.data, index + 8) << first)
+            } else {
+                low
+            };
+            value & (u64::MAX >> (64 - width))
+        };
+        self.bit += width as u64;
         Ok(result)
     }
     fn row(&mut self) -> io::Result<Sample> {
@@ -392,5 +434,194 @@ impl Iterator for Samples<'_> {
         }
         self.at += 1;
         Some(self.row())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The previous byte-at-a-time implementation is an independent oracle for
+    // the persisted bit order and for untouched bits surrounding each field.
+    fn reference_write(data: &mut [u8], at: &mut usize, mut value: u64, mut width: usize) {
+        while width != 0 {
+            let offset = *at % 8;
+            let n = width.min(8 - offset);
+            let mask = ((1u16 << n) - 1) as u8;
+            let byte = &mut data[*at / 8];
+            *byte = (*byte & !(mask << offset)) | ((value as u8 & mask) << offset);
+            value >>= n;
+            width -= n;
+            *at += n;
+        }
+    }
+
+    fn reference_read(data: &[u8], mut at: usize, mut width: usize) -> u64 {
+        let mut result = 0;
+        let mut used = 0;
+        while width != 0 {
+            let offset = at % 8;
+            let n = width.min(8 - offset);
+            let mask = ((1u16 << n) - 1) as u8;
+            result |= u64::from((data[at / 8] >> offset) & mask) << used;
+            at += n;
+            used += n;
+            width -= n;
+        }
+        result
+    }
+
+    fn reader(data: &[u8], bit: u64, end: u64) -> Samples<'_> {
+        Samples {
+            data,
+            count: 0,
+            compressed: true,
+            at: 0,
+            bit,
+            end,
+            timestamp: 0,
+            delta: 0,
+            value: 0,
+            trailing: 32,
+            block: 0,
+        }
+    }
+
+    #[test]
+    fn word_fields_match_byte_oracle_with_short_tails_and_padding() -> io::Result<()> {
+        for start in 0..=128usize {
+            for width in 0..=64 {
+                for padding in [0, 1, 7] {
+                    let bytes = (start + width).div_ceil(8) + padding;
+                    let initial: Vec<_> = (0..bytes)
+                        .map(|i| (i as u8).wrapping_mul(73).wrapping_add(0xa5))
+                        .collect();
+                    let mut input = reader(&initial, start as u64, (start + width) as u64);
+                    assert_eq!(input.read(width)?, reference_read(&initial, start, width));
+                    assert_eq!(input.bit, (start + width) as u64);
+                    for value in [0, u64::MAX, 0x8765_4321_fedc_ba09, 0x0123_4567_89ab_cdef] {
+                        let mut actual = initial.clone();
+                        let mut expected = initial.clone();
+                        let mut actual_at = start;
+                        let mut expected_at = start;
+                        write_bits(&mut actual, &mut actual_at, value, width);
+                        reference_write(&mut expected, &mut expected_at, value, width);
+                        assert_eq!(actual_at, expected_at);
+                        assert_eq!(actual, expected, "start={start}, width={width}");
+                        let mut input = reader(&actual, start as u64, actual_at as u64);
+                        assert_eq!(input.read(width)?, reference_read(&expected, start, width));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rejected_fields_preserve_cursor_and_zero_width_is_empty() -> io::Result<()> {
+        let data = [0xa5; 16];
+        for (bit, end, width) in [
+            (0, 0, 1),
+            (8, 8, 1),
+            (3, 7, 5),
+            (u64::MAX, u64::MAX, 1),
+            (0, 128, 65),
+        ] {
+            let mut input = reader(&data, bit, end);
+            assert!(input.read(width).is_err());
+            assert_eq!(input.bit, bit);
+        }
+        let mut input = reader(&[], u64::MAX, u64::MAX);
+        assert_eq!(input.read(0)?, 0);
+        assert_eq!(input.bit, u64::MAX);
+        Ok(())
+    }
+
+    #[test]
+    fn compressed_fields_keep_extreme_timestamp_and_float_bits() -> io::Result<()> {
+        let times = [
+            0,
+            1,
+            2,
+            20,
+            260,
+            65_536,
+            1 << 32,
+            (1 << 63) + 7,
+            u64::MAX - 1,
+            u64::MAX,
+        ];
+        let values = [
+            0,
+            0x8000_0000_0000_0000,
+            1,
+            0x0010_0000_0000_0000,
+            0x3ff0_0000_0000_0000,
+            0x7fef_ffff_ffff_ffff,
+            0x7ff0_0000_0000_0000,
+            0xfff0_0000_0000_0000,
+            0x7ff8_0000_0000_0000,
+            0xbff0_0000_0000_0000,
+        ];
+        let rows: Vec<_> = times
+            .into_iter()
+            .zip(values)
+            .map(|(timestamp, bits)| (timestamp, f64::from_bits(bits)))
+            .collect();
+        let mut chunk = Chunk::new(48, true);
+        for &row in &rows {
+            chunk.append_growing(row)?;
+        }
+        let decoded = chunk
+            .samples()
+            .map(|row| row.map(|(t, v)| (t, v.to_bits())))
+            .collect::<io::Result<Vec<_>>>()?;
+        assert_eq!(decoded, times.into_iter().zip(values).collect::<Vec<_>>());
+        let imported = Chunk::from_parts(true, chunk.header, Cow::Borrowed(chunk.data()))?;
+        assert_eq!(imported.header, chunk.header);
+        assert_eq!(imported.data(), chunk.data());
+        Ok(())
+    }
+
+    #[test]
+    fn reordered_upserts_keep_native_sample_bits() -> io::Result<()> {
+        use crate::{
+            ByteStore,
+            native::{
+                Native,
+                timeseries::{Duplicate, SeriesOptions, SeriesWrite, TimeSeries},
+            },
+        };
+        use std::collections::BTreeMap;
+
+        let store = ByteStore::new(2);
+        let db = Native::new(&store);
+        let options = SeriesOptions {
+            chunk_size: Some(48),
+            duplicate: Some(Duplicate::Last),
+            ..Default::default()
+        };
+        db.ts_configure(b"bit-fields", &options, true)?;
+        let mut expected = BTreeMap::new();
+        for t in (0..80).step_by(4).chain((0..80).rev()) {
+            let value = if t % 7 == 0 {
+                -0.
+            } else {
+                f64::from_bits(t * 73 + 1)
+            };
+            db.ts_add(b"bit-fields", (t, value), &options, None, SeriesWrite::Add)?;
+            expected.insert(t, value.to_bits());
+        }
+        db.ts_read_samples(b"bit-fields", |series| {
+            let actual = series
+                .samples()
+                .map(|row| row.map(|(t, v)| (t, v.to_bits())))
+                .collect::<io::Result<BTreeMap<_, _>>>()?;
+            assert_eq!(actual, expected);
+            Ok(())
+        })?;
+        let encoded = store.get_owned(b"bit-fields").unwrap();
+        assert_eq!(TimeSeries::open(&encoded)?.encode()?, encoded);
+        Ok(())
     }
 }
