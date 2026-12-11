@@ -77,16 +77,37 @@ def passive(port, version):
     return rows
 
 
-def active(port, version):
+def active(port, version, *, peer='server'):
     rows = []
+    controls = []
+
+    def require(key, phase, actual, expected):
+        observation = {'key': key, 'phase': phase, 'expected': expected, 'actual': actual}
+        controls.append(observation)
+        if actual != expected:
+            print(json.dumps({'resp': version, 'port': port, 'peer': peer,
+                              'active_watch_precondition_failed': observation,
+                              'observations': rows}), flush=True)
+            raise AssertionError(('active WATCH precondition failed', observation))
+
     with closing(Connection(port, version)) as watcher, closing(Connection(port, version)) as writer:
-        writer.request('DEBUG', 'SET-ACTIVE-EXPIRE', 1)
         for complete in (False, True):
             key = f'hfe{version}/active/{complete}'
+            # A durable acknowledgement or scheduler delay can outlast the TTL.
+            # Keep the physical hash until WATCH has registered; setting the
+            # TTL after WATCH would itself invalidate it and mask expiry bugs.
+            require(key, 'disable active expiry',
+                    writer.request('DEBUG', 'SET-ACTIVE-EXPIRE', 0), ['+', 'OK'])
             rows.append(writer.request('HSET', key, 'short', 1))
             if not complete: rows.append(writer.request('HSET', key, 'long', 2))
             rows.append(writer.request('HPEXPIRE', key, 40, 'FIELDS', 1, 'short'))
             rows.append(watcher.request('WATCH', key))
+            require(key, 'WATCH registered', rows[-1], ['+', 'OK'])
+            require(key, 'physical fields after WATCH', writer.request('HLEN', key),
+                    [':', '1' if complete else '2'])
+            require(key, 'enable active expiry',
+                    writer.request('DEBUG', 'SET-ACTIVE-EXPIRE', 1), ['+', 'OK'])
+            # Only active expiry may mutate this key from here through EXEC.
             until = time.monotonic() + 3
             expected = [':', '0' if complete else '1']
             while time.monotonic() < until:
@@ -94,9 +115,22 @@ def active(port, version):
                 if result == expected: break
                 time.sleep(.02)
             else: raise AssertionError(('active expiry timed out', key, result, expected))
-            rows += [result, writer.request('TYPE', key), watcher.request('MULTI'),
+            key_type = writer.request('TYPE', key)
+            rows += [result, key_type, watcher.request('MULTI'),
                      watcher.request('PING'), watcher.request('EXEC')]
-    return rows
+            controls.append({'key': key, 'phase': 'expiry after WATCH',
+                             'expected': ['*', None] if version == 2 else ['_', ''],
+                             'actual': rows[-1]})
+            if complete:
+                require(key, 'absent before new WATCH', key_type, ['+', 'none'])
+                # No recreation or TTL write: watching the already absent key
+                # must not inherit the preceding generation's invalidation.
+                controls.append({'key': key, 'phase': 'WATCH after complete expiry',
+                                 'expected': [['+', 'OK'], ['+', 'OK'], ['+', 'QUEUED'],
+                                              ['*', [['+', 'PONG']]]],
+                                 'actual': [watcher.request('WATCH', key), watcher.request('MULTI'),
+                                            watcher.request('PING'), watcher.request('EXEC')]})
+    return rows, controls
 
 
 def cases(version):
@@ -277,9 +311,17 @@ def main():
                     else: matched += 1
                 print(json.dumps({'resp': version, 'active_expire': False, 'matched': matched, 'checks_per_case': 5}), flush=True)
             for version in (2, 3):
-                expected, actual = active(rp, version), active(np, version)
+                expected, reference_controls = active(rp, version, peer='reference')
+                actual, candidate_controls = active(np, version, peer='candidate')
                 if expected != actual: failures.append([version, ['active expiry and WATCH'], expected, actual])
                 print(json.dumps({'resp': version, 'active_expire': True, 'matched': len(expected) if expected == actual else 0}), flush=True)
+                for peer, controls in [('reference', reference_controls), ('candidate', candidate_controls)]:
+                    print(json.dumps({'resp': version, 'active_watch_controls': peer,
+                                      'observations': controls}), flush=True)
+                    for control in controls:
+                        if control['actual'] != control['expected']:
+                            failures.append([version, ['active WATCH control', peer, control['key'], control['phase']],
+                                             control['expected'], control['actual']])
         with server(args.nazo_server, directory, 'sync-group') as np:
             checked = 0
             for version in (2, 3):
