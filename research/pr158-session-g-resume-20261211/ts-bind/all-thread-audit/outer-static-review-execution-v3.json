@@ -1,0 +1,69 @@
+{
+  "schema": "session-g.ts-bind.private-allocation-outer-author-review.v3",
+  "reviewer": "G / execution_recon",
+  "at_utc": "2026-12-11T18:27:06.452725+00:00",
+  "authorship_note": "Author static review plus pure synthetic checks; does not claim independent review of my own new outer/raw implementation. TWA final incremental independent review pending.",
+  "verifier": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer_verify_v3.py",
+    "bytes": 58920,
+    "sha256": "22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945"
+  },
+  "raw_model": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-raw-replay.py",
+    "bytes": 12284,
+    "sha256": "1e9dc673640c295822fbf0c6d5b6bf0239339caee77ab194323d67167b732aa1"
+  },
+  "freeze": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-freeze-v3.json",
+    "bytes": 2679,
+    "sha256": "02c19e88ecc58f9002b51c7c9d224b88c686e8d63edf9b69bacebc037295a798"
+  },
+  "self_check": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-self-check-v3-first.json",
+    "bytes": 2320,
+    "sha256": "ad87545f33e5756f3994c29a1bc3f138c3166bd6cc31a78264a147795d87687d"
+  },
+  "source_helper_provenance": {
+    "Objects": {
+      "original_sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7",
+      "exact_original_AST_source_body": true,
+      "copied_file": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+        "bytes": 6839,
+        "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+      }
+    },
+    "compiler_argv": {
+      "original_sha256": "18651d998e17b6c8a9179be63faacbb8b8a4ad63a2b2c422cd72749f057d42e7",
+      "exact_original_AST_source_body": true,
+      "copied_file": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer_compiler.py",
+        "bytes": 2189,
+        "sha256": "e5d2408b8b3050c053c86290988b85b40862073c8869e15910ac25db74f81825"
+      }
+    }
+  },
+  "reviewed_design": [
+    "All required original commands, original state fields, source/ELF/file receipts and inventory must exist and pass for complete scope.",
+    "Original full-source receipt paths bind exact study/active/fixture worktree paths; original manifest success precedes the declared overlay and actual build.",
+    "Both original builds, original list-tests and native relocation are serial and complete before the independent fresh-process ledger/trace roster.",
+    "Original command/completion union, trace and raw-audit exits, actual body and per-test before/after ELF hash are separate gates.",
+    "Complete_collection is descriptive only; complete_private_facet additionally requires the original completed controller state and all required original gates.",
+    "Source/native/front-gate failures retain original metadata identity; cache output conflicts are rejected before ZIP access.",
+    "ZIP members stream once to EOF for full CRC and SHA; actual ELF bodies are not reread.",
+    "New raw model uses ownership insertion/removal and direct inventory sums at each phase; birth classification survives observer/other-thread free and realloc.",
+    "All seven original phases, initial/final instrumentation buffer lineage, fixed capacity, failure requests, residuals and every signed pair difference preserved."
+  ],
+  "known_boundaries": [
+    "All new observations so far are synthetic; real CI artifacts have not been read.",
+    "ZIP output-prefix policy follows the committed workflow multiple-path upload; an unrecognized/flattened namespace fails closed rather than becoming a completed study.",
+    "A malformed or incomplete source/command/ELF receipt can stop further semantic parsing in that profile. The original ZIP CRC/hash and command inventory remain preserved; raw launch counters are separate from parsed/verified counts.",
+    "Kernel/TID disappearance is a source-bound original fixture assertion; no independent OS process recorder is claimed.",
+    "Requested-byte peaks exclude native stacks, allocator internals, physical RSS/PSS and observer/TLS extent.",
+    "Private TS.MGET arity-error lifecycle is not valid-query/cross-node/performance acceptance."
+  ],
+  "candidate_accepted": false,
+  "real_artifact_read": false,
+  "product_execution": false,
+  "measurement_performed": false
+}

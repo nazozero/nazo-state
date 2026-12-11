@@ -1,0 +1,37 @@
+{
+  "actual_native_git_blobs": [
+    {
+      "equal": true,
+      "integrated_blob": "ffa97e019daf2e1e9532ebc1be581ddcba9fbe05",
+      "leaf_blob": "ffa97e019daf2e1e9532ebc1be581ddcba9fbe05",
+      "path": "src/native/hyperloglog.rs"
+    },
+    {
+      "equal": true,
+      "integrated_blob": "6cf1a4ce4d2a0f058789d9e48e6f2676d08fd7b8",
+      "leaf_blob": "6cf1a4ce4d2a0f058789d9e48e6f2676d08fd7b8",
+      "path": "src/native/hyperloglog/count.rs"
+    },
+    {
+      "equal": true,
+      "integrated_blob": "ea8e23fb53d1b06187107dab0ca89e57bc2400e1",
+      "leaf_blob": "ea8e23fb53d1b06187107dab0ca89e57bc2400e1",
+      "path": "src/native/hyperloglog/tests.rs"
+    },
+    {
+      "equal": true,
+      "integrated_blob": "9925c6f47673931624bc15d18d35609d2066b18c",
+      "leaf_blob": "9925c6f47673931624bc15d18d35609d2066b18c",
+      "path": "src/native/hyperloglog/tests/parent_3207.rs"
+    }
+  ],
+  "checked_at_utc": "2026-12-11T18:29:39.777671+00:00",
+  "combination_ci_reported_by_A": 48836228236,
+  "combination_performance_accepted": false,
+  "integration_comment": 7630303190,
+  "leaf": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+  "pr": 158,
+  "pr_head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "schema": "session-g.hll.integration-source-receipt.v1",
+  "scope": "Exact source equality only; no new build or performance run."
+}

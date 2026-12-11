@@ -7242,8 +7242,8 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 12283,
-      "sha256": "174e3fd74d458cb1bda1e4ffad9bc396fcf2a0bffd5d640cd5fc8e9b4a499771"
+      "bytes": 14254,
+      "sha256": "4b13676da9bdff7be13c05e3b9290007b363d560c68c620ec81d56e6586ae0dc"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
@@ -7296,6 +7296,10 @@
     "research/pr158-session-g-resume-20261211/hll-stream/first-review.log": {
       "bytes": 453,
       "sha256": "2b00d26192666ff08f30453ecc1a65cb7aa32d4f41af741fc9b628ca9a9075b6"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/integration-e08-source.json": {
+      "bytes": 1343,
+      "sha256": "0549ebb8b69791c6896666bebbaafeed795ae4d255953c25e1a3b05c8b6c8e9e"
     },
     "research/pr158-session-g-resume-20261211/hll-stream/review-receipt.json": {
       "bytes": 1077,
@@ -7512,6 +7516,66 @@
     "research/pr158-session-g-resume-20261211/ts-bind/16550040189-receipt.json": {
       "bytes": 4028,
       "sha256": "b29bcc6d10f11d4c082e7c3c621d1c2a02d82369f71a7e621f192ad5cb623538"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/OUTER-AUDIT.md": {
+      "bytes": 7217,
+      "sha256": "4e23e8e3847180ec6508dae0883d9595c5b59178aaa14ffdfe8f9d3b09551d2c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/delivery.json": {
+      "bytes": 6697,
+      "sha256": "f1da7ddc630aa625edfef5d467fec9672ca54f001bda2648262559dd287eb964"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-freeze-v2.json": {
+      "bytes": 2281,
+      "sha256": "a7e680b531b52c269f369e777c0f76f63fa47c6d67d05c4299e7d4816fc5022b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-freeze-v3.json": {
+      "bytes": 2679,
+      "sha256": "02c19e88ecc58f9002b51c7c9d224b88c686e8d63edf9b69bacebc037295a798"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-native-objects.py": {
+      "bytes": 6839,
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-raw-replay.py": {
+      "bytes": 12284,
+      "sha256": "1e9dc673640c295822fbf0c6d5b6bf0239339caee77ab194323d67167b732aa1"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-self-check-v2.json": {
+      "bytes": 1474,
+      "sha256": "1da171032f99178ea37bf16590be2eafb04f1ff1c7c25a519a88d120b0a1a161"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-self-check-v3-first.json": {
+      "bytes": 2320,
+      "sha256": "ad87545f33e5756f3994c29a1bc3f138c3166bd6cc31a78264a147795d87687d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-self-check-v3.py": {
+      "bytes": 28299,
+      "sha256": "2a5d824a43095a437de2af69f928553f92adac54b9d679156bb62b09576fb1e2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-self-check.py": {
+      "bytes": 23138,
+      "sha256": "3a09495332efd2b0f9464a2ee6fd7e788b0c3b396b611aad11bc864d5a5b83e5"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-static-review-execution-v3.json": {
+      "bytes": 4422,
+      "sha256": "4dadd7560c111f6ceb2572776f7b3816c48837bfe957c78bad2a4d7429d289d1"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-static-review-twa-v3.json": {
+      "bytes": 6479,
+      "sha256": "f2f512d36ef2b3bad4af666ae8b9b73edd23a3a45d8888ea1f810253940833ed"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer_compiler.py": {
+      "bytes": 2189,
+      "sha256": "e5d2408b8b3050c053c86290988b85b40862073c8869e15910ac25db74f81825"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer_verify.py": {
+      "bytes": 49935,
+      "sha256": "a741f2747adf8cf4ce53e4791f668c4e6f3c8410d89ed7149c02ab301be8e0d9"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer_verify_v3.py": {
+      "bytes": 58920,
+      "sha256": "22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/candidate-lineage.json": {
       "bytes": 801,

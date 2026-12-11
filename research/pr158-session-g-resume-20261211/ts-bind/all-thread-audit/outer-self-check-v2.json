@@ -1,0 +1,56 @@
+{
+  "assertions": 69399,
+  "audit_verified": true,
+  "candidate_accepted": false,
+  "complete_private_facet": false,
+  "completed_at_utc": "2026-12-11T18:15:54.274302+00:00",
+  "failure_prefix_models": [
+    "one failed audit with all eight original windows",
+    "ledger failure with no trace"
+  ],
+  "measurement_performed": false,
+  "negative_models_rejected": [
+    "negative-result",
+    "boolean-count",
+    "wrong-first-index",
+    "observer-free-origin",
+    "preexisting-free-net-peak",
+    "buffer-freed",
+    "capacity-product",
+    "missing-final-event",
+    "duplicate-pointer",
+    "zero-alignment",
+    "wrong-layout-align",
+    "unknown-free",
+    "abort-claims-complete",
+    "abort-claims-worker_exit_verified",
+    "wrong-cwd",
+    "wrong-Cargo-source",
+    "tail-profile-override",
+    "source-after-ignored-file",
+    "missing-ELF",
+    "bad-ELF-magic",
+    "wrong-manifest-cwd",
+    "audit-nonzero-after-JSON",
+    "orphan-command",
+    "extra-exact-process",
+    "omitted-window",
+    "out-of-order-pairs",
+    "wrong-study-head"
+  ],
+  "product_execution": false,
+  "pure_synthetic_only": true,
+  "raw_models": [
+    "complete",
+    "abort",
+    "cross-scope observer birth/resize/free/failures"
+  ],
+  "real_artifacts_read": false,
+  "self_check": "passed",
+  "synthetic_exact_processes": 40,
+  "verifier": {
+    "bytes": 49935,
+    "sha256": "a741f2747adf8cf4ce53e4791f668c4e6f3c8410d89ed7149c02ab301be8e0d9"
+  },
+  "whole_synthetic_profiles": 2
+}

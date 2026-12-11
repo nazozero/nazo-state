@@ -1,0 +1,105 @@
+{
+  "authorship_boundary": {
+    "reused_reviewer_authored_helpers": "The native Objects and compiler argument helpers were authored in the previously peer-reviewed 18651 auditor and copied byte-for-byte; this review does not claim independent authorship of those helpers.",
+    "reviewer_did_not_author": "TS product implementation, all-thread Rust meter/fixture, outer main or independent raw replay algorithm",
+    "synthetic_evidence": "154537 assertions and 42 negative models are the producer-side pure self-check receipt inspected and hash-bound here, not rerun independent real-data verification."
+  },
+  "candidate_accepted": false,
+  "closed_findings": [
+    {
+      "finding": "Missing mandatory source/metadata evidence could previously be optional.",
+      "resolution": "Complete scope now requires exact original file, command, state and native object presence/fetch evidence; source receipt paths bind actual declared worktrees; required successful commands carry both original raw logs."
+    },
+    {
+      "finding": "Complete parsed traces could previously bypass a failed original controller terminal state.",
+      "resolution": "Each profile requires declared completed state, inventory, all required gates, no failed/orphan command, exact roster/replay/layout; top-level completion requires both complete profiles and whole 24 ledger / 16 trace / 4 logical ELF counts."
+    },
+    {
+      "finding": "Early source failure could be misreported as zero original launches.",
+      "resolution": "Original exact launch receipts collected before source checks; parsed, verified and original counts separate; missing state gives unknown launch counts and top-level unknown-profile list."
+    },
+    {
+      "finding": "Front-gate/late exceptions could lose original metadata identity or audit a ZIP before discovering an occupied output cache.",
+      "resolution": "Mutable report records input metadata/run/study/cache identity first; existing cache destination rejects before source or ZIP reads; exclusive cache output preserves original evidence."
+    }
+  ],
+  "decision": "no_remaining_static_blocker_in_reviewed_scope",
+  "freeze": {
+    "bytes": 2679,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-freeze-v3.json",
+    "sha256": "02c19e88ecc58f9002b51c7c9d224b88c686e8d63edf9b69bacebc037295a798"
+  },
+  "measurement_performed": false,
+  "prior_version_preserved": {
+    "freeze": "outer-freeze-v2.json",
+    "main": "outer_verify.py",
+    "synthetic_receipt": "outer-self-check-v2.json"
+  },
+  "product_execution": false,
+  "real_artifacts_read": false,
+  "remaining_limits": [
+    "Malformed or early source/ELF prefixes may fail closed instead of producing a complete phase summary; original metadata and known launch receipts remain in the failure report when available.",
+    "ZIP namespace requires the original inventory output domain; unexpected flattened external preflight members fail closed rather than being silently ignored.",
+    "Actual original artifact and runtime evidence remain unaudited at this review point.",
+    "The static review is not Rust type checking, executable correctness, physical-memory evidence, or performance acceptance."
+  ],
+  "replay_review_scope": {
+    "metrics": "Requested Rust allocation sizes and private wrong-arity lifecycle only; no physical allocation/PSS/stack/cross-node/performance or valid-query adoption.",
+    "observer": "Observer allocation buffers independently accounted, no observer allocation promoted into product cost.",
+    "ownership": "Independent event replay keeps allocation birth origin through realloc, includes pre-existing frees and failed attempts, validates baseline/live snapshots and full event exhaustion.",
+    "residuals": "All signed phase differences and surviving objects are retained; no automatic leak-free or resource acceptance claim.",
+    "workers": "Requires four worker TIDs and actual source-bound exit guard for complete private traces; abort remains incomplete."
+  },
+  "review_method": "Read-only taskset CPU 6-8; complete prior v2 main and independent raw replay reading, then bounded v2-to-v3 main and synthetic diff reading, relevant surrounding control-flow reread, six declared body hashes verified. No synthetic rerun, real artifact read, product build, test process or measurement.",
+  "reviewed_at_utc": "2026-12-11T18:27:27.236391+00:00",
+  "reviewed_source_regions": {
+    "outer-self-check-v3.py": [
+      "mandatory command/file/state deletion models",
+      "all four original Git receipt path substitutions",
+      "complete raw collection with original failed state",
+      "all-window raw audit failure and ledger failure prefixes",
+      "cache-output conflict before source or ZIP access",
+      "unknown original launch count without state"
+    ],
+    "outer_verify_v3.py": [
+      "check_compilation output directory normalization",
+      "raw_process exact-to-audit serial order",
+      "profile_audit original launch receipts before source gates",
+      "profile_audit required command/file/state lists and native object receipt or fetch",
+      "profile_audit source receipt path bindings",
+      "profile_audit full original command and phase ordering",
+      "profile_audit terminal controller state and whole completion",
+      "audit input identity/cache preflight and mutable failure report",
+      "audit parsed/verified/original counts",
+      "main preservation on exceptions"
+    ]
+  },
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-bind.private-allocation-outer-static-review.v3",
+  "verified_files": {
+    "outer-native-objects.py": {
+      "bytes": 6839,
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    },
+    "outer-raw-replay.py": {
+      "bytes": 12284,
+      "sha256": "1e9dc673640c295822fbf0c6d5b6bf0239339caee77ab194323d67167b732aa1"
+    },
+    "outer-self-check-v3-first.json": {
+      "bytes": 2320,
+      "sha256": "ad87545f33e5756f3994c29a1bc3f138c3166bd6cc31a78264a147795d87687d"
+    },
+    "outer-self-check-v3.py": {
+      "bytes": 28299,
+      "sha256": "2a5d824a43095a437de2af69f928553f92adac54b9d679156bb62b09576fb1e2"
+    },
+    "outer_compiler.py": {
+      "bytes": 2189,
+      "sha256": "e5d2408b8b3050c053c86290988b85b40862073c8869e15910ac25db74f81825"
+    },
+    "outer_verify_v3.py": {
+      "bytes": 58920,
+      "sha256": "22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945"
+    }
+  }
+}

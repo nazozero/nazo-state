@@ -1,0 +1,61 @@
+{
+  "schema": "session-g.ts-bind.private-allocation-outer-freeze.v2",
+  "created_at_utc": "2026-12-11T18:16:09.583507+00:00",
+  "study": "4f24e8b374f755b6d4341e77c2912520c3436947",
+  "prepared": "7333c1cecee4058b1a877498bd643eab20797a52",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "files": {
+    "outer_verify.py": {
+      "bytes": 49935,
+      "sha256": "a741f2747adf8cf4ce53e4791f668c4e6f3c8410d89ed7149c02ab301be8e0d9"
+    },
+    "outer-native-objects.py": {
+      "bytes": 6839,
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    },
+    "outer_compiler.py": {
+      "bytes": 2189,
+      "sha256": "e5d2408b8b3050c053c86290988b85b40862073c8869e15910ac25db74f81825"
+    },
+    "outer-raw-replay.py": {
+      "bytes": 12284,
+      "sha256": "1e9dc673640c295822fbf0c6d5b6bf0239339caee77ab194323d67167b732aa1"
+    },
+    "outer-self-check.py": {
+      "bytes": 23138,
+      "sha256": "3a09495332efd2b0f9464a2ee6fd7e788b0c3b396b611aad11bc864d5a5b83e5"
+    },
+    "outer-self-check-v2.json": {
+      "bytes": 1474,
+      "sha256": "1da171032f99178ea37bf16590be2eafb04f1ff1c7c25a519a88d120b0a1a161"
+    }
+  },
+  "self_check": {
+    "pure_synthetic_only": true,
+    "assertions": 69399,
+    "negative_models": 27,
+    "complete_profile_models": 2,
+    "synthetic_exact_processes": 40,
+    "failure_prefix_models": [
+      "audit process exit1 after true JSON; all eight windows kept",
+      "ledger failure; twelve ledger outcomes, no trace"
+    ],
+    "original_real_artifacts_read": false
+  },
+  "review_status": "first source review complete; independent TWA review pending",
+  "authorship": {
+    "execution_recon": [
+      "outer orchestration/source overlay/ELF/process/pair audit",
+      "new ownership-based raw replay with inventory sums",
+      "new synthetic whole-profile and rejection models"
+    ],
+    "twa_frozen_reuse": [
+      "Objects AST class from verifier18651, exact copied body",
+      "compiler_argv from verifier18651, exact copied body"
+    ],
+    "old_raw_verifier": "52e4 is loaded only for pure synthetic expectations; real outer audit uses new independent raw event model"
+  },
+  "no_product_execution": true,
+  "candidate_accepted": false
+}

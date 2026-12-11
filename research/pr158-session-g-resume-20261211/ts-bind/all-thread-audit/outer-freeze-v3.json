@@ -1,0 +1,55 @@
+{
+  "schema": "session-g.ts-bind.private-allocation-outer-freeze.v3",
+  "created_at_utc": "2026-12-11T18:24:20.411962+00:00",
+  "study": "4f24e8b374f755b6d4341e77c2912520c3436947",
+  "prepared": "7333c1cecee4058b1a877498bd643eab20797a52",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "files": {
+    "outer_verify_v3.py": {
+      "bytes": 58920,
+      "sha256": "22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945"
+    },
+    "outer-native-objects.py": {
+      "bytes": 6839,
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    },
+    "outer_compiler.py": {
+      "bytes": 2189,
+      "sha256": "e5d2408b8b3050c053c86290988b85b40862073c8869e15910ac25db74f81825"
+    },
+    "outer-raw-replay.py": {
+      "bytes": 12284,
+      "sha256": "1e9dc673640c295822fbf0c6d5b6bf0239339caee77ab194323d67167b732aa1"
+    },
+    "outer-self-check-v3.py": {
+      "bytes": 28299,
+      "sha256": "2a5d824a43095a437de2af69f928553f92adac54b9d679156bb62b09576fb1e2"
+    },
+    "outer-self-check-v3-first.json": {
+      "bytes": 2320,
+      "sha256": "ad87545f33e5756f3994c29a1bc3f138c3166bd6cc31a78264a147795d87687d"
+    }
+  },
+  "original_v2_freeze_preserved": "outer-freeze-v2.json",
+  "closed_second_review_findings": [
+    "Every required original command/file/state field now mandatory for complete scope; original clean source receipt paths bind actual source/fixtures/study worktrees.",
+    "Whole completion requires original completed controller state, inventory, no failed/orphan command, all source gates, whole original exact roster, independent replay and layout invariants.",
+    "Raw original process launch receipts are captured before source validation; parsed and verified counts are named separately; no-state launch counts are null/unknown.",
+    "Output cache destination is checked before source/ZIP access; source/front-gate or late error retains a mutable report with original metadata/run/study/cache identity.",
+    "Actual build/manifest/overlay/relocation and exact/raw-audit serial timing order independently checked; actual output directory must also be normalized."
+  ],
+  "self_check": {
+    "pure_synthetic_only": true,
+    "assertions": 154537,
+    "negative_models": 42,
+    "complete_profile_models": 2,
+    "synthetic_exact_processes": 40,
+    "real_artifacts_read": false,
+    "original_v1_and_v2_receipts_preserved": true
+  },
+  "review_status": "first review plus prior second-review fixes complete; final TWA incremental receipt pending",
+  "candidate_accepted": false,
+  "product_execution": false,
+  "measurement_performed": false
+}

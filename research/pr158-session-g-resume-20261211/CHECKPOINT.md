@@ -1,10 +1,10 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T18:06:53.189600+00:00
+更新时间：2026-12-11T18:29:39.777671+00:00
 
 ## 身份与结果边界
 
-- 已核main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`，#158 最新 `d34931731a2aeb5585c93c7d323a76c079c8ea8c`（A后续F组合；G各pair基准不变），open/draft；仅A最终集成，G不另开PR、不合并。此前7b于16:18UTC推进，其13/13能力格及correctness/release已过；A随后推进d349，PR仍未合并。G新增HLL7ad已满足本次33格专项门，现交A独立组合验收。
+- 已核main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`，#158 最新 `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`（A已集成HLL/Memory；G各pair基准不变），open/draft；仅A最终集成，G不另开PR、不合并。此前7b于16:18UTC推进，其13/13能力格及correctness/release已过；A随后推进d349，PR仍未合并。G新增HLL7ad已满足本次33格专项门，A现已集成；两生产/两测试blob逐字一致，默认组合性能仍未通过。
 - 旧算法基线3207；新HLL基线3207；新TopK基线6f3。完整性能合同Rust1.100.0、O3/LTO-off/debug0/CGU128，不能等同默认ThinLTO最终性能验收。
 - 结果分支 `research/pr158-session-g-resume-results-20261211`，本文件所在提交即当前精简结果版本。原产物不重复上传。
 
@@ -52,7 +52,7 @@
 
 ## 按需资源架构观察
 
-已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。独立fixed8ca已只修两处地址构造；其普通CI48833333656又在private合同测试的unnecessary_unwrap lint失败，default能力格150153315992成功且9共同+2私有测试逐名ok。checked0a457b40439fd92f8b18e8275fc6d7bb06031ebc（direct7b）只改private测试控制流，生产和九common逐字8ca，普通CI48835111480 已完整completed/success：16 jobs成功、2个既有push跳过项；新增11项binding测试逐名ok。原默认资源study7c6d34a2/run48833474090保持原8ca输入，两profile已成功并首次独立复算；不因纯style修正重复。private人工交错契约不变。全线程首用与未仪器化hot/cold另行准备，未启动。
+已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。独立fixed8ca已只修两处地址构造；其普通CI48833333656又在private合同测试的unnecessary_unwrap lint失败，default能力格150153315992成功且9共同+2私有测试逐名ok。checked0a457b40439fd92f8b18e8275fc6d7bb06031ebc（direct7b）只改private测试控制流，生产和九common逐字8ca，普通CI48835111480 已完整completed/success：16 jobs成功、2个既有push跳过项；新增11项binding测试逐名ok。原默认资源study7c6d34a2/run48833474090保持原8ca输入，两profile已成功并首次独立复算；不因纯style修正重复。private人工交错契约不变。新全线程首用研究已独立启动；未仪器化hot/cold仍待各自启用和实际验证。
 
 HLL交付评论7627765169已获A7627860240确认：只接7ad两产品文件和必要测试，最终组合由A验证。TS具体字段delta于7628035540交A，尚待新真实验收。必要成本分析见COST_BOUNDARIES.md，不从静态少分配直接推导端到端性能。
 
@@ -77,3 +77,11 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 下一步：checked0a ordinary矩阵已完整success（16成功、2既有跳过；无失败）；完成新的私有arity-error四worker全线程Rust分配请求/退出facet；完整功能未仪器化24格hot合同已冻但runtime未启用，true cold另列。任一确认的拒绝结果允许按原stopping保留尚未执行facet为未验证，不将局部资源改善视为专项/组合通过。A继续负责外层Coordinator惰性owner和最终组合，G仍不合并。
 
 结果分支仅保留研究文档/审计，不是新的产品候选。本分支CI push过滤只排除其自身完整分支名，避免每次小收据更新重编相同旧产品；PR、产品及其他研究分支的CI条件不变。新ordinary收据见ts-bind/checked-ordinary-completion.json；native-service及optimized-correctness是原工作流push跳过项，未冒充执行。
+
+## 全线程首用：原轮进行中，外部读者已冻结
+
+- 活动研究 **4f24e8b374f755b6d4341e77c2912520c3436947** / treeb1ad9ad7599d1da5bf7b34bd6958d02311989ab4，准备父7333c1cecee4058b1a877498bd643eab20797a52 / tree0681349759dbe190fcfb68b5ba554ce7d34955ec；新独立分支research/pr158-session-g-ts-bind-allocation-study-20261211。固定7b→0a，默认O3/thin/debug1/CGU1，两profile计划24 ledger＋16trace＝40 exact，不改旧7c资源轮。
+- 原run **48844910011**：18:28 UTC只见TS-only job成功，full-service仍编译。成功job不等于独立审计通过，尚未打开原ZIP。全线程范围严格是四个TS.MGET arity-error真实任务的七阶段Rust请求/回收和实际worker退出，不代表合法查询、物理内存或性能采纳。
+- 独立outer v3 main **22e63c18e483bd3b80fc1edc6fdfcf3cb614e0773e10074b2d630670a4cee945**；freeze02c19e88、独立事件模型1e9dc673，两次静审闭合。154537纯合成断言/42负控仅验证读者；未加到产品测试。保留v2完整性静态反例，不重跑旧研究。14必要小文件和交付清单见 **ts-bind/all-thread-audit/**。先持久化，后由原始run的唯一下载包首次审计，复用旧2651+2源digest cache；原ZIP/ELF/cache不再归档。
+- 热路径24格运行器v1已写成但disabled；四处窄修正为嵌套构建组清理、实际source→ELF绑定、响应错误/前缀原始留存、重开前WAL收据即时保存。两审一致，无产品构建/真实性能结论。v2需两审绑定完整runtime map，后续仅独立authorization启用。
+- 最新A集成e08ec3a4的四个HLL源blob实际核对一致（hll-stream/integration-e08-source.json）；A报告组合ordinary48836228236通过，默认main→7b全局性能反面仍保留。Native后续ABI/ACL/快照/双预算/缓冲所有权协调评论7630619640，未把旧packed HOLD改判。
