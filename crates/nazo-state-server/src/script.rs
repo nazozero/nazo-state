@@ -304,14 +304,14 @@ impl Scripts {
         let mut cache = self.cache.lock().unwrap();
         let position = cache.lru.iter().position(|v| v == hash);
         let seen = cache.source.contains_key(hash);
-        if let Some(i) = position {
-            cache.lru.remove(i);
-        }
+        let previous = position.and_then(|i| cache.lru.remove(i));
         if !seen {
             cache.source.insert(hash.to_owned(), Arc::from(code));
         }
         if !pin && (!seen || position.is_some()) {
-            cache.lru.push_back(hash.to_owned());
+            cache
+                .lru
+                .push_back(previous.unwrap_or_else(|| hash.to_owned()));
             if cache.lru.len() > 500
                 && let Some(old) = cache.lru.pop_front()
             {
