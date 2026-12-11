@@ -1,9 +1,12 @@
 {
   "helper_files": {
+    "cargo_messages.py": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
+    "download_original.py": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9",
     "owned.py": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
     "plan.json": "f19b5ed6c876ce03c62deb3ada0c17cb2cac36c6f4f47575e5f1c7548527a793",
     "probe.py": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
-    "run.py": "f7d877565ab357c9f740cf89807cd674a93697f9dd6061e956edda804f8a4662",
+    "run.py": "a2f4aa9bed89ee6dcdc88c87ce26b3702d8435c1b6acb60f98ce0b545bcce334",
+    "verify_cargo_parser.py": "c78ec399a8012a23729f5f2ab7f1b2aa7bc1e9e3505634112bc1cf0ab63a401c",
     "wire.py": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
   },
   "product_files": {

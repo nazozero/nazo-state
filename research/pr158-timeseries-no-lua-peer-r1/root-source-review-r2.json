@@ -1,0 +1,53 @@
+{
+  "schema": "pr158-timeseries-cargo-stdout-r2-root-review/v1",
+  "previous_helper": "1fe52b830f573fd0d2a5050361a35489f6d4bdff",
+  "actual_failure": {
+    "run_id": 48895623634,
+    "artifact_id": 16579369862,
+    "zip": {
+      "bytes": 153735,
+      "sha256": "cb6104db3bc3fa1733a7ff155e8f128b286cfb73c10534d72d424bb4a9b5baaf"
+    },
+    "execution_sha256": "54e849ae21048edd6427e3c71cb72cd9fd2661ee305cf5c58ca5b054855268d5",
+    "normal_cargo_exit": 0,
+    "quiescent": true,
+    "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)",
+    "no_probe_executed": true
+  },
+  "source_delta": [
+    "run.py imports a strict Cargo output parser and retains all recognized verbose annotations; inverse exactly reproduces R1.",
+    "Only version-prefixed build-script lines may coexist with Cargo JSON records; any other non-JSON or malformed record remains fatal.",
+    "Original exact stdout must reproduce the old parser failure, satisfy new parsing, keep three normal fresh full-capability source records, and reject four malformed controls before new product execution.",
+    "All original normal closure/source/profile/feature/artifact checks and every two-peer probe byte remain unchanged.",
+    "Product source is still exact e08; source pins additionally bind the new parser/replay/acquisition helpers."
+  ],
+  "new_source": {
+    "run.py": {
+      "bytes": 15093,
+      "sha256": "a2f4aa9bed89ee6dcdc88c87ce26b3702d8435c1b6acb60f98ce0b545bcce334"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "verify_cargo_parser.py": {
+      "bytes": 4424,
+      "sha256": "c78ec399a8012a23729f5f2ab7f1b2aa7bc1e9e3505634112bc1cf0ab63a401c"
+    },
+    "download_original.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    }
+  },
+  "claims": {
+    "r1_success": false,
+    "r2_execution_complete": false,
+    "product_correctness": false,
+    "performance": false
+  },
+  "limits": [
+    "The precise non-JSON line roster will be emitted by actual replay; it is not inferred from a job label.",
+    "Old ELF bodies were not archived, so parser replay is not retroactive normal-binary validation.",
+    "R2 creates fresh normal targets before a possible new complete functional result."
+  ]
+}

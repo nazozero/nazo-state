@@ -14,6 +14,7 @@ import sys
 import time
 
 from owned import require, run_owned, save
+from cargo_messages import parse_cargo_output
 
 
 HERE = Path(__file__).resolve().parent
@@ -69,7 +70,9 @@ def environment(target):
 
 def normal_closure(repo, target, stage, kind):
     log = stage / "runner.stdout.log"
-    messages = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+    messages, annotations = parse_cargo_output(log.read_text())
+    save(stage / "cargo-stdout-classification.json", dict(verbose_build_script_lines=annotations,
+         message_count=len(messages), raw_stdout_sha256=digest(log)))
     require([row.get("success") for row in messages if row.get("reason") == "build-finished"] == [True],
             "normal Cargo build-finished missing or unsuccessful")
     artifacts = [row for row in messages if row.get("reason") == "compiler-artifact"]

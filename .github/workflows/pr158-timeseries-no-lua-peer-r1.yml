@@ -1,56 +1,87 @@
-name: PR158 TimeSeries actual no-Lua peer diagnosis
-
-on:
-  push:
-    branches: [research/pr158-timeseries-no-lua-peer-r1]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: pr158-timeseries-no-lua-peer-r1
-  cancel-in-progress: false
-
-jobs:
-  actual-two-peer-contract:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: e08ec3a4984c6d04eddd08bce13f3b87a95b2f20
-          path: product-source
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: '1.100.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Cache Cargo downloads without build targets
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/cache
-            ~/.cargo/registry/index
-            ~/.cargo/git/db
-          key: timeseries-peer-r1-${{ runner.os }}-${{ hashFiles('product-source/Cargo.lock') }}
-      - name: Build fresh normal closures and execute the same two-peer contract
-        shell: bash
-        run: |
-          python3 -B research/pr158-timeseries-no-lua-peer-r1/run.py \
-            --repo "$GITHUB_WORKSPACE/product-source" \
-            --output "$RUNNER_TEMP/timeseries-peer-evidence" \
-            --target "$RUNNER_TEMP/timeseries-peer-target" --execute
-      - name: Retain completed or safely bounded failed diagnosis
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: timeseries-no-lua-peer-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/timeseries-peer-evidence-public
-          if-no-files-found: error
-          retention-days: 21
+{
+  "name": "PR158 TimeSeries actual no-Lua peer diagnosis r2",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-timeseries-no-lua-peer-r2"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-timeseries-no-lua-peer-r2",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "actual-two-peer-contract": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 75,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+            "path": "product-source",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "actions/setup-python@v5",
+          "with": {
+            "python-version": "3.12"
+          }
+        },
+        {
+          "name": "Read exact original failure without rerunning product",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B research/pr158-timeseries-no-lua-peer-r1/download_original.py --id 16579369862 --run 48895623634 --head 1fe52b830f573fd0d2a5050361a35489f6d4bdff --bytes 153735 --sha256 cb6104db3bc3fa1733a7ff155e8f128b286cfb73c10534d72d424bb4a9b5baaf --output \"$RUNNER_TEMP/original-parser-failure\""
+        },
+        {
+          "name": "Reproduce old parser failure and verify new parser on exact raw Cargo bytes",
+          "run": "python3 -B research/pr158-timeseries-no-lua-peer-r1/verify_cargo_parser.py --archive \"$RUNNER_TEMP/original-parser-failure/archive\" --output \"$RUNNER_TEMP/parser-replay\""
+        },
+        {
+          "name": "Cache Cargo downloads without build targets",
+          "uses": "actions/cache@v4",
+          "with": {
+            "path": "~/.cargo/registry/cache\n~/.cargo/registry/index\n~/.cargo/git/db",
+            "key": "timeseries-peer-r2-${{ runner.os }}-${{ hashFiles('product-source/Cargo.lock') }}"
+          }
+        },
+        {
+          "name": "Build fresh normal closures and run unchanged two-peer contract",
+          "run": "python3 -B research/pr158-timeseries-no-lua-peer-r1/run.py --repo \"$GITHUB_WORKSPACE/product-source\" --output \"$RUNNER_TEMP/timeseries-peer-evidence\" --target \"$RUNNER_TEMP/timeseries-peer-target\" --execute"
+        },
+        {
+          "name": "Retain original failure, parser replay and new diagnosis",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "timeseries-no-lua-peer-r2-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/timeseries-peer-evidence-public/\n${{ runner.temp }}/parser-replay/\n${{ runner.temp }}/original-parser-failure/acquisition.json\n${{ runner.temp }}/original-parser-failure/original.zip",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
