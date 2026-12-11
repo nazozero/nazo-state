@@ -10,6 +10,10 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+#[cfg(test)]
+#[path = "effects_tests.rs"]
+mod tests;
+
 #[derive(Default)]
 struct Context {
     owner: u64,
@@ -159,7 +163,13 @@ impl Command {
                 )
             })
         });
-        let mut absent = BTreeSet::new();
+        // Own restoration before consulting the engine: metadata callbacks can
+        // unwind while an enclosing command already owns accepted effects.
+        let mut command = Self {
+            previous,
+            owner,
+            absent: BTreeSet::new(),
+        };
         if enabled && verbatim(args.at(0)) {
             // Observation only: a declared but unaccessed key must not expire.
             // An expired predecessor needs DEL before replaying a creation on
@@ -171,16 +181,12 @@ impl Command {
                         .replication_entry(&physical, |entry| entry.is_none())
                         .unwrap_or(false)
                     {
-                        absent.insert(physical);
+                        command.absent.insert(physical);
                     }
                 }
             }
         }
-        Self {
-            previous,
-            owner,
-            absent,
-        }
+        command
     }
 
     pub(crate) fn finish(self, db: &impl Engine, id: u64, args: Args<'_>, reply: &[u8]) {

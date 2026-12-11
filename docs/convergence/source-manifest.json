@@ -1030,8 +1030,12 @@
       "sha256": "cf92d97346eb64077cab5f65392b51a35bf0feaa33f541252de420d87485e631"
     },
     "crates/nazo-state-server/src/replication/effects.rs": {
-      "bytes": 16270,
-      "sha256": "f9d4ff60994337105f0a8cff530258dbb62d28bf430c070adb7ebed318907a2e"
+      "bytes": 16498,
+      "sha256": "0be569d25d0ba04cbc9f3bad60c1f72c3ecb354d4334043c5997cd864ac2a21a"
+    },
+    "crates/nazo-state-server/src/replication/effects_tests.rs": {
+      "bytes": 12435,
+      "sha256": "4c2bb484df3cc1d21f120b49d23ce6a8c268a313d5aa45c0cbc001f299e9b880"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
       "bytes": 10310,
@@ -1668,6 +1672,14 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/pr158-resume-20261211/README.md": {
+      "bytes": 1392,
+      "sha256": "bf0132d3606e663491ee9a86070c680edc00e8e66867f6aba42a22f10e6a00dc"
+    },
+    "docs/convergence/pr158-resume-20261211/effects-unwind.json": {
+      "bytes": 15804,
+      "sha256": "a70d9905beddd1b6def4343cb0ba53e1e5b734979333e5af94a04de2e287b395"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,
