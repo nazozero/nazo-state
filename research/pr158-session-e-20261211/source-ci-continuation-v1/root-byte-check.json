@@ -1,0 +1,42 @@
+{
+  "logs": {
+    "149988968955": {
+      "decoded_bytes": 1021672,
+      "decoded_sha256": "2aa19cd950939a72f84d6fdedd4f16ef49b523dedabc69f847fc43cbb3c8d12b",
+      "gzip_bytes": 165825,
+      "gzip_sha256": "8b3d162a79898196f4fb7605b39a3dbf51a926f897ec6553a1795201524228ca"
+    },
+    "149997973831": {
+      "decoded_bytes": 363592,
+      "decoded_sha256": "3210ae064cdc29f32db5e1417335c83a1763d031f8be6f5109ee4306396ea129",
+      "gzip_bytes": 75837,
+      "gzip_sha256": "5724551bc551b029d8312d294bf71899a92e87e64451c8347ceda76e703e16bb"
+    },
+    "149988968310": {
+      "decoded_bytes": 145508,
+      "decoded_sha256": "5f75f5bf4d59f5f351da7ca2d194d326cbd1b92f0d4aa566668e95a7d7bb2eb2",
+      "gzip_bytes": 17252,
+      "gzip_sha256": "d1d29adedd3c9c0d1442c7ed785c54ef7b575ad4f1615df1ec9a52de8a184ab6"
+    },
+    "149997973190": {
+      "decoded_bytes": 152587,
+      "decoded_sha256": "0f09fe4d55961dede769a04b2ed3ab45d00e92f8e788393262e2bcb5e4fa6c3a",
+      "gzip_bytes": 21012,
+      "gzip_sha256": "abf1dda909812cc757b5638cf58fc6624c0eb4be1ef3a4da71dfae5140477a83"
+    }
+  },
+  "cosine_actual_ten_named_ok": [
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors"
+  ],
+  "dependency_zip_sha_verified": true,
+  "product_executed_during_this_review": false
+}

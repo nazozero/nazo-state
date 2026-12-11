@@ -1,0 +1,41 @@
+{
+  "source_commit": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+  "source_tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79",
+  "tests_ok": [
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+  ],
+  "distinct_tests": [
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors"
+  ],
+  "profiles": [
+    "2026-12-11T13:11:41.3910949Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 18.78s",
+    "2026-12-11T13:12:11.6098642Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 28.71s",
+    "2026-12-11T13:15:55.3434186Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 38s",
+    "2026-12-11T13:17:47.8444750Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 27s",
+    "2026-12-11T13:19:12.1449571Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 23s",
+    "2026-12-11T13:20:27.5147649Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 14s",
+    "2026-12-11T13:21:42.5040740Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s",
+    "2026-12-11T13:22:54.9768747Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s",
+    "2026-12-11T13:23:14.9199197Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 18.89s"
+  ],
+  "limits": "Named new/inherited Search tests ran in unoptimized test profile; release job separate default ThinLTO product build and inherited release gates. Optimized-correctness and native-service jobs skipped. O3 named-test semantic gate is a separate prerequisite.",
+  "ansi_removed_only_for_analysis": true
+}

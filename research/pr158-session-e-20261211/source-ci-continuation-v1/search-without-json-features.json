@@ -1,0 +1,19 @@
+{
+  "nazo_state": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "nazo_state_server": [
+    "probabilistic",
+    "search",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ]
+}
