@@ -8062,8 +8062,8 @@
       "sha256": "513a0c48196b3b47a1672e967c19b08018c033f50884fdbca3afc54d1cc5dcef"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 46596,
-      "sha256": "1b7664e811581e4f3c82fc4cf7185365e8b2f301f04ac55d0a19b7e6ecb0147f"
+      "bytes": 47975,
+      "sha256": "f58d0ccfd7398f4d16baf71c998dfb5efc30a2c8b73229ea9f347fe552f6ddb4"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9116,
@@ -8078,8 +8078,8 @@
       "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
     },
     "src/byte_memory/signals.rs": {
-      "bytes": 2320,
-      "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+      "bytes": 2427,
+      "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
     },
     "src/byte_memory/singleton_routing_tests.rs": {
       "bytes": 8974,
@@ -8090,8 +8090,8 @@
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 58763,
-      "sha256": "2e1417162dd32379410801396db56c6a5d71880aefa8ac3bfb2490b7a72fe465"
+      "bytes": 59508,
+      "sha256": "3901b905f08d9f3706844443441906c287288729eeccf2efd7f24959c5bcbaeb"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 51439,
@@ -8118,8 +8118,8 @@
       "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
     },
     "src/byte_memory/watch.rs": {
-      "bytes": 11824,
-      "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+      "bytes": 12227,
+      "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
     },
     "src/clock.rs": {
       "bytes": 4900,
@@ -8298,8 +8298,8 @@
       "sha256": "108fbc05ee5b1b4269a1d063814d934263b6c3657a6a8a704431b81927391a0a"
     },
     "src/native/mod.rs": {
-      "bytes": 50537,
-      "sha256": "f727440c596de475b4e7d20cceb81885295fa915bc4170ee4487bd04e39670ac"
+      "bytes": 50517,
+      "sha256": "b35308ea565ba358a89370e04a9516012f0d7db6fd64e0fefa4f6154727d75dd"
     },
     "src/native/number.rs": {
       "bytes": 15621,
@@ -8386,8 +8386,8 @@
       "sha256": "853bce743671d14744be93676663adefaaf878eb6864eae0c9ae1b47510a9d68"
     },
     "src/native/search/order.rs": {
-      "bytes": 65335,
-      "sha256": "7e60a17f60d53c9f7250aac6edc9457695e7b8d8cf48cd84e788289122472454"
+      "bytes": 65670,
+      "sha256": "541934e943d6a1caf4ff8b0a361ae403f409cf26b6ac18e3e95c4fc1cc65d7fc"
     },
     "src/native/search/order/tests.rs": {
       "bytes": 53707,

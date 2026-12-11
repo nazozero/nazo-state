@@ -934,9 +934,36 @@ impl ByteStore {
     pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         if let [(key, value)] = entries {
             #[cfg(feature = "search")]
-            return crate::native::search::order::borrowed_update(self, key, |_| {
-                (Change::set(*value), ())
-            });
+            {
+                let generation = self.search.generation();
+                // Plain bytes cannot contain native field or stream expiry.
+                // Encoded representations retain their original interpretation
+                // path, including its single subexpiry classification.
+                if generation == 0
+                    && *key != crate::native::search::order::CATALOG
+                    && value.first() != Some(&crate::native::ESC)
+                {
+                    let (hash, shard) = self.write_route(key);
+                    let mut table = self.shards[shard].table.write();
+                    // Schema publication takes the source guard. Recheck the
+                    // never-activated state under this actual write guard.
+                    if self.search.generation() == 0 {
+                        let old = table.replace_unindexed(&self.hash, hash, key, value);
+                        drop(table);
+                        drop(old);
+                        return Ok(());
+                    }
+                }
+                // An active catalog follows the original admission path, with
+                // its initial generation observation reused rather than repeated.
+                return crate::native::search::order::borrowed_update_at_generation(
+                    self,
+                    &self.search,
+                    generation,
+                    key,
+                    |_| (Change::set(*value), ()),
+                );
+            }
             #[cfg(not(feature = "search"))]
             {
                 self.set(key, value);
