@@ -220,6 +220,13 @@ impl Engine for ReadHook {
     fn sweep(&self) -> io::Result<()> {
         Engine::sweep(&*self.inner)
     }
+    fn read_many_dyn<R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        Engine::read_many_dyn(&*self.inner, keys, read)
+    }
 }
 
 #[test]
