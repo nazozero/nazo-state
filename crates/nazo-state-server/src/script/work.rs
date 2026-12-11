@@ -123,6 +123,8 @@ fn install<E: Engine + Send + Sync + 'static>(
     let shared = Arc::downgrade(waiters);
     #[cfg(test)]
     tests::before_start()?;
+    #[cfg(test)]
+    let worker_panic = tests::take_worker_panic();
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
@@ -134,6 +136,10 @@ fn install<E: Engine + Send + Sync + 'static>(
                 task.connection.script_worker = true;
                 task.connection.script_offload = false;
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    #[cfg(test)]
+                    if worker_panic.is_some() {
+                        panic!("test-only Lua worker panic");
+                    }
                     task.connection
                         .step_with_session(&*db, 0, false, &mut delivery, task.slot)
                 }));
@@ -151,11 +157,21 @@ fn install<E: Engine + Send + Sync + 'static>(
                     permit: task.permit,
                     result,
                 });
-                waiters.scripts.executor.release(&waiters.clients);
-                task.wake.ready(task.slot);
                 if let Some(panic) = panic {
+                    // Close admission while still owning the claim. Otherwise
+                    // another reactor can enqueue a task after release, only
+                    // for this receiver to discard it during unwinding.
+                    drop(receiver);
+                    waiters.scripts.executor.release(&waiters.clients);
+                    task.wake.ready(task.slot);
+                    #[cfg(test)]
+                    if let Some(worker_panic) = &worker_panic {
+                        worker_panic.before_unwind();
+                    }
                     std::panic::resume_unwind(panic);
                 }
+                waiters.scripts.executor.release(&waiters.clients);
+                task.wake.ready(task.slot);
             }
         })?;
     Ok(sender)
