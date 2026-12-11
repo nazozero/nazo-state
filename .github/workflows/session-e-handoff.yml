@@ -25,9 +25,11 @@ jobs:
       matrix:
         include:
           - role: parent
-            ref: '393594989443cff933cd15f32743ec270824f2c1'
-          - role: candidate
-            ref: '02aa9828e274bd9276964c7a92989f77fd08aaff'
+            ref: '40b63f412de611650317d11cb926f18494232383'
+          - role: raw_fix
+            ref: 'a98c02bc17a13e91c0667c4d1d1b6aa564b7cc6a'
+          - role: scope_fix
+            ref: '5ca3ab2aed90459c488252306fc534bb2f900507'
     env:
       RUSTUP_TOOLCHAIN: '1.100.0'
       CARGO_BUILD_JOBS: '2'
@@ -55,6 +57,7 @@ jobs:
           --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs"
           --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/common-admission/search_list_admission.rs"
           --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/expired_catalog_scope_oracle.rs"
+          --admission-oracle "$GITHUB_WORKSPACE/research/pr158-session-e-20261211/common-admission/search_catalog_expiry.rs"
       - name: Preserve successful and failed observations and owned data
         if: always()
         uses: actions/upload-artifact@v4

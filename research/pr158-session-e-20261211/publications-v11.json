@@ -1,0 +1,20 @@
+[
+  {
+    "local_commit": "47e96e08ee6703e8dd7e36e87a590c5f8360a608",
+    "remote_commit": "a98c02bc17a13e91c0667c4d1d1b6aa564b7cc6a",
+    "tree": "e6d7b01bc9281c26193b73c5f6eb20a9b9036d44",
+    "parent": "2db39fda0a8cfeb1f004955fff68e8700b69094f",
+    "branch": "research/pr158-session-e-capability-build-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  },
+  {
+    "local_commit": "c1db1275c5b3c1dd19bfb63fead7668e352debbb",
+    "remote_commit": "40b63f412de611650317d11cb926f18494232383",
+    "tree": "1e927e7bac685df8005720b41ec3769ae71969fb",
+    "parent": "393594989443cff933cd15f32743ec270824f2c1",
+    "branch": "research/pr158-session-e-capability-parent-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]

@@ -26,8 +26,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-e-handoff.yml": {
-      "bytes": 3634,
-      "sha256": "d457d42a0f34eda4f47744bb39311ecb399dd72ec619adcfa931296324675370"
+      "bytes": 3845,
+      "sha256": "0cdf71a80792fb268edab8111d0a053609aaa013b08d2342f1e8b91623ba80d8"
     },
     ".github/workflows/session-e-study.yml": {
       "bytes": 2580,
@@ -7122,8 +7122,8 @@
       "sha256": "6742eb6f90f9dcfc363cb0474731bb07702336acfd93975a843c9f03ce035d05"
     },
     "research/pr158-session-e-20261211/README-handoff.md": {
-      "bytes": 16148,
-      "sha256": "341a680ada3843648106e764ca64d9a239ac7c01ceafa1dc4c838ebaef8d67c9"
+      "bytes": 18624,
+      "sha256": "63440e9c3a3e4938e374dc4b92ab48c161b2c48f7f68675a0cd74060f1abc539"
     },
     "research/pr158-session-e-20261211/README.md": {
       "bytes": 9463,
@@ -7145,6 +7145,10 @@
       "bytes": 35414,
       "sha256": "951de3ee858f439476fb4c25531e7c2b46e63fe6e3e439965c38cd14c1d4a869"
     },
+    "research/pr158-session-e-20261211/common-admission/search_catalog_expiry.rs": {
+      "bytes": 20138,
+      "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53"
+    },
     "research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs": {
       "bytes": 18057,
       "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc"
@@ -7154,8 +7158,8 @@
       "sha256": "28cda79ee98e2f832c99582ac4139f05ede335f1f1873f882e1cd6f1e608ddf9"
     },
     "research/pr158-session-e-20261211/common-admission/source-identity.json": {
-      "bytes": 900,
-      "sha256": "6a1f2a438016248bdcb72598f3bc294b5898efd9eef08465fb4cfadd5c019632"
+      "bytes": 1280,
+      "sha256": "bf9b9cfcc1d6218db5e7a42de97dd57fca00979b272f0ad6fc01829cb8d184cc"
     },
     "research/pr158-session-e-20261211/core_tests.py": {
       "bytes": 4892,
@@ -7284,6 +7288,14 @@
     "research/pr158-session-e-20261211/publications-v1.json": {
       "bytes": 1217,
       "sha256": "82dfe5b7d6e4d7f715d47b870052d831ccc4631b82c020b7f6af02c5822ec0d0"
+    },
+    "research/pr158-session-e-20261211/publications-v11.json": {
+      "bytes": 764,
+      "sha256": "d3def406f78fd39d4e8ecc7f0e5150c1c63fe072b34be8bd33dd1f9ced08eac2"
+    },
+    "research/pr158-session-e-20261211/publications-v12.json": {
+      "bytes": 380,
+      "sha256": "616044892167826dbe378a39be3cbab427bc93c0d3b989d94766688632862379"
     },
     "research/pr158-session-e-20261211/publications-v2.json": {
       "bytes": 1442,

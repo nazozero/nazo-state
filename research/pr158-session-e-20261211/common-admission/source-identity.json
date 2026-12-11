@@ -15,5 +15,11 @@
     "sha256": "faf72c2bc14e162dc524cd7f1e12fb3fe6ef1843330464e85ffd2929fced9ec1",
     "bytes": 9785,
     "scope": "pending direct versus dynamic expiry admission consistency, including live/deleted controls; no runtime result at freeze"
+  },
+  "search_catalog_expiry.rs": {
+    "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53",
+    "bytes": 20138,
+    "source_commit": "5ca3ab2aed90459c488252306fc534bb2f900507",
+    "scope": "10 public tests of retained expired catalog ownership; exact same source in all three product roles and both reduced/union closures; no runtime result at freeze"
   }
 }

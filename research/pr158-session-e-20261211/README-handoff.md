@@ -298,3 +298,45 @@ are never masked. The latest local plan is only a no-subprocess declaration.
 The workflow passes actual tool paths from `rustup which`. The resolver also
 recognizes a hardlinked rustup shim by inode identity with its sibling named
 `rustup`, not only by symlink resolution, before recording compiler hashes.
+
+
+## First real build counterexample and shared prerequisite
+
+Run `48765452712` at research `11d6568b` built and linked both full-feature
+roles, then both reduced builds failed with the same three causes: trim's
+unsized collect inference, the service's implicit getrandom std dependency,
+and an incompletely gated replication DropIndex variant. No public oracle
+or Write/Sync handoff phase ran. The raw parent/candidate ZIP hashes are
+`e66db14c07221aa4deb0a26d9c90d5bd4a1485431191fe67908ed1be77552005` and
+`7a721e54b4cec015a4bbdcd8fef498cbdf51cf6e790054d2b0ec423136aa223a`.
+
+The next workflow identifies three exact product sources:
+
+- `parent`, `40b63f412de611650317d11cb926f18494232383`: original393 plus the
+  four-file common build prerequisite and source/evidence receipts.
+- `raw_fix`, `a98c02bc17a13e91c0667c4d1d1b6aa564b7cc6a`: original02aa plus
+  its test-only follow-up and the identical four-file common prerequisite.
+- `scope_fix`, `5ca3ab2aed90459c488252306fc534bb2f900507`: direct child of
+  raw_fix, adding the separately attributable retained-expiry/overlay fix.
+
+The complete shared driver, original three public oracle files,
+feature-closure contracts, failure classification, and handoff phases are
+unchanged byte for byte from11d. All roles additionally run the exact same
+10-test public `search_catalog_expiry.rs` from5ca. This source uses public
+APIs already available at the parent and does not depend on a new private
+fix helper. Each role thus runs 22 distinct public tests (7 raw + 2 List +
+3 original expiry + 10 additional expiry) in each of the reduced and union
+closures: 44 test executions, followed by six Write/Sync handoff phases.
+The five new private transaction tests are covered by scope_fix's separate
+product CI; they are not counted in this common standalone comparison.
+
+The three roles remain on independent runners with fail-fast disabled.
+Parent/raw_fix assertion counterexamples must remain visible; the workflow
+does not turn an expected baseline failure into a successful job or skip
+independent tests after it. The two pairwise causal questions are raw tracking
+(parent to raw_fix) and physical-expiry ownership (raw_fix to scope_fix).
+No result is inherited from compilation or predicted from the source.
+
+Tree/ref identities are recorded in publications-v11 and publications-v12.
+This prerequisite enables a real comparison and is not evidence that it has
+already executed. The first run remains preserved as a build failure.
