@@ -1150,8 +1150,12 @@
       "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722"
     },
     "crates/nazo-state-server/src/script.rs": {
-      "bytes": 30901,
-      "sha256": "b67b0de9adc911e7f52be85c8a9f93db782d040147af27810794239799aa2a50"
+      "bytes": 30039,
+      "sha256": "07e3424a1f1593616923245dc525016f0f362a5eb5a1bc2413563b22fb97c488"
+    },
+    "crates/nazo-state-server/src/script/cache.rs": {
+      "bytes": 15802,
+      "sha256": "2ae1a2c54e2cd9be2cd38d1d1f9da731a422d946da9de54e081bd9aeeb5796fd"
     },
     "crates/nazo-state-server/src/script/flags.rs": {
       "bytes": 6196,
@@ -1736,6 +1740,10 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-cache-lru-design.md": {
+      "bytes": 6144,
+      "sha256": "3e094ca2f7a8234312c6791393375762efba61fba393cfb8a8c36608337dd7b2"
     },
     "docs/convergence/lua-script-cache-contract.md": {
       "bytes": 7641,
