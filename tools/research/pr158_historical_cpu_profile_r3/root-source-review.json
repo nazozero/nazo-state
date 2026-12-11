@@ -1,0 +1,171 @@
+{
+  "schema": "pr158-historical-cpu-profile-r3-root-source-review",
+  "complete": true,
+  "source_receipt_sha256": "9d90a2fcf327fbfbed2ad6820aef6f21fafe3bf3e1522b6a7379e2ec65f56975",
+  "unchanged_contract_files": [
+    "artifact-pins.json",
+    "artifact.py",
+    "cell.py",
+    "frozen/driver.rs",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "plan.json",
+    "topology.py"
+  ],
+  "adapter_other_methods_ast_identical": true,
+  "old_parse_functions_ast_identical": [
+    "parse_samples",
+    "callchain_quality",
+    "control_ack_complete"
+  ],
+  "workflow_only_new_identity": true,
+  "engine_workflow_only_adds_own_branch_exclusion": true,
+  "initial_checker_correction": "The first root assertion assumed R2 branch substitution. Actual diff adds only the R3 branch exclusion while preserving R2; corrected checker to the observed one-line addition.",
+  "primary_sources_independently_fetched": [
+    {
+      "name": "builtin-record.c",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/builtin-record.c",
+      "git_blob": "60d7640683024275c4e385c7dc161949e18fb8fc",
+      "bytes": 121429,
+      "sha256": "a8e8f945db9111c6c379751c55e50e842321108b214353f5d64ff270f2b87af8"
+    },
+    {
+      "name": "header.h",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/header.h",
+      "git_blob": "cc40ac796f52644b09c4771c0fd34f6c3c2c46d2",
+      "bytes": 5803,
+      "sha256": "1c01dbc575ac34f24417394bc0bf57b4cfd8fb3730ca630d9467f279b01cfb98"
+    },
+    {
+      "name": "header.c",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/header.c",
+      "git_blob": "9142a8ba401957c618ca15cf88c235dd10ac4971",
+      "bytes": 108811,
+      "sha256": "ccd94dbf4351c8b0ac47821ad9c35eaf12df7fff920cd0882e0391ad66f85400"
+    }
+  ],
+  "stop_review": "Actual R2 observed full ACK bytes and requested SIGINT returncode -2. Exact perf v7.0.14 source installs atexit(record__sig_exit), finalizes the header, then restores and raises the recorded signal. Accept only zero or -SIGINT with one owned SIGINT and all three exact five-byte ACKs; other signals and escalation remain rejected.",
+  "file_review": "Read exactly 104 fixed header bytes before the unchanged reports. Require recognized byte order/magic, fixed header size, nonzero finalized data size, in-file nonoverlapping attributes and data. This is a bounded structural gate, not a standalone complete file validator; original six report commands, strict samples, source stacks, lost-record check and cleanup remain mandatory.",
+  "actual_fixture_run": {
+    "complete": true,
+    "control_ack": {
+      "all_fragment_partitions": 16,
+      "expected_hex": "61636b0a00",
+      "incomplete_prefixes_rejected_as_complete": 5,
+      "invalid_frames_rejected": [
+        "0061636b0a",
+        "61636b0d0a00",
+        "6e61636b0a00",
+        "41434b0a00",
+        "61636b0a0078",
+        "61636b0a0061636b0a00"
+      ]
+    },
+    "data_header": {
+      "rejected": [
+        "truncated-header",
+        "unknown-magic",
+        "truncated-data-file",
+        "unfinished-zero-data-size",
+        "wrong-header-size",
+        "attrs-outside-file",
+        "data-overlaps-header",
+        "attributes-overlap-data"
+      ],
+      "swapped": {
+        "attr_size": 160,
+        "attrs": {
+          "bytes": 160,
+          "offset": 112
+        },
+        "byte_order": ">",
+        "data": {
+          "bytes": 4096,
+          "offset": 272
+        },
+        "file_bytes": 4368,
+        "finalized_nonempty_data": true,
+        "header_bytes": 104
+      },
+      "valid": {
+        "attr_size": 160,
+        "attrs": {
+          "bytes": 160,
+          "offset": 112
+        },
+        "byte_order": "<",
+        "data": {
+          "bytes": 4096,
+          "offset": 272
+        },
+        "file_bytes": 4368,
+        "finalized_nonempty_data": true,
+        "header_bytes": 104
+      }
+    },
+    "negative_cases_rejected": [
+      "empty",
+      "different-process",
+      "different-event",
+      "kernel-event",
+      "no-user-filter",
+      "zero-period",
+      "zero-tid",
+      "wrong-nanosecond-width",
+      "before-enable-envelope",
+      "after-disable-envelope",
+      "unexpected-row",
+      "lost",
+      "unresolved",
+      "leaf-only",
+      "no-frame"
+    ],
+    "scope": "Synthetic parser/stop-contract fixtures; no perf/product execution",
+    "stop_contract": {
+      "accepted_codes": [
+        0,
+        -2
+      ],
+      "rejected": [
+        "1",
+        "130",
+        "-15",
+        "-9",
+        "-11",
+        "[]",
+        "['SIGTERM']",
+        "['SIGINT', 'SIGTERM']",
+        "['SIGINT', 'SIGKILL']",
+        "missing-disable",
+        "reordered-controls",
+        "extra-control",
+        "missing-ack",
+        "incomplete-ack"
+      ]
+    },
+    "valid_sample_contract": {
+      "all_samples_in_control_envelope": true,
+      "all_samples_target_pid": true,
+      "first_sample_monotonic_ns": 20100000000,
+      "last_sample_monotonic_ns": 20200000000,
+      "reported_period_sum": 5000000,
+      "samples": 2,
+      "samples_by_tid": {
+        "1234": 1,
+        "1235": 1
+      }
+    },
+    "valid_stack": {
+      "callchain_frame_lines": 2,
+      "complete": true,
+      "lost_records": [],
+      "maximum_observed_frames": 2,
+      "samples_with_multiple_frames": 1,
+      "source_line_occurrences": 2
+    }
+  },
+  "historical_failures_preserved": "R1 and R2 remain failed; no retroactive acceptance or fabricated final-state result.",
+  "actual_perf_or_product_execution": false,
+  "performance_accepted": false
+}

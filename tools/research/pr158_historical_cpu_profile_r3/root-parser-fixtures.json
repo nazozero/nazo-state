@@ -1,0 +1,118 @@
+{
+  "complete": true,
+  "control_ack": {
+    "all_fragment_partitions": 16,
+    "expected_hex": "61636b0a00",
+    "incomplete_prefixes_rejected_as_complete": 5,
+    "invalid_frames_rejected": [
+      "0061636b0a",
+      "61636b0d0a00",
+      "6e61636b0a00",
+      "41434b0a00",
+      "61636b0a0078",
+      "61636b0a0061636b0a00"
+    ]
+  },
+  "data_header": {
+    "rejected": [
+      "truncated-header",
+      "unknown-magic",
+      "truncated-data-file",
+      "unfinished-zero-data-size",
+      "wrong-header-size",
+      "attrs-outside-file",
+      "data-overlaps-header",
+      "attributes-overlap-data"
+    ],
+    "swapped": {
+      "attr_size": 160,
+      "attrs": {
+        "bytes": 160,
+        "offset": 112
+      },
+      "byte_order": ">",
+      "data": {
+        "bytes": 4096,
+        "offset": 272
+      },
+      "file_bytes": 4368,
+      "finalized_nonempty_data": true,
+      "header_bytes": 104
+    },
+    "valid": {
+      "attr_size": 160,
+      "attrs": {
+        "bytes": 160,
+        "offset": 112
+      },
+      "byte_order": "<",
+      "data": {
+        "bytes": 4096,
+        "offset": 272
+      },
+      "file_bytes": 4368,
+      "finalized_nonempty_data": true,
+      "header_bytes": 104
+    }
+  },
+  "negative_cases_rejected": [
+    "empty",
+    "different-process",
+    "different-event",
+    "kernel-event",
+    "no-user-filter",
+    "zero-period",
+    "zero-tid",
+    "wrong-nanosecond-width",
+    "before-enable-envelope",
+    "after-disable-envelope",
+    "unexpected-row",
+    "lost",
+    "unresolved",
+    "leaf-only",
+    "no-frame"
+  ],
+  "scope": "Synthetic parser/stop-contract fixtures; no perf/product execution",
+  "stop_contract": {
+    "accepted_codes": [
+      0,
+      -2
+    ],
+    "rejected": [
+      "1",
+      "130",
+      "-15",
+      "-9",
+      "-11",
+      "[]",
+      "['SIGTERM']",
+      "['SIGINT', 'SIGTERM']",
+      "['SIGINT', 'SIGKILL']",
+      "missing-disable",
+      "reordered-controls",
+      "extra-control",
+      "missing-ack",
+      "incomplete-ack"
+    ]
+  },
+  "valid_sample_contract": {
+    "all_samples_in_control_envelope": true,
+    "all_samples_target_pid": true,
+    "first_sample_monotonic_ns": 20100000000,
+    "last_sample_monotonic_ns": 20200000000,
+    "reported_period_sum": 5000000,
+    "samples": 2,
+    "samples_by_tid": {
+      "1234": 1,
+      "1235": 1
+    }
+  },
+  "valid_stack": {
+    "callchain_frame_lines": 2,
+    "complete": true,
+    "lost_records": [],
+    "maximum_observed_frames": 2,
+    "samples_with_multiple_frames": 1,
+    "source_line_occurrences": 2
+  }
+}

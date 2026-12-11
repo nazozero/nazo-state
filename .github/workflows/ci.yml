@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - research/pr158-historical-cpu-profile-r2
+      - research/pr158-historical-cpu-profile-r3
   pull_request:
   workflow_dispatch:
 

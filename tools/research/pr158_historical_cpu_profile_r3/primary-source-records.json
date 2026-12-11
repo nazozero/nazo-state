@@ -1,0 +1,86 @@
+{
+  "schema": "pr158-profile-r3-primary-source-records",
+  "sources": [
+    {
+      "repository": "gregkh/linux",
+      "ref": "v7.0.14",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/builtin-record.c",
+      "git_blob": "60d7640683024275c4e385c7dc161949e18fb8fc",
+      "scope": "Read exact primary source through GitHub connector; package executable was not disassembled.",
+      "excerpts": [
+        {
+          "first_line": 682,
+          "last_line": 716,
+          "text": "static volatile sig_atomic_t signr = -1;\nstatic volatile sig_atomic_t child_finished;\n#ifdef HAVE_EVENTFD_SUPPORT\nstatic volatile sig_atomic_t done_fd = -1;\n#endif\n\nstatic void sig_handler(int sig)\n{\n\tif (sig == SIGCHLD)\n\t\tchild_finished = 1;\n\telse\n\t\tsignr = sig;\n\n\tdone = 1;\n#ifdef HAVE_EVENTFD_SUPPORT\n\tif (done_fd >= 0) {\n\t\tu64 tmp = 1;\n\t\tint orig_errno = errno;\n\n\t\t/*\n\t\t * It is possible for this signal handler to run after done is\n\t\t * checked in the main loop, but before the perf counter fds are\n\t\t * polled. If this happens, the poll() will continue to wait\n\t\t * even though done is set, and will only break out if either\n\t\t * another signal is received, or the counters are ready for\n\t\t * read. To ensure the poll() doesn't sleep when done is set,\n\t\t * use an eventfd (done_fd) to wake up the poll().\n\t\t */\n\t\tif (write(done_fd, &tmp, sizeof(tmp)) < 0)\n\t\t\tpr_err(\"failed to signal wakeup fd, error: %m\\n\");\n\n\t\terrno = orig_errno;\n\t}\n#endif // HAVE_EVENTFD_SUPPORT\n}\n"
+        },
+        {
+          "first_line": 724,
+          "last_line": 731,
+          "text": "static void record__sig_exit(void)\n{\n\tif (signr == -1)\n\t\treturn;\n\n\tsignal(signr, SIG_DFL);\n\traise(signr);\n}\n"
+        },
+        {
+          "first_line": 1835,
+          "last_line": 1863,
+          "text": "record__finish_output(struct record *rec)\n{\n\tint i;\n\tstruct perf_data *data = &rec->data;\n\tint fd = perf_data__fd(data);\n\n\tif (data->is_pipe) {\n\t\t/* Just to display approx. size */\n\t\tdata->file.size = rec->bytes_written;\n\t\treturn;\n\t}\n\n\trec->session->header.data_size += rec->bytes_written;\n\tdata->file.size = lseek(perf_data__fd(data), 0, SEEK_CUR);\n\tif (record__threads_enabled(rec)) {\n\t\tfor (i = 0; i < data->dir.nr; i++)\n\t\t\tdata->dir.files[i].size = lseek(data->dir.files[i].fd, 0, SEEK_CUR);\n\t}\n\n\t/* Buildid scanning disabled or build ID in kernel and synthesized map events. */\n\tif (!rec->no_buildid || !rec->no_buildid_cache) {\n\t\tprocess_buildids(rec);\n\n\t\tif (rec->buildid_all)\n\t\t\tperf_session__dsos_hit_all(rec->session);\n\t}\n\tperf_session__write_header(rec->session, rec->evlist, fd, true);\n\tperf_session__cache_build_ids(rec->session);\n}\n"
+        },
+        {
+          "first_line": 2440,
+          "last_line": 2444,
+          "text": "\tatexit(record__sig_exit);\n\tsignal(SIGCHLD, sig_handler);\n\tsignal(SIGINT, sig_handler);\n\tsignal(SIGTERM, sig_handler);\n\tsignal(SIGSEGV, sigsegv_handler);\n"
+        },
+        {
+          "first_line": 2888,
+          "last_line": 2960,
+          "text": "out_child:\n\trecord__stop_threads(rec);\n\trecord__mmap_read_all(rec, true);\nout_free_threads:\n\trecord__free_thread_data(rec);\n\tevlist__finalize_ctlfd(rec->evlist);\n\trecord__aio_mmap_read_sync(rec);\n\n\tif (rec->session->bytes_transferred && rec->session->bytes_compressed) {\n\t\tratio = (float)rec->session->bytes_transferred/(float)rec->session->bytes_compressed;\n\t\tenv->comp_ratio = ratio + 0.5;\n\t}\n\n\tif (forks) {\n\t\tint exit_status;\n\n\t\tif (!child_finished)\n\t\t\tkill(rec->evlist->workload.pid, SIGTERM);\n\n\t\twait(&exit_status);\n\n\t\tif (err < 0)\n\t\t\tstatus = err;\n\t\telse if (WIFEXITED(exit_status))\n\t\t\tstatus = WEXITSTATUS(exit_status);\n\t\telse if (WIFSIGNALED(exit_status))\n\t\t\tsignr = WTERMSIG(exit_status);\n\t} else\n\t\tstatus = err;\n\n\tif (rec->off_cpu)\n\t\trec->bytes_written += off_cpu_write(rec->session);\n\n\trecord__read_lost_samples(rec);\n\t/* this will be recalculated during process_buildids() */\n\trec->samples = 0;\n\n\tif (!err) {\n\t\trecord__synthesize(rec, true);\n\t\tif (!rec->timestamp_filename) {\n\t\t\trecord__finish_output(rec);\n\t\t} else {\n\t\t\tfd = record__switch_output(rec, true);\n\t\t\tif (fd < 0) {\n\t\t\t\tstatus = fd;\n\t\t\t\tgoto out_delete_session;\n\t\t\t}\n\t\t}\n\t}\n\n\tperf_hooks__invoke_record_end();\n\n\tif (!err && !quiet) {\n\t\tchar samples[128];\n\t\tconst char *postfix = rec->timestamp_filename ?\n\t\t\t\t\t\".<timestamp>\" : \"\";\n\n\t\tif (rec->samples && !rec->opts.full_auxtrace)\n\t\t\tscnprintf(samples, sizeof(samples),\n\t\t\t\t  \" (%\" PRIu64 \" samples)\", rec->samples);\n\t\telse\n\t\t\tsamples[0] = '\\0';\n\n\t\tfprintf(stderr,\t\"[ perf record: Captured and wrote %.3f MB %s%s%s\",\n\t\t\tperf_data__size(data) / 1024.0 / 1024.0,\n\t\t\tdata->path, postfix, samples);\n\t\tif (ratio) {\n\t\t\tfprintf(stderr,\t\", compressed (original %.3f MB, ratio is %.3f)\",\n\t\t\t\t\trec->session->bytes_transferred / 1024.0 / 1024.0,\n\t\t\t\t\tratio);\n\t\t}\n\t\tfprintf(stderr, \" ]\\n\");\n\t}\n"
+        }
+      ]
+    },
+    {
+      "repository": "gregkh/linux",
+      "ref": "v7.0.14",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/header.h",
+      "git_blob": "cc40ac796f52644b09c4771c0fd34f6c3c2c46d2",
+      "scope": "Read exact primary source through GitHub connector; package executable was not disassembled.",
+      "excerpts": [
+        {
+          "first_line": 67,
+          "last_line": 95,
+          "text": "struct perf_file_section {\n\tu64 offset;\n\tu64 size;\n};\n\n/**\n * struct perf_file_header: Header representation on disk.\n */\nstruct perf_file_header {\n\t/** @magic: Holds \"PERFILE2\". */\n\tu64\t\t\t\tmagic;\n\t/** @size: Size of this header - sizeof(struct perf_file_header). */\n\tu64\t\t\t\tsize;\n\t/**\n\t * @attr_size: Size of attrs entries - sizeof(struct perf_event_attr) +\n\t * sizeof(struct perf_file_section).\n\t */\n\tu64\t\t\t\tattr_size;\n\t/** @attrs: Offset and size of file section holding attributes. */\n\tstruct perf_file_section\tattrs;\n\t/** @data: Offset and size of file section holding regular event data. */\n\tstruct perf_file_section\tdata;\n\t/** @event_types: Ignored. */\n\tstruct perf_file_section\tevent_types;\n\t/**\n\t * @adds_features: Bitmap of features. The features are immediately after the data section.\n\t */\n\tDECLARE_BITMAP(adds_features, HEADER_FEAT_BITS);\n};\n"
+        }
+      ]
+    },
+    {
+      "repository": "gregkh/linux",
+      "ref": "v7.0.14",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/util/header.c",
+      "git_blob": "9142a8ba401957c618ca15cf88c235dd10ac4971",
+      "scope": "Read exact primary source through GitHub connector; package executable was not disassembled.",
+      "excerpts": [
+        {
+          "first_line": 4317,
+          "last_line": 4338,
+          "text": "\tif (header->size > header->attrs.offset) {\n\t\tpr_err(\"Perf file header corrupt: header overlaps attrs\\n\");\n\t\treturn -1;\n\t}\n\n\tif (header->size > header->data.offset) {\n\t\tpr_err(\"Perf file header corrupt: header overlaps data\\n\");\n\t\treturn -1;\n\t}\n\n\tif ((header->attrs.offset <= header->data.offset &&\n\t     header->attrs.offset + header->attrs.size > header->data.offset) ||\n\t    (header->attrs.offset > header->data.offset &&\n\t     header->data.offset + header->data.size > header->attrs.offset)) {\n\t\tpr_err(\"Perf file header corrupt: Attributes and data overlap\\n\");\n\t\treturn -1;\n\t}\n\n\tif (header->size != sizeof(*header)) {\n\t\t/* Support the previous format */\n\t\tif (header->size == offsetof(typeof(*header), adds_features))\n\t\t\tbitmap_zero(header->adds_features, HEADER_FEAT_BITS);\n"
+        },
+        {
+          "first_line": 4574,
+          "last_line": 4590,
+          "text": "\t/*\n\t * Sanity check that perf.data was written cleanly; data size is\n\t * initialized to 0 and updated only if the on_exit function is run.\n\t * If data size is still 0 then the file contains only partial\n\t * information.  Just warn user and process it as much as it can.\n\t */\n\tif (f_header.data.size == 0) {\n\t\tpr_warning(\"WARNING: The %s file's data size field is 0 which is unexpected.\\n\"\n\t\t\t   \"Was the 'perf record' command properly terminated?\\n\",\n\t\t\t   data->file.path);\n\t}\n\n\tif (f_header.attr_size == 0) {\n\t\tpr_err(\"ERROR: The %s file's attr size field is 0 which is unexpected.\\n\"\n\t\t       \"Was the 'perf record' command properly terminated?\\n\",\n\t\t       data->file.path);\n\t\treturn -EINVAL;\n"
+        }
+      ]
+    },
+    {
+      "repository": "gregkh/linux",
+      "ref": "v7.0.14",
+      "url": "https://github.com/gregkh/linux/blob/v7.0.14/tools/perf/Documentation/perf.data-file-format.txt",
+      "git_blob": "0e4d0ecc9e12511d73ec1d087b8975abf5068998",
+      "scope": "Read exact primary source through GitHub connector; package executable was not disassembled.",
+      "excerpts": [
+        {
+          "first_line": 1,
+          "last_line": 49,
+          "text": "perf.data format\n\nUptodate as of v4.7\n\nThis document describes the on-disk perf.data format, generated by perf record\nor perf inject and consumed by the other perf tools.\n\nOn a high level perf.data contains the events generated by the PMUs, plus metadata.\n\nAll fields are in native-endian of the machine that generated the perf.data.\n\nWhen perf is writing to a pipe it uses a special version of the file\nformat that does not rely on seeking to adjust data offsets.  This\nformat is described in \"Pipe-mode data\" section. The pipe data version can be\naugmented with additional events using perf inject.\n\nThe file starts with a perf_header:\n\nstruct perf_header {\n\tchar magic[8];\t\t/* PERFILE2 */\n\tuint64_t size;\t\t/* size of the header */\n\tuint64_t attr_size;\t/* size of an attribute in attrs */\n\tstruct perf_file_section attrs;\n\tstruct perf_file_section data;\n\tstruct perf_file_section event_types;\n\tuint64_t flags;\n\tuint64_t flags1[3];\n};\n\nThe magic number identifies the perf file and the version. Current perf versions\nuse PERFILE2. Old perf versions generated a version 1 format (PERFFILE). Version 1\nis not described here. The magic number also identifies the endian. When the\nmagic value is 64bit byte swapped compared the file is in non-native\nendian.\n\nA perf_file_section contains a pointer to another section of the perf file.\nThe header contains three such pointers: for attributes, data and event types.\n\nstruct perf_file_section {\n\tuint64_t offset;\t/* offset from start of file */\n\tuint64_t size;\t\t/* size of the section */\n};\n\nFlags section:\n\nFor each of the optional features a perf_file_section is placed after the data\nsection if the feature bit is set in the perf_header flags bitset. The\nrespective perf_file_section points to the data of the additional header and\ndefines its size.\n"
+        }
+      ]
+    }
+  ]
+}
