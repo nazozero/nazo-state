@@ -27,6 +27,10 @@ pub(crate) const STALE_ERROR: &str =
 #[path = "follower_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "follower_shutdown_tests.rs"]
+mod shutdown_tests;
+
 #[cfg(all(test, feature = "cluster"))]
 pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
     tests::with_rejected_transport(run)
@@ -413,6 +417,8 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
                         backend.with_engine(|backend| {
                             while shared.follower.state.lock().unwrap().epoch == epoch {
                                 let result = receive(backend, &shared, addr, port, epoch);
+                                #[cfg(test)]
+                                shutdown_tests::record_receive_result(&result);
                                 let mut state = shared.follower.state.lock().unwrap();
                                 if state.epoch != epoch {
                                     break;
