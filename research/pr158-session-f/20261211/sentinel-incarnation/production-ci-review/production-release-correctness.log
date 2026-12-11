@@ -1,0 +1,955 @@
+﻿2026-12-11T12:14:06.9050749Z Current runner version: '2.338.2'
+2026-12-11T12:14:06.9079683Z ##[group]Runner Image Provisioner
+2026-12-11T12:14:06.9080684Z Hosted Compute Agent
+2026-12-11T12:14:06.9081401Z Version: 20261111.635
+2026-12-11T12:14:06.9082195Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T12:14:06.9083097Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T12:14:06.9084118Z Worker ID: {7288c818-94f6-4815-8acf-c1d234e4b596}
+2026-12-11T12:14:06.9085003Z Region: eastus2
+2026-12-11T12:14:06.9085664Z Cloud: Azure
+2026-12-11T12:14:06.9086335Z ##[endgroup]
+2026-12-11T12:14:06.9087920Z ##[group]Operating System
+2026-12-11T12:14:06.9088841Z Ubuntu
+2026-12-11T12:14:06.9089487Z 26.04.1
+2026-12-11T12:14:06.9090214Z LTS
+2026-12-11T12:14:06.9090855Z ##[endgroup]
+2026-12-11T12:14:06.9091974Z ##[group]Runner Image
+2026-12-11T12:14:06.9092721Z Image: ubuntu-26.04
+2026-12-11T12:14:06.9093758Z Version: 20261129.15.1
+2026-12-11T12:14:06.9095341Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T12:14:06.9097383Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T12:14:06.9098623Z ##[endgroup]
+2026-12-11T12:14:06.9100124Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T12:14:06.9102489Z Contents: read
+2026-12-11T12:14:06.9103498Z Metadata: read
+2026-12-11T12:14:06.9104196Z ##[endgroup]
+2026-12-11T12:14:06.9106986Z Secret source: Actions
+2026-12-11T12:14:06.9108082Z Cache mode: write
+2026-12-11T12:14:06.9109237Z Prepare workflow directory
+2026-12-11T12:14:06.9538518Z Prepare all required actions
+2026-12-11T12:14:06.9596925Z Getting action download info
+2026-12-11T12:14:07.2993054Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T12:14:07.3787913Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-11T12:14:07.4769576Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-11T12:14:07.6842878Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-11T12:14:07.9429617Z Complete job name: release-correctness
+2026-12-11T12:14:08.0158961Z ##[group]Run actions/checkout@v4
+2026-12-11T12:14:08.0159712Z with:
+2026-12-11T12:14:08.0160124Z   persist-credentials: false
+2026-12-11T12:14:08.0160605Z   repository: nazozero/nazo-state
+2026-12-11T12:14:08.0164375Z   token: ***
+2026-12-11T12:14:08.0164787Z   ssh-strict: true
+2026-12-11T12:14:08.0165186Z   ssh-user: git
+2026-12-11T12:14:08.0165576Z   clean: true
+2026-12-11T12:14:08.0165983Z   sparse-checkout-cone-mode: true
+2026-12-11T12:14:08.0166456Z   fetch-depth: 1
+2026-12-11T12:14:08.0166856Z   fetch-tags: false
+2026-12-11T12:14:08.0167252Z   show-progress: true
+2026-12-11T12:14:08.0167652Z   lfs: false
+2026-12-11T12:14:08.0168019Z   submodules: false
+2026-12-11T12:14:08.0168425Z   set-safe-directory: true
+2026-12-11T12:14:08.0168865Z   allow-unsafe-pr-checkout: false
+2026-12-11T12:14:08.0169552Z env:
+2026-12-11T12:14:08.0170173Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:08.0170838Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:08.0171297Z ##[endgroup]
+2026-12-11T12:14:08.3072474Z Syncing repository: nazozero/nazo-state
+2026-12-11T12:14:08.3075150Z ##[group]Getting Git version info
+2026-12-11T12:14:08.3076026Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T12:14:08.3077270Z [command]/usr/bin/git version
+2026-12-11T12:14:08.3078003Z git version 2.56.1
+2026-12-11T12:14:08.3091375Z ##[endgroup]
+2026-12-11T12:14:08.3114754Z Temporarily overriding HOME='/home/runner/work/_temp/af88921d-3470-485c-a77e-0f7216f321c7' before making global git config changes
+2026-12-11T12:14:08.3117384Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T12:14:08.3120674Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T12:14:08.3179106Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T12:14:08.3182545Z ##[group]Initializing the repository
+2026-12-11T12:14:08.3186959Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T12:14:08.3271268Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T12:14:08.3273934Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T12:14:08.3276294Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T12:14:08.3278238Z hint: call:
+2026-12-11T12:14:08.3279395Z hint:
+2026-12-11T12:14:08.3280811Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T12:14:08.3282444Z hint:
+2026-12-11T12:14:08.3284949Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T12:14:08.3287601Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T12:14:08.3289742Z hint:
+2026-12-11T12:14:08.3290991Z hint: 	git branch -m <name>
+2026-12-11T12:14:08.3292353Z hint:
+2026-12-11T12:14:08.3294317Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T12:14:08.3297307Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T12:14:08.3302395Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T12:14:08.3433946Z ##[endgroup]
+2026-12-11T12:14:08.3436699Z ##[group]Disabling automatic garbage collection
+2026-12-11T12:14:08.3438865Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T12:14:08.3443804Z ##[endgroup]
+2026-12-11T12:14:08.3446126Z ##[group]Setting up auth
+2026-12-11T12:14:08.3448452Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T12:14:08.3482074Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T12:14:08.4020793Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T12:14:08.4054952Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T12:14:08.4288416Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T12:14:08.4317831Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T12:14:08.4551691Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T12:14:08.4587296Z ##[endgroup]
+2026-12-11T12:14:08.4588711Z ##[group]Fetching the repository
+2026-12-11T12:14:08.4595757Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +83d3524db8f5baa29acd6bff16f3df7a8d0da430:refs/remotes/origin/research/pr158-session-f-sentinel-incarnation-fix-20261211
+2026-12-11T12:14:12.4139816Z From https://github.com/nazozero/nazo-state
+2026-12-11T12:14:12.4140848Z  * [new ref]         83d3524db8f5baa29acd6bff16f3df7a8d0da430 -> origin/research/pr158-session-f-sentinel-incarnation-fix-20261211
+2026-12-11T12:14:12.4149127Z ##[endgroup]
+2026-12-11T12:14:12.4149754Z ##[group]Determining the checkout info
+2026-12-11T12:14:12.4152199Z ##[endgroup]
+2026-12-11T12:14:12.4157508Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T12:14:12.4202586Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T12:14:12.4228777Z ##[group]Checking out the ref
+2026-12-11T12:14:12.4232734Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-f-sentinel-incarnation-fix-20261211 refs/remotes/origin/research/pr158-session-f-sentinel-incarnation-fix-20261211
+2026-12-11T12:14:12.9517485Z Switched to a new branch 'research/pr158-session-f-sentinel-incarnation-fix-20261211'
+2026-12-11T12:14:12.9520565Z branch 'research/pr158-session-f-sentinel-incarnation-fix-20261211' set up to track 'origin/research/pr158-session-f-sentinel-incarnation-fix-20261211'.
+2026-12-11T12:14:12.9555086Z ##[endgroup]
+2026-12-11T12:14:12.9597682Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T12:14:12.9619670Z 83d3524db8f5baa29acd6bff16f3df7a8d0da430
+2026-12-11T12:14:12.9627847Z ##[group]Removing auth
+2026-12-11T12:14:12.9630705Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T12:14:12.9657624Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T12:14:12.9891842Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T12:14:12.9911633Z http.https://github.com/.extraheader
+2026-12-11T12:14:12.9918013Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T12:14:12.9945973Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T12:14:13.0172552Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T12:14:13.0198707Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T12:14:13.0424531Z ##[endgroup]
+2026-12-11T12:14:13.0716796Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-11T12:14:13.0717062Z with:
+2026-12-11T12:14:13.0717248Z   toolchain: 1.100.0
+2026-12-11T12:14:13.0717432Z env:
+2026-12-11T12:14:13.0717714Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:13.0718060Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:13.0718269Z ##[endgroup]
+2026-12-11T12:14:13.0769482Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T12:14:13.0814425Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T12:14:13.0814767Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T12:14:13.0815222Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T12:14:13.0815680Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T12:14:13.0815939Z [36;1m  exit 1[0m
+2026-12-11T12:14:13.0816261Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T12:14:13.0816613Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T12:14:13.0817046Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:13.0817448Z [36;1m  else[0m
+2026-12-11T12:14:13.0817782Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:13.0818149Z [36;1m  fi[0m
+2026-12-11T12:14:13.0818406Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T12:14:13.0818823Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:13.0819201Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T12:14:13.0819612Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:13.0820014Z [36;1melse[0m
+2026-12-11T12:14:13.0820197Z [36;1m  delimiter=EOF[0m
+2026-12-11T12:14:13.0820458Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T12:14:13.0820869Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:13.0821203Z [36;1mfi[0m
+2026-12-11T12:14:13.0855471Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:13.0855780Z env:
+2026-12-11T12:14:13.0856113Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:13.0856445Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:13.0856635Z   toolchain: 1.100.0
+2026-12-11T12:14:13.0856824Z ##[endgroup]
+2026-12-11T12:14:13.0949416Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=17]
+2026-12-11T12:14:13.0953099Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T12:14:13.0980646Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T12:14:13.0981044Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T12:14:13.1008565Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:13.1008850Z env:
+2026-12-11T12:14:13.1009132Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:13.1009476Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:13.1009664Z ##[endgroup]
+2026-12-11T12:14:13.1061805Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=10]
+2026-12-11T12:14:13.1063836Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T12:14:13.1087128Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T12:14:13.1087443Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T12:14:13.1088212Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T12:14:13.1088803Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T12:14:13.1089049Z [36;1mfi[0m
+2026-12-11T12:14:13.1115215Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:13.1115541Z env:
+2026-12-11T12:14:13.1115834Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:13.1116177Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:13.1116381Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:13.1116608Z ##[endgroup]
+2026-12-11T12:14:13.1166200Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=10]
+2026-12-11T12:14:13.1167994Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T12:14:13.1173000Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T12:14:13.1184424Z ##[start-action display=rustup toolchain install 1.100.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T12:14:13.1201207Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T12:14:13.1201748Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T12:14:13.1202117Z [36;1mflags=()[0m
+2026-12-11T12:14:13.1202363Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T12:14:13.1202712Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T12:14:13.1203130Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T12:14:13.1203705Z [36;1mlog=$(mktemp)[0m
+2026-12-11T12:14:13.1203914Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T12:14:13.1204141Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T12:14:13.1204611Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T12:14:13.1205055Z [36;1m    break[0m
+2026-12-11T12:14:13.1205239Z [36;1m  else[0m
+2026-12-11T12:14:13.1205420Z [36;1m    status=$?[0m
+2026-12-11T12:14:13.1205609Z [36;1m  fi[0m
+2026-12-11T12:14:13.1205855Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T12:14:13.1206301Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T12:14:13.1206845Z [36;1m    exit "$status"[0m
+2026-12-11T12:14:13.1207044Z [36;1m  fi[0m
+2026-12-11T12:14:13.1207336Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T12:14:13.1207672Z [36;1m  sleep 30[0m
+2026-12-11T12:14:13.1207855Z [36;1mdone[0m
+2026-12-11T12:14:13.1235581Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:13.1235865Z env:
+2026-12-11T12:14:13.1236144Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:13.1236480Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:13.1236681Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:13.1236905Z   toolchain: 1.100.0
+2026-12-11T12:14:13.1237091Z   targets: 
+2026-12-11T12:14:13.1237257Z   components: 
+2026-12-11T12:14:13.1237442Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T12:14:13.1237655Z ##[endgroup]
+2026-12-11T12:14:13.1671460Z info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T12:14:13.3387571Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T12:14:13.3388013Z info: downloading 3 components
+2026-12-11T12:14:20.7779846Z 
+2026-12-11T12:14:20.7841841Z   1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T12:14:20.7842237Z 
+2026-12-11T12:14:20.8048473Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7686]
+2026-12-11T12:14:20.8054802Z ##[start-action display=rustup default 1.100.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T12:14:20.8070508Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T12:14:20.8070855Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T12:14:20.8098974Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.8099253Z env:
+2026-12-11T12:14:20.8099534Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.8099879Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.8100084Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.8100298Z   toolchain: 1.100.0
+2026-12-11T12:14:20.8100479Z ##[endgroup]
+2026-12-11T12:14:20.8181574Z info: using existing install for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T12:14:20.8202346Z info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T12:14:20.8202655Z 
+2026-12-11T12:14:20.8247027Z   1.100.0-x86_64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T12:14:20.8247336Z 
+2026-12-11T12:14:20.8254264Z info: note that the toolchain '1.100.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/nazo-state/nazo-state/rust-toolchain.toml')
+2026-12-11T12:14:20.8262099Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=20]
+2026-12-11T12:14:20.8265417Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T12:14:20.8280553Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T12:14:20.8281246Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T12:14:20.8281820Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T12:14:20.8282246Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T12:14:20.8308575Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.8308861Z env:
+2026-12-11T12:14:20.8309147Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.8309487Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.8309690Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.8309908Z   toolchain: 1.100.0
+2026-12-11T12:14:20.8310092Z ##[endgroup]
+2026-12-11T12:14:20.8587952Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=32]
+2026-12-11T12:14:20.8590168Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T12:14:20.8606143Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T12:14:20.8606457Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T12:14:20.8606734Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T12:14:20.8606978Z [36;1mfi[0m
+2026-12-11T12:14:20.8634311Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.8634608Z env:
+2026-12-11T12:14:20.8634891Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.8635232Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.8635433Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.8635652Z ##[endgroup]
+2026-12-11T12:14:20.8681953Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T12:14:20.8683895Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T12:14:20.8703618Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T12:14:20.8703912Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T12:14:20.8704187Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T12:14:20.8704434Z [36;1mfi[0m
+2026-12-11T12:14:20.8728090Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.8728382Z env:
+2026-12-11T12:14:20.8728813Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.8729144Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.8729344Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.8729567Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:20.8729753Z ##[endgroup]
+2026-12-11T12:14:20.8773904Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=8]
+2026-12-11T12:14:20.8776469Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T12:14:20.8791764Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T12:14:20.8792187Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T12:14:20.8792748Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T12:14:20.8793551Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T12:14:20.8794031Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T12:14:20.8794482Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T12:14:20.8794920Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T12:14:20.8795387Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T12:14:20.8795801Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T12:14:20.8796086Z [36;1m  fi[0m
+2026-12-11T12:14:20.8796253Z [36;1mfi[0m
+2026-12-11T12:14:20.8819827Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.8820095Z env:
+2026-12-11T12:14:20.8820373Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.8820695Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.8820894Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.8821129Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:20.8821333Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:20.8821532Z   toolchain: 1.100.0
+2026-12-11T12:14:20.8821715Z ##[endgroup]
+2026-12-11T12:14:20.9063821Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=28]
+2026-12-11T12:14:20.9067160Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T12:14:20.9082543Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T12:14:20.9083157Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T12:14:20.9083821Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T12:14:20.9084202Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T12:14:20.9084463Z [36;1mfi[0m
+2026-12-11T12:14:20.9111498Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.9111770Z env:
+2026-12-11T12:14:20.9112046Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.9112372Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.9112567Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.9112788Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:20.9112976Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:20.9113310Z   toolchain: 1.100.0
+2026-12-11T12:14:20.9113502Z ##[endgroup]
+2026-12-11T12:14:20.9254035Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T12:14:20.9257609Z ##[start-action display=rustc +1.100.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T12:14:20.9271965Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T12:14:20.9272264Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T12:14:20.9296765Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T12:14:20.9297036Z env:
+2026-12-11T12:14:20.9297470Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.9297799Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.9298000Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.9298219Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:20.9298405Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:20.9298600Z   toolchain: 1.100.0
+2026-12-11T12:14:20.9298785Z ##[endgroup]
+2026-12-11T12:14:20.9428665Z rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T12:14:20.9428924Z binary: rustc
+2026-12-11T12:14:20.9429222Z commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T12:14:20.9429519Z commit-date: 2026-11-09
+2026-12-11T12:14:20.9429827Z host: x86_64-unknown-linux-gnu
+2026-12-11T12:14:20.9430077Z release: 1.100.0
+2026-12-11T12:14:20.9434140Z LLVM version: 23.1.5
+2026-12-11T12:14:20.9442531Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T12:14:20.9531856Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-11T12:14:20.9532096Z with:
+2026-12-11T12:14:20.9532280Z   cache-on-failure: true
+2026-12-11T12:14:20.9532484Z   prefix-key: v0-rust
+2026-12-11T12:14:20.9532679Z   add-job-id-key: true
+2026-12-11T12:14:20.9532890Z   add-rust-environment-hash-key: true
+2026-12-11T12:14:20.9533117Z   cache-targets: true
+2026-12-11T12:14:20.9533523Z   cache-all-crates: false
+2026-12-11T12:14:20.9533732Z   cache-workspace-crates: false
+2026-12-11T12:14:20.9533952Z   save-if: true
+2026-12-11T12:14:20.9534131Z   cache-provider: github
+2026-12-11T12:14:20.9534319Z   cache-bin: true
+2026-12-11T12:14:20.9534489Z   lookup-only: false
+2026-12-11T12:14:20.9534671Z   cmd-format: {0}
+2026-12-11T12:14:20.9534836Z env:
+2026-12-11T12:14:20.9535098Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:20.9535418Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:20.9535607Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:20.9535844Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:20.9536032Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:20.9536222Z ##[endgroup]
+2026-12-11T12:14:22.2740501Z ##[group]Cache Configuration
+2026-12-11T12:14:22.2740930Z Cache Provider:
+2026-12-11T12:14:22.2741186Z     github
+2026-12-11T12:14:22.2741400Z Workspaces:
+2026-12-11T12:14:22.2741617Z     /home/runner/work/nazo-state/nazo-state
+2026-12-11T12:14:22.2741868Z Cache Paths:
+2026-12-11T12:14:22.2742055Z     /home/runner/.cargo/bin
+2026-12-11T12:14:22.2742660Z     /home/runner/.cargo/.crates.toml
+2026-12-11T12:14:22.2743004Z     /home/runner/.cargo/.crates2.json
+2026-12-11T12:14:22.2743464Z     /home/runner/.cargo/registry
+2026-12-11T12:14:22.2743776Z     /home/runner/.cargo/git
+2026-12-11T12:14:22.2744116Z     /home/runner/work/nazo-state/nazo-state/target
+2026-12-11T12:14:22.2744486Z Restore Key:
+2026-12-11T12:14:22.2744789Z     v0-rust-release-correctness-Linux-x64-ee0dbc4f
+2026-12-11T12:14:22.2745043Z Cache Key:
+2026-12-11T12:14:22.2745298Z     v0-rust-release-correctness-Linux-x64-ee0dbc4f-e20c5c3c
+2026-12-11T12:14:22.2745675Z .. Prefix:
+2026-12-11T12:14:22.2745994Z   - v0-rust-release-correctness-Linux-x64
+2026-12-11T12:14:22.2746468Z .. Environment considered:
+2026-12-11T12:14:22.2747017Z   - Rust Versions:
+2026-12-11T12:14:22.2747427Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T12:14:22.2747936Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T12:14:22.2748396Z   - CARGO_BUILD_JOBS
+2026-12-11T12:14:22.2748668Z   - CARGO_HOME
+2026-12-11T12:14:22.2748966Z   - CARGO_INCREMENTAL
+2026-12-11T12:14:22.2749300Z   - CARGO_TERM_COLOR
+2026-12-11T12:14:22.2749593Z .. Lockfiles considered:
+2026-12-11T12:14:22.2749925Z   - /home/runner/work/nazo-state/nazo-state/Cargo.lock
+2026-12-11T12:14:22.2750292Z   - /home/runner/work/nazo-state/nazo-state/Cargo.toml
+2026-12-11T12:14:22.2750817Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io/Cargo.toml
+2026-12-11T12:14:22.2751352Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries/Cargo.toml
+2026-12-11T12:14:22.2752013Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-regex/Cargo.toml
+2026-12-11T12:14:22.2752800Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal/Cargo.toml
+2026-12-11T12:14:22.2753519Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence/Cargo.toml
+2026-12-11T12:14:22.2764744Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml
+2026-12-11T12:14:22.2765356Z   - /home/runner/work/nazo-state/nazo-state/rust-toolchain.toml
+2026-12-11T12:14:22.2765942Z ##[endgroup]
+2026-12-11T12:14:22.2766087Z 
+2026-12-11T12:14:22.2766166Z ... Restoring cache ...
+2026-12-11T12:14:22.3423370Z No cache found.
+2026-12-11T12:14:22.3534424Z ##[group]Run python3 tools/source_manifest.py check
+2026-12-11T12:14:22.3534754Z [36;1mpython3 tools/source_manifest.py check[0m
+2026-12-11T12:14:22.3564078Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:14:22.3564302Z env:
+2026-12-11T12:14:22.3564588Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:22.3564923Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:22.3565127Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:22.3565352Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:22.3565546Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:22.3565747Z   CACHE_ON_FAILURE: true
+2026-12-11T12:14:22.3565945Z ##[endgroup]
+2026-12-11T12:14:22.6076537Z {
+2026-12-11T12:14:22.6076861Z   "passed": true,
+2026-12-11T12:14:22.6077161Z   "files": 2492,
+2026-12-11T12:14:22.6077422Z   "failures": []
+2026-12-11T12:14:22.6077622Z }
+2026-12-11T12:14:22.6176792Z ##[group]Run python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
+2026-12-11T12:14:22.6177434Z [36;1mpython3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"[0m
+2026-12-11T12:14:22.6205859Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:14:22.6206078Z env:
+2026-12-11T12:14:22.6206361Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:14:22.6206702Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:14:22.6206902Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:14:22.6207122Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:14:22.6207316Z   CARGO_TERM_COLOR: always
+2026-12-11T12:14:22.6207522Z   CACHE_ON_FAILURE: true
+2026-12-11T12:14:22.6207715Z ##[endgroup]
+2026-12-11T12:14:22.6741525Z [1m[92m    Updating[0m crates.io index
+2026-12-11T12:14:22.6774197Z release-observe {"phase": "running", "utc": "2026-12-11T12:14:22.657002+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "97852", "vsz_kib": "274269656", "elapsed": "00:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t   97852 kB\nVmRSS:\t   97852 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "145064", "vsz_kib": "274441580", "elapsed": "00:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  145064 kB\nVmRSS:\t  145064 kB\nThreads:\t18"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "00:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13032", "vsz_kib": "103852", "elapsed": "00:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13176 kB\nVmRSS:\t   13176 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "R", "rss_kib": "14628", "vsz_kib": "32876", "elapsed": "00:00", "command": "cargo", "status": "State:\tR (running)\nVmPeak:\t   33268 kB\nVmHWM:\t   15004 kB\nVmRSS:\t   15004 kB\nThreads:\t1"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "1548496896", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "2250436608", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 62917611520 92059283456  41% /"}
+2026-12-11T12:14:23.0958201Z [1m[92m Downloading[0m crates ...
+2026-12-11T12:14:23.1488811Z [1m[92m  Downloaded[0m approx v0.5.1
+2026-12-11T12:14:23.1505889Z [1m[92m  Downloaded[0m autocfg v1.5.1
+2026-12-11T12:14:23.1536801Z [1m[92m  Downloaded[0m sif-itree v0.4.1
+2026-12-11T12:14:23.1545810Z [1m[92m  Downloaded[0m ahash v0.8.12
+2026-12-11T12:14:23.1570151Z [1m[92m  Downloaded[0m embedded-io v0.4.0
+2026-12-11T12:14:23.1582824Z [1m[92m  Downloaded[0m i_float v1.16.0
+2026-12-11T12:14:23.1600160Z [1m[92m  Downloaded[0m embedded-io v0.6.1
+2026-12-11T12:14:23.1609263Z [1m[92m  Downloaded[0m float_next_after v2.0.0
+2026-12-11T12:14:23.1618666Z [1m[92m  Downloaded[0m ciborium-io v0.2.2
+2026-12-11T12:14:23.1623823Z [1m[92m  Downloaded[0m sha2 v0.10.9
+2026-12-11T12:14:23.1643936Z [1m[92m  Downloaded[0m byteorder v1.5.1
+2026-12-11T12:14:23.1655710Z [1m[92m  Downloaded[0m enum-iterator-derive v1.5.0
+2026-12-11T12:14:23.1660924Z [1m[92m  Downloaded[0m foldhash v0.2.0
+2026-12-11T12:14:23.1670298Z [1m[92m  Downloaded[0m arc-swap v1.9.5
+2026-12-11T12:14:23.1700758Z [1m[92m  Downloaded[0m equivalent v1.0.3
+2026-12-11T12:14:23.1709004Z [1m[92m  Downloaded[0m postcard v1.2.0
+2026-12-11T12:14:23.1729218Z [1m[92m  Downloaded[0m base64 v0.22.1
+2026-12-11T12:14:23.1759006Z [1m[92m  Downloaded[0m aho-corasick v1.1.5
+2026-12-11T12:14:23.1800371Z [1m[92m  Downloaded[0m ciborium v0.2.2
+2026-12-11T12:14:23.1818795Z [1m[92m  Downloaded[0m enum-iterator v2.3.0
+2026-12-11T12:14:23.1826486Z [1m[92m  Downloaded[0m geographiclib-rs v0.2.7
+2026-12-11T12:14:23.1839132Z [1m[92m  Downloaded[0m ciborium-ll v0.2.2
+2026-12-11T12:14:23.1848661Z [1m[92m  Downloaded[0m bitflags v2.13.2
+2026-12-11T12:14:23.1883719Z [1m[92m  Downloaded[0m serde_json_path_macros_internal v0.1.2
+2026-12-11T12:14:23.1893676Z [1m[92m  Downloaded[0m digest v0.10.7
+2026-12-11T12:14:23.1907409Z [1m[92m  Downloaded[0m hashbrown v0.17.2
+2026-12-11T12:14:23.1951737Z [1m[92m  Downloaded[0m geo-types v0.7.21
+2026-12-11T12:14:23.1972212Z [1m[92m  Downloaded[0m hash32 v0.3.1
+2026-12-11T12:14:23.1983861Z [1m[92m  Downloaded[0m bson v2.15.0
+2026-12-11T12:14:23.2028520Z [1m[92m  Downloaded[0m sha1 v0.10.7
+2026-12-11T12:14:23.2041022Z [1m[92m  Downloaded[0m bytemuck v1.25.2
+2026-12-11T12:14:23.2079628Z [1m[92m  Downloaded[0m i_key_sort v0.10.3
+2026-12-11T12:14:23.2102331Z [1m[92m  Downloaded[0m rand v0.10.5
+2026-12-11T12:14:23.2134256Z [1m[92m  Downloaded[0m cpufeatures v0.2.17
+2026-12-11T12:14:23.2145097Z [1m[92m  Downloaded[0m deranged v0.5.9
+2026-12-11T12:14:23.2156533Z [1m[92m  Downloaded[0m libm v0.2.16
+2026-12-11T12:14:23.2240821Z [1m[92m  Downloaded[0m serde_bytes v0.11.19
+2026-12-11T12:14:23.2252720Z [1m[92m  Downloaded[0m block-buffer v0.10.4
+2026-12-11T12:14:23.2260966Z [1m[92m  Downloaded[0m rtrb v0.3.5
+2026-12-11T12:14:23.2276046Z [1m[92m  Downloaded[0m rand_pcg v0.10.3
+2026-12-11T12:14:23.2286938Z [1m[92m  Downloaded[0m itoa v1.0.19
+2026-12-11T12:14:23.2297707Z [1m[92m  Downloaded[0m zerocopy-derive v0.8.64
+2026-12-11T12:14:23.2393729Z [1m[92m  Downloaded[0m crypto-common v0.1.7
+2026-12-11T12:14:23.2400622Z [1m[92m  Downloaded[0m either v1.19.0
+2026-12-11T12:14:23.2411727Z [1m[92m  Downloaded[0m lock_api v0.5.0
+2026-12-11T12:14:23.2425386Z [1m[92m  Downloaded[0m memchr v2.8.4
+2026-12-11T12:14:23.2467674Z [1m[92m  Downloaded[0m funty v2.0.0
+2026-12-11T12:14:23.2473635Z [1m[92m  Downloaded[0m powerfmt v0.2.1
+2026-12-11T12:14:23.2483118Z [1m[92m  Downloaded[0m rand_core v0.10.1
+2026-12-11T12:14:23.2495580Z [1m[92m  Downloaded[0m thiserror-impl v2.0.21
+2026-12-11T12:14:23.2506508Z [1m[92m  Downloaded[0m hex v0.4.3
+2026-12-11T12:14:23.2518395Z [1m[92m  Downloaded[0m i_tree v0.18.0
+2026-12-11T12:14:23.2538220Z [1m[92m  Downloaded[0m rand_core v0.9.5
+2026-12-11T12:14:23.2548063Z [1m[92m  Downloaded[0m time-core v0.1.9
+2026-12-11T12:14:23.2556834Z [1m[92m  Downloaded[0m num-conv v0.2.2
+2026-12-11T12:14:23.2563038Z [1m[92m  Downloaded[0m tap v1.0.1
+2026-12-11T12:14:23.2570175Z [1m[92m  Downloaded[0m typenum v1.20.1
+2026-12-11T12:14:23.2597939Z [1m[92m  Downloaded[0m wyz v0.5.1
+2026-12-11T12:14:23.2606990Z [1m[92m  Downloaded[0m smallvec v1.16.6
+2026-12-11T12:14:23.2617735Z [1m[92m  Downloaded[0m time-macros v0.2.32
+2026-12-11T12:14:23.2636396Z [1m[92m  Downloaded[0m uuid v1.29.3
+2026-12-11T12:14:23.2660198Z [1m[92m  Downloaded[0m zmij v1.0.23
+2026-12-11T12:14:23.2674043Z [1m[92m  Downloaded[0m generic-array v0.14.7
+2026-12-11T12:14:23.2684770Z [1m[92m  Downloaded[0m thiserror v2.0.21
+2026-12-11T12:14:23.2733906Z [1m[92m  Downloaded[0m radium v0.7.0
+2026-12-11T12:14:23.2741507Z [1m[92m  Downloaded[0m scopeguard v1.2.0
+2026-12-11T12:14:23.2750598Z [1m[92m  Downloaded[0m cobs v0.3.0
+2026-12-11T12:14:23.2761332Z [1m[92m  Downloaded[0m stable_deref_trait v1.2.1
+2026-12-11T12:14:23.2767891Z [1m[92m  Downloaded[0m zerocopy v0.8.64
+2026-12-11T12:14:23.2984527Z [1m[92m  Downloaded[0m document-features v0.2.12
+2026-12-11T12:14:23.2994407Z [1m[92m  Downloaded[0m serde_json_path_macros v0.1.6
+2026-12-11T12:14:23.3000088Z [1m[92m  Downloaded[0m time v0.3.55
+2026-12-11T12:14:23.3113687Z [1m[92m  Downloaded[0m syn v2.0.119
+2026-12-11T12:14:23.3197062Z [1m[92m  Downloaded[0m syn v3.0.10
+2026-12-11T12:14:23.3280810Z [1m[92m  Downloaded[0m xxhash-rust v0.8.21
+2026-12-11T12:14:23.3294951Z [1m[92m  Downloaded[0m unicode-ident v1.0.27
+2026-12-11T12:14:23.3316162Z [1m[92m  Downloaded[0m regex v1.13.2
+2026-12-11T12:14:23.3360142Z [1m[92m  Downloaded[0m i_shape v1.18.0
+2026-12-11T12:14:23.3388017Z [1m[92m  Downloaded[0m inventory v0.3.25
+2026-12-11T12:14:23.3403907Z [1m[92m  Downloaded[0m quote v1.0.47
+2026-12-11T12:14:23.3424404Z [1m[92m  Downloaded[0m rand_chacha v0.9.0
+2026-12-11T12:14:23.3433349Z [1m[92m  Downloaded[0m cfg-if v1.0.5
+2026-12-11T12:14:23.3442931Z [1m[92m  Downloaded[0m lua-code v0.7.6
+2026-12-11T12:14:23.3448815Z [1m[92m  Downloaded[0m serde_json_path_core v0.2.2
+2026-12-11T12:14:23.3462316Z [1m[92m  Downloaded[0m ppv-lite86 v0.2.21
+2026-12-11T12:14:23.3472156Z [1m[92m  Downloaded[0m version_check v0.9.5
+2026-12-11T12:14:23.3481619Z [1m[92m  Downloaded[0m once_cell v1.21.4
+2026-12-11T12:14:23.3501111Z [1m[92m  Downloaded[0m parking_lot_core v0.10.0
+2026-12-11T12:14:23.3517640Z [1m[92m  Downloaded[0m rstar v0.12.2
+2026-12-11T12:14:23.3538195Z [1m[92m  Downloaded[0m rustversion v1.0.23
+2026-12-11T12:14:23.3559184Z [1m[92m  Downloaded[0m ryu v1.0.23
+2026-12-11T12:14:23.3583772Z [1m[92m  Downloaded[0m serde_core v1.0.229
+2026-12-11T12:14:23.3604620Z [1m[92m  Downloaded[0m serde_derive v1.0.229
+2026-12-11T12:14:23.3627788Z [1m[92m  Downloaded[0m serde_json_path v0.7.2
+2026-12-11T12:14:23.3645870Z [1m[92m  Downloaded[0m getrandom v0.3.4
+2026-12-11T12:14:23.3672312Z [1m[92m  Downloaded[0m half v2.7.1
+2026-12-11T12:14:23.3693367Z [1m[92m  Downloaded[0m log v0.4.35
+2026-12-11T12:14:23.3713444Z [1m[92m  Downloaded[0m num-traits v0.2.19
+2026-12-11T12:14:23.3733438Z [1m[92m  Downloaded[0m parking_lot v0.13.0
+2026-12-11T12:14:23.3754673Z [1m[92m  Downloaded[0m proc-macro2 v1.0.107
+2026-12-11T12:14:23.3777272Z [1m[92m  Downloaded[0m rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-11T12:14:23.3798071Z [1m[92m  Downloaded[0m getrandom v0.4.4
+2026-12-11T12:14:23.3826936Z [1m[92m  Downloaded[0m crc32fast v1.5.6
+2026-12-11T12:14:23.3844493Z [1m[92m  Downloaded[0m serde v1.0.229
+2026-12-11T12:14:23.3871821Z [1m[92m  Downloaded[0m rand v0.9.5
+2026-12-11T12:14:23.3901344Z [1m[92m  Downloaded[0m heapless v0.8.0
+2026-12-11T12:14:23.3930519Z [1m[92m  Downloaded[0m minimal-lexical v0.2.1
+2026-12-11T12:14:23.3966479Z [1m[92m  Downloaded[0m roaring v0.11.5
+2026-12-11T12:14:23.4026825Z [1m[92m  Downloaded[0m indexmap v2.14.2
+2026-12-11T12:14:23.4065680Z [1m[92m  Downloaded[0m litrs v1.1.0
+2026-12-11T12:14:23.4088233Z [1m[92m  Downloaded[0m nom v7.1.3
+2026-12-11T12:14:23.4127769Z [1m[92m  Downloaded[0m nom v8.0.0
+2026-12-11T12:14:23.4169595Z [1m[92m  Downloaded[0m rphonetic v4.0.2
+2026-12-11T12:14:23.4265276Z [1m[92m  Downloaded[0m serde_json v1.0.157
+2026-12-11T12:14:23.4322814Z [1m[92m  Downloaded[0m bitvec v1.1.1
+2026-12-11T12:14:23.4450834Z [1m[92m  Downloaded[0m i_overlay v4.5.2
+2026-12-11T12:14:23.4627352Z [1m[92m  Downloaded[0m regex-syntax v0.8.12
+2026-12-11T12:14:23.4681364Z [1m[92m  Downloaded[0m geo v0.33.1
+2026-12-11T12:14:23.4832310Z [1m[92m  Downloaded[0m regex-automata v0.4.19
+2026-12-11T12:14:23.4943998Z [1m[92m  Downloaded[0m robust v1.2.0
+2026-12-11T12:14:23.4993569Z [1m[92m  Downloaded[0m libc v0.2.191
+2026-12-11T12:14:23.5365184Z [1m[92m  Downloaded[0m fst v0.4.7
+2026-12-11T12:14:23.6640947Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-11T12:14:23.6641617Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-11T12:14:23.8424664Z [1m[92m   Compiling[0m unicode-ident v1.0.27
+2026-12-11T12:14:23.8876605Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-12-11T12:14:23.9030035Z [1m[92m   Compiling[0m hashbrown v0.17.2
+2026-12-11T12:14:24.2636700Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-11T12:14:24.2741153Z [1m[92m   Compiling[0m syn v3.0.10
+2026-12-11T12:14:25.4489687Z [1m[92m   Compiling[0m libc v0.2.191
+2026-12-11T12:14:25.6003126Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-12-11T12:14:26.2509902Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-11T12:14:26.3546066Z [1m[92m   Compiling[0m memchr v2.8.4
+2026-12-11T12:14:26.5602448Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-11T12:14:26.8327331Z [1m[92m   Compiling[0m libm v0.2.16
+2026-12-11T12:14:26.9220178Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-11T12:14:27.0172245Z [1m[92m   Compiling[0m zerocopy v0.8.64
+2026-12-11T12:14:27.8594791Z [1m[92m   Compiling[0m zerocopy-derive v0.8.64
+2026-12-11T12:14:27.9259262Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-11T12:14:28.4482111Z [1m[92m   Compiling[0m serde v1.0.229
+2026-12-11T12:14:28.5636274Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-12-11T12:14:30.0804684Z [1m[92m   Compiling[0m smallvec v1.16.6
+2026-12-11T12:14:30.5049771Z [1m[92m   Compiling[0m autocfg v1.5.1
+2026-12-11T12:14:30.6628831Z [1m[92m   Compiling[0m getrandom v0.3.4
+2026-12-11T12:14:30.7539477Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-12-11T12:14:30.8127742Z [1m[92m   Compiling[0m lua-gc v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-gc)
+2026-12-11T12:14:31.2254415Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-11T12:14:31.2921821Z [1m[92m   Compiling[0m byteorder v1.5.1
+2026-12-11T12:14:31.3964882Z [1m[92m   Compiling[0m equivalent v1.0.3
+2026-12-11T12:14:31.4156279Z [1m[92m   Compiling[0m indexmap v2.14.2
+2026-12-11T12:14:31.4227243Z [1m[92m   Compiling[0m lua-types v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-types)
+2026-12-11T12:14:32.0461465Z [1m[92m   Compiling[0m aho-corasick v1.1.5
+2026-12-11T12:14:32.0885873Z [1m[92m   Compiling[0m generic-array v0.14.7
+2026-12-11T12:14:32.1374467Z [1m[92m   Compiling[0m regex-syntax v0.8.12
+2026-12-11T12:14:33.9512595Z [1m[92m   Compiling[0m heapless v0.8.0
+2026-12-11T12:14:34.0285236Z [1m[92m   Compiling[0m itoa v1.0.19
+2026-12-11T12:14:34.1027909Z [1m[92m   Compiling[0m foldhash v0.2.0
+2026-12-11T12:14:34.8798161Z [1m[92m   Compiling[0m regex-automata v0.4.19
+2026-12-11T12:14:35.6555501Z [1m[92m   Compiling[0m lua-vm v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-vm)
+2026-12-11T12:14:37.6951444Z release-observe {"phase": "running", "utc": "2026-12-11T12:14:37.691124+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "97936", "vsz_kib": "274269656", "elapsed": "00:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t   97936 kB\nVmRSS:\t   97936 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "145684", "vsz_kib": "274441580", "elapsed": "00:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  145684 kB\nVmRSS:\t  145684 kB\nThreads:\t18"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "00:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13448", "vsz_kib": "103852", "elapsed": "00:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13472 kB\nVmRSS:\t   13472 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "98924", "vsz_kib": "598880", "elapsed": "00:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   98924 kB\nThreads:\t6"}, {"pid": "3055", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "464300", "vsz_kib": "785800", "elapsed": "00:02", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t  785800 kB\nVmHWM:\t  464300 kB\nVmRSS:\t  464300 kB\nThreads:\t6"}, {"pid": "3070", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "439324", "vsz_kib": "740584", "elapsed": "00:02", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t  740584 kB\nVmHWM:\t  439348 kB\nVmRSS:\t  439348 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "2475753472", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "2476912640", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63247364096 91729530880  41% /"}
+2026-12-11T12:14:39.0254315Z [1m[92m   Compiling[0m hash32 v0.3.1
+2026-12-11T12:14:39.0637621Z [1m[92m   Compiling[0m radium v0.7.0
+2026-12-11T12:14:39.1309374Z [1m[92m   Compiling[0m getrandom v0.4.4
+2026-12-11T12:14:39.1942544Z [1m[92m   Compiling[0m stable_deref_trait v1.2.1
+2026-12-11T12:14:39.2111068Z [1m[92m   Compiling[0m typenum v1.20.1
+2026-12-11T12:14:40.1887977Z [1m[92m   Compiling[0m rand_core v0.9.5
+2026-12-11T12:14:40.2772071Z [1m[92m   Compiling[0m ppv-lite86 v0.2.21
+2026-12-11T12:14:40.4478197Z [1m[92m   Compiling[0m i_float v1.16.0
+2026-12-11T12:14:40.5299843Z [1m[92m   Compiling[0m ahash v0.8.12
+2026-12-11T12:14:40.5856894Z [1m[92m   Compiling[0m time-core v0.1.9
+2026-12-11T12:14:40.6119323Z [1m[92m   Compiling[0m num-conv v0.2.2
+2026-12-11T12:14:40.6632671Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-12-11T12:14:40.6657010Z [1m[92m   Compiling[0m crc32fast v1.5.6
+2026-12-11T12:14:40.7328993Z [1m[92m   Compiling[0m scopeguard v1.2.0
+2026-12-11T12:14:40.7635895Z [1m[92m   Compiling[0m rand_core v0.10.1
+2026-12-11T12:14:40.8158101Z [1m[92m   Compiling[0m tap v1.0.1
+2026-12-11T12:14:40.8426125Z [1m[92m   Compiling[0m inventory v0.3.25
+2026-12-11T12:14:40.8494919Z [1m[92m   Compiling[0m rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-11T12:14:40.8702876Z [1m[92m   Compiling[0m serde_json_path_core v0.2.2
+2026-12-11T12:14:40.9197325Z [1m[92m   Compiling[0m wyz v0.5.1
+2026-12-11T12:14:41.0195101Z [1m[92m   Compiling[0m lock_api v0.5.0
+2026-12-11T12:14:41.1755063Z [1m[92m   Compiling[0m time-macros v0.2.32
+2026-12-11T12:14:41.6002756Z [1m[92m   Compiling[0m i_shape v1.18.0
+2026-12-11T12:14:41.7847597Z [1m[92m   Compiling[0m rand_chacha v0.9.0
+2026-12-11T12:14:41.9704315Z [1m[92m   Compiling[0m rstar v0.12.2
+2026-12-11T12:14:41.9995882Z [1m[92m   Compiling[0m regex v1.13.2
+2026-12-11T12:14:42.1968424Z [1m[92m   Compiling[0m approx v0.5.1
+2026-12-11T12:14:42.2437218Z [1m[92m   Compiling[0m half v2.7.1
+2026-12-11T12:14:42.4243086Z [1m[92m   Compiling[0m parking_lot_core v0.10.0
+2026-12-11T12:14:42.4754262Z [1m[92m   Compiling[0m enum-iterator-derive v1.5.0
+2026-12-11T12:14:42.5557351Z [1m[92m   Compiling[0m serde_json_path_macros_internal v0.1.2
+2026-12-11T12:14:42.7914911Z [1m[92m   Compiling[0m powerfmt v0.2.1
+2026-12-11T12:14:42.8222879Z [1m[92m   Compiling[0m deranged v0.5.9
+2026-12-11T12:14:42.8637816Z [1m[92m   Compiling[0m i_tree v0.18.0
+2026-12-11T12:14:43.0713705Z [1m[92m   Compiling[0m minimal-lexical v0.2.1
+2026-12-11T12:14:43.1874793Z [1m[92m   Compiling[0m funty v2.0.0
+2026-12-11T12:14:43.4929176Z [1m[92m   Compiling[0m once_cell v1.21.4
+2026-12-11T12:14:43.5660433Z [1m[92m   Compiling[0m litrs v1.1.0
+2026-12-11T12:14:43.5824462Z [1m[92m   Compiling[0m fst v0.4.7
+2026-12-11T12:14:43.6626591Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-12-11T12:14:43.7819502Z [1m[92m   Compiling[0m i_key_sort v0.10.3
+2026-12-11T12:14:43.8029676Z [1m[92m   Compiling[0m ciborium-io v0.2.2
+2026-12-11T12:14:43.8819220Z [1m[92m   Compiling[0m time v0.3.55
+2026-12-11T12:14:43.8882355Z [1m[92m   Compiling[0m i_overlay v4.5.2
+2026-12-11T12:14:45.4309860Z [1m[92m   Compiling[0m ciborium-ll v0.2.2
+2026-12-11T12:14:45.5188607Z [1m[92m   Compiling[0m document-features v0.2.12
+2026-12-11T12:14:46.1003845Z [1m[92m   Compiling[0m bitvec v1.1.1
+2026-12-11T12:14:47.0107798Z [1m[92m   Compiling[0m nom v7.1.3
+2026-12-11T12:14:47.6144254Z [1m[92m   Compiling[0m enum-iterator v2.3.0
+2026-12-11T12:14:48.0649712Z [1m[92m   Compiling[0m serde_json_path_macros v0.1.6
+2026-12-11T12:14:48.0845496Z [1m[92m   Compiling[0m parking_lot v0.13.0
+2026-12-11T12:14:48.4026650Z [1m[92m   Compiling[0m geo-types v0.7.21
+2026-12-11T12:14:48.4277514Z [1m[92m   Compiling[0m uuid v1.29.3
+2026-12-11T12:14:48.6550074Z [1m[92m   Compiling[0m rand v0.9.5
+2026-12-11T12:14:49.0284687Z [1m[92m   Compiling[0m rand v0.10.5
+2026-12-11T12:14:49.3474025Z [1m[92m   Compiling[0m rand_pcg v0.10.3
+2026-12-11T12:14:49.3973039Z [1m[92m   Compiling[0m block-buffer v0.10.4
+2026-12-11T12:14:49.4416962Z [1m[92m   Compiling[0m crypto-common v0.1.7
+2026-12-11T12:14:49.4729938Z [1m[92m   Compiling[0m lua-lex v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-lexer)
+2026-12-11T12:14:49.7894179Z [1m[92m   Compiling[0m lua-code v0.7.6
+2026-12-11T12:14:49.8264266Z [1m[92m   Compiling[0m cobs v0.3.0
+2026-12-11T12:14:49.8988315Z [1m[92m   Compiling[0m serde_bytes v0.11.19
+2026-12-11T12:14:49.9868987Z [1m[92m   Compiling[0m geographiclib-rs v0.2.7
+2026-12-11T12:14:50.1525714Z [1m[92m   Compiling[0m nom v8.0.0
+2026-12-11T12:14:50.2511913Z [1m[92m   Compiling[0m hex v0.4.3
+2026-12-11T12:14:50.3720849Z [1m[92m   Compiling[0m float_next_after v2.0.0
+2026-12-11T12:14:50.3933145Z [1m[92m   Compiling[0m base64 v0.22.1
+2026-12-11T12:14:50.5851811Z [1m[92m   Compiling[0m rtrb v0.3.5
+2026-12-11T12:14:50.6702091Z [1m[92m   Compiling[0m sif-itree v0.4.1
+2026-12-11T12:14:50.7063778Z [1m[92m   Compiling[0m log v0.4.35
+2026-12-11T12:14:50.8331118Z [1m[92m   Compiling[0m either v1.19.0
+2026-12-11T12:14:50.9287226Z [1m[92m   Compiling[0m robust v1.2.0
+2026-12-11T12:14:51.4431121Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-12-11T12:14:51.5323952Z [1m[92m   Compiling[0m roaring v0.11.5
+2026-12-11T12:14:51.8899934Z [1m[92m   Compiling[0m rphonetic v4.0.2
+2026-12-11T12:14:52.7124229Z release-observe {"phase": "running", "utc": "2026-12-11T12:14:52.708424+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "97944", "vsz_kib": "274269656", "elapsed": "00:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t   97944 kB\nVmRSS:\t   97944 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "145608", "vsz_kib": "274441568", "elapsed": "00:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  145608 kB\nVmRSS:\t  145608 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "00:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13476", "vsz_kib": "103852", "elapsed": "00:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13484 kB\nVmRSS:\t   13484 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99132", "vsz_kib": "598880", "elapsed": "00:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99132 kB\nThreads:\t6"}, {"pid": "3861", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "332236", "vsz_kib": "651684", "elapsed": "00:01", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t  651684 kB\nVmHWM:\t  334584 kB\nVmRSS:\t  332236 kB\nThreads:\t6"}, {"pid": "3868", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "325184", "vsz_kib": "662248", "elapsed": "00:00", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t  662248 kB\nVmHWM:\t  325696 kB\nVmRSS:\t  325696 kB\nThreads:\t5"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "2462699520", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "2533625856", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63477231616 91499663360  41% /"}
+2026-12-11T12:14:54.2118303Z [1m[92m   Compiling[0m geo v0.33.1
+2026-12-11T12:14:55.9236693Z [1m[92m   Compiling[0m nazo-shard-journal v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal)
+2026-12-11T12:14:56.3671289Z [1m[92m   Compiling[0m bson v2.15.0
+2026-12-11T12:14:57.0836586Z [1m[92m   Compiling[0m postcard v1.2.0
+2026-12-11T12:14:57.2425004Z [1m[92m   Compiling[0m lua-parse v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-parser)
+2026-12-11T12:14:58.2357134Z [1m[92m   Compiling[0m digest v0.10.7
+2026-12-11T12:14:58.3164832Z [1m[92m   Compiling[0m arc-swap v1.9.5
+2026-12-11T12:14:58.4388317Z [1m[92m   Compiling[0m serde_json_path v0.7.2
+2026-12-11T12:15:00.7660952Z [1m[92m   Compiling[0m ciborium v0.2.2
+2026-12-11T12:15:00.9615644Z [1m[92m   Compiling[0m lua-stdlib v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-stdlib)
+2026-12-11T12:15:01.1565177Z [1m[92m   Compiling[0m nazo-linux-io v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io)
+2026-12-11T12:15:01.2053589Z [1m[92m   Compiling[0m ryu v1.0.23
+2026-12-11T12:15:01.2947284Z [1m[92m   Compiling[0m xxhash-rust v0.8.21
+2026-12-11T12:15:01.4174811Z [1m[92m   Compiling[0m cpufeatures v0.2.17
+2026-12-11T12:15:01.4370582Z [1m[92m   Compiling[0m nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)
+2026-12-11T12:15:03.1666338Z [1m[92m   Compiling[0m omnilua v0.7.6 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-runtime)
+2026-12-11T12:15:05.0076579Z [1m[92m   Compiling[0m nazo-state-server v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server)
+2026-12-11T12:15:05.1904551Z [1m[92m   Compiling[0m nazo-lua-libraries v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries)
+2026-12-11T12:15:07.1197213Z [1m[92m   Compiling[0m sha1 v0.10.7
+2026-12-11T12:15:07.2369352Z [1m[92m   Compiling[0m sha2 v0.10.9
+2026-12-11T12:15:07.6495788Z [1m[92m   Compiling[0m nazo-regex v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-regex)
+2026-12-11T12:15:07.7294907Z release-observe {"phase": "running", "utc": "2026-12-11T12:15:07.725507+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "99148", "vsz_kib": "274269660", "elapsed": "01:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t   99148 kB\nVmRSS:\t   99148 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "145636", "vsz_kib": "274441572", "elapsed": "01:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  145636 kB\nVmRSS:\t  145636 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "00:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13488", "vsz_kib": "103852", "elapsed": "00:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13496 kB\nVmRSS:\t   13496 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598880", "elapsed": "00:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t6"}, {"pid": "3995", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "880216", "vsz_kib": "1362256", "elapsed": "00:06", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 1362256 kB\nVmHWM:\t  880260 kB\nVmRSS:\t  880260 kB\nThreads:\t3"}, {"pid": "4103", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "220172", "vsz_kib": "505172", "elapsed": "00:00", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t  512340 kB\nVmHWM:\t  221828 kB\nVmRSS:\t  221828 kB\nThreads:\t3"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "2958200832", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "3013070848", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63551242240 91425652736  42% /"}
+2026-12-11T12:15:22.7470260Z release-observe {"phase": "running", "utc": "2026-12-11T12:15:22.742863+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100076", "vsz_kib": "274269660", "elapsed": "01:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100076 kB\nVmRSS:\t  100076 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146192", "vsz_kib": "274441560", "elapsed": "01:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146192 kB\nVmRSS:\t  146192 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "01:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13504", "vsz_kib": "103852", "elapsed": "01:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13524 kB\nVmRSS:\t   13524 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598880", "elapsed": "01:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t6"}, {"pid": "3995", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1905500", "vsz_kib": "2879100", "elapsed": "00:21", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 2879100 kB\nVmHWM:\t 1912692 kB\nVmRSS:\t 1905516 kB\nThreads:\t6"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1177956", "vsz_kib": "1829184", "elapsed": "00:11", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 1829184 kB\nVmHWM:\t 1177992 kB\nVmRSS:\t 1177992 kB\nThreads:\t3"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "4920418304", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "4921356288", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63579107328 91397787648  42% /"}
+2026-12-11T12:15:37.7642283Z release-observe {"phase": "running", "utc": "2026-12-11T12:15:37.760282+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100080", "vsz_kib": "274269660", "elapsed": "01:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100080 kB\nVmRSS:\t  100080 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146212", "vsz_kib": "274425160", "elapsed": "01:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146212 kB\nVmRSS:\t  146212 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "01:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13528", "vsz_kib": "103852", "elapsed": "01:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13536 kB\nVmRSS:\t   13536 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598880", "elapsed": "01:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t6"}, {"pid": "3995", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2047076", "vsz_kib": "2985596", "elapsed": "00:36", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 2985596 kB\nVmHWM:\t 2047080 kB\nVmRSS:\t 2047080 kB\nThreads:\t6"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2603860", "vsz_kib": "3732532", "elapsed": "00:26", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 3732532 kB\nVmHWM:\t 2604328 kB\nVmRSS:\t 2604328 kB\nThreads:\t5"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6528913408", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "6529503232", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63580127232 91396767744  42% /"}
+2026-12-11T12:15:50.7932076Z [1m[92m   Compiling[0m nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)
+2026-12-11T12:15:52.7810512Z release-observe {"phase": "running", "utc": "2026-12-11T12:15:52.777205+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100076", "vsz_kib": "274269660", "elapsed": "01:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100076 kB\nVmRSS:\t  100076 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146208", "vsz_kib": "274425144", "elapsed": "01:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146208 kB\nVmRSS:\t  146208 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "01:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13540", "vsz_kib": "103852", "elapsed": "01:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13548 kB\nVmRSS:\t   13548 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "01:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "3779856", "vsz_kib": "5092436", "elapsed": "00:41", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5092436 kB\nVmHWM:\t 3781336 kB\nVmRSS:\t 3781336 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5994557440", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63653396480 91323498496  42% /"}
+2026-12-11T12:16:07.7981411Z release-observe {"phase": "running", "utc": "2026-12-11T12:16:07.794088+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100856", "vsz_kib": "274269656", "elapsed": "02:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100856 kB\nVmRSS:\t  100856 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146208", "vsz_kib": "274425144", "elapsed": "02:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146208 kB\nVmRSS:\t  146208 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "01:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13556", "vsz_kib": "103852", "elapsed": "01:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13564 kB\nVmRSS:\t   13564 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "01:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "4131932", "vsz_kib": "5446740", "elapsed": "00:56", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5446740 kB\nVmHWM:\t 4145156 kB\nVmRSS:\t 4132076 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6353981440", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63653404672 91323490304  42% /"}
+2026-12-11T12:16:22.8151487Z release-observe {"phase": "running", "utc": "2026-12-11T12:16:22.811187+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100832", "vsz_kib": "274269652", "elapsed": "02:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100832 kB\nVmRSS:\t  100832 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146208", "vsz_kib": "274425144", "elapsed": "02:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146208 kB\nVmRSS:\t  146208 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "02:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13568", "vsz_kib": "103852", "elapsed": "02:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13568 kB\nVmRSS:\t   13568 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "02:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "4128508", "vsz_kib": "5854292", "elapsed": "01:11", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5854292 kB\nVmHWM:\t 4615656 kB\nVmRSS:\t 4128596 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6419271680", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63720247296 91256647680  42% /"}
+2026-12-11T12:16:37.8321565Z release-observe {"phase": "running", "utc": "2026-12-11T12:16:37.828198+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100916", "vsz_kib": "274269656", "elapsed": "02:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100916 kB\nVmRSS:\t  100916 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146208", "vsz_kib": "274425144", "elapsed": "02:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146208 kB\nVmRSS:\t  146208 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "02:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13568", "vsz_kib": "103852", "elapsed": "02:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "02:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "4162532", "vsz_kib": "5968968", "elapsed": "01:26", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5968980 kB\nVmHWM:\t 4615656 kB\nVmRSS:\t 4162536 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6504824832", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63769313280 91207581696  42% /"}
+2026-12-11T12:16:52.8498248Z release-observe {"phase": "running", "utc": "2026-12-11T12:16:52.845582+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100960", "vsz_kib": "274269656", "elapsed": "02:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  100960 kB\nVmRSS:\t  100960 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146208", "vsz_kib": "274425160", "elapsed": "02:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146208 kB\nVmRSS:\t  146208 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "02:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13572", "vsz_kib": "103852", "elapsed": "02:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "02:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "3701676", "vsz_kib": "6429784", "elapsed": "01:41", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 6429784 kB\nVmHWM:\t 4780648 kB\nVmRSS:\t 3701720 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6213640192", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 63945302016 91031592960  42% /"}
+2026-12-11T12:17:07.8682525Z release-observe {"phase": "running", "utc": "2026-12-11T12:17:07.864287+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102592", "vsz_kib": "274269660", "elapsed": "03:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  102592 kB\nVmRSS:\t  102592 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146328", "vsz_kib": "274425176", "elapsed": "03:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146328 kB\nVmRSS:\t  146328 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "02:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13572", "vsz_kib": "103852", "elapsed": "02:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "02:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2993224", "vsz_kib": "6429784", "elapsed": "01:56", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 6429784 kB\nVmHWM:\t 4780648 kB\nVmRSS:\t 2993236 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5686784000", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64137244672 90839650304  42% /"}
+2026-12-11T12:17:22.8844464Z release-observe {"phase": "running", "utc": "2026-12-11T12:17:22.880546+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102636", "vsz_kib": "274269656", "elapsed": "03:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  102636 kB\nVmRSS:\t  102636 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146288", "vsz_kib": "274425160", "elapsed": "03:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146288 kB\nVmRSS:\t  146288 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "03:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13572", "vsz_kib": "103852", "elapsed": "03:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "03:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2721364", "vsz_kib": "6429784", "elapsed": "02:11", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 6429784 kB\nVmHWM:\t 4780648 kB\nVmRSS:\t 2721372 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5608202240", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64331853824 90645041152  42% /"}
+2026-12-11T12:17:37.9009000Z release-observe {"phase": "running", "utc": "2026-12-11T12:17:37.897091+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100752", "vsz_kib": "274269656", "elapsed": "03:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  100752 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146296", "vsz_kib": "274425160", "elapsed": "03:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146296 kB\nVmRSS:\t  146296 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "03:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13572", "vsz_kib": "103852", "elapsed": "03:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "03:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2653312", "vsz_kib": "6429772", "elapsed": "02:26", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 6429784 kB\nVmHWM:\t 4780648 kB\nVmRSS:\t 2653312 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5674041344", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64466083840 90510811136  42% /"}
+2026-12-11T12:17:52.9182450Z release-observe {"phase": "running", "utc": "2026-12-11T12:17:52.914372+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "100864", "vsz_kib": "274269656", "elapsed": "03:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274269680 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  100864 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146288", "vsz_kib": "274425160", "elapsed": "03:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146288 kB\nVmRSS:\t  146288 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "03:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13572", "vsz_kib": "103852", "elapsed": "03:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13572 kB\nVmRSS:\t   13572 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99144", "vsz_kib": "598868", "elapsed": "03:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99144 kB\nThreads:\t5"}, {"pid": "4114", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2643232", "vsz_kib": "6429784", "elapsed": "02:41", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 6429784 kB\nVmHWM:\t 4780648 kB\nVmRSS:\t 2643236 kB\nThreads:\t7"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5771599872", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64571293696 90405601280  42% /"}
+2026-12-11T12:18:07.9353706Z release-observe {"phase": "running", "utc": "2026-12-11T12:18:07.931376+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101216", "vsz_kib": "274351600", "elapsed": "04:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101216 kB\nThreads:\t17"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146288", "vsz_kib": "274425160", "elapsed": "04:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146288 kB\nVmRSS:\t  146288 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "03:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13576", "vsz_kib": "103852", "elapsed": "03:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13576 kB\nVmRSS:\t   13576 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "03:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1746800", "vsz_kib": "2428072", "elapsed": "00:01", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 2758864 kB\nVmHWM:\t 2030700 kB\nVmRSS:\t 1747832 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5128552448", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64664756224 90312138752  42% /"}
+2026-12-11T12:18:22.9522765Z release-observe {"phase": "running", "utc": "2026-12-11T12:18:22.948402+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101208", "vsz_kib": "274351600", "elapsed": "04:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101208 kB\nThreads:\t17"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146288", "vsz_kib": "274425144", "elapsed": "04:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146288 kB\nVmRSS:\t  146288 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "04:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13576", "vsz_kib": "103852", "elapsed": "04:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13576 kB\nVmRSS:\t   13576 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "04:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2863348", "vsz_kib": "4068520", "elapsed": "00:16", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 4068520 kB\nVmHWM:\t 2924496 kB\nVmRSS:\t 2863352 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6275919872", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64673955840 90302939136  42% /"}
+2026-12-11T12:18:37.9681366Z release-observe {"phase": "running", "utc": "2026-12-11T12:18:37.964412+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101172", "vsz_kib": "274351584", "elapsed": "04:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101172 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146288", "vsz_kib": "274425144", "elapsed": "04:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146288 kB\nVmRSS:\t  146288 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "04:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13576", "vsz_kib": "103852", "elapsed": "04:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13576 kB\nVmRSS:\t   13576 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "04:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2896092", "vsz_kib": "4175016", "elapsed": "00:31", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 4175016 kB\nVmHWM:\t 3016420 kB\nVmRSS:\t 2896096 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6336954368", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64701657088 90275237888  42% /"}
+2026-12-11T12:18:52.9854474Z release-observe {"phase": "running", "utc": "2026-12-11T12:18:52.981561+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101180", "vsz_kib": "274351584", "elapsed": "04:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101180 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146292", "vsz_kib": "274425144", "elapsed": "04:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146292 kB\nVmRSS:\t  146292 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "04:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "04:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "04:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "2834272", "vsz_kib": "4175016", "elapsed": "00:46", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 4175016 kB\nVmHWM:\t 3016420 kB\nVmRSS:\t 2834272 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6275272704", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64704552960 90272342016  42% /"}
+2026-12-11T12:19:08.0022210Z release-observe {"phase": "running", "utc": "2026-12-11T12:19:07.998186+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101312", "vsz_kib": "274351576", "elapsed": "05:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101312 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146508", "vsz_kib": "274425164", "elapsed": "05:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146508 kB\nVmRSS:\t  146508 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "04:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "04:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "04:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "3235288", "vsz_kib": "4404392", "elapsed": "01:01", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 4404392 kB\nVmHWM:\t 3235548 kB\nVmRSS:\t 3235548 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6684504064", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64704602112 90272292864  42% /"}
+2026-12-11T12:19:23.0183463Z release-observe {"phase": "running", "utc": "2026-12-11T12:19:23.014503+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101296", "vsz_kib": "274351560", "elapsed": "05:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101296 kB\nThreads:\t15"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146640", "vsz_kib": "274425164", "elapsed": "05:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146640 kB\nVmRSS:\t  146640 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "05:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "05:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "05:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "3421360", "vsz_kib": "4948136", "elapsed": "01:16", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 4948136 kB\nVmHWM:\t 3537328 kB\nVmRSS:\t 3421372 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "6937165824", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 64765206528 90211688448  42% /"}
+2026-12-11T12:19:38.0343578Z release-observe {"phase": "running", "utc": "2026-12-11T12:19:38.030404+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101296", "vsz_kib": "274351560", "elapsed": "05:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101296 kB\nThreads:\t15"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425148", "elapsed": "05:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "05:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "05:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "05:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1760304", "vsz_kib": "5800104", "elapsed": "01:31", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5800104 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1760304 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5509935104", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65032343552 89944551424  42% /"}
+2026-12-11T12:19:53.0507757Z release-observe {"phase": "running", "utc": "2026-12-11T12:19:53.046997+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "101296", "vsz_kib": "274351560", "elapsed": "05:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102000 kB\nVmRSS:\t  101296 kB\nThreads:\t15"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425148", "elapsed": "05:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "05:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "05:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "05:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1534316", "vsz_kib": "5832872", "elapsed": "01:46", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1534416 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5353426944", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65105346560 89871548416  43% /"}
+2026-12-11T12:20:08.0672215Z release-observe {"phase": "running", "utc": "2026-12-11T12:20:08.063461+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102024", "vsz_kib": "274351600", "elapsed": "06:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102024 kB\nVmRSS:\t  102024 kB\nThreads:\t17"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425148", "elapsed": "06:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "05:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "05:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "05:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1443452", "vsz_kib": "5832872", "elapsed": "02:01", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1443476 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5323149312", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65166819328 89810075648  43% /"}
+2026-12-11T12:20:23.0835622Z release-observe {"phase": "running", "utc": "2026-12-11T12:20:23.079488+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102036", "vsz_kib": "274351588", "elapsed": "06:17", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102036 kB\nVmRSS:\t  102036 kB\nThreads:\t17"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425164", "elapsed": "06:16", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "06:00", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "06:00", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "06:00", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1366968", "vsz_kib": "5832872", "elapsed": "02:16", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1366972 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5294391296", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65217179648 89759715328  43% /"}
+2026-12-11T12:20:38.1017023Z release-observe {"phase": "running", "utc": "2026-12-11T12:20:38.098030+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102048", "vsz_kib": "274351592", "elapsed": "06:32", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102048 kB\nVmRSS:\t  102048 kB\nThreads:\t17"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425180", "elapsed": "06:31", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "06:15", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "06:15", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "06:15", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1361104", "vsz_kib": "5832872", "elapsed": "02:31", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1361108 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5341470720", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65268965376 89707929600  43% /"}
+2026-12-11T12:20:53.1170303Z release-observe {"phase": "running", "utc": "2026-12-11T12:20:53.113372+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102160", "vsz_kib": "274351576", "elapsed": "06:47", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102160 kB\nVmRSS:\t  102160 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425164", "elapsed": "06:46", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t16"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "06:30", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13580", "vsz_kib": "103852", "elapsed": "06:30", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13580 kB\nVmRSS:\t   13580 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "06:30", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1345836", "vsz_kib": "5832872", "elapsed": "02:46", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1345836 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5377429504", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65319292928 89657602048  43% /"}
+2026-12-11T12:21:08.1292735Z release-observe {"phase": "running", "utc": "2026-12-11T12:21:08.126255+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102516", "vsz_kib": "274351576", "elapsed": "07:02", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102516 kB\nVmRSS:\t  102516 kB\nThreads:\t16"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146632", "vsz_kib": "274425180", "elapsed": "07:01", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146632 kB\nVmRSS:\t  146632 kB\nThreads:\t17"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "06:45", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "Sl", "rss_kib": "13584", "vsz_kib": "103852", "elapsed": "06:45", "command": "python3", "status": "State:\tS (sleeping)\nVmPeak:\t  169372 kB\nVmHWM:\t   13584 kB\nVmRSS:\t   13584 kB\nThreads:\t2"}, {"pid": "2432", "ppid": "2431", "pgid": "1966", "state": "Sl", "rss_kib": "99172", "vsz_kib": "598868", "elapsed": "06:45", "command": "cargo", "status": "State:\tS (sleeping)\nVmPeak:\t  662352 kB\nVmHWM:\t  105940 kB\nVmRSS:\t   99172 kB\nThreads:\t5"}, {"pid": "4311", "ppid": "2432", "pgid": "1966", "state": "Sl", "rss_kib": "1316192", "vsz_kib": "5832872", "elapsed": "03:01", "command": "rustc", "status": "State:\tS (sleeping)\nVmPeak:\t 5832872 kB\nVmHWM:\t 4143864 kB\nVmRSS:\t 1316936 kB\nThreads:\t6"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "5395288064", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65364869120 89612025856  43% /"}
+2026-12-11T12:21:15.2059266Z [1m[92m    Finished[0m `release` profile [optimized + debuginfo] target(s) in 6m 52s
+2026-12-11T12:21:15.2600017Z release-observe {"phase": "finished", "utc": "2026-12-11T12:21:15.256926+00:00", "processes": [{"pid": "2024", "ppid": "1966", "pgid": "1966", "state": "Sl", "rss_kib": "102508", "vsz_kib": "274351560", "elapsed": "07:09", "command": "Runner.Listener", "status": "State:\tS (sleeping)\nVmPeak:\t274417132 kB\nVmHWM:\t  102508 kB\nVmRSS:\t  102508 kB\nThreads:\t15"}, {"pid": "2044", "ppid": "2024", "pgid": "1966", "state": "Sl", "rss_kib": "146624", "vsz_kib": "274425148", "elapsed": "07:08", "command": "Runner.Worker", "status": "State:\tS (sleeping)\nVmPeak:\t274441604 kB\nVmHWM:\t  146624 kB\nVmRSS:\t  146624 kB\nThreads:\t15"}, {"pid": "2430", "ppid": "2044", "pgid": "1966", "state": "S", "rss_kib": "3608", "vsz_kib": "7964", "elapsed": "06:52", "command": "bash", "status": "State:\tS (sleeping)\nVmPeak:\t    7964 kB\nVmHWM:\t    3608 kB\nVmRSS:\t    3608 kB\nThreads:\t1"}, {"pid": "2431", "ppid": "2430", "pgid": "1966", "state": "S", "rss_kib": "13572", "vsz_kib": "103836", "elapsed": "06:52", "command": "python3", "status": "State:\tR (running)\nVmPeak:\t  169372 kB\nVmHWM:\t   13588 kB\nVmRSS:\t   13588 kB\nThreads:\t1"}], "cgroup_membership": "0::/system.slice/hosted-compute-agent.service", "memory": {"/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.current": "3785863168", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.peak": "7735832576", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.max": "max", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.current": "0", "/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.swap.max": "max"}, "disk": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/root      154993672192 65064808448 89912086528  42% /"}
+2026-12-11T12:21:15.2608048Z release-observe command-returncode=0 shell-status=0
+2026-12-11T12:21:15.2679567Z ##[group]Run python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
+2026-12-11T12:21:15.2680197Z [36;1mpython3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server[0m
+2026-12-11T12:21:15.2708217Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:21:15.2708427Z env:
+2026-12-11T12:21:15.2708730Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:21:15.2709060Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:21:15.2709259Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:21:15.2709483Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:21:15.2709671Z   CARGO_TERM_COLOR: always
+2026-12-11T12:21:15.2709869Z   CACHE_ON_FAILURE: true
+2026-12-11T12:21:15.2710062Z ##[endgroup]
+2026-12-11T12:21:16.2158016Z Error: Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }
+2026-12-11T12:21:16.2231670Z Error: Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+2026-12-11T12:21:16.4940752Z passed 27 Linux admission controls
+2026-12-11T12:21:16.5198631Z ##[group]Run python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"
+2026-12-11T12:21:16.5199367Z [36;1mpython3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"[0m
+2026-12-11T12:21:16.5227983Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:21:16.5228366Z env:
+2026-12-11T12:21:16.5228650Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:21:16.5228986Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:21:16.5229185Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:21:16.5229422Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:21:16.5229634Z   CARGO_TERM_COLOR: always
+2026-12-11T12:21:16.5229834Z   CACHE_ON_FAILURE: true
+2026-12-11T12:21:16.5230023Z ##[endgroup]
+2026-12-11T12:21:16.9267491Z sync success wwswwswwswwswwswwswwswwswwswwswwswwswwswwswwswws 16
+2026-12-11T12:21:17.0171116Z sync-group success vs 16
+2026-12-11T12:21:17.0603647Z write-group success v 16
+2026-12-11T12:21:17.2006284Z sync POST_EIO wws 1
+2026-12-11T12:21:17.2909108Z sync-group POST_EIO vs 16
+2026-12-11T12:21:17.4726514Z write-group CUT vv 1
+2026-12-11T12:21:17.5626398Z sync-published POST_EIO vs 16
+2026-12-11T12:21:17.6061645Z write-published CUT vv 1
+2026-12-11T12:21:17.6502666Z write-group CUT compact PERSIST prefix 1
+2026-12-11T12:21:17.9875029Z write-published CUT compact PERSIST prefix 1
+2026-12-11T12:21:18.0322854Z sync-group POST_EIO compact PERSIST prefix 16
+2026-12-11T12:21:18.0771225Z sync-published POST_EIO compact PERSIST prefix 16
+2026-12-11T12:21:18.1862546Z published read before sync; dependent NX and writer waited
+2026-12-11T12:21:18.1954677Z ##[group]Run test_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')
+2026-12-11T12:21:18.1956187Z [36;1mtest_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')[0m
+2026-12-11T12:21:18.1957298Z [36;1mpython3 tools/acceptance/check_write_contract.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/write-faults.json[0m
+2026-12-11T12:21:18.1958038Z [36;1mpython3 crates/nazo-state-server/tests/linux/write_contract.py target/release/nazo-state-server --output target/write-service.json[0m
+2026-12-11T12:21:18.1986462Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:21:18.1986688Z env:
+2026-12-11T12:21:18.1986972Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:21:18.1987319Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:21:18.1987522Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:21:18.1987749Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:21:18.1987948Z   CARGO_TERM_COLOR: always
+2026-12-11T12:21:18.1988150Z   CACHE_ON_FAILURE: true
+2026-12-11T12:21:18.1988350Z ##[endgroup]
+2026-12-11T12:21:18.4837943Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-11T12:21:18.4838490Z [1m[92m   Compiling[0m unicode-ident v1.0.27
+2026-12-11T12:21:18.5206535Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-11T12:21:18.6084519Z [1m[92m   Compiling[0m libc v0.2.191
+2026-12-11T12:21:19.0642682Z [1m[92m   Compiling[0m syn v3.0.10
+2026-12-11T12:21:19.3690507Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-12-11T12:21:19.4610514Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-11T12:21:20.2645864Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-11T12:21:20.7593073Z [1m[92m   Compiling[0m smallvec v1.16.6
+2026-12-11T12:21:20.7967269Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-11T12:21:20.8444879Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-12-11T12:21:20.8582640Z [1m[92m   Compiling[0m serde v1.0.229
+2026-12-11T12:21:20.9057776Z [1m[92m   Compiling[0m zerocopy v0.8.64
+2026-12-11T12:21:20.9456834Z [1m[92m   Compiling[0m getrandom v0.3.4
+2026-12-11T12:21:21.0287237Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-11T12:21:21.0512155Z [1m[92m   Compiling[0m ahash v0.8.12
+2026-12-11T12:21:21.1125462Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-12-11T12:21:21.1271341Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-11T12:21:21.1908100Z [1m[92m   Compiling[0m rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-11T12:21:21.2543008Z [1m[92m   Compiling[0m scopeguard v1.2.0
+2026-12-11T12:21:21.2753347Z [1m[92m   Compiling[0m crc32fast v1.5.6
+2026-12-11T12:21:21.3539531Z [1m[92m   Compiling[0m lock_api v0.5.0
+2026-12-11T12:21:21.4894897Z [1m[92m   Compiling[0m cobs v0.3.0
+2026-12-11T12:21:22.9333002Z [1m[92m   Compiling[0m parking_lot_core v0.10.0
+2026-12-11T12:21:23.0459855Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-12-11T12:21:23.1219872Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-12-11T12:21:23.2004765Z [1m[92m   Compiling[0m memchr v2.8.4
+2026-12-11T12:21:23.5554576Z [1m[92m   Compiling[0m once_cell v1.21.4
+2026-12-11T12:21:23.6029668Z [1m[92m   Compiling[0m itoa v1.0.19
+2026-12-11T12:21:23.6682242Z [1m[92m   Compiling[0m byteorder v1.5.1
+2026-12-11T12:21:23.7585089Z [1m[92m   Compiling[0m roaring v0.11.5
+2026-12-11T12:21:24.8324342Z [1m[92m   Compiling[0m parking_lot v0.13.0
+2026-12-11T12:21:24.9014386Z [1m[92m   Compiling[0m postcard v1.2.0
+2026-12-11T12:21:25.0501282Z [1m[92m   Compiling[0m nazo-linux-io v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io)
+2026-12-11T12:21:25.0879239Z [1m[92m   Compiling[0m xxhash-rust v0.8.21
+2026-12-11T12:21:25.0978079Z [1m[92m   Compiling[0m hashbrown v0.17.2
+2026-12-11T12:21:25.3705080Z [1m[92m   Compiling[0m nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)
+2026-12-11T12:21:32.4294961Z [1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 14.21s
+2026-12-11T12:21:32.6569270Z enospc passed
+2026-12-11T12:21:32.6620962Z eio passed
+2026-12-11T12:21:32.6671390Z zero passed
+2026-12-11T12:21:32.6723933Z partial-header passed
+2026-12-11T12:21:32.6775474Z partial passed
+2026-12-11T12:21:32.6825416Z writeback-eio passed
+2026-12-11T12:21:32.6875339Z short-ok passed
+2026-12-11T12:21:32.6926340Z eintr-ok passed
+2026-12-11T12:21:32.6976603Z sync-eio passed
+2026-12-11T12:21:32.7035954Z sync-post-eio passed
+2026-12-11T12:21:32.7087012Z checkpoint-temp-eio passed
+2026-12-11T12:21:32.7142509Z checkpoint-dir-eio passed
+2026-12-11T12:21:32.7193486Z kill-header passed
+2026-12-11T12:21:32.7243453Z kill-partial passed
+2026-12-11T12:21:32.7293842Z kill-written passed
+2026-12-11T12:21:32.7344673Z ack passed
+2026-12-11T12:21:32.7416178Z kill-sync passed
+2026-12-11T12:21:32.7489199Z kill-checkpoint-temp passed
+2026-12-11T12:21:32.7563540Z kill-checkpoint-renamed passed
+2026-12-11T12:21:32.7597540Z barrier-single passed
+2026-12-11T12:21:32.7651491Z barrier-parallel passed
+2026-12-11T12:21:32.9514821Z [{"mode": "memory", "passed": true, "pipeline_increments": 64, "slow_peer_reads": 256, "reopened": false}, {"mode": "default-sync", "passed": true, "pipeline_increments": 64, "slow_peer_reads": 256, "reopened": true}, {"mode": "sync", "passed": true, "pipeline_increments": 64, "slow_peer_reads": 256, "reopened": true}, {"mode": "write", "passed": true, "pipeline_increments": 64, "slow_peer_reads": 256, "reopened": true}, {"mode": "write-sync-fault", "passed": true, "published_before_failure": true, "pipeline_suffix_suppressed": true, "other_connection_frozen": true}]
+2026-12-11T12:21:32.9611303Z ##[group]Run python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json
+2026-12-11T12:21:32.9611860Z [36;1mpython3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json[0m
+2026-12-11T12:21:32.9640086Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:21:32.9640304Z env:
+2026-12-11T12:21:32.9640609Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:21:32.9640944Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:21:32.9641142Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:21:32.9641364Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:21:32.9641565Z   CARGO_TERM_COLOR: always
+2026-12-11T12:21:32.9641767Z   CACHE_ON_FAILURE: true
+2026-12-11T12:21:32.9641963Z ##[endgroup]
+2026-12-11T12:22:05.5983687Z {"passed": true, "receipt": "target/directory-sync.json", "error": null}
+2026-12-11T12:22:05.6087061Z ##[group]Run test_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')
+2026-12-11T12:22:05.6088566Z [36;1mtest_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')[0m
+2026-12-11T12:22:05.6089696Z [36;1mpython3 tools/acceptance/check_owned_many_faults.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json[0m
+2026-12-11T12:22:05.6118009Z shell: /usr/bin/bash -e {0}
+2026-12-11T12:22:05.6118231Z env:
+2026-12-11T12:22:05.6118643Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:22:05.6118978Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:22:05.6119175Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:22:05.6119391Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:22:05.6119583Z   CARGO_TERM_COLOR: always
+2026-12-11T12:22:05.6119780Z   CACHE_ON_FAILURE: true
+2026-12-11T12:22:05.6119983Z ##[endgroup]
+2026-12-11T12:22:05.6563922Z [1m[92m   Compiling[0m nazo-state v0.1.0 (/home/runner/work/nazo-state/nazo-state)
+2026-12-11T12:22:06.5955041Z [1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+2026-12-11T12:22:06.7611405Z put enospc-header {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.7667044Z put enospc-partial {'bytes': 81, 'sha256': 'ce25527dd153ce7f17e466fbba8e6e15c72a404bc47860f3033ab7b360fb8c1d', 'complete': 1, 'tail_bytes': 31} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.7739650Z put eio-postsync {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0} {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.7820050Z put kill-partial {'bytes': 81, 'sha256': 'ce25527dd153ce7f17e466fbba8e6e15c72a404bc47860f3033ab7b360fb8c1d', 'complete': 1, 'tail_bytes': 31} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.7898558Z put kill-postsync {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0} {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.7975796Z put ack {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0} {'bytes': 92, 'sha256': 'd68522edf3ed8a6e982ce1b91446b329a7f3a041e1810d60f1775bb66c675e94', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.8024440Z delete enospc-header {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.8074461Z delete enospc-partial {'bytes': 75, 'sha256': '7a2600c8dc2c661d98d66345038f46f4c1089e290309eaaf5a4f2812379dee7d', 'complete': 1, 'tail_bytes': 25} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.8125934Z delete eio-postsync {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0} {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.8205285Z delete kill-partial {'bytes': 75, 'sha256': '7a2600c8dc2c661d98d66345038f46f4c1089e290309eaaf5a4f2812379dee7d', 'complete': 1, 'tail_bytes': 25} {'bytes': 50, 'sha256': '954e7c6aa6b901c2677117eb90fcc8f325c0806ee00ed489aa143b872b6bfc72', 'complete': 1, 'tail_bytes': 0}
+2026-12-11T12:22:06.8282915Z delete kill-postsync {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0} {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.8360284Z delete ack {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0} {'bytes': 80, 'sha256': 'dccaeff1a6054d6868a7e7a81a520b7ea1b6d1a5596732968bd727f978dc9d36', 'complete': 2, 'tail_bytes': 0}
+2026-12-11T12:22:06.8481542Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T12:22:06.8481787Z with:
+2026-12-11T12:22:06.8481971Z   name: directory-sync-48780281489-1
+2026-12-11T12:22:06.8482416Z   path: target/directory-sync.json
+target/bounded-write-faults.json
+target/write-faults.json
+target/write-service.json
+
+2026-12-11T12:22:06.8482849Z   if-no-files-found: warn
+2026-12-11T12:22:06.8483052Z   compression-level: 6
+2026-12-11T12:22:06.8483449Z   overwrite: false
+2026-12-11T12:22:06.8483684Z   include-hidden-files: false
+2026-12-11T12:22:06.8483883Z env:
+2026-12-11T12:22:06.8484158Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128
+2026-12-11T12:22:06.8484485Z   CARGO_BUILD_JOBS: 2
+2026-12-11T12:22:06.8484683Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T12:22:06.8484905Z   CARGO_INCREMENTAL: 0
+2026-12-11T12:22:06.8485093Z   CARGO_TERM_COLOR: always
+2026-12-11T12:22:06.8485305Z   CACHE_ON_FAILURE: true
+2026-12-11T12:22:06.8485491Z ##[endgroup]
+2026-12-11T12:22:06.9783054Z (node:6947) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T12:22:06.9783866Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T12:22:06.9846945Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-11T12:22:06.9854466Z The least common ancestor is /home/runner/work/nazo-state/nazo-state/target. This will be the root directory of the artifact
+2026-12-11T12:22:06.9854972Z With the provided path, there will be 4 files uploaded
+2026-12-11T12:22:06.9855540Z Artifact name is valid!
+2026-12-11T12:22:06.9855914Z Root directory input is valid!
+2026-12-11T12:22:07.1887374Z Beginning upload of artifact content to blob storage
+2026-12-11T12:22:07.2074771Z (node:6947) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-11T12:22:07.2546060Z Uploaded bytes 4220
+2026-12-11T12:22:07.2775237Z Finished uploading artifact content to blob storage!
+2026-12-11T12:22:07.2775898Z SHA256 digest of uploaded artifact zip is 50308c7cd9cfa6f8accef755b55a9580e68e1b0a573d43b4c1bef1ee9fdfa919
+2026-12-11T12:22:07.2777266Z Finalizing artifact upload
+2026-12-11T12:22:07.5972821Z Artifact directory-sync-48780281489-1.zip successfully finalized. Artifact ID 16521043842
+2026-12-11T12:22:07.5973752Z Artifact directory-sync-48780281489-1 has been successfully uploaded! Final size is 4220 bytes. Artifact ID is 16521043842
+2026-12-11T12:22:07.5979276Z Artifact download URL: https://github.com/nazozero/nazo-state/actions/runs/48780281489/artifacts/16521043842
+2026-12-11T12:22:07.6147618Z Post job cleanup.
+2026-12-11T12:22:07.7117110Z ##[group]Cache Configuration
+2026-12-11T12:22:07.7117705Z Cache Provider:
+2026-12-11T12:22:07.7117973Z     github
+2026-12-11T12:22:07.7131063Z Workspaces:
+2026-12-11T12:22:07.7133647Z     /home/runner/work/nazo-state/nazo-state
+2026-12-11T12:22:07.7134345Z Cache Paths:
+2026-12-11T12:22:07.7134652Z     /home/runner/.cargo/bin
+2026-12-11T12:22:07.7134982Z     /home/runner/.cargo/.crates.toml
+2026-12-11T12:22:07.7135332Z     /home/runner/.cargo/.crates2.json
+2026-12-11T12:22:07.7135599Z     /home/runner/.cargo/registry
+2026-12-11T12:22:07.7135825Z     /home/runner/.cargo/git
+2026-12-11T12:22:07.7136072Z     /home/runner/work/nazo-state/nazo-state/target
+2026-12-11T12:22:07.7136327Z Restore Key:
+2026-12-11T12:22:07.7136557Z     v0-rust-release-correctness-Linux-x64-ee0dbc4f
+2026-12-11T12:22:07.7136815Z Cache Key:
+2026-12-11T12:22:07.7137061Z     v0-rust-release-correctness-Linux-x64-ee0dbc4f-e20c5c3c
+2026-12-11T12:22:07.7137393Z .. Prefix:
+2026-12-11T12:22:07.7137676Z   - v0-rust-release-correctness-Linux-x64
+2026-12-11T12:22:07.7138020Z .. Environment considered:
+2026-12-11T12:22:07.7138225Z   - Rust Versions:
+2026-12-11T12:22:07.7138614Z     - 1.100.0 x86_64-unknown-linux-gnu 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T12:22:07.7139020Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T12:22:07.7139438Z   - CARGO_BUILD_JOBS
+2026-12-11T12:22:07.7139745Z   - CARGO_HOME
+2026-12-11T12:22:07.7139936Z   - CARGO_INCREMENTAL
+2026-12-11T12:22:07.7140128Z   - CARGO_TERM_COLOR
+2026-12-11T12:22:07.7140411Z .. Lockfiles considered:
+2026-12-11T12:22:07.7140669Z   - /home/runner/work/nazo-state/nazo-state/Cargo.lock
+2026-12-11T12:22:07.7141085Z   - /home/runner/work/nazo-state/nazo-state/Cargo.toml
+2026-12-11T12:22:07.7141487Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-linux-io/Cargo.toml
+2026-12-11T12:22:07.7142051Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-lua-libraries/Cargo.toml
+2026-12-11T12:22:07.7142580Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-regex/Cargo.toml
+2026-12-11T12:22:07.7143373Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-journal/Cargo.toml
+2026-12-11T12:22:07.7143896Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence/Cargo.toml
+2026-12-11T12:22:07.7144543Z   - /home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/Cargo.toml
+2026-12-11T12:22:07.7145120Z   - /home/runner/work/nazo-state/nazo-state/rust-toolchain.toml
+2026-12-11T12:22:07.7145951Z ##[endgroup]
+2026-12-11T12:22:07.7146083Z 
+2026-12-11T12:22:08.2899147Z ... Cleaning /home/runner/work/nazo-state/nazo-state/target ...
+2026-12-11T12:22:08.4811842Z ... Cleaning cargo registry (cache-all-crates: false) ...
+2026-12-11T12:22:09.0176147Z ... Cleaning cargo/bin ...
+2026-12-11T12:22:09.0203521Z ... Cleaning cargo git cache ...
+2026-12-11T12:22:09.0206653Z ... Saving cache ...
+2026-12-11T12:22:09.0341853Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/nazo-state/nazo-state --files-from manifest.txt --use-compress-program zstdmt
+2026-12-11T12:22:11.9641616Z Sent 153033109 of 287250837 (53.3%), 145.8 MBs/sec
+2026-12-11T12:22:12.2992464Z Sent 287250837 of 287250837 (100.0%), 205.0 MBs/sec
+2026-12-11T12:22:12.4594842Z Post job cleanup.
+2026-12-11T12:22:12.5303875Z [command]/usr/bin/git version
+2026-12-11T12:22:12.5333719Z git version 2.56.1
+2026-12-11T12:22:12.5366206Z Temporarily overriding HOME='/home/runner/work/_temp/b77e486a-eb2a-4e54-9731-282df0883b19' before making global git config changes
+2026-12-11T12:22:12.5367216Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T12:22:12.5394157Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T12:22:12.5414953Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T12:22:12.5436060Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T12:22:12.5703934Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T12:22:12.5741488Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T12:22:12.6004905Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T12:22:12.6044187Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T12:22:12.6429938Z Cleaning up orphan processes
+2026-12-11T12:22:12.6718859Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

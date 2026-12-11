@@ -1,0 +1,95 @@
+{
+  "schema": "f-sentinel-production-ci-review/v1",
+  "product": "83d3524db8f5baa29acd6bff16f3df7a8d0da430",
+  "tree": "efa00016c1f4fcbe7be9f7cde11d1b1a7258e314",
+  "parent": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "run": 48780281489,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48780281489",
+  "checks": 564,
+  "failures": 0,
+  "logs": {
+    "production-correctness.log": {
+      "job_id": 149966599441,
+      "bytes": 371936,
+      "sha256": "97dda9b41d710dc5266608cd65b8e22b2ca4a2f56244e2066e9dbb360a8314c2",
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@v4",
+        "Run dtolnay/rust-toolchain@stable",
+        "Run Swatinem/rust-cache@v2",
+        "Check frozen source identity",
+        "Audit pure Rust product dependencies",
+        "Run cargo +1.100.0 fmt --all -- --check",
+        "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+        "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+        "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+        "Run cargo +1.100.0 test --workspace --all-features --locked",
+        "Check the disabled Sentinel capability on real TCP connections",
+        "Check the disabled Vector capability on TCP and embedded commands",
+        "Check the disabled TimeSeries capability on TCP and embedded commands",
+        "Check the disabled Probabilistic capability on TCP and embedded commands",
+        "Check the combined reduced capability boundary",
+        "Check acceptance tools",
+        "Retain dependency audit",
+        "Post Run Swatinem/rust-cache@v2",
+        "Post Run actions/checkout@v4",
+        "Complete job"
+      ]
+    },
+    "production-release-correctness.log": {
+      "job_id": 149966599828,
+      "bytes": 152565,
+      "sha256": "9e63475b526d3e933bb2a2f417cfe9349a59bdc27cecb84cabbddfacd9b182bb",
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@v4",
+        "Run dtolnay/rust-toolchain@stable",
+        "Run Swatinem/rust-cache@v2",
+        "Check frozen source identity",
+        "Build the default release with ThinLTO",
+        "Verify Linux admission under injected syscall failures",
+        "Verify grouped WAL failure prefixes and publication timing",
+        "Verify Write prefix faults and service contracts",
+        "Verify directory-sync failure and retry",
+        "Verify bounded durable batches under WAL faults",
+        "Retain correctness receipt",
+        "Post Run Swatinem/rust-cache@v2",
+        "Post Run actions/checkout@v4",
+        "Complete job"
+      ]
+    }
+  },
+  "research_candidate_source_files_equal_product": 520,
+  "sentinel_exact_names_observed_ok": [
+    "incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+    "incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+    "peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+    "peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+    "timeout_tests::promoted_reconfiguration_completes_before_timeout",
+    "timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+    "timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+    "timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+    "transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision",
+    "transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase"
+  ],
+  "production_server_lib": {
+    "passed": 166,
+    "failed": 0,
+    "ignored": 1
+  },
+  "research_o0_lib": {
+    "passed": 166,
+    "failed": 0,
+    "ignored": 0
+  },
+  "skipped_jobs": [
+    "native-service",
+    "optimized-correctness"
+  ],
+  "limits": [
+    "No new build, service test or benchmark was executed during this review.",
+    "The production service is default ThinLTO; Native write/batch fault binaries are debug.",
+    "No throughput, P99, CPU or memory benefit is inferred from correctness.",
+    "Research artifact has ELF hash receipts, not ELF bytes for a local binary rehash."
+  ]
+}
