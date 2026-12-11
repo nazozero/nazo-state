@@ -140,7 +140,9 @@ fn sandbox_observer_fires_at_each_original_count_boundary() {
         .state_mut()
         .install_sandbox_limits(10_000, None, Some(64 * 1024 * 1024));
     let error = failing.exec(PROGRAM, b"@count-oracle").unwrap_err();
-    assert!(matches!(error.kind(), LuaError::Memory));
+    // LuaRuntime::exec surfaces the Lua error object at its public boundary;
+    // an observer's Memory variant becomes this standard memory-error string.
+    assert_eq!(error.message_lossy(), "not enough memory");
     assert_eq!(failed_polls.load(Ordering::Relaxed), 2);
 }
 
