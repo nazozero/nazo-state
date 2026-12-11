@@ -71,14 +71,40 @@ impl Default for Source {
         Self::Automatic(None)
     }
 }
-type Execute = dyn Fn(Task) + Send + Sync;
+// Keep the runtime source behind its existing Arc allocation. EngineSource is
+// generic; only this private, object-safe task entry is erased.
+trait Executor: Send + Sync {
+    fn execute(&self, task: &Task, shared: &Arc<Waiters>, client: &Arc<Record>);
+}
+#[derive(Clone)]
+struct Binding {
+    source: Weak<dyn Executor>,
+    settings: Weak<Waiters>,
+}
+impl Binding {
+    fn execute(&self, task: Task) {
+        let (Some(db), Some(shared), Some(client)) = (
+            self.source.upgrade(),
+            self.settings.upgrade(),
+            task.client.upgrade(),
+        ) else {
+            return;
+        };
+        if client.closed.load(std::sync::atomic::Ordering::Acquire) {
+            return;
+        }
+        // The strong runtime/client owners stay local to this call. They drop
+        // before its Task parameter, including unwind; the budget is returned
+        // before the worker's catch boundary publishes any failure reply.
+        db.execute(&task, &shared, &client);
+    }
+}
 #[derive(Default)]
 pub struct Coordinator {
     source: Mutex<Source>,
     #[cfg(feature = "cluster")]
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
-    settings: OnceLock<Weak<Waiters>>,
-    execute: OnceLock<Arc<Execute>>,
+    binding: OnceLock<Binding>,
     queue: Mutex<Option<SyncSender<Task>>>,
     bytes: Arc<AtomicUsize>,
 }
@@ -226,9 +252,9 @@ impl Coordinator {
                 |cluster| {
                     let mut topology = cluster.timeseries_topology();
                     let password = password.unwrap_or_else(|| {
-                        self.settings
+                        self.binding
                             .get()
-                            .and_then(Weak::upgrade)
+                            .and_then(|binding| binding.settings.upgrade())
                             .map_or_else(Vec::new, |shared| shared.config.password())
                     });
                     for shard in &mut topology.shards {
@@ -311,7 +337,7 @@ impl Coordinator {
         if !query(args.at(0)) || !self.distributed() {
             return Ok(None);
         }
-        let Some(execute) = self.execute.get() else {
+        let Some(binding) = self.binding.get() else {
             return Ok(None);
         };
         let reply = Arc::new(Mutex::new(None));
@@ -355,22 +381,23 @@ impl Coordinator {
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
             let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
+            // Reuse the existing lazy receiver allocation for the weak pair;
+            // each worker still owns only one receiver Arc, never the runtime.
+            let receive = Arc::new((Mutex::new(receive), binding.clone()));
             for index in 0..4 {
                 let receive = receive.clone();
-                let execute = execute.clone();
                 std::thread::Builder::new()
                     .name(format!("nazo-ts-query-{index}"))
                     .spawn(move || {
                         loop {
-                            let task = receive.lock().unwrap().recv();
+                            let task = receive.0.lock().unwrap().recv();
                             let Ok(task) = task else {
                                 break;
                             };
                             let reply = task.reply.clone();
                             let client = task.client.clone();
                             if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                execute(task)
+                                receive.1.execute(task)
                             }))
                             .is_err()
                             {
@@ -554,62 +581,52 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     if let Some(cluster) = &shared.cluster {
         let _ = shared.timeseries.cluster.set(Arc::downgrade(cluster));
     }
-    let _ = shared.timeseries.settings.set(Arc::downgrade(shared));
-    let db = Arc::downgrade(db);
-    let waiters = Arc::downgrade(shared);
+    let source: Weak<dyn Executor> = Arc::<E>::downgrade(db);
     shared
         .timeseries
-        .execute
-        .set(Arc::new(move |task| {
-            let (Some(db), Some(shared), Some(client)) =
-                (db.upgrade(), waiters.upgrade(), task.client.upgrade())
-            else {
-                return;
-            };
-            if client.closed.load(std::sync::atomic::Ordering::Acquire) {
-                return;
-            }
-            db.with_engine(|db| {
-                let _user = User::enter(task.auth.name(), task.deadline);
-                let _authority = task.auth.enter();
-                let _clock = crate::command_clock::CommandClock::enter();
-                let database =
-                    crate::database::Database::new(db, task.database).with_waiters(&shared);
-                let args = Args::from_spans(&task.data, &task.spans);
-                let _diagnostics = crate::diagnostics::enter(
-                    &shared.clients,
-                    &client,
-                    #[cfg(feature = "cluster")]
-                    &shared.cluster,
-                );
-                let _tracking = shared.tracking.enter(&client, false);
-                let observation =
-                    crate::diagnostics::Probe::start(args).location(task.database, false);
-                let read = crate::client::tracking::read(args, false);
-                let mut out = Vec::new();
-                let result = if Instant::now() >= task.deadline {
-                    resp::error(&mut out, &format!("-{TIMEOUT}"));
-                    Ok(())
-                } else {
-                    crate::commands::timeseries::multi_query(
-                        &database,
-                        args,
-                        &mut out,
-                        task.version,
-                    )
-                };
-                read.finish(result.is_ok());
-                if let Err(error) = result {
-                    out.clear();
-                    resp::error(&mut out, &format!("-ERR {error}"));
-                }
-                observation.finish(args, &out, 0);
-                *task.reply.lock().unwrap() = Some(out);
-                client.wake();
-            });
-        }))
+        .binding
+        .set(Binding {
+            source,
+            settings: Arc::downgrade(shared),
+        })
         .map_err(|_| io::Error::other("time-series query executor already bound"))?;
     Ok(())
+}
+
+impl<E: EngineSource + Send + Sync> Executor for E {
+    fn execute(&self, task: &Task, shared: &Arc<Waiters>, client: &Arc<Record>) {
+        self.with_engine(|db| {
+            let _user = User::enter(task.auth.name(), task.deadline);
+            let _authority = task.auth.enter();
+            let _clock = crate::command_clock::CommandClock::enter();
+            let database = crate::database::Database::new(db, task.database).with_waiters(shared);
+            let args = Args::from_spans(&task.data, &task.spans);
+            let _diagnostics = crate::diagnostics::enter(
+                &shared.clients,
+                client,
+                #[cfg(feature = "cluster")]
+                &shared.cluster,
+            );
+            let _tracking = shared.tracking.enter(client, false);
+            let observation = crate::diagnostics::Probe::start(args).location(task.database, false);
+            let read = crate::client::tracking::read(args, false);
+            let mut out = Vec::new();
+            let result = if Instant::now() >= task.deadline {
+                resp::error(&mut out, &format!("-{TIMEOUT}"));
+                Ok(())
+            } else {
+                crate::commands::timeseries::multi_query(&database, args, &mut out, task.version)
+            };
+            read.finish(result.is_ok());
+            if let Err(error) = result {
+                out.clear();
+                resp::error(&mut out, &format!("-ERR {error}"));
+            }
+            observation.finish(args, &out, 0);
+            *task.reply.lock().unwrap() = Some(out);
+            client.wake();
+        });
+    }
 }
 
 fn remaining(deadline: Instant) -> io::Result<Duration> {
@@ -967,3 +984,8 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
     }
     Ok(rows)
 }
+
+#[cfg(test)]
+mod bind_tests;
+#[cfg(test)]
+mod binding_contract_tests;

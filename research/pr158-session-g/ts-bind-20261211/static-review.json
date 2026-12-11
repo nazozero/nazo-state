@@ -1,0 +1,71 @@
+{
+  "schema": "session-g.ts-bind.static-review.v1",
+  "updated_at_utc": "2026-12-11T16:50:28.696501+00:00",
+  "status": "prepared_unexecuted_candidate",
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "architecture_base": "fcc83e90960a2a588eda794d59a133e05526d23f",
+  "product_scope": [
+    "crates/nazo-state-server/src/timeseries_cluster.rs"
+  ],
+  "compiled": false,
+  "measured": false,
+  "actual_layout_verified": false,
+  "resource_gain_verified": false,
+  "sources": {
+    "crates/nazo-state-server/src/timeseries_cluster.rs": {
+      "bytes": 35125,
+      "sha256": "1a7b2b832a45f0ca349fe88e4ead8efce2b4540a65d2906028c071d4d29cc381"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs": {
+      "bytes": 17895,
+      "sha256": "729f70175a5ae193b007b2e34612c6386646ba30be38c16aac16d813a8c58e66"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/binding_contract_tests.rs": {
+      "bytes": 4209,
+      "sha256": "b7568b4b3bcf17eeca13ce8e70d36ad3c3447975ac32ee81b0444dc27668d7ae"
+    },
+    "research/pr158-session-g/ts-bind-20261211/parent_alias_counterexample.rs": {
+      "bytes": 2182,
+      "sha256": "efc0fa0459de47541fa5e9075028a3501801d7150410a75c96a7e5fada0dfbfa"
+    }
+  },
+  "reviews": [
+    {
+      "reviewer": "/root/hll_topk_checkpoint",
+      "scope": "lifetime, generic GAT entry, weak pair, warm/cold clone boundary, untouched query/Budget source, both public constructors",
+      "state": "static_only"
+    },
+    {
+      "reviewer": "/root/twa_capacity_closeout",
+      "scope": "production transition and all common tests, then incremental missing-settings and atomic-pair tests",
+      "state": "no_static_blocker_after_test_race_fix",
+      "initial_product_sha256": "a50fed84972d85a023c4395c4cf9761cff7934cf394388fb0c6f46f864b4c92b",
+      "final_common_sha256": "729f70175a5ae193b007b2e34612c6386646ba30be38c16aac16d813a8c58e66",
+      "candidate_contract_sha256": "b7568b4b3bcf17eeca13ce8e70d36ad3c3447975ac32ee81b0444dc27668d7ae",
+      "parent_witness_reviewed_sha256": "461ff792f1d56c60c903fd95ceb59bb1aa41a54986403fd9a95b21282d2744e1",
+      "parent_witness_subsequent_change": "Added drop(db_a) as suggested by reviewer; retained original forced-prefix witness."
+    }
+  ],
+  "retained_counterexample": "Old independently initialized settings/execute permits artificial cross-Waiters split pair; intentional private contract change, not a public-constructor regression or observed production race.",
+  "test_correction": "Budget fetch_sub publishes zero before its Arc field drops; teardown now waits for both zero and final strong count.",
+  "next": [
+    "publish exact candidate",
+    "candidate ordinary correctness CI",
+    "isolated common parent/candidate validation in both profiles",
+    "actual resource receipts",
+    "root-owned isolated whole-thread/total-allocation and peak first-use accounting; current common probe reports caller thread only",
+    "A final private-contract and combined-source integration review"
+  ],
+  "formatter": {
+    "version": "rustfmt 1.11.0-stable, from installed Rust1.100.1",
+    "args": [
+      "--edition",
+      "2024",
+      "--config",
+      "skip_children=true",
+      "--check"
+    ],
+    "exit_code": 0,
+    "not_a_compiler_or_product_test": true
+  }
+}
