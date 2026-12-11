@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-12-11T09:55:03.365210+00:00",
+  "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "scope": "std-only type layout and container allocation observation; no core compilation or throughput benchmark",
+  "source_sha256": "7bb0981a0879e77e0c0bc265376af711ac6c5eb72de30824722ac90a39d43ba9",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "formatter": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25), formatting only",
+  "compile_command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=0",
+    "-C",
+    "debuginfo=0",
+    "/workspace/scratch/8723926469fb/nazo-state-e-vector-fields/research/pr158-session-e-20261211/vector_fields_layout.rs",
+    "-o",
+    "/workspace/scratch/8723926469fb/validation/vector-fields-layout-v1/layout-probe"
+  ],
+  "compile_exit_code": 1,
+  "compile_elapsed_ns": 57673759
+}

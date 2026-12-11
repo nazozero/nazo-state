@@ -220,7 +220,8 @@ impl SearchIndex {
                 + doc.name.capacity()
                 + doc.raw.len()
                 + doc.fields.capacity() * size_of::<(Vec<u8>, Vec<u8>)>()
-                + doc.terms.capacity() * size_of::<(usize, Vec<u8>)>();
+                + doc.terms.capacity() * size_of::<(usize, Vec<u8>)>()
+                + doc.vectors.len() * size_of::<(usize, Arc<[f64]>)>();
             result.document_bytes += doc
                 .fields
                 .iter()
@@ -253,14 +254,13 @@ impl SearchIndex {
                     + extras.missing.capacity() * size_of::<usize>()
                     + extras.shapes.capacity() * size_of::<(usize, Arc<super::geometry::Shape>)>();
             }
-            for (&field, values) in &doc.vectors {
-                result.document_bytes += size_of::<(usize, Arc<[f64]>)>();
+            for (field, values) in doc.vectors.iter() {
                 let bytes = if values.is_empty() {
                     0
                 } else {
                     size_of_val(values.as_ref()) + 2 * size_of::<usize>()
                 };
-                result.vectors.entry(field).or_default().bytes += bytes;
+                result.vectors.entry(*field).or_default().bytes += bytes;
             }
         }
         for ((field, word), rows) in &self.data.terms {

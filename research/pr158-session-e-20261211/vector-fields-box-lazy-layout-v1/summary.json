@@ -1,0 +1,1265 @@
+{
+  "layout": {
+    "event": "layout",
+    "pointer_bytes": 8,
+    "btree_header_bytes": 24,
+    "vec_header_bytes": 24,
+    "shrink_vec_header_bytes": 24,
+    "boxed_header_bytes": 16,
+    "lazy_boxed_header_bytes": 16,
+    "entry_bytes": 24,
+    "scope": "container requests only; preallocated shared Arc; realloc internal transient memory and constructor CPU not measured"
+  },
+  "full_fields": [
+    {
+      "fields": 0,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 0,
+          "peak_net_requested": 0,
+          "allocations": 0,
+          "reallocations": 0,
+          "requested_bytes": 0,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 0,
+          "allocations": 0,
+          "reallocations": 0,
+          "requested_bytes": 0,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 0,
+          "allocations": 0,
+          "reallocations": 0,
+          "requested_bytes": 0,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 0,
+          "allocations": 0,
+          "reallocations": 0,
+          "requested_bytes": 0,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 0,
+          "allocations": 0,
+          "reallocations": 0,
+          "requested_bytes": 0,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 1,
+      "retained_fields": 1,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 24,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 120,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 24,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 120,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 24,
+          "peak_net_requested": 24,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 24,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 2,
+      "retained_fields": 2,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 48,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 144,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 48,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 144,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 48,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 168,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 8,
+      "retained_fields": 8,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 312,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 9,
+      "retained_fields": 9,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 216,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 888,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 216,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 888,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 216,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 912,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 11,
+      "retained_fields": 11,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 264,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 936,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 264,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 936,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 264,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 960,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 12,
+      "retained_fields": 12,
+      "arms": {
+        "btree": {
+          "final_live_requested": 936,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 288,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 960,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 288,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 960,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 288,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 984,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 17,
+      "retained_fields": 17,
+      "arms": {
+        "btree": {
+          "final_live_requested": 936,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 768,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 1440,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 408,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 1848,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 408,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 1848,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 408,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 1872,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 64,
+      "retained_fields": 64,
+      "arms": {
+        "btree": {
+          "final_live_requested": 2896,
+          "peak_net_requested": 2896,
+          "allocations": 10,
+          "reallocations": 0,
+          "requested_bytes": 2896,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 3000,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 1024,
+      "retained_fields": 1024,
+      "arms": {
+        "btree": {
+          "final_live_requested": 50280,
+          "peak_net_requested": 50280,
+          "allocations": 171,
+          "reallocations": 0,
+          "requested_bytes": 50280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 9,
+          "requested_bytes": 49080,
+          "finalization_reallocations": 0
+        }
+      }
+    }
+  ],
+  "prefix_cases": [
+    {
+      "fields": 1,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 24,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 24,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 2,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 120,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 2,
+      "retained_fields": 1,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 96,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 24,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 120,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 24,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 120,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 24,
+          "peak_net_requested": 96,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 144,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 8,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 312,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 8,
+      "retained_fields": 4,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 192,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 1,
+          "requested_bytes": 288,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 384,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 96,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 384,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 96,
+          "peak_net_requested": 192,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 408,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 9,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 696,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 9,
+      "retained_fields": 4,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 96,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 768,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 96,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 768,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 96,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 792,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 11,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 696,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 11,
+      "retained_fields": 5,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 280,
+          "allocations": 1,
+          "reallocations": 0,
+          "requested_bytes": 280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 120,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 792,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 120,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 792,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 120,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 816,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 12,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 696,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 12,
+      "retained_fields": 6,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 384,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 2,
+          "requested_bytes": 672,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 144,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 816,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 144,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 816,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 144,
+          "peak_net_requested": 384,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 840,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 17,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 768,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 1440,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 1440,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 1440,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 1464,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 17,
+      "retained_fields": 8,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 936,
+          "allocations": 3,
+          "reallocations": 0,
+          "requested_bytes": 936,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 768,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 3,
+          "requested_bytes": 1440,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 192,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 1632,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 192,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 1632,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 192,
+          "peak_net_requested": 768,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 1656,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 64,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 2896,
+          "allocations": 10,
+          "reallocations": 0,
+          "requested_bytes": 2896,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 3000,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 64,
+      "retained_fields": 32,
+      "arms": {
+        "btree": {
+          "final_live_requested": 1496,
+          "peak_net_requested": 2896,
+          "allocations": 10,
+          "reallocations": 0,
+          "requested_bytes": 2896,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 1536,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 4,
+          "requested_bytes": 2976,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 768,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 3744,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 768,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 5,
+          "requested_bytes": 3744,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 768,
+          "peak_net_requested": 1536,
+          "allocations": 1,
+          "reallocations": 6,
+          "requested_bytes": 3768,
+          "finalization_reallocations": 1
+        }
+      }
+    },
+    {
+      "fields": 1024,
+      "retained_fields": 0,
+      "arms": {
+        "btree": {
+          "final_live_requested": 280,
+          "peak_net_requested": 50280,
+          "allocations": 171,
+          "reallocations": 0,
+          "requested_bytes": 50280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 0,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "lazy_boxed": {
+          "final_live_requested": 0,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 9,
+          "requested_bytes": 49080,
+          "finalization_reallocations": 0
+        }
+      }
+    },
+    {
+      "fields": 1024,
+      "retained_fields": 512,
+      "arms": {
+        "btree": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 50280,
+          "allocations": 171,
+          "reallocations": 0,
+          "requested_bytes": 50280,
+          "finalization_reallocations": 0
+        },
+        "vec": {
+          "final_live_requested": 24576,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 8,
+          "requested_bytes": 49056,
+          "finalization_reallocations": 0
+        },
+        "shrink_vec": {
+          "final_live_requested": 12288,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 9,
+          "requested_bytes": 61344,
+          "finalization_reallocations": 1
+        },
+        "boxed": {
+          "final_live_requested": 12288,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 9,
+          "requested_bytes": 61344,
+          "finalization_reallocations": 1
+        },
+        "lazy_boxed": {
+          "final_live_requested": 12288,
+          "peak_net_requested": 24576,
+          "allocations": 1,
+          "reallocations": 10,
+          "requested_bytes": 61368,
+          "finalization_reallocations": 1
+        }
+      }
+    }
+  ],
+  "qualifications": [
+    "Requested field-container sizes only; shared preallocated Arc excludes coordinate allocation.",
+    "Net peak excludes internal System.realloc overlap and allocator overhead.",
+    "Requested-byte totals do not measure copied bytes or constructor CPU.",
+    "The four original arms match the previous four-arm run byte-for-byte at the parsed row level."
+  ]
+}

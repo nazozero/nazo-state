@@ -1,0 +1,41 @@
+{
+  "started_at": "2026-12-11T09:58:23.157077+00:00",
+  "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "scope": "std-only layout and container allocation observation; no production Box change, no core compilation, no throughput, RSS/PSS or constructor CPU benchmark",
+  "arms": [
+    "btree",
+    "vec",
+    "shrink_vec",
+    "boxed"
+  ],
+  "source_sha256": "e7f452e964e4ca466664f73ba2aa5db859b2d839b18934d58aaa650336189f4f",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "formatter": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25), formatting only",
+  "compile_command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=0",
+    "-C",
+    "debuginfo=0",
+    "/workspace/scratch/8723926469fb/nazo-state-e-vector-fields/research/pr158-session-e-20261211/vector_fields_box_layout.rs",
+    "-o",
+    "/workspace/scratch/8723926469fb/validation/vector-fields-box-layout-v1/layout-probe"
+  ],
+  "compile_exit_code": 0,
+  "compile_elapsed_ns": 224941781,
+  "executable_sha256": "47eee88ef28407fd5a0416a726c8b68ca3ec1c5ed63cdf3f0fb92a9bd5f59f20",
+  "run_command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/8723926469fb/validation/vector-fields-box-layout-v1/layout-probe"
+  ],
+  "run_exit_code": 0,
+  "run_elapsed_ns": 6386867,
+  "finished_at": "2026-12-11T09:58:23.427056+00:00",
+  "observations_sha256": "c991e3f74628cbdebdff9454741ced52f342cf333377694df9c754edd4a0734f"
+}

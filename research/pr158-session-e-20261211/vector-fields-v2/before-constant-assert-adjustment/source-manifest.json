@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-11T10:05:17.501234+00:00",
+  "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "branch": "research/pr158-session-e-vector-fields-20261211",
+  "worktree": "/workspace/scratch/8723926469fb/nazo-state-e-vector-fields",
+  "status": "unaccepted Box/lazy-first source candidate; full core compilation, functional tests, constructor CPU, throughput and RSS/PSS measurements not run",
+  "source": {
+    "src/native/search.rs": "dfcffffdd8bf86e8e4c972cfd5d07f4b984cb7609d4e7cbdaf29e606ae105936",
+    "src/native/search/statistics.rs": "cb854b6155093e7a1c10b31022ffa498ce32398dfd4a3bf9a81d0904a2d5713e",
+    "src/native/search/vector_fields_tests.rs": "941cc1de9e2024e352249bc5cec48032840ebec769535a5c3490fd20a6ce131a"
+  },
+  "patch_sha256": "7a04ffbbaea317f1edc0fc96e6d36fbe16594616ea2383c73f1a098aa152f262",
+  "probe_source_sha256": "146a7f2ac0c554c7fefeb8a7b4f0abac8abcb2e1adb8b4b6636c4a6b8bb7dded",
+  "probe_receipt": "../vector-fields-box-lazy-layout-v1/receipt.json",
+  "preserved_vec_v1": "../vector-fields-v1/source-manifest.json",
+  "preserved_four_arm_probe": "../vector-fields-box-layout-v1/receipt.json",
+  "review": "Vec v1 received independent static review; Box data flow and test changes statically inspected by implementing agent; no full build or runtime claim"
+}

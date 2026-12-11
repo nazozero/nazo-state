@@ -16,6 +16,8 @@ mod statistics;
 #[cfg(test)]
 mod token_origin_tests;
 #[cfg(test)]
+mod vector_fields_tests;
+#[cfg(test)]
 mod vector_score_tests;
 pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
@@ -531,8 +533,10 @@ struct Document {
     load_failed: std::sync::atomic::AtomicBool,
     fields: Vec<(Vec<u8>, Vec<u8>)>,
     terms: Vec<(usize, Vec<u8>)>,
-    // Dimension-sized rows, one per non-null JSONPath match (one for HASH).
-    vectors: BTreeMap<usize, Arc<[f64]>>,
+    // Projection columns append fields in strictly increasing index order.
+    // Each value holds dimension-sized rows, one per non-null JSONPath match
+    // (one for HASH), or an empty marker after its rows move into a graph.
+    vectors: Box<[(usize, Arc<[f64]>)]>,
     numbers: BTreeMap<usize, smallvec::SmallVec<[f64; 1]>>,
     order: u64,
     deadline: Option<Instant>,
@@ -545,7 +549,20 @@ enum TextToken {
     Stem,
     Expansion,
 }
+fn append_vector(vectors: &mut Vec<(usize, Arc<[f64]>)>, field: usize, coordinates: Arc<[f64]>) {
+    // Allocate the first field lazily, then use ordinary amortized growth.
+    if vectors.is_empty() {
+        vectors.reserve_exact(1);
+    }
+    vectors.push((field, coordinates));
+}
 impl Document {
+    fn vector(&self, field: usize) -> Option<&[f64]> {
+        self.vectors
+            .binary_search_by_key(&field, |(index, _)| *index)
+            .ok()
+            .map(|position| self.vectors[position].1.as_ref())
+    }
     fn text_term(
         &mut self,
         field: usize,
@@ -1330,13 +1347,14 @@ impl SearchIndex {
             load_failed: std::sync::atomic::AtomicBool::new(false),
             fields: Vec::new(),
             terms: Vec::new(),
-            vectors: BTreeMap::new(),
+            vectors: Box::default(),
             numbers: BTreeMap::new(),
             order: 0,
             deadline: None,
             field_deadline: None,
             legacy: false,
         };
+        let mut vectors = Vec::new();
         let indexing = projection::indexing_options(&raw)?;
         let columns = projection::columns(&raw)?;
         let metadata = columns
@@ -1422,7 +1440,7 @@ impl SearchIndex {
                 if let FieldKind::Vector(v) = field.kind {
                     let coordinates = v.json_vectors(i, &values, &mut doc.bytes)?;
                     if !coordinates.is_empty() {
-                        doc.vectors.insert(i, coordinates.into());
+                        append_vector(&mut vectors, i, coordinates.into());
                     }
                     continue;
                 }
@@ -1539,7 +1557,7 @@ impl SearchIndex {
                             ),
                         ));
                     };
-                    doc.vectors.insert(i, vector.into());
+                    append_vector(&mut vectors, i, vector.into());
                     continue;
                 }
                 strings.push(column.value.to_vec());
@@ -1652,7 +1670,7 @@ impl SearchIndex {
             // fields were never published. Their sortable source columns and
             // missing-field records still belong to the admitted document.
             doc.numbers.retain(|&field, _| field < failure.field);
-            doc.vectors.retain(|&field, _| field < failure.field);
+            vectors.retain(|(field, _)| *field < failure.field);
             doc.terms.retain(|(field, _)| {
                 *field < failure.field || matches!(self.schema.fields[*field].kind, FieldKind::Text)
             });
@@ -1678,6 +1696,7 @@ impl SearchIndex {
         }
         doc.terms.sort_unstable();
         doc.terms.dedup();
+        doc.vectors = vectors.into_boxed_slice();
         Ok((Some(doc), warnings))
     }
 
@@ -1947,7 +1966,7 @@ impl SearchIndex {
                     doc.source_shard = source_shard;
                     doc.deadline = deadline;
                     doc.legacy = change.legacy;
-                    for (idx, vector) in &mut doc.vectors {
+                    for (idx, vector) in doc.vectors.iter_mut() {
                         let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
                             unreachable!()
                         };
@@ -1956,7 +1975,7 @@ impl SearchIndex {
                                 .mutable_graphs
                                 .entry(*idx)
                                 .or_insert_with(|| {
-                                    graph::Graph::new(v, self.schema.models.get(idx).cloned())
+                                    graph::Graph::new(v, self.schema.models.get(&*idx).cloned())
                                 })
                                 .add(&change.source, std::mem::take(vector), doc.order);
                         }
@@ -2119,7 +2138,7 @@ impl SearchIndex {
                     }
                 }
             }
-            for id in doc.vectors.keys() {
+            for (id, _) in doc.vectors.iter() {
                 if let Some(graph) = self.data.mutable_graphs.get_mut(id) {
                     graph.remove(name);
                 }
@@ -2348,7 +2367,7 @@ impl SearchIndex {
                     if !include(name) {
                         continue;
                     }
-                    let Some(coordinates) = document.vectors.get(&i) else {
+                    let Some(coordinates) = document.vector(i) else {
                         continue;
                     };
                     let mut rows = coordinates.chunks_exact(v.dim);

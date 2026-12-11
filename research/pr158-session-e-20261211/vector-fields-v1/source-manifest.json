@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-12-11T09:57:31.708631+00:00",
+  "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "branch": "research/pr158-session-e-vector-fields-20261211",
+  "worktree": "/workspace/scratch/8723926469fb/nazo-state-e-vector-fields",
+  "status": "unaccepted source candidate; full core compilation, functional tests, throughput and RSS/PSS measurements not run",
+  "source": {
+    "src/native/search.rs": "b21ed3459918d25ef0d7d08c72be25815fd1c8cc7c2dce4a7da4303771c3004f",
+    "src/native/search/statistics.rs": "d39d5bc7f0acf84abd39c1073bb638c8c6a8d7ae50cc3e56f598564b8b350bff",
+    "src/native/search/vector_fields_tests.rs": "45464ea9d17df2a2cc5e92e8390ff6309d23a4085a330508c0ac88add04f6974"
+  },
+  "patch_sha256": "6700ac9d31ce229a0243c64aef4367482de078717a2abfac62425bc757535c21",
+  "probe_source_sha256": "0d50f8377e1c84d28ce713d43076f769d241af68635b6b72e936cd333ea9508f",
+  "probe_success_receipt": "../vector-fields-layout-v2/receipt.json",
+  "probe_failed_first_attempt": "../vector-fields-layout-v1/receipt.json"
+}

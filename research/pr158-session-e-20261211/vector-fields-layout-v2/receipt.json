@@ -1,0 +1,36 @@
+{
+  "started_at": "2026-12-11T09:55:24.161542+00:00",
+  "baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "scope": "std-only type layout and container allocation observation; no core compilation or throughput benchmark",
+  "source_sha256": "0d50f8377e1c84d28ce713d43076f769d241af68635b6b72e936cd333ea9508f",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "formatter": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25), formatting only",
+  "prior_attempt": "vector-fields-layout-v1 preserves the unmatched format-brace compile error and its original source",
+  "compile_command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=0",
+    "-C",
+    "debuginfo=0",
+    "/workspace/scratch/8723926469fb/nazo-state-e-vector-fields/research/pr158-session-e-20261211/vector_fields_layout.rs",
+    "-o",
+    "/workspace/scratch/8723926469fb/validation/vector-fields-layout-v2/layout-probe"
+  ],
+  "compile_exit_code": 0,
+  "compile_elapsed_ns": 117835861,
+  "executable_sha256": "a2e39b66a5ca895c7a1251fd0a7622f783ba226d8344467ea2d96036e005c34e",
+  "run_command": [
+    "nice",
+    "-n",
+    "19",
+    "/workspace/scratch/8723926469fb/validation/vector-fields-layout-v2/layout-probe"
+  ],
+  "run_exit_code": 0,
+  "run_elapsed_ns": 3939126,
+  "finished_at": "2026-12-11T09:55:24.297222+00:00",
+  "observations_sha256": "1060abcda3f638721282bc2123cd98c2dcfc6a86003c65d3a5a3d7dffe740369"
+}

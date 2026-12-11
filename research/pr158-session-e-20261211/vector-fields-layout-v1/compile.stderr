@@ -1,0 +1,10 @@
+error: invalid format string: unmatched `}` found
+   --> /workspace/scratch/8723926469fb/nazo-state-e-vector-fields/research/pr158-session-e-20261211/vector_fields_layout.rs:175:220
+    |
+175 | ...\"retained\":{},\"dropped\":{},\"capacity\":{}}}}",
+    |                                                    ^ unmatched `}` in format string
+    |
+    = note: if you intended to print `}`, you can escape it using `}}`
+
+error: aborting due to 1 previous error
+
