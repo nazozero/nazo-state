@@ -9974,8 +9974,8 @@
       "sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1"
     },
     "tools/research/pr158_session_f_replication_perf/run.py": {
-      "bytes": 29005,
-      "sha256": "410d7dce44f4b41e7b73211f8fae6bfbb23e3fd5b96e0d15a1bc703650c09057"
+      "bytes": 29558,
+      "sha256": "9d48acd2dcfd00a5940898baff5df9ad8abfdcdf4afae43c124de8c1c14165cf"
     },
     "tools/research/pr158_session_f_replication_perf/test_harness.py": {
       "bytes": 10453,

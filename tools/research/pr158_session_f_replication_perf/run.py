@@ -123,7 +123,7 @@ class Server:
         self.native = Path(native) if native else self.directory / "native"
         self.process = None
         self.files = []
-        self.record = {"started_utc": utc(), "mode": mode, "cpu": cpu, "native": str(self.native), "complete": False}
+        self.record = {"started_utc": utc(), "mode": mode, "cpu": cpu, "native": str(self.native), "ready": False, "complete": False}
 
     def __enter__(self):
         self.directory.mkdir(parents=True, exist_ok=False)
@@ -158,7 +158,7 @@ class Server:
             require(os.sched_getaffinity(self.process.pid) == {self.cpu}, "actual service affinity differs")
             actual = Path(f"/proc/{self.process.pid}/exe")
             require(actual.resolve() == self.binary.resolve() and digest(actual) == digest(self.binary), "actual server ELF differs")
-            self.record.update(port=self.port, executable=str(actual.resolve()), executable_sha256=digest(actual),
+            self.record.update(port=self.port, executable=str(actual.resolve()), executable_sha256=digest(actual), ready=True,
                                actual_affinity=sorted(os.sched_getaffinity(self.process.pid)), ready_utc=utc())
             save(self.directory / "process.json", self.record)
             return self
@@ -166,12 +166,13 @@ class Server:
             self.__exit__(*sys.exc_info())
             raise
 
-    def __exit__(self, *_):
+    def __exit__(self, error_type, *_):
         stop(self.process)
         for file in self.files:
             file.close()
         if self.process:
-            self.record.update(returncode=self.process.returncode, stopped_utc=utc(), stop="SIGKILL without graceful save")
+            self.record.update(returncode=self.process.returncode, stopped_utc=utc(), stop="SIGKILL without graceful save",
+                               complete=error_type is None and self.record["ready"])
         save(self.directory / "process.json", self.record)
 
 
@@ -301,7 +302,9 @@ class Lines:
             require(len(self.pending) <= 1048576, "driver output line bound")
         line, _, tail = self.pending.partition(b"\n")
         self.pending = bytearray(tail)
-        return json.loads(line)
+        decoded = json.loads(line)
+        require(time.monotonic() <= deadline, "driver barrier arrived after the hard deadline")
+        return decoded
 
     def close(self):
         self.selector.close()
@@ -313,7 +316,7 @@ def inventory(directory):
             for path in sorted(Path(directory).rglob("*")) if path.is_file()}
 
 
-def assert_idle():
+def assert_idle(study_root):
     busy = []
     for path in Path("/proc").iterdir():
         if not path.name.isdigit():
@@ -321,7 +324,8 @@ def assert_idle():
         try:
             comm = (path / "comm").read_text().strip()
             executable = (path / "exe").resolve()
-            if comm in {"cargo", "rustc", "rustfmt"} or executable.name == "nazo-state-server":
+            frozen_actor = executable.name in {"server", "driver", "driver-tests"} and executable.is_relative_to(study_root)
+            if comm in {"cargo", "rustc", "rustfmt"} or executable.name == "nazo-state-server" or frozen_actor:
                 busy.append({"pid": int(path.name), "comm": comm, "executable": str(executable)})
         except (FileNotFoundError, PermissionError, ProcessLookupError):
             pass
@@ -333,7 +337,7 @@ def cell(case, binary, driver, directory, cpus, plan, step):
     receipt = {"case": case, "started_utc": utc(), "complete": False, "server_sha256": digest(binary), "driver_sha256": digest(driver)}
     child = lines = before = after = None
     try:
-        assert_idle()
+        assert_idle(directory.parent.parent)
         with ExitStack() as stack:
             primary = stack.enter_context(Server(binary, directory / "primary", cpus["primary"], case["mode"]))
             follower = stack.enter_context(Server(binary, directory / "replica", cpus["replica"], case["mode"], primary.port)) if case["replica"] else None
@@ -386,6 +390,7 @@ def cell(case, binary, driver, directory, cpus, plan, step):
                 child.stdin.flush()
                 try:
                     require(lines.line(hard_deadline) == {"phase": "measured"}, "driver measured barrier")
+                    require(time.monotonic() <= hard_deadline, "late measured barrier cannot satisfy the 180s hard deadline")
                 except BaseException:
                     stop(child)
                     raise
@@ -517,7 +522,7 @@ def main(argv=None):
             machine = topology()
             save(output / "environment.json", machine)
             cpus = machine["assigned_cpus"]
-            assert_idle()
+            assert_idle(output)
             builds, driver = build_all(repository, work, output / "builds", plan, step)
             os.sched_setaffinity(0, {cpus["controller"]})
             state["controller_actual_affinity"] = sorted(os.sched_getaffinity(0))
