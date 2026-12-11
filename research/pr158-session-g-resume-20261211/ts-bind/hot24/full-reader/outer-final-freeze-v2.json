@@ -1,0 +1,168 @@
+{
+  "active_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "actual_identity": {
+    "bytes": 2866,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/study-identity-89db-first.json",
+    "sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe"
+  },
+  "actual_run": 48856166807,
+  "adopt": false,
+  "at_utc": "2026-12-11T19:49:26.667202+00:00",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "benchmark_execution": false,
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "code": {
+    "hot_functional_v1.py": {
+      "bytes": 38800,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_outer_v1.py": {
+      "bytes": 28886,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    }
+  },
+  "existing_published_dependencies": {
+    "hot_evidence_v1.py": {
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/prefix-reader/hot_evidence_v1.py",
+      "load": "PYTHONPATH directory; reused, not copied",
+      "published_commit": "6fda1ed39d0c4e5d7533d1f10c7998afd930acd2",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_metrics_v1.py": {
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/metrics-reader/hot_metrics_v1.py",
+      "load": "--metrics-module; reused, not copied",
+      "published_commit": "0c99350c28975f2e460f2a02ed981aa838a39232",
+      "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+    },
+    "outer-native-objects.py": {
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-native-objects.py",
+      "load": "--objects-helper; reused, not copied",
+      "published_commit": "fa9d306cf567d8a1f3760d714e2657986e4d7b78",
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    }
+  },
+  "first_attempt_scope": "Original first failure is preserved. Snapshot constructor KeyError made its old snapshot negatives invalid; only corrected focused semantics are credited. Extra-successful-command failure demonstrated an actual old reader gap. Closed earlier model suites were not rerun.",
+  "first_broad_model_attempt_passed": false,
+  "first_prefix_already_audited_separately": {
+    "AA": 0,
+    "AB": 0,
+    "ELFs": 0,
+    "builds": 0,
+    "checks": 11209,
+    "repeat": false,
+    "run": 48851457700
+  },
+  "focused_model_results": {
+    "lifetime": {
+      "cases": 25,
+      "first_run_passed": true,
+      "guard_checks": 20895,
+      "negative_cases": 13
+    },
+    "snapshot_command": {
+      "cases": 17,
+      "first_run_passed": true,
+      "negative_cases": 13
+    },
+    "source": {
+      "cases": 18,
+      "first_run_passed": true,
+      "negative_cases": 12
+    }
+  },
+  "model_receipts": {
+    "lifetime-models-first.json": {
+      "bytes": 14363,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/lifetime-models-first.json",
+      "sha256": "7c2f03053141644d3bd0c19c1af20e29e1d87713dd6555eefdd58c0c6e892d01"
+    },
+    "outer-focused-models-first.json": {
+      "bytes": 5279,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-focused-models-first.json",
+      "sha256": "67d1853387f201ac2d53fc17386aefaae198b1cef2decb1727c8c7c18a9f20f4"
+    },
+    "outer-models-first.json": {
+      "bytes": 7377,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-models-first.json",
+      "sha256": "53d4b0706e4555c6637704afefc25f24a134ffdb112b7c78538333a653a160ca"
+    },
+    "source-guard-models-first.json": {
+      "bytes": 7730,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-guard-models-first.json",
+      "sha256": "c1b06c36a4e4e3dad1ebfbab3a171e0af2bbf8b65ddc1ff000e4dd0e1cec5419"
+    }
+  },
+  "model_sources": {
+    "hot_lifetime_guard_models_v1.py": {
+      "bytes": 18546,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_lifetime_guard_models_v1.py",
+      "sha256": "983f675a9f76db5370178eca18679daea121a0696b3722195d08688827bb6f54"
+    },
+    "hot_outer_focused_models_v2.py": {
+      "bytes": 11587,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_focused_models_v2.py",
+      "sha256": "96e73112acd21c38e375f957ae72cec8259fce2455504441ee92a11a4c9be4d1"
+    },
+    "hot_outer_models_v1.py": {
+      "bytes": 17850,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_models_v1.py",
+      "sha256": "41630b5496c3d8916861b9dda4aa4912b393c3cba01808ee15b53b8898e30b31"
+    },
+    "hot_source_guard_models_v1.py": {
+      "bytes": 13925,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_guard_models_v1.py",
+      "sha256": "99c288e81f0836faf30e9e751d480079ae929810e743225dcc2a8f8924c579a6"
+    }
+  },
+  "original_performance_artifact_read": false,
+  "prepared_parent": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+  "prepared_sha": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+  "prior_freeze": {
+    "bytes": 2467,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-parallel-review-freeze-v1.json",
+    "sha256": "a6e06fb53195ffb5fa789aaa9eefaa1235b25ea5db9b934c18a531fd700a394c"
+  },
+  "product_execution": false,
+  "readme": {
+    "bytes": 8705,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/README.full-reader.md",
+    "sha256": "6a14d0a589cd2a4278dd053bf466ed8fb78da4b30dca0925375eb601ac8c654c"
+  },
+  "review_delta": {
+    "bytes": 3299,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-review-v1-to-v2-index.json",
+    "sha256": "c05d2b409c6efa7546ce35cada20206b3fffc0badfb0cabc483cd00786b009b2"
+  },
+  "review_receipts": {
+    "functional-static-review-twa-v2.json": {
+      "bytes": 7426,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/functional-static-review-twa-v2.json",
+      "sha256": "b6e481b45a0d109264cf38a6670c7ba5d3f417ec8af441147c5f9102c1489dbc"
+    },
+    "static-review-hll-hot-outer-v2.json": {
+      "bytes": 8897,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-hot-outer-v2.json",
+      "sha256": "d00c2f381a7dbc7504b099c5d2a0b04ad7ea53e6bd584ea8a83a86da8d39ac69"
+    }
+  },
+  "schema": "session-g.ts-hot.outer-final-freeze.v2",
+  "source_cache_external": {
+    "bytes": 365629,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-source-digests-first.json",
+    "sha256": "8b89d6a897611dc6d63a3a4ad4d5d9740131bf295b1c770cc93860ff2c04f699"
+  },
+  "status": "complete prospective independent reader; final static review has no remaining blocker; awaiting publication before original performance artifact access",
+  "threshold_or_roster_changes": false
+}

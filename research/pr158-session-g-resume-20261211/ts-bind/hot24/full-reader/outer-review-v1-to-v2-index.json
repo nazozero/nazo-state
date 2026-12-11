@@ -1,0 +1,74 @@
+{
+  "at_utc": "2026-12-11T19:49:26.667202+00:00",
+  "changes": [
+    {
+      "after": {
+        "bytes": 32265,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+        "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+      },
+      "before": {
+        "bytes": 30397,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-v1-before-review-fixes/hot_source_v1.py",
+        "sha256": "8a474a171a366101dcc47905a305e51cb1d206a182f6ef538c5978159af23dbc"
+      },
+      "name": "hot_source_v1.py"
+    },
+    {
+      "after": {
+        "bytes": 28886,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+        "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+      },
+      "before": {
+        "bytes": 22506,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-v1-before-review-fixes/hot_outer_v1.py",
+        "sha256": "da0b32b1dae8a2fc46960fdee60c7ef28c21383270ec2abaa93b8cbba1661783"
+      },
+      "name": "hot_outer_v1.py"
+    },
+    {
+      "after": {
+        "bytes": 38800,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+        "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+      },
+      "before": {
+        "bytes": 33928,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-v1-before-review-fixes/hot_functional_v1.py",
+        "sha256": "d309b990e7f7cc053e89e77184cd32464b7e69c2c064fe2170fa8dcdb65f6966"
+      },
+      "name": "hot_functional_v1.py"
+    },
+    {
+      "after": {
+        "bytes": 17850,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_models_v1.py",
+        "sha256": "41630b5496c3d8916861b9dda4aa4912b393c3cba01808ee15b53b8898e30b31"
+      },
+      "before": {
+        "bytes": 17834,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-v1-before-review-fixes/hot_outer_models_v1.py",
+        "sha256": "86ff4bf19588897e5bdfa29e2d24e81492ec3d39a02a8d98ad169eb8db81f4b7"
+      },
+      "name": "hot_outer_models_v1.py"
+    }
+  ],
+  "original_model_failure": {
+    "bytes": 7377,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-models-first.json",
+    "sha256": "53d4b0706e4555c6637704afefc25f24a134ffdb112b7c78538333a653a160ca"
+  },
+  "patch": {
+    "bytes": 24235,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-review-v1-to-v2.diff",
+    "sha256": "038a4b7c81da3d08a1093bce54bdfda829ee498b1c679bff8edf756250b66c31"
+  },
+  "reconstruct_prior": "Apply this unified diff in reverse to the final four named files; all before hashes are pinned. No original artifact or repository is reconstructed.",
+  "schema": "session-g.ts-hot.outer-exact-review-delta.v1",
+  "unchanged_resp": {
+    "bytes": 9791,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+    "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+  }
+}

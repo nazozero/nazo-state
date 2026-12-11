@@ -1,0 +1,293 @@
+{
+  "all_passed": false,
+  "direct_assertions": 37,
+  "failed_cases": [
+    {
+      "error": "KeyError('measurement')",
+      "expected_rejection": false,
+      "name": "complete helper sequence/full six-key snapshot"
+    },
+    {
+      "error": "negative model unexpectedly accepted",
+      "name": "undeclared successful original process"
+    }
+  ],
+  "model_source": {
+    "bytes": 17834,
+    "sha256": "86ff4bf19588897e5bdfa29e2d24e81492ec3d39a02a8d98ad169eb8db81f4b7"
+  },
+  "no_product_execution": true,
+  "no_real_artifact_access": true,
+  "passed_cases": [
+    {
+      "name": "complete eight-query fixture/queryindex",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mget",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-regular",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-aggregate",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-latest",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-large-regular",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-short-raw",
+      "passed": true
+    },
+    {
+      "name": "complete eight-query fixture/mrange-large-irregular",
+      "passed": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b''",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b'$4\\r\\nabc'",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b'*2\\r\\n+OK\\r\\n'",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b'$-2\\r\\n'",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b'&invalid\\r\\n'",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject malformed/surplus RESP b':1\\r\\n:2\\r\\n'",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject explicit actual public error",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "reject nested actual error",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "empty query never counts as full oracle",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "duplicate queryindex key",
+      "rejected": true
+    },
+    {
+      "name": "large u64 timestamp is exact",
+      "passed": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "large u64 low timestamp bit loss",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "float sign-zero distinction",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "nonfinite sample never accepted",
+      "rejected": true
+    },
+    {
+      "exception": "KeyError",
+      "name": "original helper semantic negative wrong_timestamp",
+      "rejected": true
+    },
+    {
+      "exception": "KeyError",
+      "name": "original helper semantic negative wrong_bits",
+      "rejected": true
+    },
+    {
+      "exception": "KeyError",
+      "name": "original helper semantic negative wrong_dump",
+      "rejected": true
+    },
+    {
+      "exception": "KeyError",
+      "name": "original helper semantic negative bad_boundary",
+      "rejected": true
+    },
+    {
+      "exception": "KeyError",
+      "name": "reopen full DUMP mismatch independent of local helper agreement",
+      "rejected": true
+    },
+    {
+      "name": "actual default-release Cargo/rustc positive",
+      "passed": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "wrong actual Rust compiler",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "wrong original Cargo source",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "wrong original Cargo manifest",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "actual CWD escaped original source",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "actual codegen changed after earlier correct flag",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "actual LTO turned off",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "actual debug assertions on",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "extra undeclared feature",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "hidden profile override",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "wrong target environment",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "undeclared direct output override",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "Cargo linked output escaped target",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "retained compiler output receipt mismatch",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "Cargo and rustc body disagree",
+      "rejected": true
+    },
+    {
+      "name": "original failed state stays incomplete",
+      "passed": true
+    },
+    {
+      "name": "full original terminal roster positive",
+      "passed": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "original terminal negative adopt",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "original terminal negative uncompleted",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "original terminal negative study_sha",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "original terminal negative stages",
+      "rejected": true
+    },
+    {
+      "name": "global frozen stage order positive",
+      "passed": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "overlapping AA/AB outer stages",
+      "rejected": true
+    },
+    {
+      "exception": "ValueError",
+      "name": "AB without own independently valid AA",
+      "rejected": true
+    }
+  ],
+  "positive_cases": 13,
+  "previous_evidence_or_metrics_models_not_repeated": true,
+  "public_sample_check_calls": 49665,
+  "rejected_negative_cases": 38,
+  "schema": "session-g.ts-hot.outer-pure-models.v1",
+  "snapshot_check_calls": 0,
+  "source_bindings": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1.py": {
+      "bytes": 33928,
+      "sha256": "d309b990e7f7cc053e89e77184cd32464b7e69c2c064fe2170fa8dcdb65f6966"
+    },
+    "hot_outer_v1.py": {
+      "bytes": 22506,
+      "sha256": "da0b32b1dae8a2fc46960fdee60c7ef28c21383270ec2abaa93b8cbba1661783"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1.py": {
+      "bytes": 30397,
+      "sha256": "8a474a171a366101dcc47905a305e51cb1d206a182f6ef538c5978159af23dbc"
+    }
+  }
+}

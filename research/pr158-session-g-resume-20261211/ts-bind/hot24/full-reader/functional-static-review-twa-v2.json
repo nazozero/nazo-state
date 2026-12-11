@@ -1,0 +1,102 @@
+{
+  "schema": "session-g.ts-hot.functional-static-review.v2",
+  "reviewer": "/root/twa_capacity_closeout",
+  "at_utc": "2026-12-11T19:47:03.607610+00:00",
+  "status": "review complete; original functional evidence-order finding closed",
+  "blocking_findings": [],
+  "reviewed_files": {
+    "hot_functional_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "bytes": 38800,
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_resp_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "bytes": 9791,
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_outer_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "bytes": 28886,
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    }
+  },
+  "supporting_receipts": {
+    "functional-static-review-twa-v1.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/functional-static-review-twa-v1.json",
+      "bytes": 5765,
+      "sha256": "f4c4055dd539e221caee0fef39140ef5b83b1c1cb291c4f17d6569bffe9ed1af"
+    },
+    "hot_lifetime_guard_models_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_lifetime_guard_models_v1.py",
+      "bytes": 18546,
+      "sha256": "983f675a9f76db5370178eca18679daea121a0696b3722195d08688827bb6f54"
+    },
+    "lifetime-models-first.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/lifetime-models-first.json",
+      "bytes": 14363,
+      "sha256": "7c2f03053141644d3bd0c19c1af20e29e1d87713dd6555eefdd58c0c6e892d01"
+    }
+  },
+  "authorship_boundary": {
+    "authored_hot_producer": true,
+    "authored_independent_functional_RESP_or_outer_reader": false,
+    "authored_focused_lifetime_models": true,
+    "statement": "This is an independent review of separately authored offline reader algorithms. It is not an independent review of my own producer. Source/compiler/ELF and complete outer control-flow review belong to the separately recorded HLL review."
+  },
+  "review_scope": {
+    "inherited_full_read": "Original functional d309b990 (457 lines) and RESP 0bb00ffc (219 lines) were read completely and checked against frozen producer/helper APIs; first finding and limits are retained in the v1 receipt.",
+    "functional_increment": "All changes from preserved d309b990 original to 68ccf24c were read, including UTC parsing, capture interval registration, persistence ordering, and every added oracle/KV/TS call site.",
+    "outer_increment": "The new verify_observation_lifetimes interface and complete implementation, plus schedule integration of actual present observation directories and complete-state unknown rejection, were read. This does not replace the separate full outer review.",
+    "response_algorithm": "RESP body is byte-identical to the completely reviewed original; no framing/sample/oracle arithmetic changed.",
+    "no_expanded_measurement_gate": true
+  },
+  "closed_findings": [
+    {
+      "id": "functional-order-1",
+      "closure": "All actual initial processes must terminate before every before-WAL UTC observation; every before-WAL observation precedes all restart/replay starts. TCP replay lies wholly inside the restarted service lifetime. All restarted/replay processes terminate before every after-WAL UTC observation. Embedded and both-node paths use the same independent rule.",
+      "call_sites": "KV passes measured driver plus initial services, original before/after WAL receipts, restarted services and read-only replay. TS passes measured driver plus both initial services and both restarted services. All comparisons in this rule use aware UTC; monotonic clocks are not converted or subtracted."
+    },
+    {
+      "id": "capture-lifetime-association",
+      "closure": "Every complete helper/exchange records its original UTC interval exactly once. Exact/slash-child capture groups must be nonempty and lie within their source-associated service lifetime. Oracle, KV final capture, all seed/final/reopen snapshots, direct preflight and both-service reopened public reply are covered.",
+      "limit": "Per-capture connection association depends on exact producer source; the receipt does not invent an additional per-request /proc sample."
+    },
+    {
+      "id": "whole-observation-isolation",
+      "closure": "All parsed actual process lifetimes for a declared observation contribute their UTC minimum start and maximum end. In frozen cell/phase/pair/position order, the previous complete family must end before or at the next family start. Missing child timestamps or expected observations remain explicit unknown; complete schedule requires no unknown.",
+      "ownership": "Outer implementation static review is also independently owned by HLL. This reviewer supplied the focused lifetime counterexamples and checked the new interface/call integration."
+    }
+  ],
+  "focused_first_execution": {
+    "receipt": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/lifetime-models-first.json",
+      "bytes": 14363,
+      "sha256": "7c2f03053141644d3bd0c19c1af20e29e1d87713dd6555eefdd58c0c6e892d01"
+    },
+    "exit_code": 0,
+    "model_count": 25,
+    "accepted_positive_or_explicit_unknown_cases": 12,
+    "expected_rejection_cases": 13,
+    "guard_check_calls": 20895,
+    "guard_call_count_includes_13_intended_rejections": true,
+    "unexpected_exceptions": 0,
+    "fixture": {
+      "cell_count": 24,
+      "observation_count": 576,
+      "pairs_per_phase": 6,
+      "process_count": 1776
+    },
+    "coverage": "Three persistence scopes, inclusive equal endpoints, before/after WAL contradictions, embedded overlap, replay outside restarted TCP service, either TS initial still alive, helper/snapshot outside service lifetime, empty capture group, unchanged disjoint measured windows with previous service/replay tail overlap, missing UTC/expected observation unknown and provided-only prefix.",
+    "first_result_preserved": true,
+    "rerun": false,
+    "execution_scope": "Synthetic dictionaries only; CPU affinity 6-8; PYTHONDONTWRITEBYTECODE=1. No ZIP, real hot window, product, service, Cargo/rustc or network execution."
+  },
+  "retained_scope_limits": [
+    "Successfully deleted WAL bodies are unavailable. The reader verifies original size/hash/stat receipts and acknowledged full-state reopen evidence, not an independent rehash of absent bodies and not power loss.",
+    "Three untimed peer-stream captures support raw network byte/connection evidence. Every timed response is enforced by exact driver source/ELF and original completion; timed socket bodies are not separately archived.",
+    "Native checks remain untimed function/ELF controls. No Native throughput or P99 claim is inferred.",
+    "Static review and focused synthetic guards do not establish a real hot result or product adoption. Actual artifact review remains a separate first execution."
+  ],
+  "completion_action": "Only this final receipt was written after the interruption. Existing source and first model receipt hashes were rechecked; no model or original artifact audit was rerun."
+}

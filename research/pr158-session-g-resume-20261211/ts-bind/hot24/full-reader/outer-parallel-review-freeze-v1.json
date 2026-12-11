@@ -1,0 +1,58 @@
+{
+  "actual_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "at_utc": "2026-12-11T19:22:14.138068+00:00",
+  "files": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1.py": {
+      "bytes": 33928,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "d309b990e7f7cc053e89e77184cd32464b7e69c2c064fe2170fa8dcdb65f6966"
+    },
+    "hot_outer_v1.py": {
+      "bytes": 22506,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "sha256": "da0b32b1dae8a2fc46960fdee60c7ef28c21383270ec2abaa93b8cbba1661783"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1.py": {
+      "bytes": 30397,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "sha256": "8a474a171a366101dcc47905a305e51cb1d206a182f6ef538c5978159af23dbc"
+    }
+  },
+  "frozen_existing_dependency": {
+    "hot_evidence_v1.py": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14",
+    "hot_metrics_v1.py": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+  },
+  "future_data_read": false,
+  "no_real_hot_performance_artifact_opened": true,
+  "prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+  "product_execution": false,
+  "remaining_work": [
+    "pure targeted model tests of new modules and source/group/schedule/prefix negative paths",
+    "explicit frozen new study identity/runtime map JSON",
+    "two independent source reviews and fixes preserved",
+    "complete final handoff and publication before first future artifact audit"
+  ],
+  "review_split": {
+    "hll": [
+      "hot_source_v1.py",
+      "hot_outer_v1.py"
+    ],
+    "twa": [
+      "hot_functional_v1.py",
+      "hot_resp_v1.py"
+    ]
+  },
+  "run": 48856166807,
+  "schema": "session-g.ts-hot.outer-parallel-review-freeze.v1",
+  "status": "source snapshots stable for parallel review; pure full-outer model implementation in progress, no claimed complete validation"
+}

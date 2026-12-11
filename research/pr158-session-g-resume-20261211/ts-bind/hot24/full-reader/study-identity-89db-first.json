@@ -1,0 +1,38 @@
+{
+  "active_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "active_tree": "8b9771cfa5563af148278c42d14601d8d3f7c69f",
+  "attempt": 1,
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "created_at_utc": "2026-12-11T19:24:46.774219+00:00",
+  "future_artifact_read": false,
+  "job_id": 150234400138,
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "metrics_module_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+  "no_product_acceptance": true,
+  "original_failed_runs_are_separate": [
+    48851457700,
+    48853300568
+  ],
+  "prepared_parent": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+  "prepared_sha": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+  "prepared_tree": "4686209e9418f9bd3a6303fd92334b5da4a5edd7",
+  "run_id": 48856166807,
+  "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
+  "runtime_sources": {
+    ".github/workflows/pr158-session-g-ts-hot-study.yml": "f3b831c1dca53c97e601619a8ab07b55df468ccf93d90f5fd5544d8a3db28608",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/README.md": "44f4c6e61bdcc0dc108dbdb1dc6893207a0f20b62f9807a8fb52cfd92fd324a4",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": "e0a66de8b5e6d3783005698102cb02734d96d05f9367cdb90d518916036f49e6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/cold-contract.proposal-v1.json": "5fe806d7c6bd1fdc4afc3b8e02dd096b9bed97bcd1b95d74810818d9f6d5c7a2",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/common.py": "8a57b90748d98ef66fa644afa6fc2a7d27b3fead69fb68a2122a200c2555a51f",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/contract.json": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/measurement_preflight.py": "354ccfe2b44232405c6bb960d0ca7fdba0df1752e0bdcff2dac7a4b484bb0440",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/observe.py": "bacdac7bba648281943bee3183c6372543dd5ff8e97026445948a421d97bbca1",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/preflight.py": "affbd3ea8fb658856d56eaec40641901bc27d314fed6f9030d146641488cd45c",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.json": "8f5f6585e91ca89e24b65296e49d315f88c2c977a8358f6120943fbd61cdd2db",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/source-bound-proof.md": "7651f312ab3847738b8bae0a3c4674f07fad813253eabc4504e82c70c6e3005e",
+    "research/pr158-session-g/ts-bind-hot-study-20261211/study.py": "28553ea76b1b8583eb24dc06c1a26eeb863a07cda1158e12e396bd186da500ae"
+  },
+  "schema": "session-g.ts-hot.independent-audit-study-identity.v1"
+}

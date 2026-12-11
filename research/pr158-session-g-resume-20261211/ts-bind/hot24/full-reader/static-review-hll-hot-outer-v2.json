@@ -1,0 +1,152 @@
+{
+  "actual_artifact_audit_performed": false,
+  "blocking_findings": [],
+  "closed_findings": [
+    {
+      "id": "complete-command-roster",
+      "result": "The complete original command union must be classified by actual validated source/build commands, functional processes, exact declared outer stages, or individually validated frozen source fetches. Complete input rejects extra successful commands, orphans and missing validated membership. Incomplete input reports unclassified commands explicitly."
+    },
+    {
+      "id": "actual-compiler-option-forms",
+      "result": "Both actual cfg argument forms are parsed. Bare supported Boolean codegen flags participate in last-effective ordering as yes; unknown bare forms are rejected. Exact feature/default-profile guards receive the actual final values."
+    },
+    {
+      "id": "build-process-parent-binding",
+      "result": "Every inner original build command inherits the corresponding outer build PID and fits wholly within that actual parent interval. Both outer build affinity fields and taskset prefixes must equal the frozen full allowed CPU set; finish calls the guard."
+    },
+    {
+      "id": "whole-observation-isolation",
+      "result": "The frozen six-pair/position/phase/cell order is used for all present observations. Every parsed child contributes to its original aware-UTC family bounds. A previous service or reopen-driver tail crossing the next observation is rejected. Missing expected processes or timestamps remain unknown and forbid complete evidence."
+    }
+  ],
+  "created_at_utc": "2026-12-11T19:48:38.763628+00:00",
+  "focused_validation": [
+    {
+      "authorship": "This reviewer independently authored and first-ran this narrow model file against source6c6b; no original large suite rerun.",
+      "cases": 18,
+      "failures": 0,
+      "identity": {
+        "bytes": 7730,
+        "sha256": "c1b06c36a4e4e3dad1ebfbab3a171e0af2bbf8b65ddc1ff000e4dd0e1cec5419"
+      },
+      "receipt": "source-guard-models-first.json",
+      "required_rejections": 12
+    },
+    {
+      "authorship": "TWA authored these models and the producer, not the independent reader. This reviewer only read the saved receipt; outer lifecycle cases bind all576 intervals, equal endpoints and unknown lineages. Functional cases belong to the separate TWA review.",
+      "cases": 25,
+      "failures": 0,
+      "identity": {
+        "bytes": 14363,
+        "sha256": "7c2f03053141644d3bd0c19c1af20e29e1d87713dd6555eefdd58c0c6e892d01"
+      },
+      "receipt": "lifetime-models-first.json",
+      "required_rejections": 13
+    },
+    {
+      "authorship": "Reader author first-ran these focused command and corrected-snapshot models. This reviewer independently read the script and result; rejection requires intended semantic ValueError, not fixture KeyError/TypeError. Original first model failures remain preserved.",
+      "cases": 17,
+      "failures": 0,
+      "identity": {
+        "bytes": 5279,
+        "sha256": "67d1853387f201ac2d53fc17386aefaae198b1cef2decb1727c8c7c18a9f20f4"
+      },
+      "receipt": "outer-focused-models-first.json",
+      "required_rejections": 13
+    }
+  ],
+  "limits": [
+    "No actual third Hot archive, measured result, original retained ELF body or future source receipt was read by this reviewer.",
+    "No product build/service/benchmark/network execution, Git mutation, publication or PR comment was performed.",
+    "Actual rlib identity is an original compiler/Cargo receipt binding; the implementation explicitly does not claim archived rlib bodies. Retained ELF body rehashing belongs to the forthcoming real audit.",
+    "Family interval proof uses original timezone-aware UTC only; it does not subtract UTC from monotonic clocks or establish physical host exclusivity.",
+    "A checked incomplete/failed prefix remains incomplete, all negatives/unknowns remain in the report, and no static or model result is product/performance adoption."
+  ],
+  "measurements_rerun": false,
+  "preserved_prior_receipts": {
+    "static-review-hll-hot-outer-v1-blocking.json": {
+      "bytes": 4982,
+      "sha256": "6345729887a4ab31d7272964fdf74b8821b447180a3627dc1387dc7cef34eebe"
+    },
+    "static-review-hll-hot-source-v2.json": {
+      "bytes": 3709,
+      "sha256": "6f1ded792ef69f11a990a5bcb6f3a1311f6e50710ab3e1c4001f4102061d0e59"
+    }
+  },
+  "prior_review_erratum": "The retained v1 review used controller affinity when describing the build stage. The actual frozen producer uses all allowed CPUs for builds; only measured-stage controllers use a dedicated CPU. Final code and focused models preserve that distinction.",
+  "product_acceptance": false,
+  "reader_sources": {
+    "hot_evidence_v1.py": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14",
+    "hot_functional_v1.py": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6",
+    "hot_outer_v1.py": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7",
+    "hot_resp_v1.py": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed",
+    "hot_source_v1.py": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+  },
+  "ready_for_frozen_original_artifact_audit": true,
+  "repeated_old_models": false,
+  "review_scope": [
+    "Read all original source/outer code (404 + 333 lines) and both complete narrow deltas, not merely changed call sites.",
+    "Followed exact published study/prepared lineage and original source manifest, actual rustc/Cargo source/profile linkage, rlib receipt boundaries and retained ELF identities.",
+    "Checked outer terminal-state handling, full command launch/completion union, whole-process-family ordering, AA-to-AB integration and fail-closed source/function/metric gates.",
+    "Checked the reviewed Evidence single-attempt interface order: functional binary semantics before metrics body lookups, then final complete member inventory.",
+    "Only read existing focused-model receipts and the 194-line author command/snapshot focused-model script at final closeout; no repeated suite or original Hot artifact read."
+  ],
+  "reviewed_sources": {
+    "hot_outer_v1.py": {
+      "bytes": 28886,
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    }
+  },
+  "reviewer": "session G / hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.independent-source-outer-static-review.v2",
+  "separate_review_dependencies": {
+    "Evidence": {
+      "identity": {
+        "bytes": 7924,
+        "sha256": "e2452966386860d2d9630c7bc530b134b2a9e002221829c85cbc3b295b09b315"
+      },
+      "implementation_sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14",
+      "receipt": "static-review-hll-prefix-v3.json"
+    },
+    "functional_RESP_lifetime": {
+      "identity": {
+        "bytes": 7426,
+        "sha256": "b6e481b45a0d109264cf38a6670c7ba5d3f417ec8af441147c5f9102c1489dbc"
+      },
+      "receipt": "functional-static-review-twa-v2.json",
+      "scope": "Separate reviewer covered functional/WAL/capture/RESP semantics; not claimed as a second complete implementation review by this reviewer."
+    },
+    "metrics": {
+      "final_TWA_review_sha256": "c3b5756ff1a02f00a929564bef88debb469d188cfb3e74f8ceedc964f34aa371",
+      "implementation_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+      "scope": "Previously frozen independent metrics API and reader integration only; no duplicate mathematical review or rerun."
+    },
+    "native_Git_helper": {
+      "implementation_sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d",
+      "scope": "Previously read helper; actual future source cache and complete Git receipts remain original-audit inputs."
+    }
+  },
+  "status": "source_and_outer_static_review_complete",
+  "study_identity": {
+    "active_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "active_tree": "8b9771cfa5563af148278c42d14601d8d3f7c69f",
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "full_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+    "prepared_parent": "15a8f404ff63908de21ef1cb9b25e76878fe8882",
+    "prepared_sha": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+    "prepared_tree": "4686209e9418f9bd3a6303fd92334b5da4a5edd7",
+    "receipt": {
+      "bytes": 2866,
+      "sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe"
+    },
+    "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
+    "runtime_map_entries": 12,
+    "runtime_map_exactly_matches_prior_frozen_v4": true
+  }
+}

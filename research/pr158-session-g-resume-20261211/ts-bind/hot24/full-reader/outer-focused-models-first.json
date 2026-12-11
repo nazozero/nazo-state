@@ -1,0 +1,181 @@
+{
+  "cases": [
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "complete-helper-and-six-key-snapshot",
+      "passed": true,
+      "result": {
+        "capture_records": 13,
+        "checks": 24800,
+        "keys": 6
+      }
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "exact u64 timestamp, no float conversion",
+      "expected": "reject",
+      "name": "wrong_timestamp",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "exact finite f64 bits",
+      "expected": "reject",
+      "name": "wrong_bits",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "helper and complete snapshot DUMP agree",
+      "expected": "reject",
+      "name": "wrong_dump",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "actual helper boundaries and completion",
+      "expected": "reject",
+      "name": "bad_boundary",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "full original snapshot equals independent baseline: g:irregular:0/dump",
+      "expected": "reject",
+      "name": "full-original-DUMP-reopen-mismatch",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "complete",
+      "passed": true,
+      "result": {
+        "classified": 628,
+        "observation_intervals": 576,
+        "unknown": []
+      }
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "complete original command roster has no unclassified, failed, or orphan command",
+      "expected": "reject",
+      "name": "extra-success",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "partial-extra",
+      "passed": true,
+      "result": {
+        "classified": 628,
+        "observation_intervals": 576,
+        "unknown": [
+          "surprise/command"
+        ]
+      }
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "complete original command roster has no unclassified, failed, or orphan command",
+      "expected": "reject",
+      "name": "orphan-start",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "every independently validated process has original launch/completion membership",
+      "expected": "reject",
+      "name": "missing-validated-command",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "fetch-valid",
+      "passed": true,
+      "result": {
+        "classified": 629,
+        "observation_intervals": 576,
+        "unknown": []
+      }
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "native fetch is an exact required frozen source snapshot",
+      "expected": "reject",
+      "name": "fetch-undeclared",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "exact command cwd: fetch/7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "expected": "reject",
+      "name": "fetch-wrong-cwd",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "exact original argv: fetch/7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "expected": "reject",
+      "name": "fetch-wrong-argv",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "original native fetch bounded by its frozen source budget",
+      "expected": "reject",
+      "name": "fetch-over-budget",
+      "passed": true
+    },
+    {
+      "actual": "semantic_value_error",
+      "error": "actual source fetch precedes original source preflight",
+      "expected": "reject",
+      "name": "fetch-after-preflight",
+      "passed": true
+    }
+  ],
+  "failed_cases": [],
+  "finished_at": "2026-12-11T19:47:24.333910+00:00",
+  "fixture_correction": "Only snapshot constructor receives measurement={} instead of an absent required key; original model source and first failure preserved.",
+  "model_source": {
+    "bytes": 11587,
+    "sha256": "96e73112acd21c38e375f957ae72cec8259fce2455504441ee92a11a4c9be4d1"
+  },
+  "no_original_artifact_read": true,
+  "no_product_execution": true,
+  "passed": true,
+  "previous_first_attempt": "outer-models-first.json",
+  "repeated_closed_model_suites": false,
+  "schema": "session-g.ts-hot.outer-focused-models.v2",
+  "source_bindings": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1.py": {
+      "bytes": 38800,
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_outer_models_v1.py": {
+      "bytes": 17850,
+      "sha256": "41630b5496c3d8916861b9dda4aa4912b393c3cba01808ee15b53b8898e30b31"
+    },
+    "hot_outer_v1.py": {
+      "bytes": 28886,
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    }
+  },
+  "started_at": "2026-12-11T19:47:23.985729+00:00"
+}

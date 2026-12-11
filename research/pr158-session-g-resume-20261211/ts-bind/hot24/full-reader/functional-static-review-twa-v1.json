@@ -1,0 +1,71 @@
+{
+  "schema": "session-g.ts-hot.functional-static-review.v1",
+  "reviewer": "/root/twa_capacity_closeout",
+  "at_utc": "2026-12-11T19:29:14.185080+00:00",
+  "source_freeze": {
+    "outer-parallel-review-freeze-v1.json": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-parallel-review-freeze-v1.json",
+      "bytes": 2467,
+      "sha256": "a6e06fb53195ffb5fa789aaa9eefaa1235b25ea5db9b934c18a531fd700a394c"
+    },
+    "hot_functional_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "bytes": 33928,
+      "sha256": "d309b990e7f7cc053e89e77184cd32464b7e69c2c064fe2170fa8dcdb65f6966"
+    },
+    "hot_resp_v1.py": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "bytes": 9791,
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    }
+  },
+  "status": "one blocking evidence-order finding; source-only review, targeted pure models pending",
+  "authorship_boundary": {
+    "authored_hot_producer": true,
+    "authored_independent_functional_RESP_reader": false,
+    "scope": "Independent review of separately authored offline functional/RESP reader; not an independent review of my own producer implementation."
+  },
+  "operations": {
+    "read_complete_functional_lines": 457,
+    "read_complete_resp_lines": 219,
+    "read_real_third_run_artifact": false,
+    "ran_product_or_services_or_measurements": false,
+    "reran_existing_models": false,
+    "modified_reader_or_product": false,
+    "source_only_native_git_reads": true
+  },
+  "verified_observations": [
+    "Bounded binary RESP framing retains all bulk bytes; exact public commands and original response receipts are independently decoded. No product/parser import is used.",
+    "All four 1024-point/2-point cohorts use independently implemented integer timestamps and exact finite f64 bits; xorshift state arithmetic matches the frozen fixture.",
+    "All six keys per series retain complete DUMP and RANGE frames. Candidate/local/peer final and reopened snapshots compare full bytes to a separate baseline oracle, not a candidate response.",
+    "Eight public queries each require all four exact nonempty series; WITHLABELS, all 16 aligned SUM bins, and LATEST 36 are independently derived.",
+    "Exact launched alias/PID/executable stat identity and SIGKILL/-9/wait are required; primary process sampling binds each actual role. Source/ELF proof itself is reviewed separately by HLL.",
+    "KV source fixture requires zero HLL/TS counts, immutable argv/environment/cap, exact X final checksum, three real GET or SET-Y/SET-X captures and identical byte counts; SET remains two commands per batch.",
+    "Original whole-response network driver source/ELF enforces timed exact replies. Three untimed peer streams are independently framed, checked for EVAL_RO/ACL transaction roster, complete replies and exact Lua body identity.",
+    "Native checks use independent KV checksum and 17-sample irregular range checksum only as untimed functional/ELF controls.",
+    "Ordinary WAL mode, magic/size/stat, source-v1 arithmetic and full before/after identity receipts are checked; raw successfully deleted WAL bodies are explicitly unavailable."
+  ],
+  "blocking_findings": [
+    {
+      "id": "functional-order-1",
+      "affected": "hot_functional_v1.py: capture/snapshot/wal/kv/ts",
+      "finding": "The reader does not relate original WAL observed_at and reopen-driver/capture UTC times to actual shutdown and restart lifetimes. Per-role monotonic reopen launch >= initial end is insufficient to independently prove the original ACK-close/reopen order. Embedded replay can claim an interval before the measured process exits without being rejected; a before-WAL receipt can claim a time after reopening without being rejected.",
+      "required_fix": "Use already-recorded timezone-aware UTC intervals for WAL/replay/capture and monotonic server lifetimes where applicable. Require all initial relevant processes to terminate before before-WAL receipts and reopening; the before receipt precedes any reopened process; TCP replay/captures occur inside corresponding reopened lifetimes; after-WAL follows their termination. Do not subtract or directly compare UTC and monotonic clocks. Preserve interrupted evidence as incomplete.",
+      "targeted_negative_models": "Move an otherwise complete embedded replay to before initial process termination; move before-WAL observed_at after reopen start; put TCP replay/capture outside live restarted service; start either restarted TS service before both initial services terminate.",
+      "changes_to_measurement_or_product": "none"
+    }
+  ],
+  "coordination_only": [
+    {
+      "owner": "/root/hll_topk_checkpoint",
+      "topic": "Outer schedule should verify whole observation service/reopen lifetime nonoverlap, not solely the measured driver windows; sent for their independent outer review to avoid duplicate ownership."
+    }
+  ],
+  "scope_limits": [
+    "Snapshot and capture association to the launched connection depends on exact reviewed producer source; receipts do not contain a separate per-capture /proc identity.",
+    "Timed peer socket streams are not separately archived: exact timed replies are bound to frozen actual driver source/ELF and original completion, while raw peer bytes are three untimed controls.",
+    "Successful WAL bodies were deliberately deleted; receipt SHA values cannot be independently rehashed from absent bodies. Reopen verifies recorded acknowledged state, not power loss.",
+    "No real hot measurement conclusion is inferred from static review."
+  ],
+  "no_other_static_blocker_found": true
+}

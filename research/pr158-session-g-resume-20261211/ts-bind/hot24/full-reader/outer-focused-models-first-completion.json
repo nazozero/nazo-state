@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_focused_models_v2.py",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/outer-focused-models-first.json"
+  ],
+  "at_utc": "2026-12-11T19:47:23.890546+00:00",
+  "cwd": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation",
+  "exit_code": 0,
+  "finished_at_utc": "2026-12-11T19:47:24.356975+00:00",
+  "inherited_affinity": [
+    6,
+    7,
+    8
+  ],
+  "model_sha256": "96e73112acd21c38e375f957ae72cec8259fce2455504441ee92a11a4c9be4d1",
+  "original_artifact_read": false,
+  "product_execution": false,
+  "synthetic_only": true
+}

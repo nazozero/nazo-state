@@ -1,0 +1,260 @@
+{
+  "actual_hot_data_read": false,
+  "author": "session G / hll_topk_checkpoint",
+  "cases": [
+    {
+      "name": "unchanged actual Cargo/rustc compiler receipt",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "actual_output_identity": {
+          "bytes": 16,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "checks": 26
+      }
+    },
+    {
+      "name": "declared feature using compact cfg syntax",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "actual_output_identity": {
+          "bytes": 16,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "checks": 26
+      }
+    },
+    {
+      "error": "ValueError('exact complete default feature closure')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "exact complete default feature closure"
+      ],
+      "name": "extra feature using compact cfg syntax",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual release debug assertions disabled')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "bare",
+        "explicit actual -C",
+        "actual release debug assertions disabled",
+        "actual linked service thin LTO"
+      ],
+      "name": "later bare codegen flag -Cdebug-assertions",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual release debug assertions disabled')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "bare",
+        "explicit actual -C",
+        "actual release debug assertions disabled",
+        "actual linked service thin LTO"
+      ],
+      "name": "later bare codegen flag -C debug-assertions",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual linked service thin LTO')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "bare",
+        "explicit actual -C",
+        "actual release debug assertions disabled",
+        "actual linked service thin LTO"
+      ],
+      "name": "later bare codegen flag -Clto",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual linked service thin LTO')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "bare",
+        "explicit actual -C",
+        "actual release debug assertions disabled",
+        "actual linked service thin LTO"
+      ],
+      "name": "later bare codegen flag -C lto",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "name": "baseline inner build group and interval",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "arm": "baseline",
+        "checks": 28,
+        "inherited_process_group": 101
+      }
+    },
+    {
+      "name": "candidate inner build group and interval",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "arm": "candidate",
+        "checks": 28,
+        "inherited_process_group": 201
+      }
+    },
+    {
+      "name": "inner exact enclosing interval boundary",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "arm": "baseline",
+        "checks": 28,
+        "inherited_process_group": 101
+      }
+    },
+    {
+      "error": "ValueError('inner build inherited process group equals actual outer build PID')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "process group",
+        "process-group",
+        "PGID",
+        "parent PID"
+      ],
+      "name": "positive but foreign inner process group",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('inner build command lifetime is contained by its actual outer build interval')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "interval",
+        "lifetime",
+        "enclosing",
+        "outer build"
+      ],
+      "name": "inner begins before its outer build",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('inner build command lifetime is contained by its actual outer build interval')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "interval",
+        "lifetime",
+        "enclosing",
+        "outer build"
+      ],
+      "name": "inner ends after its outer build",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "name": "build binds full allowed CPUs, not controller alone",
+      "passed": true,
+      "rejected": false,
+      "result": {
+        "allowed_cpus": [
+          2,
+          4,
+          6,
+          8
+        ],
+        "checks": 27,
+        "controller": [
+          8
+        ]
+      }
+    },
+    {
+      "error": "ValueError('actual build affinity and taskset equal the entire frozen allowed CPU set')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "affinity",
+        "allowed",
+        "CPU",
+        "cpus"
+      ],
+      "name": "baseline reported controller-only build CPU set",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual build affinity and taskset equal the entire frozen allowed CPU set')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "taskset",
+        "affinity",
+        "allowed",
+        "CPU",
+        "cpus"
+      ],
+      "name": "candidate taskset drops one allowed CPU",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual build affinity and taskset equal the entire frozen allowed CPU set')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "taskset",
+        "affinity",
+        "allowed",
+        "CPU",
+        "cpus"
+      ],
+      "name": "mutually agreeing candidate records still outside frozen allowed set",
+      "passed": true,
+      "rejected": true
+    },
+    {
+      "error": "ValueError('actual build affinity and taskset equal the entire frozen allowed CPU set')",
+      "error_type": "ValueError",
+      "matched_error_guard": [
+        "taskset",
+        "affinity",
+        "allowed",
+        "CPU",
+        "cpus"
+      ],
+      "name": "affinity receipt without actual taskset invocation",
+      "passed": true,
+      "rejected": true
+    }
+  ],
+  "created_at_utc": "2026-12-11T19:37:41.449909+00:00",
+  "dependency": {
+    "bytes": 10375,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+    "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+  },
+  "expected_rejections": 12,
+  "failures": [],
+  "measurements_rerun": false,
+  "model": {
+    "bytes": 13925,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_guard_models_v1.py",
+    "sha256": "99c288e81f0836faf30e9e751d480079ae929810e743225dcc2a8f8924c579a6"
+  },
+  "old_model_suite_rerun": false,
+  "passed": true,
+  "prior_review_erratum": "The v1 blocking review said controller affinity for builds; the frozen producer uses the full allowed CPU set for builds, and controller affinity only for measurement stages. These focused guards bind that actual frozen distinction.",
+  "product_executed": false,
+  "reader": {
+    "bytes": 32265,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+    "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+  },
+  "schema": "session-g.ts-hot.source-guard-focused-synthetic.v1",
+  "scope": "Narrow reader guards only; not independent whole-study acceptance or compiler/product type checking.",
+  "synthetic_receipts_only": true,
+  "total_cases": 18
+}

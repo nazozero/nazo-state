@@ -1,0 +1,61 @@
+{
+  "actual_artifact_audit_performed": false,
+  "binding": {
+    "hot_source_guard_models_v1.py": {
+      "bytes": 13925,
+      "sha256": "99c288e81f0836faf30e9e751d480079ae929810e743225dcc2a8f8924c579a6"
+    },
+    "hot_source_v1.py": {
+      "bytes": 32265,
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    },
+    "source-guard-models-first-invocation.json": {
+      "bytes": 1430,
+      "sha256": "bae25512982692ef820b384919b22b894f0474fc5820d320b8fc3a68126cb1fb"
+    },
+    "source-guard-models-first.json": {
+      "bytes": 7730,
+      "sha256": "c1b06c36a4e4e3dad1ebfbab3a171e0af2bbf8b65ddc1ff000e4dd0e1cec5419"
+    },
+    "static-review-hll-hot-outer-v1-blocking.json": {
+      "bytes": 4982,
+      "sha256": "6345729887a4ab31d7272964fdf74b8821b447180a3627dc1387dc7cef34eebe"
+    }
+  },
+  "blocking_findings": [],
+  "closed_findings": [
+    {
+      "closure": "Both --cfg value and --cfg=value are included. Every actual -C option participates in last-effective ordering; supported bare Boolean options receive yes and unknown bare forms are rejected. The exact feature and profile checks now reject the concrete bypass inputs.",
+      "focused_evidence": "Declared compact cfg positive; extra compact cfg negative; split/compact trailing bare debug-assertions and lto negatives.",
+      "id": "actual-compiler-option-forms"
+    },
+    {
+      "closure": "Every own_group=False command must be a declared builds/{arm}/... record, inherit the corresponding registered outer build PID and have its entire interval enclosed by that parent. finish unconditionally invokes verify_build_affinity, matching both observed affinity and real taskset prefix to the full sorted allowed CPU list.",
+      "focused_evidence": "Both arms and equal boundary positive; unrelated positive PGID and early/late child negative; full allowed set positive and four actual/reported affinity mismatch negatives.",
+      "id": "build-process-parent-binding"
+    }
+  ],
+  "complete_outer_ready": false,
+  "created_at_utc": "2026-12-11T19:38:13.395814+00:00",
+  "previous_source_sha256": "8a474a171a366101dcc47905a305e51cb1d206a182f6ef538c5978159af23dbc",
+  "prior_review_erratum": {
+    "correction": "Its suggested build controller-affinity wording was inaccurate. The frozen producer deliberately uses all allowed CPUs for builds; only the measurement controller uses its dedicated CPU. The final source guard and focused cases preserve the actual original contract.",
+    "retained_original": "static-review-hll-hot-outer-v1-blocking.json"
+  },
+  "product_acceptance": false,
+  "remaining_outer_findings": [
+    "complete-command-roster",
+    "whole-observation-isolation"
+  ],
+  "review_kind": "Read the complete original source module and the complete narrow 8a474a17 -> 6c6bb851 delta. Independently authored and ran only the 18 new focused synthetic cases once.",
+  "reviewer": "session G / hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.independent-source-static-review.v2",
+  "scope_boundaries": [
+    "No actual Hot archive, original measurement, Git source receipt or retained ELF body was read during these focused models.",
+    "No build, service, product code, Git mutation or performance experiment was executed.",
+    "Model author is also this source reviewer; these small independently written cases do not substitute for the other outer reviewer or original artifact audit.",
+    "The original large model suite and the previously completed metrics/Evidence models were not rerun.",
+    "Source-only guard readiness does not imply complete outer-reader readiness, product acceptance or performance success."
+  ],
+  "source_guards_ready_for_outer_integration": true
+}

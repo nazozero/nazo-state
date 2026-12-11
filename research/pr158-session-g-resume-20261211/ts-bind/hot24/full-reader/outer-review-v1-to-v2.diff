@@ -1,0 +1,378 @@
+--- a/hot_source_v1.py
++++ b/hot_source_v1.py
+@@ -38,11 +38,22 @@
+             options.append(value[2:])
+         elif value == "--cfg":
+             cfg.append(argv[i + 1])
++        elif value.startswith("--cfg="):
++            cfg.append(value.split("=", 1)[1])
+         elif value == "--out-dir":
+             outdirs.append(argv[i + 1])
+         elif value.startswith("--out-dir="):
+             outdirs.append(value.split("=", 1)[1])
+-    effective = dict(x.split("=", 1) for x in options if "=" in x)
++    effective = {}
++    for option in options:
++        if "=" in option:
++            key, value = option.split("=", 1)
++        else:
++            need(option in ("debug-assertions", "overflow-checks", "lto", "linker-plugin-lto",
++                            "embed-bitcode", "prefer-dynamic", "no-prepopulate-passes"),
++                 "unsupported bare actual codegen option cannot be ignored")
++            key, value = option, "yes"
++        effective[key] = value
+     features = {json.loads(x.split("=", 1)[1]) for x in cfg if x.startswith("feature=")}
+     return options, effective, cfg, features, outdirs
+ 
+@@ -91,6 +102,14 @@
+             else:
+                 self.check(type(done["inherited_process_group"]) is int and done["inherited_process_group"] > 0,
+                            "inner Git/compiler belongs to actual build stage process group")
++                parts = folder.split("/")
++                self.check(len(parts) >= 3 and parts[0] == "builds" and parts[1] in PRODUCTS,
++                           "inner process is a declared original build command")
++                parent = self.commands["commands/build-" + parts[1]]
++                self.check(done["inherited_process_group"] == parent["pid"],
++                           "inner build inherited process group equals actual outer build PID")
++                self.check(parent["started_ns"] <= done["started_ns"] <= done["ended_ns"] <= parent["ended_ns"],
++                           "inner build command lifetime is contained by its actual outer build interval")
+         self.commands[folder] = done
+         return done
+ 
+@@ -340,6 +359,17 @@
+             original_start=outer["started_ns"], original_end=outer["ended_ns"],
+             actual_rlib_bodies_archived=False, rlib_scope="original rustc/Cargo identity receipts and actual linked ELF bodies")
+ 
++    def verify_build_affinity(self, cfg):
++        allowed = cfg["allowed_cpus"]
++        self.check(isinstance(allowed, list) and len(allowed) >= 4
++                   and all(type(x) is int and x >= 0 for x in allowed)
++                   and allowed == sorted(set(allowed)), "actual allowed build CPU set")
++        for arm in ("baseline", "candidate"):
++            value = self.commands["commands/build-" + arm]
++            self.check(value["affinity_cpus"] == allowed
++                       and value["argv"][:3] == ["taskset", "-c", ",".join(map(str, allowed))],
++                       "actual build affinity and taskset equal the entire frozen allowed CPU set")
++
+     def finish(self):
+         self.check(self.commands["commands/build-baseline"]["ended_ns"] <= self.commands["commands/build-candidate"]["started_ns"], "no overlapping two-arm build, identical original paths")
+         index = self.e.json("actual-elf-index.json")
+@@ -350,6 +380,7 @@
+                    "all eight logical aliases bind every actual unique body exactly once")
+         self.check({x for x in self.e.names if x.startswith("bodies/")} == {x["path"] for x in bodies.values()}, "no missing or unbound actual ELF body")
+         cfg = self.e.json("run-config.json")
++        self.verify_build_affinity(cfg)
+         self.check(cfg["baseline"] == BASE and cfg["candidate"] == CANDIDATE and cfg["measurement_sha256"] == MEASUREMENT
+                    and cfg["no_more_builds"] is True, "actual post-build run configuration")
+         roles = cfg["affinity"]
+--- a/hot_outer_v1.py
++++ b/hot_outer_v1.py
+@@ -92,6 +92,102 @@
+     return state
+ 
+ 
++def verify_observation_lifetimes(processes, plan, check, expected_observations=None):
++    """Order entire observed process families in the frozen measurement roster.
++
++    UTC is compared only with UTC. Missing process timestamps stay unknown; an
++    expected-but-unparsed observation never acquires a zero-sized interval.
++    Without an expected roster this function proves only the supplied prefix.
++    """
++    roster = [f"cells/{i:02d}/{phase}/pair-{pair}-{position}-{role}"
++              for i, _ in enumerate(plan["cells_in_order"])
++              for phase in ("aa", "ab")
++              for pair, order in enumerate(plan["pair_order"])
++              for position, role in enumerate(order)]
++    check(len(roster) == len(set(roster)), "unique frozen observation lifetime roster")
++    positions = {name: i for i, name in enumerate(roster)}
++    groups = {}
++    for name, process in processes.items():
++        if not name.startswith("cells/"):
++            continue
++        parts = name.split("/")
++        folder = "/".join(parts[:4])
++        check(len(parts) > 4 and folder in positions, "process belongs to a declared observation lifetime")
++        groups.setdefault(folder, []).append((name, process))
++    if expected_observations is None:
++        selected = set(groups)
++    else:
++        check(isinstance(expected_observations, (list, tuple))
++              and len(expected_observations) == len(set(expected_observations))
++              and all(x in positions for x in expected_observations),
++              "expected observations are a unique subset of the frozen lifetime roster")
++        selected = set(expected_observations)
++        check(set(groups) <= selected, "no parsed process outside the actual expected observation roster")
++    intervals, unknown, previous = [], [], None
++    for folder in sorted(selected, key=positions.__getitem__):
++        children = groups.get(folder, [])
++        if not children:
++            unknown.append(dict(directory=folder, reason="expected original observation has no parsed process"))
++            continue
++        times, missing = [], []
++        for name, process in children:
++            try:
++                start, end = (dt.datetime.fromisoformat(process[key]) for key in ("started_at", "ended_at"))
++                if any(x.tzinfo is None or x.utcoffset() is None for x in (start, end)):
++                    raise ValueError("timezone missing")
++            except (KeyError, ValueError, TypeError) as error:
++                missing.append(dict(process=name, reason="original aware UTC lifetime unavailable: " + str(error)))
++                continue
++            check(start <= end, "actual observation child UTC lifetime is ordered")
++            times.append((start, end))
++        if missing:
++            unknown.append(dict(directory=folder, reason="one or more original child UTC lifetimes unavailable", processes=missing))
++            continue
++        start, end = min(x[0] for x in times), max(x[1] for x in times)
++        check(previous is None or previous[1] <= start,
++              "entire consecutive observation process lifetimes do not overlap in frozen order")
++        intervals.append(dict(directory=folder, started_at=start.isoformat(), ended_at=end.isoformat(),
++                              process_count=len(children)))
++        previous = (folder, end)
++    return dict(observed_observations=len(groups), intervals=intervals, unknown=unknown,
++                coverage_expected=expected_observations is not None,
++                verified_for_observed=bool(groups) and not unknown,
++                clock_scope="aware UTC process family bounds; no UTC/monotonic subtraction")
++
++
++def verify_command_roster(sources, functional, commands, state, check):
++    """Bind every original launch/completion, including optional native fetches."""
++    rows = commands["original_commands"]
++    fetches = []
++    refs = {BASE, CANDIDATE, sources.cfg["products"]["old_failed_fixture_candidate"]}
++    refs.update(x["commit"] for x in sources.cfg["inheritance"].values())
++    for folder in sorted(rows):
++        if not folder.startswith("fetch/"):
++            continue
++        ref = folder[len("fetch/"):]
++        check(ref in refs, "native fetch is an exact required frozen source snapshot")
++        row = rows[folder]
++        if not row.get("started") or not row.get("finished"):
++            continue
++        done = sources.command(folder, expected=["git", "fetch", "--no-tags", "origin", ref],
++                               cwd=sources.study_root, own_group=True)
++        check(0 < done["timeout_seconds"] <= 180, "original native fetch bounded by its frozen source budget")
++        check(done["ended_ns"] <= sources.commands["source-preflight-command"]["started_ns"],
++              "actual source fetch precedes original source preflight")
++        fetches.append(folder)
++    classified = set(sources.commands) | set(functional.processes)
++    classified.update("commands/" + x for x in DECLARED)
++    unclassified = sorted(set(rows) - classified)
++    absent = sorted((set(sources.commands) | set(functional.processes)) - set(rows))
++    check(not absent, "every independently validated process has original launch/completion membership")
++    if state["complete"]:
++        check(not unclassified and not commands["failures"],
++              "complete original command roster has no unclassified, failed, or orphan command")
++    return dict(observed_commands=len(rows), classified_commands=len(set(rows) & classified),
++                validated_fetches=fetches, unclassified_commands=unclassified,
++                complete_for_observed=not unclassified and not commands["failures"])
++
++
+ def schedule(e, sources, functional, metrics, commands, state, check):
+     """Cross-stage and child lifetime proof absent from the metrics submodule."""
+     rows, present = commands["original_commands"], []
+@@ -150,12 +246,21 @@
+             if stage.get("producer_complete_claim") is True:
+                 check("commands/" + name in rows and rows["commands/" + name]["completion"]["exit_code"] == 0,
+                       "completed observation stage has actual successful outer process")
++    expected_observations = [row["directory"] for cell in metrics["cells"]
++                             for phase in ("aa", "ab")
++                             for row in cell["stages"][phase]["observations"] if row["present"]]
++    lifetimes = verify_observation_lifetimes(functional.processes, sources.cfg["measurement"], check,
++                                            expected_observations=expected_observations)
++    command_roster = verify_command_roster(sources, functional, commands, state, check)
+     if state["complete"]:
+         declared = {x["name"] for x in state["stages"]}
+         check(set(present) == declared and not commands["failures"], "all original completed stages have complete successful process evidence; no orphan launch")
+         check(all(x["complete"] is True for x in state["stages"]), "no failed stage promoted by root completed flag")
++        check(not lifetimes["unknown"] and lifetimes["verified_for_observed"],
++              "completed original process schedule has every expected observation lifetime")
+     return dict(observed_outer_stages=present, actual_child_lifetimes=len(functional.processes),
+-                cross_stage_order_verified=True, build_untimed_timing_separation_verified=True)
++                cross_stage_order_verified=True, build_untimed_timing_separation_verified=True,
++                command_roster=command_roster, observation_lifetimes=lifetimes)
+ 
+ 
+ def audit(args, report):
+--- a/hot_functional_v1.py
++++ b/hot_functional_v1.py
+@@ -28,10 +28,66 @@
+         self.errors = []
+         self.oracle = None
+         self.observed = []
++        self.capture_periods = {}
+ 
+     def check(self, value, text):
+         self.checks += 1
+         need(value, text)
++
++    def utc(self, value):
++        self.check(isinstance(value, str), "original aware UTC timestamp field")
++        try:
++            parsed = dt.datetime.fromisoformat(value)
++        except ValueError:
++            self.check(False, "original aware UTC timestamp field")
++        self.check(parsed.tzinfo is not None and parsed.utcoffset() is not None,
++                   "original aware UTC timestamp field")
++        return parsed
++
++    def process_interval(self, value):
++        start, end = self.utc(value["started_at"]), self.utc(value["ended_at"])
++        self.check(start <= end, "original process UTC interval")
++        return start, end
++
++    def record_capture(self, stem, receipt):
++        start, end = self.utc(receipt["started_at"]), self.utc(receipt["finished_at"])
++        self.check(start <= end and stem not in self.capture_periods,
++                   "unique ordered original capture UTC interval")
++        self.capture_periods[stem] = {k: receipt[k] for k in ("started_at", "finished_at")}
++
++    def capture_lifetime(self, folder, server_done):
++        selected = {key: value for key, value in self.capture_periods.items()
++                    if key == folder or key.startswith(folder + "/")}
++        self.check(bool(selected), "capture group has original helper/exchange periods")
++        start, end = self.process_interval(server_done)
++        for value in selected.values():
++            self.check(start <= self.utc(value["started_at"]) <= self.utc(value["finished_at"]) <= end,
++                       "capture UTC interval is within associated original service lifetime")
++        return dict(capture_records=len(selected), service_pid=server_done["pid"],
++                    scope="actual capture times and source-associated service lifetime; no invented per-request /proc sample")
++
++    def persistence_order(self, initial, before, reopened, after, *, replay=None):
++        self.check(bool(initial) and bool(before) and bool(after) and (bool(reopened) or replay is not None),
++                   "persistent restart has actual initial, WAL and reopened process evidence")
++        initial_end = max(self.process_interval(x)[1] for x in initial)
++        before_times = [self.utc(x["observed_at"]) for x in before]
++        self.check(all(value >= initial_end for value in before_times),
++                   "before-WAL UTC observations follow all initial process exits")
++        restart_intervals = [self.process_interval(x) for x in reopened]
++        replay_interval = None if replay is None else self.process_interval(replay)
++        starts = [x[0] for x in restart_intervals] + ([] if replay_interval is None else [replay_interval[0]])
++        self.check(all(value <= min(starts) for value in before_times),
++                   "before-WAL UTC observations precede every actual reopen process")
++        self.check(all(start >= initial_end for start in starts),
++                   "every reopened process starts after all initial processes have exited")
++        if replay_interval is not None and restart_intervals:
++            self.check(all(start <= replay_interval[0] <= replay_interval[1] <= end for start,end in restart_intervals),
++                       "actual replay UTC lifetime is within reopened service lifetime")
++        final_end = max([x[1] for x in restart_intervals] + ([] if replay_interval is None else [replay_interval[1]]))
++        self.check(all(self.utc(x["observed_at"]) >= final_end for x in after),
++                   "after-WAL UTC observations follow all reopened process exits")
++        return dict(initial_exit_utc=initial_end.isoformat(), first_reopen_utc=min(starts).isoformat(),
++                    final_exit_utc=final_end.isoformat(), scope="original UTC only; no monotonic conversion")
+ 
+     def member(self, value):
+         p = PurePosixPath(value)
+@@ -118,6 +174,7 @@
+                    and receipt["response"] == {"bytes": len(response), "sha256": sha(response)}, "capture hashes bind actual originals")
+         self.check(receipt["response_parse_complete"] is True and receipt["not_performance"] is True
+                    and "error" not in receipt and receipt["finished_at"] >= receipt["started_at"], "complete original untimed response")
++        self.record_capture(stem, receipt)
+         return successful(one(response)), response
+ 
+     def snapshot(self, folder, indices, expected=None):
+@@ -132,6 +189,7 @@
+                    and rec["response"] == {"bytes": len(rp), "sha256": sha(rp)}, "original helper full sequence hashes")
+         self.check(rec["helper_complete"] is True and rec["not_performance"] is True and "error" not in rec,
+                    "complete unchanged source-bound helper")
++        self.record_capture(stem, rec)
+         requests, responses = frames(rq), frames(rp)
+         sequence = []
+         for index in indices:
+@@ -208,6 +266,7 @@
+             item = phase["processes"]["oracle"]
+             self.check(item["pid"] == service["pid"], "oracle PID belongs to independent baseline service")
+             self.exe(item["executable"], service["pid"], service["binary"])
++        self.capture_lifetime(folder, service)
+         self.oracle = dict(states=snapshots, responses=answers, service=service)
+         return dict(complete=True, source_arm="baseline", exact_series=24,
+                     finite_point_cohorts=16, queries=len(answers), not_performance=True)
+@@ -308,15 +367,18 @@
+         wire_result = None
+         if surface == "tcp":
+             wire_result = self.kv_wire(folder + "/wire-control", workload)
++            self.capture_lifetime(folder + "/wire-control/final", servers["service"])
+         wal_workload = workload if workload.startswith("kv-") else None
+         before = self.wal(folder + "/wal-before-reopen.json", mode, storage + "/state.wal",
+                           workload=wal_workload, batches=raw["completed_batches"])
+         self.check(row["wal_before_reopen"] == before, "ordinary WAL before receipt independent of row summary")
+         if mode != "memory":
++            restarted = []
+             if surface == "tcp":
+                 reopened = self.server(folder + "/server-reopen", arm, mode, "coordinator", storage)
+                 self.check(reopened["launch_ns"] >= servers["service"]["ended_ns"], "same-directory service restart follows actual SIGKILL/wait")
+                 target = str(reopened["port"])
++                restarted.append(reopened)
+             _, replay = self.launch(folder + "/reopen-driver")
+             self.binary(replay["binary"], selected_arm, role)
+             self.check(replay["argv"] == [binary["path"], "tcp" if surface == "tcp" else mode, target, workload, "1", str(raw["completed_batches"])]
+@@ -328,6 +390,7 @@
+                        == row["reopen"] == {"reopen_verified": True, "final_checksum": checksum}, "actual reopened full final value")
+             after = self.wal(folder + "/wal-after-reopen.json", mode, storage + "/state.wal", workload=wal_workload, batches=raw["completed_batches"])
+             self.check(row["wal_after_reopen"] == after and all(after[k] == before[k] for k in ("bytes", "sha256")), "read-only reopen preserved entire WAL receipt")
++            self.persistence_order([done, *servers.values()], [before], restarted, [after], replay=replay)
+         else:
+             self.check("reopen" not in row and folder + "/reopen-driver/command.json" not in self.e.names,
+                        "Memory does not fabricate persistence evidence")
+@@ -409,9 +472,12 @@
+         for role in ("coordinator", "peer"):
+             servers[role] = self.server(folder + "/" + role + "-initial", arm, mode, role, storage + "/" + role)
+         for role, indices in (("coordinator", [0, 2]), ("peer", [1, 3])):
+-            self.snapshot(folder + "/" + role + "-seed-snapshot", indices, self.oracle["states"])
++            snapshot_folder = folder + "/" + role + "-seed-snapshot"
++            self.snapshot(snapshot_folder, indices, self.oracle["states"])
++            self.capture_lifetime(snapshot_folder, servers[role])
+         network = self.transport(folder + "/transport", workload)
+         _, direct = self.capture(folder + "/direct-preflight", CASES[workload])
++        self.capture_lifetime(folder + "/direct-preflight", servers["coordinator"])
+         self.check(direct == self.oracle["responses"][workload], "direct preflight agrees after observer terminated")
+         request, expected = self.e.read(folder + "/inputs/request.bin"), self.e.read(folder + "/inputs/oracle.bin")
+         self.check(request == wire(CASES[workload]) and expected == self.oracle["responses"][workload], "timed driver immutable request/full response oracle inputs")
+@@ -427,19 +493,26 @@
+         self.sampling(folder, servers, done, binary, row)
+         before = {}
+         for role, indices in (("coordinator", [0, 2]), ("peer", [1, 3])):
+-            self.snapshot(folder + "/" + role + "-final-snapshot", indices, self.oracle["states"])
++            snapshot_folder = folder + "/" + role + "-final-snapshot"
++            self.snapshot(snapshot_folder, indices, self.oracle["states"])
++            self.capture_lifetime(snapshot_folder, servers[role])
+             before[role] = self.wal(folder + "/" + role + "-wal-before-reopen.json", mode, storage + "/" + role + "/state.wal")
+         self.check(row["wal_before_reopen"] == before and sum(x.get("bytes", 0) for x in before.values()) <= 512 * 1024 * 1024,
+                    "actual combined two-node WAL budget")
+         if mode != "memory":
+-            after = {}
++            after, restarted = {}, []
+             for role, indices in (("coordinator", [0, 2]), ("peer", [1, 3])):
+                 reopened = self.server(folder + "/" + role + "-reopen", arm, mode, role, storage + "/" + role)
++                restarted.append(reopened)
+                 self.check(reopened["launch_ns"] >= servers[role]["ended_ns"], "each restarted node follows original SIGKILL/wait")
+-                self.snapshot(folder + "/" + role + "-reopen-snapshot", indices, self.oracle["states"])
++                snapshot_folder = folder + "/" + role + "-reopen-snapshot"
++                self.snapshot(snapshot_folder, indices, self.oracle["states"])
++                self.capture_lifetime(snapshot_folder, reopened)
+                 after[role] = self.wal(folder + "/" + role + "-wal-after-reopen.json", mode, storage + "/" + role + "/state.wal")
+                 self.check(all(after[role][k] == before[role][k] for k in ("bytes", "sha256")), "reopened node preserved entire ordinary WAL identity")
+             node, response = self.capture(folder + "/reopen-public", CASES[workload])
++            for service in restarted:
++                self.capture_lifetime(folder + "/reopen-public", service)
+             meta = self.e.json(folder + "/reopen-public.json")
+             self.check(response == expected and meta["command"] == CASES[workload] and meta["reply"] == recorded(node)
+                        and meta["restored_topology_only"] is True and meta["state_reseeded"] is False
+@@ -447,6 +520,7 @@
+                        and meta["mode"] == mode, "full public query after same-state reopen/topology restoration only")
+             self.check(row["wal_after_reopen"] == after and sum(x["bytes"] for x in after.values()) <= 512 * 1024 * 1024,
+                        "actual combined read-only reopened WAL budget")
++            self.persistence_order([done, *servers.values()], list(before.values()), restarted, list(after.values()))
+         else:
+             self.check("wal_after_reopen" not in row and folder + "/reopen-public.json" not in self.e.names,
+                        "Memory does not invent two-node persistent reopen")
+--- a/hot_outer_models_v1.py
++++ b/hot_outer_models_v1.py
+@@ -129,7 +129,7 @@
+             entry[kind]=dict(file=ROOT+"/"+stem+".response.bin",bytes=len(raw),sha256=sha(raw))
+         all_keys[key]=entry
+     values[folder+"/result.json"]=pack(dict(indices=[0],exact_timestamp_f64_checks=receipts,keys=all_keys))
+-    ctx=Functional(Model(values),dict(output_root=ROOT,run_config={"affinity":{}},aliases={}),{})
++    ctx=Functional(Model(values),dict(output_root=ROOT,run_config={"affinity":{}},aliases={}),{"measurement":{}})
+     return ctx
+ 
+ 

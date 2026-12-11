@@ -1,0 +1,38 @@
+{
+  "actual_hot_data_read": false,
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_guard_models_v1.py",
+    "--reader",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+    "--reader-sha256",
+    "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/source-guard-models-first.json"
+  ],
+  "exit_code": 0,
+  "files": {
+    "source-guard-models-first.json": {
+      "bytes": 7730,
+      "sha256": "c1b06c36a4e4e3dad1ebfbab3a171e0af2bbf8b65ddc1ff000e4dd0e1cec5419"
+    },
+    "source-guard-models-first.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-guard-models-first.stdout.log": {
+      "bytes": 79,
+      "sha256": "b22bc2a5ca961cb25ecf087385259d0ba408f24cc692f5d482db655113fefef6"
+    }
+  },
+  "finished_at_utc": "2026-12-11T19:37:41.458427+00:00",
+  "model_sha256": "99c288e81f0836faf30e9e751d480079ae929810e743225dcc2a8f8924c579a6",
+  "product_execution": false,
+  "reader_sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057",
+  "started_at_utc": "2026-12-11T19:37:41.399826+00:00"
+}

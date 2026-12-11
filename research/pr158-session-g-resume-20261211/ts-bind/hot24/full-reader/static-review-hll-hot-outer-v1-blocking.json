@@ -1,0 +1,66 @@
+{
+  "blocking_findings": [
+    {
+      "evidence_status": "Static acceptance path confirmed by author-reported focused model; reviewer did not rerun or inspect the model.",
+      "finding": "The complete schedule enumerates declared outer stages but does not require every successful command directory to belong to a declared source/build, functional process, outer stage or exact-fetch role. A successful extra command is preserved by command_union yet not rejected by final complete logic.",
+      "id": "complete-command-roster",
+      "required_delta": "Classify the whole original launch/completion union with exact allowed roles. Complete evidence rejects extras; incomplete evidence preserves unclassified entries as unknown.",
+      "where": "hot_outer_v1.py:command_union/schedule"
+    },
+    {
+      "finding": "codegen ignores --cfg= forms and drops -C values without an equals sign. An extra compact feature cfg or a later bare Boolean codegen flag can be omitted from the claimed exact feature/last-effective profile checks.",
+      "id": "actual-compiler-option-forms",
+      "required_delta": "Parse both actual cfg forms and reject or correctly account for bare codegen Boolean options, preserving all actual original argv. Use focused representation counterexamples without changing profile.",
+      "where": "hot_source_v1.py:codegen/actual_compiler"
+    },
+    {
+      "finding": "Inner build commands only require a positive inherited process-group number, with no equality to their enclosing outer build PID and no nested lifecycle interval check. Outer build stages are skipped before the controller-affinity check.",
+      "id": "build-process-parent-binding",
+      "required_delta": "Bind each original inner build group and full interval to commands/build-{arm}; bind actual outer build affinity to the frozen run configuration. Do not infer these facts solely from producer source.",
+      "where": "hot_source_v1.py:command/build/finish; hot_outer_v1.py:schedule"
+    },
+    {
+      "coordination": "TWA raised this concrete outer-boundary risk while reviewing functional semantics; this reviewer independently confirmed schedule has no such gate.",
+      "finding": "Functional process lifetimes are enclosed only by the entire AA/AB stage. Metrics checks measured-driver window order but does not prove that all server/reopen-driver lifetimes from the previous observation finish before the next observation begins.",
+      "id": "whole-observation-isolation",
+      "required_delta": "Use the frozen pair/position order and all parsed original processes to verify the complete per-observation min-start/max-end ordering. Preserve interrupted/unknown lineages.",
+      "where": "hot_outer_v1.py:schedule"
+    }
+  ],
+  "created_at_utc": "2026-12-11T19:29:48.684061+00:00",
+  "nonblocking_observations": [
+    "Study authorization is read from exact published Git source and binds reviewed 12-source map, full frozen contract, normalized measurement, active/prepared chain and fixed direct-parent product pair.",
+    "Actual source maps, original manifest, compiler receipt/Cargo target and original emission identity are connected; retained eight ELF aliases use actual body hashes. Rlib bodies are explicitly receipt-only, not claimed rehashed.",
+    "Functional binary semantics run before metrics body lookups; final inventory streams remaining members using the reviewed single-attempt Evidence implementation.",
+    "Final acceptance separately requires complete source, functional untimed gate, all observation gates and no numerical unknown or negatives; no automatic product adoption."
+  ],
+  "product_or_performance_acceptance": false,
+  "ready_for_real_artifact_audit": false,
+  "reviewer": "session G / hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.independent-source-outer-static-review.v1",
+  "scope": [
+    "Read full frozen hot_source_v1.py (404 lines) and hot_outer_v1.py (333 lines).",
+    "Cross-checked immutable producer command/build source and prior independently reviewed Evidence/metrics APIs.",
+    "Did not edit author source, run synthetic models, execute product, build, measure, or read the actual third Hot artifact."
+  ],
+  "snapshot": {
+    "hot_outer_v1.py": {
+      "bytes": 22506,
+      "sha256": "da0b32b1dae8a2fc46960fdee60c7ef28c21383270ec2abaa93b8cbba1661783"
+    },
+    "hot_source_v1.py": {
+      "bytes": 30397,
+      "sha256": "8a474a171a366101dcc47905a305e51cb1d206a182f6ef538c5978159af23dbc"
+    },
+    "outer-parallel-review-freeze-v1.json": {
+      "bytes": 2467,
+      "sha256": "a6e06fb53195ffb5fa789aaa9eefaa1235b25ea5db9b934c18a531fd700a394c"
+    }
+  },
+  "unchanged_contract": {
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "full_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e"
+  }
+}

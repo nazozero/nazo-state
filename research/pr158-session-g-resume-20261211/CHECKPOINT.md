@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T19:36:38.393597+00:00
+更新时间：2026-12-11T19:50:30.749130+00:00
 
 ## 身份与结果边界
 
@@ -114,3 +114,11 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 ## 冷启动方法可行性（未启用）
 
 接续入口另见CURRENT.json。19:35:32UTC第三轮Hot仍为执行步骤in_progress，未据此推断完成。现有c847网络client即使warmup=0仍先exchange一次；duration=0被拒绝，cap1只限制后续timed loop，因此不能靠参数把它改称真实cold。若冷facet获准，需独立冻结无先行分布式请求的Rust单请求client；原1000 fresh P99门不降低。既有cf95 sampler已经使用group CPU clock，可原样继承；一个轻量owned Python child+joined worker的11/11 OS接口核验已完成，不是Nazo-State性能数据或新sampler。原静态证据、源、首收据及官方接口引用见ts-bind/cold-feasibility。当前Hot代码/指标/门限均未改；没有新冷budget或产品执行。
+
+## 完整Hot读者最终冻结（原第三轮数据前公开）
+
+完整四模块已冻结并两路终审无静态阻断：Source6c6bb851、Functional68ccf24c、Outer970200bb、RESP0bb00ffc；最终freeze **61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4**，研究identity01cb274c精确绑定89db→0ef→15a8及产品7b→0a。30文件289,594B、delivery SHA **cc8b1c71eb3d10f93c13def0d1204b7bf51d0055ecf706b53243b1e0ea47eb6f** 及完整CLI见ts-bind/hot24/full-reader；Evidence/metrics/Objects引用已公开文件，不复制。
+
+原审查缺口（多余成功命令、编译参数形式/末次值、build进程组/CPU和生命周期、全观测族隔离、WAL/退出/重开/capture时序）已闭合。仅必要HLL18/TWA25/execution17聚焦模型各首次通过；旧广模型失败、snapshot夹具KeyError及无效旧负例保留，不改称通过；旧版本用原freeze+可逆精确diff重建。最终HLL审查d00c2f38、TWA审查b6e481b4；TWA的producer作者边界已披露。这些全是读者静审/纯模型，不是产品结果。
+
+19:49:01UTC原run48856166807仍执行中；此冻结发布前未读取第三轮ZIP/性能数据。下一步仅下载一次原artifact、用预先公开读者首次完整审计，保留首report/log/失败前缀。完整检查包括实际8逻辑ELF角色、全源码/真实compiler、四组untimed Native、三次untimed网络捕获、完整RESP/样本/DUMP、真实SIGKILL和原目录重开、全角色CPU/PSS与六对AA/AB。成功时被删除的WAL实体不能重hash，只验证原hash/stat/ACK后重开链；不宣称断电一致性或每个计时网络字节都已单独归档。

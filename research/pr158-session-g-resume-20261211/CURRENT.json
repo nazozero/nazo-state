@@ -26,9 +26,21 @@
     "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
     "first_input_prefix_checks": 11209,
     "first_input_prefix_scope": "13cachedoriginalmembers,0build/ELF/AA/AB,51uncompleted;no ZIP reopen",
-    "full_outer": "parallel peer review;source/process/WAL time gates being tightened before actual data read",
+    "full_outer": {
+      "delivery_sha256": "cc8b1c71eb3d10f93c13def0d1204b7bf51d0055ecf706b53243b1e0ea47eb6f",
+      "directory": "ts-bind/hot24/full-reader",
+      "first_pure_focused_models_by_author": [
+        18,
+        25,
+        17
+      ],
+      "freeze_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
+      "identity_sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe",
+      "no_actual_hot_artifact_read": true,
+      "status": "final frozen and peer reviewed,no static blockers;awaiting first actual artifact audit"
+    },
     "hot_job": 150234400138,
-    "hot_last_status": "in_progress observed2026-12-11T19:35:32Z;frozen24plan active,no build or measurement completion inferred",
+    "hot_last_status": "in_progress observed2026-12-11T19:49:01Z;frozen24plan active,no build or measurement completion inferred",
     "hot_prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
     "hot_run": 48856166807,
     "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
@@ -46,7 +58,7 @@
     "last_pr_read_utc": "2026-12-11T19:22:00Z",
     "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
     "pr_head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
-    "prior_results_commit": "0c99350c28975f2e460f2a02ed981aa838a39232",
+    "prior_results_commit": "72436c9ca44acaf0e13078a9b1a98eaf2057e8f3",
     "results_branch": "research/pr158-session-g-resume-results-20261211"
   },
   "closed_do_not_rerun": [
@@ -66,11 +78,11 @@
   "evidence_index": "CHECKPOINT.md and ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
   "resume_steps": [
-    "Finish and publish independent full Hot outer before first full original artifact read.",
+    "Use published frozen full Hot outer for first original artifact audit;no extra broad tests or data-dependent threshold changes.",
     "Observe current run48856166807;download original artifact once when ready;single-stream original data with frozen readers;preserve failed/unknown/adverse values.",
     "Use original stopping rule to decide conditional cold;never change thresholds or turn unknown into passed.",
     "Update compact checkpoint and deliver final verified leaf/negative boundaries to A."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T19:36:38.393597+00:00"
+  "updated_at_utc": "2026-12-11T19:50:30.749130+00:00"
 }

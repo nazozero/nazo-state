@@ -1,0 +1,383 @@
+{
+  "at_utc": "2026-12-11T19:39:11.337559+00:00",
+  "author": "/root/twa_capacity_closeout",
+  "authored_producer": true,
+  "authored_reader": false,
+  "benchmark_executed": false,
+  "failed_models": [],
+  "finished_at_utc": "2026-12-11T19:39:11.453187+00:00",
+  "first_output_is_exclusive": true,
+  "guard_check_count": 20895,
+  "model_count": 25,
+  "model_source": {
+    "bytes": 18546,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_lifetime_guard_models_v1.py",
+    "sha256": "983f675a9f76db5370178eca18679daea121a0696b3722195d08688827bb6f54"
+  },
+  "models": [
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 19,
+      "name": "valid-embedded-persistence",
+      "passed": true,
+      "result": {
+        "final_exit_utc": "2026-12-11T00:00:30+00:00",
+        "first_reopen_utc": "2026-12-11T00:00:20+00:00",
+        "initial_exit_utc": "2026-12-11T00:00:10+00:00",
+        "scope": "original UTC only; no monotonic conversion"
+      },
+      "scope": "actual initial lifetime -> before WAL -> restart/replay -> after WAL"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 25,
+      "name": "valid-tcp-persistence",
+      "passed": true,
+      "result": {
+        "final_exit_utc": "2026-12-11T00:00:30+00:00",
+        "first_reopen_utc": "2026-12-11T00:00:20+00:00",
+        "initial_exit_utc": "2026-12-11T00:00:10+00:00",
+        "scope": "original UTC only; no monotonic conversion"
+      },
+      "scope": "actual initial lifetime -> before WAL -> restart/replay -> after WAL"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 33,
+      "name": "valid-two-nodes-persistence",
+      "passed": true,
+      "result": {
+        "final_exit_utc": "2026-12-11T00:00:31+00:00",
+        "first_reopen_utc": "2026-12-11T00:00:20+00:00",
+        "initial_exit_utc": "2026-12-11T00:00:11+00:00",
+        "scope": "original UTC only; no monotonic conversion"
+      },
+      "scope": "actual initial lifetime -> before WAL -> restart/replay -> after WAL"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 19,
+      "name": "valid-equal-UTC-endpoints",
+      "passed": true,
+      "result": {
+        "final_exit_utc": "2026-12-11T00:00:20+00:00",
+        "first_reopen_utc": "2026-12-11T00:00:10+00:00",
+        "initial_exit_utc": "2026-12-11T00:00:10+00:00",
+        "scope": "original UTC only; no monotonic conversion"
+      },
+      "scope": "equal endpoints remain legal; no additional timing threshold"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "before-WAL UTC observations follow all initial process exits",
+      "expected": "reject",
+      "expected_gate_pattern": "before|initial|WAL|exit",
+      "failed_guard_messages": [
+        "before-WAL UTC observations follow all initial process exits"
+      ],
+      "guard_checks": 9,
+      "name": "before-WAL-precedes-initial-exit",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "before-WAL UTC observations precede every actual reopen process",
+      "expected": "reject",
+      "expected_gate_pattern": "before|reopen|restart|WAL",
+      "failed_guard_messages": [
+        "before-WAL UTC observations precede every actual reopen process"
+      ],
+      "guard_checks": 20,
+      "name": "before-WAL-is-after-restart",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "before-WAL UTC observations precede every actual reopen process",
+      "expected": "reject",
+      "expected_gate_pattern": "initial|before|reopen|replay|WAL",
+      "failed_guard_messages": [
+        "before-WAL UTC observations precede every actual reopen process"
+      ],
+      "guard_checks": 15,
+      "name": "embedded-replay-overlaps-initial",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "actual replay UTC lifetime is within reopened service lifetime",
+      "expected": "reject",
+      "expected_gate_pattern": "replay|reopen|life|server",
+      "failed_guard_messages": [
+        "actual replay UTC lifetime is within reopened service lifetime"
+      ],
+      "guard_checks": 22,
+      "name": "TCP-replay-starts-before-reopened-service",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "actual replay UTC lifetime is within reopened service lifetime",
+      "expected": "reject",
+      "expected_gate_pattern": "replay|reopen|life|server",
+      "failed_guard_messages": [
+        "actual replay UTC lifetime is within reopened service lifetime"
+      ],
+      "guard_checks": 22,
+      "name": "TCP-replay-finishes-after-reopened-service",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "before-WAL UTC observations precede every actual reopen process",
+      "expected": "reject",
+      "expected_gate_pattern": "initial|before|reopen|restart|WAL",
+      "failed_guard_messages": [
+        "before-WAL UTC observations precede every actual reopen process"
+      ],
+      "guard_checks": 27,
+      "name": "two-nodes-first-restart-precedes-peer-exit",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "after-WAL UTC observations follow all reopened process exits",
+      "expected": "reject",
+      "expected_gate_pattern": "after|WAL|reopen|exit",
+      "failed_guard_messages": [
+        "after-WAL UTC observations follow all reopened process exits"
+      ],
+      "guard_checks": 31,
+      "name": "after-WAL-precedes-last-reopened-exit",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "after-WAL UTC observations follow all reopened process exits",
+      "expected": "reject",
+      "expected_gate_pattern": "after|WAL|replay|exit",
+      "failed_guard_messages": [
+        "after-WAL UTC observations follow all reopened process exits"
+      ],
+      "guard_checks": 19,
+      "name": "after-WAL-precedes-embedded-replay-exit",
+      "passed": true,
+      "scope": "one original UTC field differs from accepted fixture"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 21,
+      "name": "valid-snapshot-helper-and-captures",
+      "passed": true,
+      "result": {
+        "capture_records": 3,
+        "scope": "actual capture times and source-associated service lifetime; no invented per-request /proc sample",
+        "service_pid": 1001
+      },
+      "scope": "helper plus per-key captures inside actual service; sibling prefix excluded"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 11,
+      "name": "valid-exact-stem-and-equal-boundary",
+      "passed": true,
+      "result": {
+        "capture_records": 1,
+        "scope": "actual capture times and source-associated service lifetime; no invented per-request /proc sample",
+        "service_pid": 1001
+      },
+      "scope": "standalone capture selected by equality, inclusive live endpoints"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "capture UTC interval is within associated original service lifetime",
+      "expected": "reject",
+      "expected_gate_pattern": "capture|helper|life|server|service",
+      "failed_guard_messages": [
+        "capture UTC interval is within associated original service lifetime"
+      ],
+      "guard_checks": 9,
+      "name": "helper-starts-before-service",
+      "passed": true,
+      "scope": "one helper timestamp changed; all ordinary captures stay valid"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "capture UTC interval is within associated original service lifetime",
+      "expected": "reject",
+      "expected_gate_pattern": "capture|life|server|service",
+      "failed_guard_messages": [
+        "capture UTC interval is within associated original service lifetime"
+      ],
+      "guard_checks": 16,
+      "name": "snapshot-capture-ends-after-service",
+      "passed": true,
+      "scope": "one ordinary capture timestamp changed; helper remains valid"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "capture group has original helper/exchange periods",
+      "expected": "reject",
+      "expected_gate_pattern": "capture|record|period|missing|empty",
+      "failed_guard_messages": [
+        "capture group has original helper/exchange periods"
+      ],
+      "guard_checks": 1,
+      "name": "missing-capture-is-not-vacuous-success",
+      "passed": true,
+      "scope": "there is no exact or slash-child selected capture"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 4131,
+      "name": "valid-all-576-observation-lifetimes",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "f05f83378849de0200d6b04231767c65e8aca46b3e4846098a6fabd7e80378d1",
+        "interval_count": 576,
+        "unknown_count": 0
+      },
+      "scope": "24 cells x AA/AB x 6 balanced pairs x 2 positions; all actual child roles"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "entire consecutive observation process lifetimes do not overlap in frozen order",
+      "expected": "reject",
+      "expected_gate_pattern": "overlap|lifetime|order|sequen|observation|tail",
+      "failed_guard_messages": [
+        "entire consecutive observation process lifetimes do not overlap in frozen order"
+      ],
+      "guard_checks": 2169,
+      "name": "previous-service-tail-crosses-next-observation",
+      "passed": true,
+      "scope": "all measured windows stay disjoint; only prior service tail changed"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 4131,
+      "name": "valid-adjacent-observation-equal-endpoints",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "430bb8e53bed2c90e78acae05725de46f4488530f35af570ca137b0cd7adf3ac",
+        "interval_count": 576,
+        "unknown_count": 0
+      },
+      "scope": "prior actual service end equals next actual launch; no invented positive gap"
+    },
+    {
+      "actual": "guard_rejection",
+      "actual_gate_message": "entire consecutive observation process lifetimes do not overlap in frozen order",
+      "expected": "reject",
+      "expected_gate_pattern": "overlap|lifetime|order|sequen|observation|tail",
+      "failed_guard_messages": [
+        "entire consecutive observation process lifetimes do not overlap in frozen order"
+      ],
+      "guard_checks": 1881,
+      "name": "previous-embedded-reopen-tail-crosses-next-observation",
+      "passed": true,
+      "scope": "one replay tail changed; the timed windows themselves remain disjoint"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 4129,
+      "name": "missing-UTC-is-explicit-unknown",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "98ed463b6706fa59e122c85b03c7c33535b8b4da2a829262e35283f20ff73551",
+        "interval_count": 575,
+        "unknown_count": 1
+      },
+      "scope": "no fabricated zero duration or complete observation when a child lacks UTC end"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 4128,
+      "name": "expected-observation-missing-is-explicit-unknown",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "5cb7abec38c08806eb5d7ba75ed148040a0fdd5625d469ec5c06cfb552a0294e",
+        "interval_count": 575,
+        "unknown_count": 1
+      },
+      "scope": "declared-present observation has no parsed actual child process"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 3,
+      "name": "empty-failed-prefix-is-unknown",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "b6e058b4d111fb6a14f53de47bc813451bb546138c502782b57e91422db9c3b2",
+        "interval_count": 0,
+        "unknown_count": 1
+      },
+      "scope": "failed prefix gets no zero-sized fabricated lifetime"
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "failed_guard_messages": [],
+      "guard_checks": 4,
+      "name": "provided-only-prefix-no-fabricated-absent-observations",
+      "passed": true,
+      "result": {
+        "full_return_sha256": "f63935c670fc90ed7927180e717aaf76feb023cee170fdcd4787a74ec0c63f0b",
+        "interval_count": 1,
+        "unknown_count": 0
+      },
+      "scope": "without an expected roster this guard proves only the supplied interval, not artifact completion"
+    }
+  ],
+  "passed": true,
+  "product_executed": false,
+  "readers": {
+    "functional": {
+      "bytes": 38800,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "outer": {
+      "bytes": 28886,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    }
+  },
+  "real_artifact_read": false,
+  "repeated_old_models": false,
+  "schema": "session-g.ts-hot.lifetime-guard-models.v1",
+  "synthetic_fixture": {
+    "cell_count": 24,
+    "observation_count": 576,
+    "pairs_per_phase": 6,
+    "process_count": 1776
+  }
+}
