@@ -8398,8 +8398,8 @@
       "sha256": "67f8a40013b56791c390136f7973ebb30e4ffc17f3631f453cb832d87e4cfe98"
     },
     "src/native/search/graph.rs": {
-      "bytes": 20543,
-      "sha256": "853bce743671d14744be93676663adefaaf878eb6864eae0c9ae1b47510a9d68"
+      "bytes": 20530,
+      "sha256": "4ba3d882f5e59e989095e0bcbbe0588453ac283e707cac70fe37525c5305a5b3"
     },
     "src/native/search/order.rs": {
       "bytes": 62748,

@@ -1,10 +1,7 @@
 //! Mutable graph fields use HNSW layers or single-layer Vamana with
 //! diversity pruning. Deleted slots are reusable; two neighboring live
 //! slots form a connected backbone for dynamic insertion and deletion.
-use super::{
-    Algorithm, VectorField,
-    quantized::{Calibration, Point},
-};
+use super::{Algorithm, Calibration, VectorField, quantized::Point};
 use smallvec::SmallVec;
 use std::{
     cmp::{Ordering, Reverse},
