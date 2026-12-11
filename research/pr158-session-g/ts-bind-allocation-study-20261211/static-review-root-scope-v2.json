@@ -1,0 +1,42 @@
+{
+  "schema": "session-g.ts-bind.instrument-root-scope-review.v1",
+  "at_utc": "2026-12-11T17:49:37.485449+00:00",
+  "scope": "bounded static review; no product build, test or performance execution",
+  "files": {
+    "first_use_meter_v2.rs": {
+      "sha256": "b7582318ea6d1456d8a4727b00ff54e0bffc58d0aef5037c93c13219c4608cc9",
+      "bytes": 24515
+    },
+    "full_first_use_fixture_v2.rs": {
+      "sha256": "e8dda4d08ead17d34e47025c6f65aabf14ee9fd93770dbde0e43ec93b2725053",
+      "bytes": 10537
+    },
+    "instrumented_bind_tests.rs": {
+      "sha256": "f41bd66ad72213bee9459b4ab35096055ca565b085b64f759fce3b5c19178121",
+      "bytes": 18111
+    },
+    "install_overlay.py": {
+      "sha256": "894b2f0a1b9f953cdfe12e50e070b6efe7ab8031c6c4e97321147cb71277a577",
+      "bytes": 7254
+    },
+    "verify_trace.py": {
+      "sha256": "0072f713629278770c5c068225a10770ffbdfd9a6cc1f12bafcf23939b7f1a7e",
+      "bytes": 12859
+    }
+  },
+  "observations": [
+    "Original System pointer/layout forwarding preserved; fixed ledger metadata serializes raw event order.",
+    "Allocation origin/observer class survives cross-thread frees and realloc; failed realloc retains original object.",
+    "Metadata begin error returns Trace outside allocator lock before deallocation, avoiding recursive lock cleanup.",
+    "Realloc retains ledger serialization across System.realloc so reused old addresses are not registered against stale lineage.",
+    "Actual four worker TIDs must appear at barrier and disappear via ENOENT after original callback, Task/Budget release and owner/observer-Weak teardown.",
+    "Four TS.MGET requests intentionally use genuine arity-error query callbacks, not valid queries or network execution.",
+    "Initial gates and consumer output buffers predate epoch. Runtime/source/Waiters construction, binding, queue, callbacks and teardown are measured.",
+    "Normal and abort raw trace records persist before concluding; abort never means complete worker exit.",
+    "Seven snapshots replay against full initial inventory and all recorded raw events; overflow or unknown-pointer instrumentation errors invalidate the evidence.",
+    "Logical requested-byte peaks do not establish physical allocation overlap, RSS, PSS, thread stack/libc release or uninstrumented latency.",
+    "Ledger, lock, trace heap, initial snapshot heap and TLS payload metadata are explicit; fixture observation storage remains test-only and is not product cost.",
+    "All per-pair phase observations must remain visible. This scope does not authorize candidate integration."
+  ],
+  "decision": "ready for independent runner review and isolated type/function gate; no actual result yet"
+}

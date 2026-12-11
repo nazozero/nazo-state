@@ -1,0 +1,84 @@
+{
+  "schema": "pr158.session-g.ts-bind.private-error-task-instrument-second-static-review.v2",
+  "created_at_utc": "2026-12-11T17:37:23.448481+00:00",
+  "reviewer": "session G / execution_recon",
+  "author": "session G / hll_topk_checkpoint",
+  "files": [
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/first_use_meter_v2.rs",
+      "bytes": 24515,
+      "sha256": "b7582318ea6d1456d8a4727b00ff54e0bffc58d0aef5037c93c13219c4608cc9"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/full_first_use_fixture_v2.rs",
+      "bytes": 10537,
+      "sha256": "e8dda4d08ead17d34e47025c6f65aabf14ee9fd93770dbde0e43ec93b2725053"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/instrumented_bind_tests.rs",
+      "bytes": 18111,
+      "sha256": "f41bd66ad72213bee9459b4ab35096055ca565b085b64f759fce3b5c19178121"
+    },
+    {
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/install_overlay.py",
+      "bytes": 7254,
+      "sha256": "894b2f0a1b9f953cdfe12e50e070b6efe7ab8031c6c4e97321147cb71277a577"
+    }
+  ],
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "native_git_context_checked": {
+    "candidate_direct_parent_verified": true,
+    "candidate_module_and_common_blob_identical_to_8ca391": true,
+    "actual_worker_query_common_gate_and_parent_overlay_source_read": true,
+    "server_has_serde_derive_and_libc_dependencies": true
+  },
+  "decision": "no_remaining_static_blocker_in_the_declared_instrument_and_installer_scope",
+  "ready_for_controlled_install_and_isolated_typecheck": true,
+  "runtime_or_resource_acceptance_established": false,
+  "coverage": [
+    "All original v1 meter and lifecycle fixture bytes were read; full v2 287-line meter diff and full lifecycle diff were read; the 48-line common-hook diff was checked against exact candidate Git bytes; entire installer was read.",
+    "Ledger access uses one acquire/release metadata lock. The live hook performs no allocation, formatting or user callback. Vec push is bounded by reserved capacity while that lock is held; sticky overflow/table/trace/unknown/layout errors invalidate the observation.",
+    "Pre-epoch initial ledger capture contains every occupied pointer and its size/alignment/origin. Trace and initial snapshot storage allocate outside the lock and before the epoch. Rejected begin returns Err(trace) out of the lock before deallocation, avoiding allocator reentry deadlock.",
+    "Trace records every alloc/zeroed/free/realloc request, including null failed allocations/reallocations, exact layout/new-size/result and current observer flag. Snapshot.raw_events binds each phase to its event prefix.",
+    "Deallocation ignores the current observer/thread classification for lineage and uses the stored birth epoch/observer. Realloc preserves that origin even when called in a different observer scope; unsuccessful realloc leaves the original live slot.",
+    "Old-object releases and growth/shrink have separate counters. New-epoch and product-new live bytes have independent peaks, so freeing a preexisting object cannot hide a new object through a net-total shortcut.",
+    "Deallocation removes metadata before releasing its physical address; allocation records after System returns; realloc serializes the System realloc plus old-record removal/new-record insertion to handle concurrent old-address reuse.",
+    "The unique original GlobalAlloc keeps all old caller counters and forwards each operation exactly once into the new hook, which passes System the original layout/pointer/result. No allocation headers or alternate allocator are introduced.",
+    "Four genuine distinct Linux worker TIDs enter the first gate, complete actual private error-task callbacks, retain tasks behind the second gate, deliver exact replies and release all reserved bytes.",
+    "The fixture drops runtime owners and observation Weak handles, verifies all four observed /proc task TIDs are absent, then drops the last bytes observer before finish. Weak-count/budget-only evidence is insufficient and is not substituted.",
+    "Normal and abort paths close the epoch before serialization; they read instrumentation storage before taking the trace. The normal raw report is emitted before instrument_valid assertion, preserving a trace-full or metadata-error prefix.",
+    "Storage fields separate static ledger, lock, TLS payload, event and initial-snapshot capacities and buffer pointers. Thread-stack/TLS runtime/page/allocator-internal exclusions are explicit.",
+    "Installer requires exact independent original clean worktrees, fixed direct parent and common fixture bytes, and frozen instrument hashes before mutation. The parent uses the original honest test-overlay tool.",
+    "Installer preserves the original production prefix and manifest, changes only the declared four/five test paths, rejects overwrites, and reports the intentionally dirty state rather than manufacturing a clean production source claim.",
+    "Receiver layout helpers match the actual original Arc payload types: Mutex<Receiver<Task>> for the parent and (Mutex<Receiver<Task>>, Binding) for the candidate. They are test-only and do not alter the original production prefix."
+  ],
+  "findings_addressed": [
+    "V1 aggregate-only evidence is replaced by complete bounded initial inventory and raw event trace, enabling independent recomputation.",
+    "Potential Vec/Box cleanup while the allocator metadata lock is held is avoided by moving rejection ownership out before drop.",
+    "The previous broad instrument_metadata_bytes label has been replaced by separate payload/capacity fields and explicit physical-memory exclusions.",
+    "The fixture schema and wording now identify four private TS.MGET arity-error tasks; valid-query, distributed first-use and endpoint-performance claims are excluded."
+  ],
+  "external_acceptance_gates_still_required": [
+    "Root outer workflow must run original source-manifest check before overlay and preserve complete source pre/post receipts. Installer manifest equality is an unchanged-by-installer check, not a substitute for the original manifest execution gate.",
+    "Exact observed rustc flags/features/toolchain, actual ELF bodies, full command/test logs and complete artifact inventory remain outer workflow responsibilities.",
+    "All six ledger tests and each lifecycle fixture require isolated Rust compilation and real execution; this review did not typecheck or execute them.",
+    "Independent raw replay must verify initial pointer uniqueness/layout/state, initial sums, every event transition, each phase raw_events index, complete final event count, all counter/peak values, instrument_valid/errors and the dynamic-storage pointers/capacities.",
+    "All aborts, timeouts, trace/capacity exhaustion, ledger errors and missing TID exit evidence remain invalid or unknown; favorable partial counters do not establish acceptance."
+  ],
+  "scope_boundaries": [
+    "Logical requested-byte peaks use the instrumented event order; System realloc internal temporary physical peaks, libc internals, native stacks, page residency and TLS-runtime overhead are outside the meter.",
+    "All intercepted global-allocator threads are included. Any unsuppressed test-harness or unrelated thread activity is retained in the event stream and is not automatically attributable exclusively to TS.",
+    "Initial total_live includes the declared preallocated trace/snapshot buffers and original test-process inventory; raw total bytes are not an uninstrumented product-memory measurement.",
+    "Observer is birth classification, not a general suppression of frees or a subtraction from previously born product allocations.",
+    "Four correct arity-error replies establish this queue/executor lifecycle facet. They do not establish valid-query, TCP/cross-node, CPU/P99/RSS/PSS or adoption acceptance."
+  ],
+  "not_performed": [
+    "No installer execution",
+    "No worktree or product-source mutation",
+    "No Rust compilation or test execution",
+    "No services, timing workload or benchmark",
+    "No original artifact download or replay"
+  ],
+  "candidate_accepted": false
+}

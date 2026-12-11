@@ -1,0 +1,57 @@
+{
+  "schema": "session-g.ts-bind.allocation-runner-root-review.v1",
+  "reviewed_at_utc": "2026-12-11T18:09:02.521710+00:00",
+  "files": {
+    "study.py": {
+      "sha256": "8710a7453db1b3bac2b9a2a74392be26e321399c1534a0fd36b99df1bd7741fc",
+      "bytes": 26564
+    },
+    "preflight.py": {
+      "sha256": "e5367124eb6f5ccd99a7bde127f1b733f5b18a5d59d775d21af6eaedd46ccd9a",
+      "bytes": 11925
+    },
+    "verify_trace_v2.py": {
+      "sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583",
+      "bytes": 23765
+    },
+    "install_overlay.py": {
+      "sha256": "894b2f0a1b9f953cdfe12e50e070b6efe7ab8031c6c4e97321147cb71277a577",
+      "bytes": 7254
+    },
+    "first_use_meter_v2.rs": {
+      "sha256": "b7582318ea6d1456d8a4727b00ff54e0bffc58d0aef5037c93c13219c4608cc9",
+      "bytes": 24515
+    },
+    "full_first_use_fixture_v2.rs": {
+      "sha256": "e8dda4d08ead17d34e47025c6f65aabf14ee9fd93770dbde0e43ec93b2725053",
+      "bytes": 10537
+    },
+    "instrumented_bind_tests.rs": {
+      "sha256": "f41bd66ad72213bee9459b4ab35096055ca565b085b64f759fce3b5c19178121",
+      "bytes": 18111
+    },
+    "workflow": {
+      "sha256": "18e559bef13e37f885d270c57d0cbf6b8181679edb9f759f8d7c714093b49317",
+      "bytes": 2274
+    }
+  },
+  "source_review_only": true,
+  "actual_product_execution": false,
+  "decision": "ready for root activation after committed disabled preparation; no remaining code-change request",
+  "observations": [
+    "Exact public baseline7b and checked0a direct-parent/tree binding; current A d349 is not substituted.",
+    "Ordinary checked0a run48835111480 completed success:16 successful jobs and2 original skipped jobs; 11 actual binding tests verified.",
+    "Old default-release caller-resource original7b/8ca scope verified separately; it is not silently repinned or called all-thread proof.",
+    "Original clean source and original source_manifest check occur before explicit honest test-only overlay.",
+    "Both arms use identical absolute source/target paths then explicit relocation; retained original ELF is copied unchanged to one execution path.",
+    "Actual compiler wrapper cwd/source args/Cargo src_path/manifest_path/target environment/outdir/extra-filename bind each real test ELF to declared source; no assumption that Cargo uses deps output.",
+    "Rust1.100.0 actual compiler identity, O3/thin/debug1/CGU1 flags and exact feature receipts preserved.",
+    "Six ledger tests per arm/profile and four balanced fresh-process pairs/profile are frozen before any trace execution.",
+    "Raw trace audit subprocess must truly exit0, remain untimed-out, and independently report complete verified trace before an execution is usable.",
+    "Every frozen trace attempt and original stdout/stderr/abort/error record remains, with full raw/signed counter differences and separately named selected positive deltas.",
+    "Seven phases include construction, bind, four workers at entry, actual arity callbacks, delivered replies, owner/Weak release and verified worker TID disappearance.",
+    "Logical requested bytes and non-observer epoch classification are scoped to instrumented private test process; baseline/instrument metadata and fixture/libtest work cannot be labeled pure production RSS or uninstrumented peak.",
+    "No quantitative resource automatic-acceptance gate and no endpoint/CPU/P99/valid-query claim are inferred. Required layout and lifecycle evidence gates stay explicit.",
+    "Exact-branch-only workflow and disabled contract must both be enabled with a separate timestamped activation receipt; root owns activation/publication."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "session-g.ts-bind.compiler-path-reference-check.v1",
+  "passed": true,
+  "controller_sha256": "8710a7453db1b3bac2b9a2a74392be26e321399c1534a0fd36b99df1bd7741fc",
+  "original_receipt_sha256": "a5db5f4c903b544348cd243f9d12e2aefab768275e9d6c50a8805561d6d1281f",
+  "metadata_only": true,
+  "original_elf_body_read": false,
+  "product_executed": false,
+  "binding": {
+    "rustc_cwd": "/home/runner/work/_temp/ts-bind-work-full-service/source",
+    "rustc_source_argument": "crates/nazo-state-server/src/lib.rs",
+    "cargo_source": "/home/runner/work/_temp/ts-bind-work-full-service/source/crates/nazo-state-server/src/lib.rs",
+    "cargo_manifest": "/home/runner/work/_temp/ts-bind-work-full-service/source/crates/nazo-state-server/Cargo.toml",
+    "target_root": "/home/runner/work/_temp/ts-bind-work-full-service/target",
+    "rustc_out_dir": "/home/runner/work/_temp/ts-bind-work-full-service/target/release/build/nazo-state-server/5dc42d3cf509f068/out",
+    "cargo_and_rustc_executable": "/home/runner/work/_temp/ts-bind-work-full-service/target/release/build/nazo-state-server/5dc42d3cf509f068/out/nazo_state_server-5dc42d3cf509f068",
+    "source_and_output_bound": true
+  }
+}

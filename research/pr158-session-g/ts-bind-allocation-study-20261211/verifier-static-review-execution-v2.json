@@ -1,0 +1,61 @@
+{
+  "schema": "pr158.session-g.private-error-task-trace-verifier-second-static-review.v2",
+  "created_at_utc": "2026-12-11T17:58:25.581342+00:00",
+  "reviewer": "session G / execution_recon",
+  "implementation_author": "session G / hll_topk_checkpoint",
+  "subject": {
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-bind-allocation-study/research/pr158-session-g/ts-bind-allocation-study-20261211/verify_trace_v2.py",
+    "bytes": 23765,
+    "sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583"
+  },
+  "decision": "complete_no_remaining_static_blocker_for_declared_raw_arithmetic_scope",
+  "review_method": [
+    "Read complete original 0072 verifier, full 301-line a742 incremental diff, and complete final peak-capacity delta",
+    "Compared replay equations with previously independently reviewed b758 Rust meter and e8dd fixture",
+    "Read/hash final pure-model receipt without rerunning it; no actual result logs or traces loaded"
+  ],
+  "checked": [
+    "Baseline exact slot fields, boolean birth flag, u64-sized integer values, positive aligned unique pointers, original epoch zero, size and alignment are validated.",
+    "Every allocation/zeroed/free/realloc event has an exact field set and integer/boolean shape; failed allocations create no live object and failed realloc keeps the old one.",
+    "Free and resize use the original slot epoch/observer, not the current observer scope; preexisting free/resize and new/product-new live/peak counters remain separate.",
+    "Every phase compares every recomputed snapshot field, beginning at raw_events=0 for complete records, in ordered prefix sequence with no trailing events. Recomputed peak_live_slots must fit the fixed 131072-slot ledger.",
+    "Trace capacity is fixed32768; inventory/event element sizes and heap-capacity products, distinct actual initial buffer pointers, unchanged final layouts/origin, initial capacity and fixture capacity are bound.",
+    "Complete record needs exactly seven frozen phases, four positive distinct Linux TIDs and guarded exit/completion assertions; abort record must explicitly deny completion and worker-exit verification.",
+    "Original ledger/trace error bits, metadata inconsistencies, missing data and malformed records cannot become passing complete arithmetic evidence.",
+    "Original stdout/stderr are passed separately, each raw byte length and SHA256 is bound before parsing/replay; those bindings survive exceptions. Exactly one original complete-or-abort marker is required across inputs.",
+    "Verifier output preserves all independently computed phase snapshots and residual epoch objects, and never asserts valid-query, cross-node or candidate acceptance."
+  ],
+  "findings_closed": [
+    "Successful realloc previously accepted a negative result; new usize/alignment validation rejects it and bool-as-integer fields.",
+    "Complete first snapshot previously need not be the epoch boundary; it must now have zero events.",
+    "Instrument storage declaration products, fixed capacities and final buffer lineage are now checked.",
+    "Abort completion/exit flags are required false.",
+    "Failure output now retains input log hashes instead of only binding successful verification.",
+    "Top-level verify has pure complete/abort positive controls and rejection controls, including a separate impossible-peak-capacity unit check."
+  ],
+  "synthetic_receipt": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/verifier-self-check-v2-capacity.json",
+    "bytes": 993,
+    "sha256": "2f012a25c832cc3ee390132269e80b5bf971d9a9c5beaed92f28e738ea345d01",
+    "counter_model_assertions": 159,
+    "complete_model_assertions": 803,
+    "abort_model_assertions": 286,
+    "negative_controls_rejected": 18,
+    "executed_by_reviewer": false
+  },
+  "boundaries": [
+    "Synthetic records are models, not measured Rust allocation records or a claim about actual sizeof values. Full future verification requires the captured instrument output.",
+    "This verifier independently replays arithmetic and validates the source-defined witness flags. Exact Git source, actual compiler/features/ELF, test exit/success and process/log provenance remain mandatory outer gates.",
+    "An instrumented logical requested-byte peak is not native stack/libc/allocator-internal/PSS/physical peak measurement.",
+    "All-thread global-hook data can contain unrelated test-process activity; replay does not automatically attribute each event exclusively to TS.",
+    "An abort with consistent arithmetic remains an aborted prefix; it cannot establish completed lifecycle or product acceptance."
+  ],
+  "not_performed": [
+    "No product run",
+    "No actual trace/log read",
+    "No Rust build or test",
+    "No rerun of pure self-check",
+    "No verifier/source mutation by reviewer"
+  ],
+  "candidate_accepted": false
+}

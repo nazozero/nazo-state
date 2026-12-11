@@ -1,0 +1,276 @@
+{
+  "assertions": 49,
+  "candidate_accepted": false,
+  "checks": [
+    {
+      "name": "repo matches controller source root",
+      "passed": true
+    },
+    {
+      "name": "Python AST parses: study.py",
+      "passed": true
+    },
+    {
+      "name": "Python AST parses: install_overlay.py",
+      "passed": true
+    },
+    {
+      "name": "Python AST parses: verify_trace.py",
+      "passed": true
+    },
+    {
+      "name": "Python AST parses: verify_trace_v2.py",
+      "passed": true
+    },
+    {
+      "name": "Python AST parses: preflight.py",
+      "passed": true
+    },
+    {
+      "name": "frozen default release profile",
+      "passed": true
+    },
+    {
+      "name": "12 independent ledger and 8 fresh trace processes per profile",
+      "passed": true
+    },
+    {
+      "name": "bounded exact test command with no private environment switch",
+      "passed": true
+    },
+    {
+      "name": "native exact commit/tree: parent",
+      "passed": true
+    },
+    {
+      "name": "native exact commit/tree: candidate",
+      "passed": true
+    },
+    {
+      "name": "candidate direct parent is frozen baseline",
+      "passed": true
+    },
+    {
+      "name": "original common test bytes fixed at final checked source",
+      "passed": true
+    },
+    {
+      "name": "single Linux private fixture include",
+      "passed": true
+    },
+    {
+      "name": "unique original allocator forwarding substitution: alloc::{GlobalAlloc, Layout},",
+      "passed": true
+    },
+    {
+      "name": "unique original allocator forwarding substitution: super::first_use_meter::system_alloc(layout, false)",
+      "passed": true
+    },
+    {
+      "name": "unique original allocator forwarding substitution: super::first_use_meter::system_alloc(layout, true)",
+      "passed": true
+    },
+    {
+      "name": "unique original allocator forwarding substitution: super::first_use_meter::system_dealloc(pointer, layout)",
+      "passed": true
+    },
+    {
+      "name": "unique original allocator forwarding substitution: super::first_use_meter::system_realloc(pointer, layout, size)",
+      "passed": true
+    },
+    {
+      "name": "reversing only forwarding/include restores exact nine-test common file",
+      "passed": true
+    },
+    {
+      "name": "one existing global allocator",
+      "passed": true
+    },
+    {
+      "name": "six exact ledger tests match compiled plan",
+      "passed": true
+    },
+    {
+      "name": "one private lifecycle trace exact test",
+      "passed": true
+    },
+    {
+      "name": "genuine private arity-error oracle and narrow scope retained",
+      "passed": true
+    },
+    {
+      "name": "installer exact product identity agrees",
+      "passed": true
+    },
+    {
+      "name": "installer frozen payload: first_use_meter_v2.rs",
+      "passed": true
+    },
+    {
+      "name": "installer frozen payload: full_first_use_fixture_v2.rs",
+      "passed": true
+    },
+    {
+      "name": "installer frozen payload: instrumented_bind_tests.rs",
+      "passed": true
+    },
+    {
+      "name": "two execution locks remain disabled",
+      "passed": true
+    },
+    {
+      "name": "only dedicated branch push trigger",
+      "passed": true
+    },
+    {
+      "name": "both independent logical runner profiles",
+      "passed": true
+    },
+    {
+      "name": "artifacts retained on failures",
+      "passed": true
+    },
+    {
+      "name": "actual compiler receipt parser positive model",
+      "passed": true
+    },
+    {
+      "name": "reject compiler model: tail-lto-override",
+      "passed": true
+    },
+    {
+      "name": "reject compiler model: extra-service-feature",
+      "passed": true
+    },
+    {
+      "name": "reject compiler model: different-compiler-path",
+      "passed": true
+    },
+    {
+      "name": "actual source/output binding positive model with observed Cargo build/out layout",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-cwd",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-rustc-source",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-Cargo-source",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-manifest",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-target-env",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: escaped-output-dir",
+      "passed": true
+    },
+    {
+      "name": "reject source/output model: wrong-executable",
+      "passed": true
+    },
+    {
+      "name": "successful audit process model",
+      "passed": true
+    },
+    {
+      "name": "reject audit process model: nonzero-after-JSON",
+      "passed": true
+    },
+    {
+      "name": "reject audit process model: timeout-after-JSON",
+      "passed": true
+    },
+    {
+      "name": "reject audit process model: missing-completion",
+      "passed": true
+    },
+    {
+      "name": "trace model uses no product result",
+      "passed": true
+    }
+  ],
+  "complete_original_manifest_gate": "deferred to original checker in CI full checkout; no sparse-tree full-check success claimed",
+  "contract": {
+    "bytes": 6988,
+    "sha256": "07fabe8b9764523be6a3ca4defb866ceeda69341616af83459f3fb74ecb07fdf"
+  },
+  "controller": {
+    "bytes": 26564,
+    "sha256": "8710a7453db1b3bac2b9a2a74392be26e321399c1534a0fd36b99df1bd7741fc"
+  },
+  "execution_enabled": false,
+  "local_rust_compilation": false,
+  "measurement_performed": false,
+  "passed": true,
+  "payloads": {
+    "first_use_meter_v2.rs": {
+      "bytes": 24515,
+      "sha256": "b7582318ea6d1456d8a4727b00ff54e0bffc58d0aef5037c93c13219c4608cc9"
+    },
+    "full_first_use_fixture_v2.rs": {
+      "bytes": 10537,
+      "sha256": "e8dda4d08ead17d34e47025c6f65aabf14ee9fd93770dbde0e43ec93b2725053"
+    },
+    "install_overlay.py": {
+      "bytes": 7254,
+      "sha256": "894b2f0a1b9f953cdfe12e50e070b6efe7ab8031c6c4e97321147cb71277a577"
+    },
+    "instrumented_bind_tests.rs": {
+      "bytes": 18111,
+      "sha256": "f41bd66ad72213bee9459b4ab35096055ca565b085b64f759fce3b5c19178121"
+    },
+    "preflight.py": {
+      "bytes": 11925,
+      "sha256": "e5367124eb6f5ccd99a7bde127f1b733f5b18a5d59d775d21af6eaedd46ccd9a"
+    },
+    "study.py": {
+      "bytes": 26564,
+      "sha256": "8710a7453db1b3bac2b9a2a74392be26e321399c1534a0fd36b99df1bd7741fc"
+    },
+    "verify_trace_v2.py": {
+      "bytes": 23765,
+      "sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583"
+    }
+  },
+  "product_execution": false,
+  "schema": "session-g.ts-bind.private-allocation-preflight.v1",
+  "synthetic_trace_model": {
+    "abort_model_assertions": 286,
+    "candidate_accepted": false,
+    "complete_model_assertions": 803,
+    "counter_model_assertions": 159,
+    "negative_models_rejected": [
+      "negative-realloc-result",
+      "boolean-request-size",
+      "out-of-usize-address",
+      "misaligned-success-address",
+      "integer-baseline-observer",
+      "float-snapshot-index",
+      "boolean-snapshot-counter",
+      "nonzero-first-snapshot",
+      "wrong-ledger-capacity",
+      "wrong-trace-capacity",
+      "wrong-element-size-product",
+      "fixture-ledger-capacity-mismatch",
+      "instrument-buffer-freed-before-finish",
+      "abort-claims-complete",
+      "abort-claims-worker_exit_verified",
+      "instrument-error-bit",
+      "trailing-unaccounted-events",
+      "peak-inventory-capacity-guard-unit"
+    ],
+    "raw_product_results_read": false,
+    "self_check": "passed",
+    "synthetic_only": true
+  }
+}

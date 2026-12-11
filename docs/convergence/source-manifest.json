@@ -37,6 +37,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-g-ts-bind-allocation-study.yml": {
+      "bytes": 2274,
+      "sha256": "18e559bef13e37f885d270c57d0cbf6b8181679edb9f759f8d7c714093b49317"
+    },
     ".github/workflows/session-g-ts-bind-study.yml": {
       "bytes": 1510,
       "sha256": "f8301444f12076ff420e40aed94f36f52d0c535c2bbd916a4f9a4dcc9929f179"
@@ -8096,6 +8100,90 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/README.md": {
+      "bytes": 13678,
+      "sha256": "634b09124e4f2edb42d1c18ea16419b4ec8b3b6e9082d694fd7ce3adb2f81b97"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/checked-ordinary-actual-tests.json": {
+      "bytes": 1636,
+      "sha256": "5516db75bb1d4dc04ef69a6f22441ce3a60aab00d1a2ee285880aa04b163ca33"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/checked-ordinary-completion.json": {
+      "bytes": 2921,
+      "sha256": "c8622481cbd8b79a6d7b496a5ac94b3be0f78ffec234a92268462338a8ec38f4"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/compiler-path-reference-check-v1.json": {
+      "bytes": 1194,
+      "sha256": "e9d290bb904b289c54b253c0cf26ee34a3bb557a3ad8b1a9a7512948f96a97ae"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/contract.json": {
+      "bytes": 6866,
+      "sha256": "9317c5338f4fd70a92be5685a4cd1f0c2ab2cc60108d353ea9fb27aefc08e7ab"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/first_use_meter_v2.rs": {
+      "bytes": 24515,
+      "sha256": "b7582318ea6d1456d8a4727b00ff54e0bffc58d0aef5037c93c13219c4608cc9"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/full_first_use_fixture_v2.rs": {
+      "bytes": 10537,
+      "sha256": "e8dda4d08ead17d34e47025c6f65aabf14ee9fd93770dbde0e43ec93b2725053"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/install_overlay.py": {
+      "bytes": 7254,
+      "sha256": "894b2f0a1b9f953cdfe12e50e070b6efe7ab8031c6c4e97321147cb71277a577"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/instrumented_bind_tests.rs": {
+      "bytes": 18111,
+      "sha256": "f41bd66ad72213bee9459b4ab35096055ca565b085b64f759fce3b5c19178121"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/preflight.py": {
+      "bytes": 11925,
+      "sha256": "e5367124eb6f5ccd99a7bde127f1b733f5b18a5d59d775d21af6eaedd46ccd9a"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/preparation-preflight.json": {
+      "bytes": 7542,
+      "sha256": "51995cde747242cb0cf361e35a12f9fd16940cee7070be74c1caa28170d10c01"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/runner-static-review-execution-v2.json": {
+      "bytes": 6426,
+      "sha256": "a850daf3b02d9178d2495519cf11c8c6a4e7de34c7d9647d9c8fe0fe331c0a2d"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/runner-static-review-root-v1.json": {
+      "bytes": 3619,
+      "sha256": "13cb53a6953ee16faa9956acf24425937c313217951d98492ad865e3a4fc15bd"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/static-review-execution-instrument-v2.json": {
+      "bytes": 8285,
+      "sha256": "79e896f4003b1b2f0015989cd950dd8361130e0a2c5d67989f420056a6e19e22"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/static-review-root-scope-v2.json": {
+      "bytes": 2682,
+      "sha256": "9d313c8df11e0980faa58bef2693817d5aad0a0ee27d26d43f29604c31fae4be"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/study.py": {
+      "bytes": 26564,
+      "sha256": "8710a7453db1b3bac2b9a2a74392be26e321399c1534a0fd36b99df1bd7741fc"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/verifier-cli-model-receipt-v2.json": {
+      "bytes": 980,
+      "sha256": "6ffc6936880d9cba3ebdac01ab569368567d74e8a6ea2549f2fa9b2d78618e7b"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/verifier-self-check-v2-capacity.json": {
+      "bytes": 993,
+      "sha256": "2f012a25c832cc3ee390132269e80b5bf971d9a9c5beaed92f28e738ea345d01"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/verifier-static-review-execution-v2.json": {
+      "bytes": 4879,
+      "sha256": "e52052f3e2330e7b8562552b6a13b1dbd441e7f48e60c4be5197e959c84ab321"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/verify_trace.py": {
+      "bytes": 12859,
+      "sha256": "0072f713629278770c5c068225a10770ffbdfd9a6cc1f12bafcf23939b7f1a7e"
+    },
+    "research/pr158-session-g/ts-bind-allocation-study-20261211/verify_trace_v2.py": {
+      "bytes": 23765,
+      "sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583"
     },
     "research/pr158-session-g/ts-bind-study-20261211/README.md": {
       "bytes": 5561,

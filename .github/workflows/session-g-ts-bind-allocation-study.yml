@@ -1,0 +1,54 @@
+name: Session G private TS error-task allocation evidence
+on:
+  push:
+    branches: [research/pr158-session-g-ts-bind-allocation-study-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: session-g-ts-bind-allocation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  private-allocation:
+    if: ${{ false }} # Disabled preparation; enable only with reviewed committed contract.
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [timeseries-only, full-service]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check original frozen study source
+        run: python3 tools/source_manifest.py check
+      - name: Fetch the two frozen exact product commits
+        timeout-minutes: 5
+        run: git fetch --no-tags origin 7b434a55b2d6718453ed5857234efed7c9eda8cb 0a457b40439fd92f8b18e8275fc6d7bb06031ebc
+      - name: Check preparation without any product execution
+        run: >-
+          python3 research/pr158-session-g/ts-bind-allocation-study-20261211/preflight.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/ts-bind-allocation-preflight-${{ matrix.profile }}.json"
+      - name: Compile exact arms and retain all private allocation trace evidence
+        run: >-
+          python3 research/pr158-session-g/ts-bind-allocation-study-20261211/study.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-ts-bind-allocation-${{ matrix.profile }}"
+          --profile "${{ matrix.profile }}"
+          --execute
+      - name: Keep original failures, complete traces, argv and ELF bodies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-ts-bind-allocation-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-session-g-ts-bind-allocation-${{ matrix.profile }}
+            ${{ runner.temp }}/ts-bind-allocation-preflight-${{ matrix.profile }}.json
+          if-no-files-found: error
+          retention-days: 30

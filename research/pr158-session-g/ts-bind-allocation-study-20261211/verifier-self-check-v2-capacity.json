@@ -1,0 +1,32 @@
+{
+  "input_logs": [],
+  "self_check": "passed",
+  "synthetic_only": true,
+  "raw_product_results_read": false,
+  "counter_model_assertions": 159,
+  "complete_model_assertions": 803,
+  "abort_model_assertions": 286,
+  "negative_models_rejected": [
+    "negative-realloc-result",
+    "boolean-request-size",
+    "out-of-usize-address",
+    "misaligned-success-address",
+    "integer-baseline-observer",
+    "float-snapshot-index",
+    "boolean-snapshot-counter",
+    "nonzero-first-snapshot",
+    "wrong-ledger-capacity",
+    "wrong-trace-capacity",
+    "wrong-element-size-product",
+    "fixture-ledger-capacity-mismatch",
+    "instrument-buffer-freed-before-finish",
+    "abort-claims-complete",
+    "abort-claims-worker_exit_verified",
+    "instrument-error-bit",
+    "trailing-unaccounted-events",
+    "peak-inventory-capacity-guard-unit"
+  ],
+  "candidate_accepted": false,
+  "audit_verified": true,
+  "verifier_sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583"
+}

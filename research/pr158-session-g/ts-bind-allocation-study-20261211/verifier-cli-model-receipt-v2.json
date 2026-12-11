@@ -1,0 +1,33 @@
+{
+  "schema": "session-g.ts-bind.private-trace-cli-model-check.v1",
+  "verifier_sha256": "52e4bde0eaf39df2e1460fb9282760558f3be316f4dd8354a9534579c9226583",
+  "synthetic_only": true,
+  "product_executed": false,
+  "passed": true,
+  "cases": [
+    {
+      "case": "complete",
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "both_original_inputs_bound": true,
+      "complete": true,
+      "audit_sha256": "0aa27059d73dc2f5ad416bbb8e1f8b22644525ae81860811ce429251bed7a58a"
+    },
+    {
+      "case": "abort",
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "both_original_inputs_bound": true,
+      "complete": false,
+      "audit_sha256": "52ac030bf15ac06cf091f4e4aab9ccee15ca134a9895bd7f990dbade7ec1ac5f"
+    },
+    {
+      "case": "malformed",
+      "expected_exit": 1,
+      "actual_exit": 1,
+      "both_original_inputs_bound": true,
+      "complete": false,
+      "audit_sha256": "c760e85e6f784fb5fb4ebfa535a93ea61badd49cd34e887863ad73597f1714b3"
+    }
+  ]
+}
