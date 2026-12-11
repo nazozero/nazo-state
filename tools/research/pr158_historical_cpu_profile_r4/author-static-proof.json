@@ -1,0 +1,43 @@
+{
+  "adapter_full_file_inverse_two_line_replacement": true,
+  "adapter_runtime_other_methods_byte_identical": true,
+  "ci_full_file_inverse_single_schema_label": true,
+  "complete": true,
+  "engine_ci_change": "one new own-branch exclusion, preserving exact public R3 tree remainder",
+  "first_freeze_attempt": "Inherited workflow pin key needed R3-to-R4 rename; preserved in author-freeze-attempt1.json.",
+  "fixture_correction_during_author_review": "The initial draft selected children.json, which does not refresh each report exit/reap state. Inspection showed cleanup.json has the final states. The source was corrected before freezing to select and assert final cleanup children.",
+  "fixture_not_run": true,
+  "no_cargo_perf_product": true,
+  "no_helper_import_or_execution": true,
+  "python_ast_parsed": [
+    "artifact.py",
+    "cell.py",
+    "ci.py",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "parser-fixtures.py",
+    "perf_parse.py",
+    "profile_adapter.py",
+    "reports-contract-fixture.py",
+    "topology.py"
+  ],
+  "schema": "pr158-profile-r4-author-static-proof",
+  "unchanged_contract_files": [
+    "artifact-pins.json",
+    "artifact.py",
+    "cell.py",
+    "frozen/driver.rs",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "parser-fixtures.py",
+    "perf_parse.py",
+    "plan.json",
+    "topology.py",
+    "primary-source-records.json",
+    "finalization-diagnosis.json",
+    "finalization-protocol-delta.patch"
+  ],
+  "workflow_full_file_inverse_identity_substitutions": true
+}

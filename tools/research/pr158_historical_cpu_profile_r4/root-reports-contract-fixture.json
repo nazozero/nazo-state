@@ -1,0 +1,419 @@
+{
+  "actual_product_or_tool_execution": false,
+  "candidate": {
+    "capture_output_parent_differs": true,
+    "commands": [
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "evlist",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data",
+          "-v"
+        ],
+        "identity": {
+          "bytes": 868,
+          "sha256": "329e8fb3ffcc9d284b40ea2a02f96f677bd479305d127e99f1ec404dd74f20f8"
+        },
+        "label": "evlist",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/evlist.stdout.txt",
+        "seconds": 60
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "buildid-list",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data"
+        ],
+        "identity": {
+          "bytes": 371,
+          "sha256": "c80e89a8273dbfc2c40e95b38e75de6c73c780ab8cabdcb67c3f6ea25ed9cce2"
+        },
+        "label": "buildids",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/buildids.stdout.txt",
+        "seconds": 60
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "report",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data",
+          "--stdio",
+          "--stdio-color",
+          "never",
+          "--header",
+          "--percent-limit",
+          "0",
+          "--sort",
+          "comm,dso,symbol,srcline",
+          "-F",
+          "+period,sample",
+          "--no-children",
+          "--call-graph",
+          "none"
+        ],
+        "identity": {
+          "bytes": 21846,
+          "sha256": "a6b3de3df6e6adb0ba25f5676d1c01e73f8f577e6d47e6ef1948ff99edbaf431"
+        },
+        "label": "self-report",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/self-report.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "report",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data",
+          "--stdio",
+          "--stdio-color",
+          "never",
+          "--header",
+          "--percent-limit",
+          "0",
+          "--sort",
+          "comm,dso,symbol,srcline",
+          "-F",
+          "+period,sample",
+          "--children",
+          "--call-graph",
+          "graph,0,0,caller,function"
+        ],
+        "identity": {
+          "bytes": 367756,
+          "sha256": "f0e66846562fe27ea3c77ea99a42fbc24628768b90a7c5e6c1c231ef45b625dd"
+        },
+        "label": "inclusive-report",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/inclusive-report.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "script",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data",
+          "--ns",
+          "--full-source-path",
+          "--show-lost-events",
+          "--show-task-events",
+          "--show-mmap-events",
+          "-F",
+          "comm,pid,tid,time,event,ip,sym,dso,srcline,period"
+        ],
+        "identity": {
+          "bytes": 403806,
+          "sha256": "4d46d8adf9e608bcafe57c8c879a5056a838a2c5d6d3059831fc30737557c997"
+        },
+        "label": "stacks",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/stacks.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "script",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/profile/perf.data",
+          "--ns",
+          "-F",
+          "pid,tid,time,event,period"
+        ],
+        "identity": {
+          "bytes": 115652,
+          "sha256": "4a63111d252db4673714ae1b38dc1158a8d2073df4877909e399d42f62e725d5"
+        },
+        "label": "sample-index",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r4-candidate/tool-output/sample-index.stdout.txt",
+        "seconds": 120
+      }
+    ],
+    "complete": true,
+    "no_profile_stack_shadow": true,
+    "quality": {
+      "all_samples_in_control_envelope": true,
+      "all_samples_target_pid": true,
+      "callchain_frame_lines": 1957,
+      "complete": true,
+      "data_header": {
+        "attr_size": 160,
+        "attrs": {
+          "bytes": 320,
+          "offset": 168
+        },
+        "byte_order": "<",
+        "data": {
+          "bytes": 16834608,
+          "offset": 488
+        },
+        "file_bytes": 16840968,
+        "finalized_nonempty_data": true,
+        "header_bytes": 104
+      },
+      "first_sample_monotonic_ns": 37924269611,
+      "last_sample_monotonic_ns": 41920422129,
+      "lost_records": [],
+      "maximum_observed_frames": 25,
+      "note": "Nonempty source attribution is required; this does not prove every stack is complete. DWARF collection is bounded to 8192 bytes. Raw self/inclusive/stacks and all warnings remain.",
+      "reported_period_sum": 3995991952,
+      "samples": 1994,
+      "samples_by_tid": {
+        "2799": 1994
+      },
+      "samples_with_multiple_frames": 525,
+      "source_line_occurrences": 475
+    },
+    "quality_identity": {
+      "bytes": 927,
+      "sha256": "e5d0d8002e986cab4a074f31ca209ff158d0b8d7c04585891d203add27f099f4"
+    }
+  },
+  "candidate_adapter": {
+    "bytes": 17540,
+    "sha256": "da68bfdecba27702d546e8c5cf1ebb5a283cac04cae1b5a5fd08274783b77b8b"
+  },
+  "complete": true,
+  "decoded_data": {
+    "bytes": 16840968,
+    "sha256": "4e54777c919305065b66737251185236763e0ec63077d862db3b90fbc84b3983"
+  },
+  "failure": null,
+  "historical_r3_accepted": false,
+  "inputs": {
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stdout.txt": {
+      "bytes": 371,
+      "sha256": "c80e89a8273dbfc2c40e95b38e75de6c73c780ab8cabdcb67c3f6ea25ed9cce2"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/children.json": {
+      "bytes": 4483,
+      "sha256": "02620340fbda8ef3374771bc00e3f7dacfcad6faf64dbc789e8ace813069018c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/cleanup.json": {
+      "bytes": 5231,
+      "sha256": "6cd824e9d1589c809249fa47803f3639b944a835e72fc972c30394898d6031f6"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stdout.txt": {
+      "bytes": 868,
+      "sha256": "329e8fb3ffcc9d284b40ea2a02f96f677bd479305d127e99f1ec404dd74f20f8"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stdout.txt": {
+      "bytes": 367756,
+      "sha256": "f0e66846562fe27ea3c77ea99a42fbc24628768b90a7c5e6c1c231ef45b625dd"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/measurement-state.json": {
+      "bytes": 16427,
+      "sha256": "495d933fafed187f97327ae45a0dc980ed4eeac9d84b0cbaa2c3f8e4f195822b"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/data-header.json": {
+      "bytes": 240,
+      "sha256": "f473d5e3206112f8bf42b4192038d4c1f4df1788cd5268fcee69ec219e60642f"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data.gz": {
+      "bytes": 652880,
+      "sha256": "4598095fc8cdb1d7345090f68388c6e60d2df434af8d5ad4b34010735db1c64c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/window.json": {
+      "bytes": 3169,
+      "sha256": "716f59522f7cdcd5e44f4c0266211a1036dbc5e325341e987beced0e9b123188"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stdout.txt": {
+      "bytes": 115652,
+      "sha256": "4a63111d252db4673714ae1b38dc1158a8d2073df4877909e399d42f62e725d5"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stdout.txt": {
+      "bytes": 21846,
+      "sha256": "a6b3de3df6e6adb0ba25f5676d1c01e73f8f577e6d47e6ef1948ff99edbaf431"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stdout.txt": {
+      "bytes": 403806,
+      "sha256": "4d46d8adf9e608bcafe57c8c879a5056a838a2c5d6d3059831fc30737557c997"
+    }
+  },
+  "reference": {
+    "commands": [
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "evlist",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data",
+          "-v"
+        ],
+        "identity": {
+          "bytes": 868,
+          "sha256": "329e8fb3ffcc9d284b40ea2a02f96f677bd479305d127e99f1ec404dd74f20f8"
+        },
+        "label": "evlist",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/evlist.stdout.txt",
+        "seconds": 60
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "buildid-list",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data"
+        ],
+        "identity": {
+          "bytes": 371,
+          "sha256": "c80e89a8273dbfc2c40e95b38e75de6c73c780ab8cabdcb67c3f6ea25ed9cce2"
+        },
+        "label": "buildids",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/buildids.stdout.txt",
+        "seconds": 60
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "report",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data",
+          "--stdio",
+          "--stdio-color",
+          "never",
+          "--header",
+          "--percent-limit",
+          "0",
+          "--sort",
+          "comm,dso,symbol,srcline",
+          "-F",
+          "+period,sample",
+          "--no-children",
+          "--call-graph",
+          "none"
+        ],
+        "identity": {
+          "bytes": 21846,
+          "sha256": "a6b3de3df6e6adb0ba25f5676d1c01e73f8f577e6d47e6ef1948ff99edbaf431"
+        },
+        "label": "self-report",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/self-report.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "report",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data",
+          "--stdio",
+          "--stdio-color",
+          "never",
+          "--header",
+          "--percent-limit",
+          "0",
+          "--sort",
+          "comm,dso,symbol,srcline",
+          "-F",
+          "+period,sample",
+          "--children",
+          "--call-graph",
+          "graph,0,0,caller,function"
+        ],
+        "identity": {
+          "bytes": 367756,
+          "sha256": "f0e66846562fe27ea3c77ea99a42fbc24628768b90a7c5e6c1c231ef45b625dd"
+        },
+        "label": "inclusive-report",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/inclusive-report.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "script",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data",
+          "--ns",
+          "--full-source-path",
+          "--show-lost-events",
+          "--show-task-events",
+          "--show-mmap-events",
+          "-F",
+          "comm,pid,tid,time,event,ip,sym,dso,srcline,period"
+        ],
+        "identity": {
+          "bytes": 403806,
+          "sha256": "4d46d8adf9e608bcafe57c8c879a5056a838a2c5d6d3059831fc30737557c997"
+        },
+        "label": "stacks",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/stacks.stdout.txt",
+        "seconds": 120
+      },
+      {
+        "argv": [
+          "offline-perf-must-not-run",
+          "script",
+          "--input",
+          "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/perf.data",
+          "--ns",
+          "-F",
+          "pid,tid,time,event,period"
+        ],
+        "identity": {
+          "bytes": 115652,
+          "sha256": "4a63111d252db4673714ae1b38dc1158a8d2073df4877909e399d42f62e725d5"
+        },
+        "label": "sample-index",
+        "returned_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/tool-output/sample-index.stdout.txt",
+        "seconds": 120
+      }
+    ],
+    "data_header": {
+      "attr_size": 160,
+      "attrs": {
+        "bytes": 320,
+        "offset": 168
+      },
+      "byte_order": "<",
+      "data": {
+        "bytes": 16834608,
+        "offset": 488
+      },
+      "file_bytes": 16840968,
+      "finalized_nonempty_data": true,
+      "header_bytes": 104
+    },
+    "expected_failure": true,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/pr158-reports-contract-f1a7gm93/r3-counterexample/profile/stacks.stdout.txt",
+    "type": "FileNotFoundError"
+  },
+  "reference_adapter": {
+    "bytes": 17553,
+    "sha256": "187cdb92f0e61027f13fb9cd3f0996721f4bcd2f1895720e9e69c5081e727883"
+  },
+  "schema": "pr158-profile-reports-contract-fixture-r4",
+  "scope": "Offline full reports-method replay of immutable R3 outputs; no perf/tool/product process",
+  "temporary_data_removed": true
+}

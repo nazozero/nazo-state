@@ -1,0 +1,179 @@
+{
+  "actual": {
+    "artifact": 16571756802,
+    "cleanup_complete": true,
+    "complete": false,
+    "controls": [
+      {
+        "ack": {
+          "monotonic_ns": 110206409619,
+          "realtime_ns": 1797024885438725841
+        },
+        "command": "ping",
+        "received_hex": "61636b0a00",
+        "response": "ack\n\u0000",
+        "sent": {
+          "monotonic_ns": 110183853319,
+          "realtime_ns": 1797024885416169650
+        }
+      },
+      {
+        "ack": {
+          "monotonic_ns": 110208520989,
+          "realtime_ns": 1797024885440837134
+        },
+        "command": "enable",
+        "received_hex": "61636b0a00",
+        "response": "ack\n\u0000",
+        "sent": {
+          "monotonic_ns": 110207779538,
+          "realtime_ns": 1797024885440095534
+        }
+      },
+      {
+        "ack": {
+          "monotonic_ns": 114212418748,
+          "realtime_ns": 1797024889444734993
+        },
+        "command": "disable",
+        "received_hex": "61636b0a00",
+        "response": "ack\n\u0000",
+        "sent": {
+          "monotonic_ns": 114211493282,
+          "realtime_ns": 1797024889443809392
+        }
+      }
+    ],
+    "exit_code": -2,
+    "header_hex": "50455246494c45326800000000000000a000000000000000a8000000000000004001000000000000e801000000000000200101010000000000000000000000000000000000000000f87ff1b603000000000000000000000000000000000000000000000000000000",
+    "header_only_exposed_bytes": 104,
+    "header_u64_fields": [
+      104,
+      160,
+      168,
+      320,
+      488,
+      16843040,
+      0,
+      0,
+      15954182136,
+      0,
+      0,
+      0
+    ],
+    "helper": "5ce7f10c04e634f4c04668bc093c43f872a2b24e",
+    "job": 150320643788,
+    "observed_driver_messages": [
+      {
+        "phase": "ready"
+      },
+      {
+        "phase": "measured"
+      }
+    ],
+    "original_finish_and_final_checks_completed": false,
+    "original_run_cell_completed": false,
+    "perf_file_root_roundtrip": {
+      "bytes": 16849400,
+      "gzip_bytes": 650100,
+      "gzip_path": "work/profile/perf.data.gz",
+      "gzip_sha256": "1a13d7f7b3c62877cb2e3b4e2a48004f9dd4ed3015fccd830b027187132764eb",
+      "path": "work/profile/perf.data",
+      "roundtrip_verified": true,
+      "sha256": "3a759818f4da932c3b07e6f0e23d5a28f8c98c239c132de0423c4e48c7066437"
+    },
+    "perf_path": "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+    "perf_version": "perf version 7.0.14",
+    "reaped": true,
+    "remaining_group_members": [],
+    "result": null,
+    "root_acquisition": {
+      "bytes": 20387,
+      "sha256": "a9948f99ff4c500a6ca0ba6ca20beb458301fdf8274d1412705002f2a99c4cd3"
+    },
+    "root_all_members_verified": true,
+    "root_member_count": 80,
+    "run": 48880550093,
+    "selected_files_independently_matched": {
+      "execution.json": {
+        "bytes": 118565,
+        "sha256": "3e5b91b892c04438d67f3b789243afd84627fe6a7358e2709e3d0973edf72816"
+      },
+      "stages/01-preflight/work/perf-version.stdout.txt": {
+        "bytes": 20,
+        "sha256": "496b3d503a88d37a5f9137643742e6101b6a7f183075dd04d279982e92dcc662"
+      },
+      "stages/01-preflight/work/preflight.json": {
+        "bytes": 166,
+        "sha256": "9330dd1816708638d0448d29b3f9faab83910c9761ac9daeaf6ace21276aea6b"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/perf-retention.json": {
+        "bytes": 503,
+        "sha256": "3ad2fbfadb2a68c3b9c05feac70e59ee9ec24f4b1a42ec78f2a6c35f7a8ecfb0"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/children.json": {
+        "bytes": 1217,
+        "sha256": "0297b04a064440e297115ea9951651885fb7abf93519b7b733f901739170f6e9"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/cleanup.json": {
+        "bytes": 1554,
+        "sha256": "2a5622d54c09ebbf1986b7d0482eb35677662d6ff0f7ec74bb28eaf212e30081"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/measurement-state.json": {
+        "bytes": 3452,
+        "sha256": "f086b85baaa369677adcd437e5d9f5ece9609f1012676b2de1c6ab87311938e1"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data.gz": {
+        "bytes": 650100,
+        "sha256": "1a13d7f7b3c62877cb2e3b4e2a48004f9dd4ed3015fccd830b027187132764eb"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/record.stderr.txt": {
+        "bytes": 265,
+        "sha256": "88a026262dc1f06909c8f05ef2b28e8370b770f6857ed78f011282b33113392a"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/record.stdout.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/window.json": {
+        "bytes": 3253,
+        "sha256": "cc36f6718f6d18f4babe4d132aa7fb5659d6dce69ee0f178b7d0785287d796da"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/raw/0-baseline-native-memory-get/driver-0-stdout.jsonl": {
+        "bytes": 39,
+        "sha256": "956ec43dea2fba0e97d50477474342e17e0914a96486367f5a23ce23b6ee08cd"
+      },
+      "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/raw/0-baseline-native-memory-get/failure.txt": {
+        "bytes": 1299,
+        "sha256": "308002b4fbefc93f998bf32777558b58d15d5078914ab27994ef8c2d37516911"
+      }
+    },
+    "stop_signals": [
+      {
+        "monotonic_ns": 114215956852,
+        "realtime_ns": 1797024889448272906,
+        "signal": "SIGINT"
+      }
+    ],
+    "whole_perf_decode_or_report_run_by_reviewer": false,
+    "zip": {
+      "bytes": 730102,
+      "sha256": "8a22524fd04240d6eab0211158a6a58bc64590873fcf5d6a3707fe52c5fd676b"
+    }
+  },
+  "additional_risk": "perf header.c only warns for zero data.size and may continue processing partial data; successful report commands alone do not prove final data-size publication.",
+  "finding": "The helper rejected exact -SIGINT after complete control ACKs. Fixed upstream perf 7.0.14 registers a signal re-raising atexit callback; normal drain/final-header code precedes this path. The signal exit alone is insufficient because an earlier error may reach the callback.",
+  "limits": [
+    "Ubuntu installed ELF was not disassembled against the upstream tag.",
+    "Only selected small records and compressed ZIP identity were independently matched here; root verified all artifact members.",
+    "Only the first 104 decompressed bytes were exposed here; no full perf-data parse or report was performed.",
+    "R2 remains failed. No old measurement result, report, performance claim or acceptance is fabricated."
+  ],
+  "primary_sources": {
+    "bytes": 11084,
+    "sha256": "6a9965eef4b01a60c932f60834cd29efff908d5af267530947843f3671ef9db1"
+  },
+  "review_kind": "Author follow-up: source review plus selected immutable actual-record checks; no new perf/product execution",
+  "schema": "pr158-historical-profile-r2-finalization-diagnosis",
+  "source_contract": "Allow only existing 0 or exact -SIGINT with one requested SIGINT and all three full ACKs. Validate the finalized nonempty header/section bounds, then require all original report/sample/callchain and cleanup checks."
+}

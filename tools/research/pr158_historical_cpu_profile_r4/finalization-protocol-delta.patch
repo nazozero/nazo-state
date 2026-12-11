@@ -1,0 +1,177 @@
+--- r2/profile_adapter.py
++++ r3/profile_adapter.py
+@@ -10,7 +10,8 @@
+ import traceback
+ 
+ from owned import require, save
+-from perf_parse import callchain_quality, control_ack_complete, parse_samples
++from perf_parse import (callchain_quality, control_ack_complete, parse_data_header,
++                        parse_samples, record_stop_contract)
+ 
+ 
+ def stamp():
+@@ -256,10 +257,8 @@
+                 self.record['reaped'] = True
+                 self.record['exit_code'] = self.child.returncode
+                 if normal:
+-                    require(self.child.returncode == 0 and [s['signal'] for s in signals] == ['SIGINT'],
+-                            'perf did not finalize normally after disabled ACK')
+-                    require([x['command'] for x in self.record['controls']] == ['ping', 'enable', 'disable'] and
+-                            all(x['ack'] is not None for x in self.record['controls']), 'incomplete control handshake')
++                    self.record['stop_contract'] = record_stop_contract(
++                        self.child.returncode, [s['signal'] for s in signals], self.record['controls'])
+                     self.record['complete'] = True
+         except BaseException as error:
+             failure = error
+@@ -280,6 +279,9 @@
+     def reports(self):
+         data = str(self.directory / 'perf.data')
+         require(self.record['complete'], 'reports require a complete sampling window')
++        with open(data, 'rb') as stream:
++            header = parse_data_header(stream.read(104), os.fstat(stream.fileno()).st_size)
++        save(self.directory / 'data-header.json', header)
+         self.children.capture([self.perf, 'evlist', '--input', data, '-v'], 'evlist')
+         self.children.capture([self.perf, 'buildid-list', '--input', data], 'buildids')
+         shared = [self.perf, 'report', '--input', data, '--stdio', '--stdio-color', 'never', '--header',
+@@ -298,11 +300,13 @@
+                                 enabled['sent']['monotonic_ns'], disabled['ack']['monotonic_ns'])
+         stacks = (self.directory / 'stacks.stdout.txt').read_text()
+         # Every callchain frame is retained, including unresolved and truncated stacks.
+-        quality = dict(**samples, **callchain_quality(stacks),
++        quality = dict(**samples, **callchain_quality(stacks), data_header=header,
+                        note='Nonempty source attribution is required; this does not prove every stack is complete. '
+                             'DWARF collection is bounded to 8192 bytes. Raw self/inclusive/stacks and all warnings remain.')
+         save(self.directory / 'quality.json', quality)
+         require(quality['complete'], 'profile lacks source/callchain evidence or reports lost records')
++        self.record['data_reports_complete'] = True
++        self.persist()
+         return quality
+ 
+ 
+--- r2/perf_parse.py
++++ r3/perf_parse.py
+@@ -1,6 +1,8 @@
+ """Strict parser for the explicitly requested perf script sample-index columns."""
+ from collections import Counter
+ import re
++import signal
++import struct
+ 
+ 
+ def parse_samples(text, target_pid, enabled_sent_ns, disabled_ack_ns):
+@@ -51,3 +53,34 @@
+     if not frame.startswith(data):
+         raise ValueError('unexpected perf ACK frame')
+     return data == frame
++
++
++def record_stop_contract(code, signals, controls):
++    # perf 7.0.14 record__sig_exit restores and raises the recorded signal at exit.
++    if code not in (0, -signal.SIGINT) or signals != ['SIGINT']:
++        raise ValueError('perf did not finalize under the single requested SIGINT')
++    if ([row.get('command') for row in controls] != ['ping', 'enable', 'disable'] or
++            any(row.get('ack') is None or row.get('received_hex') != '61636b0a00'
++                for row in controls)):
++        raise ValueError('incomplete perf control handshake')
++    return 'exit-zero' if code == 0 else 'requested-SIGINT-reraised'
++
++
++def parse_data_header(header, file_size):
++    # The fixed perf_file_header in tools/perf/util/header.h is 104 bytes.
++    # Data size starts at zero and is updated by record__finish_output.
++    if len(header) != 104 or header[:8] not in (b'PERFILE2', b'2ELIFREP'):
++        raise ValueError('unrecognized or truncated perf 7 file header')
++    order = '<' if header[:8] == b'PERFILE2' else '>'
++    fields = struct.unpack(order + '12Q', header[8:])
++    size, attr_size, attrs_offset, attrs_size, data_offset, data_size = fields[:6]
++    if size != 104 or data_size == 0:
++        raise ValueError('perf data header was not finalized')
++    for offset, length in ((attrs_offset, attrs_size), (data_offset, data_size)):
++        if offset < size or offset + length > file_size:
++            raise ValueError('perf file section exceeds the actual file')
++    if max(attrs_offset, data_offset) < min(attrs_offset + attrs_size, data_offset + data_size):
++        raise ValueError('perf attributes and data sections overlap')
++    return dict(header_bytes=size, file_bytes=file_size, byte_order=order, attr_size=attr_size,
++                attrs=dict(offset=attrs_offset, bytes=attrs_size),
++                data=dict(offset=data_offset, bytes=data_size), finalized_nonempty_data=True)
+--- r2/parser-fixtures.py
++++ r3/parser-fixtures.py
+@@ -2,8 +2,11 @@
+ """Synthetic grammar counterexamples only. These are not actual perf observations."""
+ import json
+ from pathlib import Path
++import signal
++import struct
+ import sys
+-from perf_parse import callchain_quality, control_ack_complete, parse_samples
++from perf_parse import (callchain_quality, control_ack_complete, parse_data_header,
++                        parse_samples, record_stop_contract)
+ 
+ 
+ def main():
+@@ -77,11 +80,63 @@
+             pass
+         else:
+             raise AssertionError('invalid/extra perf ACK bytes accepted: ' + value.hex())
+-    result = dict(complete=True, scope='Synthetic textual parser fixtures; no perf/product execution',
++    controls = [dict(command=name, ack=dict(monotonic_ns=index + 1), received_hex='61636b0a00')
++                for index, name in enumerate(['ping', 'enable', 'disable'])]
++    for code, expected_stop in [(0, 'exit-zero'), (-signal.SIGINT, 'requested-SIGINT-reraised')]:
++        if record_stop_contract(code, ['SIGINT'], controls) != expected_stop:
++            raise AssertionError('known single-SIGINT completion was misclassified')
++    bad_stops = [(str(code), code, ['SIGINT'], controls)
++                 for code in [1, 130, -signal.SIGTERM, -signal.SIGKILL, -signal.SIGSEGV]]
++    bad_stops += [(str(sent), -signal.SIGINT, sent, controls)
++                  for sent in [[], ['SIGTERM'], ['SIGINT', 'SIGTERM'], ['SIGINT', 'SIGKILL']]]
++    bad_stops += [('missing-disable', -signal.SIGINT, ['SIGINT'], controls[:2]),
++                  ('reordered-controls', -signal.SIGINT, ['SIGINT'], controls[::-1]),
++                  ('extra-control', -signal.SIGINT, ['SIGINT'], controls + controls[:1]),
++                  ('missing-ack', -signal.SIGINT, ['SIGINT'],
++                   controls[:2] + [dict(controls[2], ack=None)]),
++                  ('incomplete-ack', -signal.SIGINT, ['SIGINT'],
++                   controls[:2] + [dict(controls[2], received_hex='61636b0a')])]
++    stop_rejected = []
++    for name, code, sent, handshake in bad_stops:
++        try:
++            record_stop_contract(code, sent, handshake)
++        except ValueError:
++            stop_rejected.append(name)
++        else:
++            raise AssertionError('invalid perf exit/ownership/handshake accepted: ' + name)
++    fields = [104, 160, 112, 160, 272, 4096, 0, 0, 0, 0, 0, 0]
++    header = b'PERFILE2' + struct.pack('<12Q', *fields)
++    header_result = parse_data_header(header, 4368)
++    swapped = parse_data_header(b'2ELIFREP' + struct.pack('>12Q', *fields), 4368)
++    if (header_result['data'] != dict(offset=272, bytes=4096) or
++            swapped['data'] != header_result['data']):
++        raise AssertionError('documented perf header byte order or section differs')
++    bad_headers = [('truncated-header', header[:-1], 4368),
++                   ('unknown-magic', b'UNKNOWN!' + header[8:], 4368),
++                   ('truncated-data-file', header, 4367)]
++    for name, index, value in [('unfinished-zero-data-size', 5, 0),
++                               ('wrong-header-size', 0, 72),
++                               ('attrs-outside-file', 2, 4368),
++                               ('data-overlaps-header', 4, 0),
++                               ('attributes-overlap-data', 3, 161)]:
++        changed = fields.copy()
++        changed[index] = value
++        bad_headers.append((name, b'PERFILE2' + struct.pack('<12Q', *changed), 4368))
++    header_rejected = []
++    for name, data, size in bad_headers:
++        try:
++            parse_data_header(data, size)
++        except ValueError:
++            header_rejected.append(name)
++        else:
++            raise AssertionError('unfinished or out-of-bounds perf header accepted: ' + name)
++    result = dict(complete=True, scope='Synthetic parser/stop-contract fixtures; no perf/product execution',
+                   valid_sample_contract=actual, negative_cases_rejected=rejected, valid_stack=quality,
+                   control_ack=dict(expected_hex=ack.hex(), all_fragment_partitions=16,
+                                    incomplete_prefixes_rejected_as_complete=5,
+-                                   invalid_frames_rejected=[value.hex() for value in bad_ack]))
++                                   invalid_frames_rejected=[value.hex() for value in bad_ack]),
++                  stop_contract=dict(accepted_codes=[0, -signal.SIGINT], rejected=stop_rejected),
++                  data_header=dict(valid=header_result, swapped=swapped, rejected=header_rejected))
+     Path(sys.argv[1]).write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+ 
+ 

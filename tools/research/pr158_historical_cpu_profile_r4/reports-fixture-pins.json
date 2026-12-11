@@ -1,0 +1,126 @@
+{
+  "candidate_adapter": {
+    "bytes": 17540,
+    "sha256": "da68bfdecba27702d546e8c5cf1ebb5a283cac04cae1b5a5fd08274783b77b8b"
+  },
+  "expected_counts_provenance": "Root actual R3 offline parser check reported these counts; this packet only statically checks input identities. Whole-method fixture has not been executed by its author.",
+  "expected_quality_subset": {
+    "all_samples_in_control_envelope": true,
+    "all_samples_target_pid": true,
+    "complete": true,
+    "lost_records": [],
+    "maximum_observed_frames": 25,
+    "samples": 1994,
+    "source_line_occurrences": 475
+  },
+  "files": {
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stdout.txt": {
+      "bytes": 371,
+      "sha256": "c80e89a8273dbfc2c40e95b38e75de6c73c780ab8cabdcb67c3f6ea25ed9cce2"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/children.json": {
+      "bytes": 4483,
+      "sha256": "02620340fbda8ef3374771bc00e3f7dacfcad6faf64dbc789e8ace813069018c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/cleanup.json": {
+      "bytes": 5231,
+      "sha256": "6cd824e9d1589c809249fa47803f3639b944a835e72fc972c30394898d6031f6"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stdout.txt": {
+      "bytes": 868,
+      "sha256": "329e8fb3ffcc9d284b40ea2a02f96f677bd479305d127e99f1ec404dd74f20f8"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stdout.txt": {
+      "bytes": 367756,
+      "sha256": "f0e66846562fe27ea3c77ea99a42fbc24628768b90a7c5e6c1c231ef45b625dd"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/measurement-state.json": {
+      "bytes": 16427,
+      "sha256": "495d933fafed187f97327ae45a0dc980ed4eeac9d84b0cbaa2c3f8e4f195822b"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/data-header.json": {
+      "bytes": 240,
+      "sha256": "f473d5e3206112f8bf42b4192038d4c1f4df1788cd5268fcee69ec219e60642f"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data.gz": {
+      "bytes": 652880,
+      "sha256": "4598095fc8cdb1d7345090f68388c6e60d2df434af8d5ad4b34010735db1c64c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/window.json": {
+      "bytes": 3169,
+      "sha256": "716f59522f7cdcd5e44f4c0266211a1036dbc5e325341e987beced0e9b123188"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stdout.txt": {
+      "bytes": 115652,
+      "sha256": "4a63111d252db4673714ae1b38dc1158a8d2073df4877909e399d42f62e725d5"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stdout.txt": {
+      "bytes": 21846,
+      "sha256": "a6b3de3df6e6adb0ba25f5676d1c01e73f8f577e6d47e6ef1948ff99edbaf431"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stdout.txt": {
+      "bytes": 403806,
+      "sha256": "4d46d8adf9e608bcafe57c8c879a5056a838a2c5d6d3059831fc30737557c997"
+    }
+  },
+  "historical_failure": {
+    "artifact": 16572064561,
+    "not_retroactively_accepted": true,
+    "public_helper": "cd070e96958a390f2524939e2e0d703517e38836",
+    "run": 48883825664,
+    "zip_bytes": 823188,
+    "zip_sha256": "2cd1df0d6d6fc3d5f377116eb68cb19d54f645e82ce126cbd866aafb75b8d531"
+  },
+  "reference_adapter": {
+    "bytes": 17553,
+    "sha256": "187cdb92f0e61027f13fb9cd3f0996721f4bcd2f1895720e9e69c5081e727883"
+  },
+  "schema": "pr158-reports-fixture-inputs-r4",
+  "support_files": {
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "perf_parse.py": {
+      "bytes": 4508,
+      "sha256": "5656bb00a88037b0508a3869d94f1a8e11c3981db4f7d8937ac514fa082b81fd"
+    },
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    }
+  },
+  "uncompressed_data": {
+    "bytes": 16840968,
+    "sha256": "4e54777c919305065b66737251185236763e0ec63077d862db3b90fbc84b3983"
+  },
+  "work_relative_path": "stages/02-b0-baseline-01-native-memory-get-v32-p16/work"
+}

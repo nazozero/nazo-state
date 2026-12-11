@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15326,
-      "sha256": "29220a23df8ee0d0b7dc3fbae1326391336f6c211cfbc40560f1c28dbd372484"
+      "bytes": 15375,
+      "sha256": "a478a3786764439b6d4d0f422f72271ed2ee3f76a4f2c4a25c0033556f5110fb"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -40,6 +40,10 @@
     ".github/workflows/pr158-historical-cpu-profile-r3.yml": {
       "bytes": 2095,
       "sha256": "e153e0de95af5b1bc7c2a29e605555c34c2879c772a81c239774fc3da60503ec"
+    },
+    ".github/workflows/pr158-historical-cpu-profile-r4.yml": {
+      "bytes": 2095,
+      "sha256": "15c5ad8e8c6721b7180bc708fcd938797db18b04dcf256f5e1fe68c452baa5ab"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -11042,6 +11046,110 @@
       "sha256": "2b782fa800aef3ae4c1e15015954017a3603422c1c402ded619f7e5bc144ebaf"
     },
     "tools/research/pr158_historical_cpu_profile_r3/topology.py": {
+      "bytes": 1453,
+      "sha256": "e80e928bb93f06d123523a16abe5977b30a71a950615aa538a7a7272273acc74"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/README.md": {
+      "bytes": 17344,
+      "sha256": "08df93eb5259e7c97061593770ff57bf20c6c656a6f7432472010bae776e2f74"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/artifact-pins.json": {
+      "bytes": 3383,
+      "sha256": "b8b8947a9c71ed1566459556056917c9bf84536b02f581ca0542c1ca09d12f13"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/artifact.py": {
+      "bytes": 9407,
+      "sha256": "b1b2b093e29bc67addaf52ef76d41e1e20f9c4917c0b244d00c1f8da66f25147"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/author-static-proof.json": {
+      "bytes": 1576,
+      "sha256": "7f6edd0a2f32f92635024b3f146747909fb828f16704fd346f0113c81603c16e"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/cell.py": {
+      "bytes": 7191,
+      "sha256": "5d511bd95395fc6064c6396753e64423fe9855b1bcb1e2920e019afaee271074"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/ci.py": {
+      "bytes": 10927,
+      "sha256": "8d78ab22dea3105b0c4cf8812978fa8d0e0c52d33a4c41073b48366951c738e7"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/finalization-diagnosis.json": {
+      "bytes": 7184,
+      "sha256": "7202ad3a210b64924f79e04e531142bda491bc8105fdaa14681634f856f841d8"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/finalization-protocol-delta.patch": {
+      "bytes": 9841,
+      "sha256": "15b586a73685ce7ff20f13c5e1b29b84c691877eae523491a9e80f27f3ea372e"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/frozen/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/frozen/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/frozen/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/parser-fixtures.py": {
+      "bytes": 7928,
+      "sha256": "6ca70b37d197d3595cfff5b2a48f05120df89f74276bb955428a7a396d7aec9d"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/perf_parse.py": {
+      "bytes": 4508,
+      "sha256": "5656bb00a88037b0508a3869d94f1a8e11c3981db4f7d8937ac514fa082b81fd"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/pr158-historical-cpu-profile-r4.yml": {
+      "bytes": 2095,
+      "sha256": "15c5ad8e8c6721b7180bc708fcd938797db18b04dcf256f5e1fe68c452baa5ab"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/primary-source-records.json": {
+      "bytes": 11084,
+      "sha256": "6a9965eef4b01a60c932f60834cd29efff908d5af267530947843f3671ef9db1"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/profile_adapter.py": {
+      "bytes": 17540,
+      "sha256": "da68bfdecba27702d546e8c5cf1ebb5a283cac04cae1b5a5fd08274783b77b8b"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/reports-contract-fixture.py": {
+      "bytes": 11018,
+      "sha256": "e923094a683e090627ae976615ae3c1e0c36888c05a2d9ecc4c3248141babac4"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/reports-fixture-pins.json": {
+      "bytes": 5389,
+      "sha256": "2ea5b0d21ad6321ff0795538b96d57a031b29b075c09c951c5e4ed54e80e7a3f"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/reports-path-delta.patch": {
+      "bytes": 1536,
+      "sha256": "eca7b57c5f89942db460efce5dbed1ef5241a8c46d00fa29d2b34ed76afd6d63"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/reports-path-diagnosis.json": {
+      "bytes": 10738,
+      "sha256": "fbf3d44a489d83ebcd4aba5c5e2add6bc6af6741dee36a9661bab635078ae4da"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/root-reports-contract-fixture.json": {
+      "bytes": 15678,
+      "sha256": "29fa976154f50fa6b13016b4fc65650c7bacf860aa6997d0bbb9b561894e64a8"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/root-source-review.json": {
+      "bytes": 2603,
+      "sha256": "6f1dbb6ea3f0f09de47edd97843f94b109190fef2ae0fd24981a328b11b58d90"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/source-pins.json": {
+      "bytes": 2418,
+      "sha256": "73d392d169207dfe4e3df72079dec8bc4934e68bfaaacd3b4aa50fe062f1bac5"
+    },
+    "tools/research/pr158_historical_cpu_profile_r4/topology.py": {
       "bytes": 1453,
       "sha256": "e80e928bb93f06d123523a16abe5977b30a71a950615aa538a7a7272273acc74"
     },

@@ -1,0 +1,247 @@
+{
+  "acquisition": {
+    "bytes": 24955,
+    "sha256": "f439a7863bb6b5d1fe8b285373f080babdddac4c5d6c3d521c8b9eb7c35168de"
+  },
+  "actual_cleanup_complete": true,
+  "actual_failure": {
+    "message": "[Errno 2] No such file or directory: '/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/stacks.stdout.txt'",
+    "stage": "perf-reports",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/harness/tools/research/pr158_historical_cpu_profile_r3/cell.py\", line 103, in measure\n    state['profile_quality'] = window.reports()\n                               ^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/harness/tools/research/pr158_historical_cpu_profile_r3/profile_adapter.py\", line 301, in reports\n    stacks = (self.directory / 'stacks.stdout.txt').read_text()\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1029, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/stacks.stdout.txt'\n",
+    "type": "FileNotFoundError"
+  },
+  "actual_original_final_state_verified": true,
+  "actual_original_result_present": true,
+  "actual_perf_or_product_execution": false,
+  "actual_r3_status": "failure; preserved unchanged",
+  "actual_reaped_exit_code": -2,
+  "actual_six_report_children": [
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "evlist",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data",
+        "-v"
+      ],
+      "exit_code": 0,
+      "label": "evlist",
+      "monotonic_ns": 41960874178,
+      "pid": 2804,
+      "realtime_ns": 1797026084569794761,
+      "reaped": true,
+      "spawn_attempted": true
+    },
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "buildid-list",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data"
+      ],
+      "exit_code": 0,
+      "label": "buildids",
+      "monotonic_ns": 41993522522,
+      "pid": 2805,
+      "realtime_ns": 1797026084602443856,
+      "reaped": true,
+      "spawn_attempted": true
+    },
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "report",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data",
+        "--stdio",
+        "--stdio-color",
+        "never",
+        "--header",
+        "--percent-limit",
+        "0",
+        "--sort",
+        "comm,dso,symbol,srcline",
+        "-F",
+        "+period,sample",
+        "--no-children",
+        "--call-graph",
+        "none"
+      ],
+      "exit_code": 0,
+      "label": "self-report",
+      "monotonic_ns": 42459346710,
+      "pid": 2806,
+      "realtime_ns": 1797026085068268284,
+      "reaped": true,
+      "spawn_attempted": true
+    },
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "report",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data",
+        "--stdio",
+        "--stdio-color",
+        "never",
+        "--header",
+        "--percent-limit",
+        "0",
+        "--sort",
+        "comm,dso,symbol,srcline",
+        "-F",
+        "+period,sample",
+        "--children",
+        "--call-graph",
+        "graph,0,0,caller,function"
+      ],
+      "exit_code": 0,
+      "label": "inclusive-report",
+      "monotonic_ns": 42524570877,
+      "pid": 2807,
+      "realtime_ns": 1797026085133491730,
+      "reaped": true,
+      "spawn_attempted": true
+    },
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "script",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data",
+        "--ns",
+        "--full-source-path",
+        "--show-lost-events",
+        "--show-task-events",
+        "--show-mmap-events",
+        "-F",
+        "comm,pid,tid,time,event,ip,sym,dso,srcline,period"
+      ],
+      "exit_code": 0,
+      "label": "stacks",
+      "monotonic_ns": 42800029273,
+      "pid": 2808,
+      "realtime_ns": 1797026085408950698,
+      "reaped": true,
+      "spawn_attempted": true
+    },
+    {
+      "command": [
+        "/usr/lib/linux-azure-7.0-tools-7.0.0-1020/perf",
+        "script",
+        "--input",
+        "/home/runner/work/nazo-state/nazo-state/profile-private/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data",
+        "--ns",
+        "-F",
+        "pid,tid,time,event,period"
+      ],
+      "exit_code": 0,
+      "label": "sample-index",
+      "monotonic_ns": 43065622342,
+      "pid": 2809,
+      "realtime_ns": 1797026085674543406,
+      "reaped": true,
+      "spawn_attempted": true
+    }
+  ],
+  "actual_stop_signals": [
+    {
+      "monotonic_ns": 41926392395,
+      "realtime_ns": 1797026084535312597,
+      "signal": "SIGINT"
+    }
+  ],
+  "actual_window_complete_means_sampling_only": true,
+  "artifact": 16572064561,
+  "author_helper_import_or_execution": false,
+  "correction": "Bind stacks_path to the original capture return value, then read stacks_path. No other production helper function logic changes.",
+  "defect": "Children.capture writes each report to Children.directory (work) and returns its exact Path. PerfWindow.directory is work/profile. reports() discarded the stacks capture return path and read a nonexistent work/profile/stacks.stdout.txt. sample-index already used the returned Path.",
+  "does_not_establish_remaining_23_cells": true,
+  "fixture": "reports-contract-fixture.py executes real PerfWindow.reports using actual six R3 report bodies and exact recorded commands, returns sibling tool-output paths, and requires the exact old-adapter path counterexample. Decoded data is streamed into one exclusively created temporary directory and fully hashed; no perf/product/tool process. Root will execute.",
+  "run": 48883825664,
+  "schema": "pr158-profile-reports-path-diagnosis-r4",
+  "selected_raw_identities_verified": {
+    "plan.json": {
+      "bytes": 4378,
+      "sha256": "344c1ebc6c67d2f1f792ca32c502db6297af7b7ae1e8a199ae32c840143a97af"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/buildids.stdout.txt": {
+      "bytes": 371,
+      "sha256": "c80e89a8273dbfc2c40e95b38e75de6c73c780ab8cabdcb67c3f6ea25ed9cce2"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/children.json": {
+      "bytes": 4483,
+      "sha256": "02620340fbda8ef3374771bc00e3f7dacfcad6faf64dbc789e8ace813069018c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/cleanup.json": {
+      "bytes": 5231,
+      "sha256": "6cd824e9d1589c809249fa47803f3639b944a835e72fc972c30394898d6031f6"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/evlist.stdout.txt": {
+      "bytes": 868,
+      "sha256": "329e8fb3ffcc9d284b40ea2a02f96f677bd479305d127e99f1ec404dd74f20f8"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/inclusive-report.stdout.txt": {
+      "bytes": 367756,
+      "sha256": "f0e66846562fe27ea3c77ea99a42fbc24628768b90a7c5e6c1c231ef45b625dd"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/measurement-state.json": {
+      "bytes": 16427,
+      "sha256": "495d933fafed187f97327ae45a0dc980ed4eeac9d84b0cbaa2c3f8e4f195822b"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/data-header.json": {
+      "bytes": 240,
+      "sha256": "f473d5e3206112f8bf42b4192038d4c1f4df1788cd5268fcee69ec219e60642f"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/perf.data.gz": {
+      "bytes": 652880,
+      "sha256": "4598095fc8cdb1d7345090f68388c6e60d2df434af8d5ad4b34010735db1c64c"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/profile/window.json": {
+      "bytes": 3169,
+      "sha256": "716f59522f7cdcd5e44f4c0266211a1036dbc5e325341e987beced0e9b123188"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/sample-index.stdout.txt": {
+      "bytes": 115652,
+      "sha256": "4a63111d252db4673714ae1b38dc1158a8d2073df4877909e399d42f62e725d5"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stderr.txt": {
+      "bytes": 49,
+      "sha256": "19c9d979c84b0b2c6a4b0f74732c4fd4129b8235cae31732597b0b52984abe95"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/self-report.stdout.txt": {
+      "bytes": 21846,
+      "sha256": "a6b3de3df6e6adb0ba25f5676d1c01e73f8f577e6d47e6ef1948ff99edbaf431"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stages/02-b0-baseline-01-native-memory-get-v32-p16/work/stacks.stdout.txt": {
+      "bytes": 403806,
+      "sha256": "4d46d8adf9e608bcafe57c8c879a5056a838a2c5d6d3059831fc30737557c997"
+    }
+  },
+  "source_adapter": {
+    "bytes": 17553,
+    "sha256": "187cdb92f0e61027f13fb9cd3f0996721f4bcd2f1895720e9e69c5081e727883"
+  },
+  "source_public_helper": "cd070e96958a390f2524939e2e0d703517e38836",
+  "source_public_tree": "ef18faf1b41396746d6abc27cc37967b8172176b"
+}

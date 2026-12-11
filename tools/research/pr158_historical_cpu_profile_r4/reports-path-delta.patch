@@ -1,0 +1,20 @@
+--- r3/profile_adapter.py
++++ r4/profile_adapter.py
+@@ -289,7 +289,7 @@
+         self.children.capture(shared + ['--no-children', '--call-graph', 'none'], 'self-report', 120)
+         self.children.capture(shared + ['--children', '--call-graph', 'graph,0,0,caller,function'],
+                               'inclusive-report', 120)
+-        self.children.capture([self.perf, 'script', '--input', data, '--ns', '--full-source-path',
++        stacks_path = self.children.capture([self.perf, 'script', '--input', data, '--ns', '--full-source-path',
+                                '--show-lost-events', '--show-task-events', '--show-mmap-events',
+                                '-F', 'comm,pid,tid,time,event,ip,sym,dso,srcline,period'], 'stacks', 120)
+         index = self.children.capture([self.perf, 'script', '--input', data, '--ns',
+@@ -298,7 +298,7 @@
+         disabled = next(row for row in self.record['controls'] if row['command'] == 'disable')
+         samples = parse_samples(index.read_text(), self.record['target']['pid'],
+                                 enabled['sent']['monotonic_ns'], disabled['ack']['monotonic_ns'])
+-        stacks = (self.directory / 'stacks.stdout.txt').read_text()
++        stacks = stacks_path.read_text()
+         # Every callchain frame is retained, including unresolved and truncated stacks.
+         quality = dict(**samples, **callchain_quality(stacks), data_header=header,
+                        note='Nonempty source attribution is required; this does not prove every stack is complete. '

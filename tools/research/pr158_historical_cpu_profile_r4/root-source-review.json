@@ -1,0 +1,66 @@
+{
+  "schema": "pr158-historical-profile-r4-root-source-review",
+  "complete": true,
+  "initial_checker_correction": "The first root verifier iterated the source-pins envelope instead of its files map; corrected before fixture execution.",
+  "source_receipt_sha256": "89cfd5e07a06406b2239f88ba7a64905b5def5d280aeafd94a1e1070d4b60e1a",
+  "unchanged_contract_files": [
+    "artifact-pins.json",
+    "artifact.py",
+    "cell.py",
+    "frozen/driver.rs",
+    "frozen/measurement.py",
+    "frozen/process_metrics.py",
+    "owned.py",
+    "parser-fixtures.py",
+    "perf_parse.py",
+    "plan.json",
+    "topology.py",
+    "primary-source-records.json",
+    "finalization-diagnosis.json",
+    "finalization-protocol-delta.patch"
+  ],
+  "whole_adapter_inverse_exact": true,
+  "adapter_change": "Use the exact Path returned by the existing stacks capture, as already done for sample-index. No reporting subprocess, timing, sampling, event, control, signal, source or completion gate changes.",
+  "actual_offline_reports_fixture": {
+    "bytes": 15678,
+    "sha256": "29fa976154f50fa6b13016b4fc65650c7bacf860aa6997d0bbb9b561894e64a8",
+    "reference_expected_failure": true,
+    "candidate_quality": {
+      "all_samples_in_control_envelope": true,
+      "all_samples_target_pid": true,
+      "callchain_frame_lines": 1957,
+      "complete": true,
+      "data_header": {
+        "attr_size": 160,
+        "attrs": {
+          "bytes": 320,
+          "offset": 168
+        },
+        "byte_order": "<",
+        "data": {
+          "bytes": 16834608,
+          "offset": 488
+        },
+        "file_bytes": 16840968,
+        "finalized_nonempty_data": true,
+        "header_bytes": 104
+      },
+      "first_sample_monotonic_ns": 37924269611,
+      "last_sample_monotonic_ns": 41920422129,
+      "lost_records": [],
+      "maximum_observed_frames": 25,
+      "note": "Nonempty source attribution is required; this does not prove every stack is complete. DWARF collection is bounded to 8192 bytes. Raw self/inclusive/stacks and all warnings remain.",
+      "reported_period_sum": 3995991952,
+      "samples": 1994,
+      "samples_by_tid": {
+        "2799": 1994
+      },
+      "samples_with_multiple_frames": 525,
+      "source_line_occurrences": 475
+    },
+    "temporary_data_removed": true
+  },
+  "historical_result": "R3 remains failed due to wrong consumer path after all six real reports exited zero and original final-state verification completed. This offline replay is not a new measured window or retroactive whole-run pass.",
+  "actual_perf_or_product_execution": false,
+  "performance_accepted": false
+}

@@ -1,0 +1,155 @@
+{
+  "blocks": [
+    {
+      "id": 0,
+      "roles": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": 1,
+      "roles": [
+        "candidate",
+        "baseline"
+      ]
+    }
+  ],
+  "call_graph": "dwarf,8192",
+  "cases": [
+    {
+      "id": "01-native-memory-get-v32-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "get"
+    },
+    {
+      "id": "02-native-memory-set-v32-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "set"
+    },
+    {
+      "id": "04-native-memory-mixed50-v32-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "mixed50"
+    },
+    {
+      "id": "07-native-memory-queue8-v32-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "queue8"
+    },
+    {
+      "id": "17-tcp4-memory-get-v64-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 1024,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "tcp4",
+      "tail_min_batches": 10000,
+      "value_bytes": 64,
+      "workload": "get"
+    },
+    {
+      "id": "18-tcp4-memory-set-v64-p16",
+      "inherited_ms": 5000,
+      "key_bytes": 8,
+      "keys": 1024,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 4000,
+      "pipeline": 16,
+      "surface": "tcp4",
+      "tail_min_batches": 10000,
+      "value_bytes": 64,
+      "workload": "set"
+    }
+  ],
+  "clockid": "mono",
+  "conclusions_allowed": [
+    "Hot functions, inclusive callers and source lines for exact historical binaries",
+    "Within-profile sample distribution with explicitly reported missing symbols/lost samples/stack limitations"
+  ],
+  "conclusions_disallowed": [
+    "Unprofiled performance acceptance",
+    "AA gate or causal speedup from diagnostic throughput",
+    "Current e08 acceptance",
+    "Cross-job absolute pooling",
+    "Silent alternate perf events, privilege, or stack modes"
+  ],
+  "event": "cpu-clock:u",
+  "field_changes_from_inherited_plan": [
+    "ms:5000->4000",
+    "selection: six Memory cases",
+    "role order: two alternating diagnostic blocks"
+  ],
+  "frequency_decision": {
+    "previously_discussed_hz": 997,
+    "reason": "Prospective lower-perturbation diagnostic sampling; no measured benefit or effective-frequency guarantee. No fallback after failure.",
+    "selected_requested_hz": 499
+  },
+  "max_cell_wall_seconds": 240,
+  "native_profile_target": "embedded",
+  "nominal_timed_seconds": 96,
+  "purpose": "Historical main 6b95449 versus PR 7b434a source-level CPU attribution; no e08 acceptance, no throughput acceptance, no AA causal inference. Profiling perturbs these measurements.",
+  "sample_frequency_hz": 499,
+  "sample_window": "After original ready, before original run; disabled after all measured messages, before original finish. It includes snapshot/barrier/Python boundary overhead and is not exactly the driver timed interval.",
+  "schema": "pr158-historical-cpu-profile-plan-r1",
+  "tcp_profile_target": "server; clients remain original four load generators and are not sampled",
+  "total_cells": 24
+}

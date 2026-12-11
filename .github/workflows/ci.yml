@@ -5,6 +5,7 @@ on:
     branches-ignore:
       - research/pr158-historical-cpu-profile-r2
       - research/pr158-historical-cpu-profile-r3
+      - research/pr158-historical-cpu-profile-r4
   pull_request:
   workflow_dispatch:
 
