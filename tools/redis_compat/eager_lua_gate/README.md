@@ -89,3 +89,29 @@ A's neutral owner/RDB/JSON composition still requires its exact-tree gates.
 The source and tooling were inspected and parsed statically only. No local
 compilation, Clippy invocation, test, server or benchmark execution was done.
 Remote acceptance remains pending until the raw evidence is read and audited.
+
+## Mixed embedded continuation
+
+The `0600b8fa` capability artifact was subsequently independently audited:
+12 no-Lua and 16 all-feature exact invocations succeeded, with 17 different
+test names overall. This does not include the three mixed embedded modules
+that had accidentally been gated as a whole. Their ordinary/EXEC/reopen
+portions are restored by the follow-up described in
+`research/pr158-session-d-eager-modules/mixed-embedded-followup-20261211.md`.
+
+`--scope mixed-embedded` selects only their three original exact names in
+each configuration. The same feature/profile/build checks and no-Lua Clippy
+gate apply; the older 28-call selection is not executed. The same-branch
+workflow now selects this six-call follow-up and uploads a separately named
+`eager-lua-mixed-embedded-evidence` artifact. The unselected integration targets
+remain build inputs, not executed tests or additional passes.
+
+The old 0600 receipts contain **zero retained generated source files** because
+the old glob missed the actual Cargo output layout. The revised collector
+reads actual server `build-script-executed.out_dir` fields, requires the three
+command metadata/catalog/documentation files after a successful gate, copies
+and hashes those files, and rejects paths outside the isolated target. It does
+not infer generated source from checked-in inputs or retrofit the old ZIP.
+Five offline tool controls cover both observed output layouts, missing files,
+missing OUT_DIR, escaping paths and the exact follow-up selection. Running
+those Python controls is not execution of the Rust tests.

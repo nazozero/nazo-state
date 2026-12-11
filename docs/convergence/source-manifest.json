@@ -10,8 +10,8 @@
       "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
-      "bytes": 1773,
-      "sha256": "032661de0eebf31c92b6e3f6ad8cafa07e7cdc4d2365f1e3ea82a3f71948b8f8"
+      "bytes": 1845,
+      "sha256": "a532131c64c597bef09d16f8446579083335c9af2a65397501a1a00c6ee90999"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -9042,12 +9042,16 @@
       "sha256": "948a10a78f68b087488657d95eda1dbfe2c6d819ea13618794a6930f5d11b3cf"
     },
     "tools/redis_compat/eager_lua_gate/README.md": {
-      "bytes": 5432,
-      "sha256": "7c64f114e347caa73f810e57f3cdbe63a38ff7c27a8bf5053e3e4ebf01724892"
+      "bytes": 7011,
+      "sha256": "c365401429d3f0aeafe7b1c846f20af6d3e514ef97fec5b5aeaefb2dabb32af4"
     },
     "tools/redis_compat/eager_lua_gate/run_gates.py": {
-      "bytes": 20055,
-      "sha256": "8cdfb3867fe274662d235f0aa41d9538fd91c05e84e6415b6ddfa6bf7cb4a4d5"
+      "bytes": 22729,
+      "sha256": "03be4670cbc542b32a12c2de2c9b05c01ca408b453ba54f247f3345871070045"
+    },
+    "tools/redis_compat/eager_lua_gate/test_generated_sources.py": {
+      "bytes": 3665,
+      "sha256": "569cf1ccea4304984255ea9bfe8e28428386ca1d839c40bba460f90ccc2e3aef"
     },
     "tools/redis_compat/failover.py": {
       "bytes": 10647,

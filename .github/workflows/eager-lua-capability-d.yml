@@ -1,4 +1,4 @@
-name: D eager Lua capability gates
+name: D eager Lua mixed embedded follow-up
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  exact-capability-gates:
+  exact-mixed-embedded-gates:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin 1267f6822fb2c9bfd1eaec2fa6718b7966be413a 2>&1 | tee "$RUNNER_TEMP/eager-lua-fetch.log"
-      - name: Execute no-Lua and full-feature gates serially
+      - name: Execute three mixed embedded tests in both feature configurations
         shell: bash
         env:
           CANDIDATE_SHA: ${{ github.sha }}
@@ -41,13 +41,14 @@ jobs:
           set -euo pipefail
           python3 tools/redis_compat/eager_lua_gate/run_gates.py \
             --candidate "$CANDIDATE_SHA" \
+            --scope mixed-embedded \
             --out "$RUNNER_TEMP/eager-lua-evidence" \
             --target "$RUNNER_TEMP/eager-lua-target" 2>&1 | tee "$RUNNER_TEMP/eager-lua-runner.log"
       - name: Retain source, actual features, profiles and every failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: eager-lua-capability-evidence
+          name: eager-lua-mixed-embedded-evidence
           retention-days: 14
           if-no-files-found: error
           path: |

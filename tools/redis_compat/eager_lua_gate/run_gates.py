@@ -45,6 +45,12 @@ WORKERS = [
     'script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions',
 ]
 LUA_ERRORS = 'nested_lua_error_provenance_keeps_ignored_errors_out_of_errorstats'
+MIXED_EMBEDDED = [
+    'embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_scripts_and_exec',
+    'embedded::search_tests::legacy_add_reuses_the_transaction_and_script_storage_scope',
+    'embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes',
+]
+GENERATED_COMMAND_FILES = {'command_metadata.rs', 'command_catalog.json', 'command_documentation.json'}
 
 
 def now():
@@ -210,7 +216,9 @@ def check_codegen(stderr, output):
     save(output / 'actual-server-rustc-commands.json', commands)
 
 
-def tests_for(lua):
+def tests_for(lua, scope='capability'):
+    if scope == 'mixed-embedded':
+        return {'nazo_state_server': list(MIXED_EMBEDDED)}
     tests = {name: list(names) for name, names in COMMON.items()}
     prefix = 'replication::rdb::function_snapshot_tests::'
     tests['nazo_state_server'].append(prefix + (
@@ -222,12 +230,53 @@ def tests_for(lua):
     return tests
 
 
-def run_configuration(source, output, target, lua):
+def retain_generated_sources(output, target, require_complete):
+    """Follow Cargo's actual OUT_DIR; do not guess a version-specific layout."""
+    package_ids = set()
+    metadata_path = output / 'metadata/stdout'
+    if metadata_path.exists():
+        metadata = json.loads(metadata_path.read_text())
+        package_ids = {p['id'] for p in metadata['packages'] if p['name'] == SERVER}
+    out_dirs = set()
+    for command_name in ('clippy', 'build'):
+        path = output / command_name / 'stdout'
+        if not path.exists():
+            continue
+        for line in path.read_text().splitlines():
+            if not line.startswith('{'):
+                continue
+            item = json.loads(line)
+            if item.get('reason') == 'build-script-executed' and item.get('package_id') in package_ids:
+                out_dirs.add(Path(item['out_dir']).resolve())
+    if require_complete and not out_dirs:
+        raise RuntimeError('no actual server build-script OUT_DIR was recorded')
+    generated = {}
+    for directory in sorted(out_dirs):
+        # An unexpected path is an evidence error, never an instruction to copy
+        # arbitrary files outside this configuration's isolated target tree.
+        directory.relative_to(target.resolve())
+        present = {name for name in GENERATED_COMMAND_FILES if (directory / name).is_file()}
+        if require_complete and present != GENERATED_COMMAND_FILES:
+            raise RuntimeError(f'missing generated command sources in {directory}: {sorted(GENERATED_COMMAND_FILES - present)}')
+        for name in sorted(present):
+            path = directory / name
+            relative = path.relative_to(target.resolve())
+            destination = output / 'generated-source' / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, destination)
+            if digest(path) != digest(destination):
+                raise RuntimeError(f'generated source copy differs: {relative}')
+            generated[str(relative)] = dict(sha256=digest(path), bytes=path.stat().st_size)
+    return generated, [str(path) for path in sorted(out_dirs)]
+
+
+def run_configuration(source, output, target, lua, scope='capability'):
     output.mkdir(parents=True, exist_ok=False)
-    tests = tests_for(lua)
+    tests = tests_for(lua, scope)
     env, settings, removed = environment(target)
     receipt = dict(started=now(), passed=False, tests=[], expected_tests=tests,
                    environment=settings, removed_environment_names=removed,
+                   selection=scope,
                    scope='correctness and feature closure; no performance or ThinLTO claim')
     save(output / 'receipt.json', receipt)
     try:
@@ -319,15 +368,13 @@ def run_configuration(source, output, target, lua):
             raise
     finally:
         receipt['finished'] = now()
-        generated = {}
-        for path in sorted(target.glob('debug/build/nazo-state-server-*/out/*')):
-            if path.is_file() and path.suffix in {'.rs', '.json'}:
-                relative = path.relative_to(target)
-                destination = output / 'generated-source' / relative
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, destination)
-                generated[str(relative)] = dict(sha256=digest(path), bytes=path.stat().st_size)
-        receipt['generated_sources'] = generated
+        try:
+            generated, out_dirs = retain_generated_sources(output, target, receipt['passed'])
+            receipt['generated_sources'] = generated
+            receipt['generated_out_dirs'] = out_dirs
+        except Exception as error:
+            receipt['generated_source_error'] = repr(error)
+            receipt['passed'] = False
         save(output / 'receipt.json', receipt)
     return receipt
 
@@ -335,6 +382,7 @@ def run_configuration(source, output, target, lua):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', required=True)
+    parser.add_argument('--scope', choices=['capability', 'mixed-embedded'], default='capability')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--target', type=Path, required=True)
     args = parser.parse_args()
@@ -343,7 +391,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     if target.exists():
         raise RuntimeError('target must be new so actual compiler invocations are retained')
-    manifest = dict(started=now(), passed=False, candidate=args.candidate, base=BASE, configurations=[])
+    manifest = dict(started=now(), passed=False, candidate=args.candidate, base=BASE,
+                    selection=args.scope, configurations=[])
     save(output / 'manifest.json', manifest)
     env, _, _ = environment(target)
     retained = None
@@ -358,7 +407,7 @@ def main():
         retained = retain_sources(source, output)
         check_eager_sources(source, output, env)
         for name, lua in [('no-lua', False), ('all-features', True)]:
-            result = run_configuration(source, output / name, target / name, lua)
+            result = run_configuration(source, output / name, target / name, lua, args.scope)
             manifest['configurations'].append(dict(name=name, passed=result['passed']))
             save(output / 'manifest.json', manifest)
         if any(digest(source / path) != value['sha256'] for path, value in retained.items()):
