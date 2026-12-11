@@ -9,7 +9,10 @@ mod countmin;
 mod cuckoo;
 #[cfg(feature = "probabilistic")]
 mod digest;
+#[cfg(feature = "json")]
 mod json;
+#[cfg(test)]
+mod json_capability_tests;
 pub(super) mod search;
 mod stream;
 mod subkeys;
@@ -474,6 +477,7 @@ pub(crate) fn object_at(
         "TDIS-TYPE" => digest::save(value, &mut out)?,
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
+        #[cfg(feature = "json")]
         "ReJSON-RL" => json::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
@@ -635,6 +639,7 @@ fn value(
         if timeseries::matches(id) {
             return timeseries::load(id, s, budget);
         }
+        #[cfg(feature = "json")]
         if json::matches(id) {
             return json::load(id, s, budget);
         }

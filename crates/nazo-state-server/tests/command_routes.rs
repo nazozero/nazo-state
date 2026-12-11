@@ -97,6 +97,7 @@ fn module_options_aliases_and_unknown_family_members_keep_their_handlers() {
                 &[b"ZREVRANGEBYSCORE", b"z", b"+inf", b"-inf"],
                 b"*2\r\n$1\r\na\r\n$1\r\nb\r\n",
             ),
+            #[cfg(feature = "json")]
             (
                 &[
                     b"jSoN.mSeT",
@@ -109,7 +110,9 @@ fn module_options_aliases_and_unknown_family_members_keep_their_handlers() {
                 ],
                 b"+OK\r\n",
             ),
+            #[cfg(feature = "json")]
             (&[b"JSON.GET", b"first", b"$"], b"$9\r\n[{\"x\":1}]\r\n"),
+            #[cfg(feature = "json")]
             (&[b"JSON.GET", b"second", b"$"], b"$3\r\n[2]\r\n"),
         ];
         for (args, expected) in cases {

@@ -118,8 +118,9 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
             cfg!(feature = "vector")
         );
         for name in [
+            #[cfg(feature = "json")]
             b"ReJSON".as_slice(),
-            b"search",
+            b"search".as_slice(),
             #[cfg(feature = "probabilistic")]
             b"bf",
             #[cfg(feature = "timeseries")]
