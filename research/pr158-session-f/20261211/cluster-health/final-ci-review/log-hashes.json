@@ -1,0 +1,14 @@
+{
+  "correctness": {
+    "decoded_log_bytes": 347182,
+    "decoded_log_sha256": "5899f993d342ee10826087fadf2290d12cb68da994fffe9c461fe7c7097cce4e",
+    "xz_bytes": 50136,
+    "xz_sha256": "5eac361dc9d4590cc335d10f60fc30fdc2f7c73d66839294f1b2c4e0c4f80883"
+  },
+  "release-correctness": {
+    "decoded_log_bytes": 145462,
+    "decoded_log_sha256": "1078319a599cafbee6597a056139ff24d377072a9e880b67183b8459efc6e772",
+    "xz_bytes": 13964,
+    "xz_sha256": "f5af7a004781e63adfad67f21a1fe8f8a449ff6bbafecfcfc21e32b0327d86c3"
+  }
+}

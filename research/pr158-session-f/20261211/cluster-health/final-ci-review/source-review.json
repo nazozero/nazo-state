@@ -1,0 +1,25 @@
+{
+  "reviewed_at_utc": "2026-12-11T13:12:22.724073+00:00",
+  "repository": "nazozero/nazo-state",
+  "base_sha": "88bfef3ae790f79136b24277bc0185113d4b395e",
+  "head_sha": "d32fd2cd5c33302d987ed036dec9d2d4bf345c77",
+  "head_parent": "88bfef3ae790f79136b24277bc0185113d4b395e",
+  "base_tree": "93c5fe78221d85c24888999747f6451fbaabe695",
+  "head_tree": "62736b3ef3f810befe57caf37b9e58835a872220",
+  "all_changed_files": [
+    "crates/nazo-state-server/src/cluster.rs",
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/original-correctness-failure.log",
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/original-jobs.json",
+    "research/pr158-session-f/20261211/cluster-health/ci-followup/receipt.json"
+  ],
+  "source_archive_sha256": "0b62f059643a0484bac3fd2bbe012550efb5a9d55aa950ce0f3b63563572d8f1",
+  "patch_sha256": "c64fd33d73a4bb12d7adb14854fa5b1168d7ab13cb7c69063457b7c4663b58fa",
+  "source_paths": [
+    "crates/nazo-state-server/src/cluster.rs",
+    "crates/nazo-state-server/src/cluster/health_tests.rs",
+    "Cargo.toml",
+    ".github/workflows/ci.yml",
+    "tools/release_observe.py"
+  ]
+}

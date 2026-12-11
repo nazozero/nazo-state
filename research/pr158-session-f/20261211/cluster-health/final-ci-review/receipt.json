@@ -1,0 +1,54 @@
+{
+  "reviewed_at_utc": "2026-12-11T13:15:17.397468+00:00",
+  "sources": {
+    "run": "https://github.com/nazozero/nazo-state/actions/runs/48785969544",
+    "correctness_job": "https://github.com/nazozero/nazo-state/actions/runs/48785969544/job/149986308192",
+    "release_correctness_job": "https://github.com/nazozero/nazo-state/actions/runs/48785969544/job/149986307549"
+  },
+  "artifact_files": {
+    "README.md": {
+      "bytes": 5668,
+      "sha256": "006bf711426b8eb717d3a56e247eccc4736f6c2e1c39687ede8735d60b26d48c"
+    },
+    "correctness.log.xz": {
+      "bytes": 50136,
+      "sha256": "5eac361dc9d4590cc335d10f60fc30fdc2f7c73d66839294f1b2c4e0c4f80883"
+    },
+    "jobs.json": {
+      "bytes": 7070,
+      "sha256": "dcd4b7d80531504bd8622e73e3a7406986009d01b9ad4988048240ccc02954bc"
+    },
+    "log-hashes.json": {
+      "bytes": 527,
+      "sha256": "f1665748ca40454af8a5cd07ebb4e26be6031f6e5bf917645a7c01ec35f76317"
+    },
+    "release-correctness.log.xz": {
+      "bytes": 13964,
+      "sha256": "f5af7a004781e63adfad67f21a1fe8f8a449ff6bbafecfcfc21e32b0327d86c3"
+    },
+    "review-result.json": {
+      "bytes": 7675,
+      "sha256": "34e1ff714f94565982b7e6400e105bc98b576f123806395647c3940b8bf93731"
+    },
+    "review.py": {
+      "bytes": 13823,
+      "sha256": "1bcbd35f143610afc7e13f6c385d0db26130de6b0618bebd1abc691d87e6e65a"
+    },
+    "run.json": {
+      "bytes": 407,
+      "sha256": "fdaa583b46ee4a7f205afb9b4cb4afa1ea4e4cabdbf24eee41bdb0ee3a9dc62b"
+    },
+    "source-blobs.json.xz": {
+      "bytes": 18864,
+      "sha256": "0b62f059643a0484bac3fd2bbe012550efb5a9d55aa950ce0f3b63563572d8f1"
+    },
+    "source-equivalence.patch": {
+      "bytes": 470,
+      "sha256": "c64fd33d73a4bb12d7adb14854fa5b1168d7ab13cb7c69063457b7c4663b58fa"
+    },
+    "source-review.json": {
+      "bytes": 1178,
+      "sha256": "5d31dd707a13e098fd27e5436336d0c0fd7fbbc2dd72ae017e314bd577309c3b"
+    }
+  }
+}

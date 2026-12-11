@@ -1,0 +1,13 @@
+diff --git a/crates/nazo-state-server/src/cluster.rs b/crates/nazo-state-server/src/cluster.rs
+index f19c7e3..68e348b 100644
+--- a/crates/nazo-state-server/src/cluster.rs
++++ b/crates/nazo-state-server/src/cluster.rs
+@@ -459,7 +459,7 @@ impl State {
+                 live += 1;
+             }
+         }
+-        live >= primaries / 2 + 1
++        live > primaries / 2
+     }
+     fn covered(&self) -> usize {
+         self.owners.iter().filter(|o| o.is_some()).count()
