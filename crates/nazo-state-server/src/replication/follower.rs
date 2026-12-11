@@ -6,6 +6,8 @@ use crate::{
     resp_codec::RespVersion,
     session::{Delivery, Session, Waiters},
 };
+#[cfg(feature = "cluster")]
+use std::sync::Weak;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Shutdown, SocketAddr, TcpStream},
@@ -24,6 +26,11 @@ pub(crate) const STALE_ERROR: &str =
 #[cfg(test)]
 #[path = "follower_tests.rs"]
 mod tests;
+
+#[cfg(all(test, feature = "cluster"))]
+pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
+    tests::with_rejected_transport(run)
+}
 
 pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
@@ -52,6 +59,8 @@ pub(crate) struct Follower {
     state: Mutex<State>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
+    #[cfg(feature = "cluster")]
+    service: OnceLock<Weak<Waiters>>,
 }
 impl Default for Follower {
     fn default() -> Self {
@@ -64,6 +73,8 @@ impl Default for Follower {
             state: Mutex::default(),
             start: OnceLock::new(),
             set_role: OnceLock::new(),
+            #[cfg(feature = "cluster")]
+            service: OnceLock::new(),
         }
     }
 }
@@ -141,6 +152,29 @@ impl RoleView {
 }
 
 impl Follower {
+    #[cfg(feature = "cluster")]
+    pub(crate) fn bind_service(&self, shared: &Arc<Waiters>) -> io::Result<()> {
+        self.service
+            .set(Arc::downgrade(shared))
+            .map_err(|_| io::Error::other("replication service already configured"))
+    }
+
+    /// Only background topology ingestion may enter this service boundary.
+    /// Configure itself remains usable by an already exclusive command/EXEC.
+    #[cfg(feature = "cluster")]
+    pub(crate) fn with_service_transition<R>(
+        &self,
+        run: impl FnOnce() -> io::Result<R>,
+    ) -> io::Result<R> {
+        let shared = self
+            .service
+            .get()
+            .and_then(Weak::upgrade)
+            .ok_or_else(|| io::Error::other("cluster admission runtime is unavailable"))?;
+        let _transition = shared.clients.background_transition()?;
+        run()
+    }
+
     pub(crate) fn role_view(&self) -> RoleView {
         let state = self.state.lock().unwrap();
         RoleView {
@@ -371,6 +405,8 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
             .set(Box::new(move |epoch, addr| {
                 let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
                 let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+                #[cfg(all(test, feature = "cluster"))]
+                tests::reject_transport_if_armed()?;
                 thread::Builder::new()
                     .name("nazo-replica".into())
                     .spawn(move || {

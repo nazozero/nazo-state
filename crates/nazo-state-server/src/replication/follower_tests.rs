@@ -2,10 +2,41 @@
 use super::*;
 use crate::engine::{LiveRowVisitor, Memory};
 use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
+#[cfg(feature = "cluster")]
+use std::cell::Cell;
 use std::{
     net::TcpListener,
     sync::mpsc::{self, Receiver, Sender},
 };
+
+#[cfg(feature = "cluster")]
+thread_local! {
+    static REJECT_TRANSPORT: Cell<bool> = const { Cell::new(false) };
+}
+
+#[cfg(feature = "cluster")]
+pub(super) fn reject_transport_if_armed() -> io::Result<()> {
+    if REJECT_TRANSPORT.replace(false) {
+        Err(io::Error::other(
+            "injected replica transport start rejection",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(feature = "cluster")]
+pub(super) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            REJECT_TRANSPORT.set(false);
+        }
+    }
+    assert!(!REJECT_TRANSPORT.replace(true));
+    let _reset = Reset;
+    run()
+}
 
 struct SnapshotSignal {
     store: Memory,

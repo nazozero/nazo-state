@@ -38,6 +38,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         follower,
         ..Default::default()
     });
+    #[cfg(feature = "cluster")]
+    waiters.follower.bind_service(&waiters)?;
     let _ = waiters.server_info.set((crate::identity::new(), port));
     waiters.acl.configure()?;
     db.with_engine(|db| {
@@ -65,6 +67,15 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
             return Err(io::Error::other("replica requires atomic storage"));
         }
         waiters.follower.configure(Some(addr))?;
+    }
+    #[cfg(feature = "cluster")]
+    if let Some(cluster) = waiters.cluster.as_ref()
+        && let Err(error) = cluster.start()
+    {
+        // Resume/INITIAL can already have spawned a receiver which owns this
+        // runtime. Revoke its epoch and socket before returning a failed bind.
+        let _ = waiters.follower.configure(None);
+        return Err(error);
     }
     Ok((db, waiters))
 }

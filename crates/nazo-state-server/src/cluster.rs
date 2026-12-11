@@ -195,6 +195,122 @@ fn fail(out: &mut Vec<u8>, msg: &str) {
     resp::error(out, msg);
 }
 impl State {
+    /// Restore the same durable role and topology used by normal startup.
+    fn restore(path: &std::path::Path, address: SocketAddr, bus_port: u16) -> io::Result<Self> {
+        let mut own = Node {
+            id: crate::identity::new(),
+            shard_id: crate::identity::new(),
+            address,
+            bus: bus_port,
+            epoch: 0,
+            offset: 0,
+            slots: vec![0; 2048],
+            last: Instant::now(),
+            master: None,
+            failed: false,
+        };
+        let mut nodes = BTreeMap::new();
+        let mut epoch = 0;
+        let mut voted_epoch = 0;
+        let mut entropy = [0; 20];
+        getrandom::fill(&mut entropy).map_err(io::Error::other)?;
+        let mut internal_secret = [0; 40];
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        for (pair, byte) in internal_secret
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(entropy)
+        {
+            pair[0] = HEX[usize::from(byte >> 4)];
+            pair[1] = HEX[usize::from(byte & 15)];
+        }
+        match std::fs::read(path) {
+            Ok(data) => {
+                let value: serde_json::Value =
+                    serde_json::from_slice(&data).map_err(io::Error::other)?;
+                epoch = value["epoch"]
+                    .as_u64()
+                    .ok_or_else(|| io::Error::other("invalid cluster epoch"))?;
+                voted_epoch = value["voted_epoch"].as_u64().unwrap_or(0);
+                for entry in value["nodes"]
+                    .as_array()
+                    .ok_or_else(|| io::Error::other("invalid cluster nodes"))?
+                {
+                    let id = entry["id"]
+                        .as_str()
+                        .filter(|v| v.len() == 40 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+                        .ok_or_else(|| io::Error::other("invalid node id"))?
+                        .to_owned();
+                    let mut node = Node {
+                        id: id.clone(),
+                        shard_id: entry["shard_id"]
+                            .as_str()
+                            .filter(|value| {
+                                value.len() == 40
+                                    && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+                            })
+                            .map(str::to_owned)
+                            .unwrap_or_else(crate::identity::new),
+                        address: entry["address"]
+                            .as_str()
+                            .and_then(|v| v.parse().ok())
+                            .ok_or_else(|| io::Error::other("invalid node address"))?,
+                        bus: entry["bus"]
+                            .as_u64()
+                            .and_then(|v| u16::try_from(v).ok())
+                            .ok_or_else(|| io::Error::other("invalid node bus"))?,
+                        epoch: entry["epoch"].as_u64().unwrap_or(0),
+                        offset: 0,
+                        slots: vec![0; 2048],
+                        last: Instant::now(),
+                        master: entry["master"].as_str().map(str::to_owned),
+                        failed: false,
+                    };
+                    for slot in entry["slots"]
+                        .as_array()
+                        .ok_or_else(|| io::Error::other("invalid cluster slots"))?
+                    {
+                        let i = slot
+                            .as_u64()
+                            .filter(|n| *n < 16384)
+                            .ok_or_else(|| io::Error::other("invalid cluster slot"))?
+                            as usize;
+                        node.slots[i / 8] |= 1 << (i % 8);
+                    }
+                    if value["self"] == id {
+                        node.address = address;
+                        node.bus = bus_port;
+                        own = node;
+                    } else {
+                        nodes.insert(id, node);
+                    }
+                }
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        Ok(Self {
+            own,
+            internal_secret,
+            nodes,
+            seeds: BTreeSet::new(),
+            importing: BTreeMap::new(),
+            migrating: BTreeMap::new(),
+            epoch,
+            owners: vec![None; 16384],
+            unclaimed: BTreeSet::new(),
+            voted_epoch,
+            election: None,
+            manual: None,
+            paused_until: None,
+            paused_offset: None,
+            reports: BTreeMap::new(),
+            sent: 0,
+            received: 0,
+            fenced: false,
+        })
+    }
     fn nodes(&self) -> impl Iterator<Item = &Node> {
         std::iter::once(&self.own).chain(self.nodes.values())
     }
@@ -535,120 +651,8 @@ impl Cluster {
             .write(true)
             .open(lock_path)?;
         lock.try_lock().map_err(io::Error::other)?;
-        let mut own = Node {
-            id: crate::identity::new(),
-            shard_id: crate::identity::new(),
-            address,
-            bus: bus_port,
-            epoch: 0,
-            offset: 0,
-            slots: vec![0; 2048],
-            last: Instant::now(),
-            master: None,
-            failed: false,
-        };
-        let mut nodes = BTreeMap::new();
-        let mut epoch = 0;
-        let mut voted_epoch = 0;
-        let mut entropy = [0; 20];
-        getrandom::fill(&mut entropy).map_err(io::Error::other)?;
-        let mut internal_secret = [0; 40];
-        const HEX: &[u8; 16] = b"0123456789abcdef";
-        for (pair, byte) in internal_secret
-            .as_chunks_mut::<2>()
-            .0
-            .iter_mut()
-            .zip(entropy)
-        {
-            pair[0] = HEX[usize::from(byte >> 4)];
-            pair[1] = HEX[usize::from(byte & 15)];
-        }
-        match std::fs::read(&config.file) {
-            Ok(data) => {
-                let value: serde_json::Value =
-                    serde_json::from_slice(&data).map_err(io::Error::other)?;
-                epoch = value["epoch"]
-                    .as_u64()
-                    .ok_or_else(|| io::Error::other("invalid cluster epoch"))?;
-                voted_epoch = value["voted_epoch"].as_u64().unwrap_or(0);
-                for entry in value["nodes"]
-                    .as_array()
-                    .ok_or_else(|| io::Error::other("invalid cluster nodes"))?
-                {
-                    let id = entry["id"]
-                        .as_str()
-                        .filter(|v| v.len() == 40 && v.bytes().all(|b| b.is_ascii_hexdigit()))
-                        .ok_or_else(|| io::Error::other("invalid node id"))?
-                        .to_owned();
-                    let mut node = Node {
-                        id: id.clone(),
-                        shard_id: entry["shard_id"]
-                            .as_str()
-                            .filter(|value| {
-                                value.len() == 40
-                                    && value.bytes().all(|byte| byte.is_ascii_hexdigit())
-                            })
-                            .map(str::to_owned)
-                            .unwrap_or_else(crate::identity::new),
-                        address: entry["address"]
-                            .as_str()
-                            .and_then(|v| v.parse().ok())
-                            .ok_or_else(|| io::Error::other("invalid node address"))?,
-                        bus: entry["bus"]
-                            .as_u64()
-                            .and_then(|v| u16::try_from(v).ok())
-                            .ok_or_else(|| io::Error::other("invalid node bus"))?,
-                        epoch: entry["epoch"].as_u64().unwrap_or(0),
-                        offset: 0,
-                        slots: vec![0; 2048],
-                        last: Instant::now(),
-                        master: entry["master"].as_str().map(str::to_owned),
-                        failed: false,
-                    };
-                    for slot in entry["slots"]
-                        .as_array()
-                        .ok_or_else(|| io::Error::other("invalid cluster slots"))?
-                    {
-                        let i = slot
-                            .as_u64()
-                            .filter(|n| *n < 16384)
-                            .ok_or_else(|| io::Error::other("invalid cluster slot"))?
-                            as usize;
-                        node.slots[i / 8] |= 1 << (i % 8);
-                    }
-                    if value["self"] == id {
-                        node.address = address;
-                        node.bus = bus_port;
-                        own = node;
-                    } else {
-                        nodes.insert(id, node);
-                    }
-                }
-            }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
-        }
         let cluster = Arc::new(Self {
-            state: Mutex::new(State {
-                own,
-                internal_secret,
-                nodes,
-                seeds: BTreeSet::new(),
-                importing: BTreeMap::new(),
-                migrating: BTreeMap::new(),
-                epoch,
-                owners: vec![None; 16384],
-                unclaimed: BTreeSet::new(),
-                voted_epoch,
-                election: None,
-                manual: None,
-                paused_until: None,
-                paused_offset: None,
-                reports: BTreeMap::new(),
-                sent: 0,
-                received: 0,
-                fenced: false,
-            }),
+            state: Mutex::new(State::restore(&config.file, address, bus_port)?),
             file: config.file.clone(),
             timeout: config.timeout,
             broker,
@@ -658,8 +662,12 @@ impl Cluster {
             follower,
         });
         cluster.save(&mut cluster.state.lock().unwrap())?;
-        bus::start(&cluster)?;
         Ok(Some(cluster))
+    }
+    /// Start transport only after the runtime admission registry and follower
+    /// callbacks have been bound, including the initial replication role.
+    pub(crate) fn start(self: &Arc<Self>) -> io::Result<()> {
+        bus::start(self)
     }
     pub(crate) fn resume(&self) -> io::Result<()> {
         let target = {

@@ -6,6 +6,8 @@ use crate::{
     engine::Engine,
     resp::{self, Args},
 };
+#[cfg(feature = "cluster")]
+use std::io;
 use std::{
     sync::{
         Arc, Mutex, MutexGuard, TryLockError,
@@ -416,6 +418,29 @@ impl Drop for Exclusive<'_> {
 }
 
 impl Registry {
+    /// Cold entry for a background owner that has no client activity and holds
+    /// no history, cluster, apply or storage guard. Command owners must keep
+    /// their existing Exclusive instead of entering this boundary again.
+    #[cfg(feature = "cluster")]
+    pub(crate) fn background_transition(&self) -> io::Result<Exclusive<'_>> {
+        let control = self.pause.control.lock().unwrap();
+        // A finishing shutdown can leave admission closed after releasing
+        // control. Do not take over that owner's transition or reopen it.
+        if self.pause.transition.load(Ordering::SeqCst) {
+            return Err(io::Error::other("service admission is already closing"));
+        }
+        let exclusive = Exclusive {
+            registry: self,
+            control: Some(control),
+        };
+        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause.transition.store(true, Ordering::SeqCst);
+        self.await_activities();
+        // Exclusive's existing Drop reopens the transient gate and wakes
+        // waiters; CLIENT PAUSE and failover/shutdown generations stay intact.
+        Ok(exclusive)
+    }
+
     #[cfg(feature = "replication")]
     pub(crate) fn failover_request(&self, generation: u64) {
         self.pause.failover.store(generation, Ordering::SeqCst);
