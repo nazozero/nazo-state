@@ -169,6 +169,14 @@ impl Follower {
             offset: state.offset,
         }
     }
+    #[cfg(test)]
+    pub(crate) fn recover_test_role_unwind(&self) -> io::Result<()> {
+        // A deliberately panicking storage-role callback poisons only apply.
+        // Tests inspect the publication fence first, then revoke the receiver
+        // epoch and socket instead of leaving its background retry alive.
+        self.apply.clear_poison();
+        self.configure(None)
+    }
     pub(crate) fn check_target(&self, target: Option<SocketAddr>) -> io::Result<()> {
         if target.is_some() && self.start.get().is_none() {
             Err(io::Error::other("replication transport unavailable"))

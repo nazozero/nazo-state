@@ -7,6 +7,8 @@ mod pending;
 #[cfg(test)]
 mod pending_tests;
 #[cfg(test)]
+mod promotion_tests;
+#[cfg(test)]
 mod slot_tests;
 mod stats;
 pub(crate) mod topology;

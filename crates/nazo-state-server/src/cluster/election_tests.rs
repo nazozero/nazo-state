@@ -2,6 +2,7 @@
 use super::{Cluster, Node, State, owns};
 use crate::{
     engine::{Engine, Memory},
+    replication::follower,
     resp::Args,
     resp_codec::RespVersion,
     session::Waiters,
@@ -81,8 +82,9 @@ fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
 }
 
 struct Fixture {
-    waiters: Waiters,
-    store: Memory,
+    waiters: Arc<Waiters>,
+    store: Arc<Memory>,
+    cluster: Arc<Cluster>,
     directory: PathBuf,
     own: String,
     master: String,
@@ -106,7 +108,15 @@ impl Fixture {
         let own_id = own.id.clone();
         let master_id = master.id.clone();
         let voters = [first.id.clone(), second.id.clone()];
-        let mut waiters = Waiters::default();
+        // Automatic progress runs through the production service admission
+        // registry. Parent and candidate use the same real runtime binding.
+        let (store, waiters) = follower::bind(
+            Memory::new(4),
+            ([127, 0, 0, 1], 0).into(),
+            Default::default(),
+        )
+        .unwrap();
+        assert!(waiters.cluster.is_none());
         let cluster = Arc::new(Cluster {
             state: Mutex::new(State {
                 own,
@@ -140,10 +150,8 @@ impl Fixture {
             follower: waiters.follower.clone(),
         });
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
-        waiters.cluster = Some(cluster);
-        let store = Memory::new(4);
         Engine::put(
-            &store,
+            &*store,
             KEY,
             &nazo_state::native::encode_string(b"retained"),
             None,
@@ -153,6 +161,7 @@ impl Fixture {
         Self {
             waiters,
             store,
+            cluster,
             directory,
             own: own_id,
             master: master_id,
@@ -161,7 +170,7 @@ impl Fixture {
     }
 
     fn cluster(&self) -> &Cluster {
-        self.waiters.cluster.as_deref().unwrap()
+        &self.cluster
     }
 
     fn image(&self) -> Vec<u8> {
@@ -180,7 +189,7 @@ impl Fixture {
         assert!(
             self.cluster()
                 .command(
-                    &self.store,
+                    &*self.store,
                     Args::from_spans(&bytes, &spans),
                     RespVersion::Resp2,
                     &mut out,
@@ -211,7 +220,7 @@ impl Fixture {
     }
 
     fn interleave_after_progress_decision(&self, action: impl FnOnce()) -> io::Result<()> {
-        let cluster = self.waiters.cluster.as_ref().unwrap().clone();
+        let cluster = self.cluster.clone();
         let (decision_send, decision_receive) = mpsc::channel();
         let (resume_send, resume_receive) = mpsc::channel();
         std::thread::scope(|scope| {
@@ -289,7 +298,7 @@ impl Fixture {
     }
 
     fn assert_value(&self) {
-        Engine::get(&self.store, KEY, |value| {
+        Engine::get(&*self.store, KEY, |value| {
             assert_eq!(value, Some(b"retained".as_slice()))
         })
         .unwrap();
@@ -328,7 +337,7 @@ impl Fixture {
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
-        self.waiters.cluster.take();
+        self.waiters.follower.configure(None).unwrap();
         std::fs::remove_dir_all(&self.directory).unwrap();
     }
 }
