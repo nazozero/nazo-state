@@ -1442,8 +1442,16 @@
       "sha256": "fa28723e9e042e35bb835060ac438f2e46427e9076dc90aacec07f5fb70cd2bd"
     },
     "crates/nazo-state-server/src/timeseries_cluster.rs": {
-      "bytes": 34445,
-      "sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008"
+      "bytes": 35125,
+      "sha256": "1a7b2b832a45f0ca349fe88e4ead8efce2b4540a65d2906028c071d4d29cc381"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs": {
+      "bytes": 17949,
+      "sha256": "50c430ede1f4f770b63aa96819c99c77fe19a7bf59b967e29f5502f7084ff380"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/binding_contract_tests.rs": {
+      "bytes": 4437,
+      "sha256": "dbd04cbc5931aea4bc6c92bcdb7fbf43cea82af5bf5eac89845c68ed65408ba5"
     },
     "crates/nazo-state-server/src/timeseries_cluster/query.lua": {
       "bytes": 2470,
@@ -8092,6 +8100,30 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-g/ts-bind-20261211/README.md": {
+      "bytes": 11624,
+      "sha256": "816329f624a9045c8496d5c3c158a4041ae130df68bfe4bdf02f717f53a3f959"
+    },
+    "research/pr158-session-g/ts-bind-20261211/ci-contract.json": {
+      "bytes": 3983,
+      "sha256": "c290689bdb6155d7f749e3def58fdf24e20e8b81e85017247731b149069f2cdf"
+    },
+    "research/pr158-session-g/ts-bind-20261211/parent_alias_counterexample.rs": {
+      "bytes": 2182,
+      "sha256": "efc0fa0459de47541fa5e9075028a3501801d7150410a75c96a7e5fada0dfbfa"
+    },
+    "research/pr158-session-g/ts-bind-20261211/prepare_parent_tests.py": {
+      "bytes": 4956,
+      "sha256": "501c3d27f56c66dfcc6bdc44cab9b98df97aae2fcf058278439041e9e476b4cf"
+    },
+    "research/pr158-session-g/ts-bind-20261211/static-review.json": {
+      "bytes": 3282,
+      "sha256": "d63455b8b6ac076305f3f7da340b2c1a0ca9392afc8e1b0e942be3b138049309"
+    },
+    "research/pr158-session-g/ts-bind-20261211/static_preflight.py": {
+      "bytes": 7838,
+      "sha256": "08a752a9887d4736830b35e4831689069c5c5064a85b3161fbb3b158515f46a9"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
