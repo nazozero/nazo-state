@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "4b7b9f7c34de940b15bb5e12d511a93ef3fbfdc3",
+    "remote_commit": "3bcc3bf09b58505022c013ff760a9115b0d59a50",
+    "tree": "0ced9b53da9e659dfd6f1a93d12d503ec48b160b",
+    "parent": "81ff735612296f9f510b7895af1ab26b7270cd27",
+    "branch": "research/pr158-session-e-continuation-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]
