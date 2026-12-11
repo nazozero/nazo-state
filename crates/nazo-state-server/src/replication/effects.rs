@@ -28,25 +28,36 @@ enum Replacement {
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
 thread_local! {
     static CURRENT: RefCell<Context> = RefCell::default();
+    #[cfg(feature = "lua")]
     static PROPAGATION: Cell<u8> = const { Cell::new(3) };
 }
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
 /// A Lua command's explicit propagation policy. The guard is confined to the
 /// executing thread and restores the enclosing invocation on errors or unwind.
+#[cfg(feature = "lua")]
 pub(crate) struct Propagation(u8, std::marker::PhantomData<std::rc::Rc<()>>);
+#[cfg(feature = "lua")]
 impl Propagation {
     pub(crate) fn enter(mask: u8) -> Self {
         Self(PROPAGATION.replace(mask), Default::default())
     }
 }
+#[cfg(feature = "lua")]
 impl Drop for Propagation {
     fn drop(&mut self) {
         PROPAGATION.set(self.0);
     }
 }
 pub(crate) fn replicate_enabled() -> bool {
-    PROPAGATION.get() & 2 != 0
+    #[cfg(feature = "lua")]
+    {
+        PROPAGATION.get() & 2 != 0
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        true
+    }
 }
 
 pub(crate) struct Owner(Option<u64>, std::marker::PhantomData<std::rc::Rc<()>>);
@@ -74,7 +85,7 @@ impl Drop for Owner {
 pub(crate) fn key(physical: &[u8]) -> bool {
     physical.first() != Some(&0xff)
         || physical.len() >= 9
-        || physical == crate::script::library::CATALOG
+        || physical == crate::function_catalog::KEY
         || physical == nazo_state::native::search::order::CATALOG
 }
 
@@ -416,7 +427,7 @@ fn encode(
         return Ok(frame);
     }
     for physical in keys {
-        if physical == crate::script::library::CATALOG {
+        if physical == crate::function_catalog::KEY {
             // FUNCTION owns its source/policy frame in the same publication log.
             continue;
         }

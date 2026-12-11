@@ -31,6 +31,7 @@ pub(crate) const FUNCTION_BUSY_ERROR: &str =
 pub(crate) enum Barrier {
     None,
     Pause,
+    #[cfg(feature = "lua")]
     Script,
 }
 
@@ -50,19 +51,23 @@ pub(crate) struct Pause {
     failover: AtomicU64,
     control: Mutex<()>,
     controller: Mutex<Option<std::thread::Thread>>,
+    #[cfg(feature = "lua")]
     script: AtomicU8,
+    #[cfg(feature = "lua")]
     script_deadline: Mutex<Option<Instant>>,
 }
 
 pub(crate) enum Admission<'a> {
     Active {
         _activity: Activity<'a>,
+        #[cfg(feature = "lua")]
         during_script: bool,
     },
     Exclusive {
         _exclusive: Exclusive<'a>,
     },
     Blocked(Wait),
+    #[cfg(feature = "lua")]
     Busy {
         message: &'static str,
         _activity: Activity<'a>,
@@ -73,20 +78,29 @@ impl Admission<'_> {
     /// the script storage scope yet. This owner may evict before that scope.
     pub(crate) fn script_owner(&self) -> bool {
         matches!(self, Self::Exclusive { _exclusive }
-            if _exclusive.registry.pause.script.load(Ordering::Acquire) == SCRIPT_PENDING)
+            if _exclusive.registry.pause.script_phase(Ordering::Acquire) == SCRIPT_PENDING)
     }
     pub(crate) fn during_script(&self) -> bool {
-        matches!(
-            self,
-            Self::Busy { .. }
-                | Self::Active {
-                    during_script: true,
-                    ..
-                }
-        )
+        #[cfg(feature = "lua")]
+        {
+            matches!(
+                self,
+                Self::Busy { .. }
+                    | Self::Active {
+                        #[cfg(feature = "lua")]
+                        during_script: true,
+                        ..
+                    }
+            )
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            false
+        }
     }
     pub(crate) fn busy_message(&self) -> Option<&'static str> {
         match self {
+            #[cfg(feature = "lua")]
             Self::Busy { message, .. } => Some(*message),
             _ => None,
         }
@@ -106,20 +120,24 @@ pub(crate) struct Wait {
     writes: bool,
     deadline: Option<Instant>,
     kind: WaitKind,
+    #[cfg(feature = "lua")]
     worker: Option<Arc<AtomicBool>>,
 }
 
 #[derive(Clone, Copy)]
 enum WaitKind {
     Work,
+    #[cfg(feature = "lua")]
     ScriptWork,
     Command,
     Paused,
+    #[cfg(feature = "lua")]
     Worker,
     Monitor,
     Replication,
 }
 
+#[cfg(feature = "lua")]
 #[derive(Clone)]
 pub(crate) struct ScriptHandle {
     pause: Arc<Pause>,
@@ -127,6 +145,7 @@ pub(crate) struct ScriptHandle {
     deadline: Option<Instant>,
 }
 
+#[cfg(feature = "lua")]
 impl ScriptHandle {
     /// Reaching the configured threshold enables BUSY replies. It never
     /// terminates a script; only an accepted KILL requests cancellation.
@@ -142,7 +161,9 @@ impl ScriptHandle {
     }
 }
 
+#[cfg(feature = "lua")]
 pub(crate) struct ScriptRun<'a>(&'a Registry);
+#[cfg(feature = "lua")]
 impl Drop for ScriptRun<'_> {
     fn drop(&mut self) {
         self.0.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
@@ -160,6 +181,19 @@ fn millis(at: Instant) -> u64 {
 }
 
 impl Pause {
+    #[inline]
+    fn script_phase(&self, ordering: Ordering) -> u8 {
+        #[cfg(feature = "lua")]
+        {
+            self.script.load(ordering)
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            let _ = ordering;
+            0
+        }
+    }
+
     fn acquire_monitor(&self) -> bool {
         let mut observed = self.monitor.load(Ordering::Acquire);
         loop {
@@ -211,6 +245,7 @@ impl Wait {
             writes,
             deadline: None,
             kind,
+            #[cfg(feature = "lua")]
             worker: None,
         };
         wait.refresh_deadline();
@@ -218,7 +253,7 @@ impl Wait {
     }
     fn refresh_deadline(&mut self) {
         if matches!(self.kind, WaitKind::Replication) {
-            self.deadline = if self.pause.script.load(Ordering::SeqCst) == 0
+            self.deadline = if self.pause.script_phase(Ordering::SeqCst) == 0
                 && !self.pause.transition.load(Ordering::SeqCst)
                 && self.pause.monitor.load(Ordering::Acquire) & 1 == 0
             {
@@ -242,11 +277,13 @@ impl Wait {
             self.deadline = None;
             return;
         }
+        #[cfg(feature = "lua")]
         if matches!(self.kind, WaitKind::ScriptWork | WaitKind::Worker) {
             self.deadline = None;
             return;
         }
-        let phase = self.pause.script.load(Ordering::SeqCst);
+        let phase = self.pause.script_phase(Ordering::SeqCst);
+        #[cfg(feature = "lua")]
         if phase >= EVAL_RUNNING && matches!(self.kind, WaitKind::Command | WaitKind::Monitor) {
             self.deadline = *self.pause.script_deadline.lock().unwrap();
             if self.deadline.is_some_and(|at| at <= Instant::now()) {
@@ -269,7 +306,7 @@ impl Wait {
             .and_then(|wall| crate::engine::clock().to_instant(wall));
     }
     pub(crate) fn poll(&mut self) -> bool {
-        let phase = self.pause.script.load(Ordering::SeqCst);
+        let phase = self.pause.script_phase(Ordering::SeqCst);
         let ready = match self.kind {
             WaitKind::Monitor => {
                 // A wake does not reserve the permit. Another command may
@@ -286,9 +323,11 @@ impl Wait {
                     && self.pause.monitor.fetch_or(2, Ordering::AcqRel) & 1 == 0
                     && !self.pause.client_blocked(self.writes)
             }
+            #[cfg(feature = "lua")]
             WaitKind::Worker => {
                 phase != 0 || !self.worker.as_ref().unwrap().load(Ordering::Acquire)
             }
+            #[cfg(feature = "lua")]
             WaitKind::ScriptWork => phase == 0,
             WaitKind::Command if phase >= EVAL_BUSY => true,
             WaitKind::Paused if phase >= EVAL_BUSY => !self.pause.state_blocked(self.writes),
@@ -303,7 +342,14 @@ impl Wait {
         self.deadline
     }
     pub(crate) fn script_work(&self) -> bool {
-        matches!(self.kind, WaitKind::ScriptWork)
+        #[cfg(feature = "lua")]
+        {
+            matches!(self.kind, WaitKind::ScriptWork)
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            false
+        }
     }
 }
 
@@ -327,8 +373,12 @@ impl Drop for Activity<'_> {
 }
 impl Drop for Exclusive<'_> {
     fn drop(&mut self) {
+        #[cfg(feature = "lua")]
         self.registry.pause.script.store(0, Ordering::SeqCst);
-        *self.registry.pause.script_deadline.lock().unwrap() = None;
+        #[cfg(feature = "lua")]
+        {
+            *self.registry.pause.script_deadline.lock().unwrap() = None;
+        }
         self.registry
             .pause
             .transition
@@ -386,7 +436,7 @@ impl Registry {
         }
     }
     pub(crate) fn script_busy_message(&self) -> Option<&'static str> {
-        match self.pause.script.load(Ordering::Acquire) {
+        match self.pause.script_phase(Ordering::Acquire) {
             EVAL_BUSY => Some(EVAL_BUSY_ERROR),
             FUNCTION_BUSY => Some(FUNCTION_BUSY_ERROR),
             _ => None,
@@ -447,6 +497,7 @@ impl Registry {
             }
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn wait_for_worker(&self, worker: Arc<AtomicBool>) -> Wait {
         let mut wait = Wait::new(self.pause.clone(), false, WaitKind::Worker);
         wait.worker = Some(worker);
@@ -470,7 +521,7 @@ impl Registry {
             monitor: None,
         };
         let writes = self.pause.state.load(Ordering::Acquire) != 0 && writes();
-        if self.pause.script.load(Ordering::SeqCst) != 0
+        if self.pause.script_phase(Ordering::SeqCst) != 0
             || self.pause.transition.load(Ordering::SeqCst)
             || self.pause.client_blocked(writes)
         {
@@ -494,6 +545,7 @@ impl Registry {
         }
         Admission::Active {
             _activity: activity,
+            #[cfg(feature = "lua")]
             during_script: false,
         }
     }
@@ -509,23 +561,28 @@ impl Registry {
             pause: &self.pause,
             monitor: None,
         };
-        if self.pause.script.load(Ordering::SeqCst) != 0 {
+        #[cfg(feature = "lua")]
+        if self.pause.script_phase(Ordering::SeqCst) != 0 {
             drop(activity);
             return Admission::Blocked(Wait::new(self.pause.clone(), false, WaitKind::ScriptWork));
         }
         if let Some(writes) = writes
             && self.pause.blocked(writes, false)
         {
-            let kind = if self.pause.script.load(Ordering::SeqCst) != 0 {
+            #[cfg(feature = "lua")]
+            let kind = if self.pause.script_phase(Ordering::SeqCst) != 0 {
                 WaitKind::ScriptWork
             } else {
                 WaitKind::Work
             };
+            #[cfg(not(feature = "lua"))]
+            let kind = WaitKind::Work;
             drop(activity);
             return Admission::Blocked(Wait::new(self.pause.clone(), writes, kind));
         }
         Admission::Active {
             _activity: activity,
+            #[cfg(feature = "lua")]
             during_script: false,
         }
     }
@@ -546,6 +603,7 @@ impl Registry {
         }
     }
 
+    #[cfg(feature = "lua")]
     pub(crate) fn begin_script(
         &self,
         function: bool,
@@ -577,7 +635,7 @@ impl Registry {
     }
 
     pub(crate) fn script_active(&self) -> bool {
-        self.pause.script.load(Ordering::Acquire) != 0
+        self.pause.script_phase(Ordering::Acquire) != 0
     }
 
     pub(crate) fn replication_paused(&self) -> bool {
@@ -667,7 +725,9 @@ impl Registry {
         };
         // Classification is cold: no catalog lookup or command-clock sample
         // is needed while admission is open and no pause is configured.
-        let phase = self.pause.script.load(Ordering::SeqCst);
+        #[cfg(feature = "lua")]
+        let phase = self.pause.script_phase(Ordering::SeqCst);
+        #[cfg(feature = "lua")]
         if phase != 0 {
             let class = classify();
             let writes = class.as_ref().is_some_and(|class| class.writes);
@@ -699,6 +759,7 @@ impl Registry {
             }
             return Admission::Active {
                 _activity: activity,
+                #[cfg(feature = "lua")]
                 during_script: true,
             };
         }
@@ -708,7 +769,7 @@ impl Registry {
             && let Some(class) = classify()
         {
             let writes = class.writes;
-            let scripted = self.pause.script.load(Ordering::SeqCst) != 0;
+            let scripted = self.pause.script_phase(Ordering::SeqCst) != 0;
             if self.pause.blocked(writes, interrupt && !scripted) {
                 drop(activity);
                 return Admission::Blocked(Wait::new(
@@ -740,6 +801,7 @@ impl Registry {
             }
             return Admission::Active {
                 _activity: activity,
+                #[cfg(feature = "lua")]
                 during_script: false,
             };
         }
@@ -778,6 +840,7 @@ impl Registry {
         // each connection's activity announcement. They cannot both miss one
         // another; an overlapping command either waits or is awaited.
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        #[cfg(feature = "lua")]
         if barrier == Barrier::Script {
             self.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
         }
@@ -971,18 +1034,21 @@ mod tests {
             },
         );
         drop(barrier);
-        let script = registry.admit_command(&controller, Barrier::Script, false, || {
-            Some(Classification {
-                writes: true,
-                allow_busy: false,
-            })
-        });
-        assert!(matches!(script, Admission::Exclusive { .. }));
-        assert!(registry.with_maintenance(|| ()).is_none());
-        let (_handle, running) = registry.begin_script(false, 0);
-        assert!(registry.with_maintenance(|| ()).is_none());
-        drop(running);
-        drop(script);
+        #[cfg(feature = "lua")]
+        {
+            let script = registry.admit_command(&controller, Barrier::Script, false, || {
+                Some(Classification {
+                    writes: true,
+                    allow_busy: false,
+                })
+            });
+            assert!(matches!(script, Admission::Exclusive { .. }));
+            assert!(registry.with_maintenance(|| ()).is_none());
+            let (_handle, running) = registry.begin_script(false, 0);
+            assert!(registry.with_maintenance(|| ()).is_none());
+            drop(running);
+            drop(script);
+        }
         assert_eq!(registry.with_maintenance(|| 1), Some(1));
     }
 

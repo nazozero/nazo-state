@@ -19,6 +19,14 @@ mod catalog;
 mod collections;
 pub(crate) use catalog::{acl_commands, acl_metadata};
 pub(super) use catalog::{key_arguments, replica_write, script_access, validate_family};
+
+#[cfg(feature = "lua")]
+pub(crate) use crate::script::{barrier as script_barrier, entry as script_entry};
+#[cfg(not(feature = "lua"))]
+#[inline]
+pub(crate) fn script_entry(_verb: &[u8]) -> bool {
+    false
+}
 pub(crate) mod geo;
 pub(crate) mod groups;
 mod help;

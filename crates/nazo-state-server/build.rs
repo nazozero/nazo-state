@@ -20,6 +20,7 @@ fn main() {
             println!("cargo:rerun-if-changed={path}");
             let documentation = fs::read_to_string(path).expect("command documentation source");
             #[cfg(any(
+                not(feature = "lua"),
                 not(feature = "vector"),
                 not(feature = "timeseries"),
                 not(feature = "probabilistic")
@@ -34,6 +35,9 @@ fn main() {
                 // The documented module is the capability boundary. Generate
                 // all three inventories from it instead of a second name list.
                 documents.retain(|_, document| {
+                    if document["group"] == "scripting" && !cfg!(feature = "lua") {
+                        return false;
+                    }
                     match document.get("module").and_then(Value::as_str) {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),

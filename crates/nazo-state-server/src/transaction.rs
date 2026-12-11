@@ -31,12 +31,14 @@ pub(super) struct Watches(Vec<(Vec<u8>, Watched)>);
 
 enum Watched {
     Native(KeyWatch),
+    #[cfg(feature = "lua")]
     Script(std::sync::Arc<crate::script::watch::Token>),
 }
 impl Watched {
     fn unchanged_at(&self, at: Instant) -> bool {
         match self {
             Self::Native(token) => token.unchanged_at(at),
+            #[cfg(feature = "lua")]
             Self::Script(token) => token.unchanged_at(at),
         }
     }
@@ -56,6 +58,7 @@ impl Watches {
         }
         pending
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn registered_script(
         &mut self,
         tokens: Vec<(Vec<u8>, std::sync::Arc<crate::script::watch::Token>)>,
@@ -71,22 +74,25 @@ impl Watches {
         db: &impl Engine,
         id: u64,
         args: Args<'_>,
-        scripts: &crate::script::Scripts,
+        #[cfg(feature = "lua")] scripts: &crate::script::Scripts,
     ) -> io::Result<()> {
         let pending = self.pending(id, args);
-        let tokens = if let Some(scope) = scripts.watch_scope() {
-            scope
+        #[cfg(feature = "lua")]
+        if let Some(scope) = scripts.watch_scope() {
+            let tokens = scope
                 .register(&pending)
                 .into_iter()
                 .map(Watched::Script)
-                .collect::<Vec<_>>()
-        } else {
-            let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-            db.watch_keys(&refs)?
-                .into_iter()
-                .map(Watched::Native)
-                .collect()
-        };
+                .collect::<Vec<_>>();
+            self.0.extend(pending.into_iter().zip(tokens));
+            return Ok(());
+        }
+        let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
+        let tokens: Vec<_> = db
+            .watch_keys(&refs)?
+            .into_iter()
+            .map(Watched::Native)
+            .collect();
         self.0.extend(pending.into_iter().zip(tokens));
         Ok(())
     }
@@ -104,6 +110,7 @@ enum Keys {
     Replica,
     Select,
     Transfer,
+    #[cfg(feature = "lua")]
     Script,
     None,
     One(usize),
@@ -122,6 +129,20 @@ enum Keys {
     AllButLast,
     BlockingList,
     Streams,
+}
+
+impl Keys {
+    #[inline]
+    fn is_script(&self) -> bool {
+        #[cfg(feature = "lua")]
+        {
+            matches!(self, Self::Script)
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            false
+        }
+    }
 }
 
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
@@ -362,9 +383,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HSET" | b"HMSET" => (one, n >= 4 && n.is_multiple_of(2)),
         b"ZADD" => (one, n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
+        #[cfg(feature = "lua")]
         b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"FCALL" | b"FCALL_RO" => {
             (Keys::Script, n >= 3)
         }
+        #[cfg(feature = "lua")]
         b"SCRIPT" | b"FUNCTION" => (Keys::Script, n >= 2),
         b"DUMP" | b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
@@ -520,10 +543,11 @@ impl Transaction {
         }
         keys
     }
+    #[cfg(feature = "lua")]
     pub(super) fn runs_script(&self) -> bool {
         self.commands
             .iter()
-            .any(|command| crate::script::barrier(command.args()))
+            .any(|command| crate::commands::script_barrier(command.args()))
     }
     pub(super) fn controls_pause(&self) -> bool {
         self.commands.iter().any(|command| {
@@ -741,7 +765,8 @@ impl Transaction {
         if crate::replication::replaying()
             || waiters.primary.active()
             || self.commands.iter().any(|command| {
-                matches!(command.keys, Keys::Script | Keys::HashImport | Keys::Scope)
+                command.keys.is_script()
+                    || matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
             })
         {
@@ -854,6 +879,7 @@ impl Transaction {
                     Keys::Alternating => {
                         qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
                     }
+                    #[cfg(feature = "lua")]
                     Keys::Script => unreachable!("scripts execute through the scoped transaction"),
                     Keys::Streams => {
                         if args.at(0).eq_ignore_ascii_case(b"XREAD") {

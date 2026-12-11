@@ -213,7 +213,11 @@ fn vector_capability_absence_rejects_direct_transaction_and_lua_entry() {
         ],
     );
     assert!(reply.starts_with(b"-ERR"), "{reply:?}");
-    assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+    if cfg!(feature = "lua") {
+        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+    } else {
+        assert!(reply.starts_with(b"-ERR unknown command '"));
+    }
     let reply = request(
         &mut socket,
         RespVersion::Resp2,
