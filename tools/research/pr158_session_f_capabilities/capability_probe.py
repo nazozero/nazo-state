@@ -104,6 +104,79 @@ class Server:
             self.err.close()
 
 
+CLUSTER_CONTROLS = (("CLUSTER", "INFO"), ("ASKING",), ("READONLY",), ("READWRITE",),
+                    ("SEARCH.CLUSTERINFO",), ("SEARCH.CLUSTERREFRESH",))
+
+
+def cluster_catalog_surface(client, evidence, enabled, protocol):
+    label = f"RESP{protocol}"
+    listing = client.request("COMMAND", "LIST")
+    names = plain(listing)
+    evidence.check(f"{label} Cluster catalog LIST has a valid shape",
+                   listing[0] == "*" and isinstance(names, list)
+                   and all(isinstance(name, str) for name in names), reply=listing)
+    family = sorted(name for name in names if name.startswith("cluster|"))
+    evidence.check(f"{label} Cluster child commands follow service feature",
+                   bool(family) == enabled, children=family)
+    # The six top-level commands and one named child exercise both generated
+    # metadata lookup and the filtered JSON catalog/documentation surfaces.
+    for name in [command[0].lower() for command in CLUSTER_CONTROLS] + ["cluster|info"]:
+        evidence.check(f"{label} COMMAND LIST {name} follows service feature",
+                       (name in names) == enabled, present=name in names)
+        reply = client.request("COMMAND", "INFO", name)
+        if enabled:
+            valid = (reply[0] == "*" and isinstance(reply[1], list) and len(reply[1]) == 1
+                     and reply[1][0][0] == "*" and isinstance(reply[1][0][1], list)
+                     and len(reply[1][0][1]) == 10 and plain(reply[1][0][1][0]) == name)
+        else:
+            null = ["$", None] if protocol == 2 else ["_", ""]
+            valid = reply == ["*", [null]]
+        evidence.check(f"{label} COMMAND INFO {name} follows service feature", valid, reply=reply)
+        reply = client.request("COMMAND", "DOCS", name)
+        tag = "%" if protocol == 3 else "*"
+        if not enabled:
+            valid = reply == [tag, []]
+        elif protocol == 3:
+            valid = (reply[0] == tag and isinstance(reply[1], list) and len(reply[1]) == 1
+                     and plain(reply[1][0][0]) == name and reply[1][0][1][0] == "%"
+                     and bool(reply[1][0][1][1]))
+        else:
+            valid = (reply[0] == tag and isinstance(reply[1], list) and len(reply[1]) == 2
+                     and plain(reply[1][0]) == name and reply[1][1][0] == "*"
+                     and bool(reply[1][1][1]))
+        evidence.check(f"{label} COMMAND DOCS {name} follows service feature", valid, reply=reply)
+
+    for index, command in enumerate(CLUSTER_CONTROLS):
+        name = command[0]
+        direct = client.request(*command)
+        if enabled:
+            evidence.check(f"{label} compiled {name} stays disabled in ordinary data mode",
+                           direct == ["-", "ERR This instance has cluster support disabled"], reply=direct)
+            continue
+        evidence.check(f"{label} absent {name} is an unknown direct command",
+                       direct[0] == "-" and direct[1].lower().startswith("err unknown command"), reply=direct)
+        key = f"cap-ci-poison:{protocol}:{index}"
+        evidence.check(f"{label} {name} transaction starts with a known value",
+                       client.request("SET", key, "retained") == ["+", "OK"])
+        evidence.check(f"{label} {name} MULTI starts", client.request("MULTI") == ["+", "OK"])
+        queued = client.request("SET", key, "must-not-commit")
+        evidence.check(f"{label} {name} native write is queued before rejection", queued == ["+", "QUEUED"], reply=queued)
+        rejected = client.request(*command)
+        evidence.check(f"{label} absent {name} poisons the transaction at queue time",
+                       rejected == ["-", "ERR command not supported in MULTI"], reply=rejected)
+        aborted = client.request("EXEC")
+        evidence.check(f"{label} {name} EXEC aborts",
+                       aborted[0] == "-" and aborted[1].startswith("EXECABORT"), reply=aborted)
+        retained = client.request("GET", key)
+        evidence.check(f"{label} {name} poisoned EXEC does not commit its earlier write",
+                       retained == ["$", b"retained".hex()], reply=retained)
+        script = client.request("EVAL", "return redis.call(unpack(ARGV))", "0", *command)
+        evidence.check(f"{label} absent {name} remains unknown from Lua",
+                       script[0] == "-" and "Unknown Redis command called from script" in script[1], reply=script)
+        evidence.check(f"{label} {name} connection survives rejection",
+                       client.request("DEL", key) == [":", "1"] and client.request("PING") == ["+", "PONG"])
+
+
 def catalog_probe(args, Connection, evidence):
     with Server(args.binary, args.output / "standalone", Connection) as server, closing(Connection(server.port)) as client:
         reply = client.request("COMMAND", "INFO", "CLUSTER")
@@ -118,6 +191,9 @@ def catalog_probe(args, Connection, evidence):
             evidence.check("compiled Cluster stays disabled in ordinary data mode", direct[0] == "-" and "unknown command" not in direct[1].lower(), reply=direct)
         evidence.check("ordinary data path survives Cluster probe", client.request("SET", "cap-ci", "value") == ["+", "OK"]
                        and client.request("GET", "cap-ci") == ["$", "value".encode().hex()])
+        for protocol in (2, 3):
+            with closing(Connection(server.port, protocol=protocol)) as endpoint:
+                cluster_catalog_surface(endpoint, evidence, args.cluster == "on", protocol)
     if args.cluster == "off":
         directory = args.output / "rejected-startup"
         directory.mkdir()
@@ -160,6 +236,10 @@ def catalog_probe(args, Connection, evidence):
             evidence.check("Cluster owner serves native data", client.request("SET", "cap-ci", "value") == ["+", "OK"]
                            and client.request("GET", "cap-ci") == ["$", "value".encode().hex()])
             evidence.check("Cluster topology persisted to its configured file", (directory / "nodes.conf").is_file())
+            with closing(Connection(server.port, protocol=3)) as endpoint:
+                evidence.check("RESP3 Cluster owner serves native data",
+                               endpoint.request("SET", "cap-ci-resp3", "value") == ["+", "OK"]
+                               and endpoint.request("GET", "cap-ci-resp3") == ["$", b"value".hex()])
 
 
 def choose_key(lower, upper, prefix):

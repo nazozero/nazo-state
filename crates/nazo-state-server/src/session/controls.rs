@@ -138,7 +138,9 @@ impl Controls<'_> {
                     .kill_users(&a.tail(2).collect::<Vec<_>>(), self.record.id);
             }
             return Ok(handled);
-        } else if is(b"ASKING") || is(b"READONLY") || is(b"READWRITE") {
+        } else if cfg!(feature = "cluster")
+            && (is(b"ASKING") || is(b"READONLY") || is(b"READWRITE"))
+        {
             if a.len() != 1 {
                 resp::wrong_arity(out, a.at(0));
             } else if !waiters.cluster_mode() {
@@ -154,7 +156,7 @@ impl Controls<'_> {
                 }
                 out.extend_from_slice(resp::OK);
             }
-        } else if is(b"CLUSTER") {
+        } else if cfg!(feature = "cluster") && is(b"CLUSTER") {
             if !crate::commands::validate_family(a, out) {
                 return Ok(true);
             }

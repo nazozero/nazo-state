@@ -23,7 +23,8 @@ fn main() {
                 not(feature = "vector"),
                 not(feature = "timeseries"),
                 not(feature = "probabilistic"),
-                not(feature = "replication")
+                not(feature = "replication"),
+                not(feature = "cluster")
             ))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
@@ -41,6 +42,19 @@ fn main() {
                             name.as_str(),
                             "failover" | "psync" | "replconf" | "replicaof" | "slaveof" | "sync"
                         )
+                    {
+                        return false;
+                    }
+                    if !cfg!(feature = "cluster")
+                        && (matches!(
+                            name.as_str(),
+                            "cluster"
+                                | "asking"
+                                | "readonly"
+                                | "readwrite"
+                                | "search.clusterinfo"
+                                | "search.clusterrefresh"
+                        ) || name.starts_with("cluster|"))
                     {
                         return false;
                     }

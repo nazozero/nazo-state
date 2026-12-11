@@ -1293,8 +1293,8 @@ impl Session {
                     .command(delivery.waiters, a, out)?;
                 Ok(true)
             }
+            #[cfg(feature = "cluster")]
             Route::SearchInfo => {
-                #[cfg(feature = "cluster")]
                 if let Some(cluster) = &delivery.waiters.cluster {
                     cluster.search_info(out, self.version);
                     return Ok(true);
@@ -1302,6 +1302,7 @@ impl Session {
                 resp::error(out, "-ERR This instance has cluster support disabled");
                 Ok(true)
             }
+            #[cfg(feature = "cluster")]
             Route::SearchRefresh => {
                 if delivery.waiters.cluster_mode() {
                     // The native coordinator has no cached topology to invalidate.

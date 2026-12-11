@@ -548,6 +548,7 @@ impl Transaction {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
+                #[cfg(feature = "cluster")]
                 if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
                     resp::error(
                         &mut reply,
@@ -556,6 +557,7 @@ impl Transaction {
                     replies.filter(&mut reply, reply_start);
                     continue;
                 }
+                #[cfg(feature = "cluster")]
                 if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
                     reply.extend_from_slice(resp::OK);
                     replies.filter(&mut reply, reply_start);

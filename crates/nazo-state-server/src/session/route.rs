@@ -24,7 +24,9 @@ pub(super) enum Route {
     Search,
     LocalCatalog,
     LocalQuery,
+    #[cfg(feature = "cluster")]
     SearchInfo,
+    #[cfg(feature = "cluster")]
     SearchRefresh,
     #[cfg(feature = "timeseries")]
     TimeseriesTopology,
@@ -61,7 +63,9 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         | b"SSUBSCRIBE" | b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" | b"PUBSUB"
         | b"PUBLISH" | b"SPUBLISH" => Route::Connection,
         b"CLIENT" => Route::Client,
-        b"AUTH" | b"HELLO" | b"ASKING" | b"READONLY" | b"READWRITE" | b"CLUSTER" => Route::Controls,
+        b"AUTH" | b"HELLO" => Route::Controls,
+        #[cfg(feature = "cluster")]
+        b"ASKING" | b"READONLY" | b"READWRITE" | b"CLUSTER" => Route::Controls,
         #[cfg(feature = "replication")]
         b"REPLCONF" => Route::Controls,
         b"ROLE" => Route::Role,
@@ -92,7 +96,9 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         | b"FT.ALIASUPDATE" | b"FT.ALIASLIST" | b"FT.TAGVALS" | b"FT.INFO" | b"FT.ALTER" => {
             Route::Search
         }
+        #[cfg(feature = "cluster")]
         b"SEARCH.CLUSTERINFO" => Route::SearchInfo,
+        #[cfg(feature = "cluster")]
         b"SEARCH.CLUSTERREFRESH" => Route::SearchRefresh,
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.REFRESHCLUSTER" | b"TIMESERIES.CLUSTERSET" => Route::TimeseriesTopology,

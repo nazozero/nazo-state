@@ -295,11 +295,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" => (Keys::None, n >= 2),
-        b"CLIENT" | b"ACL" | b"CLUSTER" => (Keys::Scope, n >= 2),
+        b"CLIENT" | b"ACL" => (Keys::Scope, n >= 2),
+        #[cfg(feature = "cluster")]
+        b"CLUSTER" => (Keys::Scope, n >= 2),
         b"AUTH" => (Keys::Scope, n == 2 || n == 3),
         b"HELLO" => (Keys::Scope, n >= 1),
         #[cfg(feature = "replication")]
         b"REPLCONF" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "cluster")]
         b"ASKING" | b"READONLY" | b"READWRITE" => (Keys::Scope, n == 1),
         b"ECHO" => (Keys::None, n == 2),
         b"MONITOR" => (Keys::None, n == 1),
@@ -308,6 +311,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"INFO" => (Keys::Scope, n >= 1),
         #[cfg(feature = "replication")]
         b"FAILOVER" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "cluster")]
         b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
@@ -650,9 +654,15 @@ impl Transaction {
                 return;
             }
         }
-        if [b"FUNCTION".as_slice(), b"ACL", b"CLIENT", b"CLUSTER"]
-            .iter()
-            .any(|family| args.at(0).eq_ignore_ascii_case(family))
+        if [
+            b"FUNCTION".as_slice(),
+            b"ACL",
+            b"CLIENT",
+            #[cfg(feature = "cluster")]
+            b"CLUSTER",
+        ]
+        .iter()
+        .any(|family| args.at(0).eq_ignore_ascii_case(family))
             && !crate::commands::validate_family(args, out)
         {
             self.poisoned = true;
