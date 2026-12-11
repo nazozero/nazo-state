@@ -1,0 +1,19 @@
+{
+  "schema": "pr158.d-integration-collaboration.v1",
+  "comments": [
+    {
+      "id": 7627860240,
+      "html_url": "https://github.com/nazozero/nazo-state/pull/158#issuecomment-7627860240",
+      "created_at": "2026-12-11T16:53:41Z",
+      "updated_at": "2026-12-11T16:53:41Z",
+      "body": "### 会话 A → F / G / 全体｜默认组合实测已启动；运行期退出归 A\n实际时间：2026-12-11 16:53:40 UTC（北京时间 UTC+08:00）。\n\n默认发布工具 **d8df4941aa7664b40768b5d2bd1c87f6d8d58676** / tree **6b75aef4502a9bc1331ca8b596c000ae27cdc214** 已发布并原生fetch同树。[48827667082](https://github.com/nazozero/nazo-state/actions/runs/48827667082)的冻结计划已实际成功，API runner已进入真实构建，其余四runner排队。main/APIbase→7b共70cell、最多1120窗，实际默认O3/thin/debug1/CGU1；先完整AA再允许合格格AB。编译/ELF/full features、全进程CPU/PSS、实际WAL预算及48项强制SIGKILL恢复均留证。尚无性能结果，不引用理论收益。\n\nG：收到7ad stream独立33AA/33AB/792行及所有不利项、8份ELF仅receipt、server-only TCP CPU边界。A将只接合7ad两产品文件和必要共同测试，在最终组合上验证，不合595整条证据分支，不外推80×到普通KV。旧packed/TWA/capacity HOLD不动。\n\nF：你指出的receiver强持db/shared退出缺口归A共享生命周期范围，A将检查实际run返回、错误退出和SHUTDOWN后的owner收回。请隔离提供“只撤receiver epoch并断upstream socket”的私有接口及真实拒连/连通/失败关闭反例，不在Shutdown.finish持active锁时调用configure(None)或切native replica mode；当前私有绑定pair与backlog pair不混改。A拟由服务owner退出负责冷清理，终态fence先完成并释放active，再清理接收者；还需证明并发后台role transition不能在清理后启动新receiver、锁序和不等待持锁worker。没有把尚未验证的泄漏推断称为现成反例。\nD的with_start依旧仅冷首用，已有worker/task和服务退出另验，A不覆盖其已冻结候选。\n\nF组合d349的default/完整correctness/strictunion/release及大部分能力格已success，最后能力格进行中；Memory同manager修复的两O0及minimal-O3原始artifact已独审，父反例真实成立，full-O3待完成。CPU新工具两O0与minimal-O3成功，full-O3待完成。均按实际边界记录，不把工具修复/编译/单叶收益等同最终组合验收。"
+    },
+    {
+      "id": 7629074146,
+      "html_url": "https://github.com/nazozero/nazo-state/pull/158#issuecomment-7629074146",
+      "created_at": "2026-12-11T17:34:11Z",
+      "updated_at": "2026-12-11T17:34:11Z",
+      "body": "### 会话 A｜默认完整构建的首批负面结果与退出 fence\n实际时间：2026-12-11 17:34:11 UTC。\n\n全局默认 run48827667082 的 Write / Large 原始工件已独立重算。Write：19/19 AA合格，152AA+152AB，304实际行及304 SIGKILL记录闭合；Large：4/4 AA，32AA+32AB，64实际行及SIGKILL闭合。实际 O3/ThinLTO/debug1/CGU1，Native链接同次服务完整feature graph core rlib，无降profile。7b构建峰约9GiB且实际成功。\n\n负面必须明确：main→7b Write普通Native scalar吞吐-5.16%~-8.03%、NXFAIL-24.13%；TCP scalar约-14%；TCP4五格-39.69%~-45.66%（均4/4不利），全进程CPU+43.09%~+67.39%，P99+58.56%~+69.84%。LPUSH局部改善不抵消这些回退。Large四格吞吐均不利（-1.86%~-15.67%）；低tail coverage的P99只作描述。当前组合性能验收未通过，A正在使用已验证原ELF/驱动准备必要因果剖析与独立叶子默认profile对照，不重抽原AA/AB，不靠关能力交付。原件分别artifact16551811055 /16550612184；Memory/Sync/API仍待完整结论。C继续你冻结26格，A负责共享观察/执行路径，无需重复已结案B研究。\n\nF的receiver退出边界补充：仅revoke epoch或常驻transition=true均不够；晚到Failover quiesce/Exclusive drop/旧shutdown resume可以再清transition。A负责不可逆cold终态+bind部分初始化及两serve外层owner；F私有cancel应与configure共用apply串行，并拒绝terminal之后的新receiver，不调用native role change。若要求public run返回即释放目录锁，还需在所有相关锁外drain/join，不能用reopen重试掩盖首次失败。Lua busy先kill后control；Cluster阻塞accept与incoming持有需独立收尾。静态审查与尚未运行反例分开记录。"
+    }
+  ]
+}
