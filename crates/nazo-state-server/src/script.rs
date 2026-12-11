@@ -512,15 +512,19 @@ impl Prepared {
     fn new(
         cache: &Scripts,
         a: Args<'_>,
-        registry: Option<Arc<library::Library>>,
+        registry: Option<library::Selection>,
         out: &mut Vec<u8>,
     ) -> Option<Self> {
         let verb = a.at(0).to_ascii_uppercase();
         let ro = verb.ends_with(b"_RO");
-        if let Some(definition) = registry {
-            let (index, flags) = definition.select(a.at(1))?;
+        if let Some(library::Selection {
+            library,
+            index,
+            flags,
+        }) = registry
+        {
             return Some(Self {
-                program: Program::Library(definition, index),
+                program: Program::Library(library, index),
                 read_only: ro || flags.readonly(),
                 readonly_command: ro,
                 flags,

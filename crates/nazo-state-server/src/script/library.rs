@@ -9,6 +9,12 @@ use crate::{
 use nazo_state::Change;
 use std::{borrow::Cow, collections::BTreeMap, io, sync::Arc};
 pub(crate) const CATALOG: &[u8] = b"\xffFN";
+/// A function resolved from one catalog snapshot, including its admission flags.
+pub(super) struct Selection {
+    pub(super) library: Arc<Library>,
+    pub(super) index: usize,
+    pub(super) flags: super::Flags,
+}
 pub(super) struct Library {
     name: Vec<u8>,
     source: Arc<[u8]>,
@@ -22,7 +28,7 @@ struct Function {
     flags: Vec<String>,
 }
 impl Library {
-    pub(super) fn select(&self, name: &[u8]) -> Option<(usize, super::Flags)> {
+    fn select(&self, name: &[u8]) -> Option<(usize, super::Flags)> {
         self.entries
             .iter()
             .enumerate()
@@ -175,16 +181,18 @@ pub(super) fn find(
     db: &impl Engine,
     cache: &VmCatalog,
     name: &[u8],
-) -> io::Result<Option<Arc<Library>>> {
+) -> io::Result<Option<Selection>> {
     Ok(db
         .get(CATALOG, |bytes| cache.read(bytes))??
         .values()
-        .find(|lib| {
-            lib.entries
-                .iter()
-                .any(|f| f.name.eq_ignore_ascii_case(name))
-        })
-        .cloned())
+        .find_map(|library| {
+            let (index, flags) = library.select(name)?;
+            Some(Selection {
+                library: Arc::clone(library),
+                index,
+                flags,
+            })
+        }))
 }
 pub(super) fn command(
     db: &impl Engine,
