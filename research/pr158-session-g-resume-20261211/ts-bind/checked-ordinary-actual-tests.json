@@ -1,0 +1,21 @@
+{
+  "job": 150159647084,
+  "tests": [
+    "test timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle ... ok",
+    "test timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view ... ok",
+    "test timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue ... ok",
+    "test timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive ... ok",
+    "test timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget ... ok",
+    "test timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release ... ok",
+    "test timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources ... ok",
+    "test timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine ... ok",
+    "test timeseries_cluster::binding_contract_tests::first_successful_private_binding_retains_its_complete_pair ... ok",
+    "test timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release ... ok",
+    "test timeseries_cluster::binding_contract_tests::concurrent_private_aliases_choose_one_complete_pair ... ok"
+  ],
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "run": 48835111480,
+  "checked_at_utc": "2026-12-11T17:57:16.849674+00:00",
+  "scope": "ordinary correctness exact test rows; not source/ELF/performance proof",
+  "log_url": "https://github.com/nazozero/nazo-state/actions/runs/48835111480/job/150159647084"
+}

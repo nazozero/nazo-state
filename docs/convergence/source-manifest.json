@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 8321,
-      "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+      "bytes": 8399,
+      "sha256": "a2b4065b8a5bb451ac7bfd320e7b7578c6f5178428dc8d09023aea5321404a07"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -7242,8 +7242,8 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 11822,
-      "sha256": "3cd40be950f2d0c4c4f464fa72c2dbdaafa97d21a4e71b65af702f2bb255fb09"
+      "bytes": 12283,
+      "sha256": "174e3fd74d458cb1bda1e4ffad9bc396fcf2a0bffd5d640cd5fc8e9b4a499771"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
@@ -7516,6 +7516,14 @@
     "research/pr158-session-g-resume-20261211/ts-bind/candidate-lineage.json": {
       "bytes": 801,
       "sha256": "4022b4de89fc7b43234c3edfd766ce3793f25cdeacf4fa09d01db64124640ded"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/checked-ordinary-actual-tests.json": {
+      "bytes": 1636,
+      "sha256": "5516db75bb1d4dc04ef69a6f22441ce3a60aab00d1a2ee285880aa04b163ca33"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/checked-ordinary-completion.json": {
+      "bytes": 2921,
+      "sha256": "c8622481cbd8b79a6d7b496a5ac94b3be0f78ffec234a92268462338a8ec38f4"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/first-study-preflight.json": {
       "bytes": 1116,

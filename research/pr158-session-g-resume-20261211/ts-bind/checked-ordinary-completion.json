@@ -1,0 +1,121 @@
+{
+  "run": 48835111480,
+  "sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "status": "completed",
+  "conclusion": "success",
+  "attempt": 1,
+  "branch": "research/pr158-session-g-ts-bind-checked-20261211",
+  "created_at": "2026-12-11T17:20:19Z",
+  "updated_at": "2026-12-11T17:55:49Z",
+  "url": "https://github.com/nazozero/nazo-state/actions/runs/48835111480",
+  "jobs": [
+    {
+      "id": 150159647084,
+      "name": "correctness",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159647631,
+      "name": "release-correctness",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159647672,
+      "name": "Capability without-replication",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159647754,
+      "name": "Replication feature union and strict API absence",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648154,
+      "name": "Capability without-search",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648155,
+      "name": "Capability without-vector",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648178,
+      "name": "Capability core-search-union",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648222,
+      "name": "Capability without-cluster",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648230,
+      "name": "Capability minimal",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648273,
+      "name": "Capability without-timeseries",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648305,
+      "name": "Capability without-lua",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648314,
+      "name": "Capability without-sentinel",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648333,
+      "name": "Capability without-json",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648379,
+      "name": "Capability without-json-and-search",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648427,
+      "name": "Capability without-probabilistic",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159648451,
+      "name": "Capability default",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150159650243,
+      "name": "native-service",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150159709207,
+      "name": "optimized-correctness",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
+}
