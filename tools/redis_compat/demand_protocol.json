@@ -130,6 +130,20 @@
   ],
   "pairing": {
     "AA_all_families_before_any_AB": true,
+    "AA_order_strata": {
+      "bounds": "each group must independently satisfy the same primary metric bounds as the overall median",
+      "groups": [
+        "parent_first",
+        "peer_first"
+      ],
+      "pairs_per_group": {
+        "activation": 12,
+        "cold": 12,
+        "steady": 3
+      },
+      "statistic": "median of the same within-pair peer/parent ratios in each first-role group"
+    },
+    "AA_order_strata_required": true,
     "AA_peer": "parent",
     "AB_peer": "candidate",
     "blocks": 6,
@@ -144,6 +158,18 @@
       "AB"
     ],
     "plan_iteration": "block, case, rep, order",
+    "prospective_order_counterexample": {
+      "interpretation": "Overall median can pass while first-role strata flip. This new study adds prospective quality gates before any data; the old completion protocol and run remain unchanged.",
+      "origin": "completion 48813408572 independent measurement audit; TCP Memory GET AA same ELF",
+      "ratios": [
+        0.887,
+        1.1242,
+        0.7191,
+        1.246,
+        0.8479,
+        1.3202
+      ]
+    },
     "report_block_medians": true,
     "roles": [
       "parent",
@@ -160,6 +186,7 @@
     "tcp"
   ],
   "production_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "production_base_tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
   "protocol": "RESP2",
   "public_oracle_scope": "The common cache contract exacts run against each actual native release runtime. They cover shared public storage/cache/function behavior across Embedded/TCP and normal close/reopen as implemented by the common source model; private on-demand resources and stopped admission are proven separately by the frozen private gate.",
   "rejected_candidate_provenance": [
@@ -254,8 +281,26 @@
   "report_schema": "pr158.lua-demand-bench.v1",
   "required_correctness_gate": {
     "must_pass_before_performance_workflow": true,
+    "negative_exact": "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+    "negative_marker": "D_LUA_STOPPED_COLD_START_FENCE: a stopped runtime accepted its first dispatch",
+    "negative_removed_bytes": 98,
+    "negative_source_path": "crates/nazo-state-server/src/shutdown.rs",
     "negative_variant": "remove only the 98-byte STOPPED check, preserving mutex/wrapper",
     "positive_exact_count": 11,
+    "positive_exacts": [
+      "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+      "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+      "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+      "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+      "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+      "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
+    ],
+    "raw_receipt_schema": "status complete; eleven unique passed exacts, expected negative failure, restored input flags; no top-level passed wrapper",
     "receipt_sha256": "UNFROZEN_GATE",
     "source_commit": "c75287c813c0bd89055128c993192cf76de910c5"
   },

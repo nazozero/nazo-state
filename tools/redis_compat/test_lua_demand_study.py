@@ -154,7 +154,8 @@ def fixture(family='cold', path='embedded', mode='memory', workload='demand_cold
             result[field] = {'kind': next(iter(value['kinds'])), 'send_ns': value['start_ns'] + 1000,
                              'ack_ns': value['start_ns'] + 2000, 'reply_verified': True}
         ack = result.get('business_first_request', result['first_request'])['ack_ns']
-        result['cold_after_memory'] = {'observed_ns': ack + 100, 'memory': memory(path)}
+        final_phase = by_name['business_first' if is_function else 'first']
+        result['cold_after_memory'] = {'observed_ns': final_phase['end_ns'] + 100, 'memory': memory(path)}
     if pulse is not None:
         result['pulse'] = pulse
     if path == 'embedded' and mode != 'memory':
@@ -345,6 +346,12 @@ class ResultControls(unittest.TestCase):
 
     def test_memory_read_before_business_ack_rejected(self):
         triple = fixture(workload='demand_cold_function')
+        triple[1]['cold_after_memory']['observed_ns'] = triple[1]['first_request']['ack_ns'] + 1
+        with self.assertRaisesRegex(ValueError, 'deferred cold memory time'):
+            self.accepted(triple)
+
+    def test_cold_memory_cannot_hide_inside_quiet_phase_cpu(self):
+        triple = fixture()
         triple[1]['cold_after_memory']['observed_ns'] = triple[1]['first_request']['ack_ns'] + 1
         with self.assertRaisesRegex(ValueError, 'deferred cold memory time'):
             self.accepted(triple)
@@ -610,6 +617,54 @@ class PairingControls(unittest.TestCase):
         self.assertEqual(result['ratio_statistics']['first_use_cost_ns']['max'], 10)
         self.assertEqual(len(result['ratio_statistics']['first_use_cost_ns']['six_block_medians']), 6)
 
+    def test_real_prior_order_counterexample_fails_new_prospective_strata(self):
+        case = next(case for case in audit.cases(P) if case == {
+            'family': 'steady', 'path': 'tcp', 'mode': 'memory', 'workload': 'demand_hot_get_unused'})
+        rows = [row for row in audit.plan(P) if all(row[key] == value for key, value in case.items())]
+        counterexample = [.8870, 1.1242, .7191, 1.2460, .8479, 1.3202]
+        values = []
+        for row in rows:
+            metrics = {key: 100 for key in P['families']['steady']['primary_AA_gates']}
+            if row['role'] == 'peer':
+                metrics['throughput_ops_s'] *= counterexample[row['pair_index']]
+            values.append({'metrics': metrics})
+        result = audit.paired(rows, values, P, 'AA', [case])[0]
+        gate = result['aa_metrics']['throughput_ops_s']
+        self.assertTrue(gate['overall_passed'])
+        self.assertAlmostEqual(gate['median_peer_over_parent'], 1.0056)
+        self.assertFalse(gate['passed']); self.assertFalse(result['aa_passed'])
+        self.assertEqual([value['pairs'] for value in gate['order_strata'].values()], [3, 3])
+        self.assertTrue(all(not value['passed'] for value in gate['order_strata'].values()))
+        for observed, expected in zip([pair['ratios']['throughput_ops_s'] for pair in result['pairs']], counterexample):
+            self.assertAlmostEqual(observed, expected)
+
+    def test_cold_and_activation_each_have_two_12_pair_quality_strata(self):
+        for family, metric, lower, upper in [('cold', 'first_use_cost_ns', 89, 111),
+            ('activation', 'complete_cell_children_cpu_ns_per_workload_ack', 94, 106)]:
+            case = next(case for case in audit.cases(P) if case['family'] == family)
+            rows = [row for row in audit.plan(P) if all(row[key] == value for key, value in case.items())]
+            firsts = {row['pair_index']: row['role'] for row in rows if row['order'] == 0}
+            values = []
+            for row in rows:
+                metrics = {key: 100 for key in P['families'][family]['primary_AA_gates']}
+                if row['role'] == 'peer':
+                    metrics[metric] = lower if firsts[row['pair_index']] == 'parent' else upper
+                values.append({'metrics': metrics})
+            with self.subTest(family=family):
+                result = audit.paired(rows, values, P, 'AA', [case])[0]
+                gate = result['aa_metrics'][metric]
+                self.assertTrue(gate['overall_passed']); self.assertFalse(gate['passed'])
+                self.assertEqual([value['pairs'] for value in gate['order_strata'].values()], [12, 12])
+                self.assertEqual(len(result['pairs']), 24)
+
+    def test_strata_cannot_drop_or_reassign_pair_order_to_pass(self):
+        case, rows, values = self.setup_pairs()
+        rows = copy.deepcopy(rows)
+        rows[0]['order'], rows[1]['order'] = rows[1]['order'], rows[0]['order']
+        result = audit.paired(rows, values, P, 'AA', [case])[0]
+        self.assertFalse(result['aa_passed'])
+        self.assertTrue(all(gate['overall_passed'] for gate in result['aa_metrics'].values()))
+
     def test_zero_denominator_fails_required_gate(self):
         case, rows, values = self.setup_pairs()
         parent = next(index for index, row in enumerate(rows) if row['role'] == 'parent')
@@ -736,6 +791,71 @@ class FileControls(unittest.TestCase):
             self.assertTrue(any('expected 1728' in error for error in result['errors']))
 
 
+def private_receipt():
+    gate = P['required_correctness_gate']
+    codegen = {'flags': {'opt-level': '3', 'lto': 'thin', 'codegen-units': '1', 'debuginfo': '1'},
+               'features': P['build']['expected_features']['nazo-state-server']}
+    normal = {'sha256': 'a' * 64, 'runtime_libraries': {'synthetic': {'sha256': 'c' * 64}}, 'actual_codegen': codegen}
+    negative = {**normal, 'sha256': 'b' * 64}
+    return {'source_sha': P['candidate_commit'], 'source_tree': P['candidate_tree'], 'status': 'complete',
+            'positive_results': [{'exact': exact, 'passed': True} for exact in gate['positive_exacts']],
+            'negative_result': {'expected_failure': True, 'marker': gate['negative_marker']},
+            'source_inputs_match_after_normal_build': True, 'restored_inputs_match': True,
+            'final_inputs_match': True, 'shutdown_source_restored': True,
+            'negative_source': {'path': gate['negative_source_path'],
+                'normal': {'bytes': 1000, 'sha256': 'd' * 64}, 'negative': {'bytes': 902, 'sha256': 'e' * 64}},
+            'normal_binary': normal, 'negative_binary': negative}
+
+
+class PrivateReceiptControls(unittest.TestCase):
+    def test_actual_status_schema_needs_no_invented_passed_wrapper(self):
+        value = private_receipt()
+        self.assertNotIn('passed', value)
+        audit.validate_private_receipt(value, P)
+
+    def test_private_pending_or_failed_status_rejected(self):
+        for status in ('running', 'failed'):
+            value = private_receipt(); value['status'] = status
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'exact candidate'):
+                audit.validate_private_receipt(value, P)
+
+    def test_eleven_boolean_passes_cannot_replace_exact_identities(self):
+        value = private_receipt(); value['positive_results'][0]['exact'] = value['positive_results'][1]['exact']
+        with self.assertRaisesRegex(ValueError, 'exact inventory'):
+            audit.validate_private_receipt(value, P)
+
+    def test_unexpected_counterfactual_success_is_not_accepted(self):
+        value = private_receipt(); value['negative_result']['expected_failure'] = False
+        with self.assertRaisesRegex(ValueError, 'counterfactual'):
+            audit.validate_private_receipt(value, P)
+
+    def test_counterfactual_wrong_failure_marker_rejected(self):
+        value = private_receipt(); value['negative_result']['marker'] = 'unrelated panic'
+        with self.assertRaisesRegex(ValueError, 'counterfactual'):
+            audit.validate_private_receipt(value, P)
+
+    def test_every_input_restore_flag_required(self):
+        for name in ('source_inputs_match_after_normal_build', 'restored_inputs_match', 'final_inputs_match', 'shutdown_source_restored'):
+            value = private_receipt(); value[name] = False
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'not restored'):
+                audit.validate_private_receipt(value, P)
+
+    def test_negative_source_cannot_delete_a_larger_fence(self):
+        value = private_receipt(); value['negative_source']['negative']['bytes'] = 900
+        with self.assertRaisesRegex(ValueError, 'another source boundary'):
+            audit.validate_private_receipt(value, P)
+
+    def test_negative_must_use_distinct_elf_and_same_runtime_inputs(self):
+        value = private_receipt(); value['negative_binary']['sha256'] = value['normal_binary']['sha256']
+        with self.assertRaisesRegex(ValueError, 'ELF or unchanged runtime'):
+            audit.validate_private_receipt(value, P)
+
+    def test_private_profile_is_actual_native_release(self):
+        value = private_receipt(); value['normal_binary']['actual_codegen']['flags']['codegen-units'] = '128'
+        with self.assertRaisesRegex(ValueError, 'native profile'):
+            audit.validate_private_receipt(value, P)
+
+
 class EnvelopeControls(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -743,7 +863,7 @@ class EnvelopeControls(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.folder = self.root / 'demand-aa'; self.folder.mkdir()
         self.p = copy.deepcopy(P)
-        receipt = {'source_sha': P['candidate_commit'], 'source_tree': P['candidate_tree'], 'passed': True}
+        receipt = private_receipt()
         raw = self.root / 'private-correctness-receipt.json'; raw.write_text(json.dumps(receipt))
         digest = audit.file_digest(raw)
         self.p['required_correctness_gate']['receipt_sha256'] = digest
@@ -752,7 +872,8 @@ class EnvelopeControls(unittest.TestCase):
                          'no_retry': True, 'native_profile_overrides': {}, 'affinity': [0, 1, 2, 3],
                          'server_cpus': '0,1,2', 'driver_cpus': '3',
                          'private_correctness_gate': {'sha256': digest, 'receipt': receipt},
-                         'source_proof': {'verified': True, 'roles': {role: {'commit': P[role + '_commit'],
+                         'source_proof': {'verified': True, 'production_base': {'verified': True, 'commit': P['production_base'],
+                            'tree': P['production_base_tree']}, 'roles': {role: {'commit': P[role + '_commit'],
                             'tree': P[role + '_tree']} for role in ('parent', 'candidate')}}, 'commands': []}
         for role in ('parent', 'candidate'):
             for suffix in ('source-manifest-before', 'cargo-build', 'link-driver', 'public-oracle-build',
@@ -797,6 +918,11 @@ class EnvelopeControls(unittest.TestCase):
     def test_disjoint_cpu_roles_required(self):
         self.manifest['driver_cpus'] = '2,3'
         with self.assertRaisesRegex(ValueError, 'CPU sets overlap'):
+            self.check()
+
+    def test_common_oracle_parent_cannot_hide_another_production_base(self):
+        self.manifest['source_proof']['production_base']['commit'] = P['parent_commit']
+        with self.assertRaisesRegex(ValueError, 'production/common-parent'):
             self.check()
 
     def test_global_budget_cannot_be_extended(self):

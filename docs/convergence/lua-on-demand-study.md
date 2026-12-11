@@ -4,7 +4,7 @@
 
 生产共同基准为 `f7ca67585c30881278bb97f2153fb146707bac0a`，tree `08034138594034b3429e3634ae51eeb338bf970a`；候选为 `c75287c813c0bd89055128c993192cf76de910c5`，tree `51d8cd635cafd775f97609b33b158a21bdb2473c`。原生产基线是 `7b434a55b2d6718453ed5857234efed7c9eda8cb`。比较固定这两个生产树，共用研究驱动；研究工具提交和生产提交分别记账。
 
-**当前入口仍封闭。** 私有正确性门的实际原始收据 SHA256 尚为 `UNFROZEN_GATE`，协议状态为 `awaiting_correctness`，分析器 canonical 协议指纹尚未冻结。单有候选 SHA 不能放行实验。实际门通过后，由会话 D/A 保存原始收据、冻结其字节指纹、将状态改为 `frozen` 并锁定分析器协议指纹；这一步之后不更改样本数、阈值或执行次序。原始 gate 文件逐字保存在产物中，分析器核其 hash、来源 SHA/tree 和真实通过状态。
+**当前入口仍封闭。** 私有正确性门的实际原始收据 SHA256 尚为 `UNFROZEN_GATE`，协议状态为 `awaiting_correctness`，分析器 canonical 协议指纹尚未冻结。单有候选 SHA 不能放行实验。实际门通过后，由会话 D/A 保存原始收据、冻结其字节指纹、将状态改为 `frozen` 并锁定分析器协议指纹；这一步之后不更改样本数、阈值或执行次序。原始 gate 文件逐字保存在产物中，分析器核其 hash、来源 SHA/tree、原 `status=complete`、11 个指定 exact 全部通过、唯一预期反事实失败和四项输入恢复旗。原收据没有顶层 `passed`，不另包装为假想原件。
 
 曾发布的 `e97b5a09177f3f16ac79c3224478cb348a143eb2` 在独立最小语言 probe 中暴露 E0499 捕获借用问题，c752 追加最小捕获修正。这里不把语言 probe 冒充产品 CI 日志；原 CI 与失败证据保留。修订发生在本研究产生性能数据之前。
 
@@ -24,11 +24,15 @@
 
 **全部 54 格 AA 完成并通过后才能开始任何 AB。** AA 两角色使用完全相同的实际 ELF 字节。不能按组提前放行 AB，不能删去不利配对、替换离群值、重复失败格或调整阈值。所有 6/24 个配对比值与六个 block median 保留；24 对不假设统计独立，不做伪精确的 IID 置信区间。零分母保留为不可计算，必需的 AA 门失败。
 
+既有 completion 原实验的独立复算提供了新的顺序反例：TCP Memory GET 的同 ELF AA 六对比值为 `[0.8870, 1.1242, 0.7191, 1.2460, 0.8479, 1.3202]`。总 median=1.0056 会通过原 ±5% 门，但两种先后顺序明显翻转。原 completion 门和原始数据不回改、不重跑。当前按需研究尚无数据，因此事前增加质量约束：每个 AA 主指标的总 median、parent-first 分组 median、peer-first 分组 median 必须分别满足原同一上下界。Steady 每层 3 对，Cold/Activation 每层 12 对，全部配对仍保留；不增加样本、不放宽阈值、不择优重测。反证控制使用上述实际比值，确认总门通过而新顺序门拒绝。
+
 ## 原生完整能力与实际二进制
 
 沿 A 冻结源码的原生默认 release：O3、ThinLTO、debug 1、CGU 1。完整默认能力包括 Lua、replication、cluster、sentinel、vector、timeseries、probabilistic、JSON、search。实际 Cargo artifacts、runtime rlib 字节、rustc 参数和依赖 feature/profile 都需核验，不能把 default、all-features 或旧 D 的显式 feature 列表混为一谈。研究不采用旧 LTO off/debug 0/CGU 128 配置。
 
 库可作为 ThinLTO 输入在最终链接时完成优化，不能要求每个库的命令字面含 `lto=thin`；最终服务器、驱动、公共测试 ELF 必须实际采用该设置，库不得显式关闭 LTO/bitcode。附加的 `retained_path`/`artifact_path` 仅指保存位置，不能误判为构建时输入变化。库一致性比较使用原 path/SHA256/bytes。
+
+原生产基线 7b434 的 tree 为 `a3c943e2e5a95b24196718f14f611f824f8caddf`；CI 另外证明从它到公共模型基准 f7ca 只有公共测试/研究说明与 manifest 差分，没有生产实现变化。
 
 两个公共 exact 是 `cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage` 和 `protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage`，分别位于 `lua_runtime`、`tcp`。它们使用与被测产品相同的真实 runtime rlib；冻结 f7/c752 的七个公共源码文件及 Cargo 配置逐字比对。按需资源、停止准入和反事实失败门由独立的私有正确性研究证明，不借公共 exact 名称扩大覆盖。
 
@@ -38,7 +42,7 @@ Embedded 的起点在 Store 构造之前；TCP 的起点是 Python 记录的实�
 
 首次 Function 包括 FUNCTION LOAD 和随后 FCALL。分别保存构造至 LOAD ACK、LOAD 自身 send→ACK、FCALL 自身 send→ACK；主 `first_use_cost_ns` 从构造计到 FCALL ACK。首次 EVAL/PING 计至对应 ACK。没有首 ACK 前的 SET、脚本、函数或 catalog 预热。
 
-事前审查发现 `/proc` 和 JSON/histogram 观测会夹进冷链，已在任何采样前修正：cold 的 open/first/business_first 仅保留轻量 monotonic/CPU 边界，内存字段为 null，明确 `deferred_until_business_ack`。cold lifecycle 初始内存也为 null，标记 `initial_snapshot_deferred_until_business_ack`；cold TCP ready 的原 `/proc` 字段为 null，不做该次探针。只有最终业务 ACK 后的 `cold_after_memory={observed_ns,memory}` 才记录第一次 RSS/PSS/threads，真实时间不得早于 ACK 或晚于 verify 开始。其他阶段不能使用该例外；这些延后数据不能称为构造或 ready 时的内存。
+事前审查发现 `/proc` 和 JSON/histogram 观测会夹进冷链，已在任何采样前修正：cold 的 open/first/business_first 仅保留轻量 monotonic/CPU 边界，内存字段为 null，明确 `deferred_until_business_ack`。cold lifecycle 初始内存也为 null，标记 `initial_snapshot_deferred_until_business_ack`；cold TCP ready 的原 `/proc` 字段为 null，不做该次探针。只有最终业务 ACK 后的 `cold_after_memory={observed_ns,memory}` 才记录第一次 RSS/PSS/threads，真实时间不得早于 ACK/最后 quiet phase 的冻结结束，或晚于 verify 开始。其他阶段不能使用该例外；这些延后数据不能称为构造或 ready 时的内存。
 
 JSON、histogram、预分配、观测和正常关闭成本仍在 driver lifecycle/complete-cell 总账内。Cold 只报告每次实际样本、配对 median/min/max 与六 block median，**不估计 Cold P99**。
 
@@ -96,7 +100,7 @@ python3 tools/redis_compat/lua_demand_analyze.py \
   --output /path/to/audit/demand-comparison.json
 ```
 
-单独 AA 也可审计；只有其全部门通过才能放行 AB。双面板复核 AA/AB 时序、同一 parent ELF、同一私有收据和全局预算。该 measurement auditor 核实际构建/门的身份收据，但不声称重新 hash ELF 本体；实际 ELF/rlib 均上传，由独立源码/字节审计闭合。
+单独 AA 也可审计；只有其全部门通过才能放行 AB。双面板复核 AA/AB 时序、同一 parent ELF、同一私有收据和全局预算。AA 主门同时要求总配对中位数与两个先后顺序分组中位数全部合格。该 measurement auditor 核实际构建/门的身份收据，但不声称重新 hash ELF 本体；实际 ELF/rlib 均上传，由独立源码/字节审计闭合。
 
 轻量反证控制：
 

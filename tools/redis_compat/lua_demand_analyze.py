@@ -77,7 +77,7 @@ def canonical_sha(value):
 def load_protocol(path=PROTOCOL_PATH):
     p = read_json(path)
     require(p.get('schema') == 'pr158.lua-demand-protocol.v1', 'unsupported demand protocol schema')
-    for key in ('parent_commit', 'parent_tree', 'candidate_commit', 'candidate_tree'):
+    for key in ('parent_commit', 'parent_tree', 'candidate_commit', 'candidate_tree', 'production_base', 'production_base_tree'):
         require(isinstance(p.get(key), str) and re.fullmatch('[0-9a-f]{40}', p[key]) is not None,
                 'frozen source SHA required: ' + key)
     gate = p['required_correctness_gate']
@@ -488,7 +488,7 @@ def proc_memory(smaps, status, pid):
 
 
 def validate_server(value, cold=False):
-    require(value['normal_shutdown'] is True and value['exit_code'] == 0
+    require(value['normal_shutdown'] is True and type(value['exit_code']) is int and value['exit_code'] == 0
             and value['status'] == 'closed' and value['shutdown_eof'] is True
             and value['shutdown_reply_hex'] == '' and not value.get('forced_kill', False),
             'server did not close normally')
@@ -501,8 +501,8 @@ def validate_server(value, cold=False):
     times = [integer(value[key], 'server ' + key) for key in
              ('before_spawn_ns', 'after_spawn_ns', 'ready_ns', 'before_shutdown_ns', 'closed_ns')]
     require(times == sorted(times), 'server lifecycle chronology differs')
-    require(value['spawn_to_stdout_ready_ns'] == times[2] - times[0]
-            and value['shutdown_ns'] == times[4] - times[3], 'server durations differ')
+    require(integer(value['spawn_to_stdout_ready_ns'], 'server readiness duration') == times[2] - times[0]
+            and integer(value['shutdown_ns'], 'server shutdown duration') == times[4] - times[3], 'server durations differ')
     require(reply(value['shutdown_request_hex'], 'shutdown request') == [b'SHUTDOWN', b'NOW'],
             'server shutdown command differs')
     if cold:
@@ -604,7 +604,8 @@ def validate_result(row, result, p, reopen_result=None):
         else:
             require('business_first_request' not in result, 'undeclared first business request')
         observed = result['cold_after_memory']
-        stamp = integer(observed['observed_ns'], 'deferred cold memory time', business_ack)
+        frozen_end = raw['business_first' if workload == 'demand_cold_function' else 'first']['end_ns']
+        stamp = integer(observed['observed_ns'], 'deferred cold memory time', max(business_ack, frozen_end))
         require(stamp <= raw['verify']['start_ns'], 'cold memory was not observed before verification')
         memory(observed['memory'], path)
         origin = constructor if path == 'embedded' else integer(row['server']['before_spawn_ns'], 'server construction start')
@@ -851,7 +852,7 @@ def paired(rows, values, p, comparison, inventory=None):
         key = (tuple(row[field] for field in CASE_FIELDS), row['block'], row['rep'], row['role'])
         if key in groups:
             duplicates.add(key)
-        groups[key] = (row['cell'], value)
+        groups[key] = (row['cell'], value, row['order'])
     result = []
     for case in inventory:
         repetitions = p['families'][case['family']]['repetitions']
@@ -861,18 +862,23 @@ def paired(rows, values, p, comparison, inventory=None):
             for rep in range(repetitions):
                 pair = {'block': block, 'rep': rep, 'pair_index': block * repetitions + rep, 'complete': True}
                 selected = {}
+                orders = {}
                 for role in ('parent', 'peer'):
                     key = (case_key, block, rep, role)
                     found = groups.get(key)
                     pair[role + '_cell'] = None if found is None else found[0]
+                    orders[role] = None if found is None else found[2]
                     selected[role] = None if found is None or found[1] is None else found[1]['metrics']
                     if selected[role] is None or key in duplicates:
                         pair['complete'] = False
                 if pair['complete']:
+                    require(set(orders.values()) == {0, 1}, 'pair has invalid execution order')
+                    pair['first_role'] = 'parent' if orders['parent'] == 0 else 'peer'
                     require(selected['parent'].keys() == selected['peer'].keys(), 'paired metric inventory differs')
                     pair['ratios'] = {key: ratio(selected['peer'][key], value)
                                       for key, value in selected['parent'].items()}
                 else:
+                    pair['first_role'] = None
                     pair['ratios'] = None
                 pairs.append(pair)
         complete = all(pair['complete'] for pair in pairs)
@@ -885,7 +891,12 @@ def paired(rows, values, p, comparison, inventory=None):
                 for block in range(6):
                     observed = [pair['ratios'][key] for pair in pairs if pair['block'] == block]
                     blocks.append(statistics.median(observed) if all(x is not None for x in observed) else None)
-                statistics_[key] = {'median': statistics.median(observations) if defined else None,
+                strata = {}
+                for role in ('parent', 'peer'):
+                    values_ = [pair['ratios'][key] for pair in pairs if pair['first_role'] == role]
+                    strata[role + '_first'] = {'pairs': len(values_),
+                        'median_peer_over_parent': statistics.median(values_) if values_ and all(x is not None for x in values_) else None}
+                statistics_[key] = {'order_strata': strata, 'median': statistics.median(observations) if defined else None,
                                     'min': min(observations) if defined else None,
                                     'max': max(observations) if defined else None,
                                     'undefined_pairs': sum(value is None for value in observations),
@@ -894,8 +905,20 @@ def paired(rows, values, p, comparison, inventory=None):
         if comparison == 'AA':
             for key, tolerance in p['families'][case['family']]['primary_AA_gates'].items():
                 median = statistics_.get(key, {}).get('median')
+                strata = {}
+                expected_pairs = p['pairing']['AA_order_strata']['pairs_per_group'][case['family']]
+                for role in ('parent_first', 'peer_first'):
+                    observed = statistics_.get(key, {}).get('order_strata', {}).get(role, {})
+                    amount = observed.get('pairs', 0)
+                    value_ = observed.get('median_peer_over_parent')
+                    strata[role] = {'pairs': amount, 'expected_pairs': expected_pairs,
+                        'median_peer_over_parent': value_, 'lower': 1 - tolerance, 'upper': 1 + tolerance,
+                        'passed': complete and amount == expected_pairs and value_ is not None
+                        and 1 - tolerance <= value_ <= 1 + tolerance}
+                overall_passed = complete and median is not None and 1 - tolerance <= median <= 1 + tolerance
                 gates[key] = {'median_peer_over_parent': median, 'lower': 1 - tolerance, 'upper': 1 + tolerance,
-                              'passed': complete and median is not None and 1 - tolerance <= median <= 1 + tolerance}
+                              'overall_passed': overall_passed, 'order_strata': strata,
+                              'passed': overall_passed and all(value_['passed'] for value_ in strata.values())}
         result.append({'case': case, 'complete': complete, 'pairs': pairs, 'ratio_statistics': statistics_,
                        'aa_metrics': gates, 'aa_passed': all(item['passed'] for item in gates.values()) if gates else None,
                        'statistical_unit': 'six time blocks; 24 cold/activation pairs are not assumed IID',
@@ -983,6 +1006,39 @@ def server_command(server, row, identity, cpus):
                 'server did not use its declared fresh data root')
 
 
+def validate_private_receipt(receipt, p):
+    expected = p['required_correctness_gate']
+    require(receipt['source_sha'] == p['candidate_commit'] and receipt['source_tree'] == p['candidate_tree']
+            and receipt['status'] == 'complete', 'private correctness receipt does not accept exact candidate')
+    positives = receipt['positive_results']
+    require(len(positives) == expected['positive_exact_count'] == 11
+            and [item['exact'] for item in positives] == expected['positive_exacts']
+            and all(item['passed'] is True and 'error' not in item for item in positives),
+            'private correctness positive exact inventory/pass differs')
+    require(receipt['negative_result']['expected_failure'] is True
+            and receipt['negative_result']['marker'] == expected['negative_marker'],
+            'private STOPPED counterfactual did not fail as declared')
+    for name in ('source_inputs_match_after_normal_build', 'restored_inputs_match', 'final_inputs_match',
+                 'shutdown_source_restored'):
+        require(receipt[name] is True, 'private correctness inputs were not restored: ' + name)
+    changed = receipt['negative_source']
+    require(changed['path'] == expected['negative_source_path']
+            and integer(changed['normal']['bytes'], 'normal shutdown source bytes')
+            - integer(changed['negative']['bytes'], 'negative shutdown source bytes') == expected['negative_removed_bytes'] == 98
+            and sha(changed['normal']['sha256']) != sha(changed['negative']['sha256']),
+            'private counterfactual changed another source boundary')
+    normal, negative = receipt['normal_binary'], receipt['negative_binary']
+    require(sha(normal['sha256']) != sha(negative['sha256'])
+            and normal['runtime_libraries'] == negative['runtime_libraries'],
+            'private normal/negative ELF or unchanged runtime identity differs')
+    for binary in (normal, negative):
+        codegen = binary['actual_codegen']
+        require(all(codegen['flags'].get(key) == value for key, value in
+                    {'opt-level': '3', 'lto': 'thin', 'codegen-units': '1', 'debuginfo': '1'}.items())
+                and sorted(codegen['features']) == sorted(p['build']['expected_features']['nazo-state-server']),
+                'private actual native profile/features differ')
+
+
 def execution_envelope(folder, meta, p):
     manifest = read_json(folder.parent / 'manifest.json')
     require(manifest['protocol'] == p, 'coordinator used another protocol')
@@ -1004,11 +1060,13 @@ def execution_envelope(folder, meta, p):
     require(gate['sha256'] == p['required_correctness_gate']['receipt_sha256'], 'private correctness receipt changed')
     receipt = read_json(folder.parent / 'private-correctness-receipt.json')
     require(file_digest(folder.parent / 'private-correctness-receipt.json') == gate['sha256']
-            and receipt == gate['receipt'] and receipt['source_sha'] == p['candidate_commit']
-            and receipt['source_tree'] == p['candidate_tree'] and receipt['passed'] is True,
-            'private correctness receipt does not accept exact candidate')
+            and receipt == gate['receipt'], 'private correctness receipt does not accept exact original bytes')
+    validate_private_receipt(receipt, p)
     proof = manifest['source_proof']
     require(proof['verified'] is True, 'source/profile proof absent')
+    production = proof['production_base']
+    require(production['verified'] is True and production['commit'] == p['production_base']
+            and production['tree'] == p['production_base_tree'], 'original production/common-parent source proof differs')
     for role in ('parent', 'candidate'):
         require(proof['roles'][role]['commit'] == p[role + '_commit']
                 and proof['roles'][role]['tree'] == p[role + '_tree'], 'coordinator source proof changed')
@@ -1121,7 +1179,7 @@ def audit(folder, p, derived_output=None):
                               for role, identity in meta['identities'].items()},
             'cases': summaries, 'observations': observations,
             'aa_gate': {'ab_allowed': valid and not failures, 'failed_cases': failures,
-                        'policy': 'All 54 cases/all six blocks before any AB; original same-ELF pairs; no retries or threshold changes.'}
+                        'policy': 'All 54 cases/all six blocks before any AB; overall and both execution-order strata medians must pass unchanged bounds; original same-ELF pairs; no retries.'}
                        if meta['comparison'] == 'AA' else None,
             'methods': {'quantile': 'nearest rank ceil(N*p/100); all exact integer-ns frequencies retained or reconstructible from raw arrivals',
                         'pair_summary': 'all 6/24 within-pair ratios, six block medians, median/min/max; no IID assumption or bootstrap',
