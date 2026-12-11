@@ -1,0 +1,1989 @@
+{
+  "build_cost": {
+    "actual_anchor": "Initial Write main cargo 60.915s, 1,095,400 KiB GNU time max RSS; 7b cargo 710.241s, 9,183,036 KiB. Large 7b cargo 831.808s, 9,134,304 KiB. Each leaf and parent requires its own actual build, so these are capacity anchors, not promised compile times.",
+    "commands_driver_compilations": 8,
+    "distinct_product_shas": 7,
+    "estimate": "Eight independent jobs require sixteen full service lib+bin builds. Full-composition arms may each take roughly 12-14 minutes on these observed runners; allow roughly 24-28 minutes of product compilation per job plus drivers/recovery/measurement, within unchanged 14,400s budgets. Do not equate this forecast with measured candidate build cost.",
+    "native_driver_compilations": 16,
+    "product_arm_cargo_invocations": 16,
+    "recovery_oracle_compilations": 8,
+    "recovery_sigkill_cases": 768,
+    "repeated_arm_builds_beyond_unique_shas": 9,
+    "shared_wire_compilations": 8,
+    "source_compile_reuse": "Each job reuses unchanged third-party dependency artifacts between arms but cleans all first-party packages. No cross-job first-party/ELF reuse.",
+    "studies": 8
+  },
+  "frozen_runner_unchanged": {
+    "contracts.py": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb",
+    "driver.rs": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185",
+    "framework.py": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd",
+    "measurement.py": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7",
+    "process_metrics.py": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505",
+    "sync_group_recovery.rs": "c6474a73eaa13f31009db5dff90af3cb87d0395912f6016ca16bbdc9e33e7610",
+    "test_controls.py": "9282094cfc1002883091c8e3c946905a05ee0018b94ab249df81efa8c34ddadb",
+    "test_framework.py": "13537720f195749b4dc36a0d930c408a8101c1c902e4482eb75f15f27df535c5"
+  },
+  "grouping": {
+    "choice": "One immutable eight-job matrix on a new exact tool branch; every job runs the unchanged framework once.",
+    "current_ref_not_modified": true,
+    "matrix_order": "owner-reuse and thread-cpu entries first for review priority; actual runner scheduling order is not guaranteed.",
+    "one_study_per_independent_runner": true,
+    "profile_fallback": false,
+    "reason": "Avoid a new cross-panel build cache or a combined-plan runner while preserving each study own AA calibration, source path and build provenance.",
+    "warning": "The frozen workflow concurrency key is github.ref; do not enqueue eight dispatches to one ref, since pending runs would not be independent."
+  },
+  "initial_global_head": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "initial_global_run": 48827667082,
+  "local_full_plans": "/workspace/scratch/4c5a7b71e4be/global-leaf-source-plans",
+  "negative_priors": [
+    {
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "decision": "Do not repeat that microdiagnostic. This candidate is included only to supply missing actual default-profile end-to-end Memory/API evidence; correctness does not imply a favorable performance direction.",
+      "disambiguation": "Unrelated to prior EngineSource/PersistedView owner and command-clock candidate/run 48786895760.",
+      "lines": "39-42",
+      "result": "Thread CPU clock vs getrusage: median paired CPU +10.14%, 5/5 adverse pairs.",
+      "scope": "Existing CPU API microdiagnostic, not end-to-end or tail evidence; earlier research has an environment-overlap qualification.",
+      "source": "research/pr158-performance/isolation-20261211/README.md"
+    }
+  ],
+  "pairs": [
+    {
+      "candidate": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "driver_public_signatures_identical_across_pair": true,
+      "id": "owner-reuse",
+      "parent": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "parent_is_ancestor": true,
+      "validation": "Static Git/manifests/signatures only; actual default-profile compilation and runtime identity still required by the unchanged runner."
+    },
+    {
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "driver_public_signatures_identical_across_pair": true,
+      "id": "thread-cpu",
+      "parent": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "parent_is_ancestor": true,
+      "validation": "Static Git/manifests/signatures only; actual default-profile compilation and runtime identity still required by the unchanged runner."
+    },
+    {
+      "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "driver_public_signatures_identical_across_pair": true,
+      "id": "accounting",
+      "parent": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "parent_is_ancestor": true,
+      "validation": "Static Git/manifests/signatures only; actual default-profile compilation and runtime identity still required by the unchanged runner."
+    },
+    {
+      "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "driver_public_signatures_identical_across_pair": true,
+      "id": "borrowed-reply",
+      "parent": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "parent_is_ancestor": true,
+      "validation": "Static Git/manifests/signatures only; actual default-profile compilation and runtime identity still required by the unchanged runner."
+    }
+  ],
+  "protocol": {
+    "ab_only_for_eligible_cell": true,
+    "all_aa_before_ab": true,
+    "all_process_cpu": true,
+    "checked_in_default_release": {
+      "codegen_units": 1,
+      "debug": 1,
+      "lto": "thin"
+    },
+    "durable_large_followup": "Only candidates with supported direction across these complete Memory/API panels proceed to necessary durable/large coverage and then final composition; no isolated ratio is final-composition acceptance.",
+    "existing_full_panels": true,
+    "p99_below_10000_batches": "descriptive only",
+    "pairs_per_phase": 4,
+    "retain_all_adverse_pairs": true,
+    "retries": false
+  },
+  "publication_base": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+  "publication_branch": "research/pr158-session-a-global-default-leaf-screen-20261211",
+  "runs": [
+    {
+      "budget_seconds": 14400,
+      "candidate": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "cells": 22,
+      "comparison": "paired-native-tcp",
+      "id": "owner-reuse-memory",
+      "nominal_timed_seconds_if_all_eligible": 1760.0,
+      "paired_baseline": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "rows_if_all_eligible": 352,
+      "segment": "memory",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+          "tree": "ab027c27e52e498aec1a7ab249a4bcc3b5ae7a06"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+          "tree": "1d541b060ad7697a20bd76bddab23be7e8f0980e"
+        }
+      },
+      "static_plan_sha256": "6d6680a93dc793c634b4fc132a113010d70c69224af158a74fff1cd4062749c9"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "cells": 6,
+      "comparison": "paired-commands-request",
+      "id": "owner-reuse-api",
+      "nominal_timed_seconds_if_all_eligible": 352.0,
+      "paired_baseline": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "rows_if_all_eligible": 96,
+      "segment": "api",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+          "tree": "ab027c27e52e498aec1a7ab249a4bcc3b5ae7a06"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+          "tree": "1d541b060ad7697a20bd76bddab23be7e8f0980e"
+        }
+      },
+      "static_plan_sha256": "c03c0abcceabfcf8c2128ecb1328876b241fedfa8562b90e1361d5c8e9264269"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "cells": 22,
+      "comparison": "paired-native-tcp",
+      "id": "thread-cpu-memory",
+      "nominal_timed_seconds_if_all_eligible": 1760.0,
+      "paired_baseline": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "rows_if_all_eligible": 352,
+      "segment": "memory",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+          "tree": "f7aee29e3ad6d5902eddc9b96eca4b1ab1ba75f2"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+          "tree": "8e463fec81ba945c2a8b2a8f8f22cad0ccf00153"
+        }
+      },
+      "static_plan_sha256": "ff63981d965bede7cc9741d5c4aaebd3b82855a114fa2003adf6ef4838c3e103"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "cells": 6,
+      "comparison": "paired-commands-request",
+      "id": "thread-cpu-api",
+      "nominal_timed_seconds_if_all_eligible": 352.0,
+      "paired_baseline": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "rows_if_all_eligible": 96,
+      "segment": "api",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+          "tree": "f7aee29e3ad6d5902eddc9b96eca4b1ab1ba75f2"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+          "tree": "8e463fec81ba945c2a8b2a8f8f22cad0ccf00153"
+        }
+      },
+      "static_plan_sha256": "d6526208c03d934b0d434ec0cb6a7d89a48a64dabd38084eab3cfdb3e1a6a798"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "cells": 22,
+      "comparison": "paired-native-tcp",
+      "id": "accounting-memory",
+      "nominal_timed_seconds_if_all_eligible": 1760.0,
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "rows_if_all_eligible": 352,
+      "segment": "memory",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+          "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+          "tree": "1b5364076a52758b036973e763cc3ff1b155d315"
+        }
+      },
+      "static_plan_sha256": "5acc0bc3dd8a4a8e025754c3e077141c9e77eca7f62afb0f8a16a0a289eb6cf6"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "cells": 6,
+      "comparison": "paired-commands-request",
+      "id": "accounting-api",
+      "nominal_timed_seconds_if_all_eligible": 352.0,
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "rows_if_all_eligible": 96,
+      "segment": "api",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+          "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+          "tree": "1b5364076a52758b036973e763cc3ff1b155d315"
+        }
+      },
+      "static_plan_sha256": "625cbebf1b4ca236ac23d34e9bc5a81f414c2bade2150183aa8ed902062a0c87"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "cells": 22,
+      "comparison": "paired-native-tcp",
+      "id": "borrowed-reply-memory",
+      "nominal_timed_seconds_if_all_eligible": 1760.0,
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "rows_if_all_eligible": 352,
+      "segment": "memory",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+          "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+          "tree": "2b0874bd2cc07107e174bcfb86b78c3698d37780"
+        }
+      },
+      "static_plan_sha256": "ed0bbd305fb9d4ae2bb1261615425ff8f7dbe4ee8053f302074028ffc8712a6e"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "cells": 6,
+      "comparison": "paired-commands-request",
+      "id": "borrowed-reply-api",
+      "nominal_timed_seconds_if_all_eligible": 352.0,
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "rows_if_all_eligible": 96,
+      "segment": "api",
+      "source_contracts": {
+        "baseline": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+          "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+        },
+        "candidate": {
+          "checked_in_release_profile": {
+            "codegen-units": 1,
+            "debug": 1,
+            "lto": "thin"
+          },
+          "default_capabilities": [
+            "cluster",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "features": {
+            "core": [
+              "fixed-clock",
+              "json",
+              "key-watch",
+              "persistence",
+              "probabilistic",
+              "replication",
+              "search",
+              "timeseries",
+              "vector"
+            ],
+            "server": [
+              "cluster",
+              "default",
+              "json",
+              "lua",
+              "probabilistic",
+              "replication",
+              "search",
+              "sentinel",
+              "timeseries",
+              "vector"
+            ]
+          },
+          "manifests": [
+            {
+              "blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+              "bytes": 3586,
+              "path": "Cargo.toml",
+              "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+            },
+            {
+              "blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+              "bytes": 2008,
+              "path": "crates/nazo-state-server/Cargo.toml",
+              "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+            }
+          ],
+          "sha": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+          "tree": "2b0874bd2cc07107e174bcfb86b78c3698d37780"
+        }
+      },
+      "static_plan_sha256": "a13e390d57060fde4306d958b02e05f548c8da910d9ab9eaf1fd12da87855014"
+    }
+  ],
+  "schema": "pr158-independent-default-leaf-screen-v1",
+  "static_api_contracts": {
+    "3481376b639b873f18705ef82657bb5cc13c8dfd": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "4d754d26e6f6eca4413bed81aa8cdef7223c5d93": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "55f49c7a688c99c9a55ed4b89fd6ca985b916749": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "8d74bc7f29a14ecb51203c5e14297300d0f29631": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "9015d14d34580386dd58408441b6ca4ff5c0bc8f": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "e2bdf516a56862c7798bd9b96a7ad15668a1517a": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "303e1e84622045cd009f58183de711ce3ddaf3b496f350dd0e2c00cd5552f607"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    },
+    "f0e607e983cf6d8323ff25f985e1a12676bfd72a": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "blob": "a8c5690dfff3a774623abc5fb2489b18753c94f8",
+        "required_signatures_sha256": "5d6f36dc6664a603608b7098c6576814ec5911ae1010d12715365aa91083d237",
+        "signatures": {
+          "command": [
+            "pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>>"
+          ],
+          "connect": [
+            "pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a>"
+          ],
+          "memory": [
+            "pub fn memory(store: &'a ByteStore) -> Self"
+          ],
+          "request": [
+            "pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>>"
+          ],
+          "sync": [
+            "pub fn sync(store: &'a DurableStore) -> Self"
+          ],
+          "write": [
+            "pub fn write(store: &'a WriteStore) -> Self"
+          ]
+        },
+        "source_sha256": "4b0fe45659153858bbacf4dfef621b52889a2dd1046e9ebf87b6cbf71ce82e69"
+      },
+      "src/byte_memory/mod.rs": {
+        "blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "required_signatures_sha256": "bcb443b3190776a47091250cfdddeb35509e9c16b0ec31f16bcb2e1295c52b9e",
+        "signatures": {
+          "new": [
+            "pub fn new(n: usize) -> Self"
+          ]
+        },
+        "source_sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/clock.rs": {
+        "blob": "b002cf1f34563d1d73674f562278171cc568a4c9",
+        "required_signatures_sha256": "94e5a20f0d63e2c505f403038380a5fcbdc28a4254b089c5df1c539b7695b93d",
+        "signatures": {
+          "new": [
+            "pub fn new() -> Self"
+          ]
+        },
+        "source_sha256": "d4f6033d5ec819bd8da5d0856f929499d02a97a6d971468567db5f55169005b9"
+      },
+      "src/durable.rs": {
+        "blob": "8ba5e7c6de170304f0875685f7acebc6f28f28e1",
+        "required_signatures_sha256": "83ea85633bdd5042f66eb0233e5f9d5ba7af87513cb398787b8bae0e74963f61",
+        "signatures": {
+          "open_with_shards_and_clock": [
+            "pub fn open_with_shards_and_clock( path: impl AsRef<Path>, shards: usize, clock: crate::FixedClock, ) -> io::Result<Self>"
+          ]
+        },
+        "source_sha256": "77559f69195a2ca00847c79fc895973a62a04d5c3b32fd40df5c214c0f87d9e3"
+      },
+      "src/native/hash.rs": {
+        "blob": "6a51afd4517ca54b74f4453ecae90086ec0636f3",
+        "required_signatures_sha256": "fa349f43b451ce58279b004d4d81b9d1e9614a7b47146aa7397d5e22a546b8be",
+        "signatures": {
+          "hget": [
+            "pub fn hget(&self, key: &[u8], field: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "hset": [
+            "pub fn hset(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "ebe31d0a7e5e3a413ba134ac55456778dd07af4cda69b3af25b26bc067851012"
+      },
+      "src/native/list.rs": {
+        "blob": "38ca451033bc8bfa37d52f936a3dbf5c44ff67e5",
+        "required_signatures_sha256": "c5e8e60c01b12e9606da9455cb9ad6dd8ef554e5774a5fe3f74357a0f5cfd33f",
+        "signatures": {
+          "lpush": [
+            "pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ],
+          "lrange": [
+            "pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>>"
+          ],
+          "rpop": [
+            "pub fn rpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "rpush": [
+            "pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize>"
+          ]
+        },
+        "source_sha256": "4ca62fb7243d256c0102724a2fd7a07f8ed824c3c437be359c3ab685280c43ef"
+      },
+      "src/native/mod.rs": {
+        "blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "required_signatures_sha256": "3b34132b16056b4307760d62d2bad4b10ce47d9c9d953ff63dce5fb8ca474f71",
+        "signatures": {
+          "del": [
+            "pub fn del(&self, key: &[u8]) -> io::Result<bool>"
+          ],
+          "get": [
+            "pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>"
+          ],
+          "new": [
+            "pub fn new(backend: B) -> Self"
+          ],
+          "set": [
+            "pub fn set(&self, key: &[u8], value: &[u8]) -> io::Result<()>"
+          ]
+        },
+        "source_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/string.rs": {
+        "blob": "98385a40a3f1d87a481f1ece8d4f48ed38334bde",
+        "required_signatures_sha256": "ff925f6f1da16d141cc030021c657fdef0554ec09762a207072e71d793ad54b4",
+        "signatures": {
+          "set_nx": [
+            "pub fn set_nx(&self, key: &[u8], value: &[u8]) -> io::Result<bool>"
+          ]
+        },
+        "source_sha256": "f44813b3e6a6d902ef078ae7987b4cfc25e30500cdf10102567af8f8d702e31d"
+      }
+    }
+  },
+  "tests": "Only static make_plan/source checks performed for this plan; no product build or performance execution."
+}

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15285,
-      "sha256": "3241406619e3dfb45ed5bd201a4aaebee4a0e7a408c18e2a457665a47ce3f82c"
+      "bytes": 15354,
+      "sha256": "5b7c202a8dc30104248adb4e8a130eace98c7c2537c11f4d38a5b64e5a5d12f6"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -2000,6 +2000,10 @@
     "docs/convergence/pr158-session-a-20261211/ci-fcc83e9.json": {
       "bytes": 3493,
       "sha256": "ba1e5ca14772e629a73514da1e357709c2b2901eb01321e2dae59e4d4a6dba32"
+    },
+    "docs/convergence/pr158-session-a-20261211/global-leaf-screen-plan.json": {
+      "bytes": 72448,
+      "sha256": "2d4ba424a25569e536c408c2a15c6090433c23ca1a07bc86de0aa0b6bfe13abd"
     },
     "docs/convergence/pr158-session-a-20261211/publication-073d.json": {
       "bytes": 1824,
@@ -10746,8 +10750,8 @@
       "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
     },
     "tools/research/pr158_global_performance/frozen-runs.json": {
-      "bytes": 1402,
-      "sha256": "ed6dfd1f4a55d2714c805fb80a8a137a29dcefe541e990a21353b76d37e2ad2f"
+      "bytes": 2676,
+      "sha256": "57c006ff0524da1f17e1a5e00d1c8c1ceb1aca0036a04f4ff7001e7322fb0080"
     },
     "tools/research/pr158_global_performance/global-performance.workflow.yml": {
       "bytes": 7807,

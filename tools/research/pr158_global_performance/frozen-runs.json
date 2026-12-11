@@ -1,47 +1,71 @@
 {
-  "schema": "pr158-global-default-v1",
-  "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-  "parameter_policy": "Frozen before the first actual product build or measurement. No result-dependent resampling, replacement or threshold change.",
+  "comparison_policy": "Four independent parent-to-leaf comparisons; exact candidate and paired baseline identities are specified per run.",
+  "parameter_policy": "These eight source-pair studies are frozen before their first execution. Reuse the published formal runner and its unchanged AA/AB, timing, CPU and retention contracts; no result-dependent resampling, replacement or threshold change.",
   "runs": [
     {
-      "id": "main-memory",
-      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-      "comparison": "main-native-tcp",
-      "segment": "memory",
-      "paired_baseline": "",
-      "budget_seconds": 14400
+      "budget_seconds": 14400,
+      "candidate": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "comparison": "paired-native-tcp",
+      "id": "owner-reuse-memory",
+      "paired_baseline": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "segment": "memory"
     },
     {
-      "id": "main-write",
-      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-      "comparison": "main-native-tcp",
-      "segment": "write",
-      "paired_baseline": "",
-      "budget_seconds": 14400
+      "budget_seconds": 14400,
+      "candidate": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "comparison": "paired-commands-request",
+      "id": "owner-reuse-api",
+      "paired_baseline": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "segment": "api"
     },
     {
-      "id": "main-sync",
-      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-      "comparison": "main-native-tcp",
-      "segment": "sync",
-      "paired_baseline": "",
-      "budget_seconds": 14400
+      "budget_seconds": 14400,
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "comparison": "paired-native-tcp",
+      "id": "thread-cpu-memory",
+      "paired_baseline": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "segment": "memory"
     },
     {
-      "id": "main-large",
-      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-      "comparison": "main-native-tcp",
-      "segment": "large",
-      "paired_baseline": "",
-      "budget_seconds": 14400
+      "budget_seconds": 14400,
+      "candidate": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "comparison": "paired-commands-request",
+      "id": "thread-cpu-api",
+      "paired_baseline": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "segment": "api"
     },
     {
-      "id": "original-api",
-      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-      "comparison": "pr-commands-request",
-      "segment": "api",
-      "paired_baseline": "",
-      "budget_seconds": 14400
+      "budget_seconds": 14400,
+      "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "comparison": "paired-native-tcp",
+      "id": "accounting-memory",
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "segment": "memory"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "comparison": "paired-commands-request",
+      "id": "accounting-api",
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "segment": "api"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "comparison": "paired-native-tcp",
+      "id": "borrowed-reply-memory",
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "segment": "memory"
+    },
+    {
+      "budget_seconds": 14400,
+      "candidate": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "comparison": "paired-commands-request",
+      "id": "borrowed-reply-api",
+      "paired_baseline": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "segment": "api"
     }
-  ]
+  ],
+  "schema": "pr158-global-default-v1"
 }

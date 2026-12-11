@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - research/pr158-session-a-global-default-20261211
+      - research/pr158-session-a-global-default-leaf-screen-20261211
   pull_request:
   workflow_dispatch:
 
