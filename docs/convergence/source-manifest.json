@@ -25,6 +25,10 @@
       "bytes": 2375,
       "sha256": "a1f47c4753ec283be4e1644745ad66ce586d360e86dd119226ff31912b2f2b70"
     },
+    ".github/workflows/pr158-bootstrap-ci-measure-r2.yml": {
+      "bytes": 2375,
+      "sha256": "65f414300908db5a0b5673fb699f37cf4f408bdca80ebb69980d9808f4788d36"
+    },
     ".github/workflows/pr158-service-artifacts-ubuntu2404.yml": {
       "bytes": 2815,
       "sha256": "3acce96ee66d269150ec7a70137158525b23f22973ae1031245c5b27004192a4"
@@ -9756,6 +9760,58 @@
     "tools/research/pr158_bootstrap_ci_measure_r1/source-receipt.json": {
       "bytes": 2854,
       "sha256": "a375a22ff548cb751e7b2109191c098d732c569edc9bd26d4506553740e1e687"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/PLAN.md": {
+      "bytes": 4780,
+      "sha256": "0eeab4c5d51e06ee948e2638ee4ce44a65caaa5fd0864d8a33bfa07c12978738"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/author-static-proof.json": {
+      "bytes": 2432,
+      "sha256": "1eca1a42e2e3bd004c1b9db9f487522f03002f4edd4a54e5b6a3a84f38d28f66"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/cases.json": {
+      "bytes": 4266,
+      "sha256": "6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/ci-measure.py": {
+      "bytes": 28864,
+      "sha256": "39468d067ef926287720ca668a8a4da23ce268f3b4e59a654e5cc00c5110c285"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/ci-measure.py.patch": {
+      "bytes": 8514,
+      "sha256": "314c996f4a430cde89d610697cf6511e6691e52ca989b9ec25d500083c1f27b7"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/measurement-sources.json": {
+      "bytes": 174,
+      "sha256": "c97fbc252d680fe5d4cdd1a0ab97caa81db6910cc34a657d73060329f8fa8926"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/pr158-bootstrap-ci-measure-r2.yml": {
+      "bytes": 2375,
+      "sha256": "65f414300908db5a0b5673fb699f37cf4f408bdca80ebb69980d9808f4788d36"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/pr158-bootstrap-ci-measure-r2.yml.patch": {
+      "bytes": 1471,
+      "sha256": "4745a4b88c81697e8d2afbe5a8870616f64e6065831737a35d64551e322dc6b6"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/r3-required-hashes.json": {
+      "bytes": 1186,
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/run.py": {
+      "bytes": 26263,
+      "sha256": "f9abf505d51834adab6464bffc8427a98769585c074d2978b6618b6e87c4127a"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/run.py.patch": {
+      "bytes": 5077,
+      "sha256": "0495ec1a035663796a28ecd4133112a54b5293df39a7483e7ac25d9dd093d99a"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/service_launch.py": {
+      "bytes": 5743,
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r2/source-receipt.json": {
+      "bytes": 2901,
+      "sha256": "44b43f61e580bf86fd5b22452a9831d69de6fa05847f18de85f3702e0d71be0a"
     },
     "tools/research/pr158_service_build_r3/PLAN.md": {
       "bytes": 16855,

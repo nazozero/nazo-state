@@ -1,0 +1,38 @@
+--- prior/pr158-bootstrap-ci-measure-r2.yml
++++ r2/pr158-bootstrap-ci-measure-r2.yml
+@@ -4,7 +4,7 @@
+     "workflow_dispatch": {},
+     "push": {
+       "branches": [
+-        "research/pr158-bootstrap-measure-reset2-r1"
++        "research/pr158-bootstrap-measure-reset2-r2"
+       ]
+     }
+   },
+@@ -13,7 +13,7 @@
+     "actions": "read"
+   },
+   "concurrency": {
+-    "group": "pr158-bootstrap-measure-reset2-r1",
++    "group": "pr158-bootstrap-measure-reset2-r2",
+     "cancel-in-progress": false
+   },
+   "jobs": {
+@@ -57,7 +57,7 @@
+         },
+         {
+           "name": "Measure fixed 144-cell Memory panel on this new CI host",
+-          "run": "python3 tools/research/pr158_bootstrap_ci_measure_r1/ci-measure.py --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --private ci-private --output ci-results",
++          "run": "python3 tools/research/pr158_bootstrap_ci_measure_r2/ci-measure.py --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --private ci-private --output ci-results",
+           "if": "always() && !cancelled()"
+         },
+         {
+@@ -65,7 +65,7 @@
+           "if": "always()",
+           "uses": "actions/upload-artifact@v4",
+           "with": {
+-            "name": "pr158-bootstrap-ci-measure-reset2-r1-${{ github.run_id }}",
++            "name": "pr158-bootstrap-ci-measure-reset2-r2-${{ github.run_id }}",
+             "path": "ci-results",
+             "if-no-files-found": "warn",
+             "compression-level": 6,

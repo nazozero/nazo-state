@@ -1,0 +1,182 @@
+{
+  "version": "pr158-lua-recovery-r1",
+  "note": "Case definitions only, not executed cells. Multiply by declared roles and blocks. Compute uses one ordinary setup key but zero Lua keys/ARGV/bridge calls.",
+  "cases": [
+    {
+      "id": "tcp_memory_eval_read_k1_v32_p16",
+      "surface": "tcp",
+      "mode": "memory",
+      "method": "eval",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp_memory_evalsha_set_value_k1_v32_p16",
+      "surface": "tcp",
+      "mode": "memory",
+      "method": "evalsha",
+      "workload": "set_value",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp_memory_fcall_read_k1_v32_p16",
+      "surface": "tcp",
+      "mode": "memory",
+      "method": "fcall",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp4_memory_eval_read_k1_v32_p16",
+      "surface": "tcp4",
+      "mode": "memory",
+      "method": "eval",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp4_memory_evalsha_set_value_k1_v32_p16",
+      "surface": "tcp4",
+      "mode": "memory",
+      "method": "evalsha",
+      "workload": "set_value",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp4_memory_fcall_read_k1_v32_p16",
+      "surface": "tcp4",
+      "mode": "memory",
+      "method": "fcall",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "commands_memory_eval_read_k1_v32_p16",
+      "surface": "commands",
+      "mode": "memory",
+      "method": "eval",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "commands_memory_evalsha_set_value_k1_v32_p16",
+      "surface": "commands",
+      "mode": "memory",
+      "method": "evalsha",
+      "workload": "set_value",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "commands_memory_fcall_read_k1_v32_p16",
+      "surface": "commands",
+      "mode": "memory",
+      "method": "fcall",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "request_memory_eval_read_k1_v32_p16",
+      "surface": "request",
+      "mode": "memory",
+      "method": "eval",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "request_memory_evalsha_set_value_k1_v32_p16",
+      "surface": "request",
+      "mode": "memory",
+      "method": "evalsha",
+      "workload": "set_value",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "request_memory_fcall_read_k1_v32_p16",
+      "surface": "request",
+      "mode": "memory",
+      "method": "fcall",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp_memory_kv_read_k1_v32_p16",
+      "surface": "tcp",
+      "mode": "memory",
+      "method": "kv",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "tcp4_memory_kv_read_k1_v32_p16",
+      "surface": "tcp4",
+      "mode": "memory",
+      "method": "kv",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "commands_memory_kv_read_k1_v32_p16",
+      "surface": "commands",
+      "mode": "memory",
+      "method": "kv",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    },
+    {
+      "id": "request_memory_kv_read_k1_v32_p16",
+      "surface": "request",
+      "mode": "memory",
+      "method": "kv",
+      "workload": "read",
+      "keys": 1,
+      "key_bytes": 16,
+      "value_bytes": 32,
+      "pipeline": 16
+    }
+  ]
+}

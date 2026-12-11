@@ -1,0 +1,79 @@
+{
+  "connection_budget": "max(measured_clients + 1, len(service_cpus))",
+  "execution_claim": {
+    "ast_parsed": true,
+    "compiler": false,
+    "new_helper_imported_or_run": false,
+    "product": false,
+    "workload": false
+  },
+  "failure_independent_review": {
+    "bytes": 8013,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/bootstrap-ci-measure-r1-first-actual-independent-review/review.json",
+    "sha256": "8f5e8b10ec50a3a5afd705ea7c9b8b7a296938a4c00ff3e6fcd3b1bc7b264de0"
+  },
+  "files": {
+    "PLAN.md": {
+      "bytes": 4780,
+      "sha256": "0eeab4c5d51e06ee948e2638ee4ce44a65caaa5fd0864d8a33bfa07c12978738"
+    },
+    "author-static-proof.json": {
+      "bytes": 2432,
+      "sha256": "1eca1a42e2e3bd004c1b9db9f487522f03002f4edd4a54e5b6a3a84f38d28f66"
+    },
+    "cases.json": {
+      "bytes": 4266,
+      "sha256": "6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005"
+    },
+    "ci-measure.py": {
+      "bytes": 28864,
+      "sha256": "39468d067ef926287720ca668a8a4da23ce268f3b4e59a654e5cc00c5110c285"
+    },
+    "ci-measure.py.patch": {
+      "bytes": 8514,
+      "sha256": "314c996f4a430cde89d610697cf6511e6691e52ca989b9ec25d500083c1f27b7"
+    },
+    "measurement-sources.json": {
+      "bytes": 174,
+      "sha256": "c97fbc252d680fe5d4cdd1a0ab97caa81db6910cc34a657d73060329f8fa8926"
+    },
+    "pr158-bootstrap-ci-measure-r2.yml": {
+      "bytes": 2375,
+      "sha256": "65f414300908db5a0b5673fb699f37cf4f408bdca80ebb69980d9808f4788d36"
+    },
+    "pr158-bootstrap-ci-measure-r2.yml.patch": {
+      "bytes": 1471,
+      "sha256": "4745a4b88c81697e8d2afbe5a8870616f64e6065831737a35d64551e322dc6b6"
+    },
+    "r3-required-hashes.json": {
+      "bytes": 1186,
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    "run.py": {
+      "bytes": 26263,
+      "sha256": "f9abf505d51834adab6464bffc8427a98769585c074d2978b6618b6e87c4127a"
+    },
+    "run.py.patch": {
+      "bytes": 5077,
+      "sha256": "0495ec1a035663796a28ecd4133112a54b5293df39a7483e7ac25d9dd093d99a"
+    },
+    "service_launch.py": {
+      "bytes": 5743,
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    }
+  },
+  "independent_peer": "requested separately; not implied by author static proof",
+  "measured_clients_and_affinity_unchanged": true,
+  "original_failed_run": 48818552497,
+  "original_products_unchanged": true,
+  "original_r3_fourteen_files_unchanged": true,
+  "prior_r1_preserved": true,
+  "publication_base_options": [
+    "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+    "d5a1e452b00c0f62563fa3ef431997204db8a1ef (retains R1 failure lineage)"
+  ],
+  "publication_branch": "research/pr158-bootstrap-measure-reset2-r2",
+  "publication_directory": "tools/research/pr158_bootstrap_ci_measure_r2",
+  "schema": "pr158-bootstrap-ci-measure-source-r2",
+  "state": "frozen source only; not executed"
+}

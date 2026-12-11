@@ -1,0 +1,50 @@
+{
+  "cases_byte_equal": true,
+  "compiler_execution": false,
+  "download_artifact_steps_equal": true,
+  "helper_execution": false,
+  "original_r3_runner": {
+    "bytes": 24655,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/worktrees/helpers/tools/research/pr158_service_build_r3/run.py",
+    "sha256": "3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b"
+  },
+  "owned_supervisor_ast_identical_except_documentation": true,
+  "product_execution": false,
+  "r3_fourteen_actual_hashes_match": {
+    "PLAN.md": "85a8a15d20f8872ef317d05d86da6ac9c16f2a23d0da526c956ff69de5047514",
+    "build.py": "203c3290de5cc55c40402ebd462500829ebe7cb84d3d7475dd4d46346d9122b6",
+    "common.py": "9bb0cb71d0f7b3edff544199f27630cb97dec1409ed448b5fd5d6a2017697d41",
+    "compute.lua": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+    "driver.rs": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+    "frozen-originals.json": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+    "library.lua": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+    "panel.json": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+    "read.lua": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+    "run.py": "3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b",
+    "set_value.lua": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+    "smoke.json": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+    "summary.py": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+    "write_read.lua": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+  },
+  "review_scope": "Author static source/AST check, not a runtime gate or independent peer.",
+  "run_reversal_ast_exact": true,
+  "schema": "pr158-explicit-connection-r2-author-static-proof",
+  "timed_barrier_measurement_and_result_check_slice_byte_equal": true,
+  "timed_slice_sha256": "a03a8f6aa09b3144996ef1d85917e7f2ce6f3cb7292a62fa6e1022ca66c0851a",
+  "unchanged_ci_functions": {
+    "group_exists": true,
+    "identity": true,
+    "import_product": true,
+    "localize_role": true,
+    "read": true,
+    "require": true,
+    "save": true,
+    "sha": true,
+    "wait_absent": true
+  },
+  "unchanged_runner_functions": {
+    "bounds": true,
+    "snapshot": true,
+    "validate_case": true
+  }
+}

@@ -1,0 +1,92 @@
+--- prior/run.py
++++ r2/run.py
+@@ -10,10 +10,23 @@
+ import shutil
+ import signal
+ import subprocess
++import sys
+ import tempfile
+ import time
+ 
++from service_launch import server as budgeted_server
++
++# Keep the exact old R3 common/source/build-manifest contract. This new runner
++# is a separately identified measurement adapter, never a rewritten artifact.
++MEASUREMENT_HERE = Path(__file__).resolve().parent
++R3_DIRECTORY = MEASUREMENT_HERE.parent / 'pr158_service_build_r3'
++sys.path.insert(0, str(R3_DIRECTORY))
+ from common import HERE, VERSION, check_manifest, check_script_digests, digest, frozen, hashes, write_json
++
++
++def measurement_hashes():
++    return {name: digest(MEASUREMENT_HERE / name)
++            for name in ('run.py', 'service_launch.py')}
+ 
+ 
+ def snapshot(original, pid):
+@@ -80,8 +93,9 @@
+         write_json(destination / 'request.json', dict(case=case, role=role, block=block,
+                                                      knobs=knobs, limits=limits))
+         try:
+-            service = (original.server(manifest['binaries']['server']['path'], case['mode'],
+-                                       args.server_cpus, directory, clients)
++            service = (budgeted_server(manifest['binaries']['server']['path'], case['mode'],
++                                       args.server_cpus, directory, clients,
++                                       destination / 'server-initial.json')
+                        if tcp else contextlib.nullcontext((None, None, case['mode'])))
+             service_start = time.monotonic_ns()
+             with service as (port, server_pid, effective):
+@@ -162,12 +176,18 @@
+                             raise ValueError('expected exactly one shared preparation owner')
+                         rows.append(row)
+                 finally:
+-                    for child in children:
+-                        if child.poll() is None:
++                    driver_exits = []
++                    for index, child in enumerate(children):
++                        before = child.poll()
++                        if before is None:
+                             child.kill()
+                         child.wait()
++                        driver_exits.append(dict(client=index, pid=child.pid,
++                            exit_code_before_cleanup=before, kill_requested=before is None,
++                            exit_code_after_wait=child.returncode, waited=True))
+                         child.stdin.close()
+                         child.stdout.close()
++                    write_json(destination / 'driver-exits.json', driver_exits)
+                     for log in logs:
+                         log.close()
+                     protocol.close()
+@@ -184,8 +204,9 @@
+             if case['mode'] != 'memory':
+                 if not wal.is_file():
+                     raise ValueError('ordinary native WAL expected')
+-                service = (original.server(manifest['binaries']['server']['path'], case['mode'],
+-                                           args.server_cpus, directory, clients)
++                service = (budgeted_server(manifest['binaries']['server']['path'], case['mode'],
++                                           args.server_cpus, directory, clients,
++                                           destination / 'server-reopen.json')
+                            if tcp else contextlib.nullcontext((None, None, case['mode'])))
+                 with service as (port, _, _):
+                     for index, row in enumerate(rows):
+@@ -377,6 +398,11 @@
+         platform=dict(zip(('sysname', 'nodename', 'release', 'version', 'machine'), os.uname())),
+         contract='See PLAN.md. Full-capability matched builds; preparation, first use, warm interval and reopen are distinct. Batch latency includes reply checks. No power-loss claim.',
+         p99_note='Nearest-rank pooled histogram upper bounds. At least 1000 batches per client is a minimum reporting condition, not a confidence guarantee. No cold P99 from one fresh cell.')
++    metadata['measurement_adapter'] = dict(
++        schema='pr158-explicit-connection-runner-r2', sources=measurement_hashes(),
++        original_r3_runner_sha256='3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b',
++        connection_limit='max(measured_clients + 1, len(service_cpus))',
++        driver_and_timed_loop_unchanged=True)
+     write_json(output / 'metadata.json', metadata)
+     randomizer = random.Random(args.seed)
+     try:
+@@ -389,6 +415,8 @@
+                         print(json.dumps(row), file=log, flush=True)
+                         print(block, role, case['id'], round(row['units_per_second']),
+                               row['p99_us'], row['p99_reportable'], flush=True)
++        if metadata['measurement_adapter']['sources'] != measurement_hashes():
++            raise RuntimeError('measurement adapter source changed during the panel')
+         if metadata['source_hashes'] != hashes():
+             raise RuntimeError('Lua harness source changed during the panel')
+         frozen(args.frozen_harness, 'run')

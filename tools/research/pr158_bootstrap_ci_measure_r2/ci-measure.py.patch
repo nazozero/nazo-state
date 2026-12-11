@@ -1,0 +1,123 @@
+--- r1/ci-measure.py
++++ r2/ci-measure.py
+@@ -224,7 +224,7 @@
+ 
+ 
+ def run_owned(command, cwd, private, checkpoint, execution, deadline):
+-    """The exact R3 runner/server/drivers do not start nested sessions."""
++    """The versioned runner/launcher and exact R3 drivers do not start nested sessions."""
+     stage = dict(command=command, complete=False, spawn_attempted=False, owned_group=None,
+                  exit_code=None, timed_out=False, interruption=None, signals=[], waited=False,
+                  quiescent=False, started_unix=time.time())
+@@ -269,7 +269,7 @@
+                     stage['exit_code'] = child.returncode
+     finally:
+         stage['ended_unix'] = time.time()
+-        stage['cleanup_scope'] = ('Only this runner process group. The pinned runner and original server helper '
++        stage['cleanup_scope'] = ('Only this runner process group. The pinned runner and explicit-budget server helper '
+                                   'have no nested setsid/session creation. After reap, only absence is checked.')
+         stage['complete'] = (stage['exit_code'] == 0 and not stage['timed_out']
+                              and stage['interruption'] is None and stage['quiescent'])
+@@ -283,12 +283,42 @@
+     require(metadata.get('complete') is True and len(rows) == 144, 'panel incomplete; keep partial evidence')
+     require([(row['block'], row['role'], row['case']['id']) for row in rows]
+             == [tuple(value) for value in plan['order']], 'actual randomized order differs')
++    require(metadata['measurement_adapter']['schema'] == plan['measurement_adapter']['schema']
++            and metadata['measurement_adapter']['sources'] == plan['measurement_adapter']['sources']
++            and metadata['measurement_adapter']['connection_limit']
++                == plan['measurement_adapter']['connection_limit'],
++            'actual measurement adapter contract differs')
+     for row in rows:
+         require(row['case']['mode'] == row['effective_mode'] == 'memory'
+                 and row['final_state_verified'] and row['minimum_batches_met']
+                 and row['time_target_met'] and row['p99_reportable'] and not row['smoke'],
+                 'cell correctness/time/sample contract failed')
+         destination = Path(row['evidence_directory'])
++        exits = read(destination / 'driver-exits.json')
++        require(len(exits) == row['clients']
++                and [item['client'] for item in exits] == list(range(row['clients']))
++                and all(item['waited'] and item['exit_code_before_cleanup'] == 0
++                        and item['exit_code_after_wait'] == 0 and not item['kill_requested']
++                        for item in exits), 'successful cell driver exit evidence differs')
++        if row['case']['surface'].startswith('tcp'):
++            launch = read(destination / 'server-initial.json')
++            cpus = plan['affinity']['service_cpus']
++            limit = max(row['clients'] + 1, len(cpus))
++            require(launch['complete'] and launch['startup_ready'] and launch['body_returned']
++                    and launch['failure'] is None and launch['cleanup']['waited']
++                    and launch['cleanup']['kill_requested']
++                    and launch['startup_exit_code'] is None
++                    and launch['exit_code_before_server_cleanup'] is None
++                    and launch['exit_code_after_wait'] == -signal.SIGKILL
++                    and launch['stdout_eof_after_wait']
++                    and launch['service_affinity'] == launch['observed_leader_affinity'] == cpus
++                    and launch['connection_limit'] == limit
++                    and launch['measured_clients'] == row['clients']
++                    and launch['readiness_probe_headroom'] == 1
++                    and launch['command'][1:] == ['127.0.0.1:0', str(limit)],
++                    'TCP connection budget, affinity or server exit evidence differs')
++            require(Path(launch['stdout_path']).is_file() and Path(launch['stderr_path']).is_file(),
++                    'TCP stdout/stderr preservation missing')
+         samples = read(destination / 'samples.json')
+         require(samples == row['samples'] and read(destination / 'resources.json') == row['resources'],
+                 'retained client/resource samples differ')
+@@ -306,6 +336,7 @@
+                 'cold/warm protocol or phase resource evidence missing')
+     return dict(rows=144, blocks=3, cases=16, exact_order=True, cold_warm_evidence_present=True,
+                 minimum_1000_per_client=True, state_and_time_checks=True,
++                server_budget_and_exit_records_verified=True, driver_exit_records_verified=True,
+                 independent_performance_analysis='pending; no candidate acceptance')
+ 
+ 
+@@ -319,7 +350,7 @@
+     repo, artifacts, private, public = (path.resolve() for path in
+                                        (args.repository, args.artifacts, args.private, args.output))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-bootstrap-fresh-ci-measure-r1', complete=False, started_unix=time.time(),
++    execution = dict(schema='pr158-bootstrap-fresh-ci-measure-r2', complete=False, started_unix=time.time(),
+         environment_kind='new GitHub Ubuntu 24.04 measurement job; not the previous local host',
+         github={name: os.environ.get(name) for name in ('GITHUB_REPOSITORY', 'GITHUB_RUN_ID',
+                 'GITHUB_RUN_ATTEMPT', 'GITHUB_JOB', 'GITHUB_SHA', 'RUNNER_OS', 'RUNNER_ARCH')},
+@@ -355,6 +386,14 @@
+         original_pins = read(helpers / 'frozen-originals.json')
+         require(all(sha(original / name) == value for name, value in original_pins.items()),
+                 'the frozen original harness differs')
++        measurement_pins = read(HERE / 'measurement-sources.json')
++        require(set(measurement_pins) == {'run.py', 'service_launch.py'}
++                and all(sha(HERE / name) == value for name, value in measurement_pins.items()),
++                'measurement runner or explicit connection-budget launcher changed')
++        execution['measurement_adapter'] = dict(
++            schema='pr158-explicit-connection-runner-r2', sources=measurement_pins,
++            source_pin_file=identity(HERE / 'measurement-sources.json'),
++            connection_limit='max(measured_clients + 1, len(service_cpus))')
+         cases_path = HERE / 'cases.json'
+         require(sha(cases_path) == CASE_SHA, 'the fixed sixteen-case source differs')
+         cases = read(cases_path)['cases']
+@@ -401,7 +440,7 @@
+         for block in range(3):
+             for case in rng.sample(cases, len(cases)):
+                 order.extend([block, role, case['id']] for role in rng.sample(list(ROLES), len(ROLES)))
+-        command = [sys.executable, str(helpers / 'run.py')]
++        command = [sys.executable, str(HERE / 'run.py')]
+         for role, view in views.items():
+             command += ['--role', role + '=' + view['localized']['path']]
+         command += ['--frozen-harness', str(original), '--cases', str(cases_path),
+@@ -410,14 +449,16 @@
+                     '--client-cpus', ','.join(map(str, client_cpus)),
+                     '--blocks', '3', '--ms', '500', '--max-ms', '60000',
+                     '--min-batches', '1000', '--timeout', '120', '--seed', '158']
+-        plan = dict(schema='pr158-bootstrap-ci-panel-plan-r1', command=command, order=order,
++        plan = dict(schema='pr158-bootstrap-ci-panel-plan-r2', command=command, order=order,
+                     cells=144, cases=cases, roles=ROLES, affinity=execution['host'],
+-                    source_hashes=pins, cases_sha256=CASE_SHA,
++                    source_hashes=pins, measurement_adapter=execution['measurement_adapter'], cases_sha256=CASE_SHA,
+                     limits='P99 is pooled nearest-rank batch latency. Cold first use has one sample per fresh runtime; no cold P99.',
+                     comparison='c0/p0 and c0/p1 paired blocks plus exact-parent A/A p1/p0; all adverse blocks retained.')
+         save(public / 'plan.json', plan)
+         checkpoint()
+         run_owned(command, repo, private, checkpoint, execution, deadline)
++        require(all(sha(HERE / name) == value for name, value in measurement_pins.items()),
++                'measurement adapter source changed during the panel')
+         execution['verification'] = verify_panel(private / 'panel', plan)
+         execution['complete'] = True
+     except BaseException as error:
