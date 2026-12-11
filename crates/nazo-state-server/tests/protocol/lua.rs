@@ -5,6 +5,71 @@ use std::sync::Barrier;
 use std::time::{Duration, Instant};
 
 #[test]
+fn cold_concurrent_lua_dispatches_and_unused_lua_both_allow_shutdown() {
+    for used in [false, true] {
+        let directory = Directory::new();
+        for storage in [None, Some(directory.0.as_path())] {
+            let mut server = Server::start_mode(storage, Some("write"));
+            let mut control = server.connect();
+            expect(
+                &mut control,
+                &[&[b"SET", b"cold-counter", b"0"], &[b"PING"]],
+                b"+OK\r\n+PONG\r\n",
+            );
+            if used {
+                // No preceding Lua command or FUNCTION LOAD has started or
+                // prepared a worker before these simultaneous first calls.
+                let peers: Vec<_> = (0..4).map(|_| server.connect()).collect();
+                let start = Barrier::new(peers.len());
+                let mut replies = std::thread::scope(|scope| {
+                    let mut joins = Vec::new();
+                    for mut socket in peers {
+                        let start = &start;
+                        joins.push(scope.spawn(move || {
+                            start.wait();
+                            socket
+                                .write_all(&frame(&[
+                                    b"EVAL",
+                                    b"return redis.call('INCR', KEYS[1])",
+                                    b"1",
+                                    b"cold-counter",
+                                ]))
+                                .unwrap();
+                            message(&mut socket, RespVersion::Resp2)
+                        }));
+                    }
+                    joins
+                        .into_iter()
+                        .map(|join| join.join().unwrap())
+                        .collect::<Vec<_>>()
+                });
+                replies.sort();
+                assert_eq!(
+                    replies,
+                    [b":1\r\n", b":2\r\n", b":3\r\n", b":4\r\n"].map(Vec::from)
+                );
+                expect(&mut control, &[&[b"GET", b"cold-counter"]], b"$1\r\n4\r\n");
+            }
+            control
+                .write_all(&frame(&[b"SHUTDOWN", b"NOSAVE"]))
+                .unwrap();
+            let mut reply = Vec::new();
+            control.read_to_end(&mut reply).unwrap();
+            assert!(reply.is_empty());
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                if let Some(status) = server.child.try_wait().unwrap() {
+                    assert!(status.success());
+                    break;
+                }
+                assert!(Instant::now() < deadline, "server did not finish shutdown");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        }
+    }
+}
+
+#[test]
 fn lua_worker_handoffs_preserve_pipeline_order_and_reused_connections() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {

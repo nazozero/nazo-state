@@ -359,7 +359,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         primary.clone(),
         follower.clone(),
     )?;
-    let waiters = Arc::new(Waiters {
+    let mut waiters = Waiters {
         #[cfg(feature = "sentinel")]
         sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
         channels: broker,
@@ -368,12 +368,13 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         primary,
         follower,
         ..Default::default()
-    });
+    };
+    waiters.scripts.executor.configure();
+    let waiters = Arc::new(waiters);
     let _ = waiters.server_info.set((super::primary::id(), port));
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
     waiters.memory.initialize(&*db)?;
-    crate::script::work::install(db.clone(), &waiters)?;
     crate::persistence::bind(&db, &waiters)?;
     if E::ATOMIC_COMMANDS {
         let backend = Arc::downgrade(&db);

@@ -19,6 +19,7 @@ use std::{
 
 #[derive(Default)]
 pub(crate) struct Executor {
+    enabled: bool,
     pub(crate) busy: Arc<AtomicBool>,
     sender: OnceLock<mpsc::SyncSender<Task>>,
 }
@@ -48,8 +49,12 @@ struct Task {
 }
 
 impl Executor {
+    pub(crate) fn configure(&mut self) {
+        self.enabled = true;
+    }
+
     pub(crate) fn configured(&self) -> bool {
-        self.sender.get().is_some()
+        self.enabled
     }
 
     pub(crate) fn claim(&self) -> bool {
@@ -63,8 +68,30 @@ impl Executor {
         clients.wake_waiting();
     }
 
-    pub(crate) fn dispatch(
+    fn sender_for<E: Engine + Send + Sync + 'static>(
         &self,
+        db: &Arc<E>,
+        waiters: &Arc<Waiters>,
+    ) -> io::Result<&mpsc::SyncSender<Task>> {
+        if let Some(sender) = self.sender.get() {
+            return Ok(sender);
+        }
+        if !self.enabled {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        // The caller owns the runtime's single successful claim. It is not
+        // released until this sender is published and the task is dispatched.
+        self.sender
+            .set(install(db.clone(), waiters)?)
+            .map_err(|_| io::Error::other("script execution worker already installed"))?;
+        Ok(self.sender.get().unwrap())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn dispatch<E: Engine + Send + Sync + 'static>(
+        &self,
+        db: &Arc<E>,
+        waiters: &Arc<Waiters>,
         connection: Connection,
         permit: Option<Permit>,
         slot: usize,
@@ -78,23 +105,24 @@ impl Executor {
             completed,
             wake,
         };
-        self.sender
-            .get()
-            .ok_or(io::ErrorKind::NotConnected)?
-            .try_send(task)
-            .map_err(|error| {
-                self.busy.store(false, Ordering::Release);
-                io::Error::other(error.to_string())
+        self.sender_for(db, waiters)
+            .and_then(|sender| {
+                sender
+                    .try_send(task)
+                    .map_err(|error| io::Error::other(error.to_string()))
             })
+            .inspect_err(|_| self.release(&waiters.clients))
     }
 }
 
-pub(crate) fn install<E: Engine + Send + Sync + 'static>(
+fn install<E: Engine + Send + Sync + 'static>(
     db: Arc<E>,
     waiters: &Arc<Waiters>,
-) -> io::Result<()> {
+) -> io::Result<mpsc::SyncSender<Task>> {
     let (sender, receiver) = mpsc::sync_channel::<Task>(1);
     let shared = Arc::downgrade(waiters);
+    #[cfg(test)]
+    tests::before_start()?;
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
@@ -130,10 +158,9 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
                 }
             }
         })?;
-    waiters
-        .scripts
-        .executor
-        .sender
-        .set(sender)
-        .map_err(|_| io::Error::other("script execution worker already installed"))
+    Ok(sender)
 }
+
+#[cfg(test)]
+#[path = "work_tests.rs"]
+mod tests;
