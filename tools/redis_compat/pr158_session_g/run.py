@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import itertools
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -36,8 +37,20 @@ def verify_binary(manifest, name):
     return path
 
 
-def bounds(workload, points):
+def bounds(workload, points, profile='legacy'):
     """Conservative logical-WAL bound, common to both source arms."""
+    if profile == 'source-v1':
+        # These bounds follow the frozen driver's fixed keys/values and the
+        # ordinary postcard Mutation/WAL layouts, not observed file lengths.
+        # The original experiment's conservative caps remain the default.
+        if workload == 'kv-set':
+            return 1024 * 1024, 256
+        if workload == 'hll-refresh':
+            return 1024 * 1024, 256
+        if workload == 'topk-collision-high':
+            return 1024 * 1024, 512
+        if workload in ('ts-upsert-regular', 'ts-upsert-irregular') and points == 32:
+            return 1024 * 1024, 32 * 1024
     if workload.startswith('hll-'):
         elements = {'hll-cached-dense': 4096, 'hll-pfadd-existing': 4096,
                     'hll-cached-sparse': 128, 'hll-refresh': 1,
@@ -64,7 +77,7 @@ def one(a, role, manifest, case, block, ordinal, shared_wire):
         manifest, 'native-driver' if surface == 'native' else 'commands-driver')
     server_binary = verify_binary(manifest, 'server') if tcp else None
     points = a.points or (128 if workload.startswith('ts-append-') else 1024)
-    setup_bound, batch_bound = bounds(workload, points)
+    setup_bound, batch_bound = bounds(workload, points, a.wal_bound_profile)
     budget = a.max_wal_mib * 1024 * 1024
     cap = a.max_samples
     if mode != 'memory':
@@ -129,6 +142,11 @@ def one(a, role, manifest, case, block, ordinal, shared_wire):
             if mode != 'memory':
                 if not wal.exists():
                     raise ValueError('ordinary native WAL is absent')
+                with wal.open('rb') as stream:
+                    if stream.read(8) != b'NZSTATE1':
+                        raise ValueError('unexpected WAL format for the declared byte bound')
+                if wal_bytes > budget or wal_bytes > setup_bound + row['completed_batches'] * batch_bound:
+                    raise ValueError('actual WAL exceeds the declared source/setup/batch bound')
                 reopen_context = (base.server(server_binary, mode, a.server_cpus, directory, 1)
                     if tcp else contextlib.nullcontext((None, None, mode)))
                 with reopen_context as (port, _, _):
@@ -154,6 +172,7 @@ def one(a, role, manifest, case, block, ordinal, shared_wire):
                 process_sample_before=before, process_sample_after=after,
                 maximum_samples=cap, wal_bound_per_batch=batch_bound,
                 wal_setup_bound=setup_bound, wal_file_bytes=wal_bytes,
+                wal_bound_profile=a.wal_bound_profile,
                 reopen=reopen,
                 p99_reportable=row['samples'] >= 1000 and not row['debug_assertions'],
                 histogram=str(histogram), histogram_sha256=base.digest(histogram))
@@ -179,14 +198,43 @@ def summarize(rows, roles):
             selected = [r for r in rows if (r['surface'], r['mode'], r['workload']) == cell]
             parents = {r['block']: r for r in selected if r['role'] == control}
             candidates = {r['block']: r for r in selected if r['role'] == candidate}
-            blocks = sorted(parents.keys() & candidates.keys())
-            ratios = {m: [candidates[b][m] / parents[b][m] for b in blocks] for m in metrics}
+            # Preserve every observed block, including an incomplete pair. A
+            # zero process-clock delta in a short smoke is an unknown CPU ratio,
+            # not a division error, zero cost, or permission to discard a pair.
+            blocks = sorted(parents.keys() | candidates.keys())
+            ratios, unavailable = {}, {}
+            for metric in metrics:
+                values, errors = [], []
+                for block in blocks:
+                    reason, ratio = None, None
+                    if block not in parents or block not in candidates:
+                        reason = 'missing_pair_member'
+                    else:
+                        denominator, numerator = parents[block][metric], candidates[block][metric]
+                        if denominator is None or not math.isfinite(denominator) or denominator <= 0:
+                            reason = 'zero_negative_or_nonfinite_control'
+                        elif numerator is None or not math.isfinite(numerator) or numerator <= 0:
+                            reason = 'zero_negative_or_nonfinite_candidate'
+                        else:
+                            ratio = numerator / denominator
+                            if not math.isfinite(ratio):
+                                reason, ratio = 'nonfinite_ratio', None
+                    values.append(ratio)
+                    if reason:
+                        errors.append(dict(block=block, reason=reason))
+                ratios[metric], unavailable[metric] = values, errors
+            medians = {metric: statistics.median(values) if values and all(v is not None for v in values) else None
+                       for metric, values in ratios.items()}
+            complete_pairs = bool(blocks) and parents.keys() == candidates.keys()
             comparisons.append(dict(control=control, candidate=candidate,
                 surface=cell[0], mode=cell[1], workload=cell[2], blocks=blocks,
-                ratios=ratios, paired_medians={m: statistics.median(v) for m, v in ratios.items()},
-                all_sample_and_time_gates_met=all(r['minimum_samples_met'] and r['time_target_met']
+                ratios=ratios, paired_medians=medians, unavailable_ratios=unavailable,
+                metric_attribution={metric: 'known' if value is not None else 'unknown' for metric, value in medians.items()},
+                unknown_ratio_policy='Keep every pair; any unknown pair makes that entire metric median unknown.',
+                all_pairs_complete=complete_pairs,
+                all_sample_and_time_gates_met=complete_pairs and all(r['minimum_samples_met'] and r['time_target_met']
                     for r in selected if r['role'] in (control, candidate)),
-                all_p99_reportable=all(r['p99_reportable'] for r in selected
+                all_p99_reportable=complete_pairs and all(r['p99_reportable'] for r in selected
                     if r['role'] in (control, candidate))))
     return comparisons
 
@@ -208,6 +256,8 @@ def main():
     p.add_argument('--max-ms', type=int, default=60_000)
     p.add_argument('--warmup-batches', type=int, default=4)
     p.add_argument('--max-wal-mib', type=int, default=512)
+    p.add_argument('--wal-bound-profile', choices=['legacy', 'source-v1'], default='legacy',
+                   help='explicit frozen-driver/source proof; preserve legacy caps in the original cohort')
     p.add_argument('--points', type=int)
     p.add_argument('--increment', type=int, default=1024)
     p.add_argument('--timeout', type=int, default=180)

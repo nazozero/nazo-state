@@ -5,6 +5,7 @@ on:
     branches:
       - research/pr158-session-g-actions-20261211
       - research/pr158-session-g-actions-study-20261211
+      - research/pr158-session-g-actions-followup-20261211
     paths:
       - 'tools/redis_compat/pr158_session_g/**'
       - '.github/workflows/session-g-study.yml'
@@ -14,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr158-session-g-actions
+  group: pr158-session-g-actions-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -100,6 +101,54 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: session-g-${{ matrix.phase }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/**
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/source/**
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/private-target/**
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/storage/**
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/builds/**/server
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/builds/**/native-driver
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/builds/**/commands-driver
+            !${{ runner.temp }}/pr158-session-g-${{ matrix.phase }}/builds/**/wire-driver
+
+  followup:
+    if: github.ref == 'refs/heads/research/pr158-session-g-actions-followup-20261211'
+    name: G followup ${{ matrix.phase }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        phase: [full-topk-zero, full-hll-risk, full-topk-cache, full-twa, full-capacity]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      G_STUDY_PHASE: ${{ matrix.phase }}
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Execute the declared unfinished panel, risks, or service follow-up
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/cloud.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-$G_STUDY_PHASE"
+          --phase "$G_STUDY_PHASE" --wal-bound-profile source-v1 --execute --budget-seconds 3600
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve first failures and every new observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-followup-${{ matrix.phase }}-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 30
           if-no-files-found: error
           include-hidden-files: true

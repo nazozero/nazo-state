@@ -91,12 +91,63 @@ AA_BOUNDS = {"commands_per_second": [0.95, 1.05], "cpu_ns_per_command": [0.95, 1
              "p99_us": [0.85, 1.15], "rss_kib": [0.95, 1.05], "pss_kib": [0.95, 1.05]}
 METRICS = tuple(AA_BOUNDS)
 PAIRS, SCHEDULE_SEED = 4, 15813
-FULL_DIAGNOSTICS = {"full-topk-zero": "topk-zero", "full-hll": "hll"}
+FULL_DIAGNOSTICS = {"full-topk-zero": "topk-zero", "full-hll": "hll",
+                    "full-topk-cache": "topk-cache", "full-twa": "twa", "full-capacity": "capacity"}
+FULL_REASONS = {
+    "topk-zero": "Exact-zero SplitMix draw skipping, with cached-likelihood control",
+    "hll": "Borrowed cached PFCOUNT with complete sparse validation",
+    "topk-cache": "Reuse unchanged collision likelihood while preserving every random observation",
+    "twa": "Stream the same adjacent-point integration without the temporary point Vec",
+    "capacity": "Reserve the complete exact TimeSeries encoded length once",
+}
+NATIVE_SCREEN_EVIDENCE = {
+    "run_id": 48764248662, "job_id": 149911783437, "artifact_id": 16514025609,
+    "zip_sha256": "8d61ebcfdcff0578e3f3cfc572266f97906cc5b16267666cdd6b8428d57b4532",
+    "eligible": ["topk-cache", "twa", "capacity"],
+    "not_accepted": "This declares their first complete service-build follow-up, not automatic integration.",
+    "rejected": "Word-wide Gorilla: regular range 0.7695x throughput/1.2995x CPU; no full follow-up scheduled.",
+}
+RISK_PHASE = "full-hll-risk"
+RISK_CELLS = [
+    ("commands", "memory", "hll-pfadd-existing"), ("commands", "memory", "kv-get"),
+    ("commands", "sync", "hll-refresh"), ("commands", "sync", "kv-set"),
+    ("native", "sync", "hll-refresh"), ("native", "sync", "kv-set"),
+    ("native", "write", "hll-refresh"), ("native", "write", "kv-set"),
+    ("commands", "write", "hll-refresh"), ("commands", "write", "kv-set"),
+    ("tcp", "write", "hll-refresh"), ("tcp", "write", "kv-set"),
+    ("tcp", "memory", "hll-missing"), ("tcp", "memory", "kv-get"),
+]
+RISK_EVIDENCE = {
+    "run_id": 48764248662, "job_id": 149911782830, "artifact_id": 16512548275,
+    "zip_sha256": "c349f7a1c2b6d92e1ebb96c0a957a52e0ac4e6373cf2755cf3bcb93b3db3a57c",
+    "observed": "Commands PFADD-existing 0.9493x throughput with heterogeneous pairs; Commands Sync refresh "
+                "0.9592x/1.0692x CPU; five Write A/A cells stopped at conservative WAL caps; Native Sync "
+                "refresh A/A CPU exceeded 5%; TCP missing 0.9717x throughput. Original rows are retained.",
+    "decision": "Same frozen product sources; fixed six longer pairs, associated ordinary controls, "
+                "source-derived WAL caps. This is not an automatic retry or a replacement of the first study.",
+}
+
+
+def pair_contract(phase):
+    if phase == RISK_PHASE:
+        return 6, 15807, [["candidate", "control"], ["control", "candidate"],
+                          ["control", "candidate"], ["candidate", "control"],
+                          ["candidate", "control"], ["control", "candidate"]]
+    return PAIRS, SCHEDULE_SEED, [["control", "candidate"], ["candidate", "control"]] * 2
 
 
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
+
+
+def finite_positive(value):
+    return value is not None and math.isfinite(value) and value > 0
+
+
+def failed_aa_metrics(medians):
+    return [metric for metric, (low, high) in AA_BOUNDS.items()
+            if not finite_positive(medians[metric]) or not low <= medians[metric] <= high]
 
 
 def now():
@@ -193,7 +244,7 @@ def freeze_harness(args):
     target = root / "pr158_session_g"
     target.mkdir(parents=True)
     files = {}
-    for name in ("build.py", "run.py", "durability.py", "driver.rs", "README.md"):
+    for name in ("build.py", "run.py", "durability.py", "driver.rs", "README.md", "wal-bound-proof.md"):
         source, destination = args.harness_root / name, target / name
         shutil.copy2(source, destination)
         require(sha(source) == sha(destination), "Harness changed while freezing: " + name)
@@ -214,18 +265,21 @@ def freeze_harness(args):
 
 
 def declaration(args):
-    rng = random.Random(SCHEDULE_SEED)
+    pairs, seed, expected_orders = pair_contract(args.phase)
+    rng = random.Random(seed)
     orders = []
-    for _ in range(PAIRS):
+    for _ in range(pairs):
         cases, roles = [0], ["control", "candidate"]
         rng.shuffle(cases)
         rng.shuffle(roles)
         orders.append(roles)
-    require(orders == [["control", "candidate"], ["candidate", "control"]] * 2,
+    require(orders == expected_orders,
             "Python random schedule differs; do not run an unbalanced replacement")
     selected = args.candidates if args.phase == "native-screen" else (
+        ["hll"] if args.phase == RISK_PHASE else
         [FULL_DIAGNOSTICS[args.phase]] if args.phase in FULL_DIAGNOSTICS else [])
-    cells = (sum(len(PANELS[name]) + 2 for name in selected) if args.phase == "native-screen" else
+    cells = (len(RISK_CELLS) if args.phase == RISK_PHASE else
+             sum(len(PANELS[name]) + 2 for name in selected) if args.phase == "native-screen" else
              3 * sum(len(PANELS[name]) + 2 + 4 for name in selected))
     return {"schema": "pr158.session-g.cloud.v2", "declared_at_utc": now(), "phase": args.phase,
             "baseline": {"commit": BASE, "tree": BASE_TREE}, "recipes": RECIPES,
@@ -236,33 +290,40 @@ def declaration(args):
             "inherited_counterexamples": INHERITED_COUNTEREXAMPLES,
             "panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in selected},
             "primary_cases": PRIMARY, "persistent_workloads": PERSISTENT,
-            "schedule_per_cell": orders, "pairs": PAIRS, "seed": SCHEDULE_SEED,
+            "schedule_per_cell": orders, "pairs": pairs, "seed": seed,
+            "window_ms": {"aa": 1000, "ab": 3000 if args.phase == RISK_PHASE else 1500},
+            "risk_followup": {"evidence": RISK_EVIDENCE, "cells": RISK_CELLS} if args.phase == RISK_PHASE else None,
+            "native_screen_followup": NATIVE_SCREEN_EVIDENCE if args.phase in (
+                "full-topk-cache", "full-twa", "full-capacity") else None,
             "aa_bounds_inclusive": AA_BOUNDS, "aa_purpose": "validity only; no bias subtraction",
             "screening_rule": "All Native sample/time/P99 gates, no median regression beyond AA tolerances in any cell; "
                          "at least one declared primary cell gains >5% throughput or CPU, or >15% P99. "
                          "This records eligibility for a future separately declared cohort, and never schedules one "
                          "automatically. No acceptance or universal Pareto claim follows.",
-            "fixed_full_diagnostics": FULL_DIAGNOSTICS,
-            "diagnostic_selection": "TopK exact-zero and HLL are fixed before observing Native data. Their independent "
+            "fixed_full_diagnostics": {name: FULL_DIAGNOSTICS[name] for name in ("full-topk-zero", "full-hll")},
+            "diagnostic_selection": ("Explicit fixed risk follow-up after the first HLL full study; see risk_followup." if args.phase == RISK_PHASE else
+                                    "First complete-service follow-up after the declared Native screening gate; see native_screen_followup." if args.phase in (
+                                        "full-topk-cache", "full-twa", "full-capacity") else
+                                    "TopK exact-zero and HLL are fixed before observing Native data. Their independent "
                                     "jobs run even if Native controls are inconclusive; no Native result is an input. "
-                                    "All other full candidate cohorts need a later explicit declaration.",
+                                    "All other full candidate cohorts need a later explicit declaration."),
             "full_followup": "Full Native/EmbeddedCommands/TCP memory panels; Write/Sync changed-path plus KV SET "
                              "at 32 TS points; independent untimed Write/Sync controls on BOTH full source arms. "
                              "No absolute results or ratios are combined between runner jobs.",
             "declared_comparison_cells": cells,
-            "nominal_timed_intervals_seconds_if_all_aa_pass": cells * (8 + 12),
+            "nominal_timed_intervals_seconds_if_all_aa_pass": cells * 2 * pairs * (1 + (3 if args.phase == RISK_PHASE else 1.5)),
             "duration_qualification": "Only the requested measured-interval sum, not a completion-time estimate. "
                                       "Setup, minimum-sample extensions, build, verification and artifact costs are additional.",
-            "milliseconds": {"smoke": 1, "aa": 1000, "ab": 1500},
+            "milliseconds": {"smoke": 1, "aa": 1000, "ab": 3000 if args.phase == RISK_PHASE else 1500},
             "samples": {"smoke": 1, "minimum_performance": 1000, "maximum": 100000000},
             "caps": {"cell_max_ms": 15000, "wal_mib": 512, "job_seconds": args.budget_seconds,
-                     "one_build_seconds": args.build_timeout},
+                     "one_build_seconds": args.build_timeout, "wal_bound_profile": args.wal_bound_profile},
             "source_policy": "One fresh private checkout at a constant path; baseline plus only listed commit diffs. "
                              "Full Cargo root/config/lock metadata retained; shared private target; build.py cleans "
                              "nazo-state and nazo-state-server before every build. No cross-path rlib reuse.",
             "failure_policy": "No retry, sample deletion, failed-cell imputation, threshold adjustment, output reuse "
                               "or automatic adoption. A/A runs anew for each candidate/stage/cell. An invalid/noisy "
-                              "A/A preserves all four pairs, skips only that cell's A/B, and makes that candidate's "
+                              "A/A preserves all declared pairs, skips only that cell's A/B, and makes that candidate's "
                               "automatic promotion inconclusive; other predeclared cells continue. Source, identity, "
                               "profile, scheduling and functional-oracle errors still fail the study.",
             "limits": "Same Linux VM and serial commands do not rule out cloud co-tenancy. P99 describes a complete "
@@ -422,13 +483,16 @@ class Study:
 
     def cell(self, name, control, candidate, workload, surface="native", mode="memory", aa=False, smoke=False):
         output = self.a.output / "runs" / name
+        pairs, seed, orders = pair_contract(self.a.phase)
         command = [sys.executable, self.harness / "run.py", "--role", "control=" + str(control),
                    "--role", "candidate=" + str(candidate), "--output", output,
                    "--storage", self.a.output / "storage", "--server-cpus", self.server_cpu,
                    "--client-cpus", self.client_cpu, "--surfaces", surface, "--modes", mode,
-                   "--workloads", workload, "--blocks", 1 if smoke else PAIRS, "--seed", SCHEDULE_SEED,
-                   "--ms", 1 if smoke else 1000 if aa else 1500, "--min-samples", 1 if smoke else 1000,
+                   "--workloads", workload, "--blocks", 1 if smoke else pairs, "--seed", seed,
+                   "--ms", 1 if smoke else 1000 if aa else 3000 if self.a.phase == RISK_PHASE else 1500,
+                   "--min-samples", 1 if smoke else 1000,
                    "--max-samples", 1 if smoke else 100000000, "--max-ms", 15000, "--max-wal-mib", 512,
+                   "--wal-bound-profile", self.a.wal_bound_profile,
                    "--warmup-batches", 1 if smoke else 4, "--increment", 1024, "--timeout", 90]
         if mode != "memory" and workload.startswith("ts-"):
             command += ["--points", 32]
@@ -440,8 +504,7 @@ class Study:
         self.checkpoint()
         self.commands.run(name, command, self.a.output, 240, self.env)
         plan = json.loads((output / "plan.json").read_text())
-        orders = [["control", "candidate"], ["candidate", "control"]] * 2
-        expected = [[block, role, [surface, mode, workload]] for block in range(1 if smoke else PAIRS)
+        expected = [[block, role, [surface, mode, workload]] for block in range(1 if smoke else pairs)
                     for role in orders[block]]
         require(plan["schedule"] == expected, "run.py did not execute the declared balanced schedule")
         rows = [json.loads(line) for line in (output / "runs.jsonl").read_text().splitlines()]
@@ -450,7 +513,7 @@ class Study:
             require((row["block"], row["role"], [row["surface"], row["mode"], row["workload"]]) == (block, role, case)
                     and row["final_state_verified"], "Unexpected/unverified run identity")
         if smoke:
-            stage.update(complete=True, passed=True, finished=now())
+            stage.update(complete=True, passed=True, timing_ignored=True, finished=now())
             self.checkpoint()
             return None
         summary = json.loads((output / "summary.json").read_text())
@@ -458,13 +521,12 @@ class Study:
         summary = summary[0]
         medians = summary["paired_medians"]
         valid = summary["all_sample_and_time_gates_met"] and summary["all_p99_reportable"] and all(
-            math.isfinite(row[metric]) and row[metric] > 0 for row in rows for metric in METRICS)
+            finite_positive(medians[metric]) for metric in METRICS) and all(
+            finite_positive(row[metric]) for row in rows for metric in METRICS)
         stage.update(complete=True, finished=now(), valid=valid, summary=summary)
         if aa:
-            stage["passed"] = valid and all(low <= medians[metric] <= high
-                                            for metric, (low, high) in AA_BOUNDS.items())
-            stage["failed_metrics"] = [metric for metric, (low, high) in AA_BOUNDS.items()
-                                       if not low <= medians[metric] <= high]
+            stage["failed_metrics"] = failed_aa_metrics(medians)
+            stage["passed"] = valid and not stage["failed_metrics"]
             if not stage["passed"]:
                 self.report["inconclusive_cells"].append({"stage": name, "reason": "invalid_or_noisy_aa",
                                                           "failed_metrics": stage["failed_metrics"]})
@@ -537,6 +599,16 @@ class Study:
                         for workload in PANELS[name] + ["kv-get", "kv-set"]]
                 self.report["promotions"][name] = self.promote(name, rows)
                 self.checkpoint()
+        elif self.a.phase == RISK_PHASE:
+            control, candidate = self.build("baseline", True), self.build("hll", True)
+            self.smoke("control-baseline", control)
+            self.smoke("hll", candidate)
+            rows = [self.paired("risk-hll", "baseline", control, candidate, workload, surface, mode)
+                    for surface, mode, workload in RISK_CELLS]
+            self.report["risk_followup"] = {"evidence": RISK_EVIDENCE, "accepted": False,
+                "comparison_cells": len(rows), "all_cells_valid": all(row["valid"] for row in rows),
+                "product_changed_from_first_study": False}
+            self.checkpoint()
         else:
             name = FULL_DIAGNOSTICS[self.a.phase]
             control_name = "topk-cache" if name == "topk-zero" else "baseline"
@@ -552,10 +624,9 @@ class Study:
                     for workload in (PERSISTENT[name], "kv-set"):
                         rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface, mode))
             self.report["fixed_full_diagnostic"] = {"candidate": name, "control": control_name,
-                "predeclared_before_native_results": True, "accepted": False,
+                "predeclared_before_native_results": self.a.phase in ("full-topk-zero", "full-hll"), "accepted": False,
                 "all_cells_valid": all(row["valid"] for row in rows), "comparison_cells": len(rows),
-                "reason": "Exact-zero SplitMix draw skipping" if name == "topk-zero" else
-                          "Borrowed cached PFCOUNT avoids register materialization while retaining sparse validation"}
+                "reason": FULL_REASONS[name]}
             self.checkpoint()
         self.report["status"] = ("study_complete_with_inconclusive_cells" if self.report["inconclusive_cells"] else
                                  "study_complete_no_automatic_acceptance")
@@ -566,11 +637,12 @@ def main():
     parser.add_argument("--repo", type=Path, required=True, help="Read-only object source with all exact commit objects")
     parser.add_argument("--harness-root", type=Path, default=HERE)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--phase", choices=("smoke", "native-screen", *FULL_DIAGNOSTICS), default="smoke")
+    parser.add_argument("--phase", choices=("smoke", "native-screen", *FULL_DIAGNOSTICS, RISK_PHASE), default="smoke")
     parser.add_argument("--candidates", nargs="+", choices=list(PANELS), default=list(PANELS))
     parser.add_argument("--execute", action="store_true", help="Allow builds/measurements; omitted means plan-only")
     parser.add_argument("--budget-seconds", type=int, default=6600)
     parser.add_argument("--build-timeout", type=int, default=1200)
+    parser.add_argument("--wal-bound-profile", choices=("legacy", "source-v1"), default="legacy")
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--rustc", default="rustc")
     args = parser.parse_args()

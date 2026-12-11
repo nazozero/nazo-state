@@ -26,8 +26,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-g-study.yml": {
-      "bytes": 4710,
-      "sha256": "65e298cc639ed6178deef941a9fbde8fe00b3de1c5c96bdba0d38b0255483944"
+      "bytes": 6991,
+      "sha256": "60d5c6415f7299d198bc01488694803032a912891a393642923fd2ad3c177daa"
     },
     ".gitignore": {
       "bytes": 122,
@@ -7113,6 +7113,14 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-g-20261211/harness-summary-repair/original-and-replay.zip": {
+      "bytes": 74001,
+      "sha256": "92015e8a63c2230b800c138565212982b408405a675bcbb895ef2bb6fa029b9e"
+    },
+    "research/pr158-session-g-20261211/harness-summary-repair/receipt.json": {
+      "bytes": 599,
+      "sha256": "815d470c393cdc29ffb8031a2591c2ccf58468c494a4bee49d906e3f74dbabb9"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9250,8 +9258,8 @@
       "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b"
     },
     "tools/redis_compat/pr158_session_g/cloud.py": {
-      "bytes": 37003,
-      "sha256": "42be153f9a56d758e75d1898f87908a7df8afe81fdd869e413445654099794b9"
+      "bytes": 41686,
+      "sha256": "0bc1aaab3b299d4b5be65468fffe77792b604aff5495c17f2ba9694f09f8bba0"
     },
     "tools/redis_compat/pr158_session_g/driver.rs": {
       "bytes": 39576,
@@ -9262,12 +9270,16 @@
       "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9"
     },
     "tools/redis_compat/pr158_session_g/run.py": {
-      "bytes": 16799,
-      "sha256": "ddedbcbfc78379af4526c31c836e835994cb5c16f97424db96bd78e688657916"
+      "bytes": 20071,
+      "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
     },
     "tools/redis_compat/pr158_session_g/validate_core.py": {
       "bytes": 4939,
       "sha256": "a6534a241a208c577dea2765569d01a5f62f820954f88ab6ec6ddb6f82fd4103"
+    },
+    "tools/redis_compat/pr158_session_g/wal-bound-proof.md": {
+      "bytes": 14590,
+      "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5"
     },
     "tools/redis_compat/probabilistic.py": {
       "bytes": 5220,

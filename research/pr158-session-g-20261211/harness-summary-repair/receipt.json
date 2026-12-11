@@ -1,0 +1,8 @@
+{
+  "original_artifact_id": 16513646132,
+  "original_zip_sha256": "5802818578c9bd95a7aaa93dbb0bea9c50ff938b6f311d9b59dae26b4ba9cfcd",
+  "replay_archive_sha256": "92015e8a63c2230b800c138565212982b408405a675bcbb895ef2bb6fa029b9e",
+  "replay_archive_bytes": 74001,
+  "status": "original observed ZeroDivisionError reproduced from actual rows; corrected summary retains unknown CPU pair and does not treat smoke as performance",
+  "scope": "No production source, benchmark driver, accuracy or durability policy changed. New longer-window experiments are separately declared; original results remain."
+}
