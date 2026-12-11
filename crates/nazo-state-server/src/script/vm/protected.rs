@@ -18,8 +18,10 @@ pub(super) fn install(
     bootstrap: &Bootstrap,
 ) -> Result<(Table, Function)> {
     let factory = if let Some(bytes) = bootstrap.0.get() {
-        // The loader charges its input and newly materialized GC graph to this
-        // VM. Full debug names also preserve Lua 5.1's synthetic _ENV binding.
+        // Load only this fixed internal artifact into a fresh VM; no prototype
+        // or closure crosses owners. Full debug names preserve Lua 5.1's
+        // synthetic _ENV binding. The cache cap is not a general proof of
+        // undump's temporary allocation budget.
         lua.load(bytes)
             .set_name("=redis_environment")
             .eval::<Function>()?
