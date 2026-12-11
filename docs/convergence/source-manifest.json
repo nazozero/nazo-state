@@ -8382,8 +8382,8 @@
       "sha256": "853bce743671d14744be93676663adefaaf878eb6864eae0c9ae1b47510a9d68"
     },
     "src/native/search/order.rs": {
-      "bytes": 65335,
-      "sha256": "7e60a17f60d53c9f7250aac6edc9457695e7b8d8cf48cd84e788289122472454"
+      "bytes": 65685,
+      "sha256": "2d8b0cdd30bda4d4a444ca7e5a6779a66b4f389b652f74644023c43ab8b31a86"
     },
     "src/native/search/order/tests.rs": {
       "bytes": 50296,
