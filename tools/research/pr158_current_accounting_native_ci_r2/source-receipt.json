@@ -1,0 +1,85 @@
+{
+  "compiled": false,
+  "files": {
+    "README.md": {
+      "bytes": 1150,
+      "sha256": "22fc6481934fd8132d3c327f55aa401882c055caa095254d2dedd7590d829ae5"
+    },
+    "analyze.py": {
+      "bytes": 8009,
+      "sha256": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f"
+    },
+    "build.py": {
+      "bytes": 10455,
+      "sha256": "7afa098cafe1b46af294ae715db1f47bdd465eec3e0a03ebdac5fecce5401f10"
+    },
+    "ci.py": {
+      "bytes": 21835,
+      "sha256": "b8e74ace6dbe031888d652f522df5a874ef35724bbdd4e17f1d9e412abae4a67"
+    },
+    "controls/driver.rs": {
+      "bytes": 24332,
+      "sha256": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af"
+    },
+    "controls/run.py": {
+      "bytes": 21115,
+      "sha256": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea"
+    },
+    "controls/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "native-pair-gates.py": {
+      "bytes": 4284,
+      "sha256": "14edcadab59795f77e372e240cd9e8def95fc000d3db2087083998d0b6a2d20f"
+    },
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 20674,
+      "sha256": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned.py": {
+      "bytes": 3680,
+      "sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+    },
+    "plan.json": {
+      "bytes": 9790,
+      "sha256": "bb38de371fee88d2607f7cdb54a28caa4bc32614f6644181d444bd9fc8107dbb"
+    },
+    "pr158-current-accounting-native-ci-r2.yml": {
+      "bytes": 2168,
+      "sha256": "cf3319627c438fe9e1498a2be4f29425aef57299ecb39124ec3fcd331f0abd62"
+    },
+    "product-publication.json": {
+      "bytes": 351,
+      "sha256": "9221d750c1b0fd9dcd91ede8ff8fe88cf22589bb464be990858fc3f7aa2cc774"
+    },
+    "root-preflight.json": {
+      "bytes": 3240,
+      "sha256": "c6c1cc906001a65d2b8ab82d9f1916b3c3a807fc0e0f5e1a9747a6c8389a7156"
+    },
+    "root-source-review.json": {
+      "bytes": 1633,
+      "sha256": "aca600a9bbbaab6cab970d567902e4b28f53d2a49969de8788e1d3b7b3d6e1f2"
+    },
+    "source-contract.json": {
+      "bytes": 7059,
+      "sha256": "48902604eacf36d9e8f621a01737d8652c3af641a37176615653359d56eb2862"
+    },
+    "source-pins.json": {
+      "bytes": 1264,
+      "sha256": "e8a42c39b38034f9a74a25054c62795d70b985451deee35731cfbd2f42b60139"
+    }
+  },
+  "performance_accepted": false,
+  "runtime_pins": 14,
+  "schema": "pr158-accounting-native-r2-source-receipt",
+  "tested": false
+}

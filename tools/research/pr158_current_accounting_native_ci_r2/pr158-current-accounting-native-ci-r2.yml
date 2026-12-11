@@ -1,0 +1,74 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-current-accounting-native-ci-r2"
+  },
+  "jobs": {
+    "native": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen research helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact product pair",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "bc270e3cb1288f481512429efb41624008dffb40",
+            "sparse-checkout": "/*\n!/research/",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Install exact compiler",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Run fixed serial gates builds and Native panels",
+          "run": "python3 harness/tools/research/pr158_current_accounting_native_ci_r2/ci.py --source source --private native-private --output native-results"
+        },
+        {
+          "if": "always()",
+          "name": "Retain source identities raw outcomes and all failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "name": "pr158-current-accounting-native-ci-r2-${{ github.run_id }}",
+            "path": "native-results",
+            "retention-days": 14
+          }
+        }
+      ],
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 current d349 conditional accounting cache R2 Native correctness and O3 research",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-current-accounting-native-ci-r2"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "branch": "research/pr158-current-accounting-cache-r2",
+  "candidate": "bc270e3cb1288f481512429efb41624008dffb40",
+  "tree": "0dd6a76d0e8183066b2fc5d1a7dc831753bda850",
+  "parent": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "local_candidate": "f2cb301995a260e644fc15ca331e9a75f3314e4d",
+  "source_only": true,
+  "performance_accepted": false
+}

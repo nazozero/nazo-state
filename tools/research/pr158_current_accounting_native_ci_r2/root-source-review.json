@@ -1,0 +1,35 @@
+{
+  "schema": "pr158-accounting-conditional-cache-r2-root-source-peer",
+  "candidate": "f2cb301995a260e644fc15ca331e9a75f3314e4d",
+  "tree": "0dd6a76d0e8183066b2fc5d1a7dc831753bda850",
+  "parent": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "all_packet_members_verified": 28,
+  "changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/usage.rs"
+  ],
+  "all_non_publication_source_exact_r1": true,
+  "same_common_oracles": 6,
+  "guarded_publication_review": "Same allocated/payload/keys comparisons and exact after-image. Cache store immediately precedes matching original global delta. Allocated peak remains after allocated delta. Original table lock/get_mut ownership prevents another cache reader during interleaving. No read path uses private cache.",
+  "non_changes": [
+    "Arc ownership",
+    "3 Relaxed before-image loads",
+    "exact table after-image",
+    "before-unlock publication",
+    "callback unwind path",
+    "Totals delta/read/add_base",
+    "layout fields",
+    "durability"
+  ],
+  "runtime_validation": "Pending; no product executed by this peer. R1 negative results remain.",
+  "source_receipt": {
+    "bytes": 6021,
+    "sha256": "ac1319bddb083d23d613a8039162a5972ae9776e4bef0c33b7f0a0f80048843a"
+  },
+  "production": {
+    "bytes": 6309,
+    "sha256": "bae68b05efdce2aad0460b67ae4264e096d06348e58bd4c5a643fa372c04da6e"
+  },
+  "reviewer_preparation_correction": "Attempt 1 falsely expected two .store(after. substrings; actual three cache fields. Corrected per-field exact count assertion after reading actual source; no source/input changed.",
+  "performance_accepted": false
+}

@@ -1,0 +1,83 @@
+{
+  "candidate": "bc270e3cb1288f481512429efb41624008dffb40",
+  "candidate_tree": "0dd6a76d0e8183066b2fc5d1a7dc831753bda850",
+  "changed_metadata": [
+    "plan.json schema/description",
+    "source-contract.json source identity",
+    "workflow branch/path/product identity/name"
+  ],
+  "common": {
+    "all": {
+      "cfg_scope": "test; restore additionally requires persistence, which both selected gate configurations enable",
+      "expected_compiled": 6,
+      "explicitly_absent": [],
+      "required_ok": [
+        "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+        "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata"
+      ]
+    },
+    "default-fixed": {
+      "cfg_scope": "test; restore additionally requires persistence, which both selected gate configurations enable",
+      "expected_compiled": 6,
+      "explicitly_absent": [],
+      "required_ok": [
+        "byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits",
+        "byte_memory::table::memory_tests::publication_accounting_covers_exclusive_restore_and_rejection",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata"
+      ]
+    }
+  },
+  "critical_source_checks": 36,
+  "label_only": [
+    "build.py",
+    "ci.py"
+  ],
+  "parent": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "performance_accepted": false,
+  "plan_cells": {
+    "active_controls": 162,
+    "ordinary": 162,
+    "total": 324
+  },
+  "previous_actual_review": {
+    "bytes": 5521,
+    "sha256": "3b2b8e55063ce2b2244c64640fed71b34fe569e72231a27623b226c75c9e5976"
+  },
+  "product_executions": 0,
+  "python_ast_checked": true,
+  "schema": "pr158-accounting-native-r2-root-preflight",
+  "source_peer": {
+    "bytes": 1633,
+    "sha256": "aca600a9bbbaab6cab970d567902e4b28f53d2a49969de8788e1d3b7b3d6e1f2"
+  },
+  "source_receipt": {
+    "bytes": 6021,
+    "sha256": "ac1319bddb083d23d613a8039162a5972ae9776e4bef0c33b7f0a0f80048843a"
+  },
+  "timing": {
+    "blocks": 3,
+    "max_ms": 60000,
+    "min_batches": 1000,
+    "ms": 1500,
+    "seed": 158,
+    "timeout": 120
+  },
+  "unchanged_runtime_files": [
+    "analyze.py",
+    "controls/driver.rs",
+    "controls/run.py",
+    "controls/summary.py",
+    "native-pair-gates.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/summary.py",
+    "owned.py"
+  ]
+}
