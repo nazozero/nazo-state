@@ -269,3 +269,153 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     assert_eq!(Arc::strong_count(&db), 1);
     assert_eq!(Arc::strong_count(&waiters), 1);
 }
+
+fn wait_for_claim_release(executor: &Executor) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while executor.busy.load(Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+}
+
+#[test]
+fn completions_retain_multiple_finished_connections_until_the_owner_drains() {
+    let db = Arc::new(crate::Memory::default());
+    let waiters = Arc::new(Waiters::default());
+    let weak_waiters = Arc::downgrade(&waiters);
+    let executor = &waiters.scripts.executor;
+    let mut delivery = Delivery::new(&waiters.channels, &waiters);
+    let wake = delivery.notifier().unwrap();
+    let completed = Arc::<Completions>::default();
+    install(db.clone(), &waiters).unwrap();
+
+    let mut readers = Vec::new();
+    for slot in [2, 3] {
+        let (mut peer, reader) = connection();
+        if slot == 3 {
+            peer.rx = b"*3\r\n$4\r\nEVAL\r\n$9\r\nreturn 29\r\n$1\r\n0\r\n".to_vec();
+        }
+        assert!(executor.claim());
+        executor
+            .dispatch(
+                &waiters.clients,
+                peer,
+                Some(Permit::acquire(&waiters).unwrap()),
+                slot,
+                completed.clone(),
+                wake.clone(),
+            )
+            .unwrap();
+        // A released claim permits another handoff even though this reactor
+        // has not recovered its first connection. One outstanding bit is
+        // therefore insufficient: both accepted owners must survive the drain.
+        wait_for_claim_release(executor);
+        readers.push(reader);
+    }
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 2);
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    let mut ready = std::collections::BTreeSet::new();
+    while ready.len() < 2 {
+        ready.extend(delivery.take_ready().unwrap());
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    assert_eq!(ready, std::collections::BTreeSet::from([2, 3]));
+
+    let finished = completed.take();
+    assert_eq!(finished.iter().map(|f| f.slot).collect::<Vec<_>>(), [2, 3]);
+    assert!(completed.take().is_empty());
+    for (mut finished, (reader, expected)) in finished.into_iter().zip(
+        readers
+            .iter_mut()
+            .zip([b":13\r\n".as_slice(), b":29\r\n".as_slice()]),
+    ) {
+        assert!(matches!(finished.result, Ok(true)));
+        assert!(finished.permit.is_some());
+        assert!(!finished.connection.script_worker);
+        assert!(!finished.connection.script_offload);
+        // The real owner is allowed to flush a reply left by the worker's
+        // bounded quantum; the two connections must not exchange their reply.
+        assert!(
+            finished
+                .connection
+                .step_with_session(&*db, 0, false, &mut delivery, finished.slot)
+                .unwrap()
+        );
+        let mut reply = vec![0; expected.len()];
+        reader.read_exact(&mut reply).unwrap();
+        assert_eq!(reply, expected);
+        drop(finished);
+        assert_eq!(reader.read(&mut [0]).unwrap(), 0);
+    }
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+    drop(delivery);
+    drop(waiters);
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while Arc::strong_count(&db) != 1 {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    assert!(weak_waiters.upgrade().is_none());
+}
+
+#[test]
+fn completed_lua_connections_resume_pipeline_and_reuse_reactor_slots() {
+    const PING: &[u8] = b"*1\r\n$4\r\nPING\r\n";
+    const EVAL: &[u8] = b"*3\r\n$4\r\nEVAL\r\n$9\r\nreturn 13\r\n$1\r\n0\r\n";
+    const SET: &[u8] = b"*3\r\n$3\r\nSET\r\n$5\r\nalive\r\n$3\r\nyes\r\n";
+    const GET: &[u8] = b"*2\r\n$3\r\nGET\r\n$5\r\nalive\r\n";
+    let db = Arc::new(crate::Memory::default());
+    let waiters = Arc::new(Waiters::default());
+    let weak_waiters = Arc::downgrade(&waiters);
+    install(db.clone(), &waiters).unwrap();
+    let (sender, receiver) = mpsc::channel();
+    let (mut wake, source) = crate::admission::wake_pair().unwrap();
+    source.set_nonblocking(true).unwrap();
+    let (initialized, ready) = mpsc::channel();
+    let backend = db.clone();
+    let shared = waiters.clone();
+    let reactor = std::thread::spawn(move || {
+        crate::reactor::run(
+            crate::admission::Source::Assigned(source, receiver),
+            &*backend,
+            &shared.channels,
+            &shared,
+            2,
+            false,
+            || initialized.send(()).map_err(io::Error::other),
+        )
+    });
+    ready.recv_timeout(Duration::from_secs(3)).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut ordinary = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
+    request(&mut ordinary, SET, b"+OK\r\n");
+    let pipeline = [PING, EVAL, PING].concat();
+    for _ in 0..3 {
+        let mut scripted = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
+        request(&mut scripted, &pipeline, b"+PONG\r\n:13\r\n+PONG\r\n");
+        for _ in 0..4 {
+            request(&mut scripted, EVAL, b":13\r\n");
+            request(&mut ordinary, GET, b"$3\r\nyes\r\n");
+        }
+        drop(scripted);
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while waiters.clients.active.load(Ordering::Relaxed) != 1 {
+            request(&mut ordinary, PING, b"+PONG\r\n");
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+    }
+    assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+    drop(sender);
+    drop(wake);
+    reactor.join().unwrap().unwrap();
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+    drop(waiters);
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while Arc::strong_count(&db) != 1 {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    assert!(weak_waiters.upgrade().is_none());
+}
