@@ -10730,8 +10730,8 @@
       "sha256": "c554867334e9f4f54436b2344dd3afa18ca981f211bc855ce3659d19e0556380"
     },
     "tools/research/pr158_observed_owner/frozen-pair.json": {
-      "bytes": 573,
-      "sha256": "bf5107e89db28876b18cfdda1e2c984ca9f72da07aab2bc8efa8c54b6a59c898"
+      "bytes": 666,
+      "sha256": "f92b5cf5a4873d1a919a27c536f0877c7c545bd33f4a0d59a466205f700be0be"
     },
     "tools/research/pr158_observed_owner/gate.py": {
       "bytes": 22478,

@@ -1,18 +1,18 @@
 {
   "schema": "pr158-observed-owner-pair-v1",
-  "status": "not-frozen",
+  "status": "ready",
   "profile": "test",
   "base": {
-    "sha": null,
-    "tree": null
+    "sha": "5e8c32034265a12b35a156f99495fdf901088594",
+    "tree": "b8075183b5b20546d1d93374c7363a1d9ecf60c0"
   },
   "parent": {
-    "sha": null,
-    "tree": null
+    "sha": "296a5981ea3807a17f0558a27a2b66382969013e",
+    "tree": "dc9abd5215686741416dd22bad2d2a8a8b11fc5c"
   },
   "candidate": {
-    "sha": null,
-    "tree": null
+    "sha": "6e73acabd6a5e2cb562e01fe5ff3f5713b381f2b",
+    "tree": "a70107c4ac26fbfdbc472f505dcd434386cef83a"
   },
-  "note": "Root fills published commit IDs and independently verified complete tree IDs for this unexecuted pair on actual published base 5e8c32034265a12b35a156f99495fdf901088594, including the inherited embedded/TCP Lua-dependent fixture expectation correction. Local migration IDs are not remote fetch assumptions."
+  "note": "Exact published source objects recovered after executor reconnect; same reviewed production and common oracle bytes. Ordinary test correctness only; no performance acceptance."
 }
