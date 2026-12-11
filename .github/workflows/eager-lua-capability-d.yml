@@ -1,0 +1,56 @@
+name: D eager Lua capability gates
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-eager-lua-modules-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-eager-lua-capability-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-capability-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the exact eager source reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 1267f6822fb2c9bfd1eaec2fa6718b7966be413a 2>&1 | tee "$RUNNER_TEMP/eager-lua-fetch.log"
+      - name: Execute no-Lua and full-feature gates serially
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/eager_lua_gate/run_gates.py \
+            --candidate "$CANDIDATE_SHA" \
+            --out "$RUNNER_TEMP/eager-lua-evidence" \
+            --target "$RUNNER_TEMP/eager-lua-target" 2>&1 | tee "$RUNNER_TEMP/eager-lua-runner.log"
+      - name: Retain source, actual features, profiles and every failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eager-lua-capability-evidence
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/eager-lua-evidence
+            ${{ runner.temp }}/eager-lua-fetch.log
+            ${{ runner.temp }}/eager-lua-runner.log

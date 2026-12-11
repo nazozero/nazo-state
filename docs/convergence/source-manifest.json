@@ -9,6 +9,10 @@
       "bytes": 8321,
       "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
     },
+    ".github/workflows/eager-lua-capability-d.yml": {
+      "bytes": 1773,
+      "sha256": "032661de0eebf31c92b6e3f6ad8cafa07e7cdc4d2365f1e3ea82a3f71948b8f8"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -1428,6 +1432,10 @@
     "crates/nazo-state-server/tests/linux/write_contract.py": {
       "bytes": 5915,
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
+    },
+    "crates/nazo-state-server/tests/lua_cfg_closure.rs": {
+      "bytes": 5586,
+      "sha256": "ab3f5d8f8def8b1c6f0fe6f60d6713d361961fff1c991d4cbd336ec1dea0a215"
     },
     "crates/nazo-state-server/tests/lua_runtime.rs": {
       "bytes": 5494,
@@ -9024,6 +9032,14 @@
     "tools/redis_compat/double_format.py": {
       "bytes": 2373,
       "sha256": "948a10a78f68b087488657d95eda1dbfe2c6d819ea13618794a6930f5d11b3cf"
+    },
+    "tools/redis_compat/eager_lua_gate/README.md": {
+      "bytes": 5432,
+      "sha256": "7c64f114e347caa73f810e57f3cdbe63a38ff7c27a8bf5053e3e4ebf01724892"
+    },
+    "tools/redis_compat/eager_lua_gate/run_gates.py": {
+      "bytes": 20055,
+      "sha256": "8cdfb3867fe274662d235f0aa41d9538fd91c05e84e6415b6ddfa6bf7cb4a4d5"
     },
     "tools/redis_compat/failover.py": {
       "bytes": 10647,
