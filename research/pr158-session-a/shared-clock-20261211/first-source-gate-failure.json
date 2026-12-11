@@ -1,0 +1,41 @@
+{
+  "schema": "nazo-study-failure-v1",
+  "commit": "9cdaeaf884378c56e7236489b7ab958e4b3541fd",
+  "run_id": 48762205510,
+  "jobs": [
+    {
+      "id": 149904721808,
+      "name": "correctness"
+    },
+    {
+      "id": 149904721312,
+      "name": "release-correctness"
+    }
+  ],
+  "failed_step": "Check frozen source identity",
+  "exit_code": 1,
+  "compilation_ran": false,
+  "tests_ran": false,
+  "failures": [
+    {
+      "path": "crates/nazo-state-server/src/client.rs",
+      "expected": {
+        "bytes": 27142,
+        "sha256": "45c61443ca92ae527a89d574b86fe9ca198953fa91b18f76a57cb537c7ddb298"
+      },
+      "actual": {
+        "bytes": 27172,
+        "sha256": "586ce70fefe7673d8f90e9e6ff3ced12e4bc4a2ffabf789038241b54576e9416"
+      }
+    },
+    {
+      "path": "crates/nazo-state-server/src/client/clock_tests.rs",
+      "expected": null,
+      "actual": {
+        "bytes": 2855,
+        "sha256": "e1bb8ef82a0f2143b6b703299d7d1d5d4462a4e89981b18eae2f470d5c85e9e3"
+      }
+    }
+  ],
+  "fix": "Update only the changed manifest entries, preserving all others; subsequent independent oracle also adds per-worker observation assertions. No lint or test was suppressed."
+}

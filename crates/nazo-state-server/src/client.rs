@@ -404,7 +404,11 @@ impl Registry {
     pub(crate) fn tick(&self, at: Instant) -> u64 {
         let origin = self.origin.get_or_init(|| at);
         let millis = at.saturating_duration_since(*origin).as_millis() as u64;
-        self.tick.fetch_max(millis, Ordering::Relaxed);
+        // A sample within the published millisecond needs no shared write.
+        // Concurrent newer samples still participate in the atomic maximum.
+        if millis > self.tick.load(Ordering::Relaxed) {
+            self.tick.fetch_max(millis, Ordering::Relaxed);
+        }
         millis
     }
     pub(crate) fn observe(&self, record: &Record) {

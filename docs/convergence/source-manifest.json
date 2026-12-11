@@ -642,8 +642,8 @@
       "sha256": "493ff4d52dd7000ad03ce727e0992de747cb7e8b48fc8d71ed09a9bb9931cddd"
     },
     "crates/nazo-state-server/src/client.rs": {
-      "bytes": 27172,
-      "sha256": "586ce70fefe7673d8f90e9e6ff3ced12e4bc4a2ffabf789038241b54576e9416"
+      "bytes": 27395,
+      "sha256": "d4bf1c0b9f98d1fbdc09abea1f61ab962ca932a05fa7c25cd8f3090ccccbeec0"
     },
     "crates/nazo-state-server/src/client/clock_tests.rs": {
       "bytes": 3093,
@@ -7112,6 +7112,14 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-a/shared-clock-20261211/README.md": {
+      "bytes": 3164,
+      "sha256": "83f9306a0ce0a369416331b5016340b9aba61f96b3a45d069ab165029ba45be8"
+    },
+    "research/pr158-session-a/shared-clock-20261211/first-source-gate-failure.json": {
+      "bytes": 1181,
+      "sha256": "0428423ebc0caff32ce22072fe79567f2df5035c827b45d1ee0be3654718d972"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
