@@ -6813,6 +6813,26 @@
       "bytes": 20519,
       "sha256": "e1b18f4cb1758803c09c934f6eb19f869320b1ae69adef150e4deecbe1b677c2"
     },
+    "research/pr158-performance/capability-isolation-20261211/README.md": {
+      "bytes": 9443,
+      "sha256": "820110325261647391e75625304f4a726d7efec91abadc643535e9ab0f8a78b7"
+    },
+    "research/pr158-performance/capability-isolation-20261211/archive.json": {
+      "bytes": 1929,
+      "sha256": "19e9ab8af112a03bcc4e1b5a355f7f5144346faadf3ee91023b1134979670acb"
+    },
+    "research/pr158-performance/capability-isolation-20261211/candidates.bundle": {
+      "bytes": 248398,
+      "sha256": "6eeffea5f998b3d45f67c71230463337493b90a64538c39c73d999cf0e74b001"
+    },
+    "research/pr158-performance/capability-isolation-20261211/evidence.tar.gz": {
+      "bytes": 1898373,
+      "sha256": "f2db8d894c84c12a265573dff9be4be688aed7be3cc9dea7b313f568d1775ba1"
+    },
+    "research/pr158-performance/capability-isolation-20261211/files.json": {
+      "bytes": 78257,
+      "sha256": "b2354d16a64f78d566ad2442d7873143204b7c36bb7fbe752c6393b93e431aff"
+    },
     "research/pr158-performance/isolation-20261211/README.md": {
       "bytes": 5398,
       "sha256": "4ef6e7529ced332c94b9f2a6b68c8a7018154a93b8f50d186b8b46f9848d58ca"
