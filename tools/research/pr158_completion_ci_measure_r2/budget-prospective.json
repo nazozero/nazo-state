@@ -1,0 +1,22 @@
+{
+  "caps": {
+    "1024": 1306,
+    "4096": 5238
+  },
+  "diagnosis_sha256": "e5c401a29b2a69af1f90b3d632f6ae911a9d17fe26092b1c080ce15f26a0d57d",
+  "limits": "Different product/profile observations guide a predeclared cap only. New actual cells must still satisfy 500ms, 1000/client, real WAL<=budget, final state, exits and reopen. No source-specific caps or timing relaxation.",
+  "not_a_runtime_pass": true,
+  "prior_failure_cells": 17,
+  "prior_seconds_max": 0.493442564,
+  "prior_seconds_min": 0.186642342,
+  "prospective_batches_for_500ms_at_fastest_observed_rate": 3499,
+  "prospective_new_cap_seconds_at_same_rate": 0.7485701281745788,
+  "push_setup_bytes": 288,
+  "push_wal_bound_bytes_per_batch": 819200,
+  "rate_margin_vs_fastest_observed": 1.496999142612175,
+  "review_sha256": "35c8788700ccfcc41f9d88a5db1ecd3059a43bdcc67efe31d8faf77f12250296",
+  "schema": "pr158-completion-budget-prospective-r1",
+  "source_artifact_id": 16559205327,
+  "source_zip_sha256": "95ebad7685c4feedbc19356383968d0b0ef79ae22a8400468e0e22feb8517f68",
+  "warmup_batches": 4
+}

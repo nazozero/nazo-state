@@ -1,0 +1,91 @@
+{
+  "name": "PR158 completion default-CGU1 six independent paired panels r2",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-completion-default-measure-r2"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-completion-default-measure-r2",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "job": [
+            "lua-memory",
+            "lua-write",
+            "lua-sync",
+            "ordinary-memory",
+            "ordinary-write",
+            "ordinary-sync"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen source-only measurement kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_completion_ci_measure_r2\n.github/workflows",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Require separately frozen actual artifact binding",
+          "run": "test -f harness/tools/research/pr158_completion_ci_measure_r2/artifact-pins.json"
+        },
+        {
+          "name": "Download exact default-CGU1 common parent artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "run-id": 48849615216,
+            "name": "pr158-o3-completion-d349-default-parent-48849615216",
+            "path": "artifacts/parent"
+          }
+        },
+        {
+          "name": "Download exact default-CGU1 completion artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "run-id": 48849615216,
+            "name": "pr158-o3-completion-d349-default-completion-48849615216",
+            "path": "artifacts/completion"
+          }
+        },
+        {
+          "name": "Verify normal closure and run one complete paired panel",
+          "if": "always() && !cancelled()",
+          "run": "python3 harness/tools/research/pr158_completion_ci_measure_r2/ci-measure.py --repo harness --artifacts artifacts --artifact-pins harness/tools/research/pr158_completion_ci_measure_r2/artifact-pins.json --private work/${{ matrix.job }} --output output/${{ matrix.job }} --job ${{ matrix.job }}"
+        },
+        {
+          "name": "Retain all successful and failed raw records",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-completion-default-r2-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "output/${{ matrix.job }}",
+            "if-no-files-found": "error",
+            "compression-level": 1,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

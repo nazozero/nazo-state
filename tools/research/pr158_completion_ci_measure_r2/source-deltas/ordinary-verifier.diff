@@ -1,0 +1,23 @@
+--- /workspace/scratch/pr158-recovery-20261211-9b/recovery/current-ordinary-ci-measure-r1/verify_panel.py
++++ /workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-ci-measure-r2/verify_ordinary.py
+@@ -93,6 +93,11 @@
+                 'cell semantic/sample/time/shape/mode contract failed')
+         expected_reopen = ('service SIGKILL then open' if tcp else 'driver normal exit then open') if durable else None
+         require(row['reopen_kind'] == expected_reopen, 'durability reopen boundary changed')
++        bound = plan['case_budgets']['/'.join((row['surface'], row['mode'], row['workload']))]
++        require(row['batch_cap_per_client'] == bound['batch_cap_per_client']
++                and row['wal_bound_per_batch_per_client'] == bound['wal_bound_per_batch_per_client']
++                and row['wal_setup_bound_per_client'] == bound['wal_setup_bound_per_client'],
++                'ordinary WAL cap differs from prospectively frozen original-formula budget')
+         evidence = Path(row['process_evidence_directory'])
+         expected_evidence = panel / 'cells' / ('%03d-%s-%s-%s-%s' %
+                                              (row['block'], row['role'], row['surface'], row['mode'], row['workload']))
+@@ -163,7 +168,7 @@
+                 server_evidence(evidence / 'server-reopen.json', row, plan)
+                 counts['tcp_launches'] += 1
+         if durable:
+-            require(type(row['wal_file_bytes']) is int and row['wal_file_bytes'] >= 0,
++            require(type(row['wal_file_bytes']) is int and 0 <= row['wal_file_bytes'] <= plan['parameters']['max_wal_mib'] * 1024 * 1024,
+                     'durable cell lacks its ordinary WAL size observation')
+             counts['reopened_cells'] += 1
+         counts['rows'] += 1

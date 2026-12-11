@@ -1,0 +1,47 @@
+{
+  "R1_change_receipt_sha256": "e7adb989f94d52ea55df109987b550a5c31432dcc2b4a40d106d7c97109c3d59",
+  "R1_delta_sha256": "fc38135d1737fc2377496ca8c252ae9ff3270a7dd0c7c60c70b8590915cd4e49",
+  "compilers_executed": false,
+  "deployment_rows": 55,
+  "jobs": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "key_files": {
+    "artifact_import.py": {
+      "bytes": 19949,
+      "sha256": "928df8ee1a5fa33e4709b46519b34224c8f0ebe94ab4ebce1058dbc2c4fffe80"
+    },
+    "ci-measure.py": {
+      "bytes": 18107,
+      "sha256": "91dc1b81738ed4ec1fbf7b834a80b2d3a5947a036ce3e3f18d25861af9b14907"
+    },
+    "pr158-completion-measure-r2.yml": {
+      "bytes": 3050,
+      "sha256": "3b22f3861f3ddc4fce42f48eadb338166b48088e84ea4633e6e7ded995a30f82"
+    },
+    "verify_lua.py": {
+      "bytes": 12526,
+      "sha256": "f4b054b1d235695d4af6c6acd304943096e06135e8b30b5378243f2da9d673c4"
+    },
+    "verify_ordinary.py": {
+      "bytes": 12319,
+      "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+    }
+  },
+  "parser_results_sha256": "cd729901ccfd7766faa72ab3c91c58ed1841872f524f939aa65a5188f2680b88",
+  "performance_accepted": false,
+  "products_executed": false,
+  "publication_manifest_sha256": "f02e1147708bbcc550ee82fa6172cff7e3bd54093a19c37a2fb1ce26972b558e",
+  "remote_publication": false,
+  "schema": "pr158-completion-default-measure-source-receipt-r2",
+  "source_only_except_authorized_pure_parser": true,
+  "source_pins_count": 53,
+  "source_pins_sha256": "807ed836ecb7a65db601e667a8dc1acfafbea676a1c53d6e70a3a33ba7840b3d",
+  "source_static_checks_sha256": "72802c2e07f6b9c9a3d4992a8d804f74d8ebe53e34726cc9a4da4adaaa86065a",
+  "total_cells": 1377
+}

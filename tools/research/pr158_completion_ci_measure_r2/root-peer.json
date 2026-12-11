@@ -1,0 +1,21 @@
+{
+  "schema": "pr158-completion-measure-r2-root-peer",
+  "complete": true,
+  "source_receipt_sha256": "1e44d960cb85dc88ab4bcc93ba0044b4eb22b29c464d3a74d38f6d21f8fe89fb",
+  "source_pins_sha256": "807ed836ecb7a65db601e667a8dc1acfafbea676a1c53d6e70a3a33ba7840b3d",
+  "binding_sha256": "b61f8d00a4e6793a3c9ae181881dc45338df454ea7178adfca6f5aa453945cf4",
+  "actual_product_pair_review_sha256": "2015716f0af2635a0b37876d4493c9aec9810688c320516dafc60165e3a78e0f",
+  "scope": "Read R1 full importer, coordinator, both raw verifiers, supervisor and workflow. Read complete R2 production delta. Independently verify all frozen hashes, unchanged drivers/builders and exact plans/orders/budgets. Root independently parsed both actual Cargo streams before identifying and correcting the R1 importer blocker.",
+  "checks": [
+    "53 pinned files",
+    "all6 schedules exactly reconstructed",
+    "no ordinary timed source changes",
+    "Lua run_cell/bounds/snapshot/validate_case inherited",
+    "exact full default CGU1 product binding",
+    "4GiB prospective common WAL cap;500ms/min1000 unchanged",
+    "R1 parser failure preserved; R2 unknown non-JSON rejected"
+  ],
+  "planned_cells": 1377,
+  "product_executed_by_this_review": false,
+  "performance_accepted": false
+}

@@ -1,0 +1,225 @@
+{
+  "cases": [
+    {
+      "id": "tcp_write_eval_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "eval",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp_write_evalsha_set_value_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "evalsha",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp",
+      "value_bytes": 32,
+      "workload": "set_value"
+    },
+    {
+      "id": "tcp_write_fcall_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "fcall",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp4_write_eval_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "eval",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp4",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp4_write_evalsha_set_value_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "evalsha",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp4",
+      "value_bytes": 32,
+      "workload": "set_value"
+    },
+    {
+      "id": "tcp4_write_fcall_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "fcall",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp4",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "commands_write_eval_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "eval",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "commands",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "commands_write_evalsha_set_value_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "evalsha",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "commands",
+      "value_bytes": 32,
+      "workload": "set_value"
+    },
+    {
+      "id": "commands_write_fcall_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "fcall",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "commands",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "request_write_eval_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "eval",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "request",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "request_write_evalsha_set_value_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "evalsha",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "request",
+      "value_bytes": 32,
+      "workload": "set_value"
+    },
+    {
+      "id": "request_write_fcall_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "fcall",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "request",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp_write_kv_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp4_write_kv_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp4",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "commands_write_kv_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "commands",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "request_write_kv_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "request",
+      "value_bytes": 32,
+      "workload": "read"
+    },
+    {
+      "id": "tcp_write_kv_write_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp",
+      "value_bytes": 32,
+      "workload": "write_read"
+    },
+    {
+      "id": "tcp4_write_kv_write_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "tcp4",
+      "value_bytes": 32,
+      "workload": "write_read"
+    },
+    {
+      "id": "commands_write_kv_write_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "commands",
+      "value_bytes": 32,
+      "workload": "write_read"
+    },
+    {
+      "id": "request_write_kv_write_read_k1_v32_p16",
+      "key_bytes": 16,
+      "keys": 1,
+      "method": "kv",
+      "mode": "write",
+      "pipeline": 16,
+      "surface": "request",
+      "value_bytes": 32,
+      "workload": "write_read"
+    }
+  ],
+  "version": "pr158-lua-recovery-r1"
+}

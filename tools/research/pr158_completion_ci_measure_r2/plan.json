@@ -1,0 +1,1338 @@
+{
+  "CPU_scope": "TCP/TCP4 service process only; Commands/request include the embedded driver. Same host within each job, no cross-job pooling or exclusivity claim",
+  "P99_scope": "pooled nearest-rank upper bounds for complete pipeline batches, never single-command or cold P99",
+  "WAL_budget_revision": "4096 MiB prospectively replaces the prior 1024 MiB cap; no time/sample/semantic relaxation",
+  "artifact_bindings": "artifact-pins.json; fail closed unless complete and every actual artifact digest/size is pinned",
+  "jobs": {
+    "lua-memory": {
+      "cases": [
+        {
+          "id": "tcp_memory_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_memory_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp_memory_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_memory_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_memory_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp4_memory_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_memory_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_memory_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "commands_memory_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_memory_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_memory_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "request_memory_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_memory_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_memory_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_memory_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_memory_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_memory_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "commands_memory_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "request_memory_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "memory",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "write_read"
+        }
+      ],
+      "cases_file": "cases/lua-memory.json",
+      "expected_cells": 180,
+      "family": "lua",
+      "mode": "memory",
+      "parameters": {
+        "blocks": 3,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_request_mib": 256,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "seed": 158,
+        "timeout": 120
+      }
+    },
+    "lua-sync": {
+      "cases": [
+        {
+          "id": "tcp_sync_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_sync_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp_sync_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_sync_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_sync_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp4_sync_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_sync_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_sync_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "commands_sync_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_sync_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_sync_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "request_sync_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_sync_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_sync_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_sync_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_sync_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_sync_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "tcp4_sync_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "commands_sync_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "request_sync_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "sync",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "write_read"
+        }
+      ],
+      "cases_file": "cases/lua-sync.json",
+      "expected_cells": 180,
+      "family": "lua",
+      "mode": "sync",
+      "parameters": {
+        "blocks": 3,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_request_mib": 256,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "seed": 158,
+        "timeout": 120
+      }
+    },
+    "lua-write": {
+      "cases": [
+        {
+          "id": "tcp_write_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp_write_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_write_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "tcp4_write_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_write_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_write_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "commands_write_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_write_eval_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "eval",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_write_evalsha_set_value_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "evalsha",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "set_value"
+        },
+        {
+          "id": "request_write_fcall_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "fcall",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_write_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp4_write_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "commands_write_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "request_write_kv_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "read"
+        },
+        {
+          "id": "tcp_write_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "tcp4_write_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "tcp4",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "commands_write_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "commands",
+          "value_bytes": 32,
+          "workload": "write_read"
+        },
+        {
+          "id": "request_write_kv_write_read_k1_v32_p16",
+          "key_bytes": 16,
+          "keys": 1,
+          "method": "kv",
+          "mode": "write",
+          "pipeline": 16,
+          "surface": "request",
+          "value_bytes": 32,
+          "workload": "write_read"
+        }
+      ],
+      "cases_file": "cases/lua-write.json",
+      "expected_cells": 180,
+      "family": "lua",
+      "mode": "write",
+      "parameters": {
+        "blocks": 3,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_request_mib": 256,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "seed": 158,
+        "timeout": 120
+      }
+    },
+    "ordinary-memory": {
+      "cases": [
+        [
+          "tcp",
+          "memory",
+          "push"
+        ],
+        [
+          "tcp",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "memory",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "tcp",
+          "memory",
+          "get"
+        ],
+        [
+          "tcp",
+          "memory",
+          "set"
+        ],
+        [
+          "tcp",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "memory",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "get"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "set"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "hash50"
+        ],
+        [
+          "commands",
+          "memory",
+          "push"
+        ],
+        [
+          "commands",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "commands",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "commands",
+          "memory",
+          "queue8"
+        ],
+        [
+          "commands",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "commands",
+          "memory",
+          "get"
+        ],
+        [
+          "commands",
+          "memory",
+          "set"
+        ],
+        [
+          "commands",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "commands",
+          "memory",
+          "hash50"
+        ],
+        [
+          "request",
+          "memory",
+          "push"
+        ],
+        [
+          "request",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "request",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "request",
+          "memory",
+          "queue8"
+        ],
+        [
+          "request",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "request",
+          "memory",
+          "get"
+        ],
+        [
+          "request",
+          "memory",
+          "set"
+        ],
+        [
+          "request",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "request",
+          "memory",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 297,
+      "family": "ordinary",
+      "mode": "memory",
+      "modes": [
+        "memory"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "tcp",
+        "tcp4",
+        "commands",
+        "request"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    },
+    "ordinary-sync": {
+      "cases": [
+        [
+          "tcp",
+          "sync",
+          "push"
+        ],
+        [
+          "tcp",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "sync",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "sync",
+          "get"
+        ],
+        [
+          "tcp",
+          "sync",
+          "set"
+        ],
+        [
+          "tcp",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "sync",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "get"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "set"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "hash50"
+        ],
+        [
+          "commands",
+          "sync",
+          "push"
+        ],
+        [
+          "commands",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "commands",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "commands",
+          "sync",
+          "queue8"
+        ],
+        [
+          "commands",
+          "sync",
+          "get"
+        ],
+        [
+          "commands",
+          "sync",
+          "set"
+        ],
+        [
+          "commands",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "commands",
+          "sync",
+          "hash50"
+        ],
+        [
+          "request",
+          "sync",
+          "push"
+        ],
+        [
+          "request",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "request",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "request",
+          "sync",
+          "queue8"
+        ],
+        [
+          "request",
+          "sync",
+          "get"
+        ],
+        [
+          "request",
+          "sync",
+          "set"
+        ],
+        [
+          "request",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "request",
+          "sync",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 270,
+      "family": "ordinary",
+      "mode": "sync",
+      "modes": [
+        "sync"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "tcp",
+        "tcp4",
+        "commands",
+        "request"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    },
+    "ordinary-write": {
+      "cases": [
+        [
+          "tcp",
+          "write",
+          "push"
+        ],
+        [
+          "tcp",
+          "write",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "write",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "write",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "write",
+          "get"
+        ],
+        [
+          "tcp",
+          "write",
+          "set"
+        ],
+        [
+          "tcp",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "write",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "write",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "write",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "write",
+          "get"
+        ],
+        [
+          "tcp4",
+          "write",
+          "set"
+        ],
+        [
+          "tcp4",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "write",
+          "hash50"
+        ],
+        [
+          "commands",
+          "write",
+          "push"
+        ],
+        [
+          "commands",
+          "write",
+          "mixed20"
+        ],
+        [
+          "commands",
+          "write",
+          "mixed50"
+        ],
+        [
+          "commands",
+          "write",
+          "queue8"
+        ],
+        [
+          "commands",
+          "write",
+          "get"
+        ],
+        [
+          "commands",
+          "write",
+          "set"
+        ],
+        [
+          "commands",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "commands",
+          "write",
+          "hash50"
+        ],
+        [
+          "request",
+          "write",
+          "push"
+        ],
+        [
+          "request",
+          "write",
+          "mixed20"
+        ],
+        [
+          "request",
+          "write",
+          "mixed50"
+        ],
+        [
+          "request",
+          "write",
+          "queue8"
+        ],
+        [
+          "request",
+          "write",
+          "get"
+        ],
+        [
+          "request",
+          "write",
+          "set"
+        ],
+        [
+          "request",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "request",
+          "write",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 270,
+      "family": "ordinary",
+      "mode": "write",
+      "modes": [
+        "write"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "tcp",
+        "tcp4",
+        "commands",
+        "request"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    }
+  },
+  "performance_accepted": false,
+  "role_order": [
+    "p0",
+    "c0",
+    "p1"
+  ],
+  "roles": {
+    "c0": "completion",
+    "p0": "parent",
+    "p1": "parent"
+  },
+  "schema": "pr158-completion-default-measure-plan-r2",
+  "source_scope": "ccc32529 common parent versus 4b02be63 pending-count plus first-Arc completion candidate; default CGU1 normal full-service closure only",
+  "storage_preflight": {
+    "durable_live_and_failure_copy_wal_multiplicity": 2,
+    "evidence_reserve_bytes": 2147483648,
+    "scope": "After both exact archives are extracted, require remaining free bytes >= 2*shared WAL budget+2GiB for durable jobs, or 2GiB for Memory. Runtime original per-cell checks remain unchanged. Normal successful cells keep one storage only; the second WAL allowance covers the existing failure copy before the temporary original is deleted. Imports/downloads are measured separately; aliases/public retention use hardlinks."
+  },
+  "total_cells": 1377
+}

@@ -1,0 +1,25 @@
+{
+  "complete": false,
+  "products": {
+    "completion": {
+      "archive_bytes": null,
+      "archive_sha256": null,
+      "artifact_id": null,
+      "manifest_sha256": null,
+      "ordinary_manifest_sha256": null,
+      "zip_bytes": null,
+      "zip_sha256": null
+    },
+    "parent": {
+      "archive_bytes": null,
+      "archive_sha256": null,
+      "artifact_id": null,
+      "manifest_sha256": null,
+      "ordinary_manifest_sha256": null,
+      "zip_bytes": null,
+      "zip_sha256": null
+    }
+  },
+  "schema": "pr158-completion-default-artifact-pins-r2",
+  "source_pins_sha256": null
+}
