@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T15:39:45.140934+00:00",
+  "pid": 2455,
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:39:44.876638+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "43b742d3edc292515f4bd5081b1d31a8cf5e92bf3ff59e6bc07baed75390c1a0",
+  "timeout": 180
+}

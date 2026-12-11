@@ -1,0 +1,14 @@
+{
+  "command": [
+    "cargo",
+    "--version"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-replication-work/source",
+  "finished_utc": "2026-12-11T15:39:45.193275+00:00",
+  "pid": 2469,
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:39:45.185730+00:00",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+  "timeout": 120
+}

@@ -1,0 +1,239 @@
+{
+  "actual_utc": "2026-12-11T15:47:47.427909+00:00",
+  "artifact": {
+    "digest": "c87a4d82c71398f5944a143942603f544b80c457dcb55b1321b133b14bbb5e26",
+    "id": "16539997228",
+    "retention_days": 90,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48815681613/artifacts/16539997228"
+  },
+  "candidate": "03faf3de748948bbdf0a33b5de83edbedd969618",
+  "excluded_executables": [
+    "builds/candidate/server",
+    "builds/driver",
+    "builds/driver-tests",
+    "builds/parent/server"
+  ],
+  "files": {
+    "pr158-f-replication-evidence/builds/parent/identity.json": {
+      "bytes": 62441,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "d9950ae17f6c79f07ff588d7ea6b379bea29a5692e6a56436987848046f02847"
+    },
+    "pr158-f-replication-evidence/environment.json": {
+      "bytes": 9264,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e97814b923d0d6da247d6a3d35a03b5021f7507c95e952bbce5021c2c73758ac"
+    },
+    "pr158-f-replication-evidence/evidence-inventory.json": {
+      "bytes": 3980,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "a9f920122e57e02b3428987c4294f2a12d37bce70bcbfc4acb219c1fe10bdf00"
+    },
+    "pr158-f-replication-evidence/steps/0001-research-manifest.json": {
+      "bytes": 486,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "6d2b9462c0cc4fdb353739058b11bbee71f9af154186a1130f96a742b7a9f2e2"
+    },
+    "pr158-f-replication-evidence/steps/0001-research-manifest.stderr.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0001-research-manifest.stdout.log": {
+      "bytes": 56,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "1a393f5e3fedf0a32d2d5a88672ea6fd74b9adeb90d060d14bbde647ade760fa"
+    },
+    "pr158-f-replication-evidence/steps/0002-product-worktree.json": {
+      "bytes": 572,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e6d88203051d43d0c59e7dd2f54bc38506bde2b27efae506d3accd902f0b7979"
+    },
+    "pr158-f-replication-evidence/steps/0002-product-worktree.stderr.log": {
+      "bytes": 44,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "1b8be828a4b33871fb77de221405ffc0d72b9089b038b8314f4d80aa91134803"
+    },
+    "pr158-f-replication-evidence/steps/0002-product-worktree.stdout.log": {
+      "bytes": 95,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "8d563f4dd68bfe22b5c8048a50db624f2649d390fdaf62511c8f8dedc8980307"
+    },
+    "pr158-f-replication-evidence/steps/0003-product-full-checkout.json": {
+      "bytes": 472,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "8beacd80d9646170d47ad6bf3f934b6742d96d298f24f2b3f61352148388efda"
+    },
+    "pr158-f-replication-evidence/steps/0003-product-full-checkout.stderr.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0003-product-full-checkout.stdout.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0004-parent-checkout.json": {
+      "bytes": 514,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "b9c169443f80d776a9b0745adce7cf63a94aa804d9e458528926b22251508030"
+    },
+    "pr158-f-replication-evidence/steps/0004-parent-checkout.stderr.log": {
+      "bytes": 95,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "8d563f4dd68bfe22b5c8048a50db624f2649d390fdaf62511c8f8dedc8980307"
+    },
+    "pr158-f-replication-evidence/steps/0004-parent-checkout.stdout.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0005-parent-source-manifest.json": {
+      "bytes": 493,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "172f784a1a9d9313abf3b20e1753ee444631604e4166702a126141a2ca324313"
+    },
+    "pr158-f-replication-evidence/steps/0005-parent-source-manifest.stderr.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0005-parent-source-manifest.stdout.log": {
+      "bytes": 56,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "43b742d3edc292515f4bd5081b1d31a8cf5e92bf3ff59e6bc07baed75390c1a0"
+    },
+    "pr158-f-replication-evidence/steps/0006-parent-rustc-version.json": {
+      "bytes": 447,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e7168dab7f75728ba740fd44f4c4d7d41a50795341d78b297baee1d757dafd9c"
+    },
+    "pr158-f-replication-evidence/steps/0006-parent-rustc-version.stderr.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0006-parent-rustc-version.stdout.log": {
+      "bytes": 198,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "pr158-f-replication-evidence/steps/0007-parent-cargo-version.json": {
+      "bytes": 453,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "28bcde662a610391366ee7090197b3556e15b226968ef74c4eede3399a44bc7c"
+    },
+    "pr158-f-replication-evidence/steps/0007-parent-cargo-version.stderr.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-evidence/steps/0007-parent-cargo-version.stdout.log": {
+      "bytes": 37,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "pr158-f-replication-evidence/steps/0008-parent-build.json": {
+      "bytes": 615,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "3e99df8e1a7d2bac4ea7ea720273c129a85992489f934746ca3dc5a3d0083a55"
+    },
+    "pr158-f-replication-evidence/steps/0008-parent-build.stderr.log": {
+      "bytes": 1205142,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "5213ca7956dded322119e97867aee220e7ddfcbf47176dc7281b8ea3ddaae82c"
+    },
+    "pr158-f-replication-evidence/steps/0008-parent-build.stdout.log": {
+      "bytes": 166797,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "52376c1a314d1860061736e2fec280f6e7d042491fcdb5855993fbe47e230b82"
+    },
+    "pr158-f-replication-evidence/study.json": {
+      "bytes": 4039,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "8c181b56917bf668300573216ae3d0286ea4718025047f81a21135a901bc1e9b"
+    },
+    "pr158-f-replication-preflight/cargo.txt": {
+      "bytes": 37,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "pr158-f-replication-preflight/harness-controls.log": {
+      "bytes": 2601,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "9d30c8c1c355cab83402caecedc4ccc0f2690d1fcebf33569639b35dd24c5885"
+    },
+    "pr158-f-replication-preflight/rustc.txt": {
+      "bytes": 198,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "pr158-f-replication-preflight/rustfmt.log": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pr158-f-replication-preflight/source-identity.txt": {
+      "bytes": 82,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "69b2d8717bae6ff066faa43c25d7e358b5244bb452546390267d087e460a643d"
+    },
+    "pr158-f-replication-preflight/source-manifest.json": {
+      "bytes": 56,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "1a393f5e3fedf0a32d2d5a88672ea6fd74b9adeb90d060d14bbde647ade760fa"
+    },
+    "pr158-f-replication-preflight/source-status.txt": {
+      "bytes": 0,
+      "reason": null,
+      "retained_in_git": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "git_evidence_base": "9a055e56af697487f5048dc92e2cb66c64343154",
+  "origin_main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "parent": "b266f875110e982443b9a03512973e52739253b2",
+  "run_attempt": "1",
+  "run_id": "48815681613",
+  "schema": "pr158-f-native-evidence-retention-v1",
+  "scope": "complete uploaded non-ELF preflight, raw logs, offsets, histograms, receipts and any failed runtime stores; original failures retained",
+  "session": "F",
+  "source_transport": "native checkout and direct Actions artifact download; filesystem copy; no model transfer",
+  "study_job_result": "failure",
+  "workflow_source_sha": "9a055e56af697487f5048dc92e2cb66c64343154"
+}
