@@ -1,0 +1,80 @@
+{
+  "schema": "pr158-lua-body-r2-normal-service-builder-root-review-r1",
+  "complete": true,
+  "old_source_receipt_sha256": "ccbd7fb920336f1229a13344e5d3e7fe9ea4160dd316015b697001a3d66f7ffb",
+  "roles": {
+    "parent": {
+      "head": "639b16925e0bbbf395a519a79e58d81310f922b8",
+      "tree": "d13ca749004438ed6ebee100ac76baebae957626",
+      "local": "8e489b56831d30ac0e6017f42ccc2c6ab1de76f0"
+    },
+    "body": {
+      "head": "ebe138e483e6f00db40a590fb00779f72773182e",
+      "tree": "dc858910ff6925d7f30b559165727041a4ace4f1",
+      "local": "9b027d2891426a4fc78fd6c8e2b184e66364936c"
+    }
+  },
+  "exact_replacements": [
+    [
+      "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "639b16925e0bbbf395a519a79e58d81310f922b8"
+    ],
+    [
+      "6953a83216733b544dfe80acae2cbf00c867d031",
+      "d13ca749004438ed6ebee100ac76baebae957626"
+    ],
+    [
+      "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "ebe138e483e6f00db40a590fb00779f72773182e"
+    ],
+    [
+      "c364cd0dd784c4e203f24eaecb0b6c735acc139d",
+      "dc858910ff6925d7f30b559165727041a4ace4f1"
+    ],
+    [
+      "admission-turn",
+      "lua-compiled-body-r2"
+    ],
+    [
+      "admission_turn",
+      "lua_compiled_body_r2"
+    ],
+    [
+      "'admission'",
+      "'body'"
+    ],
+    [
+      "\"admission\"",
+      "\"body\""
+    ],
+    [
+      "PR158 Admission R3 bounded TCP turn: independent normal default CGU1 artifacts r1",
+      "PR158 Lua R2 bounded compiled-body cache: independent normal default CGU1 artifacts r1"
+    ]
+  ],
+  "unchanged_runtime_files": [
+    "frozen-originals.json",
+    "run.py",
+    "summary.py",
+    "driver.rs",
+    "read.lua",
+    "write_read.lua",
+    "set_value.lua",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "smoke.json"
+  ],
+  "executable_delta": "Only source identities, role/helper labels and locations in build.py/common.py/ci-build.py. No normal build/link command, driver, workload, profile, compiler requirement or cleanup contract changed.",
+  "actual_profile_requested": {
+    "opt_level": 3,
+    "codegen_units": 1,
+    "lto": "thin",
+    "debug": 1
+  },
+  "scope": "Fresh normal lib+bin Cargo union and five frozen direct-link driver commands. This only prepares normal artifacts; actual source/features/compiler/ELF bodies need review. No performance is inferred from building.",
+  "product_difference": "Only Lua compiled-body R2 cache; no Worker, Completion, Admission, LRU-key or Zero-generation change.",
+  "remaining": "Full normal closure and ordinary/Lua paired, cold/second/import/FLUSH/drop and durable paths remain. R1 failures preserved; correctness success is not performance acceptance.",
+  "actual_new_product_or_compiler_execution": false,
+  "performance_accepted": false
+}
