@@ -110,3 +110,7 @@ branch or PR #158. First failures and partial records remain unchanged.
 Preflight and gate wrappers retain their own stdout/stderr even when an inner
 command fails before a normal result exists. Native blob verification accepts
 only repository-relative destinations.
+
+## Independently reviewed execution authorization
+
+2026-12-11T17:19:49.053927+00:00 — Session F verified registration ec8b6621d0534e596444a6db5f060dc0810b92c3 / tree e4becf9d362e4ce218081583fcea6684a1a64aec by native Git. The unchanged plan compares 9ce9715c08311171f75e078337aa11da04f208b6 and fb9277d0300a060c3fd534ba13a69d37984d43c9 with all ten common oracles, the three declared configurations, exact source/build/ELF proofs and the frozen measured-resource policy. This authorizes the first real execution; no product correctness, allocation or layout result is claimed before observations.
