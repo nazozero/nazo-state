@@ -79,10 +79,11 @@ validated, without relabelling raw local-ACK saturation as replicated throughput
 
 Every cell starts fresh owned processes on port 0 with actual maxclients128.
 Five simultaneous connections and two PING rounds verify capacity. Fixed Memory
-priming is 32,768 changing writes in bounded windows. Replicated Memory requires
+priming is 32,768 changing writes to the same 64 keys in bounded windows. Replicated Memory requires
 actual backlog size 1MiB, histlen within 128KiB of its limit, and first offset >1
-with a stable-offset snapshot proving prefix eviction. No adaptive extra priming
-is allowed. Sync uses 64 setup writes and reports its actual history.
+with two consecutive stable-offset snapshots proving prefix eviction. At most
+eight read-only INFO observations are allowed outside timing; no adaptive extra
+priming is allowed. Sync uses 64 setup writes and reports its actual history.
 
 ROLE/INFO shapes, addresses, online roster, offset ordering and both primary-side
 and follower-side registered CLIENT identities are checked before and after
@@ -113,6 +114,23 @@ integration/default-profile acceptance.
 
 ## Status
 
-Plan and design saved first. Driver, controller, unit controls and execution
-receipts are separate subsequent milestones. No product or performance
-execution is claimed by the plan-only milestone.
+The newly implemented Rust driver and independent Python receipt checks have
+separate saved milestones. Six actual standalone Rust helper controls passed
+under Rust 1.100.0/O0, and the first sixteen Python synthetic controls passed.
+Those are harness controls, not database tests or performance measurements.
+Their original logs, including the initial Rust test compilation failure, are
+retained under `driver-controls` and `controller-controls`.
+
+`run.py` now owns native process setup, fixed priming, CPU/memory accounting,
+identity continuity, hard measurement deadlines, raw verification, Sync reopening
+and the serial AA-before-AB schedule. The controller cuts off an unresponsive
+measurement at its 180s deadline and preserves the failed cell; a late driver
+result is not accepted. Four logical CPUs are required and the actual affinity
+of each service and client is checked. Physical sibling groups are retained.
+
+Only the final `[run f-repl-perf]` commit or an explicit manual workflow dispatch
+runs the dedicated study. Actions retains the four actual frozen ELFs and all
+observations for 90 days. A separate artifact-preservation job saves non-ELF raw
+evidence and the ELF identities to the F evidence branch. It does not call an
+ELF hash a permanent copy of that binary. No product/performance execution is
+claimed by these implementation milestones.

@@ -1,0 +1,24 @@
+test_all_key_generations_advance_each_set_and_mixed_window (test_harness.HarnessControls.test_all_key_generations_advance_each_set_and_mixed_window) ... ok
+test_arm_order_balanced_after_case_rotation (test_harness.HarnessControls.test_arm_order_balanced_after_case_rotation) ... ok
+test_binary_resp_length_is_bytes (test_harness.HarnessControls.test_binary_resp_length_is_bytes) ... ok
+test_controller_parses_binary_arrays_and_explicit_errors (test_harness.HarnessControls.test_controller_parses_binary_arrays_and_explicit_errors) ... ok
+test_controller_rejects_truncated_resp (test_harness.HarnessControls.test_controller_rejects_truncated_resp) ... ok
+test_first_offset_one_is_not_eviction (test_harness.HarnessControls.test_first_offset_one_is_not_eviction) ... ok
+test_generation_replay_matches_full_small_history (test_harness.HarnessControls.test_generation_replay_matches_full_small_history) ... ok
+test_incoherent_published_history_is_rejected (test_harness.HarnessControls.test_incoherent_published_history_is_rejected) ... ok
+test_info_rejects_duplicate_fields (test_harness.HarnessControls.test_info_rejects_duplicate_fields) ... ok
+test_lost_measured_writes_cannot_pass_final_state (test_harness.HarnessControls.test_lost_measured_writes_cannot_pass_final_state) ... ok
+test_median_cancellation_is_blocked_by_dispersion (test_harness.HarnessControls.test_median_cancellation_is_blocked_by_dispersion) ... ok
+test_offset_observer_does_not_replace_completed_prefix (test_harness.HarnessControls.test_offset_observer_does_not_replace_completed_prefix) ... ok
+test_raw_complete_receipt_is_independently_consistent (test_harness.HarnessControls.test_raw_complete_receipt_is_independently_consistent) ... ok
+test_raw_histogram_population_cannot_be_forged_by_summary (test_harness.HarnessControls.test_raw_histogram_population_cannot_be_forged_by_summary) ... ok
+test_role_allows_forward_progress_between_observations (test_harness.HarnessControls.test_role_allows_forward_progress_between_observations) ... ok
+test_role_shape_cannot_be_ignored (test_harness.HarnessControls.test_role_shape_cannot_be_ignored) ... ok
+test_role_wrong_upstream_is_rejected (test_harness.HarnessControls.test_role_wrong_upstream_is_rejected) ... ok
+test_total_cpu_retains_both_services_client_and_controller (test_harness.HarnessControls.test_total_cpu_retains_both_services_client_and_controller) ... ok
+test_transport_reconnect_is_rejected (test_harness.HarnessControls.test_transport_reconnect_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.046s
+
+OK

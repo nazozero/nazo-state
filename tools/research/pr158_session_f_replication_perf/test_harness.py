@@ -1,11 +1,13 @@
 """Inert synthetic controls for the harness, not product/performance evidence."""
 import copy
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
 import checks
+import run
 
 HERE = Path(__file__).resolve().parent
 PLAN = json.loads((HERE / "plan.json").read_text())
@@ -61,6 +63,30 @@ def synthetic_receipt(directory):
 
 
 class HarnessControls(unittest.TestCase):
+    def test_controller_parses_binary_arrays_and_explicit_errors(self):
+        peer = object.__new__(run.Peer)
+        peer.reader, peer.trace = io.BytesIO(b"*3\r\n$3\r\na\x00b\r\n:1\r\n-READONLY fixture\r\n"), None
+        response = peer.reply()
+        self.assertEqual(response[:2], [b"a\x00b", 1])
+        self.assertIsInstance(response[2], run.RespError)
+        self.assertEqual(str(response[2]), "READONLY fixture")
+
+    def test_controller_rejects_truncated_resp(self):
+        peer = object.__new__(run.Peer)
+        peer.reader, peer.trace = io.BytesIO(b"$4\r\nabc"), None
+        with self.assertRaises(RuntimeError):
+            peer.reply()
+
+    def test_total_cpu_retains_both_services_client_and_controller(self):
+        before = {"monotonic_ns": 0, "cpu_ns": dict.fromkeys(("primary", "replica", "client", "controller"), 10),
+                  "memory": {name: {"smaps_rollup_kib": {"Rss": 5, "Pss": 3}} for name in ("primary", "replica", "client", "controller")}}
+        after = copy.deepcopy(before)
+        after["monotonic_ns"] = 1000000000
+        after["cpu_ns"].update(primary=110, replica=210, client=310, controller=410)
+        result = run.charges(before, after, 10)
+        self.assertEqual((result["service_cpu_per_command"], result["client_cpu_per_command"], result["total_cpu_per_command"]), (30, 30, 100))
+        self.assertEqual((result["after_total_rss_kib"], result["after_total_pss_kib"]), (20, 12))
+
     def test_binary_resp_length_is_bytes(self):
         self.assertEqual(checks.wire(b"SET", b"a\x00", b"\r\n\xff"), b"*3\r\n$3\r\nSET\r\n$2\r\na\x00\r\n$3\r\n\r\n\xff\r\n")
 
