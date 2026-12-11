@@ -428,8 +428,7 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
         },
     );
     assert_eq!(role.upstream(), Some(([127, 0, 0, 1], 1).into()));
-    let observed = order.lock().unwrap().clone();
-    observed
+    order.lock().unwrap().clone()
 }
 
 #[test]

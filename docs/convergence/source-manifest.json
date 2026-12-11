@@ -1058,8 +1058,8 @@
       "sha256": "ce8b7230294745fd9263f8c15604ae4c05fa155b7b21446f8538f8d76d615c2c"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
-      "bytes": 16433,
-      "sha256": "1dd770a32aacdaa5db88577834fcee49ecc884ab6b8156126ddcf0e5655fb684"
+      "bytes": 16404,
+      "sha256": "ad580ddf655985eca72b52a32ade715622436ca7f8ef4bdab0274b2d3a99dda2"
     },
     "crates/nazo-state-server/src/replication/primary.rs": {
       "bytes": 41516,
@@ -7120,6 +7120,14 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
+      "bytes": 1708,
+      "sha256": "241235ff5bcc36f34bac17bd4645784756a36da8e97e3a47435ace5666473718"
+    },
+    "research/pr158-session-f/20261211/ci/README.md": {
+      "bytes": 722,
+      "sha256": "034ed8295bc872dc35ea51b37c9cbbea284f8aac3131917e4e448c2009c6783c"
     },
     "research/pr158-session-f/20261211/cluster-save/README.md": {
       "bytes": 584,
