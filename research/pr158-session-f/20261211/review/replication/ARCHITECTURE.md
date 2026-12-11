@@ -47,6 +47,17 @@
 
 本候选仅优化实际 downstream 的 backlog 选择，**不是**另一项编译边界重构，也没有证明默认完整构建的闲置分布式能力“零成本”。面板中的 standalone 控制能观察同一完整功能构建下该候选的净回归；因为两臂使用相同完整 feature 闭包，它不能测出开关 feature 的成本差，也不能单独归因所有残余 active checks 或初始化成本。
 
+### 4.1 未启用时的具体成本边界
+
+以下只指冻结父/候选中新建的原生服务：从未启用 primary history、没有 upstream/failover 请求、没有 Cluster/Sentinel 配置。**当前 replica 数为零不等于从未启用**；`Primary` 的 active 状态不能据空 peer 列表推断。
+
+- **固定状态仍在：** `runtime::bind` / `Waiters` 持有 primary、follower、failover 的 Arc；对象内仍有空集合、mutex、atomic、OnceLock 等元数据。对 atomic engine，`follower::initialize` 安装两个带 Weak 引用的 Box 回调；`failover::bind` 安装带 Weak 引用的 Arc 执行回调。它们是预先绑定的状态，不是已经运行的线程。这里不推断优化后的精确分配次数或字节数。[S3、S8]
+- **空 owner 快路径：** `Pending::new` 会调用一次 `primary.active()` 再构造 `Owner`，并保留空的 replication publication 容器。`Owner::enter(false)` 返回 `Owner(None,…)`，不执行 `NEXT.fetch_add` 或 TLS owner 交换；Drop 也不恢复 TLS。`Command::begin_enabled(false)` 不进入捕获集合/前像查询。这个“一次”仅指该构造点；完整命令还可能经过 follower、history、engine 等其他活跃性检查，不能称为全命令仅一次判断。[S6、S9]
+- **确实未启动的复制工作：** 没有 `attach` 就没有 `nazo-primary-replica` sender；只安装 start 回调而未 `configure(Some(addr))` 不会启动 `nazo-replica`、upstream 连接或重连日志；`bind` 本身不启动 `nazo-failover`。未启用 history 时，不注册该 primary 的 key observer、不进行复制 afterimage/RDB snapshot 捕获；`Primary::sweep` 的 inactive 分支仍执行正常本地 sweep/memory/search 维护，再返回而不 `capture`。因此不能将“没有复制扫描”说成“没有任何数据库维护或持久化工作”。[S1、S8]
+- **配置门在 I/O 之前：** `Sentinel::open` 遇到 `CONFIG=None`，在 lock-file 打开、JSON 状态读取、save、脚本队列构造和 `monitor::start` 之前返回 `None`；没有 Sentinel monitor 线程及其探测连接。`Cluster::open` 同样在配置文件/状态初始化及 `bus::start` 前返回。这里只排除了这两类模块的配置与后台 I/O，未排除原生 Sync 自己的 WAL/数据加载、客户端监听和正常日志。[S7]
+
+若相应 feature 在有效依赖闭包中编译关闭，则 `cfg` 下的 Waiters/Session/Pending 字段、模块与 bind/命令路径消失，而非保留上述 inactive 判断。共享本地 PubSub、key-watch、存储和维护不因此都消失。以上只核查 b266/03 相同的初始化与快路径；没有推定 A 后续“中性 runtime”的实现，也没有测量或宣称零成本/最优性。[S3、S4、S5、S9]
+
 ## 5. 本轮真实实验的可证明范围
 
 冻结合同覆盖全默认功能下八格、同 profile 的父/候选、一个 writer 与最多一个真实 Nazo follower、成熟 Memory backlog 和严格 Sync、局部回复/同连接 WAIT/全局已应用 prefix，以及 measured generation 在强制停止后二目录独立重开。六对同 ELF AA 是进入 AB 的必要门；失败即零 AB。只在这些门通过和原始记录一致后，才能讨论该工作负载与拓扑下的速度、CPU、P99、RSS/PSS 变化。
@@ -62,3 +73,5 @@
 - **S5**：[命令执行与 inactive 分支](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/lib.rs)。
 - **S6**：[effects scope](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/replication/effects.rs)。
 - **S7**：[Cluster::open](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/cluster.rs)；[Sentinel::open](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/sentinel.rs)。
+- **S8**：[Follower::default/initialize/configure_inner](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/replication/follower.rs)；[Failover::command 与 bind](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/replication/failover.rs)。
+- **S9**：[Pending::new 与 cfg 字段](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/pubsub.rs)；[Database::replication_active](https://github.com/nazozero/nazo-state/blob/03faf3de748948bbdf0a33b5de83edbedd969618/crates/nazo-state-server/src/database.rs)。

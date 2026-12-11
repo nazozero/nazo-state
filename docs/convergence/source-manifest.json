@@ -7162,8 +7162,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-f/20261211/CHECKPOINT.md": {
-      "bytes": 3424,
-      "sha256": "279d0cda41344b7b2c4d221e0672e55670a59e307d1be4b02993225abd3d9318"
+      "bytes": 5674,
+      "sha256": "35eb853744f5183f532c292280e6b73de7300ae506f7488ddf93366b1af795a7"
     },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
@@ -7381,9 +7381,65 @@
       "bytes": 2069,
       "sha256": "0121e617af126ff8bb528fbb263a7430ff2b5e0c8c1aa430449a560dfe5fe374"
     },
+    "research/pr158-session-f/20261211/review/promotion-deadline/.gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/DEADLINE_AUDIT_README.md": {
+      "bytes": 5312,
+      "sha256": "5ea489bffe3727f638c4e27999ad32f53ede7a814165f4ee8369ea2211c4c616"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/audit_promotion_tcp_archive.py": {
+      "bytes": 15009,
+      "sha256": "ae6f2aed38ad419ea5b0aba354288aec4e04df1fb78546c1581910331506cd70"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-48816062325-jobs.json": {
+      "bytes": 14095,
+      "sha256": "e80948e079eafb84c6e466448bb97e62114b885acff2b7a73da655eac3db92c4"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-debug-48816062325-artifact.json": {
+      "bytes": 884,
+      "sha256": "ff5d927e3ac374c790d25e4817bf95a79eaeee5188cb48626b121caef2fb247e"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-debug-48816062325-audit.json": {
+      "bytes": 5013,
+      "sha256": "992ca516165ff76fd175b3d0ca9d3cba156cfa4d1c40ad0b7733bd1b8994e3c1"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-optimized-48816062325-artifact.json": {
+      "bytes": 888,
+      "sha256": "352f3d60464adb0536beb0f40fdd94aabc4a591f72e946bd853fea65fc0481eb"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-optimized-48816062325-audit.json": {
+      "bytes": 5095,
+      "sha256": "0d254c4b43f3dfe633e4a82333ef999c07cbc8445134377cb648a281d30e435c"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-tcp-48816062325-artifact.json": {
+      "bytes": 882,
+      "sha256": "76fb5c3ac4343e4bd12585c89aa16f76e2cc8f17c16e3efa4e0a7a9634b952b7"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-tcp-48816062325-audit.json": {
+      "bytes": 7782,
+      "sha256": "c8f914f60208d3429a3e706964b3d0328aa9b7c39ef6daf240afad9aa358806e"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-tcp-48816062325-initial-auditor-scope-error.json": {
+      "bytes": 7702,
+      "sha256": "14b883e57678ca5ca7f6f2b108eb507b86523ddd7d00c68454e18100a7e99890"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-tcp-48816062325-job.log": {
+      "bytes": 64363,
+      "sha256": "46206c70cc870dee3eb3e6bdd8f519707e7ad75600b361ada7f70ebe4ad6bb8e"
+    },
+    "research/pr158-session-f/20261211/review/promotion-deadline/deadline-tcp-48816062325-job.receipt.json": {
+      "bytes": 220,
+      "sha256": "ef1a58bd5af1dd6499335e3b2117b5ef9050d5edd6785d20f488c68e7cccda7e"
+    },
     "research/pr158-session-f/20261211/review/replication/ARCHITECTURE.md": {
-      "bytes": 9823,
-      "sha256": "045363d923107b1e49cd776f31744fbc18735e79493f9e15f7807ab5ffc54fee"
+      "bytes": 13278,
+      "sha256": "6c659a80d81a3ccf325df9af9ce750832222f66ae4e9061b36702144f3bfc500"
+    },
+    "research/pr158-session-f/20261211/review/replication/FOLLOWER_CALLBACK_FEASIBILITY.md": {
+      "bytes": 5165,
+      "sha256": "e0c5368292f6a656cdef60440860e02732990449ec7e9a06a8163ae0ab325f34"
     },
     "research/pr158-session-f/20261211/role-admission/README.md": {
       "bytes": 630,

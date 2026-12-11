@@ -1,0 +1,158 @@
+{
+  "schema": "pr158-f-promotion-independent-archive-audit-v1",
+  "reviewer": "Session F independent read-only review",
+  "reviewed_utc": "2026-12-11T15:54:48.146308+00:00",
+  "auditor_sha256": "4789e3d18d50ff1b840c2938f5e1683cee6de1b37917cb8f11c93a53e587297f",
+  "mode": "optimized",
+  "expected": {
+    "commits": {
+      "parent": "d62dd44c325c1c6a578d222aff7b7eda427a7122",
+      "candidate": "04696970fbf48684bc75c698ea501b3d358fc1a6"
+    },
+    "exact_per_arm": 2,
+    "parent_counterexamples": 1,
+    "candidate_regression": 88
+  },
+  "arms": {
+    "parent": {
+      "exact_executed": 2,
+      "expected_marked_failures": 1,
+      "passes": 1,
+      "timeouts": 0,
+      "counterexamples": [
+        {
+          "name": "cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain",
+          "marker": "CLUSTER_PROMOTION_EXPIRED_MANUAL"
+        }
+      ],
+      "fresh": false,
+      "actual_compile_source": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/sources/parent/crates/nazo-state-server/src/lib.rs",
+      "target_dir": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/target/build/optimized/parent",
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "codegen": {
+        "opt-level": "3",
+        "lto": "off",
+        "embed-bitcode": "no",
+        "codegen-units": "128",
+        "metadata": "024cbe8a6d377efc",
+        "extra-filename": "-918fb51d10cd32cb",
+        "strip": "debuginfo"
+      },
+      "elf_receipt": {
+        "bytes": 74769080,
+        "sha256": "d49cb37da24dde0aac2b9fd4ab5666a8e4b347782d407b62077efb8b55277145"
+      },
+      "listed_tests": 198
+    },
+    "candidate": {
+      "exact_executed": 2,
+      "expected_marked_failures": 0,
+      "passes": 2,
+      "timeouts": 0,
+      "counterexamples": [],
+      "fresh": false,
+      "actual_compile_source": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/sources/candidate/crates/nazo-state-server/src/lib.rs",
+      "target_dir": "/home/runner/work/_temp/pr158-f-promotion-deadline-optimized/target/build/optimized/candidate",
+      "features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "codegen": {
+        "opt-level": "3",
+        "lto": "off",
+        "embed-bitcode": "no",
+        "codegen-units": "128",
+        "metadata": "024cbe8a6d377efc",
+        "extra-filename": "-918fb51d10cd32cb",
+        "strip": "debuginfo"
+      },
+      "elf_receipt": {
+        "bytes": 74769208,
+        "sha256": "1aa53e5417cfd07e3665b47c0cc190860819b2f129166a4409f7250915d7a93e"
+      },
+      "listed_tests": 198
+    }
+  },
+  "archive": {
+    "artifact_id": 16539862751,
+    "run_id": 48816062325,
+    "job_id": 150091969001,
+    "bytes": 217626,
+    "sha256": "ff2dec516a95e68df55755a784d14cef6b9c281d568a7934eed4cb3a469617dc",
+    "members": 86,
+    "crc_ok": true
+  },
+  "inventory": {
+    "verified": 85,
+    "mismatches": [],
+    "unlisted": []
+  },
+  "source": {
+    "commits": {
+      "parent": "d62dd44c325c1c6a578d222aff7b7eda427a7122",
+      "candidate": "04696970fbf48684bc75c698ea501b3d358fc1a6"
+    },
+    "trees": {
+      "parent": "782066e347c2aa38b43d9fc8bf94ba475b603dc2",
+      "candidate": "7d924153ff2dd4a15edac50cd5ee777b53a54ef1"
+    },
+    "common_oracle_blobs": 4,
+    "source_input_receipts": {
+      "parent": 686,
+      "candidate": 686
+    },
+    "manifest_checked_files": {
+      "parent": 2497,
+      "candidate": 2497
+    },
+    "additional_native_manifest_binding_requested": false,
+    "production_delta": [
+      "crates/nazo-state-server/src/cluster/failover.rs"
+    ]
+  },
+  "study": {
+    "commit": "1165f59b601128f7c2172afa6d7375c2baf7ea07",
+    "runner_sha256": "9cf676b542c3e13c86d054924d8016315b4870e111531d746a8508a682237162",
+    "local_runner_source_verified": true
+  },
+  "cluster_regression": {
+    "passed": 88,
+    "failed": 0,
+    "ignored": 0,
+    "selected": 88,
+    "cluster_namespace": 71,
+    "search_cluster_substring": 17
+  },
+  "passed": true,
+  "errors": [],
+  "limits": [
+    "The original artifact excludes ELF bytes: ELF digests are runner receipts; actual compilation and exact output are independently checked.",
+    "Native Git trees/common oracles/production files are checked. Other source-input receipts are compared across arms. Full raw-file manifest checks are verified from original runner logs; additional native manifest binding requires --native-manifests.",
+    "Optimized means O3/LTO-off/CGU128; this review makes no default ThinLTO, performance, deadline-successor or A-adapted acceptance claim."
+  ]
+}

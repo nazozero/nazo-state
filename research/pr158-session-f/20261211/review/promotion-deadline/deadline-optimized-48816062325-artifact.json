@@ -1,0 +1,22 @@
+{
+  "repository": "nazozero/nazo-state",
+  "run_id": 48816062325,
+  "job_id": 150091969001,
+  "id": 16539862751,
+  "name": "pr158-f-promotion-deadline-optimized-48816062325-1",
+  "size_in_bytes": 217626,
+  "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16539862751",
+  "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16539862751/zip",
+  "expired": false,
+  "created_at": "2026-12-11T15:53:38Z",
+  "expires_at": "2027-03-11T15:39:40Z",
+  "updated_at": "2026-12-11T15:53:38Z",
+  "digest": "sha256:ff2dec516a95e68df55755a784d14cef6b9c281d568a7934eed4cb3a469617dc",
+  "workflow_run": {
+    "id": 48816062325,
+    "repository_id": 1475592348,
+    "head_repository_id": 1475592348,
+    "head_branch": "research/pr158-session-f-promotion-deadline-20261211",
+    "head_sha": "1165f59b601128f7c2172afa6d7375c2baf7ea07"
+  }
+}

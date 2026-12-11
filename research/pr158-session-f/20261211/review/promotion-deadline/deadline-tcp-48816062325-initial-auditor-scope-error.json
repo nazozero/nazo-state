@@ -1,0 +1,242 @@
+{
+  "schema": "pr158-f-promotion-tcp-independent-audit-v1",
+  "reviewed_utc": "2026-12-11T16:00:55.141727+00:00",
+  "auditor_sha256": "da9027512415feea57fa51af1f0266b041cc098bd442fb1a2fcbee3a55952b29",
+  "archive": {
+    "artifact_id": 16539726241,
+    "run_id": 48816062325,
+    "job_id": 150091968414,
+    "bytes": 309406,
+    "sha256": "06097c2f7ace3858c4249bd29758c36f51b54d7ff50ea47e8aaab0e4a8356dec",
+    "members": 36,
+    "crc_ok": true
+  },
+  "inventory": {
+    "declared": 40,
+    "verified_present": 33,
+    "complete": false,
+    "missing_empty_native_locks": {
+      "failover_rejoin/db0/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "failover_rejoin/db1/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "failover_rejoin/db2/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "failover_rejoin/db3/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "routing_restart/db0/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "routing_restart/db1/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "routing_restart/db2/.lock": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "mismatches": [],
+    "unlisted": []
+  },
+  "job_log": {
+    "bytes": 64363,
+    "sha256": "46206c70cc870dee3eb3e6bdd8f519707e7ad75600b361ada7f70ebe4ad6bb8e"
+  },
+  "source": {
+    "study": "1165f59b601128f7c2172afa6d7375c2baf7ea07",
+    "tree": "559c39d1baaff9208f0aa8179fa41042284ed0d0",
+    "candidate": "04696970fbf48684bc75c698ea501b3d358fc1a6",
+    "production_input_delta": [],
+    "verified_input_hashes": 9,
+    "input_mismatches": []
+  },
+  "build": {
+    "fresh": false,
+    "features": [
+      "default",
+      "probabilistic",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "profile": {
+      "debug_assertions": true,
+      "debuginfo": 2,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": false
+    },
+    "src_path": "/home/runner/work/nazo-state/nazo-state/crates/nazo-state-server/src/main.rs",
+    "server_receipt": {
+      "bytes": 800998960,
+      "path": "/home/runner/work/nazo-state/nazo-state/target/debug/nazo-state-server",
+      "sha256": "4a5a16e4179bb196c6d0e4f282a65f9249988bde0e91d66112b2cc11336ac245"
+    },
+    "client_receipt": {
+      "path": "/home/runner/work/_temp/pr158-f-redis-tools/usr/bin/redis-cli",
+      "sha256": "408134b22845551560da58f076a432862963b0acd8946e1ef0b7a0177bde151e"
+    },
+    "cargo_messages_sha256": "9720503615fc984327f3ceeea3973f0a2227a898c60366d64c1343c860da21fd"
+  },
+  "wire": {
+    "routing_restart": {
+      "records": 74,
+      "command_counts": {
+        "PING": 4,
+        "CLUSTER INFO": 3,
+        "CLUSTER MYID": 6,
+        "SET": 7,
+        "CLUSTER KEYSLOT": 2,
+        "GET": 11,
+        "MGET": 2,
+        "SELECT": 4,
+        "SWAPDB": 4,
+        "HELLO": 12,
+        "SUBSCRIBE": 1,
+        "PUBLISH": 1,
+        "SSUBSCRIBE": 1,
+        "SPUBLISH": 1,
+        "SUNSUBSCRIBE": 1,
+        "CLUSTER SETSLOT": 4,
+        "ASKING": 3,
+        "DUMP": 1,
+        "RESTORE": 2,
+        "RESTORE-ASKING": 4
+      }
+    },
+    "failover_rejoin": {
+      "records": 95,
+      "command_counts": {
+        "PING": 5,
+        "CLUSTER INFO": 26,
+        "CLUSTER MEET": 1,
+        "CLUSTER MYID": 1,
+        "CLUSTER REPLICATE": 1,
+        "ROLE": 49,
+        "CLUSTER KEYSLOT": 2,
+        "SET": 2,
+        "WAIT": 1,
+        "READONLY": 2,
+        "GET": 4,
+        "CLUSTER FAILOVER": 1
+      },
+      "checked_order": [
+        "SET committed",
+        "WAIT 1",
+        "new master",
+        "GET committed",
+        "SET promoted",
+        "old master rejoins replica",
+        "CLUSTER FAILOVER",
+        "roles reverse",
+        "GET promoted"
+      ]
+    }
+  },
+  "native_wals": {
+    "observed/failover_rejoin/db0/state.wal": {
+      "bytes": 1028,
+      "sha256": "e88d17b5b5cfb89ae5cfd697ea8d084696cf929b139cb679f3f366d55e4537f5"
+    },
+    "observed/failover_rejoin/db1/state.wal": {
+      "bytes": 657,
+      "sha256": "530f656c72782cb47c4ed12c701c1586dc8f627282922c7fb63cdb416aa5128f"
+    },
+    "observed/failover_rejoin/db2/state.wal": {
+      "bytes": 622,
+      "sha256": "adb9fe9ab0a1ecaf5628b1800deb0e739e692266e6abbc219a3ed13d5299de84"
+    },
+    "observed/failover_rejoin/db3/state.wal": {
+      "bytes": 1078,
+      "sha256": "e8cad3137394c73d526353e448860590cb1abc97c313bc42831d7ab8d0d6f292"
+    },
+    "observed/routing_restart/db0/state.wal": {
+      "bytes": 174,
+      "sha256": "76336898556e403239d5240447a48d567b5da1e9f7fcbe317e168cbb26663e87"
+    },
+    "observed/routing_restart/db1/state.wal": {
+      "bytes": 8,
+      "sha256": "e713e778d5dab612149a7d07357cbe181abcd3c28a2c156391542788979af3a9"
+    },
+    "observed/routing_restart/db2/state.wal": {
+      "bytes": 96,
+      "sha256": "7f84b577615b9b91ca0a6e2d588fa9c48e6a7fd4a486f7104ca494fdc3a1db1b"
+    }
+  },
+  "scenarios": {
+    "failover_rejoin": {
+      "passed": true,
+      "result": {
+        "client_protocols": [
+          2,
+          3
+        ],
+        "client_routing_pipeline_and_failover": true,
+        "coordinated_manual_failover": true,
+        "failover_seconds": 1.786,
+        "initial_master": "Nazo",
+        "majority_election_promoted_replica": true,
+        "manual_failover_retained_values": true,
+        "master_process_killed": true,
+        "nodes": 4,
+        "official_cli_check_after_manual_failover": true,
+        "official_cli_check_after_promotion": true,
+        "old_master_rejoined_as_replica": true,
+        "promoted_replica_retained_value": true,
+        "readonly_replica_read": true,
+        "real_psync_and_wait_before_failure": true,
+        "redis_py": "8.2.0",
+        "reference_voters": 0
+      }
+    },
+    "routing_restart": {
+      "passed": true,
+      "result": {
+        "ask_import": true,
+        "cluster_bus": "Redis RCmb protocol v1",
+        "crossslot_rejected": true,
+        "global_publish_cross_node": true,
+        "moved": [
+          {
+            "owner": 59185,
+            "protocol": 2,
+            "slot": 14041
+          },
+          {
+            "owner": 59185,
+            "protocol": 3,
+            "slot": 14041
+          }
+        ],
+        "node_id_slots_and_data_after_restart": true,
+        "nodes": 3,
+        "official_cli_check": true,
+        "official_cli_create": true,
+        "reference_nodes": 0,
+        "restore_asking_implicit_import_and_no_session_flag_leak": true,
+        "sharded_pubsub": true,
+        "slots": 16384,
+        "swapdb_rejected_in_cluster_before_index_parsing": true
+      }
+    }
+  },
+  "correctness_scope_passed": false,
+  "errors": [
+    "three actual node identities survive restart"
+  ],
+  "limits": [
+    "Seven zero-byte db/.lock files are absent under the recorded include-hidden-files:false upload. Inventory completeness is false; no missing file was reconstructed.",
+    "The server/client binaries are runner SHA receipts; their bytes are not included. Actual default-feature debug Cargo build and public-command observations are checked.",
+    "Native Sync restart and ordinary failover observations do not establish power-loss, UPDATE-path incidence, forced deadline expiry over TCP, performance, or A-adapted acceptance."
+  ]
+}
