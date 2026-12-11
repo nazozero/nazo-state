@@ -1,0 +1,43 @@
+name: PR158 F optimized replication source pair
+on:
+  push:
+    branches: [research/pr158-session-f-replication-gate-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr158-session-f-replication-gate
+  cancel-in-progress: false
+jobs:
+  source-pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Cache downloads only
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+          key: f-replication-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: f-replication-cargo-${{ runner.os }}-
+      - name: Test exact production source pair with shared test-only oracle
+        shell: bash
+        run: |
+          python3 -B tools/research/pr158_session_f_replication_perf/gate.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/f-replication-gate" --work "$RUNNER_TEMP/f-replication-gate-work"
+      - name: Preserve complete and failed gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f-replication-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f-replication-gate
+          retention-days: 21
+          if-no-files-found: warn

@@ -25,6 +25,10 @@
       "bytes": 2792,
       "sha256": "4702eec5f302c7e6bbf6245e1aac407025c78759accbbe1d2b774261f9d4fc7d"
     },
+    ".github/workflows/pr158-session-f-replication-gate.yml": {
+      "bytes": 1524,
+      "sha256": "d6d125f2f237f90f3c8f354d533c86e4c8ffbb7b917150a03b6a11f120d0d52a"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9924,6 +9928,10 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_session_f_replication_perf/gate.py": {
+      "bytes": 8160,
+      "sha256": "62bee62f2b3a085839a77174040d76f962f3f40040cce2c9dc506f05967cb7b6"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
