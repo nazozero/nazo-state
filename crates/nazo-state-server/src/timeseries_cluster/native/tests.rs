@@ -219,6 +219,7 @@ fn retained_source(client: &mut EmbeddedConnection<'_, '_>, first: u8) {
         &[
             b"TS.CREATE",
             b"source",
+            b"ENCODING",
             b"UNCOMPRESSED",
             b"CHUNK_SIZE",
             b"48",

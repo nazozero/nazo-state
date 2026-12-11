@@ -118,6 +118,7 @@ fn native_fanout_matches_embedded_queries_in_both_protocols_and_logical_database
     seed(&[
         b"TS.CREATE",
         b"source",
+        b"ENCODING",
         b"UNCOMPRESSED",
         b"CHUNK_SIZE",
         b"48",

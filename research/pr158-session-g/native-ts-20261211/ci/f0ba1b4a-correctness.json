@@ -1,0 +1,50 @@
+{
+  "schema": "nazo-session-g-native-ts-ci-v1",
+  "head": "f0ba1b4a44818959d818ba3cc8b9eb84a098b494",
+  "run_id": 48762311270,
+  "job_id": 149905268248,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48762311270",
+  "job": "correctness",
+  "conclusion": "failure",
+  "passed_steps": [
+    "frozen source identity",
+    "pure Rust dependency audit",
+    "cargo fmt",
+    "all-target/all-feature clippy -D warnings",
+    "core no-default tests",
+    "core persistence tests"
+  ],
+  "failed_step": "cargo +1.100.0 test --workspace --all-features --locked",
+  "failed_tests": [
+    "2026-12-11T10:23:12.5482682Z test timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants ... FAILED",
+    "2026-12-11T10:23:12.5483580Z test timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit ... FAILED"
+  ],
+  "passed_candidate_tests": [
+    "2026-12-11T10:23:11.5063444Z test cluster::pending_tests::checked_timeseries_topology_observes_shared_and_private_save_failure ... ok",
+    "2026-12-11T10:23:11.5531054Z test cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace ... ok",
+    "2026-12-11T10:23:11.6322796Z test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... ok",
+    "2026-12-11T10:23:11.7507980Z test cluster::pending_tests::shared_configuration_rename_failure_fences_routing ... ok",
+    "2026-12-11T10:23:11.7765272Z test commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting ... ok",
+    "2026-12-11T10:23:11.7943122Z test commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle ... ok",
+    "2026-12-11T10:23:12.5446977Z test timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax ... ok",
+    "2026-12-11T10:23:12.5454247Z test timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks ... ok",
+    "2026-12-11T10:23:12.5484343Z test timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits ... ok",
+    "2026-12-11T10:23:12.5485422Z test timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget ... ok",
+    "2026-12-11T10:23:12.5486086Z test transaction::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan ... ok"
+  ],
+  "server_unit_result": "141 passed; 2 failed; 1 ignored",
+  "failure": "Test fixture uses bare UNCOMPRESSED instead of the existing ENCODING UNCOMPRESSED grammar; TS.CREATE fails before native protocol assertions.",
+  "fix": "Add ENCODING before UNCOMPRESSED in the unit and TCP retention fixtures; product code unchanged.",
+  "unexecuted": [
+    "TCP native fanout test",
+    "disabled capability matrix"
+  ],
+  "raw_log": "f0ba1b4a-correctness.log.gz",
+  "raw_log_sha256": "f479f0ba6ca9e3fb652c7e43664eca2ff8a7d30c79da6fd1a9f2d14fdf5f39dc",
+  "raw_log_bytes": 290185,
+  "encoding": "gzip; decompressed bytes are the original workflow job log",
+  "compressed_bytes": 61965,
+  "compressed_sha256": "ee1bf5c433bc436c6089f15842165df0d535bfe24a77decedd1990ebda39ed07",
+  "release_status_at_receipt": "in_progress; default ThinLTO build, not credited as passed",
+  "validation_status": "fixture correction awaits follow-up CI"
+}
