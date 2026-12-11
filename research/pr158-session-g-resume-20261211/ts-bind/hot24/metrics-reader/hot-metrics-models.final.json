@@ -1,0 +1,318 @@
+{
+  "case_count": 60,
+  "cases": [
+    {
+      "case": "embedded-set complete original arithmetic",
+      "passed": true
+    },
+    {
+      "case": "embedded-set all six equal paired ratios",
+      "passed": true
+    },
+    {
+      "case": "embedded-set 24 independent raw observations",
+      "passed": true
+    },
+    {
+      "case": "embedded-set outer gates preserved",
+      "passed": true
+    },
+    {
+      "case": "embedded-set independent expected role sums",
+      "passed": true
+    },
+    {
+      "case": "embedded-set missing other declared cells remain unresolved",
+      "passed": true
+    },
+    {
+      "case": "embedded-set equal ELF role hints preserved without waived ratios",
+      "passed": true
+    },
+    {
+      "case": "tcp-set complete original arithmetic",
+      "passed": true
+    },
+    {
+      "case": "tcp-set all six equal paired ratios",
+      "passed": true
+    },
+    {
+      "case": "tcp-set 24 independent raw observations",
+      "passed": true
+    },
+    {
+      "case": "tcp-set outer gates preserved",
+      "passed": true
+    },
+    {
+      "case": "tcp-set independent expected role sums",
+      "passed": true
+    },
+    {
+      "case": "tcp-set missing other declared cells remain unresolved",
+      "passed": true
+    },
+    {
+      "case": "tcp-set equal ELF role hints preserved without waived ratios",
+      "passed": true
+    },
+    {
+      "case": "two-node-query complete original arithmetic",
+      "passed": true
+    },
+    {
+      "case": "two-node-query all six equal paired ratios",
+      "passed": true
+    },
+    {
+      "case": "two-node-query 24 independent raw observations",
+      "passed": true
+    },
+    {
+      "case": "two-node-query outer gates preserved",
+      "passed": true
+    },
+    {
+      "case": "two-node-query independent expected role sums",
+      "passed": true
+    },
+    {
+      "case": "two-node-query missing other declared cells remain unresolved",
+      "passed": true
+    },
+    {
+      "case": "two-node-query equal ELF role hints preserved without waived ratios",
+      "passed": true
+    },
+    {
+      "case": "no outer gates cannot become independent completion",
+      "passed": true
+    },
+    {
+      "case": "changed frozen threshold rejected",
+      "passed": true
+    },
+    {
+      "case": "duplicate JSON key rejected",
+      "passed": true
+    },
+    {
+      "case": "JSON NaN rejected",
+      "passed": true
+    },
+    {
+      "case": "nearest rank P99 is ceil(99*101/100)",
+      "passed": true
+    },
+    {
+      "case": "duplicate histogram bin",
+      "passed": true
+    },
+    {
+      "case": "reordered histogram",
+      "passed": true
+    },
+    {
+      "case": "histogram count mismatch",
+      "passed": true
+    },
+    {
+      "case": "negative histogram count",
+      "passed": true
+    },
+    {
+      "case": "non-source upper boundary",
+      "passed": true
+    },
+    {
+      "case": "SET denominator not one command",
+      "passed": true
+    },
+    {
+      "case": "bool is not a raw integer count",
+      "passed": true
+    },
+    {
+      "case": "false minimum flag rejected",
+      "passed": true
+    },
+    {
+      "case": "raw rate tampering rejected",
+      "passed": true
+    },
+    {
+      "case": "raw P99 tampering rejected",
+      "passed": true
+    },
+    {
+      "case": "wrong warmup count rejected",
+      "passed": true
+    },
+    {
+      "case": "nonzero driver exit rejected",
+      "passed": true
+    },
+    {
+      "case": "measured barrier before release rejected",
+      "passed": true
+    },
+    {
+      "case": "frozen sample cap changed",
+      "passed": true
+    },
+    {
+      "case": "changed PID rejected",
+      "passed": true
+    },
+    {
+      "case": "negative CPU interval rejected",
+      "passed": true
+    },
+    {
+      "case": "producer metrics not used as truth",
+      "passed": true
+    },
+    {
+      "case": "original histogram count governs result",
+      "passed": true
+    },
+    {
+      "case": "original barrier sequence required",
+      "passed": true
+    },
+    {
+      "case": "undeclared seventh pair retained as error",
+      "passed": true
+    },
+    {
+      "case": "stable AA cannot be skipped or combined with AB",
+      "passed": true
+    },
+    {
+      "case": "one corrupt member cannot erase remaining plan",
+      "passed": true
+    },
+    {
+      "case": "malformed raw shape is retained as a verification error",
+      "passed": true
+    },
+    {
+      "case": "outer functional failure not replaced by numeric success",
+      "passed": true
+    },
+    {
+      "case": "AA candidate role still exact baseline source",
+      "passed": true
+    },
+    {
+      "case": "median of six exact ratios, not pooled or averaged",
+      "passed": true
+    },
+    {
+      "case": "all six ratios and positive directions retained",
+      "passed": true
+    },
+    {
+      "case": "missing pair does not reduce median to five",
+      "passed": true
+    },
+    {
+      "case": "zero CPU preserved as unknown, never pseudocount",
+      "passed": true
+    },
+    {
+      "case": "inclusive cost/latency/throughput boundaries pass",
+      "passed": true
+    },
+    {
+      "case": "nonfinite pair is unknown without sample deletion",
+      "passed": true
+    },
+    {
+      "case": "valid adverse median retained",
+      "passed": true
+    },
+    {
+      "case": "time-limited under-sampled observation retained invalid",
+      "passed": true
+    },
+    {
+      "case": "WAL cap computed from fixed budget before observations",
+      "passed": true
+    }
+  ],
+  "finished_at_utc": "2026-12-11T18:54:07.133691+00:00",
+  "frozen_contract": {
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+    "sha256": "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0"
+  },
+  "future_artifact_read": false,
+  "models": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_models_v1.py",
+    "sha256": "09dac657620b5515c9be8e3d9df818088cc1332914dd4d74fe63ce3798fe8b73"
+  },
+  "module": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "sha256": "9cd576cb5666db3dd4e91fcefd7ce10a18d0bc68e882cb469fc16a110887ead2"
+  },
+  "passed": true,
+  "positive_raw_models": {
+    "embedded-set": {
+      "checks": 2125,
+      "counts": {
+        "declared_cells": 24,
+        "declared_observation_slots": 576,
+        "declared_stages": 48,
+        "metric_valid_observations": 24,
+        "numeric_aa_stable_cells": 1,
+        "present_ab_cells": 1,
+        "present_observations": 24,
+        "sampling_valid_observations": 24,
+        "skipped_ab_cells": 0
+      },
+      "errors": 0
+    },
+    "tcp-set": {
+      "checks": 3421,
+      "counts": {
+        "declared_cells": 24,
+        "declared_observation_slots": 576,
+        "declared_stages": 48,
+        "metric_valid_observations": 24,
+        "numeric_aa_stable_cells": 1,
+        "present_ab_cells": 1,
+        "present_observations": 24,
+        "sampling_valid_observations": 24,
+        "skipped_ab_cells": 0
+      },
+      "errors": 0
+    },
+    "two-node-query": {
+      "checks": 5677,
+      "counts": {
+        "declared_cells": 24,
+        "declared_observation_slots": 576,
+        "declared_stages": 48,
+        "metric_valid_observations": 24,
+        "numeric_aa_stable_cells": 1,
+        "present_ab_cells": 1,
+        "present_observations": 24,
+        "sampling_valid_observations": 24,
+        "skipped_ab_cells": 0
+      },
+      "errors": 0
+    }
+  },
+  "preparation_affinity": [
+    6,
+    7,
+    8
+  ],
+  "producer_module_imported": false,
+  "product_execution": false,
+  "real_result_acceptance": false,
+  "schema": "pr158.g.ts-hot.metrics-synthetic.v1",
+  "started_at_utc": "2026-12-11T18:54:06.538050+00:00",
+  "synthetic_only": true
+}

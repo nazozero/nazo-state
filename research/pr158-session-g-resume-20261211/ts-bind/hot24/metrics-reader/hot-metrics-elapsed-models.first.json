@@ -1,0 +1,73 @@
+{
+  "case_count": 9,
+  "cases": [
+    {
+      "case": "original feasible six-pair schedule remains valid",
+      "passed": true
+    },
+    {
+      "case": "preserved0a42 accepted source-shaped self-consistent impossible histogram",
+      "passed": true
+    },
+    {
+      "case": "new cross-evidence gate rejects same unchanged impossible input",
+      "passed": true
+    },
+    {
+      "case": "exact lower sum independently known",
+      "passed": true
+    },
+    {
+      "case": "equal elapsed lower bound accepted",
+      "passed": true
+    },
+    {
+      "case": "one nanosecond floating boundary allowance accepted",
+      "passed": true
+    },
+    {
+      "case": "two nanosecond impossible deficit rejected",
+      "passed": true
+    },
+    {
+      "case": "coarse inclusive upper may exceed elapsed while its lower remains valid",
+      "passed": true
+    },
+    {
+      "case": "no invented hard MAX_MS ceiling added",
+      "passed": true
+    }
+  ],
+  "changed_scope": "Histogram lower-sum <= whole elapsed seconds*1e9+1ns only. Frozen sample counts, denominators, thresholds, roles and duration controls unchanged.",
+  "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "counterexample": {
+    "bucket_lower_ns": 2048000,
+    "bucket_upper_ns": 2049023,
+    "driver_seconds": 1.0,
+    "minimum_sample_total_ns": 2048000000,
+    "new_errors": [
+      {
+        "error": "histogram minimum sample total exceeds whole driver elapsed time",
+        "path": "cells/00/aa/pair-0-0-candidate"
+      },
+      {
+        "error": "complete stage claim lacks all original observations",
+        "path": "cells/00/aa/result.json"
+      }
+    ],
+    "new_verification_errors": 2,
+    "old_verification_errors": 0,
+    "raw_input_manifest_sha256": "9cc25e63896425e31fb86cc095845e130d047a6f76e36fb1bd2f44433fc62aee",
+    "raw_input_members": 97,
+    "samples": 1000
+  },
+  "finished_at_utc": "2026-12-11T19:09:24.856530+00:00",
+  "future_artifact_read": false,
+  "model_sha256": "f2571d0b5dfc2704dcf21573f97b4498e16e7bfd4d4d9d431e34037da4752df4",
+  "module_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+  "old_module_sha256": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2",
+  "passed": true,
+  "product_execution": false,
+  "schema": "pr158.g.ts-hot.histogram-elapsed-models.v1",
+  "synthetic_only": true
+}

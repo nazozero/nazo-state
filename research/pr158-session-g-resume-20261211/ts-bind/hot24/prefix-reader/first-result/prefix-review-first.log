@@ -1,0 +1,3 @@
+{"stage": "native_Git_source_digest", "new_blobs": 39, "cached_blobs": 2683, "lazy_fetch_disabled": true, "stream_deadline_seconds": 90}
+{"stage": "native_Git_source_digest_complete", "new_blobs": 39, "total_cached_blobs": 2722}
+{"audit_verified": true, "checks": 11209, "errors": [], "complete_hot_facet": false, "observed_build_processes": 0, "actual_ELF_bodies": 0, "observed_AA_processes": 0, "observed_AB_processes": 0}

@@ -1,0 +1,26 @@
+{
+  "case_count": 3,
+  "cases": [
+    {
+      "case": "complete zero-CPU AA remains unknown and permits only its own recorded skip",
+      "passed": true
+    },
+    {
+      "case": "AB after an unknown AA is rejected without deleting its 12 raw observations",
+      "passed": true
+    },
+    {
+      "case": "partial final observation preserves 11 completed raw windows and all 24 declared cells",
+      "passed": true
+    }
+  ],
+  "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "finished_at_utc": "2026-12-11T18:58:20.720286+00:00",
+  "future_artifact_read": false,
+  "model_sha256": "9a1528ae85019870550a73162feda1e4e5c93856b6e1ceea3a930174f1e41ed7",
+  "module_sha256": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc",
+  "passed": true,
+  "product_execution": false,
+  "schema": "pr158.g.ts-hot.metrics-schedule-models.v1",
+  "synthetic_only": true
+}

@@ -1,0 +1,50 @@
+{
+  "at_utc": "2026-12-11T19:24:08.254976+00:00",
+  "authorship": "Root previously reviewed producer runtime; HLL authored independent metrics; TWA full independent metrics/static and delta review retained with its producer-authorship disclosure.",
+  "files": {
+    "hot-metrics-contract-v1.json": {
+      "bytes": 8964,
+      "sha256": "e52446901a810306fffe374286c591e899b87cf9c9074f2acdd396605c03d0cf"
+    },
+    "hot_metrics_v1.py": {
+      "bytes": 39163,
+      "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+    },
+    "metrics-static-freeze-v3-elapsed.json": {
+      "bytes": 3004,
+      "sha256": "8bfa73f2bbc1d508f4ffd610e51c0ee96cd64e874715326a0a5d8ec31a3a22ce"
+    },
+    "static-review-twa-metrics-v2.json": {
+      "bytes": 6620,
+      "sha256": "c3b5756ff1a02f00a929564bef88debb469d188cfb3e74f8ceedc964f34aa371"
+    }
+  },
+  "findings": [
+    "Full frozen contract and measurement identities are checked before enumerating24cells/sixbalancedpairs.",
+    "Histogram lower-bound total uses integer per-bin minimum and1ns floating-boundary allowance; no fabricated bucket-point estimate or MAX_MS upper rejection.",
+    "SET throughput/CPU count two commands while latency remains a whole timed batch; CPU and RSS/PSS include declared roles and sum.",
+    "Metrics reconstruct from raw driver stdout/histograms/process phases; producer copies are consistency checks only.",
+    "Missing or false external source/functional gates prevent independent completion; source/ELF/WAL/full semantic gates remain outer responsibility.",
+    "Six ratio slots are retained; missing,zero or malformed inputs cannot silently shrink medians. All directional/threshold adverse pair results remain in output.",
+    "Own-AA execution order and unknown/skip evidence retained; cross-stage order and complete controller terminal proof must be outer gates."
+  ],
+  "no_actual_hot_artifact_or_performance_data_read": true,
+  "no_models_or_product_rerun": true,
+  "no_product_acceptance": true,
+  "remaining_blockers_in_reviewed_scope": [],
+  "reviewed_functions": [
+    "frozen_measurement",
+    "histogram",
+    "check_histogram_elapsed",
+    "phase_sample",
+    "derive_metrics",
+    "check_launch",
+    "raw_counts",
+    "inspect_observation",
+    "compare_observations",
+    "audit_metrics"
+  ],
+  "reviewer": "/root",
+  "schema": "session-g.ts-hot.metrics-root-integration-review.v1",
+  "scope": "Targeted independent reading of the final metrics critical arithmetic and outer-gate interfaces plus complete TWA final review; not a second full-module or product-source review."
+}

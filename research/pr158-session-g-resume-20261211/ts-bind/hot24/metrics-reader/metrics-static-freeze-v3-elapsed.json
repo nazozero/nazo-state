@@ -1,0 +1,64 @@
+{
+  "accepted_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "added_function": [
+    "check_histogram_elapsed"
+  ],
+  "all_other_bodies_identical": true,
+  "changed_function_bodies": [
+    "histogram",
+    "inspect_observation"
+  ],
+  "contract": {
+    "bytes": 8964,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-contract-v1.json",
+    "sha256": "e52446901a810306fffe374286c591e899b87cf9c9074f2acdd396605c03d0cf"
+  },
+  "created_at_utc": "2026-12-11T19:10:09.062959+00:00",
+  "focused_model_receipt": {
+    "bytes": 2393,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-elapsed-models.first.json",
+    "sha256": "b61767610eb2176ac3fdbc0c94b03d5f082a29461d2e15fb749fdb84ad737e13"
+  },
+  "focused_model_source": {
+    "bytes": 5319,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_elapsed_models_v1.py",
+    "sha256": "f2571d0b5dfc2704dcf21573f97b4498e16e7bfd4d4d9d431e34037da4752df4"
+  },
+  "focused_run": {
+    "bytes": 669,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.elapsed.first.json",
+    "sha256": "f3d3968da23e58a8b58311cbb0c1715c66eab78261bb775dd4cedb07ff06267e"
+  },
+  "future_artifact_read": false,
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "module": {
+    "bytes": 39163,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+  },
+  "no_more_edits_until_review": true,
+  "no_source_or_measurement_gate_change": true,
+  "prior_freeze": {
+    "bytes": 3729,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/pre-elapsed-bound-0a42/metrics-static-freeze-v2.json",
+    "sha256": "c44c2c44faa74c3635938bc5bdf074867ca8b6252a586c1987ea038cf5315419"
+  },
+  "prior_frozen_module": {
+    "bytes": 38385,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/pre-elapsed-bound-0a42/hot_metrics_v1.py",
+    "sha256": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2"
+  },
+  "product_execution": false,
+  "readme": {
+    "bytes": 3700,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/README.md",
+    "sha256": "e6c0a332f8fe317dc6b7ad8cbc45f72c00066a9abea0d81e0a4bb6ad1014b8e4"
+  },
+  "review_status": "awaiting TWA delta and root independent review",
+  "schema": "pr158.g.ts-hot.metrics-reader-freeze.v3-elapsed",
+  "source_delta": {
+    "bytes": 2516,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-elapsed-v3.diff",
+    "sha256": "9eb4882724f63a93e3b877decb41f2407983a19c4705d1f0f1aa03458697cee8"
+  }
+}

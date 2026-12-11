@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_elapsed_models_v1.py",
+    "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-elapsed-models.first.json"
+  ],
+  "exit_code": 0,
+  "synthetic_only": true,
+  "future_artifact_read": false,
+  "product_execution": false,
+  "module_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+  "finished_at_utc": "2026-12-11T19:09:24.883990+00:00"
+}

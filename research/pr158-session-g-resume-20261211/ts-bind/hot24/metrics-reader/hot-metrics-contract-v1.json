@@ -1,0 +1,122 @@
+{
+  "api": "audit_metrics(evidence, frozen_contract, observation_refs=None) -> report",
+  "created_at_utc": "2026-12-11T19:10:09.061420+00:00",
+  "evidence_protocol": {
+    "body": "body(relative_path) -> {sha256, bytes}; supplied by outer original CRC/hash audit. The module never reads or hashes ELF bodies.",
+    "json": "json(relative_path) is supported by adapters; this module uses its own strict parser on read() to reject duplicate keys and nonfinite constants.",
+    "names": "Iterable of unique relative POSIX file paths, or a zero-argument callable returning it. The outer reader must independently validate/archive-bind names and file bodies.",
+    "read": "read(relative_path) -> original bytes; outer may cache small text after its one archive stream pass."
+  },
+  "failure_retention": "Every fixed slot remains in the report; malformed raw members do not erase later observations. Completed prefix values, six ratio slots, missing data and published failures remain separate. An arithmetic identity control never waives observations or attributes its noise to product improvement.",
+  "fixed_math": {
+    "aa": "Original inclusive 0.95..1.05 for rate/CPU/RSS/PSS and 0.85..1.15 for P99, with complete raw/sample/row records. Numeric AA stability is not execution authorization; outer gates must also pass.",
+    "ab": "Retain each directional adverse ratio and each threshold-adverse ratio, all adverse medians, missing/unknown inputs, and same-ELF hints. No automatic adoption.",
+    "cpu": "Each real role after cpu_ns minus before cpu_ns divided by the identical command/query denominator. Services and total sums include every declared role once. Zero is retained and makes its paired ratio unknown.",
+    "latency": "Nearest rank ceil(N*p/100) from all original histogram counts and inclusive bucket upper in nanoseconds / 1000. P99 of SET-Y+SET-X remains a batch percentile, never divided by two. Necessary cross-evidence check: sum(each legal histogram bucket lower bound * count) <= original driver seconds * 1e9 + 1 ns; this adds no MAX_MS hard ceiling.",
+    "memory": "Original after-phase RSS/PSS per role plus explicit service and whole-execution sums. Auxiliary absolute startup/setup/final phases and VmHWM are retained. No time summation, physical peak or allocation claim.",
+    "pairing": "All six candidate/control ratios retained; median of exactly six iff all six finite and strictly positive. No deletion, pseudocount, weighted pooling, AA compensation or favorable rerun.",
+    "throughput": "Original commands or requests divided by original driver seconds. KV SET denominator is 2 * samples; GET and public query denominator is samples."
+  },
+  "frozen_contract": "Only the reviewed corrected f429 contract (original parsed dict or file) is accepted. Its full canonical dict and original file-byte hashes, measurement29da, and exact7b/0a product pins are checked. Original db5 run has zero builds/metrics and is handled exclusively by the independent outer prefix audit.",
+  "implementation": {
+    "bytes": 39163,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+  },
+  "observation_refs": {
+    "key": "Exact relative directory cells/{index:02d}/{aa|ab}/pair-{pair}-{position}-{control|candidate}. The module independently enumerates all 24 x 2 x 12 possible slots; refs cannot omit them.",
+    "values": {
+      "elf_identity": "Optional outer verified identity receipt, preserved verbatim. Sampled process hash equality is separately reported per role as a hint until outer validation.",
+      "independent_functional_gate": "bool or None; outer full semantic/oracle/transport/WAL/reopen and associated process-success proof, never producer valid_observation.",
+      "source_arm": "Optional baseline/candidate; must equal the frozen AA/AB role mapping.",
+      "source_gate": "bool or None; outer exact source/profile/actual compiler/ELF/process/provenance proof."
+    }
+  },
+  "preparation_constraints": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "affinity": [
+      6,
+      7,
+      8
+    ],
+    "future_artifact_read": false,
+    "producer_modules_imported": false,
+    "product_execution": false
+  },
+  "raw_inputs": [
+    "measurement/driver-raw.json",
+    "measurement/histogram.txt",
+    "measurement/ready-processes.json",
+    "measurement/measured-processes.json",
+    "measurement/command.json",
+    "measurement/completion.json",
+    "measurement/stdout.log",
+    "inputs/request.bin and inputs/oracle.bin for network sizes only",
+    "observation/result.json for original auxiliary phase receipts and consistency checks; producer metrics are never arithmetic inputs",
+    "stage/result.json and ab-skipped.json only for published decision consistency"
+  ],
+  "report_acceptance_boundary": "no_arithmetic_verification_errors alone is never completion: even a zero-window failed prefix can have no numerical error. Outer acceptance must require original archive/source/ELF/process/functional/WAL/network gates, all applicable complete known sample/pair results, the AA-to-AB schedule and no unresolved/adverse declared cells. This module always emits adopt=false and product_accepted=false.",
+  "schema": "pr158.g.ts-hot.metrics-reader-contract.v1",
+  "scope_exclusions": [
+    "No original product source/profile/ELF body verification (outer audit)",
+    "No semantic response or WAL body verification (outer audit)",
+    "No timing/compilation/network/product execution",
+    "No native timed controls or cold proposal",
+    "No physical-host exclusivity, per-allocation or true PSS peak claim"
+  ],
+  "status": "frozen_for_independent_static_review_not_real_data_acceptance",
+  "synthetic_validation": {
+    "arithmetic_models_module_sha256": "9cd576cb5666db3dd4e91fcefd7ce10a18d0bc68e882cb469fc16a110887ead2",
+    "elapsed_change": {
+      "cases": 9,
+      "changed_bodies": [
+        "histogram",
+        "inspect_observation"
+      ],
+      "diff": {
+        "bytes": 2516,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-elapsed-v3.diff",
+        "sha256": "9eb4882724f63a93e3b877decb41f2407983a19c4705d1f0f1aa03458697cee8"
+      },
+      "full_prior_models_repeated": false,
+      "new_body": [
+        "check_histogram_elapsed"
+      ],
+      "new_counterexample_is_rejected": true,
+      "new_module": {
+        "bytes": 39163,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+        "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+      },
+      "old_counterexample_was_accepted": true,
+      "old_module": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2"
+    },
+    "elapsed_counterexample": {
+      "bytes": 2393,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-elapsed-models.first.json",
+      "sha256": "b61767610eb2176ac3fdbc0c94b03d5f082a29461d2e15fb749fdb84ad737e13"
+    },
+    "final_single_contract_checks": {
+      "bytes": 1665,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-single-contract-identity-v2.json",
+      "sha256": "dc21d783aa888e039daaa6a49947f60a568a9b290f14c0d8940d860a195e7e8c"
+    },
+    "focused_schedule_models": {
+      "bytes": 914,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-schedule-models.final.json",
+      "sha256": "3281f76d055afe7ed827cfc23049c9faec051a4ceec81738555d4ebf02e85da2"
+    },
+    "original_arithmetic_models": {
+      "bytes": 7899,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-models.final.json",
+      "sha256": "03af02e631e9e65a91acf5de3adabf44b9e04de1cc39467820efde1a8aae88a6"
+    },
+    "schedule_models_module_sha256": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc",
+    "source_ref_identity_transition": {
+      "bytes": 1693,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-contract-identity-amendment.json",
+      "sha256": "4eec9ccdafd7619ec156839e83278ece1413f04f1b619830f99ef8e7de69098a"
+    },
+    "summary": "60 arithmetic cases passed at9cd. Only frozen_measurement and full-contract identity constants changed for the reviewed source ref correction; all other20 bodies are byte-identical. Three focused schedule models passed at15e on f429. Final0a42 narrows only two identity sets to f429; every function/class remains identical to15e and six focused identity checks pass. Old db5 is rejected by metrics and stays an outer zero-build prefix. No future artifact was read and these inheritance statements are not claims of repeating all cases on final0a42."
+  }
+}

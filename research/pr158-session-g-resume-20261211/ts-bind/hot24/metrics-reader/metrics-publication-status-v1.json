@@ -1,0 +1,42 @@
+{
+  "actual_hot_data_read_by_metrics_author": false,
+  "blocking_findings": [],
+  "candidate_accepted": false,
+  "closed_blocking_review": {
+    "bytes": 4602,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/static-review-twa-metrics-v1-blocking.json",
+    "relative_path": "static-review-twa-metrics-v1-blocking.json",
+    "sha256": "69edb641070782259170ccfdfee93ec6d1f85e0ecd0c018074daa7b94f5fd27b"
+  },
+  "created_at_utc": "2026-12-11T19:24:00.789633+00:00",
+  "final_module": {
+    "bytes": 39163,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "relative_path": "hot_metrics_v1.py",
+    "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+  },
+  "freeze_status_note": "The original freeze said awaiting TWA/root and remains byte-for-byte unchanged. This later receipt records TWA has completed its final source-bound review. Root/outer actual-data acceptance is still separate.",
+  "model_provenance": "60 cases belong to9cd; 3 schedule cases to15e; 6 final contract identity checks to0a42; 9 elapsed-bound counterexamples/controls to045b. They are not relabeled as all rerun on final045b.",
+  "production_executed": false,
+  "reviewer_authorship_boundary": "TWA authored the producer runtime and statically reviewed this independently authored numerical reader; its receipt explicitly records that boundary.",
+  "root_review_scope": "Root independently read ten critical functions, contract, denominators, thresholds and outer gate boundary. This records targeted integration review, not a second full-module audit or model rerun.",
+  "root_targeted_integration_review": {
+    "bytes": 2602,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/root-metrics-integration-review.json",
+    "relative_path": "root-metrics-integration-review.json",
+    "sha256": "8fbdcfbe7dd04e9d36eb5285daff22e8691af91b49f89a7251f67295b8a34e18"
+  },
+  "schema": "pr158.g.ts-hot.metrics-publication-status.v1",
+  "twa_final_review": {
+    "bytes": 6620,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/static-review-twa-metrics-v2.json",
+    "relative_path": "static-review-twa-metrics-v2.json",
+    "sha256": "c3b5756ff1a02f00a929564bef88debb469d188cfb3e74f8ceedc964f34aa371"
+  },
+  "unchanged_final_freeze": {
+    "bytes": 3004,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-static-freeze-v3-elapsed.json",
+    "relative_path": "metrics-static-freeze-v3-elapsed.json",
+    "sha256": "8bfa73f2bbc1d508f4ffd610e51c0ee96cd64e874715326a0a5d8ec31a3a22ce"
+  }
+}

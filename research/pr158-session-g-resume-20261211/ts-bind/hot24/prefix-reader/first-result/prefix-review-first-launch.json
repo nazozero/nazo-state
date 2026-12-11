@@ -1,0 +1,31 @@
+{
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "archive_reopened": false,
+  "argv": [
+    "python3",
+    "-B",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_prefix_verify_v1.py",
+    "--original",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-first-failure",
+    "--repo",
+    "/workspace/scratch/024e410a9d99/nazo-state-g",
+    "--objects-helper",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+    "--source-cache",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "--source-cache-sha256",
+    "64a8e84179262793926e19009d02665e22ed21430062d2079311d9fd1ebdf0e0",
+    "--cache-output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-source-digests-first.json",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-review-first.json"
+  ],
+  "at_utc": "2026-12-11T19:24:06.923361+00:00",
+  "public_frozen_results": "6fda1ed39d0c4e5d7533d1f10c7998afd930acd2",
+  "scope": "root-authorized first independent original628 cache prefix audit only; no product/performance execution",
+  "source_alternate": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects"
+}

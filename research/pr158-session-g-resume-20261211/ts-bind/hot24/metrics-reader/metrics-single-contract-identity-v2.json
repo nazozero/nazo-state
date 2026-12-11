@@ -1,0 +1,42 @@
+{
+  "accepted_full_byte_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "accepted_full_canonical_sha256": "e2dd79b29a61b2c98af3d7a9065a992ccca0b5e0cbd20150d3534e5e7e25b3e3",
+  "created_at_utc": "2026-12-11T19:00:40.435272+00:00",
+  "future_artifact_read": false,
+  "identity_cases": [
+    {
+      "accepted": true,
+      "case": "corrected_public_ref_contract_path"
+    },
+    {
+      "accepted": true,
+      "case": "corrected_public_ref_contract_dict"
+    },
+    {
+      "case": "old_failed_contract_path",
+      "handled_by": "separate outer zero-build prefix audit",
+      "rejected_metrics_only": true
+    },
+    {
+      "case": "old_failed_contract_dict",
+      "handled_by": "separate outer zero-build prefix audit",
+      "rejected_metrics_only": true
+    },
+    {
+      "case": "unreviewed_helper_ref",
+      "rejected": true
+    },
+    {
+      "case": "changed_threshold",
+      "rejected": true
+    }
+  ],
+  "identity_cases_passed": 6,
+  "module_sha256": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2",
+  "only_change_from_15e": "Two contract identity frozensets are narrowed from db5+f429 to f429 only; every function and class body identical.",
+  "prior_draft_archive": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/superseded-dual-contract-draft",
+  "prior_draft_module_sha256": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc",
+  "product_execution": false,
+  "schema": "pr158.g.ts-hot.metrics-single-contract-identity.v2",
+  "scope_requested_by": "root: original db5 failure is zero-build prefix only; do not force metrics reader over it"
+}

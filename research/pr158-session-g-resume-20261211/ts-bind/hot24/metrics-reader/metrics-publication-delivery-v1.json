@@ -1,0 +1,195 @@
+{
+  "copy_authority": "root handles copy/commit/publish; author did not publish",
+  "created_at_utc": "2026-12-11T19:24:00.792906+00:00",
+  "excluded_redundancy": [
+    "Complete prior module copies and superseded full draft freezes",
+    "Early55-case passing receipt and empty original model workspace: later60-case receipt/source retained",
+    "Any real Hot artifact, ELF, source archive or original failure package"
+  ],
+  "file_count": 25,
+  "files": [
+    {
+      "bytes": 39163,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+      "relative_path": "hot_metrics_v1.py",
+      "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+    },
+    {
+      "bytes": 8964,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-contract-v1.json",
+      "relative_path": "hot-metrics-contract-v1.json",
+      "sha256": "e52446901a810306fffe374286c591e899b87cf9c9074f2acdd396605c03d0cf"
+    },
+    {
+      "bytes": 3700,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/README.md",
+      "relative_path": "README.md",
+      "sha256": "e6c0a332f8fe317dc6b7ad8cbc45f72c00066a9abea0d81e0a4bb6ad1014b8e4"
+    },
+    {
+      "bytes": 3004,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-static-freeze-v3-elapsed.json",
+      "relative_path": "metrics-static-freeze-v3-elapsed.json",
+      "sha256": "8bfa73f2bbc1d508f4ffd610e51c0ee96cd64e874715326a0a5d8ec31a3a22ce"
+    },
+    {
+      "bytes": 2743,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-publication-status-v1.json",
+      "relative_path": "metrics-publication-status-v1.json",
+      "sha256": "e5ca137e2a8ce67b7e74810c341703db2bba93e23dbf62d6310492aab9334dc2"
+    },
+    {
+      "bytes": 6620,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/static-review-twa-metrics-v2.json",
+      "relative_path": "static-review-twa-metrics-v2.json",
+      "sha256": "c3b5756ff1a02f00a929564bef88debb469d188cfb3e74f8ceedc964f34aa371"
+    },
+    {
+      "bytes": 4602,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/static-review-twa-metrics-v1-blocking.json",
+      "relative_path": "static-review-twa-metrics-v1-blocking.json",
+      "sha256": "69edb641070782259170ccfdfee93ec6d1f85e0ecd0c018074daa7b94f5fd27b"
+    },
+    {
+      "bytes": 2516,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-elapsed-v3.diff",
+      "relative_path": "metrics-elapsed-v3.diff",
+      "sha256": "9eb4882724f63a93e3b877decb41f2407983a19c4705d1f0f1aa03458697cee8"
+    },
+    {
+      "bytes": 1700,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-contract-identity-v1.diff",
+      "relative_path": "metrics-contract-identity-v1.diff",
+      "sha256": "998537fc93141c77322ca5235bc7d001a7a33a0f35856689d6ea8ccd3fc9205a"
+    },
+    {
+      "bytes": 972,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-contract-scope-v2.diff",
+      "relative_path": "metrics-contract-scope-v2.diff",
+      "sha256": "044a8f41d980987369c21ff78f637f40a660b09f0733536fb4f412f4b7e6d87c"
+    },
+    {
+      "bytes": 21922,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_models_v1.py",
+      "relative_path": "hot_metrics_models_v1.py",
+      "sha256": "09dac657620b5515c9be8e3d9df818088cc1332914dd4d74fe63ce3798fe8b73"
+    },
+    {
+      "bytes": 7899,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-models.final.json",
+      "relative_path": "hot-metrics-models.final.json",
+      "sha256": "03af02e631e9e65a91acf5de3adabf44b9e04de1cc39467820efde1a8aae88a6"
+    },
+    {
+      "bytes": 687,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.final.json",
+      "relative_path": "models-run.final.json",
+      "sha256": "9f4e1d41e7e3b686e00e65d8b7b730e867ea338119423b58870255765e68b927"
+    },
+    {
+      "bytes": 242,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.final.stdout.log",
+      "relative_path": "models-run.final.stdout.log",
+      "sha256": "f6491f6668eb1d94ef59afc31a80df349f6d7b23597dc17151d06a9efd396de4"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.final.stderr.log",
+      "relative_path": "models-run.final.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1693,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-contract-identity-amendment.json",
+      "relative_path": "metrics-contract-identity-amendment.json",
+      "sha256": "4eec9ccdafd7619ec156839e83278ece1413f04f1b619830f99ef8e7de69098a"
+    },
+    {
+      "bytes": 1665,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-single-contract-identity-v2.json",
+      "relative_path": "metrics-single-contract-identity-v2.json",
+      "sha256": "dc21d783aa888e039daaa6a49947f60a568a9b290f14c0d8940d860a195e7e8c"
+    },
+    {
+      "bytes": 4534,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_schedule_models_v1.py",
+      "relative_path": "hot_metrics_schedule_models_v1.py",
+      "sha256": "9a1528ae85019870550a73162feda1e4e5c93856b6e1ceea3a930174f1e41ed7"
+    },
+    {
+      "bytes": 914,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-schedule-models.final.json",
+      "relative_path": "hot-metrics-schedule-models.final.json",
+      "sha256": "3281f76d055afe7ed827cfc23049c9faec051a4ceec81738555d4ebf02e85da2"
+    },
+    {
+      "bytes": 5319,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_elapsed_models_v1.py",
+      "relative_path": "hot_metrics_elapsed_models_v1.py",
+      "sha256": "f2571d0b5dfc2704dcf21573f97b4498e16e7bfd4d4d9d431e34037da4752df4"
+    },
+    {
+      "bytes": 2393,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-elapsed-models.first.json",
+      "relative_path": "hot-metrics-elapsed-models.first.json",
+      "sha256": "b61767610eb2176ac3fdbc0c94b03d5f082a29461d2e15fb749fdb84ad737e13"
+    },
+    {
+      "bytes": 669,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.elapsed.first.json",
+      "relative_path": "models-run.elapsed.first.json",
+      "sha256": "f3d3968da23e58a8b58311cbb0c1715c66eab78261bb775dd4cedb07ff06267e"
+    },
+    {
+      "bytes": 148,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.elapsed.first.stdout.log",
+      "relative_path": "models-run.elapsed.first.stdout.log",
+      "sha256": "7b6012ef67176bc33b09dce52ce0051f8082c11e340240137f92e04f31e8502d"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.elapsed.first.stderr.log",
+      "relative_path": "models-run.elapsed.first.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2602,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/root-metrics-integration-review.json",
+      "relative_path": "root-metrics-integration-review.json",
+      "sha256": "8fbdcfbe7dd04e9d36eb5285daff22e8691af91b49f89a7251f67295b8a34e18"
+    }
+  ],
+  "final_module_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+  "frozen_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "model_provenance": "60 cases belong to9cd; 3 schedule cases to15e; 6 final contract identity checks to0a42; 9 elapsed-bound counterexamples/controls to045b. They are not relabeled as all rerun on final045b.",
+  "no_actual_hot_data_read": true,
+  "no_model_rerun": true,
+  "old_complete_modules_to_copy": [],
+  "old_source_reconstruction": {
+    "chain": [
+      {
+        "from": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+        "reverse_apply": "metrics-elapsed-v3.diff",
+        "to": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2"
+      },
+      {
+        "from": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2",
+        "reverse_apply": "metrics-contract-scope-v2.diff",
+        "to": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc"
+      },
+      {
+        "from": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc",
+        "reverse_apply": "metrics-contract-identity-v1.diff",
+        "to": "9cd576cb5666db3dd4e91fcefd7ce10a18d0bc68e882cb469fc16a110887ead2"
+      }
+    ],
+    "elapsed_model_layout": "The historical elapsed model loads pre-elapsed-bound-0a42/hot_metrics_v1.py. Before an explicit forensic replay, reconstruct that single file from final+reverse elapsed diff into that path; do not include a redundant full copy in publication.",
+    "method": "Start from final hot_metrics_v1.py in a separate replay directory and apply each listed exact unified diff in reverse (git apply --reverse strips one leading version component). Verify each resulting SHA before using it. No model/product was executed for delivery.",
+    "original_contracts": "Retrieve original db5 bytes by native Git show 62842f7929a201ac77bd74ade664c5cb31ee885a:research/pr158-session-g/ts-bind-hot-study-20261211/contract.json when reproducing old pure models. Current metrics only accepts f429; old actual failed run remains outer-prefix-only."
+  },
+  "preserve_original_freeze": true,
+  "root_review_scope": "Root independently read ten critical functions, contract, denominators, thresholds and outer gate boundary. This records targeted integration review, not a second full-module audit or model rerun.",
+  "schema": "pr158.g.ts-hot.metrics-publication-delivery.v1",
+  "separate_dependencies": "Outer Evidence/source/ELF/functional/WAL modules have their own freezes and publication lists; they are not duplicated here.",
+  "total_bytes": 124671
+}

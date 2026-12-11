@@ -1,0 +1,13 @@
+--- 15e/hot_metrics_v1.py
++++ 0a42/hot_metrics_v1.py
+@@ -18,8 +18,8 @@
+ BASE = "7b434a55b2d6718453ed5857234efed7c9eda8cb"
+ CANDIDATE = "0a457b40439fd92f8b18e8275fc6d7bb06031ebc"
+ MEASUREMENT = "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e"
+-CONTRACT_SHA256S = frozenset(('db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0', 'f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6'))
+-CONTRACT_CANONICAL_SHA256S = frozenset(('5010880d858b7fc901e5a09ecaa794d898295a9f6a4e7b85f6ca0d94d32c9179', 'e2dd79b29a61b2c98af3d7a9065a992ccca0b5e0cbd20150d3534e5e7e25b3e3'))
++CONTRACT_SHA256S = frozenset(('f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6',))
++CONTRACT_CANONICAL_SHA256S = frozenset(('e2dd79b29a61b2c98af3d7a9065a992ccca0b5e0cbd20150d3534e5e7e25b3e3',))
+ U64_MAX = (1 << 64) - 1
+ ROLES = {"commands": ("embedded",), "tcp": ("service", "client"),
+          "tcp-two-nodes": ("coordinator", "peer", "client")}

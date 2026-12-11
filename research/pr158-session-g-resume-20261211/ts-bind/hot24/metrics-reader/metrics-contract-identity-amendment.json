@@ -1,0 +1,53 @@
+{
+  "accepted_full_byte_sha256": [
+    "db5acd2f8b50102c5ea199a606f59c40a11f4055c8844fa2372eb5ad8ebf8ed0",
+    "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6"
+  ],
+  "accepted_full_canonical_sha256": [
+    "5010880d858b7fc901e5a09ecaa794d898295a9f6a4e7b85f6ca0d94d32c9179",
+    "e2dd79b29a61b2c98af3d7a9065a992ccca0b5e0cbd20150d3534e5e7e25b3e3"
+  ],
+  "all_other_function_and_class_source_bodies_identical": true,
+  "changed_function_only": "frozen_measurement",
+  "created_at_utc": "2026-12-11T18:56:59.613091+00:00",
+  "full_metric_models_repeated": false,
+  "future_artifact_read": false,
+  "identity_checks": [
+    {
+      "accepted": true,
+      "case": "original-db5-preparation:path"
+    },
+    {
+      "accepted": true,
+      "case": "original-db5-preparation:dict"
+    },
+    {
+      "accepted": true,
+      "case": "ts-bind-hot-study-20261211:path"
+    },
+    {
+      "accepted": true,
+      "case": "ts-bind-hot-study-20261211:dict"
+    },
+    {
+      "case": "unreviewed_helper_ref",
+      "rejected": true
+    },
+    {
+      "case": "changed_threshold",
+      "rejected": true
+    },
+    {
+      "case": "changed_product",
+      "rejected": true
+    }
+  ],
+  "identity_checks_passed": 7,
+  "module_sha256": "15e46fab86e6c2fde0637a38a01efd0da6315916ca988189514a90b2cd79e3dc",
+  "original_module_sha256": "9cd576cb5666db3dd4e91fcefd7ce10a18d0bc68e882cb469fc16a110887ead2",
+  "product_execution": false,
+  "schema": "pr158.g.ts-hot.metrics-contract-identity-amendment.v1",
+  "source_ref_review": "../static-review-hll-hot-v3-source-ref.json",
+  "unchanged_metric_model_receipt": "hot-metrics-models.final.json",
+  "unchanged_metric_models_previously_passed": 60
+}

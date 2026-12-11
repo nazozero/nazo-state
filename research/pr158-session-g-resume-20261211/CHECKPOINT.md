@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T19:22:52.526703+00:00
+更新时间：2026-12-11T19:25:01.792965+00:00
 
 ## 身份与结果边界
 
@@ -101,7 +101,9 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 
 当前runtime freeze9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705，contractf4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6；原measurement **29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e** 不变。24格/6对/默认O3-thin-debug1-CGU1/全角色成本/KV未用TS/原持久化门均未降；cold仍disabled/conditional。两个原失败不是产品或性能结果，未重跑原job。
 
-首失败628的独立prefix读者本提交预先冻结（prefix5f4e/Evidencecca917/freezecb06/HLL二审e245）；仅复用已stream13成员cache，CRC provenance仍为root原读。此次发布前尚未运行真实prefix reader，不扩到第二失败或完整Hot结果。完整outer与metrics独立审查仍继续，任何实际数据读取前先公开冻结。精确链与原失败收据见ts-bind/hot24/publication-and-original-failure.json。
+首失败628的独立prefix读者已预先发布6fda1ed（prefix5f4e/Evidencecca917/freezecb06/HLL二审e245），随后首次实际独审 **11,209 checks / 0 errors**。只复用原13成员cache/一次stream证明，未重新打开ZIP；2737原source完整绑定，新增39blob摘要，CRC provenance仍为root原读。原manifest/source-preflight阶段当时未执行，完整保留0build/0ELF/0AA/0AB和51未完成；不是完整Hot或产品通过。小report/launch/completion/log见prefix-reader/first-result，不复制大source cache。
+
+本提交在读取第三轮实际数据前冻结独立metrics读者 **045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7 / freeze8bfa73f2**，只接受原f429完整contract；TWA完整及增量终审c3b575、root关键10函数定向复核8fbd已收口。保留原直方图时长不可能的反例和最小修正：桶下界×count总和≤整段秒数×1e9+1ns。门限、分母、24格/6对均未改。60算术/3排程/6身份/9新增反例模型明确绑定原版本，未冒称在最终版本全部重跑；完整旧module以final+精确reverse diff重建，不重复存放。具体模块/小收据在metrics-reader；不能把独立数值通过等同来源/实际ELF/语义/持久化或全部schedule通过，完整outer仍并行终审。精确运行链与原失败见publication-and-original-failure.json。
 
 ## 当前协作与下一步
 

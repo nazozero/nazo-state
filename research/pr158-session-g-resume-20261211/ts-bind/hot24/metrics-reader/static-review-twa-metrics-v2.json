@@ -1,0 +1,79 @@
+{
+  "accepted_product_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "authorship_boundary": "Reviewer authored the unchanged hot producer, not the independent HLL metrics module. This is independent static review of the reader implementation/arithmetic and its interface, not an independent-author re-review of the producer.",
+  "blocking_findings": [],
+  "candidate_accepted": false,
+  "closed_finding": {
+    "id": "histogram_elapsed_lower_bound",
+    "legal_edges": "Focused source explicitly keeps equality,1ns allowance, rejects2ns deficit, admits coarse upper exceeding elapsed when its lower fits, and adds no MAX_MS hard ceiling.",
+    "necessity": "Both exact inherited Rust drivers time each serial completed batch/query inside the whole window. Lower bounds are mandatory; histogram uppers are not substituted for sample durations.",
+    "preserved_counterexample": "The preserved0a42 reader accepted an unchanged, fully self-consistent synthetic1000-sample histogram requiring at least2.048 seconds inside1 second. The new reader rejects that exact input and preserves all24 declared cells.",
+    "resolution": "Each legal logarithmic bin contributes its inclusive lower*count to minimum_sample_total_ns; inspect_observation checks this total against original finite positive seconds*1e9+1ns before accepting metrics. Counts, rank, P99, pair order, thresholds and termination conditions are unchanged."
+  },
+  "decision": "no_remaining_static_blocker_in_reviewed_independent_metrics_scope",
+  "focused_model_receipt": {
+    "bytes": 2393,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-elapsed-models.first.json",
+    "sha256": "b61767610eb2176ac3fdbc0c94b03d5f082a29461d2e15fb749fdb84ad737e13"
+  },
+  "focused_model_source": {
+    "bytes": 5319,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_elapsed_models_v1.py",
+    "sha256": "f2571d0b5dfc2704dcf21573f97b4498e16e7bfd4d4d9d431e34037da4752df4"
+  },
+  "focused_run": {
+    "bytes": 669,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/models-run.elapsed.first.json",
+    "sha256": "f3d3968da23e58a8b58311cbb0c1715c66eab78261bb775dd4cedb07ff06267e"
+  },
+  "freeze": {
+    "bytes": 3004,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-static-freeze-v3-elapsed.json",
+    "sha256": "8bfa73f2bbc1d508f4ffd610e51c0ee96cd64e874715326a0a5d8ec31a3a22ce"
+  },
+  "future_artifact_read": false,
+  "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+  "model_provenance": "The60 arithmetic cases remain bound to9cd and inherited through unchanged bodies;3 schedule cases remain bound to15e;6 identity cases remain bound to0a42;9 focused elapsed cases belong to045b. They are not relabeled as one rerun or actual performance evidence.",
+  "module": {
+    "bytes": 39163,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7"
+  },
+  "outer_reader_must_still_verify": [
+    "Original archive/cache integrity and each actual body; complete source/manifest/profile/compiler/ELF/process proofs.",
+    "Full semantic/oracle/transport/network/WAL/ACK/reopen proof and every corresponding process result.",
+    "Cross-stage and cross-cell chronological order, build/measurement separation, exact original controller terminal state and absence of unexpected processes/reruns.",
+    "Whole applicable schedule completion and all outer gates; no_arithmetic_verification_errors alone is not completion or acceptance."
+  ],
+  "prior_complete_review": {
+    "bytes": 4602,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/static-review-twa-metrics-v1-blocking.json",
+    "sha256": "69edb641070782259170ccfdfee93ec6d1f85e0ecd0c018074daa7b94f5fd27b"
+  },
+  "product_execution": false,
+  "reader_contract": {
+    "bytes": 8964,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot-metrics-contract-v1.json",
+    "sha256": "e52446901a810306fffe374286c591e899b87cf9c9074f2acdd396605c03d0cf"
+  },
+  "review_method": "Complete prior0a42 module reading and actual immutable Rust histogram/timer source reading, followed by complete045b source diff, AST changed-body comparison, nine-case focused synthetic source/receipt reading and hashes of every v3 declared artifact. No synthetic rerun, original hot artifact read, producer run or ELF read.",
+  "reviewed_at_utc": "2026-12-11T19:11:45.311546+00:00",
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.metrics-static-review.v2",
+  "source_delta": {
+    "bytes": 2516,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-elapsed-v3.diff",
+    "sha256": "9eb4882724f63a93e3b877decb41f2407983a19c4705d1f0f1aa03458697cee8"
+  },
+  "synthetic_models_rerun": false,
+  "verified_core_boundaries": [
+    "Frozen full contract identity accepts corrected f429 only; old zero-build db5 failure is exclusive outer-prefix scope.",
+    "24 cells,48 potential stages and576 potential observation slots are independently enumerated. Six ratio slots are retained; missing or malformed data cannot silently reduce a median to five.",
+    "SET throughput and CPU denominators count2 commands per sample while latency remains whole-batch P99.",
+    "Per-PID source/process identities are retained; before/after clocks and service auxiliary phases are ordered. Every CPU difference and each role RSS/PSS is derived from actual snapshots; no phantom client0 and no sum of VmHWM peaks.",
+    "No producer metrics, valid_observation, stage comparison or adoption flag is arithmetic truth; producer copies are checked only after independent raw reconstruction.",
+    "AA requires its own complete six pairs and inclusive original limits; own-AA skip cannot coexist with AB or stable AA; unknown/adverse pair and median outputs remain explicit.",
+    "Missing or False outer functional/source gates prevent independent_complete. Optional elf_identity remains a receipt; source_gate is contractually the outer source/profile/compiler/ELF/process/provenance proof.",
+    "Same-ELF hashes are only observed hints until the outer actual-body/provenance proof; no ratios are replaced or attributed to a product when identity is equal."
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "authorship_boundary": "This reviewer authored the unchanged hot producer, but did not author this independent metrics module. The review is independent review of reader implementation and arithmetic; it is not a new independent-author review of the producer itself.",
+  "blocking_findings": [
+    {
+      "finding": "A source-shaped histogram with correct count, P50/P99 and coherent producer copies can imply more serial timed duration than the entire raw measured window. Current code checks seconds within barrier but never compares the histogram minimum total with seconds.",
+      "id": "histogram_elapsed_lower_bound",
+      "location": "histogram lines137-162 and inspect_observation lines348-361",
+      "necessary_invariant": "For each original published inclusive upper u: shift=max(0,u.bit_length()-11), lower=u-((1<<shift)-1). Sum(lower*count) must be <= seconds*1e9, with at most1ns floating-boundary allowance. Both frozen drivers measure each serial batch/query wholly inside their recorded whole-window Instant interval.",
+      "required_scope": "Only add this raw-evidence feasibility check and focused synthetic rejection/valid-boundary checks. Do not change performance thresholds, denominator, sample roster, max_ms termination semantics or any observation.",
+      "unexecuted_counterexample": {
+        "bin_lower_ns": 1073217536,
+        "claimed_seconds": 1.0,
+        "count": 1000,
+        "explanation": "Shape/count/percentile/rate fields could all agree while at least1073.217536 seconds of serial requests are claimed inside1 second.",
+        "minimum_total_ns": 1073217536000,
+        "valid_bin_upper_ns": 1073741823
+      }
+    }
+  ],
+  "candidate_accepted": false,
+  "freeze": {
+    "bytes": 3729,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/metrics-static-freeze-v2.json",
+    "sha256": "c44c2c44faa74c3635938bc5bdf074867ca8b6252a586c1987ea038cf5315419"
+  },
+  "future_artifact_read": false,
+  "outer_obligations": [
+    "Cross-stage/cross-cell chronology, build/functional-control separation, original controller terminal completeness and all archive/source/ELF/transport/WAL/reopen proof remain the outer reader responsibility.",
+    "no_arithmetic_verification_errors alone is never experiment completion or candidate acceptance.",
+    "Metrics must not be fed the original0build db5 failure; its actual cache is handled by the separate outer prefix reader."
+  ],
+  "product_execution": false,
+  "review_method": "Read all 593 lines of the frozen module, its algorithm contract/readme, original receipt identities, synthetic explicit role/observation expectations, exact immutable Rust histogram and timer source slices. Native AST comparison confirms the 60-model original has only frozen_measurement changed among 21 function/class bodies. No model rerun or real artifact read.",
+  "reviewed_at_utc": "2026-12-11T19:10:27.406972+00:00",
+  "reviewed_module_sha256": "0a42ccb8c60db311ec23f7fdd4da09bbb25c1302d3a911521f7d7a95b96b65f2",
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.metrics-static-review.v1",
+  "synthetic_models_rerun": false,
+  "verified_observations": [
+    "Only the exact corrected f429 contract bytes/canonical dict and29da measurement plus exact7b/0a pair are accepted; db5 zero-build failure belongs to outer prefix only.",
+    "Strict JSON rejects duplicate keys and nonfinite constants; counts reject booleans, negative and above-cap samples.",
+    "All24 cells, AA/AB and six balanced pairs are independently enumerated; original missing slots remain visible, extra pair paths and refs are errors.",
+    "SET work denominator is2*samples and P99 remains the complete SET-Y/SET-X batch percentile.",
+    "Each role PID/executable is stable through ordered before/after intervals; CPU differences include real service/client processes; per-role and total after-phase RSS/PSS values are derived without summing VmHWM as a peak.",
+    "All six C/B ratios retained; no deletion or compensation, zero/nonfinite ratios unknown, medians require all six.",
+    "Producer raw/row/comparison fields are consistency checks, never arithmetic truth.",
+    "Missing external functional/source gates remain None and prevent independent_complete; source_gate contract explicitly includes actual compiler/ELF/process/provenance, so optional elf_identity is only a preserved receipt.",
+    "AB requires its own numerically stable complete AA; own-AA skip cannot coexist with AB or stable AA; adverse medians and each directional/threshold-adverse ratio remain."
+  ]
+}

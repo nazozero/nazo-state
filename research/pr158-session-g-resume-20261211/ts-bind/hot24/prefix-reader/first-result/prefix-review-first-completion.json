@@ -1,0 +1,21 @@
+{
+  "audit_elapsed_seconds": 0.21636945300087973,
+  "exit_code": 0,
+  "finished_at_utc": "2026-12-11T19:24:07.139905+00:00",
+  "first_attempt_preserved": true,
+  "not_a_product_timing": true,
+  "outputs": {
+    "prefix-review-first.json": {
+      "bytes": 4589,
+      "sha256": "e424ad80f9cbaf037ff35bc1d1d71128f8ebc8bb3c765541b59ce3714a30c218"
+    },
+    "prefix-review-first.log": {
+      "bytes": 425,
+      "sha256": "b1be1dc43a40ac94936c1af388a5bccb6fa5762511c98394052d5ba2a3bfdec5"
+    },
+    "prefix-source-digests-first.json": {
+      "bytes": 365629,
+      "sha256": "8b89d6a897611dc6d63a3a4ad4d5d9740131bf295b1c770cc93860ff2c04f699"
+    }
+  }
+}

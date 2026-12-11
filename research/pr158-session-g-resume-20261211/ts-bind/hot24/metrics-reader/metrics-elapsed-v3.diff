@@ -1,0 +1,48 @@
+--- 0a42/hot_metrics_v1.py
++++ 045b/hot_metrics_v1.py
+@@ -136,6 +136,7 @@
+ 
+ def histogram(raw, count, checks):
+     rows = []
++    minimum_sample_total_ns = 0
+     for line in raw.decode("ascii").splitlines():
+         words = line.split()
+         checks.need(len(words) == 2 and all(w.isdecimal() for w in words), "malformed histogram line")
+@@ -147,9 +148,14 @@
+         shift = max(0, upper.bit_length() - 11)
+         checks.need(upper < 2048 or upper & ((1 << shift) - 1) == (1 << shift) - 1,
+                     "histogram upper is not a source bucket boundary")
++        # Every timed batch/query lies inside the whole driver timer. Use the
++        # inclusive bucket's minimum, not its upper or an invented point estimate.
++        lower = upper - ((1 << shift) - 1)
++        minimum_sample_total_ns += lower * amount
+         rows.append((upper, amount))
+     checks.need(bool(rows) and sum(n for _, n in rows) == count, "histogram denominator mismatch")
+-    out = {"count": count, "occupied_bins": len(rows), "first_upper_ns": rows[0][0], "last_upper_ns": rows[-1][0]}
++    out = {"count": count, "occupied_bins": len(rows), "first_upper_ns": rows[0][0], "last_upper_ns": rows[-1][0],
++           "minimum_sample_total_ns": minimum_sample_total_ns}
+     for percentile in (50, 99):
+         rank = (count * percentile + 99) // 100
+         cumulative = 0
+@@ -160,6 +166,13 @@
+                 out[f"p{percentile}_rank"] = rank
+                 break
+     return out
++
++
++def check_histogram_elapsed(hist, seconds, checks):
++    # One nanosecond is solely a floating-point boundary allowance, not an
++    # observation-duration limit. The final batch may legitimately cross MAX_MS.
++    checks.need(hist["minimum_sample_total_ns"] <= seconds * 1_000_000_000 + 1,
++                "histogram minimum sample total exceeds whole driver elapsed time")
+ 
+ 
+ def phase_sample(value, roles, checks, *, expected_pids=None):
+@@ -346,6 +359,7 @@
+         maximum = check_launch(command, completion, raw, cell, phase, plan, checks)
+         count, denominator, seconds, sampling_valid = raw_counts(raw, cell, phase, plan, maximum, checks)
+         hist = histogram(evidence.read(paths["hist"]), count, checks)
++        check_histogram_elapsed(hist, seconds, checks)
+         for p in (50, 99):
+             checks.need(same_number(raw.get(f"p{p}_us"), hist[f"p{p}_us"], abs_tol=1e-9), "driver percentile differs from original histogram")
+         before = phase_sample(before_raw, ROLES[cell["surface"]], checks)
