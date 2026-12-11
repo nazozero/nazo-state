@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-11 17:11:25 UTC",
+  "updated_at": "2026-12-11 17:25 UTC",
   "session": "A",
   "pr": 158,
   "merge_authorized": false,
   "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
-  "published_pr_head": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-  "published_tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+  "published_pr_head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "published_tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791",
   "validated": {
     "run": 48819137075,
     "capabilities": "13/13",
@@ -16,8 +16,8 @@
     "artifacts": "ci-7b434a55.json"
   },
   "integration_candidate": {
-    "published_head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
-    "published_tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791",
+    "published_head": "9edef5993bb8c0828d02d680a27f01bfd318fa34",
+    "published_tree": "f3d502fd11728e20e0547efbe25ecd1d33daeaf9",
     "f_common": "b09b3a290699b39b6dc36bbfad73617e7e114ca6",
     "f_promotion": "1950e6123cd789db4bbc4250598bfedca3d925d9",
     "f_deadline": "09f23e17ad2ef4369ea2629f3c31a8446e3b8703",
@@ -30,10 +30,10 @@
     "f_verification": "promotion oracle equals F046 after only follower::bind -> runtime::bind and import; failover.rs identical to F046; bus.rs differs only existing neutral identity",
     "next_product_head": "7ba76cfc42a9f695cd146aa69cd96ca488aa98bf",
     "next_product_tree": "3d4c31efc79bb39498c0ccce0dcd34dfd6c825cc",
-    "memory_common": "85069a9a96ab1407ab8379c5288805db85743319",
-    "memory_product": "7a356d677903c9c81109005e46280cb6eec0e290",
-    "hll_product": "7ba76cfc42a9f695cd146aa69cd96ca488aa98bf",
-    "next_status": "Memory same-Manager correctness repair and independent G HLL leaf integrated locally; exact combination correctness/default-profile performance not yet executed."
+    "memory_common": "773cdceb8702e16707509f795832f27c6e848c23",
+    "memory_product": "7e6c21d09e305c86224b613e1f32ad498e65a104",
+    "hll_product": "edf88f98664725c0a29b794ed5afb7bf74c24eeb",
+    "next_status": "Original combination run48834008284 blocked before product compile by stale source manifest. This follow-up freezes the unchanged product plus checkpoint/auditor files; no product test or performance conclusion from that run."
   },
   "specialists": {
     "B": "Only pop9282 accepted. Final49b76dd2 / 6174 cases inherited; skip/inline/batch/position HOLD.",
