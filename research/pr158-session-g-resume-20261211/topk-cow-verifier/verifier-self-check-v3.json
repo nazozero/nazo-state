@@ -1,0 +1,48 @@
+{
+  "schema": "pr158.session-g.topk-cow.verifier-self-check.v1",
+  "audit_verified": true,
+  "not_performance": true,
+  "product_executed": false,
+  "new_artifact_audited": false,
+  "candidate_accepted": false,
+  "checks": [
+    "exact 10 screen and conditional 28 roster with six balanced pairs",
+    "exact patch equivalence including abbreviated Git indices and corruption rejection",
+    "independent pair medians, negative CPU and all unknown forms without pair deletion",
+    "six ordinary source-v1 setup/batch/cap values and changed-bound counterexamples",
+    "screen PASS, every adverse metric, owned-only win and complete AA-unknown HOLD",
+    "orphan start is incomplete; exact baseline/candidate, six unique cases and setup/verify durability counterexamples",
+    "both mechanism scope rows; complete encoded state, RNG wrap, same wrong replay and seed/scope/histogram counterexamples",
+    "inert synthetic archive: exact actual ELF body, deduplicated aliases, partial-set rejection and full CRC coverage"
+  ],
+  "helper_provenance": {
+    "source": "offline-review/verify_followups.py",
+    "sha256": "6a733ecd8e542c191f9477993bcd1ed7650e3d614121b3e8de008f834339f294",
+    "reused_functions": [
+      "check",
+      "sha",
+      "close",
+      "positive",
+      "source_key",
+      "git",
+      "check_row",
+      "recompute",
+      "check_durability"
+    ],
+    "raw_history_loaded": false,
+    "immediate_source": {
+      "path": "/workspace/scratch/024e410a9d99/g-results/hll-stream-preparation/stream_verify.py",
+      "sha256": "197708cb0eae7e167070661499f60abc1dc0d99a6089d87c2a8b367d6e071115",
+      "new_or_old_artifacts_loaded_during_preparation": false
+    },
+    "adaptations": {
+      "check_durability": "Exact assigned arms, six unique cases, setup/verify phases, raw replies and command timing bindings strengthened after independent review.",
+      "check_row": "Added canonical nonnegative histogram-upper-bound checks; ordinary operation/WAL checksum rules are separate TopK functions.",
+      "recompute": "Finite overflow and unavailable absolute metrics remain unknown; no pair is deleted and no gate is changed."
+    }
+  },
+  "qualification": "Pure synthetic checks only. No current or historical research artifact was loaded.",
+  "assertions_exercised": 1200,
+  "generated_at_utc": "2026-12-11T17:07:34.761620+00:00",
+  "verifier_sha256": "33d63d825b9d5eae3598ae2cdf57f7de939fa173b5ffd0a05ad772fe331023df"
+}

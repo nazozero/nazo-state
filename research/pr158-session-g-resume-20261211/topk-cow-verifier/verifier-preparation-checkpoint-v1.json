@@ -1,0 +1,46 @@
+{
+  "schema": "pr158.session-g.topk-cow.verifier-preparation.v1",
+  "at_utc": "2026-12-11T17:01:02.483475+00:00",
+  "status": "second_static_review_pending_no_real_artifact_loaded",
+  "study": {
+    "commit": "7bebb3cc3c2371602341802437f131cb05daaa2a",
+    "tree": "ccf1b73007b43c1229883533c0a85ec74d8d8c58",
+    "run_id": 48827945290,
+    "job_id": 150134214262,
+    "latest_observed_step": "execute study in_progress; exact-source pure preflight success; no failed step"
+  },
+  "products": {
+    "baseline": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+    "candidate": "7529fb48c9a787aeac1809adf4234bb0f0e5631d"
+  },
+  "verifier": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/cow_verify.py",
+    "sha256": "60757bbb510ce4c01bed1e866e32f8c8fe369c8275258b3f9faeb304b4633035",
+    "bytes": 94385
+  },
+  "pure_self_check": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-self-check-v2.json",
+    "sha256": "0a48aada84eb6076b05142e21f165c40a774074c16d6bf95474c3712a19970a5",
+    "bytes": 2155
+  },
+  "assertions": 624,
+  "review_handoff": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/ordinary-verifier-handoff-v1.json",
+    "sha256": "72d6b8247376afaecee55e41cce375c50b80e6f991795cf7f767554b3ebd04a0",
+    "bytes": 10371
+  },
+  "product_or_actual_artifact_executed": false,
+  "decisions": [
+    "No ordinary producer summarize/controller import",
+    "Ordinary command count/final count checksum and reopened-state evidence remain distinct from supplement complete byte/RNG replay",
+    "Actual ten logical ELF aliases required for completed study, each unique actual body streamed once and all remaining members CRC checked",
+    "Complete ten-cell HOLD is valid completion of screening, never final adoption",
+    "Conditional28 require independently reconstructed raw screen gate; original8 never measured again"
+  ],
+  "next": [
+    "Complete TWA second review and bind final hash before any original artifact read",
+    "Preserve verifier and static evidence through independent native Git checkpoint",
+    "Coordinate one direct download of the new original artifact; reuse original path and metadata rather than redownloading",
+    "Run pinned independent audit only after both reviews, retain every negative/unknown/incomplete prefix and report to root"
+  ]
+}

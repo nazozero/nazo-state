@@ -7242,8 +7242,12 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 8077,
-      "sha256": "fdde79ab148cb6929e19d7fae578377eacff881ef72a701ed577a3e8c5017332"
+      "bytes": 8963,
+      "sha256": "533f79901393325ed56492ecbca9b8ef865222aa174f41b000fe43ae1146b489"
+    },
+    "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
+      "bytes": 6717,
+      "sha256": "10bf3fed4a6ae86b35d458c59c78ed651d90c994dc472f7d2d8c536b53bab8c2"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7448,6 +7452,38 @@
     "research/pr158-session-g-resume-20261211/topk-cow-ci.json": {
       "bytes": 587,
       "sha256": "2a594ab6e60d4ca394ec77039fa2bc05cc73dc4277c1851666025ebf58955559"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow-verifier/cow_verify.py": {
+      "bytes": 104673,
+      "sha256": "33d63d825b9d5eae3598ae2cdf57f7de939fa173b5ffd0a05ad772fe331023df"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow-verifier/verifier-preparation-checkpoint-v1.json": {
+      "bytes": 2370,
+      "sha256": "eb01dd89d73f9179e7686aecc61d89fdbe1c92ae997a1d61423c4645ba85436c"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow-verifier/verifier-self-check-v3.json": {
+      "bytes": 2446,
+      "sha256": "4bc88e3a0bc08d9272a4f5024568afc469a381234de55746548c859558118a6a"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow-verifier/verifier-static-review-twa-v3.json": {
+      "bytes": 5583,
+      "sha256": "caf0d6f1619654e7a592ad479b977029854f938967f69ed89881d80b5be56202"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/16548175939-receipt.json": {
+      "bytes": 4081,
+      "sha256": "b94feb37175bbae9112e93d91c426c5649bc8e0a475760ea9ecf9391adddabd8"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/16550040189-receipt.json": {
+      "bytes": 4028,
+      "sha256": "b29bcc6d10f11d4c082e7c3c621d1c2a02d82369f71a7e621f192ad5cb623538"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/first-study-preflight.json": {
+      "bytes": 1116,
+      "sha256": "ecd983912c1887037cb0db2ce63efb3810ec320597eb4691a56f1d86202b3033"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/first-study-static-review.json": {
+      "bytes": 2467,
+      "sha256": "ad2b9f262f15b762de9734cad4feeec4474483bcc48f64a60a684e8c964f03ac"
     },
     "research/pr158-session-g-resume-20261211/twa-capacity/README.md": {
       "bytes": 6094,

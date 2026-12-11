@@ -1,0 +1,59 @@
+{
+  "schema": "pr158.session-g.topk-cow.verifier-static-review.v1",
+  "reviewer": "Session G /root/twa_capacity_closeout",
+  "reviewed_at_utc": "2026-12-11T17:08:40.241025+00:00",
+  "status": "complete_no_remaining_static_blocker",
+  "verifier": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/cow_verify.py",
+    "bytes": 104673,
+    "sha256": "33d63d825b9d5eae3598ae2cdf57f7de939fa173b5ffd0a05ad772fe331023df"
+  },
+  "producer_selfcheck_receipt": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-self-check-v3.json",
+    "sha256": "4bc88e3a0bc08d9272a4f5024568afc469a381234de55746548c859558118a6a",
+    "assertions": 1200,
+    "performed_by": "/root/execution_recon",
+    "rerun_by_this_reviewer": false
+  },
+  "authorship_and_independence": {
+    "measured_supplement_rust_driver_authored_by_this_reviewer": true,
+    "independent_review_claim": "This review is independent of the Python verifier implementation and covers ordinary operation/source/ELF/roster/evidence control. The verifier author independently reviewed the measured supplemental Rust driver and wrote the independent complete-state calculation.",
+    "not_an_independent_review_of_own_driver": true,
+    "real_artifact_loaded": false,
+    "product_compiled_or_launched": false,
+    "performance_run": false,
+    "execution_affinity": "taskset -c 6-8 for every shell command"
+  },
+  "checked": [
+    "Exact published prospective study 7bebb3cc3c2371602341802437f131cb05daaa2a/tree ccf1b73007b43c1229883533c0a85ec74d8d8c58; exact baseline 6f3e7a0807aafeb78c6c3f14b57a4218d0695649 -> candidate 7529fb48c9a787aeac1809adf4234bb0f0e5631d.",
+    "Frozen transitive source, complete original manifests, exact Cargo artifact feature/profile closure, original executable linking commands and unchanged source-v1 WAL inputs.",
+    "Actual full ELF bodies are mandatory, hash/magic/size checked once per unique body to EOF CRC, exact ten logical role aliases on complete study, no optional receipt-only fallback.",
+    "Ordinary batch/primary denominators, warmup, sample bounds, independent KV/TopK final checksum, source-v1 WAL setup/batch/cap and persistent reopen checks.",
+    "Six balanced pairs from raw rows, raw duplicate receipts, canonical logarithmic histogram bins, histogram sample totals/quantiles and lower-bound elapsed consistency; full pair ratios retained and medians recomputed without producer summarizer.",
+    "Eight ordinary plus two mechanism screen; all 28 conditional rows require complete screen gate with borrowed primary win and no valid regression/unresolved metric; source binaries reused and original eight not repeated.",
+    "No AB after failed/unknown AA; only that cell is skipped; complete, HOLD and failed-prefix states remain distinct; no automatic adoption, dropped pair or favorable rerun.",
+    "Original authorized-stage declaration ordering versus actual causal execution ordering, explicit uncompleted_authorized_stages key, failed and unknown observations retained.",
+    "Two actual bound 264-state supplemental self-tests precede first timed command; complete supplemental initial/final state and RNG are audited from independent byte construction in addition to runtime parent replay.",
+    "All complete command receipts are serial; interrupted launch/result mismatches are explicit failures with missing timestamps left missing.",
+    "Durability reports bind exact assigned arms, all six unique surface/mode combinations and setup->verify, actual raw stdout/driver invocation, full snapshots, same embedded storage and outer command before first timed stage.",
+    "Scope distinguishes ordinary final counts from supplemental complete bytes, server-only ordinary TCP CPU from supplemental driver CPU, process RSS/PSS from allocation peaks, and ACK reopen from power-loss proof."
+  ],
+  "resolved_review_findings": [
+    {
+      "earlier_version": "60757bbb510ce4c01bed1e866e32f8c8fe369c8275258b3f9faeb304b4633035",
+      "finding": "A command.json lacking result.json was invisible to read_commands.",
+      "resolution": "v3 scans union of both names, records missing member and incomplete evidence, retains orphan as command failure, rejects complete study with any such failure; synthetic orphan-start counterexample inspected."
+    },
+    {
+      "earlier_version": "60757bbb510ce4c01bed1e866e32f8c8fe369c8275258b3f9faeb304b4633035",
+      "finding": "Generic durability allowed any build manifest per report and merely two equal snapshots, insufficient independent per-arm/phase binding.",
+      "resolution": "v3 pins exact report paths/arms, ordered unique cases, setup then verify, actual commands/stdout and pre-timing outer command. Duplicate-arm, duplicate-case and repeated-setup synthetic rejection cases inspected."
+    }
+  ],
+  "remaining_boundaries": [
+    "Static preparation is not an actual current artifact audit, successful product typecheck or candidate acceptance.",
+    "Some malformed/incomplete build or durability manifests deliberately fail the overall audit closed rather than producing every otherwise available row as a detailed partial-prefix report. The original artifact remains authoritative and the failure report retains run/artifact/source identity.",
+    "Actual ELF bytes plus immutable launch receipts do not independently attest /proc/PID/exe; the frozen runner launch binding is explicit.",
+    "Physical host exclusivity, power-loss guarantees, ordinary per-window full encoded RNG bytes and ordinary TCP client CPU are not established by this study."
+  ]
+}

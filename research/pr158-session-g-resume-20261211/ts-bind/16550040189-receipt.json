@@ -1,0 +1,87 @@
+{
+  "id": 16550040189,
+  "name": "session-g-ts-bind-timeseries-only-48831307928-1.zip",
+  "bytes": 574980,
+  "sha256": "7553e65e0d482aab45612c81020843da2004bf73f8e7d17ff6b93a1eba42c376",
+  "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-failure/session-g-ts-bind-timeseries-only-48831307928-1.zip",
+  "state": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "arms": {},
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+    "ended_at": "2026-12-11T17:05:44.127839+00:00",
+    "error": "AssertionError('Command failed (101): /home/runner/work/_temp/pr158-session-g-ts-bind-timeseries-only/parent/build')",
+    "expected_rustc": {
+      "bytes": 647568,
+      "path": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+    },
+    "features": "timeseries",
+    "instrumentation_wrapper": {
+      "bytes": 926,
+      "sha256": "4f5599753e0b63fd8d35a176170fe764392a387ca87867057e7369abc23fa610"
+    },
+    "kernel": [
+      "Linux",
+      "runnervm5g69j",
+      "7.0.0-1020-azure",
+      "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+      "x86_64"
+    ],
+    "logical_runner": {
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_RUN_ID": "48831307928",
+      "RUNNER_ARCH": "X64",
+      "RUNNER_NAME": "GitHub Actions 1000038066",
+      "RUNNER_OS": "Linux"
+    },
+    "physical_host_exclusivity_claimed": false,
+    "profile": "timeseries-only",
+    "schema": "session-g.ts-bind.default-release-study.v1",
+    "scope": "test-only source overlay, lifecycle and caller-thread resource comparison; no throughput/P99/all-thread acceptance",
+    "started_at": "2026-12-11T17:04:57.163076+00:00",
+    "state": "failed",
+    "study_sha": "4a2befe954171448f301977b6ca7b74d7938fdfa",
+    "test_roster": {
+      "candidate_private": [
+        "timeseries_cluster::binding_contract_tests::first_successful_private_binding_retains_its_complete_pair",
+        "timeseries_cluster::binding_contract_tests::concurrent_private_aliases_choose_one_complete_pair"
+      ],
+      "common": [
+        "timeseries_cluster::bind_tests::idle_binding_keeps_owners_weak_and_does_not_start_the_queue",
+        "timeseries_cluster::bind_tests::first_dispatch_keeps_four_workers_and_failed_send_releases_its_budget",
+        "timeseries_cluster::bind_tests::missing_source_and_closed_client_drop_tasks_without_entering_the_engine",
+        "timeseries_cluster::bind_tests::missing_settings_drops_tasks_while_source_and_client_remain_alive",
+        "timeseries_cluster::bind_tests::queued_expired_and_missing_client_tasks_preserve_deadline_and_release",
+        "timeseries_cluster::bind_tests::source_drop_precedes_task_budget_and_panic_reply_follows_budget_release",
+        "timeseries_cluster::bind_tests::dropping_runtime_owners_does_not_leave_a_queue_cycle",
+        "timeseries_cluster::bind_tests::executor_accepts_an_engine_source_with_a_temporary_gat_view",
+        "timeseries_cluster::bind_tests::report_actual_layout_bind_and_first_dispatch_resources"
+      ],
+      "parent_witness": [
+        "timeseries_cluster::parent_alias_counterexample::parent_can_publish_source_b_while_its_settings_slot_still_names_a"
+      ]
+    },
+    "tests_passed": 0,
+    "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+  },
+  "compiler_errors": [
+    {
+      "code": "E0277",
+      "message": "SocketAddr does not implement From<&str>",
+      "source": "parent/build/stderr.log",
+      "file": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+      "lines": [
+        102,
+        107
+      ]
+    }
+  ],
+  "members": 45,
+  "diagnostic_format": "rendered stderr from Cargo json-render-diagnostics; stdout has no compiler-message for these diagnostics"
+}

@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-11T16:58:32.732558+00:00",
+  "files": {
+    ".github/workflows/ci.yml": {
+      "bytes": 15437,
+      "sha256": "3f618c717749db7ed8c7330ffdb466e8ee4bccfc780a0763b0599216ba6a68e7"
+    },
+    ".github/workflows/session-g-ts-bind-study.yml": {
+      "bytes": 1510,
+      "sha256": "f8301444f12076ff420e40aed94f36f52d0c535c2bbd916a4f9a4dcc9929f179"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/README.md": {
+      "bytes": 4268,
+      "sha256": "eefcbc973af5639762113c6d8080239501020a663d9e96848a468c545ea7379c"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py": {
+      "bytes": 926,
+      "sha256": "4f5599753e0b63fd8d35a176170fe764392a387ca87867057e7369abc23fa610"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/study.py": {
+      "bytes": 17392,
+      "sha256": "8d8459c549a4074b90c740a172fa70a5ff813b146f15854455a242e7ba5c512b"
+    }
+  },
+  "static_checks_passed": 15,
+  "models_passed": 7,
+  "review": "../ts-bind-weak-review/study-static-review-v1.json",
+  "ordinary_candidate_CI": 48829916452,
+  "compiled": false,
+  "measured": false
+}

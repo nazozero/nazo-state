@@ -1,0 +1,45 @@
+{
+  "schema": "session-g.ts-bind-study.read-only-review.v1",
+  "reviewer": "/root/hll_topk_checkpoint",
+  "reviewed_at_utc": "2026-12-11T16:58:10.682931+00:00",
+  "files": {
+    "research/pr158-session-g/ts-bind-study-20261211/study.py": {
+      "bytes": 17392,
+      "sha256": "8d8459c549a4074b90c740a172fa70a5ff813b146f15854455a242e7ba5c512b"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py": {
+      "bytes": 926,
+      "sha256": "4f5599753e0b63fd8d35a176170fe764392a387ca87867057e7369abc23fa610"
+    },
+    ".github/workflows/session-g-ts-bind-study.yml": {
+      "bytes": 1510,
+      "sha256": "f8301444f12076ff420e40aed94f36f52d0c535c2bbd916a4f9a4dcc9929f179"
+    }
+  },
+  "outcome": "no_static_blocker_identified_for_declared_lifecycle_layout_caller_thread_scope",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+  "confirmed": [
+    "exact candidate direct parent and frozen 9 common/2 candidate/1 parent fixture roster",
+    "parent helper accepts these clean native Git worktrees and records explicit dirty test-only source",
+    "same absolute source and Cargo target paths, isolated arm directories through recorded relocation",
+    "rustup 1.100.0 actual compiler absolute identity; actual final effective O3/thin/CGU1/debug1 and exact server feature sets",
+    "all workspace compiler argv, including core, retained",
+    "original source manifest before overlay and full tracked/untracked source before-build/after-test hash/status/HEAD equality",
+    "actual Cargo executable is retained as ELF bytes with hash, no receipt-only claim",
+    "10 parent and 11 candidate separate exact one-test processes per feature profile",
+    "caller-only resource gates match measured fields; no Waiters-alignment claim",
+    "no all-thread/CPU/RSS/P99/end-to-end acceptance claim"
+  ],
+  "earlier_gaps_resolved": [
+    "actual features/effective profile and compiler identity",
+    "post-build/test source stability"
+  ],
+  "boundaries": [
+    "static review only: no compiler, executable, benchmark or measured result was run by this reviewer",
+    "Waiters alignment remains unmeasured by the current fixture",
+    "caller-thread counts exclude worker allocations; full first-use accounting is a separate gate",
+    "profile parser reviews Cargo normal two-token -C/--cfg invocations; original raw compiler argv retained"
+  ],
+  "product_or_study_edited": false
+}
