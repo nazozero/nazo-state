@@ -1174,8 +1174,12 @@
       "sha256": "d6389a0e0bd3a43fab2479cb11123d35eae82e8da441e2efb1b5782378a51351"
     },
     "crates/nazo-state-server/src/script/vm/protected.rs": {
-      "bytes": 4710,
-      "sha256": "11fa14616197ff17a63b0a81f293a3ae2c3241ae852aedb5a4ca87c298ffd35c"
+      "bytes": 4742,
+      "sha256": "5e813f10bd22909e3d79a69895d1aa72b1cdf337fc61a373a06fefd5887b33e7"
+    },
+    "crates/nazo-state-server/src/script/vm/protected/budget_tests.rs": {
+      "bytes": 7812,
+      "sha256": "e27a13d8f8c11f303bc1d5fd3a5c43790a29297688cec1401123c4e1e4674534"
     },
     "crates/nazo-state-server/src/script/vm/random.rs": {
       "bytes": 3217,

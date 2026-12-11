@@ -129,3 +129,6 @@ return function(base, api)
     end
 end
 "#;
+
+#[cfg(test)]
+mod budget_tests;
