@@ -186,6 +186,7 @@ fn concurrent_native_writers_share_index_counters_without_lost_documents() {
     assert_eq!(count, 256);
 }
 
+#[cfg(feature = "lua")]
 fn staged_queries(runtime: &EmbeddedCommands<'_>) {
     let mut connection = runtime.connect(RespVersion::Resp2);
     assert_eq!(
@@ -255,12 +256,14 @@ fn staged_queries(runtime: &EmbeddedCommands<'_>) {
         b"*3\r\n:1\r\n$3\r\nd:b\r\n*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n");
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn exec_and_lua_search_share_staged_facts_and_failed_load_state() {
     let store = ByteStore::new(8);
     staged_queries(&EmbeddedCommands::memory(&store));
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn scoped_search_source_and_posting_writes_recover_together() {
     let path = std::env::temp_dir().join(format!(
@@ -294,7 +297,10 @@ fn initial_scans_wait_for_exec_or_lua_to_finish() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut connection = runtime.connect(RespVersion::Resp2);
-    for in_lua in [false, true] {
+    for in_lua in [false, true]
+        .into_iter()
+        .filter(|lua| !lua || cfg!(feature = "lua"))
+    {
         connection.command(&[b"FLUSHALL"]).unwrap();
         connection
             .command(&[b"HSET", b"existing", b"a", b"red"])
@@ -478,8 +484,10 @@ fn cursor_pages_cross_ordinary_exec_and_lua_boundaries() {
     let mut connection = runtime.connect(RespVersion::Resp2);
     for (start, read) in [
         ("ordinary", "exec"),
+        #[cfg(feature = "lua")]
         ("ordinary", "lua"),
         ("exec", "ordinary"),
+        #[cfg(feature = "lua")]
         ("lua", "ordinary"),
     ] {
         cursor_setup(&mut connection);
@@ -510,7 +518,10 @@ fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
     let second = EmbeddedCommands::memory(&store);
     let mut owner = first.connect(RespVersion::Resp2);
     let mut writer = second.connect(RespVersion::Resp2);
-    for scope in ["exec", "lua"] {
+    for scope in ["exec", "lua"]
+        .into_iter()
+        .filter(|scope| *scope != "lua" || cfg!(feature = "lua"))
+    {
         for action in ["drop", "flush", "alter"] {
             cursor_setup(&mut owner);
             let id = cursor(&owner.command(CURSOR_START).unwrap());

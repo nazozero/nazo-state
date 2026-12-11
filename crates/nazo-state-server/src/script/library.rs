@@ -4,6 +4,7 @@ use super::{
     err_text,
     vm::{Bootstrap, Vm},
 };
+pub(crate) use crate::function_catalog::KEY as CATALOG;
 use crate::{
     engine::Engine,
     resp::{self, Args, bulk, error},
@@ -11,7 +12,6 @@ use crate::{
 };
 use nazo_state::Change;
 use std::{borrow::Cow, collections::BTreeMap, io, sync::Arc};
-pub(crate) const CATALOG: &[u8] = b"\xffFN";
 pub(super) struct Library {
     name: Vec<u8>,
     source: Arc<[u8]>,

@@ -139,7 +139,7 @@ pub(super) trait Rows {
         None
     }
     fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
-        Err(io::Error::other(UndeclaredKey(key.to_vec())))
+        Err(io::Error::other(UndeclaredKey::new(key)))
     }
     fn visit(&self, _visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
@@ -245,7 +245,20 @@ impl Rows for OrderedBatch<'_> {
 }
 
 #[derive(Debug)]
-pub(super) struct UndeclaredKey(pub(super) Vec<u8>);
+pub(super) struct UndeclaredKey(#[cfg(feature = "lua")] pub(super) Vec<u8>);
+impl UndeclaredKey {
+    fn new(key: &[u8]) -> Self {
+        #[cfg(feature = "lua")]
+        {
+            Self(key.to_vec())
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            let _ = key;
+            Self()
+        }
+    }
+}
 impl std::fmt::Display for UndeclaredKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("undeclared transaction key")
@@ -266,6 +279,7 @@ pub(super) struct Staged<'a, B> {
     stream_config: nazo_state::native::StreamConfig,
     bitmap_roaring: bool,
     bitmap_max_bytes: usize,
+    #[cfg(feature = "lua")]
     script_mode: bool,
 }
 
@@ -284,6 +298,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             stream_config: Default::default(),
             bitmap_roaring: false,
             bitmap_max_bytes: 512 * 1024 * 1024,
+            #[cfg(feature = "lua")]
             script_mode: false,
         }
     }
@@ -306,6 +321,12 @@ impl<'a, B: Rows> Staged<'a, B> {
         self.search_cache = cache;
         self
     }
+    #[cfg(not(feature = "lua"))]
+    #[inline]
+    pub(super) fn with_script_mode(self, _enabled: bool) -> Self {
+        self
+    }
+    #[cfg(feature = "lua")]
     pub(super) fn with_script_mode(mut self, enabled: bool) -> Self {
         self.script_mode = enabled;
         self
@@ -573,11 +594,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.publications
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
+    #[cfg(feature = "lua")]
     fn replicate_function(&self, args: Args<'_>) {
         if let Some(pending) = self.publications {
             pending.function(args);
         }
     }
+    #[cfg(feature = "lua")]
     fn script_mode(&self) -> bool {
         self.script_mode
     }
@@ -936,7 +959,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             let index = self
                 .keys
                 .binary_search(&key)
-                .map_err(|_| io::Error::other(UndeclaredKey(key.to_vec())))?;
+                .map_err(|_| io::Error::other(UndeclaredKey::new(key)))?;
             batch.entry(index)
         };
         Ok(read(entry.filter(|entry| {

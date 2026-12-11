@@ -62,6 +62,7 @@ const CLIENT: &[&str] = &[
     "    Print this help.",
 ];
 
+#[cfg(feature = "lua")]
 const SCRIPT: &[&str] = &[
     "SCRIPT <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
     "DEBUG (YES|SYNC|NO)",
@@ -82,6 +83,7 @@ const SCRIPT: &[&str] = &[
     "    Print this help.",
 ];
 
+#[cfg(feature = "lua")]
 const FUNCTION: &[&str] = &[
     "FUNCTION <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
     "LOAD [REPLACE] <FUNCTION CODE>",
@@ -145,16 +147,14 @@ fn definition(a: Args<'_>) -> Option<(&'static [&'static str], &'static [u8])> {
     {
         return None;
     }
-    let (lines, name) = if a.at(0).eq_ignore_ascii_case(b"CLIENT") {
-        (CLIENT, b"client|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"SCRIPT") {
-        (SCRIPT, b"script|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-        (FUNCTION, b"function|help".as_slice())
-    } else if a.at(0).eq_ignore_ascii_case(b"CONFIG") {
-        (CONFIG, b"config|help".as_slice())
-    } else {
-        return None;
+    let (lines, name) = match a.at(0) {
+        verb if verb.eq_ignore_ascii_case(b"CLIENT") => (CLIENT, b"client|help".as_slice()),
+        #[cfg(feature = "lua")]
+        verb if verb.eq_ignore_ascii_case(b"SCRIPT") => (SCRIPT, b"script|help".as_slice()),
+        #[cfg(feature = "lua")]
+        verb if verb.eq_ignore_ascii_case(b"FUNCTION") => (FUNCTION, b"function|help".as_slice()),
+        verb if verb.eq_ignore_ascii_case(b"CONFIG") => (CONFIG, b"config|help".as_slice()),
+        _ => return None,
     };
     Some((lines, name))
 }

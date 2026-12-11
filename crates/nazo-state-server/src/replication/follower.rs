@@ -169,7 +169,7 @@ impl Follower {
     pub(crate) fn permits(&self, args: Args<'_>) -> bool {
         crate::replay::replaying()
             || !self.stale()
-            || crate::script::entry(args.at(0))
+            || crate::commands::script_entry(args.at(0))
             || command_allows_stale(args)
     }
     pub(crate) fn connected(&self) -> bool {
@@ -498,6 +498,7 @@ fn receive(
             return Ok(());
         }
         selected = crate::rdb::install(db, &snapshot, shared.databases, || {
+            #[cfg(feature = "lua")]
             shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
                 shared.primary.snapshot_installed(state);

@@ -389,6 +389,7 @@ impl Drop for Current {
         });
     }
 }
+#[cfg(feature = "lua")]
 pub(crate) fn current_check(args: Args<'_>, out: &mut Vec<u8>) -> bool {
     CURRENT.with(|current| {
         if let Some(user) = current.borrow().as_ref()

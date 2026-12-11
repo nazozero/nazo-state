@@ -126,12 +126,13 @@ impl Publications {
             self.covered.clear();
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn function(&mut self, args: Args<'_>) {
         let mut bytes = Vec::new();
         wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
         self.effect(
             bytes,
-            vec![crate::script::library::CATALOG.to_vec()],
+            vec![crate::function_catalog::KEY.to_vec()],
             super::effects::owner(),
         );
     }
@@ -273,9 +274,9 @@ impl State {
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
             let row = read.entry(physical);
-            if physical == crate::script::library::CATALOG {
+            if physical == crate::function_catalog::KEY {
                 if let Some(row) = row {
-                    crate::script::library::rdb_body(row.value).map_err(io::Error::other)?;
+                    crate::function_catalog::rdb_body(row.value).map_err(io::Error::other)?;
                     wire(
                         &mut fallback,
                         &[b"FUNCTION", b"RESTORE", row.value, b"FLUSH"],
@@ -545,6 +546,7 @@ impl Primary {
                 .publish(channel, payload, shard);
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn function(&self, args: Args<'_>) {
         if self.active() {
             self.publications.lock().unwrap().function(args);

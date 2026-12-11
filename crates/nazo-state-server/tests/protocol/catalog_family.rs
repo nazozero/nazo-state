@@ -92,6 +92,7 @@ fn sentinel_keeps_its_catalog_and_rejects_data_families_before_execution() {
         assert_eq!(names, expected_children);
         let docs = call(&[b"COMMAND", b"DOCS", b"SENTINEL"]);
         assert!(!docs.starts_with(b"-"));
+        #[cfg(feature = "lua")]
         for subcommand in [b"LOAD".as_slice(), b"FLUSH", b"NoSuch"] {
             let expected = format!(
                 "-ERR unknown subcommand '{}'. Try FUNCTION HELP.\r\n",

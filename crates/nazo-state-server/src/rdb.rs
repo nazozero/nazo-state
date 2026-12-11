@@ -235,6 +235,7 @@ fn decode_prefix(
     }
     let mut entries = BTreeMap::new();
     let mut protected = BTreeSet::new();
+    #[cfg(feature = "lua")]
     let mut functions = crate::script::library::Snapshot::default();
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
@@ -246,7 +247,12 @@ fn decode_prefix(
     loop {
         match take(&mut body, 1)?[0] {
             241 => no_evict = true,
-            245 => functions.load(&string(&mut body, &mut budget)?)?,
+            245 => {
+                #[cfg(feature = "lua")]
+                functions.load(&string(&mut body, &mut budget)?)?;
+                #[cfg(not(feature = "lua"))]
+                return Err("Lua function RDB decoding requires the lua capability".into());
+            }
             247 => {
                 let identity = length(&mut body)? as u64;
                 search.load(identity, &mut body, &mut budget)?;
@@ -333,8 +339,9 @@ fn decode_prefix(
                 if expected != 0 && crc64(&bytes[..end]) != expected {
                     return Err("invalid Redis RDB checksum".into());
                 }
+                #[cfg(feature = "lua")]
                 if let Some(value) = functions.finish()? {
-                    entries.insert(crate::script::library::CATALOG.to_vec(), Change::set(value));
+                    entries.insert(crate::function_catalog::KEY.to_vec(), Change::set(value));
                 }
                 search.finish(&mut entries)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));
@@ -1046,6 +1053,7 @@ mod expired_snapshot_tests {
 mod function_snapshot_tests {
     use super::*;
     use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    #[cfg(feature = "lua")]
     use std::cell::Cell;
 
     fn image(sources: &[&[u8]], malformed_tail: bool) -> Vec<u8> {
@@ -1063,6 +1071,7 @@ mod function_snapshot_tests {
         raw
     }
 
+    #[cfg(feature = "lua")]
     #[test]
     fn function_snapshot_validation_never_partially_replaces_the_live_catalog() {
         let store = nazo_state::ByteStore::new(4);
@@ -1134,6 +1143,38 @@ mod function_snapshot_tests {
         .unwrap();
         assert_eq!(called.get(), 2);
         assert_eq!(client.command(&[b"FUNCTION", b"LIST"]).unwrap(), b"*0\r\n");
+    }
+    #[cfg(not(feature = "lua"))]
+    #[test]
+    fn unsupported_function_snapshot_keeps_live_native_rows() {
+        let store = nazo_state::ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp2);
+        let opaque = b"opaque native function row";
+        store.insert(crate::function_catalog::KEY, opaque);
+        assert_eq!(
+            client.command(&[b"SET", b"old-key", b"unchanged"]).unwrap(),
+            resp::OK
+        );
+        let incoming =
+            b"#!lua name=incoming\nredis.register_function('incoming',function() return 42 end)";
+        let error = install(
+            &store,
+            &image(&[incoming], false),
+            Default::default(),
+            || panic!("unsupported import published"),
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("lua capability"));
+        assert_eq!(
+            store.get_owned(crate::function_catalog::KEY).unwrap(),
+            opaque
+        );
+        assert_eq!(
+            client.command(&[b"GET", b"old-key"]).unwrap(),
+            b"$9\r\nunchanged\r\n"
+        );
+        assert_eq!(client.command(&[b"GET", b"\xffFN"]).unwrap(), b"$-1\r\n");
     }
 }
 
@@ -1249,13 +1290,13 @@ pub(crate) fn snapshot_with(
 ) -> io::Result<Vec<u8>> {
     let mut out = b"REDIS0017".to_vec();
     if !options.exclude_functions
-        && let Some(row) = read.entry(crate::script::library::CATALOG)
+        && let Some(row) = read.entry(crate::function_catalog::KEY)
     {
         if row.expires_at.is_some() {
             return Err(io::Error::other("function catalog has an expiration"));
         }
         out.extend_from_slice(
-            crate::script::library::rdb_body(row.value).map_err(io::Error::other)?,
+            crate::function_catalog::rdb_body(row.value).map_err(io::Error::other)?,
         );
     }
     let catalog = if options.exclude_data {
@@ -1272,7 +1313,7 @@ pub(crate) fn snapshot_with(
     let mut selected = None;
     if !options.exclude_data {
         read.visit(&mut |physical, row| {
-            if physical == crate::script::library::CATALOG || search::metadata(physical) {
+            if physical == crate::function_catalog::KEY || search::metadata(physical) {
                 return Ok(());
             }
             let (database, key) = crate::database::unpack(physical)?;

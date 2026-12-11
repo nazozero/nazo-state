@@ -238,6 +238,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     // NOSAVE may stop a write-producing Lua loop, but only after the
                     // grace period can no longer be aborted. ABORT preserves that loop.
                     if busy {
+                        #[cfg(feature = "lua")]
                         shared.scripts.shutdown();
                     }
                     shared.failover.abort(&shared);

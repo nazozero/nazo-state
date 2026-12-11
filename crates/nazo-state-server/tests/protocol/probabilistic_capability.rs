@@ -133,7 +133,11 @@ fn probabilistic_capability_absence_rejects_each_family_and_execution_entry() {
         script.extend_from_slice(command);
         let reply = request(&mut socket, RespVersion::Resp2, &script);
         assert!(reply.starts_with(b"-ERR"), "{reply:?}");
-        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+        if cfg!(feature = "lua") {
+            assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+        } else {
+            assert!(reply.starts_with(b"-ERR unknown command '"));
+        }
     }
     expect(
         &mut socket,

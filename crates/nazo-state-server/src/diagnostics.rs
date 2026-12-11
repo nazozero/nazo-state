@@ -40,6 +40,7 @@ struct Active {
     rejected: bool,
     database: Option<u64>,
     script: bool,
+    #[cfg(feature = "lua")]
     reply_errors: u64,
 }
 pub(crate) struct Scope {
@@ -101,6 +102,7 @@ impl Probe {
                 rejected: false,
                 database: None,
                 script: false,
+                #[cfg(feature = "lua")]
                 reply_errors: 0,
             }));
         }
@@ -154,7 +156,16 @@ impl Probe {
                             extra_bytes,
                             self.hot,
                             self.cpu,
-                            ACTIVE.get().map_or(0, |active| active.reply_errors),
+                            {
+                                #[cfg(feature = "lua")]
+                                {
+                                    ACTIVE.get().map_or(0, |active| active.reply_errors)
+                                }
+                                #[cfg(not(feature = "lua"))]
+                                {
+                                    0
+                                }
+                            },
                         );
                     }
                 });
@@ -218,6 +229,7 @@ pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
 /// Lua error objects carry per-error provenance, including nested replies.
 /// Count each emitted error for this command, but do not count a command's
 /// already recorded error again in the instance's ERRORSTATS.
+#[cfg(feature = "lua")]
 pub(crate) fn reply_error(reply: &[u8], ignore_stats: bool) {
     if !ignore_stats {
         CONTEXT.with_borrow(|context| {

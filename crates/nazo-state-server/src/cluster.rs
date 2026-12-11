@@ -723,6 +723,7 @@ impl Cluster {
     ) -> Route {
         self.route_on(a, asking, readonly, keys, out, &self.state)
     }
+    #[cfg(any(feature = "lua", test))]
     pub(crate) fn route_scoped(
         &self,
         a: Args<'_>,

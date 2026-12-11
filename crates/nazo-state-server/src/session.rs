@@ -66,6 +66,7 @@ pub(super) struct Waiters {
     pub(super) primary: Arc<crate::replication::primary::Primary>,
     pub(super) follower: Arc<crate::replication::follower::Follower>,
     pub(super) databases: crate::database::DatabaseLimit,
+    #[cfg(feature = "lua")]
     pub(super) scripts: crate::script::Scripts,
     pub(super) search: crate::search::Catalog,
     pub(super) lists: Arc<crate::blocking_list::Broker>,
@@ -89,6 +90,7 @@ impl Waiters {
 pub(super) enum Blocked {
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
+    #[cfg(feature = "lua")]
     ScriptRoute(crate::script::route::Pending),
     Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
@@ -121,7 +123,9 @@ impl Blocked {
         match self {
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
-            Self::ScriptRoute(_) | Self::Shutdown(_) => None,
+            #[cfg(feature = "lua")]
+            Self::ScriptRoute(_) => None,
+            Self::Shutdown(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
             Self::Search(wait) => Some(wait.deadline()),
@@ -140,6 +144,7 @@ impl Blocked {
         match self {
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
+            #[cfg(feature = "lua")]
             Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
@@ -158,6 +163,7 @@ pub(super) struct Delivery<'a> {
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
+    #[cfg(feature = "lua")]
     remote: Option<Arc<Wake>>,
 }
 
@@ -168,15 +174,18 @@ impl<'a> Delivery<'a> {
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
+            #[cfg(feature = "lua")]
             remote: None,
         }
     }
+    #[cfg(feature = "lua")]
     pub(super) fn remote(waiters: &'a Waiters, wake: Arc<Wake>) -> Self {
         let mut delivery = Self::new(&waiters.channels, waiters);
         delivery.remote = Some(wake);
         delivery
     }
     pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
+        #[cfg(feature = "lua")]
         if let Some(wake) = &self.remote {
             return Ok(wake.clone());
         }
@@ -431,6 +440,7 @@ impl Session {
         slot: usize,
     ) -> io::Result<()> {
         self.wait_pause = None;
+        #[cfg(feature = "lua")]
         if matches!(self.wait.as_deref(), Some(Blocked::ScriptRoute(_))) {
             self.record.postponed.store(true, Ordering::Release);
             self.record.wait(&delivery.notifier()?, slot);
@@ -465,6 +475,7 @@ impl Session {
         if self.record.closed.load(Ordering::Acquire) {
             return Err(io::ErrorKind::NotConnected.into());
         }
+        #[cfg(feature = "lua")]
         if let Some(Blocked::ScriptRoute(route)) = self.wait.as_deref() {
             let Some(outcome) = route.ticket.take() else {
                 return Ok(false);
@@ -702,6 +713,7 @@ impl Session {
             self.poison();
         }
     }
+    #[cfg(feature = "lua")]
     pub(crate) fn defer_script_route(
         &mut self,
         migration: crate::cluster::Migration,
@@ -784,16 +796,21 @@ impl Session {
             if !args.at(0).eq_ignore_ascii_case(b"EXEC") {
                 return Barrier::None;
             }
+            #[cfg(feature = "lua")]
             if transaction.runs_script() {
-                Barrier::Script
-            } else if transaction.controls_pause() {
+                return Barrier::Script;
+            }
+            return if transaction.controls_pause() {
                 Barrier::Pause
             } else {
                 Barrier::None
-            }
-        } else if crate::script::barrier(args) {
-            Barrier::Script
-        } else if crate::client::pause::control(args)
+            };
+        }
+        #[cfg(feature = "lua")]
+        if crate::commands::script_barrier(args) {
+            return Barrier::Script;
+        }
+        if crate::client::pause::control(args)
             || crate::cluster::changes_slots(args)
             || crate::replication::changes_role(args.at(0))
             || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
@@ -952,7 +969,13 @@ impl Session {
             } else if self
                 .watches
                 .get_or_insert_with(Box::default)
-                .register(db, self.db, args, &waiters.scripts)
+                .register(
+                    db,
+                    self.db,
+                    args,
+                    #[cfg(feature = "lua")]
+                    &waiters.scripts,
+                )
                 .is_err()
             {
                 error(out, "-ERR failed to register watched keys");
@@ -1337,6 +1360,7 @@ impl Session {
                     .execute(&crate::database::Database::new(db, self.db), a, out)
             }
             Route::Transfer => crate::transfer::run(db, self.db, a, out, delivery.waiters),
+            #[cfg(feature = "lua")]
             Route::Script => crate::script::run(
                 db,
                 nazo_state::DatabaseId(self.db),

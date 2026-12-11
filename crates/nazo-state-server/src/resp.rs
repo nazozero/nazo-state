@@ -392,8 +392,10 @@ pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
         b"BACKUP",
         b"BLESS",
         b"CONFIG",
+        #[cfg(feature = "lua")]
         b"FUNCTION",
         b"HIMPORT",
+        #[cfg(feature = "lua")]
         b"SCRIPT",
         b"XGROUP",
         b"XINFO",

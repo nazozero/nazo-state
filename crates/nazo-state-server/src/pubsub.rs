@@ -10,6 +10,7 @@ use std::{cell::RefCell, io};
 pub(crate) trait Source {
     fn broker(&self, shard: bool) -> &PubSub;
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize>;
+    #[cfg(feature = "lua")]
     fn function(&self, args: Args<'_>);
     fn replication_active(&self) -> bool;
     fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64);
@@ -41,6 +42,7 @@ impl Source for Pending<'_> {
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         Pending::publish(self, channel, payload, shard)
     }
+    #[cfg(feature = "lua")]
     fn function(&self, args: Args<'_>) {
         if self.waiters.primary.active() {
             self.replications.borrow_mut().function(args);

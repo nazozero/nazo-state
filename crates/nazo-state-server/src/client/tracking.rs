@@ -19,6 +19,10 @@ use std::{
 };
 
 type Key = Arc<[u8]>;
+#[cfg(feature = "lua")]
+type LuaBudget = omnilua::MemoryReservation;
+#[cfg(not(feature = "lua"))]
+type LuaBudget = ();
 type Broadcast = BTreeMap<(Key, u64), BTreeMap<Key, i64>>;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Origin {
@@ -40,7 +44,8 @@ struct Log {
     client: Option<Client>,
     events: Vec<Event>,
     physical: Vec<(Key, Origin)>,
-    budgets: Vec<omnilua::MemoryReservation>,
+    #[cfg(feature = "lua")]
+    budgets: Vec<LuaBudget>,
 }
 enum Event {
     Read(Vec<Key>),
@@ -106,6 +111,7 @@ pub(crate) fn atomic() -> Atomic {
             client,
             events: Vec::new(),
             physical: Vec::new(),
+            #[cfg(feature = "lua")]
             budgets: Vec::new(),
         });
         true
@@ -141,13 +147,13 @@ pub(crate) fn published() {
 /// Capacity and owned key bytes are charged before a staged row changes.
 /// A rejected edit drops its token without changing cache registrations.
 #[derive(Default)]
-pub(crate) struct Change(Option<(Event, omnilua::MemoryReservation)>);
-fn event_budget(payload: usize) -> omnilua::MemoryReservation {
+pub(crate) struct Change(Option<(Event, LuaBudget)>);
+#[cfg(feature = "lua")]
+fn event_budget(payload: usize) -> LuaBudget {
     // Vec's initial capacity and geometric spare capacity are bounded by four
     // slots per live event; the reservation stays with that event until commit.
-    let bytes = payload.saturating_add(
-        4 * (std::mem::size_of::<Event>() + std::mem::size_of::<omnilua::MemoryReservation>()),
-    );
+    let bytes = payload
+        .saturating_add(4 * (std::mem::size_of::<Event>() + std::mem::size_of::<LuaBudget>()));
     omnilua::MemoryReservation::for_current(bytes)
 }
 pub(crate) fn prepare_change(key: &[u8], physical: bool) -> Change {
@@ -167,24 +173,34 @@ pub(crate) fn prepare_change(key: &[u8], physical: bool) -> Change {
         }) {
             return Change::default();
         }
-        let budget = event_budget(key.len().saturating_add(2 * std::mem::size_of::<usize>()));
+        #[cfg(feature = "lua")]
+        let _budget = event_budget(key.len().saturating_add(2 * std::mem::size_of::<usize>()));
         log.events.reserve(1);
+        #[cfg(feature = "lua")]
         log.budgets.reserve(1);
         let event = if ignored {
             Event::Ignored(Arc::from(key))
         } else {
             Event::Write(Arc::from(key), ORIGIN.get())
         };
-        Change(Some((event, budget)))
+        #[cfg(feature = "lua")]
+        {
+            Change(Some((event, _budget)))
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            Change(Some((event, ())))
+        }
     })
 }
 impl Change {
     pub(crate) fn commit(mut self) {
-        if let Some((event, budget)) = self.0.take() {
+        if let Some((event, _budget)) = self.0.take() {
             CURRENT.with_borrow_mut(|current| {
                 if let Some(log) = current.as_mut().and_then(|c| c.atomic.as_mut()) {
                     log.events.push(event);
-                    log.budgets.push(budget);
+                    #[cfg(feature = "lua")]
+                    log.budgets.push(_budget);
                 }
             });
         }
@@ -195,9 +211,11 @@ pub(crate) fn flushed() {
         if let Some(current) = current
             && let Some(log) = &mut current.atomic
         {
-            let budget = event_budget(0);
+            #[cfg(feature = "lua")]
+            let _budget = event_budget(0);
             log.events.push(Event::Flush);
-            log.budgets.push(budget);
+            #[cfg(feature = "lua")]
+            log.budgets.push(_budget);
         }
     });
 }
@@ -238,7 +256,7 @@ fn logical(physical: &[u8]) -> Option<&[u8]> {
 pub(crate) struct Read(Reading);
 enum Reading {
     None,
-    Staged(Vec<Key>, omnilua::MemoryReservation),
+    Staged(Vec<Key>, LuaBudget),
     Pending {
         hub: Arc<Hub>,
         client: i64,
@@ -259,7 +277,7 @@ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
     if !eligible {
         return Read(Reading::None);
     }
-    let Some((keys, budget)) = command_keys(args) else {
+    let Some((keys, _budget)) = command_keys(args) else {
         return Read(Reading::None);
     };
     CURRENT.with_borrow(|current| {
@@ -267,12 +285,19 @@ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
             return Read(Reading::None);
         };
         if staged && current.atomic.is_some() {
-            return Read(Reading::Staged(keys, budget));
+            #[cfg(feature = "lua")]
+            {
+                return Read(Reading::Staged(keys, _budget));
+            }
+            #[cfg(not(feature = "lua"))]
+            {
+                return Read(Reading::Staged(keys, ()));
+            }
         }
         current.hub.begin_read(current.record.id, keys)
     })
 }
-fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, omnilua::MemoryReservation)> {
+fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, LuaBudget)> {
     let (_, metadata) = crate::commands::acl_metadata(args)?;
     let arity = metadata[1].as_i64()?;
     if arity >= 0 && args.len() != arity as usize || arity < 0 && args.len() < (-arity) as usize {
@@ -291,6 +316,7 @@ fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, omnilua::MemoryReservation)
     if raw.is_empty() {
         return None;
     }
+    #[cfg(feature = "lua")]
     let payload = raw
         .iter()
         .fold(0usize, |sum, (key, _)| {
@@ -298,17 +324,25 @@ fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, omnilua::MemoryReservation)
                 .saturating_add(2 * std::mem::size_of::<usize>())
         })
         .saturating_add(raw.len().saturating_mul(4 * std::mem::size_of::<Key>()));
-    let budget = event_budget(payload);
+    #[cfg(feature = "lua")]
+    let _budget = event_budget(payload);
     let mut keys: Vec<Key> = raw.into_iter().map(|(key, _)| Arc::from(key)).collect();
     keys.sort_unstable();
     keys.dedup();
-    Some((keys, budget))
+    #[cfg(feature = "lua")]
+    {
+        Some((keys, _budget))
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        Some((keys, ()))
+    }
 }
 impl Read {
     pub(crate) fn finish(mut self, success: bool) {
         match std::mem::replace(&mut self.0, Reading::None) {
             Reading::None => {}
-            Reading::Staged(keys, budget) => {
+            Reading::Staged(keys, _budget) => {
                 if success {
                     CURRENT.with_borrow_mut(|current| {
                         if let Some(c) = current
@@ -319,11 +353,13 @@ impl Read {
                                     previous.extend(keys);
                                     previous.sort_unstable();
                                     previous.dedup();
-                                    log.budgets.push(budget);
+                                    #[cfg(feature = "lua")]
+                                    log.budgets.push(_budget);
                                 }
                             } else {
                                 log.events.push(Event::Read(keys));
-                                log.budgets.push(budget);
+                                #[cfg(feature = "lua")]
+                                log.budgets.push(_budget);
                             }
                         }
                     });
