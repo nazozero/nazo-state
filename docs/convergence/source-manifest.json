@@ -29,6 +29,10 @@
       "bytes": 6991,
       "sha256": "60d5c6415f7299d198bc01488694803032a912891a393642923fd2ad3c177daa"
     },
+    ".github/workflows/session-g-topk-endpoints.yml": {
+      "bytes": 2882,
+      "sha256": "145a96c0939b24763e96c8a05783a3d08cd3515ee7360ce6008aefc6c246be07"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -9258,8 +9262,8 @@
       "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b"
     },
     "tools/redis_compat/pr158_session_g/cloud.py": {
-      "bytes": 41686,
-      "sha256": "0bc1aaab3b299d4b5be65468fffe77792b604aff5495c17f2ba9694f09f8bba0"
+      "bytes": 44100,
+      "sha256": "88ae01d24d5ee88746488bc21c4eb4eac64d2685bc22147c72e26c6cc48b7fbe"
     },
     "tools/redis_compat/pr158_session_g/driver.rs": {
       "bytes": 39576,
@@ -9269,17 +9273,25 @@
       "bytes": 7172,
       "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9"
     },
+    "tools/redis_compat/pr158_session_g/endpoints-contract.md": {
+      "bytes": 5980,
+      "sha256": "e246e6bd111d6a3a451f94fbd1aba2cb69b14e3ca78830a1447f9538a565156f"
+    },
+    "tools/redis_compat/pr158_session_g/endpoints_preflight.py": {
+      "bytes": 9409,
+      "sha256": "64a73dc3c2e39c10a05d4e7fc05afc9cb157cde9524e6185a916bf6790dbe96f"
+    },
     "tools/redis_compat/pr158_session_g/run.py": {
-      "bytes": 20071,
-      "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
+      "bytes": 20091,
+      "sha256": "70d993eac5b8715442aaf8f716b7d0355dbc09961df349a2b11379f168dd7569"
     },
     "tools/redis_compat/pr158_session_g/validate_core.py": {
       "bytes": 4939,
       "sha256": "a6534a241a208c577dea2765569d01a5f62f820954f88ab6ec6ddb6f82fd4103"
     },
     "tools/redis_compat/pr158_session_g/wal-bound-proof.md": {
-      "bytes": 14590,
-      "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5"
+      "bytes": 15646,
+      "sha256": "2f91fff52baf5307e600132d4ee0372170093853951a155c091f862a51a9a8b2"
     },
     "tools/redis_compat/probabilistic.py": {
       "bytes": 5220,

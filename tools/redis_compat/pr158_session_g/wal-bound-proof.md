@@ -5,7 +5,7 @@
 ## 范围与前置条件
 
 - 冻结产品基线：`3207c15d75d926846fde6d3e368d4de81a4dca3d`。相关候选不修改普通 WAL 或以下编码布局。
-- driver SHA256：`1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15`。只接受其中指定的 `kv-set`、`hll-refresh`、`topk-collision-high` 三种输入形状。
+- driver SHA256：`1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15`。只接受其中指定的 `kv-set`、`hll-refresh`、`topk-collision-high` 输入形状，以及下文独立证明的 `topk-decay-one` 两次更新形状。
 - 每个 cell 是新建的独立目录，DB 0，普通单文件 WAL；没有 TTL、no-evict 设置、索引/schema/observer 写入扩展、额外客户端写入、MULTI 或脚本。
 - 完整功能仍然编译。空数据集没有 Search 索引，`native_indexed_update`/`borrowed_update` 的空索引分支只提交原键，不额外持久化索引元数据。这是输入状态约束，不是关闭能力。
 - 所谓字节上界仅指 `state.wal` 的逻辑长度；不声称等于文件系统分配量、设备写放大或总 I/O。
@@ -87,6 +87,17 @@ frame <= 20 + 1 + 1 + 1 + 6 + 1 + 93 + 1 + 1 = 125
 空 TopK 后像为 75 字节，创建 frame 为 107；放入 11 字节 owner 后的后像为 90，frame 为 122。新目录 setup 为 `8 + 107 + 122 = 237` 字节。下一 cohort 可保守采用 **512 字节 / batch、setup 1 MiB**。
 
 **不适用于 width=256 的 `topk-matched`，也不适用于任意长 item、更多 heap 成员或每 batch 多次更新。** 对不在白名单中的 workload 保留原有保守上界。
+
+## 4. `topk-decay-one`：至多 250 字节 / batch
+
+这是 exact-endpoints 后续研究新增的限定形状。driver 没有修改：仍为 `k=1,width=1,depth=4`、相同的 11/14 字节两个 item、相同的固定字段编码；唯一概率参数为 `decay=1`。每个 batch 顺序更新 INTRUDER，再更新 OWNER，**共两次 INCRBY**。每次都允许 heap 替换，完整后像仍不超过上述 93 字节，单个 Put 不超过 125 字节。
+
+```
+每 batch <= 2 * 125 = 250 字节
+setup <= 8 + 107 + 122 = 237 字节
+```
+
+第二次更新、所有 RNG/counter 字段与 heap item 正文均已计入，不能借用 high-collision 的单次更新 125 字节界。本研究预声明两臂均使用 **512 字节 / batch、setup 1 MiB**，仍保留 512 MiB 全 WAL cap。新端点源码只改碰撞状态演进，不改编码、一次更新提交次数或 WAL 格式；该界不依赖是否命中新捷径。白名单以外的多次更新、width=256、长 item 或任意 heap 仍不适用。
 
 ## 下一 cohort 的检查方式
 

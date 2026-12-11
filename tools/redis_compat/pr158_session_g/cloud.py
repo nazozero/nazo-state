@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """One-runner G phase: smoke, Native screening, or a fixed full diagnostic.
 
-This adapter leaves build.py, run.py, durability.py and driver.rs unchanged.
+This adapter leaves build.py, durability.py and driver.rs unchanged.
+run.py only adds the proved two-update decay-one fixture to source-v1 bounds.
 Only --execute permits subprocesses, builds or measurements. --phase smoke
 never supplies performance evidence. Output must be a new, external directory.
 
@@ -36,6 +37,7 @@ GORILLA = "c7f2beee91768bf0b73d5db8ad3ca2fc528ab753"
 CAPACITY = "8c10ea01c39e34a34d4f0cc6b14e63a73745cc7b"
 ZERO = "f3e3b70319a869f8763db7b6e26d01359a9a8bbc"
 HLL = "e87f0f643264cc73960f729c7283587175644a1e"
+ENDPOINTS = "4540bcad7ca718b87b9b03d1bcb7a20dcf34866f"
 DRIVER_SHA = "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
 E_PROVENANCE = {
     "path": "research/pr158-session-e-20261211/ci_study.py",
@@ -58,6 +60,7 @@ SOURCE_MANIFEST = "docs/convergence/source-manifest.json"
 TOPK_PATH = "src/native/probabilistic/topk.rs"
 RECIPES = {
     "baseline": [],
+    "topk-endpoints": [(BASE, CACHE, [TOPK_PATH]), (CACHE, ENDPOINTS, [TOPK_PATH])],
     "topk-cache": [(BASE, CACHE, [TOPK_PATH])],
     "twa": [(CACHE, TWA, ["src/native/timeseries/aggregate.rs"])],
     "gorilla": [(TWA, GORILLA, ["src/native/timeseries/chunk.rs"])],
@@ -76,7 +79,10 @@ PANELS = {
     "topk-zero": ["topk-collision-high", "topk-collision-small", "topk-matched", "topk-decay-one"],
     "hll": ["hll-cached-dense", "hll-cached-sparse", "hll-refresh", "hll-pfadd-existing", "hll-missing"],
 }
+NATIVE_CANDIDATES = tuple(PANELS)
+PANELS["topk-endpoints"] = PANELS["topk-cache"]
 PRIMARY = {
+    "topk-endpoints": ["topk-collision-high", "topk-decay-one"],
     "topk-cache": ["topk-collision-high"],
     "twa": ["ts-twa-regular", "ts-twa-irregular", "ts-twa-trailing-nan"],
     "gorilla": ["ts-range-regular", "ts-range-irregular", "ts-upsert-irregular", "ts-append-regular"],
@@ -84,16 +90,18 @@ PRIMARY = {
     "topk-zero": ["topk-collision-high", "topk-collision-small"],
     "hll": ["hll-cached-dense", "hll-cached-sparse"],
 }
-PERSISTENT = {"topk-cache": "topk-collision-high", "topk-zero": "topk-collision-high",
+PERSISTENT_EXTRA = {"topk-endpoints": ["topk-decay-one"]}
+PERSISTENT = {"topk-endpoints": "topk-collision-high", "topk-cache": "topk-collision-high", "topk-zero": "topk-collision-high",
               "gorilla": "ts-upsert-irregular", "capacity": "ts-upsert-irregular",
               "twa": "ts-twa-irregular", "hll": "hll-refresh"}
 AA_BOUNDS = {"commands_per_second": [0.95, 1.05], "cpu_ns_per_command": [0.95, 1.05],
              "p99_us": [0.85, 1.15], "rss_kib": [0.95, 1.05], "pss_kib": [0.95, 1.05]}
 METRICS = tuple(AA_BOUNDS)
 PAIRS, SCHEDULE_SEED = 4, 15813
-FULL_DIAGNOSTICS = {"full-topk-zero": "topk-zero", "full-hll": "hll",
+FULL_DIAGNOSTICS = {"full-topk-endpoints": "topk-endpoints", "full-topk-zero": "topk-zero", "full-hll": "hll",
                     "full-topk-cache": "topk-cache", "full-twa": "twa", "full-capacity": "capacity"}
 FULL_REASONS = {
+    "topk-endpoints": "Exact probability endpoints preserve all observed counters and SplitMix transitions; cache-only is control",
     "topk-zero": "Exact-zero SplitMix draw skipping, with cached-likelihood control",
     "hll": "Borrowed cached PFCOUNT with complete sparse validation",
     "topk-cache": "Reuse unchanged collision likelihood while preserving every random observation",
@@ -244,7 +252,10 @@ def freeze_harness(args):
     target = root / "pr158_session_g"
     target.mkdir(parents=True)
     files = {}
-    for name in ("build.py", "run.py", "durability.py", "driver.rs", "README.md", "wal-bound-proof.md"):
+    names = ("build.py", "run.py", "durability.py", "driver.rs", "README.md", "wal-bound-proof.md")
+    if args.phase == "full-topk-endpoints":
+        names += ("endpoints-contract.md", "endpoints_preflight.py")
+    for name in names:
         source, destination = args.harness_root / name, target / name
         shutil.copy2(source, destination)
         require(sha(source) == sha(destination), "Harness changed while freezing: " + name)
@@ -280,16 +291,24 @@ def declaration(args):
         [FULL_DIAGNOSTICS[args.phase]] if args.phase in FULL_DIAGNOSTICS else [])
     cells = (len(RISK_CELLS) if args.phase == RISK_PHASE else
              sum(len(PANELS[name]) + 2 for name in selected) if args.phase == "native-screen" else
-             3 * sum(len(PANELS[name]) + 2 + 4 for name in selected))
+             3 * sum(len(PANELS[name]) + 2 + 4 + 2 * len(PERSISTENT_EXTRA.get(name, [])) for name in selected))
     return {"schema": "pr158.session-g.cloud.v2", "declared_at_utc": now(), "phase": args.phase,
             "baseline": {"commit": BASE, "tree": BASE_TREE}, "recipes": RECIPES,
-            "candidate_order": selected, "control": {name: "topk-cache" if name == "topk-zero" else "baseline"
+            "candidate_order": selected, "control": {name: "topk-cache" if name in ("topk-zero", "topk-endpoints") else "baseline"
                                                        for name in selected},
             "profile": PROFILE, "core_features_exact": CORE, "server_features_exact": SERVER,
             "driver_sha256": DRIVER_SHA, "e_scaffold_provenance": E_PROVENANCE,
             "inherited_counterexamples": INHERITED_COUNTEREXAMPLES,
             "panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in selected},
             "primary_cases": PRIMARY, "persistent_workloads": PERSISTENT,
+            "extra_persistent_workloads": PERSISTENT_EXTRA,
+            "endpoint_followup": {"prior_run": 48772292795, "prior_artifact": 16518833650,
+                "zip_sha256": "3a3200032684c66667f8715330d6b91e63fc1b0e8f3353e9777fedbf54d4ebf3",
+                "counterexample": "Native Memory decay-one AA passed; old zero AB throughput 0.941413x, CPU 1.062244x, P99 1.316926x; all four pairs slower",
+                "source_change": "Exact unit-probability state evolution; all original zero and scalar-oracle tests retained",
+                "control": "cache only, not original 3207; do not multiply independent panel medians",
+                "scope": "36 finite full-feature cells including both changed paths in Write and Sync; no automatic acceptance"}
+                if args.phase == "full-topk-endpoints" else None,
             "schedule_per_cell": orders, "pairs": pairs, "seed": seed,
             "window_ms": {"aa": 1000, "ab": 3000 if args.phase == RISK_PHASE else 1500},
             "risk_followup": {"evidence": RISK_EVIDENCE, "cells": RISK_CELLS} if args.phase == RISK_PHASE else None,
@@ -301,7 +320,8 @@ def declaration(args):
                          "This records eligibility for a future separately declared cohort, and never schedules one "
                          "automatically. No acceptance or universal Pareto claim follows.",
             "fixed_full_diagnostics": {name: FULL_DIAGNOSTICS[name] for name in ("full-topk-zero", "full-hll")},
-            "diagnostic_selection": ("Explicit fixed risk follow-up after the first HLL full study; see risk_followup." if args.phase == RISK_PHASE else
+            "diagnostic_selection": ("Exact endpoint algorithm after the observed zero-candidate decay-one regression; see endpoint_followup." if args.phase == "full-topk-endpoints" else
+                                    "Explicit fixed risk follow-up after the first HLL full study; see risk_followup." if args.phase == RISK_PHASE else
                                     "First complete-service follow-up after the declared Native screening gate; see native_screen_followup." if args.phase in (
                                         "full-topk-cache", "full-twa", "full-capacity") else
                                     "TopK exact-zero and HLL are fixed before observing Native data. Their independent "
@@ -588,7 +608,7 @@ class Study:
             self.smoke("baseline-native", baseline, ("native",))
             controls = {"baseline": baseline}
             for name in self.a.candidates:
-                control_name = "topk-cache" if name == "topk-zero" else "baseline"
+                control_name = "topk-cache" if name in ("topk-zero", "topk-endpoints") else "baseline"
                 if control_name not in controls:
                     controls[control_name] = self.build(control_name)
                 control = controls[control_name]
@@ -611,7 +631,7 @@ class Study:
             self.checkpoint()
         else:
             name = FULL_DIAGNOSTICS[self.a.phase]
-            control_name = "topk-cache" if name == "topk-zero" else "baseline"
+            control_name = "topk-cache" if name in ("topk-zero", "topk-endpoints") else "baseline"
             control = self.build(control_name, True)
             self.smoke("control-" + control_name, control)
             candidate = self.build(name, True)
@@ -621,7 +641,7 @@ class Study:
                 for workload in PANELS[name] + ["kv-get", "kv-set"]:
                     rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface))
                 for mode in ("write", "sync"):
-                    for workload in (PERSISTENT[name], "kv-set"):
+                    for workload in (PERSISTENT[name], *PERSISTENT_EXTRA.get(name, []), "kv-set"):
                         rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface, mode))
             self.report["fixed_full_diagnostic"] = {"candidate": name, "control": control_name,
                 "predeclared_before_native_results": self.a.phase in ("full-topk-zero", "full-hll"), "accepted": False,
@@ -638,7 +658,7 @@ def main():
     parser.add_argument("--harness-root", type=Path, default=HERE)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--phase", choices=("smoke", "native-screen", *FULL_DIAGNOSTICS, RISK_PHASE), default="smoke")
-    parser.add_argument("--candidates", nargs="+", choices=list(PANELS), default=list(PANELS))
+    parser.add_argument("--candidates", nargs="+", choices=NATIVE_CANDIDATES, default=list(NATIVE_CANDIDATES))
     parser.add_argument("--execute", action="store_true", help="Allow builds/measurements; omitted means plan-only")
     parser.add_argument("--budget-seconds", type=int, default=6600)
     parser.add_argument("--build-timeout", type=int, default=1200)
@@ -651,6 +671,12 @@ def main():
     require(args.repo.is_dir() and args.harness_root.is_dir(), "Missing source or harness")
     require(len(args.candidates) == len(set(args.candidates)), "Duplicate candidate")
     require(0 < args.budget_seconds <= 6600 and args.build_timeout > 0, "Invalid finite budgets")
+    if args.phase == "full-topk-endpoints":
+        require(args.wal_bound_profile == "source-v1", "Endpoint study requires the declared source-v1 WAL bound")
+        require(args.budget_seconds == 3600 and args.build_timeout == 1200,
+                "Endpoint study requires the declared 3600s study and 1200s build budgets")
+        require(len(ENDPOINTS) == 40 and all(c in "0123456789abcdef" for c in ENDPOINTS),
+                "Endpoint source must be a published exact commit")
     args.output.mkdir(parents=True, exist_ok=False)
     study = None
     initial = {"status": "preparing", "started": now(), "executed": args.execute}

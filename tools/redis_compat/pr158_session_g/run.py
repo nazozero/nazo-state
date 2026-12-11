@@ -47,7 +47,7 @@ def bounds(workload, points, profile='legacy'):
             return 1024 * 1024, 256
         if workload == 'hll-refresh':
             return 1024 * 1024, 256
-        if workload == 'topk-collision-high':
+        if workload in ('topk-collision-high', 'topk-decay-one'):
             return 1024 * 1024, 512
         if workload in ('ts-upsert-regular', 'ts-upsert-irregular') and points == 32:
             return 1024 * 1024, 32 * 1024
