@@ -199,6 +199,19 @@ impl ZIO {
         }
     }
 
+    /// Consume bytes only when they are already in the current owned chunk.
+    /// A miss leaves the cursor unchanged and does not invoke the reader.
+    /// The borrow ends before any later refill can replace the chunk.
+    pub(crate) fn read_if_buffered(&mut self, size: usize) -> Option<&[u8]> {
+        if size > self.n {
+            return None;
+        }
+        let start = self.p;
+        self.p += size;
+        self.n -= size;
+        Some(&self.current_chunk[start..self.p])
+    }
+
     /// Read exactly `buf.len()` bytes into `buf`.
     ///
     /// Returns the number of bytes that could **not** be read: `0` means

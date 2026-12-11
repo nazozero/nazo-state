@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-undump-contract.yml": {
+      "bytes": 2522,
+      "sha256": "68a51e350d9ffadeff0c2c811fede86101574299db758d7a7f71c478f4786ad6"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -514,16 +518,16 @@
       "sha256": "b10d64a1a87cd11d3ecabc906a6ff997dd7743e9d5164f74b5cb679dfb22bfb4"
     },
     "crates/nazo-lua-vm/src/undump.rs": {
-      "bytes": 24068,
-      "sha256": "8b66970fc34010e8a2eceb3ffe07f18b59c43ca4fd5b78b27760e72395cd3e63"
+      "bytes": 24152,
+      "sha256": "52189c4dc7691c67bbf0d114daf3a5598281127699d245f37c68614ec4a96710"
     },
     "crates/nazo-lua-vm/src/vm.rs": {
       "bytes": 163775,
       "sha256": "67d51460ea808be0bc9db91c3be1f4dd892d9585203e4702a994ca38216d6492"
     },
     "crates/nazo-lua-vm/src/zio.rs": {
-      "bytes": 9664,
-      "sha256": "867ef3ae30aec2970326f27e155d477872c923c23ee1566e3a025b7e901412fe"
+      "bytes": 10159,
+      "sha256": "093347d73edf9effcdc8ab00373328cd2b402a36a38139dc6c9db4e71a9ce457"
     },
     "crates/nazo-lua-vm/upstream.patch": {
       "bytes": 76290,
