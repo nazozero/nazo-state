@@ -20,6 +20,7 @@ fn snapshot() -> Snapshot {
             .map(|replacement| match replacement {
                 Replacement::Command(frame) => (0, frame.clone()),
                 Replacement::ForcedCommand(frame) => (1, frame.clone()),
+                #[cfg(feature = "search")]
                 Replacement::DropIndex(index) => (2, index.clone()),
             }),
     })

@@ -23,6 +23,7 @@ struct Context {
 enum Replacement {
     Command(Vec<u8>),
     ForcedCommand(Vec<u8>),
+    #[cfg(feature = "search")]
     DropIndex(Vec<u8>),
 }
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
@@ -127,6 +128,7 @@ pub(crate) fn force(args: &[&[u8]]) {
     });
 }
 
+#[cfg(feature = "search")]
 pub(crate) fn drop_index(canonical: &[u8]) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
@@ -241,6 +243,7 @@ impl Command {
                     frame.extend(replacement);
                     Ok(frame)
                 }
+                #[cfg(feature = "search")]
                 Some(Replacement::DropIndex(index)) => {
                     let mut frame = Vec::new();
                     drop_frame(&mut frame, id, &index, &keys).map(|()| frame)
