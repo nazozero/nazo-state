@@ -8598,8 +8598,16 @@
       "sha256": "d0cad20d82edb1f3826851f37cc7206526a4294b88f2bd986f6acf80a25ed927"
     },
     "src/native/sorted_set.rs": {
-      "bytes": 19416,
-      "sha256": "2529437f521968e433e5fff7816323f32229a7b6922ccd7f513d6c975a7b0b06"
+      "bytes": 19986,
+      "sha256": "60939bcabbad87273a1dcbc563d8173babe78eed547fb37f6f4148b1a756760e"
+    },
+    "src/native/sorted_set/lifecycle_tests.rs": {
+      "bytes": 9386,
+      "sha256": "054d853ffe25ed12bfda163d0698348e1df74d16693474143c2ee387a88879ca"
+    },
+    "src/native/sorted_set/pop_tests.rs": {
+      "bytes": 5822,
+      "sha256": "925942457495cd581d8293de8aaf49759bad8a63098c90841e1d7fd796394392"
     },
     "src/native/sorted_set/tests.rs": {
       "bytes": 9498,
