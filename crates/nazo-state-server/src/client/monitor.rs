@@ -126,16 +126,9 @@ fn render(
     let fields = record.fields.lock().unwrap();
     let database = database.unwrap_or(fields.db);
     let mut prefix = format!("+{}.{:06} [{database} ", now.as_secs(), now.subsec_micros());
-    if {
-        #[cfg(feature = "lua")]
-        {
-            script
-        }
-        #[cfg(not(feature = "lua"))]
-        {
-            false
-        }
-    } {
+    #[cfg(not(feature = "lua"))]
+    let script = false;
+    if script {
         prefix.push_str("lua] ");
     } else if let Some(address) = fields.remote {
         write!(&mut prefix, "{address}] ").unwrap();
