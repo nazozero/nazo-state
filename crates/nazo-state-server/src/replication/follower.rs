@@ -10,7 +10,7 @@ use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Shutdown, SocketAddr, TcpStream},
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -24,6 +24,11 @@ pub(crate) const STALE_ERROR: &str =
 #[cfg(test)]
 #[path = "follower_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
+    tests::with_rejected_transport(run)
+}
 
 pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
@@ -52,6 +57,7 @@ pub(crate) struct Follower {
     state: Mutex<State>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
+    service: OnceLock<Weak<Waiters>>,
 }
 impl Default for Follower {
     fn default() -> Self {
@@ -64,6 +70,7 @@ impl Default for Follower {
             state: Mutex::default(),
             start: OnceLock::new(),
             set_role: OnceLock::new(),
+            service: OnceLock::new(),
         }
     }
 }
@@ -138,6 +145,21 @@ impl RoleView {
 }
 
 impl Follower {
+    /// Only background topology ingestion may enter this service boundary.
+    /// Configure itself remains usable by an already exclusive command/EXEC.
+    pub(crate) fn with_service_transition<R>(
+        &self,
+        run: impl FnOnce() -> io::Result<R>,
+    ) -> io::Result<R> {
+        let shared = self
+            .service
+            .get()
+            .and_then(Weak::upgrade)
+            .ok_or_else(|| io::Error::other("cluster admission runtime is unavailable"))?;
+        let _transition = shared.clients.background_transition()?;
+        run()
+    }
+
     pub(crate) fn role_view(&self) -> RoleView {
         let state = self.state.lock().unwrap();
         RoleView {
@@ -369,6 +391,11 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower,
         ..Default::default()
     });
+    waiters
+        .follower
+        .service
+        .set(Arc::downgrade(&waiters))
+        .map_err(|_| io::Error::other("replication service already configured"))?;
     let _ = waiters.server_info.set((super::primary::id(), port));
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
@@ -394,6 +421,8 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             .set(Box::new(move |epoch, addr| {
                 let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
                 let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+                #[cfg(test)]
+                tests::reject_transport_if_armed()?;
                 thread::Builder::new()
                     .name("nazo-replica".into())
                     .spawn(move || {
@@ -428,6 +457,14 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             return Err(io::Error::other("replica requires atomic storage"));
         }
         waiters.follower.configure(Some(addr))?;
+    }
+    if let Some(cluster) = waiters.cluster.as_ref()
+        && let Err(error) = cluster.start()
+    {
+        // Resume/INITIAL can already have spawned a receiver which owns this
+        // runtime. Revoke its epoch and socket before returning a failed bind.
+        let _ = waiters.follower.configure(None);
+        return Err(error);
     }
     Ok((db, waiters))
 }

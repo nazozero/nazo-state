@@ -706,8 +706,12 @@ impl Cluster {
             follower,
         });
         cluster.save(&mut cluster.state.lock().unwrap())?;
-        bus::start(&cluster)?;
         Ok(Some(cluster))
+    }
+    /// Start transport only after the runtime admission registry and follower
+    /// callbacks have been bound, including the initial replication role.
+    pub(crate) fn start(self: &Arc<Self>) -> io::Result<()> {
+        bus::start(self)
     }
     pub(crate) fn resume(&self) -> io::Result<()> {
         let target = {

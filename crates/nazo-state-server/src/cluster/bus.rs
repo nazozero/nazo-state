@@ -1,4 +1,4 @@
-use super::{Cluster, Node, pending::Effect};
+use super::{Cluster, Node, State, pending::Effect};
 use std::{
     collections::BTreeSet,
     io::{self, Read, Write},
@@ -12,6 +12,9 @@ use std::{
 };
 const HEADER: usize = 2256;
 const GOSSIP: usize = 104;
+#[cfg(test)]
+#[path = "bus/demotion_tests.rs"]
+mod demotion_tests;
 #[cfg(test)]
 #[path = "bus/launch_tests.rs"]
 mod launch_tests;
@@ -177,7 +180,124 @@ fn ping_extensions(bytes: &[u8]) -> io::Result<PingExtensions> {
     }
     Ok(result)
 }
+#[derive(Clone, Copy, PartialEq)]
+enum Acceptance {
+    Background,
+    Reply,
+    Quiesced,
+}
+
+/// A drained transition must not reopen admission onto an incomplete routing
+/// publication. Declare this owner before the state guard so an unwind drops
+/// that guard before this destructor locks the state again.
+struct RoutingPublication<'a> {
+    cluster: &'a Cluster,
+    armed: bool,
+}
+
+impl Drop for RoutingPublication<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.cluster
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .fenced = true;
+        }
+    }
+}
+
+/// Predict from a private copy before publishing any part of an observation.
+/// Steady heartbeats avoid the copy, and remote-only changes never drain local
+/// commands. UPDATE's target can differ from its header's sender.
+fn changes_local_routes(state: &State, node: &Node, kind: u16, bytes: &[u8]) -> bool {
+    let topology = state.nodes.get(&node.id).is_none_or(|previous| {
+        previous.epoch != node.epoch
+            || previous.master != node.master
+            || previous.slots != node.slots
+    });
+    let update = kind == 7 && bytes.len() == HEADER + 2096;
+    if !topology && !update {
+        return false;
+    }
+    let local = state
+        .own
+        .master
+        .as_ref()
+        .and_then(|id| state.nodes.get(id))
+        .map_or(state.own.slots.as_slice(), |master| master.slots.as_slice());
+    let touches = |bitmap: &[u8]| {
+        bitmap.iter().zip(local).any(|(a, b)| a & b != 0)
+            || state
+                .importing
+                .keys()
+                .any(|slot| bitmap[usize::from(*slot) / 8] & (1 << (slot % 8)) != 0)
+    };
+    let local_peer = |id: &str| {
+        state.own.master.as_deref() == Some(id)
+            || state
+                .nodes
+                .get(id)
+                .is_some_and(|peer| peer.master.is_none() && touches(&peer.slots))
+    };
+    let header_local = topology
+        && state
+            .nodes
+            .get(&node.id)
+            .is_none_or(|previous| previous.epoch <= node.epoch)
+        && (local_peer(&node.id) || node.master.is_none() && touches(&node.slots));
+    let update_local = update
+        && (touches(&bytes[HEADER + 48..])
+            || nodeid(&bytes[HEADER + 8..HEADER + 48]).is_some_and(|target| local_peer(&target)));
+    if !header_local && !update_local {
+        return false;
+    }
+    let mut next = state.clone();
+    let changed = next.observe(node.clone());
+    if update
+        && let Some(target) = nodeid(&bytes[HEADER + 8..HEADER + 48])
+        && let Some(mut target) = next.nodes.get(&target).cloned()
+        && target.epoch < u64at(bytes, HEADER)
+    {
+        target.epoch = u64at(bytes, HEADER);
+        target.master = None;
+        target.slots = bytes[HEADER + 48..].to_vec();
+        next.observe(target);
+    }
+    if changed || update {
+        next.refresh();
+    }
+    if state.own.slots != next.own.slots || state.own.master != next.own.master {
+        return true;
+    }
+    let served = |view: &State, owner: Option<&String>| {
+        owner.is_some_and(|owner| {
+            owner == &view.own.id || view.own.master.as_deref() == Some(owner.as_str())
+        })
+    };
+    state
+        .owners
+        .iter()
+        .zip(&next.owners)
+        .enumerate()
+        .any(|(slot, (before, after))| {
+            before != after
+                && (served(state, before.as_ref())
+                    || served(&next, after.as_ref())
+                    || state.importing.contains_key(&(slot as u16)))
+        })
+}
+
 fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
+    accept_with(cluster, bytes, remote, Acceptance::Background)
+}
+
+fn accept_with(
+    cluster: &Cluster,
+    bytes: &[u8],
+    remote: SocketAddr,
+    acceptance: Acceptance,
+) -> io::Result<u16> {
     let kind = u16at(bytes, 12);
     if !matches!(kind, 0..=8 | 10) {
         return Err(io::Error::other("unsupported cluster bus message type"));
@@ -197,15 +317,19 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
     }
     let master = nodeid(&bytes[2128..2168]);
     let mut follow = None;
+    let mut publication = RoutingPublication {
+        cluster,
+        armed: false,
+    };
     {
         let mut s = cluster.state.lock().unwrap();
         s.check_persistence()?;
-        let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
-        s.received += 1;
         if id == s.own.id {
+            s.received += 1;
             return Ok(kind);
         }
         if !s.nodes.contains_key(&id) && s.nodes.len() >= 1023 {
+            s.received += 1;
             return Err(io::Error::other("cluster node limit"));
         }
         let node = Node {
@@ -223,10 +347,31 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
             master,
             failed: false,
         };
+        if acceptance != Acceptance::Quiesced && changes_local_routes(&s, &node, kind, bytes) {
+            if acceptance == Acceptance::Reply {
+                // This caller can own admission/history itself. Reject before
+                // mutation rather than wait for that same ownership or report
+                // success based on an unreserved future background request.
+                return Err(io::Error::other(
+                    "local topology change requires background admission",
+                ));
+            }
+            drop(s);
+            return cluster.follower.with_service_transition(|| {
+                // Reparse and revalidate against the state current after the
+                // drain: no successor, epoch or role decision survives it.
+                accept_with(cluster, bytes, remote, Acceptance::Quiesced)
+            });
+        }
+        let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
+        s.received += 1;
         if let Some(secret) = extensions.secret {
             s.internal_secret = s.internal_secret.min(secret);
         }
+        publication.armed = acceptance == Acceptance::Quiesced;
         let changed = s.observe(node);
+        #[cfg(test)]
+        demotion_tests::after_observation_if_armed();
         s.epoch = s.epoch.max(u64at(bytes, 16)).max(epoch);
         if bytes[2253] & 1 != 0
             && s.own.master.as_deref() == Some(&id)
@@ -313,6 +458,9 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
     if let Some(address) = follow {
         cluster.follower.configure(Some(address))?;
     }
+    // Every required save and role configuration is complete. The remaining
+    // message handling cannot leave this routing publication half-configured.
+    publication.armed = false;
     if kind == 8 {
         cluster.pause_for(&id);
     }
@@ -341,6 +489,12 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
         broker.publish(&data[..channel], &data[channel..]);
     }
     Ok(kind)
+}
+
+// These callers may still own a command's Exclusive and primary history.
+// They must never enter the background transition and wait for themselves.
+fn accept_reply(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
+    accept_with(cluster, bytes, remote, Acceptance::Reply)
 }
 struct IncomingSlot(Arc<AtomicUsize>);
 
@@ -371,6 +525,8 @@ fn spawn_worker(
 ) -> io::Result<thread::JoinHandle<()>> {
     #[cfg(test)]
     launch_tests::reject_if_armed(name)?;
+    #[cfg(test)]
+    demotion_tests::reject_manager_if_armed(name)?;
     thread::Builder::new().name(name.into()).spawn(work)
 }
 
@@ -416,120 +572,149 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
         SocketAddr::new(s.own.address.ip(), s.own.bus)
     };
     let listener = TcpListener::bind(address)?;
+    start_with_listener(cluster, listener)
+}
+
+fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Result<()> {
+    let address = listener.local_addr()?;
+    // Neither manager may observe a ready runtime until both spawns succeed.
+    // On either spawn error these senders drop: an already spawned manager
+    // exits before upgrading Cluster, and the accept manager drops listener.
+    let (activate_accept, ready_accept) = std::sync::mpsc::channel::<()>();
+    let (activate_gossip, ready_gossip) = std::sync::mpsc::channel::<()>();
     let weak = Arc::downgrade(cluster);
     let active = Arc::new(AtomicUsize::new(0));
-    thread::Builder::new()
-        .name("nazo-cluster-accept".into())
-        .spawn(move || {
-            for next in listener.incoming() {
-                let Ok(mut stream) = next else {
-                    continue;
-                };
-                let Some(cluster) = weak.upgrade() else {
-                    break;
-                };
-                let Ok(peer) = stream.peer_addr() else {
-                    continue;
-                };
-                let _ = spawn_incoming(&active, move || {
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-                    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
-                    let _ = (|| -> io::Result<()> {
-                        loop {
-                            let bytes = receive(&mut stream)?;
-                            let kind = accept(&cluster, &bytes, peer)?;
-                            if matches!(kind, 0 | 2 | 5 | 8) {
+    let incoming_worker = spawn_worker("nazo-cluster-accept", move || {
+        if ready_accept.recv().is_err() {
+            return;
+        }
+        for next in listener.incoming() {
+            let Ok(mut stream) = next else {
+                continue;
+            };
+            let Some(cluster) = weak.upgrade() else {
+                break;
+            };
+            let Ok(peer) = stream.peer_addr() else {
+                continue;
+            };
+            let _ = spawn_incoming(&active, move || {
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+                let _ = (|| -> io::Result<()> {
+                    loop {
+                        let bytes = receive(&mut stream)?;
+                        let kind = accept(&cluster, &bytes, peer)?;
+                        if matches!(kind, 0 | 2 | 5 | 8) {
+                            stream.write_all(&packet(
+                                &cluster,
+                                if kind == 5 {
+                                    6
+                                } else if kind == 8 {
+                                    0
+                                } else {
+                                    1
+                                },
+                                kind != 5,
+                            )?)?;
+                        }
+                    }
+                })();
+            });
+        }
+    })?;
+    let weak = Arc::downgrade(cluster);
+    let gossip = spawn_worker("nazo-cluster-gossip", move || {
+        if ready_gossip.recv().is_err() {
+            return;
+        }
+        let running = Arc::new(Mutex::new(BTreeSet::new()));
+        loop {
+            let Some(cluster) = weak.upgrade() else {
+                break;
+            };
+            let targets = {
+                let s = cluster.state.lock().unwrap();
+                s.seeds
+                    .iter()
+                    .copied()
+                    .chain(
+                        s.nodes
+                            .values()
+                            .map(|n| SocketAddr::new(n.address.ip(), n.bus)),
+                    )
+                    .filter(|a| *a != address)
+                    .take(128)
+                    .collect::<BTreeSet<_>>()
+            };
+            for target in targets {
+                let _ = spawn_outgoing(&running, target, || {
+                    let weak = weak.clone();
+                    move || {
+                        let _ = (|| -> io::Result<()> {
+                            let mut stream =
+                                TcpStream::connect_timeout(&target, Duration::from_millis(500))?;
+                            stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+                            stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+                            let mut meet = true;
+                            loop {
+                                let Some(cluster) = weak.upgrade() else {
+                                    return Ok(());
+                                };
                                 stream.write_all(&packet(
                                     &cluster,
-                                    if kind == 5 {
-                                        6
-                                    } else if kind == 8 {
-                                        0
-                                    } else {
-                                        1
-                                    },
-                                    kind != 5,
+                                    if meet { 2 } else { 0 },
+                                    true,
                                 )?)?;
-                            }
-                        }
-                    })();
-                });
-            }
-        })?;
-    let weak = Arc::downgrade(cluster);
-    thread::Builder::new()
-        .name("nazo-cluster-gossip".into())
-        .spawn(move || {
-            let running = Arc::new(Mutex::new(BTreeSet::new()));
-            loop {
-                let Some(cluster) = weak.upgrade() else {
-                    break;
-                };
-                let targets = {
-                    let s = cluster.state.lock().unwrap();
-                    s.seeds
-                        .iter()
-                        .copied()
-                        .chain(
-                            s.nodes
-                                .values()
-                                .map(|n| SocketAddr::new(n.address.ip(), n.bus)),
-                        )
-                        .filter(|a| *a != address)
-                        .take(128)
-                        .collect::<BTreeSet<_>>()
-                };
-                for target in targets {
-                    let _ = spawn_outgoing(&running, target, || {
-                        let weak = weak.clone();
-                        move || {
-                            let _ = (|| -> io::Result<()> {
-                                let mut stream = TcpStream::connect_timeout(
-                                    &target,
-                                    Duration::from_millis(500),
-                                )?;
-                                stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-                                stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-                                let mut meet = true;
-                                loop {
-                                    let Some(cluster) = weak.upgrade() else {
-                                        return Ok(());
-                                    };
+                                meet = false;
+                                let reply = receive(&mut stream)?;
+                                let kind = accept(&cluster, &reply, target)?;
+                                if matches!(kind, 0 | 2 | 5 | 8) {
                                     stream.write_all(&packet(
                                         &cluster,
-                                        if meet { 2 } else { 0 },
-                                        true,
+                                        if kind == 5 {
+                                            6
+                                        } else if kind == 8 {
+                                            0
+                                        } else {
+                                            1
+                                        },
+                                        kind != 5,
                                     )?)?;
-                                    meet = false;
-                                    let reply = receive(&mut stream)?;
-                                    let kind = accept(&cluster, &reply, target)?;
-                                    if matches!(kind, 0 | 2 | 5 | 8) {
-                                        stream.write_all(&packet(
-                                            &cluster,
-                                            if kind == 5 {
-                                                6
-                                            } else if kind == 8 {
-                                                0
-                                            } else {
-                                                1
-                                            },
-                                            kind != 5,
-                                        )?)?;
-                                    }
-                                    drop(cluster);
-                                    thread::sleep(Duration::from_millis(200));
                                 }
-                            })();
-                        }
-                    });
-                }
-                if let Err(e) = cluster.progress() {
-                    eprintln!("cluster election: {e}");
-                }
-                drop(cluster);
-                thread::sleep(Duration::from_millis(250));
+                                drop(cluster);
+                                thread::sleep(Duration::from_millis(200));
+                            }
+                        })();
+                    }
+                });
             }
-        })?;
+            if let Err(e) = cluster.progress() {
+                eprintln!("cluster election: {e}");
+            }
+            drop(cluster);
+            thread::sleep(Duration::from_millis(250));
+        }
+    });
+    let gossip = match gossip {
+        Ok(worker) => worker,
+        Err(error) => {
+            drop(activate_accept);
+            drop(activate_gossip);
+            // The first manager cannot enter its I/O loop before activation.
+            // Join its cancelled startup so the listener is already released.
+            let _ = incoming_worker.join();
+            return Err(error);
+        }
+    };
+    activate_gossip
+        .send(())
+        .map_err(|_| io::Error::other("cluster gossip startup was cancelled"))?;
+    activate_accept
+        .send(())
+        .map_err(|_| io::Error::other("cluster accept startup was cancelled"))?;
+    drop(gossip);
+    drop(incoming_worker);
     Ok(())
 }
 pub(super) fn publish(
@@ -608,7 +793,7 @@ pub(super) fn broadcast(
                 && kind == 5
                 && let Ok(reply) = receive(&mut stream)
             {
-                accept(cluster, &reply, target)?;
+                accept_reply(cluster, &reply, target)?;
             }
         }
     }
@@ -626,7 +811,7 @@ pub(super) fn manual_start(cluster: &Cluster, target: SocketAddr) {
         stream.write_all(&packet(cluster, 8, false)?)?;
         for _ in 0..4 {
             let reply = receive(&mut stream)?;
-            let kind = accept(cluster, &reply, target)?;
+            let kind = accept_reply(cluster, &reply, target)?;
             if matches!(kind, 0 | 2) {
                 stream.write_all(&packet(cluster, 1, true)?)?;
             }
