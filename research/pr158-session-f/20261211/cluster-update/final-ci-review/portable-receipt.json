@@ -1,0 +1,223 @@
+{
+  "schema": "f-cluster-update-ci-review/v1",
+  "passed": true,
+  "checks": 106,
+  "check_names": [
+    "final successful run at exact product",
+    "remote run identifies expected tree",
+    "exact recorded job scope",
+    "required job succeeded: correctness",
+    "all recorded steps succeeded: correctness",
+    "required job succeeded: release-correctness",
+    "all recorded steps succeeded: release-correctness",
+    "skipped job excluded: native-service",
+    "skipped job excluded: optimized-correctness",
+    "log job identity: correctness",
+    "compressed log identity: correctness",
+    "complete decoded log identity: correctness",
+    "checkout printed exact product: correctness",
+    "actual Rust compiler: correctness",
+    "unique actual step invocation: python3 tools/source_manifest.py check",
+    "actual manifest check passed: correctness",
+    "one actual manifest count: correctness",
+    "log job identity: release-correctness",
+    "compressed log identity: release-correctness",
+    "complete decoded log identity: release-correctness",
+    "checkout printed exact product: release-correctness",
+    "actual Rust compiler: release-correctness",
+    "unique actual step invocation: python3 tools/source_manifest.py check",
+    "actual manifest check passed: release-correctness",
+    "one actual manifest count: release-correctness",
+    "unique actual step invocation: cargo +1.100.0 fmt --all -- --check",
+    "unique actual step invocation: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "Clippy reached finished profile",
+    "strict Clippy step has no diagnostic errors or warnings",
+    "unique actual step invocation: cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+    "unique actual step invocation: cargo +1.100.0 test -p nazo-state --features persistence --locked",
+    "unique actual step invocation: cargo +1.100.0 test --workspace --all-features --locked",
+    "one actual server lib executable inside workspace step",
+    "one nonzero complete server lib summary with no failures/filtering",
+    "complete server lib counts match announced test count",
+    "single actual result: partial_update_preserves_the_remaining_local_primary_slots",
+    "single actual result: ordinary_successor_announcement_preserves_existing_demotion",
+    "single actual result: metadata_changed_reporter_update_follows_payload_winner",
+    "single actual result: payload_finishes_a_partial_header_transfer_and_becomes_the_upstream",
+    "single actual result: payload_leaves_the_final_local_slot_with_the_reporter",
+    "single actual result: payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary",
+    "single actual result: stale_update_keeps_local_primary_and_replica_target_unchanged",
+    "single actual result: unchanged_reporter_update_follows_payload_winner",
+    "single actual result: same_sender_and_update_target_preserves_existing_demotion",
+    "single actual result: unknown_or_empty_update_target_does_not_create_a_follower",
+    "ten exact UPDATE regressions really passed",
+    "all whole-suite ignored tests accounted for",
+    "unique actual step invocation: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+    "default release build finished",
+    "release command returned zero",
+    "actual release build environment retained",
+    "no logged LTO or Rustflags override",
+    "actual Linux service admission count",
+    "actual release gate command: tests/linux/ordered_pipeline.py",
+    "actual release gate command: tools/acceptance/check_write_contract.py",
+    "actual release gate command: tests/linux/write_contract.py",
+    "actual release gate command: tools/acceptance/check_directory_sync.py",
+    "actual release gate command: tools/acceptance/check_owned_many_faults.py",
+    "Native test ELF is built in debug profile: write_contract",
+    "Native test ELF is built in debug profile: owned_many_durable",
+    "source parent/tree identity",
+    "compressed source archive identity",
+    "complete source archive identity",
+    "exact source patch identity",
+    "source bytes: base .github/workflows/ci.yml",
+    "Git blob identity: base .github/workflows/ci.yml",
+    "source bytes: head .github/workflows/ci.yml",
+    "Git blob identity: head .github/workflows/ci.yml",
+    "source bytes: base Cargo.toml",
+    "Git blob identity: base Cargo.toml",
+    "source bytes: head Cargo.toml",
+    "Git blob identity: head Cargo.toml",
+    "source bytes: base crates/nazo-state-server/src/cluster.rs",
+    "Git blob identity: base crates/nazo-state-server/src/cluster.rs",
+    "source bytes: head crates/nazo-state-server/src/cluster.rs",
+    "Git blob identity: head crates/nazo-state-server/src/cluster.rs",
+    "source bytes: base crates/nazo-state-server/src/cluster/bus.rs",
+    "Git blob identity: base crates/nazo-state-server/src/cluster/bus.rs",
+    "source bytes: head crates/nazo-state-server/src/cluster/bus.rs",
+    "Git blob identity: head crates/nazo-state-server/src/cluster/bus.rs",
+    "source bytes: head crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "Git blob identity: head crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "source bytes: base docs/convergence/source-manifest.json",
+    "Git blob identity: base docs/convergence/source-manifest.json",
+    "source bytes: head docs/convergence/source-manifest.json",
+    "Git blob identity: head docs/convergence/source-manifest.json",
+    "source bytes: head research/pr158-session-f/20261211/cluster-update/static-review.json",
+    "Git blob identity: head research/pr158-session-f/20261211/cluster-update/static-review.json",
+    "source bytes: base tools/release_observe.py",
+    "Git blob identity: base tools/release_observe.py",
+    "source bytes: head tools/release_observe.py",
+    "Git blob identity: head tools/release_observe.py",
+    "UPDATE test module is new in this product",
+    "executed UPDATE names equal all actual declarations",
+    "actual manifest counts match frozen source manifest",
+    "product manifest source identity: crates/nazo-state-server/src/cluster.rs",
+    "static checkpoint source identity: crates/nazo-state-server/src/cluster.rs",
+    "product manifest source identity: crates/nazo-state-server/src/cluster/bus.rs",
+    "static checkpoint source identity: crates/nazo-state-server/src/cluster/bus.rs",
+    "product manifest source identity: crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "static checkpoint source identity: crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "unchanged profile/workflow: Cargo.toml",
+    "unchanged profile/workflow: .github/workflows/ci.yml",
+    "unchanged profile/workflow: tools/release_observe.py",
+    "default release retains ThinLTO profile",
+    "release observer forwards the actual unchanged argv"
+  ],
+  "run_id": 48789728251,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48789728251",
+  "head_sha": "23ccd1dd589059f5f020e56721539234f8448af0",
+  "tree": "e31fa42bba84e1b2ccdf7e52014a44d02f0cd57b",
+  "base_sha": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "git_object_crosscheck": false,
+  "manifest_file_counts": {
+    "correctness": 2487,
+    "release-correctness": 2487
+  },
+  "update_tests": {
+    "partial_update_preserves_the_remaining_local_primary_slots": {
+      "line": 3534,
+      "result": "ok"
+    },
+    "ordinary_successor_announcement_preserves_existing_demotion": {
+      "line": 3535,
+      "result": "ok"
+    },
+    "metadata_changed_reporter_update_follows_payload_winner": {
+      "line": 3536,
+      "result": "ok"
+    },
+    "payload_finishes_a_partial_header_transfer_and_becomes_the_upstream": {
+      "line": 3537,
+      "result": "ok"
+    },
+    "payload_leaves_the_final_local_slot_with_the_reporter": {
+      "line": 3538,
+      "result": "ok"
+    },
+    "payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary": {
+      "line": 3539,
+      "result": "ok"
+    },
+    "stale_update_keeps_local_primary_and_replica_target_unchanged": {
+      "line": 3540,
+      "result": "ok"
+    },
+    "unchanged_reporter_update_follows_payload_winner": {
+      "line": 3542,
+      "result": "ok"
+    },
+    "same_sender_and_update_target_preserves_existing_demotion": {
+      "line": 3543,
+      "result": "ok"
+    },
+    "unknown_or_empty_update_target_does_not_create_a_follower": {
+      "line": 3544,
+      "result": "ok"
+    }
+  },
+  "server_lib": {
+    "announced": 175,
+    "passed": 174,
+    "failed": 0,
+    "ignored": 1,
+    "filtered": 0,
+    "summary_line": 3733,
+    "nested_filtered_subprocess_summaries_excluded": 6,
+    "ignored_tests": [
+      "test native_io::linux::ring::tests::readiness_rearm_cancel_and_slot_reuse ... ignored, requires an io_uring-enabled Linux kernel"
+    ]
+  },
+  "clippy": {
+    "command": "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "finished": true
+  },
+  "release": {
+    "command": "python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+    "returncode": 0,
+    "source_profile": {
+      "debug": 1,
+      "lto": "thin",
+      "codegen-units": 1
+    },
+    "service_codegen_units_override": 128,
+    "build_jobs": 2,
+    "incremental": 0,
+    "scope": "default ThinLTO service build and recorded Linux fault gates",
+    "native_fault_test_binaries": "debug, not release"
+  },
+  "logs": {
+    "release-correctness": {
+      "job_id": 149999280095,
+      "decoded_log_bytes": 152522,
+      "decoded_log_sha256": "cc3c093d3eade80d7ffb89663c254db5bb8996e11e31ba4ad78074fa1aacb4d0",
+      "xz_bytes": 18616,
+      "xz_sha256": "f0fd5c96ac26e6d5cb214512d789563ff20436b2903e43fb6c487ce8c411ac5a"
+    },
+    "correctness": {
+      "job_id": 149999279615,
+      "decoded_log_bytes": 370975,
+      "decoded_log_sha256": "d3eef91d823d65eda39e93966f2c2c28f521fe9192d08704187e9f0b7b39107a",
+      "xz_bytes": 62920,
+      "xz_sha256": "a51d62696872d8105b5e21614fdba16458199864cdf209c48d85ca64893990c5"
+    }
+  },
+  "skipped_jobs": [
+    "native-service",
+    "optimized-correctness"
+  ],
+  "limits": [
+    "Read-only log/source review; no local build, service or performance execution.",
+    "Ten UPDATE regressions executed in the workspace all-features dev/test suite.",
+    "Skipped optimized and platform jobs are not successes.",
+    "The independent admission/fencing delta is absent from this product.",
+    "No performance, full synchronization, arbitrary crash-window or cluster-wide consistency claim.",
+    "XZ preserves complete connector-decoded UTF-8 job logs; no ELF disassembly claim."
+  ]
+}

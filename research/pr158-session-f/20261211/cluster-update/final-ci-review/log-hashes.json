@@ -1,0 +1,16 @@
+{
+  "release-correctness": {
+    "job_id": 149999280095,
+    "decoded_log_bytes": 152522,
+    "decoded_log_sha256": "cc3c093d3eade80d7ffb89663c254db5bb8996e11e31ba4ad78074fa1aacb4d0",
+    "xz_bytes": 18616,
+    "xz_sha256": "f0fd5c96ac26e6d5cb214512d789563ff20436b2903e43fb6c487ce8c411ac5a"
+  },
+  "correctness": {
+    "job_id": 149999279615,
+    "decoded_log_bytes": 370975,
+    "decoded_log_sha256": "d3eef91d823d65eda39e93966f2c2c28f521fe9192d08704187e9f0b7b39107a",
+    "xz_bytes": 62920,
+    "xz_sha256": "a51d62696872d8105b5e21614fdba16458199864cdf209c48d85ca64893990c5"
+  }
+}

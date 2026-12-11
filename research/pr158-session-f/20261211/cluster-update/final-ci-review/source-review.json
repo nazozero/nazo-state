@@ -1,0 +1,26 @@
+{
+  "base_sha": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "head_sha": "23ccd1dd589059f5f020e56721539234f8448af0",
+  "base_tree": "f4169b2d44b6c5728487f8b48cdd929fb5ab2e6b",
+  "head_tree": "e31fa42bba84e1b2ccdf7e52014a44d02f0cd57b",
+  "head_parents": [
+    "4b416d3c74691510a3a2bec69d119de93d9d2979"
+  ],
+  "all_changed_files": [
+    "crates/nazo-state-server/src/cluster.rs",
+    "crates/nazo-state-server/src/cluster/bus.rs",
+    "crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-f/20261211/cluster-update/README.md",
+    "research/pr158-session-f/20261211/cluster-update/static-review.json",
+    "research/pr158-session-f/20261211/cluster-update/verify_static.py"
+  ],
+  "source_archive_bytes": 155856,
+  "source_archive_sha256": "559b33881dde4f1eab9ed987854555f65cf3aa7a1e69b39d71b1d321bb1a6013",
+  "source_decoded_bytes": 1136179,
+  "source_decoded_sha256": "bf54abcc80d2d847620795e3efabe97fb80bd6971452c36ff1a803e570fe6e4e",
+  "patch_bytes": 30964,
+  "patch_sha256": "11549f10b78c26a4d46739ea1bc91109eb6b5891d75ee925cb4c7b42089e6518",
+  "compiled_locally": false,
+  "database_tests_executed_locally": false
+}
