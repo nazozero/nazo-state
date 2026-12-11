@@ -162,6 +162,7 @@ impl<'a> TopK<'a> {
                 count = count.wrapping_add(amount);
                 maximum = maximum.max(count);
             } else if amount != 0 {
+                let previous = (fp, count);
                 let decay = self.decay;
                 let likelihood_for = |count: u32| {
                     if count < 256 {
@@ -188,6 +189,11 @@ impl<'a> TopK<'a> {
                             likelihood = likelihood_for(count);
                         }
                     }
+                }
+                // Every draw still advances the original RNG. An unchanged
+                // bucket does not require materializing the borrowed array.
+                if (fp, count) == previous {
+                    continue;
                 }
             }
             self.set_bucket(at, fp, count);
@@ -467,3 +473,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod cow_tests;

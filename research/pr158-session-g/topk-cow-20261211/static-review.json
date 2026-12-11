@@ -1,0 +1,82 @@
+{
+  "schema": "pr158.session-g.topk-cow.static-review.v1",
+  "reviewed_at_utc": "2026-12-11T16:02:23.597810+00:00",
+  "reviewed_at_asia_shanghai": "2026-12-12T00:02:23.597810+08:00",
+  "baseline_commit": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+  "baseline_tree": "fa11bf84d1a857e89fd0af390f655de7fd4ccb36",
+  "candidate_identity": "The commit containing this checkpoint; publication must bind its exact commit and tree.",
+  "status": "candidate_only_not_compiled_not_executed_not_performance_verified",
+  "product_change": "Only six added lines in the original collision branch: retain previous (fingerprint,count), execute the entire original loop, and skip an identical bucket setter.",
+  "static_checks": {
+    "removing_six_production_lines_and_new_test_module_restores_complete_original_topk_file": true,
+    "frozen_complete_parent_production_prefix_byte_identical": true,
+    "existing_three_parent_tests_byte_identical": true,
+    "all_powf_expressions_rng_calls_and_heap_paths_unchanged": true,
+    "matched_and_amount_zero_bodies_unchanged": true,
+    "rustfmt_parse_and_check": true,
+    "second_read_only_review": "hll_topk_checkpoint: no static blocker, not compiled or executed",
+    "execution_affinity": [
+      6,
+      7,
+      8
+    ],
+    "no_build_service_or_benchmark_started": true
+  },
+  "formatter": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25), installed with Rust 1.100.1; the 1.100.0 installation lacks rustfmt",
+  "frozen_oracle": {
+    "commit": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+    "source": "src/native/probabilistic/topk.rs",
+    "full_source_sha256": "0ec08d9f4837c710657bc7c93f4184e6271f3645f2aea9db047b8450eb829db5",
+    "production_prefix_sha256": "7b1886bbef67a7f729335e3d3ac0cf17933fc069eef8228aba65f5d9464716f3",
+    "format": "Test-only preamble + byte-identical complete production prefix + end marker. Original tests excluded; unchanged hash/Reader helpers reused."
+  },
+  "new_test_count": 5,
+  "inherited_test_count": 3,
+  "tests_executed": 0,
+  "coverage": [
+    "borrowed and owned object streams",
+    "unchanged full bucket bytes with original RNG continuation and wrap",
+    "fingerprint replacement with numerically unchanged count",
+    "minimum-positive-subnormal probability and zero RNG draw",
+    "mixed row outcomes, probability expression boundaries, count wrap, original zero increments",
+    "full Native encoded state, heap order, query results, deadlines",
+    "truncated/invalid representations and closure-error atomicity",
+    "Write-Sync-Write-Sync reopen, original Put even identical afterimage, invalid update no WAL append"
+  ],
+  "source_files": {
+    "src/native/probabilistic/topk.rs": {
+      "sha256": "944b9a9443718cb456ce24f802715816d98a38dadf1f4110c645304afb72cbb6",
+      "bytes": 16750
+    },
+    "src/native/probabilistic/topk/cow_tests.rs": {
+      "sha256": "4c00c5b447d9b290ea50b4e786b3b7cbf476c33fa4d511db32ddd211b4292f3f",
+      "bytes": 16630
+    },
+    "src/native/probabilistic/topk/cow_tests/parent_6f3.rs": {
+      "sha256": "bc1da7f42444ae2a0fda049f17d379dd2c01aa54020b9fd29f2e0a5bc0d843ea",
+      "bytes": 10960
+    }
+  },
+  "manifest_policy": {
+    "original_entries": 2415,
+    "unchanged_original_entries": 2414,
+    "updated_original_entries": [
+      "src/native/probabilistic/topk.rs"
+    ],
+    "new_entries": 4,
+    "final_entries": 2419,
+    "full_original_metadata_preserved": true,
+    "no_sparse_freeze_or_omission": true
+  },
+  "risks": [
+    "A comparison and previous tuple remain live in the collision path; register pressure/code layout can regress ordinary or small updates.",
+    "Owned objects have no whole-array Cow clone to remove; correctness and performance controls must include them.",
+    "This removes a conditional intermediate copy only; the complete original encoded Put/WAL remains.",
+    "Static parsing does not typecheck Rust or establish runtime correctness or performance."
+  ],
+  "next": [
+    "Root publishes exact candidate tree and runs fresh correctness/release CI.",
+    "Only after correctness success, decide a separately frozen causal 6f3-to-candidate study; never mix in endpoint code or old endpoint performance.",
+    "Reject or retain negative/unknown cells; do not infer adoption from ownership assertions or workflow completion."
+  ]
+}
