@@ -7277,6 +7277,42 @@
       "bytes": 32793,
       "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b"
     },
+    "research/pr158-session-e-20261211/paired-study-v2/README.md": {
+      "bytes": 11833,
+      "sha256": "ba727899a157bd7f1183c0feec29fc4e241fbd1701135eba87d568dd7e82abb4"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/SHA256SUMS": {
+      "bytes": 695,
+      "sha256": "3b51f62159cd9179e50e3689277115b7ff88ddc019b1ac2a4f35381e9351b296"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/raw-evidence.zip": {
+      "bytes": 2680456,
+      "sha256": "c68c94bcf7f97debb68d4711c92888ec828bffd3efdc7ee6050fd7579972bf73"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/raw-evidence.zip.sha256": {
+      "bytes": 83,
+      "sha256": "6af9c4bec1e72e1f5595f0a98d8dd3a5fe2275695c5294cd0aa7702135a00cb7"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/review/expected-summary.json": {
+      "bytes": 27994,
+      "sha256": "68acfcfbbbf14bc6206752a7bad1d8b4e4ec849cb0db1caeee22eb1aad6c9f3a"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/review/pack_bundle.py": {
+      "bytes": 5197,
+      "sha256": "eced5c53a99db36ca5fe86e4eee25ce8ca25e5dae6cf8baa02ecbb0b6cb2604b"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/review/recompute.py": {
+      "bytes": 15537,
+      "sha256": "072be12c23ec8071a66fa6c1840c82bb45b568f6610d60f462b22101956b1f26"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/review/recompute_cluster.py": {
+      "bytes": 16393,
+      "sha256": "047941aa94252c1f25f247050b067b362b721b0c5257c2a28480f113a1c2633a"
+    },
+    "research/pr158-session-e-20261211/paired-study-v2/review/verify.py": {
+      "bytes": 6162,
+      "sha256": "c1555492aadc6e5b5a0057e88b48c13ceb37ec98137e05c7cd4ca15b4d08c442"
+    },
     "research/pr158-session-e-20261211/plans.py": {
       "bytes": 8062,
       "sha256": "a0ea645c33c3a90a71d01bba2feacfd37c89c6134675b01c06ccb9bc7a93ef90"
@@ -7297,9 +7333,21 @@
       "bytes": 380,
       "sha256": "616044892167826dbe378a39be3cbab427bc93c0d3b989d94766688632862379"
     },
+    "research/pr158-session-e-20261211/publications-v14.json": {
+      "bytes": 379,
+      "sha256": "ff26177e15e4ca218b9a4e7e4881ca6d1b2a9057debfc1a7dc64be408c6b864d"
+    },
+    "research/pr158-session-e-20261211/publications-v15.json": {
+      "bytes": 382,
+      "sha256": "0084ff09cfb8073e9e2220f02df610fd3993a1d6973d1468059f5284bbe4a839"
+    },
     "research/pr158-session-e-20261211/publications-v16.json": {
       "bytes": 380,
       "sha256": "7415aadaade7153845fc84547ccb82b22331b32882e78bce76270011e58b4c27"
+    },
+    "research/pr158-session-e-20261211/publications-v17.json": {
+      "bytes": 374,
+      "sha256": "ea563b3ab6d1696de616517f2495d8ffb8d47184aab75d8949ac1b312484f3c6"
     },
     "research/pr158-session-e-20261211/publications-v2.json": {
       "bytes": 1442,
