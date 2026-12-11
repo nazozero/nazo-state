@@ -1,0 +1,39 @@
+{
+  "schema": "pr158-f-cluster-combination-static/v1",
+  "evidence_kind": "source_comparison_only",
+  "base": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "transition": "2817b710f6e3268f89d85f3bffcc59078226a451",
+  "update": "23ccd1dd589059f5f020e56721539234f8448af0",
+  "checks": {
+    "predictor_identical_to_transition": true,
+    "publication_drop_identical_to_transition": true,
+    "last_slot_identical_to_update": true,
+    "restore_identical_to_update": true,
+    "cluster_only_restore_plus_start_reordering": true,
+    "witness_created_after_drain_return": true,
+    "outer_guard_before_inner_state": true,
+    "arm_before_both_observations": true,
+    "disarm_after_configure": true,
+    "payload_and_final_successor_identical_to_update": true,
+    "unchanged_transition:crates/nazo-state-server/src/client/pause.rs": true,
+    "unchanged_transition:crates/nazo-state-server/src/replication/follower.rs": true,
+    "unchanged_transition:crates/nazo-state-server/src/replication/follower_tests.rs": true,
+    "all_10_update_test_bodies_preserved": true,
+    "all_11_transition_test_names_preserved": true,
+    "no_conflict_markers": true
+  },
+  "passed": 16,
+  "failed": 0,
+  "test_counts": { "demotion": 11, "update": 11 },
+  "source_sha256": {
+    "crates/nazo-state-server/src/cluster/bus.rs": "b54d14e7e7627f5cb07a8c1657c44a0b8337e5ac88bd2a73f1f9c1b90c6e2849",
+    "crates/nazo-state-server/src/cluster.rs": "9e73472e0c4a40f10dab10edf5a54f32ea6abddcda03d0f916d47f6c50271de2",
+    "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": "99de23bd0aee5c5e5958a6202311dacc1ba27c1d85986910cc96e5ca1cbb122c",
+    "crates/nazo-state-server/src/cluster/bus/update_tests.rs": "130e406e5ba33e4026a1fdfaf0141d7a290dee0af1d81bea8dfd07dd194aa8df"
+  },
+  "local_format_check": "passed",
+  "local_diff_check": "passed",
+  "local_rust_compilation": false,
+  "local_database_execution": false,
+  "runtime_result": "pending_independent_combined_ci"
+}

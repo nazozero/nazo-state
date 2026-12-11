@@ -1,0 +1,27 @@
+{
+  "base": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "restore_extraction_rest_reconstructed_byte_identical": true,
+  "restore_decoder_body_identical_except_path_parameter": true,
+  "state_initializer_tokens_identical": true,
+  "source_sha256": {
+    "crates/nazo-state-server/src/cluster.rs": "c6398a61da89a9cc809ba574124f692dc7550dd63ab24ea999dd16bc83fd3292",
+    "crates/nazo-state-server/src/cluster/bus.rs": "62af1fb09c1959ebbdbdd88a466abdb6a9de0930b7d9533f57ff767e09d0a700",
+    "crates/nazo-state-server/src/cluster/bus/update_tests.rs": "f87f83ace178702db2f3a4b5071f24f6f31f5f44371506087c59cf788cf2e6ec"
+  },
+  "defined_tests": [
+    "cluster::bus::update_tests::unchanged_reporter_update_follows_payload_winner",
+    "cluster::bus::update_tests::metadata_changed_reporter_update_follows_payload_winner",
+    "cluster::bus::update_tests::payload_finishes_a_partial_header_transfer_and_becomes_the_upstream",
+    "cluster::bus::update_tests::payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary",
+    "cluster::bus::update_tests::payload_leaves_the_final_local_slot_with_the_reporter",
+    "cluster::bus::update_tests::ordinary_successor_announcement_preserves_existing_demotion",
+    "cluster::bus::update_tests::same_sender_and_update_target_preserves_existing_demotion",
+    "cluster::bus::update_tests::stale_update_keeps_local_primary_and_replica_target_unchanged",
+    "cluster::bus::update_tests::partial_update_preserves_the_remaining_local_primary_slots",
+    "cluster::bus::update_tests::unknown_or_empty_update_target_does_not_create_a_follower"
+  ],
+  "defined_test_count": 10,
+  "compiled": false,
+  "tests_executed": false,
+  "performance_executed": false
+}

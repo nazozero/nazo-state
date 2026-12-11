@@ -193,7 +193,7 @@ impl Fixture {
         (packet(&peer, kind, false).unwrap(), remote)
     }
 
-    fn update_announcement(&self) -> (Vec<u8>, SocketAddr) {
+    fn update_announcement(&self) -> (Vec<u8>, SocketAddr, Node) {
         let mut state = self.cluster.state.lock().unwrap().clone();
         let target = state.nodes.get_mut(&format!("{:040x}", 4)).unwrap();
         target.master = None;
@@ -215,7 +215,7 @@ impl Fixture {
         let length = bytes.len() as u32;
         bytes[4..8].copy_from_slice(&length.to_be_bytes());
         let own = &peer.state.lock().unwrap().own;
-        (bytes, SocketAddr::new(own.address.ip(), own.bus))
+        (bytes, SocketAddr::new(own.address.ip(), own.bus), target)
     }
 }
 
@@ -250,10 +250,12 @@ struct Observed {
 
 fn admitted_writer(history_active: bool, peer: u8, promote: bool, update: bool) -> Observed {
     let fixture = Fixture::new();
-    let (message, remote) = if update {
-        fixture.update_announcement()
+    let (message, remote, update_target) = if update {
+        let (message, remote, target) = fixture.update_announcement();
+        (message, remote, Some(target))
     } else {
-        fixture.announcement(peer, promote)
+        let (message, remote) = fixture.announcement(peer, promote);
+        (message, remote, None)
     };
     if history_active {
         fixture.shared.primary.enable(&*fixture.db).unwrap();
@@ -339,6 +341,22 @@ fn admitted_writer(history_active: bool, peer: u8, promote: bool, update: bool) 
         Engine::get(&*fixture.db, KEY, |row| row.map(<[u8]>::to_vec)).unwrap(),
         Some(nazo_state::native::encode_string(VALUE).into_owned())
     );
+    if let Some(target) = update_target {
+        {
+            let state = fixture.cluster.state.lock().unwrap();
+            assert_eq!(
+                state.owner(slot(KEY)).map(|owner| &owner.id),
+                Some(&target.id)
+            );
+        }
+        super::update_tests::assert_follows(
+            &fixture.cluster,
+            &fixture.directory,
+            &target,
+            "CLUSTER_UPDATE_ADMISSION_FINAL_UPSTREAM",
+        );
+        assert!(!fixture.shared.clients.pause_active());
+    }
     assert!(
         boundary_observed,
         "accept never reached a completion or admission boundary"
@@ -388,7 +406,9 @@ fn update_target_waits_for_admitted_service_write_when_sender_is_unchanged() {
         !observed.completed_before_write
             && observed.gate_closed
             && observed.state_available
-            && observed.owner_before_write.as_deref() == Some(format!("{:040x}", 1).as_str()),
+            && observed.owner_before_write.as_deref() == Some(format!("{:040x}", 1).as_str())
+            && observed.master_before_write.is_none()
+            && !observed.replica_before_write,
         "{ORDER}: UPDATE target changed locally served slots before admitted SET committed"
     );
 }
@@ -413,80 +433,96 @@ fn remote_slot_transfer_does_not_drain_a_local_service_write() {
 
 #[test]
 fn synchronous_reply_after_pending_publish_does_not_reenter_admission() {
-    let (send, completion) = mpsc::channel();
-    let worker = thread::spawn(move || {
-        let fixture = Fixture::new();
-        let (message, remote) = fixture.announcement(4, true);
-        let session = test_support::session(&fixture.shared);
-        let (bytes, spans) = words(&[b"CLUSTER", b"BUMPEPOCH"]);
-        let args = Args::from_spans(&bytes, &spans);
-        let admission = fixture.shared.clients.admit_command(
-            &session.record,
-            session.pause_barrier(args),
-            false,
-            || session.pause_classification(args),
-        );
-        assert!(matches!(admission, Admission::Exclusive { .. }));
-        fixture.shared.primary.enable(&*fixture.db).unwrap();
-        let history = fixture.shared.primary.lock_if_active();
-        let role = fixture.shared.follower.role_view();
-        let mut pending = None;
-        fixture
-            .db
-            .command_scope(|_| {
-                pending = Some(Pending::begin(&fixture.cluster, role)?);
-                let mut reply = Vec::new();
-                assert!(fixture.cluster.command(
-                    &*fixture.db,
-                    args,
-                    RespVersion::Resp2,
-                    &mut reply
-                )?);
-                pending.as_mut().unwrap().prepare()?;
-                Ok((Vec::new(), ()))
-            })
-            .unwrap();
-        pending.take().unwrap().publish().unwrap().finish().unwrap();
-        // This is the lock context of an EXEC's deferred transport effects:
-        // native storage and Pending state are released, outer history and
-        // Exclusive admission are still owned by this exact command.
-        let previous = fixture.cluster.state.lock().unwrap().clone();
-        let saved = std::fs::read(&fixture.cluster.file).unwrap();
-        let synchronous = accept_reply(&fixture.cluster, &message, remote).unwrap_err();
-        assert_eq!(
-            synchronous.to_string(),
-            "local topology change requires background admission"
-        );
-        {
+    for update in [false, true] {
+        let (send, completion) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            let fixture = Fixture::new();
+            let (message, remote, update_target) = if update {
+                let (message, remote, target) = fixture.update_announcement();
+                (message, remote, Some(target))
+            } else {
+                let (message, remote) = fixture.announcement(4, true);
+                (message, remote, None)
+            };
+            let session = test_support::session(&fixture.shared);
+            let (bytes, spans) = words(&[b"CLUSTER", b"BUMPEPOCH"]);
+            let args = Args::from_spans(&bytes, &spans);
+            let admission = fixture.shared.clients.admit_command(
+                &session.record,
+                session.pause_barrier(args),
+                false,
+                || session.pause_classification(args),
+            );
+            assert!(matches!(admission, Admission::Exclusive { .. }));
+            fixture.shared.primary.enable(&*fixture.db).unwrap();
+            let history = fixture.shared.primary.lock_if_active();
+            let role = fixture.shared.follower.role_view();
+            let mut pending = None;
+            fixture
+                .db
+                .command_scope(|_| {
+                    pending = Some(Pending::begin(&fixture.cluster, role)?);
+                    let mut reply = Vec::new();
+                    assert!(fixture.cluster.command(
+                        &*fixture.db,
+                        args,
+                        RespVersion::Resp2,
+                        &mut reply
+                    )?);
+                    pending.as_mut().unwrap().prepare()?;
+                    Ok((Vec::new(), ()))
+                })
+                .unwrap();
+            pending.take().unwrap().publish().unwrap().finish().unwrap();
+            // This is the lock context of an EXEC's deferred transport effects:
+            // native storage and Pending state are released, outer history and
+            // Exclusive admission are still owned by this exact command.
+            let previous = fixture.cluster.state.lock().unwrap().clone();
+            let saved = std::fs::read(&fixture.cluster.file).unwrap();
+            let synchronous = accept_reply(&fixture.cluster, &message, remote).unwrap_err();
+            assert_eq!(
+                synchronous.to_string(),
+                "local topology change requires background admission"
+            );
+            {
+                let state = fixture.cluster.state.lock().unwrap();
+                assert_eq!(state.own.master, previous.own.master);
+                assert_eq!(state.own.slots, previous.own.slots);
+                assert_eq!(state.owners, previous.owners);
+                assert_eq!(state.epoch, previous.epoch);
+                assert_eq!(state.received, previous.received);
+                assert_eq!(state.internal_secret, previous.internal_secret);
+                assert!(!state.fenced);
+            }
+            assert_eq!(std::fs::read(&fixture.cluster.file).unwrap(), saved);
+            assert!(!fixture.shared.follower.active());
+            drop(history);
+            drop(admission);
+            // A separately supplied normal background announcement can apply the
+            // transition. The rejected reply neither queues it nor promises it.
+            let background = accept(&fixture.cluster, &message, remote).unwrap();
+            if let Some(target) = update_target {
+                super::update_tests::assert_follows(
+                    &fixture.cluster,
+                    &fixture.directory,
+                    &target,
+                    "CLUSTER_UPDATE_REPLY_BACKGROUND_FINAL_UPSTREAM",
+                );
+            }
             let state = fixture.cluster.state.lock().unwrap();
-            assert_eq!(state.own.master, previous.own.master);
-            assert_eq!(state.own.slots, previous.own.slots);
-            assert_eq!(state.owners, previous.owners);
-            assert_eq!(state.epoch, previous.epoch);
-            assert_eq!(state.received, previous.received);
-            assert_eq!(state.internal_secret, previous.internal_secret);
-            assert!(!state.fenced);
-        }
-        assert_eq!(std::fs::read(&fixture.cluster.file).unwrap(), saved);
-        assert!(!fixture.shared.follower.active());
-        drop(history);
-        drop(admission);
-        // A separately supplied normal background announcement can apply the
-        // transition. The rejected reply neither queues it nor promises it.
-        let background = accept(&fixture.cluster, &message, remote).unwrap();
-        let state = fixture.cluster.state.lock().unwrap();
-        let role = state.own.master.clone();
-        drop(state);
-        send.send((background, role, fixture.shared.follower.active()))
-            .unwrap();
-    });
-    let (background, role, replica) = completion
-        .recv_timeout(WAIT)
-        .expect("CLUSTER_EXPLICIT_TRANSITION_REENTERED: synchronous reply deadlocked its caller");
-    worker.join().unwrap();
-    assert_eq!(background, 1);
-    assert_eq!(role, Some(format!("{:040x}", 4)));
-    assert!(replica);
+            let role = state.own.master.clone();
+            drop(state);
+            send.send((background, role, fixture.shared.follower.active()))
+                .unwrap();
+        });
+        let (background, role, replica) = completion.recv_timeout(WAIT).expect(
+            "CLUSTER_EXPLICIT_TRANSITION_REENTERED: synchronous reply deadlocked its caller",
+        );
+        worker.join().unwrap();
+        assert_eq!(background, if update { 7 } else { 1 });
+        assert_eq!(role, Some(format!("{:040x}", 4)));
+        assert!(replica);
+    }
 }
 
 #[test]

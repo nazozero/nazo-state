@@ -1,0 +1,73 @@
+name: Session F combined Cluster TCP contracts
+
+on:
+  push:
+    branches: [research/pr158-session-f-cluster-combined-20261211]
+    paths:
+      - 'crates/nazo-state-server/src/**'
+      - 'tools/redis_compat/cluster.py'
+      - 'tools/research/pr158_session_f_cluster_transition/**'
+      - '.github/workflows/pr158-session-f-cluster-network.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-cluster-network
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  local-native-sync-topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+      - name: Check frozen source identity
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr158-f-cluster-network"
+          python3 tools/source_manifest.py check
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/pr158-f-cluster-network/source.txt"
+      - name: Install the pinned public clients
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr158-f-redis-tools"
+          cd "$RUNNER_TEMP/pr158-f-redis-tools"
+          curl --fail --location --retry 3 -o redis-tools.deb 'https://packages.redis.io/deb/pool/bookworm/r/re/redis-tools_8.12.0-1rl1~bookworm1_amd64.deb'
+          echo '8ebc914a129641551e5d29dafc654cea7d7947f67aa09f58bd4530fdde108937  redis-tools.deb' | sha256sum -c -
+          dpkg-deb -x redis-tools.deb .
+          python3 -m pip install --target "$RUNNER_TEMP/pr158-f-cluster-python" redis==8.2.0
+          echo "PYTHONPATH=$RUNNER_TEMP/pr158-f-cluster-python" >> "$GITHUB_ENV"
+          echo "F_CLUSTER_CLI=$RUNNER_TEMP/pr158-f-redis-tools/usr/bin/redis-cli" >> "$GITHUB_ENV"
+      - name: Build the default-feature functional executable
+        run: |
+          cargo +1.100.0 build --locked -p nazo-state-server --bin nazo-state-server --message-format=json > "$RUNNER_TEMP/pr158-f-cluster-network/build.jsonl"
+      - name: Run normal routing and failover through real local TCP
+        timeout-minutes: 6
+        run: |
+          python3 -B tools/research/pr158_session_f_cluster_transition/ci_network.py \
+            --candidate "$GITHUB_WORKSPACE/target/debug/nazo-state-server" \
+            --cli "$F_CLUSTER_CLI" \
+            --build-receipt "$RUNNER_TEMP/pr158-f-cluster-network/build.jsonl" \
+            --output "$RUNNER_TEMP/pr158-f-cluster-network/observed"
+      - name: Retain complete successful or failed observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-cluster-network-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-f-cluster-network
+          if-no-files-found: error
+          retention-days: 30

@@ -18,6 +18,9 @@ mod demotion_tests;
 #[cfg(test)]
 #[path = "bus/launch_tests.rs"]
 mod launch_tests;
+#[cfg(test)]
+#[path = "bus/update_tests.rs"]
+mod update_tests;
 fn u16at(b: &[u8], i: usize) -> u16 {
     u16::from_be_bytes(b[i..i + 2].try_into().unwrap())
 }
@@ -288,6 +291,13 @@ fn changes_local_routes(state: &State, node: &Node, kind: u16, bytes: &[u8]) -> 
         })
 }
 
+fn last_slot(node: &Node) -> Option<u16> {
+    node.slots
+        .iter()
+        .rposition(|byte| *byte != 0)
+        .map(|byte| (byte * 8 + node.slots[byte].ilog2() as usize) as u16)
+}
+
 fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16> {
     accept_with(cluster, bytes, remote, Acceptance::Background)
 }
@@ -364,12 +374,19 @@ fn accept_with(
             });
         }
         let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
+        // UPDATE can carry two different claimants. A local route change has
+        // already drained admission and rechecked live state here; no witness
+        // survives that boundary. Resolve its owner after both observations.
+        let mut departing_slot = (kind == 7 && owned_slots)
+            .then(|| last_slot(&s.own))
+            .flatten();
         s.received += 1;
         if let Some(secret) = extensions.secret {
             s.internal_secret = s.internal_secret.min(secret);
         }
         publication.armed = acceptance == Acceptance::Quiesced;
-        let changed = s.observe(node);
+        let header_changed = s.observe(node);
+        let mut changed = header_changed;
         #[cfg(test)]
         demotion_tests::after_observation_if_armed();
         s.epoch = s.epoch.max(u64at(bytes, 16)).max(epoch);
@@ -428,21 +445,34 @@ fn accept_with(
                 node.master = None;
                 node.slots = bytes[HEADER + 48..].to_vec();
                 s.epoch = s.epoch.max(update_epoch);
-                s.observe(node);
+                // If the header left some local slots, the payload may be
+                // the observation that takes the last one. If the header
+                // already emptied this primary, retain its witness because
+                // the payload can reassign that slot again.
+                if owned_slots && let Some(slot) = last_slot(&s.own) {
+                    departing_slot = Some(slot);
+                }
+                changed |= s.observe(node);
             }
             cluster.save(&mut s)?;
         }
         if changed {
-            cluster.save(&mut s)?;
+            // Preserve the existing header publication. A payload-only
+            // change was already saved by the UPDATE path above.
+            if header_changed {
+                cluster.save(&mut s)?;
+            }
             if owned_slots
                 && s.own.slots.iter().all(|byte| *byte == 0)
-                && let Some(successor) = s
-                    .nodes
-                    .get(&id)
-                    .filter(|node| node.master.is_none())
-                    .cloned()
+                && let Some(successor) = if kind == 7 {
+                    departing_slot.and_then(|slot| s.owner(slot))
+                } else {
+                    s.nodes.get(&id)
+                }
+                .filter(|node| node.master.is_none())
+                .cloned()
             {
-                s.own.master = Some(id.clone());
+                s.own.master = Some(successor.id.clone());
                 s.own.shard_id = successor.shard_id;
                 s.own.epoch = successor.epoch;
                 s.own.slots = successor.slots;

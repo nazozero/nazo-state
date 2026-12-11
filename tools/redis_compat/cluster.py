@@ -68,9 +68,17 @@ def reverse_failover_receipt(root, ports, master, replica, *,
         raise
 
 
-def run(candidate, cli, reference=None):
+def fixture_directory(stack, evidence_root):
+    if evidence_root is None:
+        return Path(stack.enter_context(tempfile.TemporaryDirectory()))
+    root = Path(evidence_root)
+    root.mkdir(parents=True, exist_ok=False)
+    return root
+
+
+def run(candidate, cli, reference=None, *, evidence_root=None):
     with ExitStack() as stack:
-        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        root = fixture_directory(stack, evidence_root)
         endpoints = free_ports(6)
         ports, buses = endpoints[:3], endpoints[3:]
         commands=[]
@@ -191,12 +199,12 @@ def run(candidate, cli, reference=None):
                 "node_id_slots_and_data_after_restart":True}
 
 
-def failover(candidate, cli, reference=None, master_index=0):
+def failover(candidate, cli, reference=None, master_index=0, *, evidence_root=None):
     from redis.cluster import ClusterNode, RedisCluster
     import redis
 
     with ExitStack() as stack:
-        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        root = fixture_directory(stack, evidence_root)
         endpoints = free_ports(8)
         ports, buses = endpoints[:4], endpoints[4:]
         master = ports[master_index]

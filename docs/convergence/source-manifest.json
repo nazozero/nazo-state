@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-session-f-cluster-network.yml": {
+      "bytes": 2985,
+      "sha256": "1383481a14ab633b58d4f53fcf2f0ccbb91fa5053cc34675c63d7bc86be28e35"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -662,20 +666,24 @@
       "sha256": "b793b0dae0e9eadb0fd2a18fb6a4ffcd3090ee18d84d37290c76d06529afc6fe"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 55485,
-      "sha256": "dcd4938cc8c3ad64a59673169f183fcf60a00a77f6f8d08ba725fe15fd18a7d7"
+      "bytes": 55639,
+      "sha256": "9e73472e0c4a40f10dab10edf5a54f32ea6abddcda03d0f916d47f6c50271de2"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
-      "bytes": 29769,
-      "sha256": "d4bbaf4aeca0efd0b42e54ab82012ab2b407cceace25b9a2b33018e2ef789d45"
+      "bytes": 31157,
+      "sha256": "b54d14e7e7627f5cb07a8c1657c44a0b8337e5ac88bd2a73f1f9c1b90c6e2849"
     },
     "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
-      "bytes": 25288,
-      "sha256": "7de9ed2488e2089b2b397ed2eb6eac50a129c362add895798fed12e1139fb810"
+      "bytes": 27005,
+      "sha256": "99de23bd0aee5c5e5958a6202311dacc1ba27c1d85986910cc96e5ca1cbb122c"
     },
     "crates/nazo-state-server/src/cluster/bus/launch_tests.rs": {
       "bytes": 6605,
       "sha256": "87aaadad7208af4bd4096c0f1309676427c04b7a8af521b08b1d865db8b432ca"
+    },
+    "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
+      "bytes": 18441,
+      "sha256": "130e406e5ba33e4026a1fdfaf0141d7a290dee0af1d81bea8dfd07dd194aa8df"
     },
     "crates/nazo-state-server/src/cluster/election_tests.rs": {
       "bytes": 15977,
@@ -7145,6 +7153,14 @@
       "bytes": 722,
       "sha256": "034ed8295bc872dc35ea51b37c9cbbea284f8aac3131917e4e448c2009c6783c"
     },
+    "research/pr158-session-f/20261211/cluster-combined/README.md": {
+      "bytes": 7424,
+      "sha256": "442028720d2a8a36ad2d95ebe1244d59273f22c06861a8ee70b8c619302108d0"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/static-review.json": {
+      "bytes": 1954,
+      "sha256": "dcd4cd85e24434409b9d28d5b072babed14c08f9a0b4380bb38c687590728113"
+    },
     "research/pr158-session-f/20261211/cluster-save/README.md": {
       "bytes": 584,
       "sha256": "5aef009765b4bd220531431398a5be75e170ea12f71ae098cf2361cb91e8a43f"
@@ -7208,6 +7224,18 @@
     "research/pr158-session-f/20261211/cluster-transition/ci/48789678761/receipt.json": {
       "bytes": 2616,
       "sha256": "ce9a96f0fb0d65b9dbc9a8379572ee1b8b5aceeb53bf02315ec3bc121f01a362"
+    },
+    "research/pr158-session-f/20261211/cluster-update/README.md": {
+      "bytes": 4970,
+      "sha256": "13eda5b0ca94498975d0f4c2102c9a80447170305f1829a6f9ac325c5566e39b"
+    },
+    "research/pr158-session-f/20261211/cluster-update/static-review.json": {
+      "bytes": 1701,
+      "sha256": "ad537a5bf776cc14b14bb7a97a47409771ffc6103ad35038cdde40d83bd70f8d"
+    },
+    "research/pr158-session-f/20261211/cluster-update/verify_static.py": {
+      "bytes": 3269,
+      "sha256": "0925b46918c18a6329a1646973c18fc4340fd057c2036655a6b6ac3eaf60824e"
     },
     "research/pr158-session-f/20261211/common/README.md": {
       "bytes": 1723,
@@ -9230,8 +9258,8 @@
       "sha256": "0710327a529ec3b0c4b563ace0535b3e7eebe02c83abf80562b480ccda0d6073"
     },
     "tools/redis_compat/cluster.py": {
-      "bytes": 21071,
-      "sha256": "650b2e75577c1e1bbee11186069d1a4381bc0dc093f1a3d096267cc9f8995d7c"
+      "bytes": 21324,
+      "sha256": "e33a30cff86d2e7709abee350a92698233a1aa8b238b1e96ddce24087f8d0bb4"
     },
     "tools/redis_compat/cluster_asm_boundary.py": {
       "bytes": 7080,
@@ -9948,6 +9976,10 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_f_cluster_transition/ci_network.py": {
+      "bytes": 7913,
+      "sha256": "4a7bb47655704630d8bbdbc20bac2b7417cc709972d5c7c3ded2cb1c259f1214"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
