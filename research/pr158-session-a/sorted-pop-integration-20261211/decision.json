@@ -1,0 +1,17 @@
+{
+  "reviewed_at_utc": "2026-12-11T11:55:56.334398+00:00",
+  "candidate": "9282c53e288455277cdcaee80ec9246690f9c3bf",
+  "composition_recommendation": "May enter A composition candidate with original production change and both tests; regenerate composition source manifest.",
+  "global_acceptance_complete": false,
+  "excluded_candidate": "ab91cbfbacecb87ceab32cf4c63e83002dab3a88",
+  "integrity_passed": true,
+  "remaining_gates": [
+    "Exact composition correctness and feature matrix",
+    "Final release-profile Native and TCP controls with paired AA/AB",
+    "Adequately sampled Write/Sync positive pop, actual WAL bytes and reopen",
+    "Resident memory at final composition; do not equate allocation requests with RSS"
+  ],
+  "review_sha256": "52ec390ed113edfb7413f68b3d7334329fddeddf67afbfd29918983d0465daa7",
+  "verification_sha256": "2953a71f6f871991b9feb50f80f2c8104077781720cc779b97d24a50c607f5cb",
+  "identity_receipt_sha256": "4c063bd0359db5d2d414b1f34dca2896fc96b968437237f3b1a2363bfaa4a7b8"
+}

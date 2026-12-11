@@ -5,6 +5,10 @@ use super::{
 use std::{collections::BTreeMap, io};
 
 #[cfg(test)]
+mod lifecycle_tests;
+#[cfg(test)]
+mod pop_tests;
+#[cfg(test)]
 mod tests;
 
 const ZSET: u8 = b'z';
@@ -531,17 +535,21 @@ fn pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopChange> {
     let mut pack = Pack::open(raw, ZSET)?;
     let total = pack.count;
     let take = count.min(total);
-    let mut out = header(ZSET, total - take)?;
+    let body = pack.data;
+    let split = if max { total - take } else { take };
+    let mut split_offset = 0;
     let mut result = Vec::with_capacity(take);
     for i in 0..total {
         let (member, score) = next(&mut pack)?;
         if if max { i >= total - take } else { i < take } {
             result.push((member.to_vec(), score))
-        } else {
-            out.extend_from_slice(&score.to_le_bytes());
-            append(&mut out, member)?
+        }
+        if i + 1 == split {
+            split_offset = body.len() - pack.data.len();
         }
     }
+    // Even a no-op validates the complete source before returning. The kept
+    // prefix or suffix is already encoded in the order required by the result.
     pack.done()?;
     if max {
         result.reverse()
@@ -552,6 +560,14 @@ fn pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopChange> {
         } else if take == total {
             Change::Delete
         } else {
+            let kept = if max {
+                &body[..split_offset]
+            } else {
+                &body[split_offset..]
+            };
+            let mut out = Vec::with_capacity(6 + kept.len());
+            write_header(&mut out, ZSET, total - take)?;
+            out.extend_from_slice(kept);
             Change::set(out)
         },
         result,

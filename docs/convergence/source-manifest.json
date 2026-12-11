@@ -7385,6 +7385,30 @@
       "bytes": 929,
       "sha256": "a394fda616895bfbd0e2fa880053eb042033dbfe80792dc2db13535bca2fbba3"
     },
+    "research/pr158-session-a/sorted-pop-integration-20261211/REVIEW.md": {
+      "bytes": 16930,
+      "sha256": "52ec390ed113edfb7413f68b3d7334329fddeddf67afbfd29918983d0465daa7"
+    },
+    "research/pr158-session-a/sorted-pop-integration-20261211/composition.json": {
+      "bytes": 1125,
+      "sha256": "eadcfb260feb6dd7e4231683308cb2ac0918ef0379cb12ade7210d4c9e276865"
+    },
+    "research/pr158-session-a/sorted-pop-integration-20261211/decision.json": {
+      "bytes": 1009,
+      "sha256": "bd10b6feb9b267a3fe29ed282ad78d3aa93c2dc643a8c266da86ca0dcb6ba78a"
+    },
+    "research/pr158-session-a/sorted-pop-integration-20261211/identity-receipt.json.gz": {
+      "bytes": 3344,
+      "sha256": "765e7ae29366023ff5f9b0373832832823a4504512b613d06fcefc655c028af9"
+    },
+    "research/pr158-session-a/sorted-pop-integration-20261211/pop-cases.tsv": {
+      "bytes": 7714,
+      "sha256": "9b24bcb574d73140123c2799f2ebf210102ff35e850e8905b1edf21da604657b"
+    },
+    "research/pr158-session-a/sorted-pop-integration-20261211/verification.json.gz": {
+      "bytes": 54241,
+      "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
+    },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
       "sha256": "241235ff5bcc36f34bac17bd4645784756a36da8e97e3a47435ace5666473718"
@@ -9122,8 +9146,16 @@
       "sha256": "d0cad20d82edb1f3826851f37cc7206526a4294b88f2bd986f6acf80a25ed927"
     },
     "src/native/sorted_set.rs": {
-      "bytes": 19416,
-      "sha256": "2529437f521968e433e5fff7816323f32229a7b6922ccd7f513d6c975a7b0b06"
+      "bytes": 19986,
+      "sha256": "60939bcabbad87273a1dcbc563d8173babe78eed547fb37f6f4148b1a756760e"
+    },
+    "src/native/sorted_set/lifecycle_tests.rs": {
+      "bytes": 9386,
+      "sha256": "054d853ffe25ed12bfda163d0698348e1df74d16693474143c2ee387a88879ca"
+    },
+    "src/native/sorted_set/pop_tests.rs": {
+      "bytes": 5822,
+      "sha256": "925942457495cd581d8293de8aaf49759bad8a63098c90841e1d7fd796394392"
     },
     "src/native/sorted_set/tests.rs": {
       "bytes": 9498,
