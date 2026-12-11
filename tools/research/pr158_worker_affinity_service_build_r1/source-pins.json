@@ -1,0 +1,94 @@
+{
+  "PLAN.md": {
+    "bytes": 11735,
+    "sha256": "720f578275b0232af23f411695b62c09adfc4e8e60e70027a5f2a6eb9324f470"
+  },
+  "author-static-proof.json": {
+    "bytes": 6386,
+    "sha256": "730bd432fb084c0eb64f82d86917e259bb5c0ca6bb057281a8f033ebda69d7a6"
+  },
+  "build.py": {
+    "bytes": 26200,
+    "sha256": "5f2566812535d65101ab7c226b3cdd77a15e04835f9b991cc04f3c7ce2f6ef49"
+  },
+  "ci-build.py": {
+    "bytes": 14061,
+    "sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69"
+  },
+  "common.py": {
+    "bytes": 10642,
+    "sha256": "1c51df66c6bf5fbdeb267e5bd87a61113a507ea009b1dc7a350aa24aaed23e90"
+  },
+  "compute.lua": {
+    "bytes": 69,
+    "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+  },
+  "deployment.json": {
+    "bytes": 3971,
+    "sha256": "d1b1439441649a5cbbd07a5d6a071133f3377a6912d364a3aed901fb148b0000"
+  },
+  "derivation.json": {
+    "bytes": 1991,
+    "sha256": "02ee7c80114371fbafb967a44bae7962fc8ac5376085159c45ef33ed0b293275"
+  },
+  "driver.rs": {
+    "bytes": 22218,
+    "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+  },
+  "freeze-kit.py": {
+    "bytes": 11717,
+    "sha256": "710fe57d1aa18c4528e5441b8574f0bc91251c951a60ea3eb595d82fa4a5d780"
+  },
+  "from-completion-service-build-r1.patch": {
+    "bytes": 30428,
+    "sha256": "0401ee1d8415e8f0c7763ee8a6a56f314908a0937a5508cd5fd7be319902da17"
+  },
+  "frozen-originals.json": {
+    "bytes": 422,
+    "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+  },
+  "library.lua": {
+    "bytes": 713,
+    "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+  },
+  "oracle-gate.py": {
+    "bytes": 20515,
+    "sha256": "c5a12144be3c3869a426743ff1aa145e46b6831e5334cc431dc24e03cf9adc99"
+  },
+  "panel.json": {
+    "bytes": 10458,
+    "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+  },
+  "pr158-worker-affinity-service-artifacts-r1.yml": {
+    "bytes": 5395,
+    "sha256": "0dfa2b7cc34010149359ca5b20bcd4b027fa6bbb7773f319d81fa0248e906cb7"
+  },
+  "products.json": {
+    "bytes": 883,
+    "sha256": "8a930d3e7c9d0c0c4007d4bcef5d401b4f126fede7b17e17c5ce64c721fab336"
+  },
+  "read.lua": {
+    "bytes": 40,
+    "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+  },
+  "run.py": {
+    "bytes": 25071,
+    "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+  },
+  "set_value.lua": {
+    "bytes": 51,
+    "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+  },
+  "smoke.json": {
+    "bytes": 37186,
+    "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+  },
+  "summary.py": {
+    "bytes": 5784,
+    "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+  },
+  "write_read.lua": {
+    "bytes": 165,
+    "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+  }
+}

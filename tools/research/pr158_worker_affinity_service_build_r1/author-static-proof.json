@@ -1,0 +1,157 @@
+{
+  "Python_AST_parsed_without_import_or_execution": true,
+  "compiler_executions": 0,
+  "eleven_unchanged_driver_workload_files": {
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "helper_imports_or_runs": 0,
+  "known_preparation_corrections": [
+    "Before freezing, the drafted two lifecycle oracle names were corrected from a guessed module name to the actual work::tests::lifecycle path, checked against the preserved R2 execution log and immutable source. No gate was run with the draft names.",
+    "The new oracle-only supervisor suppresses repeat asynchronous signal exceptions during child cleanup; only the live unreaped owned group is signalled, and unproven ownership permits receipt-only archival."
+  ],
+  "normal_Cargo_all_flags_five_links_owned_cleanup_and_exact_feature_rosters_unchanged": true,
+  "normal_build_job_identical_after_only_roles_refs_paths_cache_and_artifact_labels": true,
+  "normal_builder_inverse_text_equality": {
+    "build.py": true,
+    "ci-build.py": true,
+    "common.py": true
+  },
+  "not_a_product_validation": true,
+  "oracle_contract": {
+    "actual_mask_report_required": true,
+    "fallback_eager_exception_explicit": true,
+    "minimum_actual_logical_CPUs": 2,
+    "not_a_normal_release_or_performance_gate": true,
+    "parent": [
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "script::work::tests::lifecycle::duplicate_installation_preserves_the_original_store_and_runtime_lifetime",
+      "script::work::tests::lifecycle::linux_worker_keeps_runtime_affinity_after_the_first_reactor_is_pinned"
+    ],
+    "same_ELF_list_and_selected_run": true,
+    "selected_arguments": [
+      "script::work::",
+      "--show-output",
+      "--test-threads=1"
+    ],
+    "source_deadlines_changed": false,
+    "test_profile": {
+      "debug_assertions": true,
+      "debuginfo": 1,
+      "opt_level": "0",
+      "overflow_checks": true
+    },
+    "worker": [
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "script::work::tests::lifecycle::duplicate_installation_preserves_the_original_store_and_runtime_lifetime",
+      "script::work::tests::lifecycle::linux_worker_keeps_runtime_affinity_after_the_first_reactor_is_pinned",
+      "script::work::start_tests::unused_worker_source_serves_ordinary_requests_and_drops_without_entering_a_view",
+      "script::work::start_tests::first_start_failure_reaps_the_worker_and_allows_the_same_reactor_to_retry",
+      "script::work::start_tests::terminal_shutdown_rejects_a_cold_handoff_without_entering_the_source",
+      "script::work::start_tests::capture_failure_keeps_runtime_bind_kv_lua_and_source_release_available",
+      "script::work::start_tests::already_inherited_mask_serves_first_lua_without_an_affinity_set_attempt"
+    ]
+  },
+  "oracle_roster_matches_actual_R2_names_and_unchanged_R3_source_roster": true,
+  "product_executions": 0,
+  "profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "public_source_receipt": {
+    "bytes": 697,
+    "sha256": "a5d7bcaf98d3cb0edcf98879fa35e53e0a0aa763b96128b12703c1644b889169"
+  },
+  "same_public_trees_as_checked_local_source": true,
+  "schema": "pr158-worker-affinity-default-service-author-static-proof-r1",
+  "source_inputs": {
+    "parent": {
+      "Cargo.lock": {
+        "bytes": 37011,
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      }
+    },
+    "worker": {
+      "Cargo.lock": {
+        "bytes": 37011,
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      }
+    }
+  },
+  "worker_r3_source_receipt": {
+    "bytes": 15431,
+    "sha256": "8df77158b927a60838cc49774cde5ed898ea5d0cc299a86ef8dda71ff593bee4"
+  },
+  "workflow_jobs": {
+    "fail_fast": false,
+    "host": "ubuntu-24.04",
+    "normal_build_matrix_arms": 2,
+    "separate_actual_oracle_matrix_arms": 2
+  }
+}

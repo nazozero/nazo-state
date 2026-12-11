@@ -1,0 +1,170 @@
+{
+  "name": "PR158 Worker R3 affinity: default CGU1 artifacts and paired lifecycle oracles",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-worker-affinity-service-artifacts-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "f602aeb3c2bc69f830d1f97d5749468acfe7d145"
+            },
+            {
+              "role": "worker",
+              "sha": "80aaf7fcd61883f492adff2f0c9855a806c61883"
+            }
+          ]
+        }
+      },
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "${{ matrix.sha }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "workspaces": "source -> ../build-target",
+            "key": "pr158-service-ubuntu2404-worker-affinity-d349-default-cgu1-r1"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "name": "Build exact checked-in default CGU1 normal service closure",
+          "run": "python3 harness/tools/research/pr158_worker_affinity_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'",
+          "if": "always() && !cancelled()"
+        },
+        {
+          "name": "Retain exact artifacts and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-o3-worker-affinity-d349-default-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    },
+    "oracles": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "f602aeb3c2bc69f830d1f97d5749468acfe7d145"
+            },
+            {
+              "role": "worker",
+              "sha": "80aaf7fcd61883f492adff2f0c9855a806c61883"
+            }
+          ]
+        }
+      },
+      "env": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_PROFILE_DEV_DEBUG": "1",
+        "CARGO_PROFILE_TEST_DEBUG": "1",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "${{ matrix.sha }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "name": "Run exact same-ELF common and private worker lifecycle oracles",
+          "if": "always() && !cancelled()",
+          "run": "python3 harness/tools/research/pr158_worker_affinity_service_build_r1/oracle-gate.py --repo source --harness harness --target oracle-target --output oracle-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "name": "Retain oracle outputs, exact test ELF and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-worker-affinity-oracles-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "oracle-${{ matrix.role }}.tar.gz\noracle-${{ matrix.role }}.archive.json\noracle-${{ matrix.role }}/oracle-execution.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  },
+  "concurrency": {
+    "group": "pr158-worker-affinity-service-artifacts-r1",
+    "cancel-in-progress": false
+  }
+}

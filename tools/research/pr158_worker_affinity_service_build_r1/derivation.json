@@ -1,0 +1,75 @@
+{
+  "actual_execution": false,
+  "eleven_unchanged": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "exact_replacements": [
+    [
+      "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "f602aeb3c2bc69f830d1f97d5749468acfe7d145"
+    ],
+    [
+      "aee6346a0875bde387e03df6e0795bc0b0681b0f",
+      "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
+    ],
+    [
+      "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "80aaf7fcd61883f492adff2f0c9855a806c61883"
+    ],
+    [
+      "f244193c8e700daf7a49a8c9872335916d0e4e6b",
+      "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
+    ],
+    [
+      "single-normal-cargo-completion-d349-default-r1",
+      "single-normal-cargo-worker-affinity-d349-default-r1"
+    ],
+    [
+      "exact-completion-d349-default-pair-no-feature-normalization-r1",
+      "exact-worker-affinity-d349-default-pair-no-feature-normalization-r1"
+    ],
+    [
+      "d349-common/completion",
+      "d349-common/worker-affinity"
+    ],
+    [
+      "expected exact d349-common or completion product head/tree",
+      "expected exact d349-common or worker-affinity product head/tree"
+    ],
+    [
+      "pr158-ci-completion-default-service-build-r1",
+      "pr158-ci-worker-affinity-default-service-build-r1"
+    ],
+    [
+      "pr158_completion_service_build_r1",
+      "pr158_worker_affinity_service_build_r1"
+    ],
+    [
+      "pr158-completion-service-artifacts-r1.yml",
+      "pr158-worker-affinity-service-artifacts-r1.yml"
+    ],
+    [
+      "'completion':",
+      "'worker':"
+    ],
+    [
+      "choices=['parent', 'completion']",
+      "choices=['parent', 'worker']"
+    ]
+  ],
+  "source": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-service-build-r1",
+  "source_receipt": {
+    "bytes": 4151,
+    "sha256": "c5a4ac5fd489b529c8917e05031734774eaf67d43b8aeaee25ad8df653f2dc0e"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "pr158-worker-affinity-default-service-root-review-r1",
+  "author": "/root/lua_owner_laziness",
+  "reviewer": "/root",
+  "source_receipt": {
+    "bytes": 7469,
+    "sha256": "20af2f3a145d526ec7aecee54343deb5f856c1aa49dbec15444b257a6e8b0fd4"
+  },
+  "receipt_files_verified": 24,
+  "runtime_pins_verified": 23,
+  "unchanged_driver_workload_files": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "normal_builder_wrapper_common_only_declared_replacements": true,
+  "actual_public_pair_matches_local_trees": true,
+  "reviewed_new_gate": [
+    "Fresh default-full-feature O0/debug1 build, exact actual compiler/profile/features and local producer paths.",
+    "Same frozen test ELF list and selected roster, exact five common and five candidate-private tests; absent/ignored/failed/duplicate rows rejected.",
+    "At least two logical CPUs, actual runtime mask equals parent helper affinity, reactor narrowed to first CPU, worker equals runtime.",
+    "Source three-second deadlines and all retirement checks unchanged; explicit eager fallback and zero set-attempt reports.",
+    "Owned process group cleanup and quiescent-only packaging; ambiguity remains failure; no signals to reaped group numbers.",
+    "Library and ELF identities checked before/after actual oracle; no performance inference from correctness calls."
+  ],
+  "limitation": "Normal builder cargo_stream retains its prior permissive handling of non-JSON log lines. This review does not strengthen it or claim every forwarded line is parsed; exact actual artifacts, normal rustc argv and complete raw logs remain required. Normal O3 and separate O0 oracles do not establish throughput or resource acceptance.",
+  "static_blocker_found": false,
+  "product_execution": false,
+  "publication_scope": "Research helper only. Main and PR source gates remain unchanged."
+}

@@ -1,0 +1,183 @@
+{
+  "actual_builds": 0,
+  "actual_products_or_measurements": 0,
+  "base": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+  "deployment_sha256": "d1b1439441649a5cbbd07a5d6a071133f3377a6912d364a3aed901fb148b0000",
+  "eleven_driver_workload_files_byte_identical": true,
+  "focused_oracle_builds_planned": 2,
+  "full_builds_planned": 2,
+  "limitations": [
+    "No actual normal full-service build or focused oracle gate has run for this kit.",
+    "R2 actual lifecycle failure remains preserved; R3 production is unchanged and its bounded test correction still requires real execution.",
+    "Capture observation failure uses the explicit compatibility eager fallback; unused zero-thread claims exclude that case.",
+    "O0 focused oracle output is not an O3 timing, RSS, allocation or performance comparison.",
+    "Exact O3 paired artifacts are to be measured with the existing reviewed workloads, retaining all first-use, warm, AA, control and teardown costs."
+  ],
+  "original_fourteen_files_changed": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "paired_oracle_contract": {
+    "actual_mask_report_required": true,
+    "fallback_eager_exception_explicit": true,
+    "minimum_actual_logical_CPUs": 2,
+    "not_a_normal_release_or_performance_gate": true,
+    "parent": [
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "script::work::tests::lifecycle::duplicate_installation_preserves_the_original_store_and_runtime_lifetime",
+      "script::work::tests::lifecycle::linux_worker_keeps_runtime_affinity_after_the_first_reactor_is_pinned"
+    ],
+    "same_ELF_list_and_selected_run": true,
+    "selected_arguments": [
+      "script::work::",
+      "--show-output",
+      "--test-threads=1"
+    ],
+    "source_deadlines_changed": false,
+    "test_profile": {
+      "debug_assertions": true,
+      "debuginfo": 1,
+      "opt_level": "0",
+      "overflow_checks": true
+    },
+    "worker": [
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "script::work::tests::lifecycle::duplicate_installation_preserves_the_original_store_and_runtime_lifetime",
+      "script::work::tests::lifecycle::linux_worker_keeps_runtime_affinity_after_the_first_reactor_is_pinned",
+      "script::work::start_tests::unused_worker_source_serves_ordinary_requests_and_drops_without_entering_a_view",
+      "script::work::start_tests::first_start_failure_reaps_the_worker_and_allows_the_same_reactor_to_retry",
+      "script::work::start_tests::terminal_shutdown_rejects_a_cold_handoff_without_entering_the_source",
+      "script::work::start_tests::capture_failure_keeps_runtime_bind_kv_lua_and_source_release_available",
+      "script::work::start_tests::already_inherited_mask_serves_first_lua_without_an_affinity_set_attempt"
+    ]
+  },
+  "peer_status": "Independent narrow new oracle/manifest source review pending; root owns execution.",
+  "profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "roles": {
+    "parent": {
+      "head": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+      "local_equivalent": "707b3fca999d010e88a96c850365e837eb3d83da",
+      "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
+    },
+    "worker": {
+      "head": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+      "local_equivalent": "fd328e86c985a24f2c8643a207704b070cf18f3e",
+      "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
+    }
+  },
+  "root_only_execution": true,
+  "schema": "pr158-worker-affinity-default-service-source-r1",
+  "source_files": {
+    "PLAN.md": {
+      "bytes": 11735,
+      "sha256": "720f578275b0232af23f411695b62c09adfc4e8e60e70027a5f2a6eb9324f470"
+    },
+    "author-static-proof.json": {
+      "bytes": 6386,
+      "sha256": "730bd432fb084c0eb64f82d86917e259bb5c0ca6bb057281a8f033ebda69d7a6"
+    },
+    "build.py": {
+      "bytes": 26200,
+      "sha256": "5f2566812535d65101ab7c226b3cdd77a15e04835f9b991cc04f3c7ce2f6ef49"
+    },
+    "ci-build.py": {
+      "bytes": 14061,
+      "sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69"
+    },
+    "common.py": {
+      "bytes": 10642,
+      "sha256": "1c51df66c6bf5fbdeb267e5bd87a61113a507ea009b1dc7a350aa24aaed23e90"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "deployment.json": {
+      "bytes": 3971,
+      "sha256": "d1b1439441649a5cbbd07a5d6a071133f3377a6912d364a3aed901fb148b0000"
+    },
+    "derivation.json": {
+      "bytes": 1991,
+      "sha256": "02ee7c80114371fbafb967a44bae7962fc8ac5376085159c45ef33ed0b293275"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "freeze-kit.py": {
+      "bytes": 11717,
+      "sha256": "710fe57d1aa18c4528e5441b8574f0bc91251c951a60ea3eb595d82fa4a5d780"
+    },
+    "from-completion-service-build-r1.patch": {
+      "bytes": 30428,
+      "sha256": "0401ee1d8415e8f0c7763ee8a6a56f314908a0937a5508cd5fd7be319902da17"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "oracle-gate.py": {
+      "bytes": 20515,
+      "sha256": "c5a12144be3c3869a426743ff1aa145e46b6831e5334cc431dc24e03cf9adc99"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "pr158-worker-affinity-service-artifacts-r1.yml": {
+      "bytes": 5395,
+      "sha256": "0dfa2b7cc34010149359ca5b20bcd4b027fa6bbb7773f319d81fa0248e906cb7"
+    },
+    "products.json": {
+      "bytes": 883,
+      "sha256": "8a930d3e7c9d0c0c4007d4bcef5d401b4f126fede7b17e17c5ce64c721fab336"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "source-pins.json": {
+      "bytes": 2939,
+      "sha256": "7f7c8b5b64c5c6d3f22608e3da13bd5e7bda20968eb17fad1f1a297004398747"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "source_pin_sha256": "7f7c8b5b64c5c6d3f22608e3da13bd5e7bda20968eb17fad1f1a297004398747",
+  "state": "source-only-frozen"
+}
