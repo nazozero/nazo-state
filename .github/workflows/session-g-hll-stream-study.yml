@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   hll-stream:
-    # Preparation only. Root removes "&& false" after exact candidate correctness
-    # CI succeeds and the committed stream contract is explicitly enabled.
-    if: github.ref == 'refs/heads/research/pr158-session-g-hll-stream-study-20261211' && false
+    # Enabled after exact 7ad correctness job 150096949718 completed/success.
+    # The contract records that job separately from release and overall run status.
+    if: github.ref == 'refs/heads/research/pr158-session-g-hll-stream-study-20261211'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

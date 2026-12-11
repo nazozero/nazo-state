@@ -1,7 +1,8 @@
 # Session G — HLL stream complete-panel contract
 
-This is a prepared, disabled experiment. No new candidate has been compiled,
-tested, benchmarked or accepted by this study. The machine-readable contract is
+This experiment is enabled after the exact candidate's correctness job completed
+successfully. This study has not yet executed a build or measurement, and the
+candidate has no new performance acceptance. The machine-readable contract is
 `stream-contract.json`. A static preflight is not correctness or performance
 evidence. The original `cloud.py`, `build.py`, `run.py`, `durability.py`, driver
 and WAL proof are unchanged from cf95; their sizes and SHA256 values are pinned.
@@ -21,8 +22,9 @@ published commit/tree/parent remain mandatory live Git checks. Its seven changed
 are confined to `src/native/hyperloglog.rs` and the new private `count.rs`;
 the other paths are differential tests, static research records and the original
 source manifest. The public decode/encoded/estimate and mutation/merge bodies
-remain unchanged. Ten committed differential/persistence tests have **not yet
-been compiled or run** at this preparation checkpoint.
+remain unchanged. The committed differential/persistence tests are covered by
+the successful exact-candidate no-default, persistence and full-workspace /
+all-features correctness steps. This agent performed no local product execution.
 
 Both arms use native Git checkouts of their exact committed heads, at the same
 absolute `OUTPUT/source` build path. Each full checkout must pass its original
@@ -105,17 +107,23 @@ The new private streaming histogram/canonical path is a separate hypothesis.
 
 ## Preparation and exact commands
 
-The new workflow is restricted to
-`research/pr158-session-g-hll-stream-study-20261211` and is deliberately disabled.
-Its command-line controller additionally refuses execution while
-`execution_enabled` is false, the candidate commit/tree is absent, successful
-exact-candidate correctness CI evidence is absent, or the environment is not a
-GitHub-hosted Actions runner. Root can fill the exact successful CI URL and
-commit into `candidate_correctness_evidence`, enable the contract and remove the
-workflow's literal `&& false` after reviewing this prepared result. These are
-preparation variables, not a user permission request. Update only the affected
-source-manifest entries, preserving the complete original manifest.
+The workflow is restricted to
+`research/pr158-session-g-hll-stream-study-20261211`. At 2026-12-11 15:59:24 UTC,
+GitHub reported correctness job
+[150096949718](https://github.com/nazozero/nazo-state/actions/runs/48817469548/job/150096949718)
+as `completed/success`. The independently fetched run metadata identified exact
+head `7ad07880cfc1fae6214840613ccb15e5967c8adf`, attempt 1. The contract records
+this **job-scoped** evidence and enables execution. The same observation also
+reported release job 150096950514 and the overall run as completed/success;
+those statuses are separate observations and are not substituted for correctness.
 
+The controller refuses execution without a bound exact candidate, an enabled
+contract, completed/success correctness-job evidence with its precise job URL,
+or a GitHub-hosted Actions environment. It does not query the CI URL itself;
+root's independently verified metadata receipt is the trust boundary. Publication
+of this enabled study revision may start the isolated hosted panel. No result or
+acceptance is implied by enablement. Changes preserve all frozen measurement,
+profile, source and failure-policy fields.
 Static preparation, permitted locally without builds or workloads:
 
 ```sh

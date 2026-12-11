@@ -1,7 +1,7 @@
 {
   "schema": "pr158.session-g.hll-stream.contract.v1",
   "phase": "full-hll-stream",
-  "execution_enabled": false,
+  "execution_enabled": true,
   "prepared_from_study_commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
   "baseline": {
     "commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
@@ -20,8 +20,20 @@
     "src/native/hyperloglog/tests.rs",
     "src/native/hyperloglog/tests/parent_3207.rs"
   ],
-  "candidate_correctness_evidence": null,
-  "candidate_correctness_state": "Static review only. Ten differential/persistence tests are committed, not compiled or executed. Execution remains disabled until root records successful exact-commit correctness CI and enables the workflow/contract.",
+  "candidate_correctness_evidence": {
+    "scope": "workflow_job",
+    "commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+    "job_id": 150096949718,
+    "job_name": "correctness",
+    "status": "completed",
+    "conclusion": "success",
+    "run_id": 48817469548,
+    "run_attempt": 1,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48817469548/job/150096949718",
+    "verified_at_utc": "2026-12-11 15:59:24 UTC",
+    "verification": "GitHub job-list metadata for exact run, plus independently fetched run head SHA. This is the correctness job conclusion, not an inferred release/run conclusion."
+  },
+  "candidate_correctness_state": "Exact published candidate correctness job completed/success: frozen source identity, pure Rust dependencies, fmt, clippy, no-default, persistence, full workspace/all-features, disabled and combined capabilities, acceptance tools. No local product execution and no study performance result asserted.",
   "profile": "research-o3-lto-off-cgu128-debug0",
   "toolchain": "1.100.0",
   "core_features_exact": [
@@ -356,5 +368,18 @@
     "correctness_job_id": 150096949718,
     "release_job_id": 150096950514,
     "state_at_preparation": "queued; no success asserted"
-  }
+  },
+  "related_ci_observation": {
+    "observed_at_utc": "2026-12-11 15:59:24 UTC",
+    "run_status": "completed",
+    "run_conclusion": "success",
+    "release": {
+      "id": 150096950514,
+      "name": "release-correctness",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "gate_scope": "These are separately observed statuses. Only the exact correctness job is this study execution prerequisite."
+  },
+  "enabled_at_utc": "2026-12-11T16:00:50.798923+00:00"
 }

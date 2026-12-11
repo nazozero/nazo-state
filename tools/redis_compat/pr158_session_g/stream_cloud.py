@@ -72,9 +72,12 @@ def execution_guard(contract):
             "The new stream candidate cannot be baseline, e87 or ba452")
     evidence = contract.get("candidate_correctness_evidence")
     require(isinstance(evidence, dict) and evidence.get("commit") == contract["candidate"]["commit"]
-            and evidence.get("conclusion") == "success" and isinstance(evidence.get("url"), str)
-            and evidence["url"].startswith("https://github.com/nazozero/nazo-state/actions/runs/"),
-            "Exact candidate correctness CI evidence is pending")
+            and evidence.get("scope") == "workflow_job" and evidence.get("job_name") == "correctness"
+            and evidence.get("status") == "completed" and evidence.get("conclusion") == "success"
+            and isinstance(evidence.get("run_id"), int) and isinstance(evidence.get("job_id"), int)
+            and evidence.get("url") == "https://github.com/nazozero/nazo-state/actions/runs/"
+                + str(evidence["run_id"]) + "/job/" + str(evidence["job_id"]),
+            "Exact completed correctness-job evidence is pending; run/release status is not a substitute")
 
 
 def declaration(contract):
