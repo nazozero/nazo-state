@@ -2,6 +2,65 @@ use nazo_state::{ByteStore, DatabaseId};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
+fn vector_capability_applies_to_embedded_command_and_request_on_every_store() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut connection = runtime.connect(version);
+        let args: &[&[u8]] = &[b"VADD", b"vector", b"VALUES", b"2", b"1", b"0", b"a"];
+        let direct = connection.command(args).unwrap();
+        let wire = b"*7\r\n$4\r\nVADD\r\n$6\r\nvector\r\n$6\r\nVALUES\r\n$1\r\n2\r\n$1\r\n0\r\n$1\r\n1\r\n$1\r\nb\r\n";
+        let borrowed = connection.request(wire).unwrap();
+        if cfg!(feature = "vector") {
+            let yes: &[u8] = match version {
+                RespVersion::Resp2 => b":1\r\n",
+                RespVersion::Resp3 => b"#t\r\n",
+            };
+            assert_eq!(direct, yes);
+            assert_eq!(borrowed, yes);
+            assert_eq!(
+                connection.command(&[b"VCARD", b"vector"]).unwrap(),
+                b":2\r\n"
+            );
+        } else {
+            assert!(direct.starts_with(b"-ERR unknown command"), "{direct:?}");
+            assert!(
+                borrowed.starts_with(b"-ERR unknown command"),
+                "{borrowed:?}"
+            );
+            assert_eq!(
+                connection.command(&[b"EXISTS", b"vector"]).unwrap(),
+                b":0\r\n"
+            );
+        }
+        assert_eq!(
+            connection.command(&[b"SET", b"k", b"ok"]).unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            connection
+                .request(b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n")
+                .unwrap(),
+            b"$2\r\nok\r\n"
+        );
+    }
+
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let directory = std::env::temp_dir().join(format!(
+            "nazo-vector-capability-{}-{version:?}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+        drop((write, sync));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}
+
+#[test]
 fn native_and_command_clients_use_the_same_bytes_and_script_libraries() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);

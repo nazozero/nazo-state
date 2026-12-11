@@ -61,3 +61,25 @@ Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下�
 相同 oracle 在父版默认、候选默认、候选关闭 Sentinel 三格实际执行，各 3 项全部通过。覆盖 HELLO/INFO/COMMAND/data mode、看起来像 Sentinel 参数的普通密码，以及默认功能的 MYID 跨进程重启与配置落盘；关闭后覆盖四种 Sentinel 启动参数、占用的监听地址及既有状态文件不变。独立符号检查确认关闭构建没有 Sentinel 模块符号；这只证明代码边界，不代表运行时内存收益。
 
 接到 `035f130` 后，集成源码 `c5ed4fb` 又通过完整 workspace/all-targets/all-features 的 Clippy `-D warnings` 和 3 项真实 TCP 检查。CI 已增加关闭 Sentinel 的 TCP 检查。共 9 项独立场景测试及 3 项集成测试，均为 O0 真实执行；完整命令、实际 core/server feature、源 tree、ELF SHA 和原始测试日志见 `sentinel-capability.json`。生产源在归档收据时未再修改。全功能性能、跨平台与全局复核仍未完成。
+
+## Vector 独立能力边界
+
+原生 crate 与服务端的 `vector` feature 默认开启。服务端显式选择原生 feature，关闭时同时去掉 Vector API、算法、命令路由、目录、配置、Waiters 字段及 vectorset RDB codec。Search 向量字段继续使用独立实现；共享的维度上限归入中立定义。完整功能构建的命令元数据与父版逐字节相同，公开 catalog/documentation 保留原始源字节；关闭时仅移除 vectorset 的 13 条命令。
+
+原生恢复继续保留不透明 Vector 字节、绝对期限和通用键操作。缺少 codec 时明确拒绝不能完成的 RDB 导入、DUMP、RESTORE、SAVE 和完整复制快照。失败 RESTORE 的原值与期限、失败 SAVE 的原文件、复制失败后的连接与普通写均有实际断言。覆盖浮点、Q8、二值三种向量表示；本次 no-evict 字段实际为 false，未单独覆盖 true。
+
+| 独立构建 | TCP 能力测试 | EmbeddedCommands 能力测试 | 额外既有 TCP 测试 |
+|---|---:|---:|---:|
+| 父版，默认功能 | 2 | 1 | 2 |
+| 候选，默认功能 | 2 | 1 | 2 |
+| 候选，关闭 Vector、保留 Sentinel | 3 | 1 | 1 |
+
+上述共 10 个能力测试配置、5 个既有测试配置全部通过。EmbeddedCommands 同时覆盖 Memory/Write/Sync、RESP2/3、直接参数与借用请求入口。Write/Sync × RESP2/3 的四格跨构建检查均完成：完整构建写入，关闭构建恢复并 COPY/RENAME/checkpoint，再由完整构建重开；公开 Native 探针确认原始字节和期限一致。关闭构建的核心 Vector、服务 Vector、RDB Vector 定义符号均为零，默认构建对应数量为 1,788、296、91。这项符号检查用于核对代码边界，运行时内存和性能仍待测量。
+
+原始失败完整保留。首次构建因 ENOSPC 未进入测试；清理已完成的自有缓存后恢复。关闭构建的初版 MULTI oracle 错把事务内错误写成直接未知命令错误，实测为 2/3 通过。冻结父版的真实未知命令与候选 VADD 在 RESP2/3 四格中均返回既有的 `command not supported in MULTI` 并使 EXECABORT；修正精确测试预期后通过，原生 rlib 和服务 ELF 的字节未变。跨构建初版脚本已完成 Write/RESP2，随后在解析 RESP3 INFO 的 verbatim text 时中断；只修正 INFO 专用解码，保留 DUMP 等二进制 bulk 断言，并仅执行剩余三格。两份原始请求/回复报告保留在 `vector-roundtrip-initial.json` 与 `vector-roundtrip-remaining.json`。
+
+接到最新生产历史及源码清单修正 `4893c2ae` 后，集成源码 `6be6717` 通过全 workspace/all-targets/all-features Clippy `-D warnings`。Sentinel 与 Vector 同时关闭的实际 TCP 6 项和 EmbeddedCommands 1 项也全部通过。CI 新增关闭 Vector 的 TCP/EmbeddedCommands 检查。全部命令、实际 features、O0/debug assertions/overflow checks、ELF 身份、控制实验与原始失败见 `vector-capability.json`；归档时仅添加说明与证据，没有再修改已测生产代码。
+
+`smallvec` 的 `const_generics`/`union` 显式声明固定其依赖所有权。冻结 e4 的 Native 最小功能和完整服务构建原本已经通过 `rustc_apfloat` 启用相同两项、使用同一 smallvec 产物，故此处未引入 e4 的布局切换；不把它记作新性能收益，也不将结论外推到依赖图不同的旧 main。
+
+同期继承 `2607b489` 的 Lua bit32 roster 测试修正：实际服务 feature 与额外 bit32 feature 两组各 77/77，原父版 76/1、候选 79/1 的历史失败也已核验保留。该提交唯一新增的源码清单失配已由 `4893c2ae` 单独更正，其他 2,378 条条目不变。全局 Release、跨平台能力执行及完整功能下 TCP/Native/EmbeddedCommands 的性能复核仍未完成，PR 继续保持 Draft。

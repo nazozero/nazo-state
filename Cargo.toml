@@ -9,7 +9,8 @@ readme = "README.md"
 publish = false
 
 [features]
-default = []
+default = ["vector"]
+vector = []
 key-watch = []
 search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:fst", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
 json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]
@@ -24,7 +25,8 @@ ahash = { version = "0.8.12", default-features = false, features = ["std", "runt
 # SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).
 hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
-smallvec = "1.16"
+# Preserve the core layout already selected by the numeric dependency graph.
+smallvec = { version = "1.16", features = ["const_generics", "union"] }
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 serde_json = "1"
 serde_json_path = { version = "0.7.2", optional = true }

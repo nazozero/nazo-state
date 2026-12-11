@@ -364,8 +364,11 @@ fn verbatim(name: &[u8]) -> bool {
         b"JSON.NUMMULTBY",
         b"JSON.NUMPOWBY",
         b"JSON.MERGE",
+        #[cfg(feature = "vector")]
         b"VADD",
+        #[cfg(feature = "vector")]
         b"VSETATTR",
+        #[cfg(feature = "vector")]
         b"VREM",
         b"RENAME",
         b"RENAMENX",

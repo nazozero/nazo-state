@@ -111,7 +111,7 @@ mod tests {
     fn routes_agree_with_runtime_handler_admission() {
         let mut names = BTreeSet::new();
         for json in [
-            include_str!("../commands/catalog.json"),
+            include_str!(concat!(env!("OUT_DIR"), "/command_catalog.json")),
             #[cfg(feature = "sentinel")]
             include_str!("../sentinel/catalog.json"),
         ] {

@@ -125,13 +125,28 @@ This switch currently controls only Sentinel.
 Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
 
 The embedded crate is the default workspace member. It has no service or
-network dependency. Its default features are empty. The server selects
+network dependency. Its default `vector` feature retains the native vector-set
+API. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
 The service uses up to the smaller of the connection limit and the available
 CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
 In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
+
+The server enables `sentinel` and `vector` by default. A server built with
+`--no-default-features --features sentinel` omits vector-set commands, metadata,
+configuration, algorithms and the vectorset RDB codec. Search vector fields
+remain available. A native crate built with `--no-default-features` omits the
+vector-set API; its other feature flags retain their existing meaning.
+Native recovery, expiration, COPY, RENAME and checkpointing preserve stored
+vector bytes even when the vector-set capability is absent. Such a server
+rejects a vectorset RDB import, DUMP, RESTORE, SAVE or full replication snapshot
+that needs the omitted codec. A failed SAVE preserves the previous snapshot;
+opaque native recovery does not imply support for RDB interchange or replication
+of that value. Restore the `vector` feature to query or edit these vector sets.
+Other server capabilities currently remain compiled independently of these two
+feature flags.
 
 On Memory and strict Write/Sync service modes (including grouped modes), `MULTI`, `EXEC` and `DISCARD` support a bounded queue: up to 64 commands and distinct keys and 256 KiB of queued arguments and metadata. The queue accepts basic string commands (`GET`, `SET`, `SETNX`, `GETSET`, `GETDEL`, `SETEX`, `PSETEX`, `MGET`, `MSET`, `STRLEN`, `APPEND`, `GETRANGE`, `SETRANGE`, `INCR`, `DECR`, `INCRBY`, `DECRBY`), `PING`, `UNWATCH`, `DEL`, `EXISTS`, `TYPE`, `TTL`/`PTTL`, and the supported nonblocking Hash, List, Set, Sorted Set, Bitmap and vector commands. It also accepts `XADD`, `XDEL`, `XLEN`, `XRANGE`, `XREVRANGE`, `XGROUP`'s and `XINFO`'s supported key-based subcommands, `XACK`, `XACKDEL`, `XDELEX`, `XPENDING`, `XCLAIM`, and `XAUTOCLAIM`. The supported blocking List commands run immediately inside EXEC without registering a waiter. BLMOVEM supports COUNT/EXACTLY (up to 256) and OBO/BULK. EXACTLY cannot move a partial batch; a later waiter may proceed when there are too few items for an earlier EXACTLY waiter. Successful queued list pushes and cross-key moves wake parked consumers only after the transaction's commit. A queue-time error aborts `EXEC`; command errors during execution are array elements and do not roll back other commands. The final write set is committed as one record rather than as an ordered pipeline prefix. `WATCH` / `UNWATCH` provide per-key optimistic transactions in those modes. A watched key changing, including a same-value write, or passing its observed deadline makes `EXEC` return null without running queued commands. Watched keys can be from multiple logical databases; those keys and the queued command keys count toward the same 64 distinct keys at `EXEC`. Watched keys are limited to 4 KiB each. Queued `SELECT` switches the database for subsequent operations. The `EXPIRE` family, `PERSIST`, `GETEX`, `EXPIRETIME` and `PEXPIRETIME` see earlier changes in the same EXEC and share its recovery frame. A deadline-only change can use a compact WAL operation. The queue also handles plain and consumer-group Stream reads without parking, stream trimming and the supported scripting commands. Publish-first storage has a separate write contract.
 

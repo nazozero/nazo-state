@@ -76,6 +76,9 @@ pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply
 mod lcs;
 pub use lcs::{LcsMatch, LcsOptions, LcsResult, lcs_strings, longest_common_subsequence};
 pub mod timeseries;
+/// Shared dimension bound for vector sets and Search vector fields.
+pub const MAX_VECTOR_DIMENSIONS: usize = 65536;
+#[cfg(feature = "vector")]
 mod vector;
 pub use stream::{
     PendingEntry, PendingRange, PendingSummary, StreamAddOptions, StreamAutoClaim, StreamClaim,
@@ -86,10 +89,11 @@ pub use stream::{
     StreamRecords, StreamThreshold, StreamTrim,
 };
 pub use string::counter_value;
+#[cfg(feature = "vector")]
 pub use vector::{
-    MAX_VECTOR_DIMENSIONS, Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo,
-    VectorNeighbors, VectorQuery, VectorRaw, VectorSearch, VectorSnapshot, VectorSnapshotConfig,
-    VectorSnapshotNode, encode_vector_snapshot,
+    Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo, VectorNeighbors, VectorQuery,
+    VectorRaw, VectorSearch, VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode,
+    encode_vector_snapshot,
 };
 
 /// Fields named by a native mutation, used by secondary indexes to distinguish

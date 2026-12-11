@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::PathBuf};
 
 fn main() {
+    let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     let mut generated = String::new();
     for (constant, path) in [
         ("COMMANDS", "src/commands/catalog.json"),
@@ -14,6 +15,39 @@ fn main() {
         let source = fs::read_to_string(path).expect("command catalog source");
         let catalog: BTreeMap<String, Vec<Value>> =
             serde_json::from_str(&source).expect("command catalog");
+        let catalog = if constant == "COMMANDS" {
+            let path = "src/commands/documentation.json";
+            println!("cargo:rerun-if-changed={path}");
+            let documentation = fs::read_to_string(path).expect("command documentation source");
+            #[cfg(not(feature = "vector"))]
+            let (source, documentation, catalog) = {
+                let mut documents: BTreeMap<String, Value> =
+                    serde_json::from_str(&documentation).expect("command documentation");
+                assert!(
+                    documents.keys().eq(catalog.keys()),
+                    "catalog/documentation names"
+                );
+                // The documented module is the capability boundary. Generate
+                // all three inventories from it instead of a second name list.
+                documents.retain(|_, document| {
+                    document.get("module").and_then(Value::as_str) != Some("vectorset")
+                });
+                let mut catalog = catalog;
+                catalog.retain(|name, _| documents.contains_key(name));
+                (
+                    serde_json::to_string(&catalog).expect("filtered command catalog"),
+                    serde_json::to_string(&documents).expect("filtered command documentation"),
+                    catalog,
+                )
+            };
+            // Full builds retain the captured source bytes verbatim.
+            fs::write(output.join("command_catalog.json"), source).expect("command catalog output");
+            fs::write(output.join("command_documentation.json"), documentation)
+                .expect("command documentation output");
+            catalog
+        } else {
+            catalog
+        };
         writeln!(generated, "static {constant}: &[Metadata] = &[").unwrap();
         for (name, row) in &catalog {
             assert!(name.is_ascii() && *name == name.to_ascii_lowercase());
@@ -58,6 +92,5 @@ fn main() {
         )
         .unwrap();
     }
-    let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     fs::write(output.join("command_metadata.rs"), generated).expect("command metadata output");
 }

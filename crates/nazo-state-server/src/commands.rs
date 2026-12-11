@@ -42,6 +42,7 @@ mod sorted_transfer;
 mod strings;
 mod suggest;
 pub(crate) mod timeseries;
+#[cfg(feature = "vector")]
 mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
@@ -1054,6 +1055,7 @@ fn dispatch<E: Engine>(
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
         b"XGROUP" | b"XACK" | b"XNACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM"
         | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v)?,
+        #[cfg(feature = "vector")]
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
             vector::execute(&db, name, a, out, v)?

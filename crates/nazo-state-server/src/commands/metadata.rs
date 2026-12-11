@@ -117,7 +117,7 @@ mod tests {
                 COMMANDS,
                 COMMANDS_SLOTS,
                 COMMANDS_MAX,
-                include_str!("catalog.json"),
+                include_str!(concat!(env!("OUT_DIR"), "/command_catalog.json")),
             ),
             #[cfg(feature = "sentinel")]
             (

@@ -345,7 +345,9 @@ pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
         || name
             .get(..4)
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."))
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."));
+    #[cfg(feature = "vector")]
+    let module = module
         || [
             b"VADD".as_slice(),
             b"VCARD",

@@ -7,6 +7,7 @@ const BUILTINS: &[(&[u8], i64)] = &[
     (b"search", 81201),
     (b"timeseries", 81200),
     (b"bf", 81200),
+    #[cfg(feature = "vector")]
     (b"vectorset", 1),
 ];
 

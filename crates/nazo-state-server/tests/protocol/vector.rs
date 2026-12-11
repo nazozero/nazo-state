@@ -1,7 +1,10 @@
-use super::{Directory, Server, expect, hello};
+#[cfg(feature = "vector")]
+use super::hello;
+use super::{Directory, Server, expect};
 use nazo_state_server::resp_codec::RespVersion;
 
 #[test]
+#[cfg(feature = "vector")]
 fn vector_graph_and_member_metadata_survive_sync_and_updates() {
     let disk = Directory::new();
     let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
@@ -68,10 +71,13 @@ fn wide_requests_and_distinct_keys_preserve_pipelining() {
             expected.extend(b"$4\r\nk159\r\n");
         }
         expect(&mut s, &[&write, &get], &expected);
-        let mut add = vec![&b"VADD"[..], b"v", b"VALUES", b"128"];
-        add.extend(std::iter::repeat_n(&b"1"[..], 128));
-        add.push(b"m");
-        expect(&mut s, &[&add, &[b"VDIM", b"v"]], b":1\r\n:128\r\n");
+        #[cfg(feature = "vector")]
+        {
+            let mut add = vec![&b"VADD"[..], b"v", b"VALUES", b"128"];
+            add.extend(std::iter::repeat_n(&b"1"[..], 128));
+            add.push(b"m");
+            expect(&mut s, &[&add, &[b"VDIM", b"v"]], b":1\r\n:128\r\n");
+        }
         let mut overflow = server.connect();
         use std::io::Write;
         write!(overflow, "*{}\r\n", crate::limits::MAX_COMMAND_ARGS + 1).unwrap();

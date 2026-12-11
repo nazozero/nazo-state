@@ -8,7 +8,7 @@ type Catalog = BTreeMap<String, Vec<Value>>;
 fn catalog() -> &'static Catalog {
     static ENTRIES: OnceLock<Catalog> = OnceLock::new();
     ENTRIES.get_or_init(|| {
-        let source = include_str!("catalog.json");
+        let source = include_str!(concat!(env!("OUT_DIR"), "/command_catalog.json"));
         #[cfg(feature = "sentinel")]
         let source = if crate::sentinel::enabled() {
             include_str!("../sentinel/catalog.json")
@@ -23,7 +23,7 @@ fn documentation() -> &'static BTreeMap<String, Value> {
     // Public protocol documentation captured from the pinned Redis 8.12.0
     // distribution. Only registered commands are exposed below.
     ENTRIES.get_or_init(|| {
-        let source = include_str!("documentation.json");
+        let source = include_str!(concat!(env!("OUT_DIR"), "/command_documentation.json"));
         #[cfg(feature = "sentinel")]
         let source = if crate::sentinel::enabled() {
             include_str!("../sentinel/documentation.json")

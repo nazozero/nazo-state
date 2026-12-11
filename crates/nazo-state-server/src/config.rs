@@ -224,6 +224,7 @@ impl Config {
                         crate::database::DatabaseLimit::Sparse => b"unlimited".to_vec(),
                     },
                 ),
+                #[cfg(feature = "vector")]
                 (
                     b"vset-force-single-threaded-execution",
                     if waiters.vector_single_threaded.load(Ordering::Relaxed) {
@@ -285,6 +286,7 @@ impl Config {
             let mut indexing_name = None;
             let mut next = self.current(db);
             let mut password = None;
+            #[cfg(feature = "vector")]
             let mut vector = None;
             let mut tracking = None;
             let mut seen = BTreeSet::new();
@@ -390,6 +392,7 @@ impl Config {
                         password = Some(value.to_vec());
                         Ok(())
                     }
+                    #[cfg(feature = "vector")]
                     b"vset-force-single-threaded-execution"
                         if value.eq_ignore_ascii_case(b"yes")
                             || value.eq_ignore_ascii_case(b"no") =>
@@ -397,6 +400,7 @@ impl Config {
                         vector = Some(value.eq_ignore_ascii_case(b"yes"));
                         Ok(())
                     }
+                    #[cfg(feature = "vector")]
                     b"vset-force-single-threaded-execution" => {
                         Err("argument must be 'yes' or 'no'".to_owned())
                     }
@@ -503,6 +507,7 @@ impl Config {
                 waiters.acl.set_password(&password);
                 values.password = password;
             }
+            #[cfg(feature = "vector")]
             if let Some(enabled) = vector {
                 waiters
                     .vector_single_threaded

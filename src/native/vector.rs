@@ -5,7 +5,7 @@ mod filter;
 mod graph;
 mod snapshot;
 
-use super::{Change, Native, NativeBackend, corrupt, invalid};
+use super::{Change, MAX_VECTOR_DIMENSIONS, Native, NativeBackend, corrupt, invalid};
 pub use encoding::Quantization;
 use encoding::{Embedding, Quantization as Encoding, project};
 pub use filter::VectorFilter;
@@ -20,7 +20,6 @@ use std::{
 };
 
 const VECTOR: u8 = b'v';
-pub const MAX_VECTOR_DIMENSIONS: usize = 65536;
 const MAX_SET_BYTES: usize = 64 * 1024 * 1024;
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]

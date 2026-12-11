@@ -12,6 +12,7 @@ mod subkeys;
 mod suggestion;
 mod timeseries;
 mod topk;
+#[cfg(feature = "vector")]
 mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
     static TABLE: [[u64; 256]; 8] = {
@@ -463,6 +464,7 @@ pub(crate) fn object_at(
         "TSDB-TYPE" => timeseries::save(value, logical_key, full_snapshot, &mut out)?,
         "ReJSON-RL" => json::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
+        #[cfg(feature = "vector")]
         "vectorset" => vector::save(value, &mut out)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
@@ -618,6 +620,7 @@ fn value(
         if json::matches(id) {
             return json::load(id, s, budget);
         }
+        #[cfg(feature = "vector")]
         if vector::matches(id) {
             return vector::load(id, s, budget);
         }

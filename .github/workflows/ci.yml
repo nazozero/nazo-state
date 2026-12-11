@@ -41,6 +41,8 @@ jobs:
       - run: cargo +1.100.0 test --workspace --all-features --locked
       - name: Check the disabled Sentinel capability on real TCP connections
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp sentinel_capability_ --locked -- --test-threads=1
+      - name: Check the disabled Vector capability on TCP and embedded commands
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check

@@ -1,6 +1,7 @@
 mod search;
 mod sentinel;
 mod vector;
+mod vector_capability;
 use super::{Directory, Server, expect, frame};
 use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode};
 use std::io::{Read, Write};
@@ -335,6 +336,7 @@ fn xread_plus_returns_last_survivor_after_sync_reopen() {
 }
 
 #[test]
+#[cfg(feature = "vector")]
 fn exact_vector_search_in_both_protocols_and_after_reopening() {
     let directory = Directory::new();
     {
@@ -1822,6 +1824,7 @@ fn claim_options_commit_owner_time_count_and_cursor_together() {
 }
 
 #[test]
+#[cfg(feature = "vector")]
 fn exec_vector_reads_see_staged_writes_and_reopen() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());

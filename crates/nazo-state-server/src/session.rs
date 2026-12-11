@@ -54,6 +54,7 @@ pub(super) struct Waiters {
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
     pub(super) acl: crate::acl::Acl,
     pub(super) debugger: crate::debug::Debugger,
+    #[cfg(feature = "vector")]
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
     #[cfg(feature = "sentinel")]

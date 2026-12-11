@@ -344,10 +344,15 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MSETEX" => (Keys::CountedPairs, n >= 4),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
-        | b"HLEN" | b"HGETALL" | b"LLEN" | b"SCARD" | b"SMEMBERS" | b"ZCARD" | b"XLEN"
-        | b"VCARD" | b"VDIM" => (one, n == 2),
+        | b"HLEN" | b"HGETALL" | b"LLEN" | b"SCARD" | b"SMEMBERS" | b"ZCARD" | b"XLEN" => {
+            (one, n == 2)
+        }
+        #[cfg(feature = "vector")]
+        b"VCARD" | b"VDIM" => (one, n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
-        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" | b"VREM" => (one, n == 3),
+        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" => (one, n == 3),
+        #[cfg(feature = "vector")]
+        b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"GETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
         b"SET" | b"LPUSH" | b"RPUSH" | b"SADD" | b"SREM" | b"ZREM" | b"HDEL" | b"XDEL" => {
             (one, n >= 3)
@@ -363,13 +368,21 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"GETEX" => (one, n >= 2),
         b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
+        #[cfg(feature = "vector")]
         b"VADD" => (one, n >= 5),
+        #[cfg(feature = "vector")]
         b"VSIM" => (one, n >= 4),
+        #[cfg(feature = "vector")]
         b"VINFO" => (one, n == 2),
+        #[cfg(feature = "vector")]
         b"VGETATTR" | b"VISMEMBER" => (one, n == 3),
+        #[cfg(feature = "vector")]
         b"VSETATTR" => (one, n == 4),
+        #[cfg(feature = "vector")]
         b"VEMB" | b"VLINKS" => (one, n >= 3),
+        #[cfg(feature = "vector")]
         b"VRANDMEMBER" => (one, n >= 2),
+        #[cfg(feature = "vector")]
         b"VRANGE" => (one, n >= 4),
         b"XADD" => (one, n >= 5),
         b"XREAD" => (Keys::Streams, n >= 4),
