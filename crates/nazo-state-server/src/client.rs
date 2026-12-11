@@ -1,4 +1,6 @@
 //! Live connection records. Registration and management use cold locks.
+#[cfg(test)]
+mod clock_tests;
 pub(crate) mod monitor;
 pub(crate) mod pause;
 mod replies;
