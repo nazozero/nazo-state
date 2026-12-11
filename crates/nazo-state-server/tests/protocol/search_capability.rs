@@ -14,6 +14,18 @@ fn search_capability_inventory_matches_its_documented_module() {
         .map(|(name, _)| name.as_bytes().to_vec())
         .collect();
     assert_eq!(expected.len(), 125);
+    // The captured module also documents its two Cluster-only commands.
+    // Check their absence individually when only local Search is compiled.
+    let enabled = |name: &[u8]| {
+        cfg!(feature = "search")
+            && (cfg!(feature = "cluster")
+                || (name != b"search.clusterinfo" && name != b"search.clusterrefresh"))
+    };
+    let exposed: BTreeSet<Vec<u8>> = expected
+        .iter()
+        .filter(|name| enabled(name))
+        .cloned()
+        .collect();
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut socket = server.connect();
@@ -39,14 +51,7 @@ fn search_capability_inventory_matches_its_documented_module() {
                 name.to_ascii_lowercase()
             })
             .collect();
-        assert_eq!(
-            actual,
-            if cfg!(feature = "search") {
-                expected.clone()
-            } else {
-                BTreeSet::new()
-            }
-        );
+        assert_eq!(actual, exposed);
         for name in &expected {
             let reply = request(&mut socket, version, &[b"COMMAND", b"INFO", name]);
             let Frame::Array(rows) = decode(&reply, version, Limits::default())
@@ -57,10 +62,7 @@ fn search_capability_inventory_matches_its_documented_module() {
                 panic!("COMMAND INFO is not an array");
             };
             assert_eq!(rows.len(), 1);
-            assert_eq!(
-                matches!(&rows[0], Frame::Array(_)),
-                cfg!(feature = "search")
-            );
+            assert_eq!(matches!(&rows[0], Frame::Array(_)), enabled(name));
             let reply = request(&mut socket, version, &[b"COMMAND", b"DOCS", name]);
             let count = match decode(&reply, version, Limits::default())
                 .unwrap()
@@ -71,7 +73,7 @@ fn search_capability_inventory_matches_its_documented_module() {
                 Frame::Array(rows) => rows.len() / 2,
                 other => panic!("invalid command docs: {other:?}"),
             };
-            assert_eq!(count, usize::from(cfg!(feature = "search")));
+            assert_eq!(count, usize::from(enabled(name)));
         }
         let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
         let Frame::Array(modules) = decode(&reply, version, Limits::default())

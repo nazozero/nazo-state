@@ -44,10 +44,11 @@ fn owned(staged: &impl Engine, present: bool, expired: bool) {
 #[test]
 fn retained_catalog_overlay_delete_and_replacement_override_expired_predecessors() {
     let store = ByteStore::new(4);
+    // Retain the physical predecessor without requiring replication support.
+    store.native_set_expiry_pause(u64::MAX);
     let past = Instant::now() - Duration::from_secs(1);
     store.put(FT, b"opaque original", Some(past)).unwrap();
     store.set(DOC, BEFORE);
-    store.native_set_replica_mode(true);
     store
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
@@ -145,10 +146,10 @@ fn new_catalog_and_deadline_only_overlay_hold_ownership_without_an_initial_hint(
 #[test]
 fn existing_catalog_deadline_metadata_preserves_its_physical_row() {
     let store = ByteStore::new(4);
+    store.native_set_expiry_pause(u64::MAX);
     let past = Instant::now() - Duration::from_secs(1);
     store.set(FT, b"opaque original");
     store.set(DOC, BEFORE);
-    store.native_set_replica_mode(true);
     store
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
@@ -187,10 +188,10 @@ fn existing_catalog_deadline_metadata_preserves_its_physical_row() {
 #[test]
 fn retained_catalog_flush_then_recreation_uses_the_latest_overlay() {
     let store = ByteStore::new(4);
+    store.native_set_expiry_pause(u64::MAX);
     let past = Instant::now() - Duration::from_secs(1);
     store.put(FT, b"opaque original", Some(past)).unwrap();
     store.set(DOC, BEFORE);
-    store.native_set_replica_mode(true);
     store
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
