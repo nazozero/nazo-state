@@ -57,6 +57,7 @@ pub(crate) fn catalog_command(name: &[u8]) -> bool {
     .any(|command| name.eq_ignore_ascii_case(command))
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) fn command(name: &[u8]) -> bool {
     catalog_command(name) || query::command(name)
 }

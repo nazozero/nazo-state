@@ -2,6 +2,7 @@
 //! remote response length nor a declared RESP size can grow without a bound.
 #[cfg(feature = "cluster")]
 use crate::resp_codec::RespVersion;
+#[cfg(feature = "cluster")]
 use crate::{
     resp,
     resp_codec::{self, Frame},
@@ -13,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(feature = "cluster")]
 pub(crate) fn limits() -> resp_codec::Limits {
     resp_codec::Limits {
         max_frame: resp::MAX_FRAME,

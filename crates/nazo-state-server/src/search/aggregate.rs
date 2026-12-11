@@ -27,6 +27,7 @@ pub(super) type Values = Vec<(Vec<u8>, Value<'static>)>;
 #[derive(Clone, Copy)]
 enum Source<'a> {
     Local(&'a SearchMatch<'a>),
+    #[cfg(feature = "cluster")]
     Remote(usize),
     Group,
 }
@@ -403,6 +404,7 @@ pub(super) struct Seed<'a> {
 pub(super) enum Input {
     Documents,
     Fused,
+    #[cfg(feature = "cluster")]
     Distributed {
         candidates: Option<usize>,
         modern: bool,
@@ -546,11 +548,17 @@ fn pipeline(
         settings,
         dialect,
     } = options;
+    #[cfg(feature = "cluster")]
     let distributed = matches!(input, Input::Distributed { .. });
+    #[cfg(not(feature = "cluster"))]
+    let distributed = false;
+    #[cfg(feature = "cluster")]
     let candidates = match input {
         Input::Distributed { candidates, .. } => candidates,
         _ => None,
     };
+    #[cfg(not(feature = "cluster"))]
+    let candidates: Option<usize> = None;
     let mut materialized = input == Input::Fused || candidates.is_some();
     let mut grouped = false;
     for step in &steps {
@@ -615,9 +623,12 @@ fn pipeline(
                             available.insert(name.to_vec());
                             loaded_names.insert(name.to_vec());
                         }
-                    } else if matches!(row.source, Source::Remote(_)) {
-                        available.extend(row.visible.iter().cloned());
-                        loaded_names.extend(row.visible.iter().cloned());
+                    } else {
+                        #[cfg(feature = "cluster")]
+                        if matches!(row.source, Source::Remote(_)) {
+                            available.extend(row.visible.iter().cloned());
+                            loaded_names.extend(row.visible.iter().cloned());
+                        }
                     }
                     selected.push(row);
                 }
@@ -638,6 +649,7 @@ fn pipeline(
                 for row in &mut rows {
                     // A distributed projection is exposed before any implicit
                     // inputs, but explicitly loaded fields retain their slots.
+                    #[cfg(feature = "cluster")]
                     if matches!(row.source, Source::Remote(_))
                         && !row.visible.iter().any(|key| key == name)
                     {
@@ -787,6 +799,7 @@ fn pipeline(
             Step::Sort(keys, max) => {
                 // RESP3 counts the entries returned by each shard's sorted
                 // page. Prior grouping or KNN has already combined the rows.
+                #[cfg(feature = "cluster")]
                 if !materialized
                     && matches!(input, Input::Distributed { modern: true, .. })
                     && let Some(Step::Limit(offset, count)) = steps.peek()

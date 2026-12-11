@@ -4,10 +4,15 @@
 use super::*;
 use crate::{
     engine::Engine,
+    search::{config::Settings, loader},
+    search_cluster::query::encode_value,
+};
+#[cfg(feature = "cluster")]
+use crate::{
     resp::Args,
     resp_codec::{Decoder, Frame},
-    search::{Catalog, config::Settings, cursor, loader, missing, permitted},
-    search_cluster::query::{decode_value, encode_value},
+    search::{Catalog, cursor, missing, permitted},
+    search_cluster::query::decode_value,
 };
 use nazo_state::DatabaseId;
 use std::time::Instant;
@@ -116,6 +121,7 @@ pub(in crate::search) fn shard(
     Ok(())
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) struct Plan {
     name: Vec<u8>,
     instance: (u64, u64),
@@ -129,6 +135,7 @@ pub(crate) struct Plan {
     label: Vec<u8>,
 }
 
+#[cfg(feature = "cluster")]
 impl Plan {
     pub(crate) fn new(catalog: &Catalog, db: &impl Engine, args: Args<'_>) -> io::Result<Self> {
         if args.len() < 3 {

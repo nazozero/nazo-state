@@ -3,19 +3,21 @@
 #[cfg(feature = "cluster")]
 use super::{Budget, Coordinator, Outcome, Progress, Waiters};
 #[cfg(feature = "cluster")]
+use crate::resp_codec::{self, Frame};
+#[cfg(feature = "cluster")]
 use crate::{engine::Engine, resp::Args};
-use crate::{
-    resp,
-    resp_codec::{self, Frame, RespVersion},
-};
-use nazo_state::native::search::expression::{DualValue, Value};
-use std::{borrow::Cow, cmp::Ordering, io, ops::Range, time::Instant};
+use crate::{resp, resp_codec::RespVersion};
+#[cfg(feature = "cluster")]
+use nazo_state::native::search::expression::DualValue;
+use nazo_state::native::search::expression::Value;
+use std::{io, time::Instant};
 
 #[cfg(feature = "cluster")]
-use std::{sync::Mutex, time::Duration};
+use std::{borrow::Cow, cmp::Ordering, ops::Range, sync::Mutex, time::Duration};
 
 #[cfg(feature = "cluster")]
 pub(crate) const LOCAL: &[u8] = b"_FT._QUERY";
+#[cfg(feature = "cluster")]
 pub(crate) fn command(name: &[u8]) -> bool {
     name.eq_ignore_ascii_case(b"FT.SEARCH") || name.eq_ignore_ascii_case(b"FT.AGGREGATE")
 }
@@ -28,6 +30,7 @@ pub(crate) struct Shape {
     pub(crate) with_sortkeys: bool,
     pub(crate) expand: bool,
 }
+#[cfg(feature = "cluster")]
 pub(crate) struct Plan {
     pub(crate) version: RespVersion,
     pub(crate) shape: Shape,
@@ -38,6 +41,7 @@ pub(crate) struct Plan {
     pub(crate) k: Option<usize>,
     pub(crate) sort_distance: bool,
 }
+#[cfg(feature = "cluster")]
 pub(crate) struct Hit {
     pub(crate) name: Vec<u8>,
     pub(crate) score: f64,
@@ -50,10 +54,13 @@ pub(crate) struct Batch {
     pub(crate) prefix_limited: bool,
     pub(crate) timed_out: bool,
     pub(crate) deadline: Option<Instant>,
+    #[cfg(feature = "cluster")]
     pub(crate) hits: Vec<Hit>,
     // Only KNN with a separate final ranking requires two independent keys.
     // Ordinary searches and explicit distance sorts carry no extra column.
+    #[cfg(feature = "cluster")]
     pub(crate) distances: Vec<f64>,
+    #[cfg(feature = "cluster")]
     pub(crate) wire: Vec<u8>,
 }
 fn invalid(message: &str) -> io::Error {
@@ -128,6 +135,7 @@ impl Shape {
     }
 }
 
+#[cfg(feature = "cluster")]
 fn compare(a: &Hit, b: &Hit, desc: Option<bool>) -> io::Result<Ordering> {
     let Some(desc) = desc else {
         return Ok(b
@@ -144,6 +152,7 @@ fn compare(a: &Hit, b: &Hit, desc: Option<bool>) -> io::Result<Ordering> {
     .then_with(|| a.name.cmp(&b.name));
     Ok(if desc { ordering.reverse() } else { ordering })
 }
+#[cfg(feature = "cluster")]
 impl Plan {
     fn render(&self, batches: &[Batch]) -> io::Result<Vec<u8>> {
         let mut candidates = batches
@@ -225,6 +234,7 @@ impl Plan {
     }
 }
 
+#[cfg(feature = "cluster")]
 impl Batch {
     pub(crate) fn encode(&self, out: &mut Vec<u8>) -> io::Result<()> {
         array(out, 3);
@@ -378,6 +388,7 @@ pub(crate) fn encode_value(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<(
     }
     space(out)
 }
+#[cfg(feature = "cluster")]
 pub(crate) fn decode_value(frame: Frame<'_>) -> io::Result<Value<'static>> {
     let bad = || invalid("ERR invalid Search sort value");
     let Frame::Array(mut pair) = frame else {

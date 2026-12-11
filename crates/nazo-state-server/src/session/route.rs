@@ -184,11 +184,12 @@ mod tests {
                     "time series {verb:?}"
                 );
                 #[cfg(feature = "search")]
-                assert_eq!(
-                    route == Route::Search,
-                    crate::search::is_command(verb) || crate::search_cluster::command(verb),
-                    "search {verb:?}"
-                );
+                {
+                    let search = crate::search::is_command(verb);
+                    #[cfg(feature = "cluster")]
+                    let search = search || crate::search_cluster::command(verb);
+                    assert_eq!(route == Route::Search, search, "search {verb:?}");
+                }
                 assert_eq!(
                     route == Route::Blocking,
                     crate::blocking_list::is_command(verb)

@@ -24,6 +24,7 @@ enum Scalar {
 }
 enum Operation<'a> {
     Count,
+    #[cfg(feature = "cluster")]
     DistributedSum {
         key: &'a [u8],
         average: bool,
@@ -181,6 +182,7 @@ impl<'a> Reducer<'a> {
         }
         Ok(Self { operation, alias })
     }
+    #[cfg(feature = "cluster")]
     pub(super) fn prepare_distributed(reducers: &mut [Self]) -> io::Result<()> {
         if !reducers.iter().all(|r| {
             matches!(
@@ -229,6 +231,7 @@ impl<'a> Reducer<'a> {
     pub(super) fn keys(&self) -> Vec<&'a [u8]> {
         match &self.operation {
             Operation::Count => Vec::new(),
+            #[cfg(feature = "cluster")]
             Operation::DistributedSum { key, .. } => vec![key],
             Operation::Scalar(_, key)
             | Operation::Quantile(key, _, _)
@@ -247,6 +250,7 @@ impl<'a> Reducer<'a> {
     pub(super) fn apply(&self, rows: &[Row<'_>], budget: &mut usize) -> io::Result<Value<'static>> {
         Ok(match &self.operation {
             Operation::Count => Value::Number(rows.len() as f64),
+            #[cfg(feature = "cluster")]
             Operation::DistributedSum { key, average } => {
                 // Before a global ordering stage, each group's rows remain
                 // contiguous per shard. An empty local sum is NaN. The

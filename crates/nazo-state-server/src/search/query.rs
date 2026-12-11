@@ -1114,6 +1114,7 @@ fn execute_mode(
         .as_ref()
         .filter(|vector| vector.range.is_none())
         .map(|vector| vector.count);
+    #[cfg(feature = "cluster")]
     let sort_distance = !label.is_empty() && opt.sort.is_some_and(|(by, _)| by == label);
     if let Some(batch) = shard.as_deref_mut() {
         let page = opt
@@ -1129,8 +1130,11 @@ fn execute_mode(
         if let Some(deadline) = batch.deadline {
             opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
         }
-        batch.hits.clear();
-        batch.distances.clear();
+        #[cfg(feature = "cluster")]
+        {
+            batch.hits.clear();
+            batch.distances.clear();
+        }
         batch.total = 0;
     }
     let vector_order = knn.is_some();
@@ -1376,6 +1380,7 @@ fn execute_mode(
     let modern = v == RespVersion::Resp3;
     reply_shape(&opt).header(out, v, count, total);
     for (hit, fields) in hits {
+        #[cfg(feature = "cluster")]
         let captured = clustered.then(|| {
             (
                 hit.name.to_vec(),
@@ -1387,6 +1392,7 @@ fn execute_mode(
                 },
             )
         });
+        #[cfg(feature = "cluster")]
         let row_start = out.len();
         if modern {
             header(
@@ -1491,6 +1497,7 @@ fn execute_mode(
         if modern {
             out.extend_from_slice(b"+values\r\n*0\r\n");
         }
+        #[cfg(feature = "cluster")]
         if let Some((name, score, sort)) = captured {
             let batch = shard.as_deref_mut().unwrap();
             if k.is_some() && !sort_distance {
