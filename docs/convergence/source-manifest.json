@@ -662,8 +662,8 @@
       "sha256": "81f03b31a8bce066298819a0e628c2b2d616d59d884a1e132448f3f38c4ea857"
     },
     "crates/nazo-state-server/src/client/tracking.rs": {
-      "bytes": 44021,
-      "sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
+      "bytes": 44290,
+      "sha256": "9baf992bdb090c8e5103ad480eda42e3e24b4b5072fb925c4d8fde384bdafaea"
     },
     "crates/nazo-state-server/src/cluster.rs": {
       "bytes": 54729,
@@ -7126,12 +7126,12 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-d-eager-modules/README.md": {
-      "bytes": 4123,
-      "sha256": "70449f85b0833044eb0c880b9d9f82e6435d6896d4b2551ba8c16ebf27085083"
+      "bytes": 4508,
+      "sha256": "dad43219827b80e359b08a9343c139db9a846ecf3e4b1ca322b20c6db83501f3"
     },
     "research/pr158-session-d-eager-modules/source-equivalence.json": {
-      "bytes": 13109,
-      "sha256": "e1758ea3fad26a7cb588b9958123476220a50e4f7f9618720bd584cc6624efad"
+      "bytes": 13364,
+      "sha256": "770e903a20c9b8c8d2c8cac09e7666e87f48e1d388991606efa84dd157d00377"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

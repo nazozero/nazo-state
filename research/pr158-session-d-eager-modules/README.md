@@ -31,6 +31,12 @@ four-attribute reactor transformation and the minimal binding transformation.
 The other ported files are checked against the reviewed feature-plus-closure
 source. These are source identity checks, not execution results.
 
+A small follow-up removes three no-Lua `let _budget = ();` bindings in common
+tracking. The existing unit payload is returned directly where required;
+Lua reservation creation, transfer and Drop order are unchanged. This avoids
+leaving meaningless unit bindings for the new strict no-Lua lint gate, rather
+than suppressing that gate. No Clippy execution is claimed before the runner.
+
 ## Disabled capability and remaining-state closure
 
 Without `lua`, optional interpreter/library dependencies, script/function

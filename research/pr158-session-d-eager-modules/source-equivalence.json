@@ -1,4 +1,12 @@
 {
+  "additional_no_lua_closure": [
+    {
+      "candidate_sha256": "9baf992bdb090c8e5103ad480eda42e3e24b4b5072fb925c4d8fde384bdafaea",
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "relation": "no-Lua uses existing unit payload directly at construction and return; deletes three pointless unit bindings; Lua reservation and drop sequence unchanged",
+      "reviewed_feature_closure_sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
+    }
+  ],
   "base": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
   "base_tree": "6aec8fca23167050ed9e47081036cecf6eaaad24",
   "closure_source": "191815e8636a515e9ae0ba0d1635883df9f68cf0",
@@ -66,11 +74,6 @@
       "path": "crates/nazo-state-server/src/client/pause.rs",
       "relation": "byte-identical to original feature plus closure source",
       "sha256": "99266d83dab220c457bb6d8db48aad01d746698831b2663aea23361b3cfd5d29"
-    },
-    {
-      "path": "crates/nazo-state-server/src/client/tracking.rs",
-      "relation": "byte-identical to original feature plus closure source",
-      "sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
     },
     {
       "path": "crates/nazo-state-server/src/cluster.rs",

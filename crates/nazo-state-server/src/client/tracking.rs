@@ -175,8 +175,6 @@ pub(crate) fn prepare_change(key: &[u8], physical: bool) -> Change {
         }
         #[cfg(feature = "lua")]
         let _budget = event_budget(key.len().saturating_add(2 * std::mem::size_of::<usize>()));
-        #[cfg(not(feature = "lua"))]
-        let _budget = ();
         log.events.reserve(1);
         #[cfg(feature = "lua")]
         log.budgets.reserve(1);
@@ -185,7 +183,14 @@ pub(crate) fn prepare_change(key: &[u8], physical: bool) -> Change {
         } else {
             Event::Write(Arc::from(key), ORIGIN.get())
         };
-        Change(Some((event, _budget)))
+        #[cfg(feature = "lua")]
+        {
+            Change(Some((event, _budget)))
+        }
+        #[cfg(not(feature = "lua"))]
+        {
+            Change(Some((event, ())))
+        }
     })
 }
 impl Change {
@@ -208,8 +213,6 @@ pub(crate) fn flushed() {
         {
             #[cfg(feature = "lua")]
             let _budget = event_budget(0);
-            #[cfg(not(feature = "lua"))]
-            let _budget = ();
             log.events.push(Event::Flush);
             #[cfg(feature = "lua")]
             log.budgets.push(_budget);
@@ -282,7 +285,14 @@ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
             return Read(Reading::None);
         };
         if staged && current.atomic.is_some() {
-            return Read(Reading::Staged(keys, _budget));
+            #[cfg(feature = "lua")]
+            {
+                return Read(Reading::Staged(keys, _budget));
+            }
+            #[cfg(not(feature = "lua"))]
+            {
+                return Read(Reading::Staged(keys, ()));
+            }
         }
         current.hub.begin_read(current.record.id, keys)
     })
@@ -316,12 +326,17 @@ fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, LuaBudget)> {
         .saturating_add(raw.len().saturating_mul(4 * std::mem::size_of::<Key>()));
     #[cfg(feature = "lua")]
     let _budget = event_budget(payload);
-    #[cfg(not(feature = "lua"))]
-    let _budget = ();
     let mut keys: Vec<Key> = raw.into_iter().map(|(key, _)| Arc::from(key)).collect();
     keys.sort_unstable();
     keys.dedup();
-    Some((keys, _budget))
+    #[cfg(feature = "lua")]
+    {
+        Some((keys, _budget))
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        Some((keys, ()))
+    }
 }
 impl Read {
     pub(crate) fn finish(mut self, success: bool) {
