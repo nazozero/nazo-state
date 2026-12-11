@@ -7109,6 +7109,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-e-20261211/vector/README.md": {
+      "bytes": 2237,
+      "sha256": "301d2bc4532d00d87104494fe715ca4daa80c9e8046ff942d226637eff5b963f"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8670,8 +8674,8 @@
       "sha256": "75db4c0984aa4339c5e894058db8ed4d4c048c2b7e5d9079766fcc661bdb4b39"
     },
     "src/native/vector.rs": {
-      "bytes": 27101,
-      "sha256": "52847ce34f806230b01d6f998c40f47b23d5ad6781c867cd47fc6703472ddb48"
+      "bytes": 27204,
+      "sha256": "a34e47e9d715401302addae2a92cc45e59f0f01b270a651b6fd2a83fd8759723"
     },
     "src/native/vector/encoding.rs": {
       "bytes": 5817,

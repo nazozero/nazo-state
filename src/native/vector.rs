@@ -602,8 +602,8 @@ impl<B: NativeBackend> Native<B> {
                 return Ok(Some(Vec::new()));
             }
             let mut best = BinaryHeap::new();
-            let mut collect = |id: usize, rank: u32| -> io::Result<()> {
-                let row = v.row(id)?;
+            let mut collect = |id: usize, row, rank: u32| -> io::Result<()> {
+                let row: graph::Row<'_> = row;
                 let distance = if c.metric == GraphMetric::Cosine {
                     let bits = if rank & (1 << 31) == 0 {
                         !rank
@@ -633,7 +633,9 @@ impl<B: NativeBackend> Native<B> {
             };
             if opt.truth {
                 for id in 0..v.count {
-                    collect(id, c.rank(&q, &v.row(id)?.embedding))?;
+                    let row = v.row(id)?;
+                    let rank = c.rank(&q, &row.embedding);
+                    collect(id, row, rank)?;
                 }
             } else {
                 let entry = v.descend(&q, 0)?;
@@ -649,7 +651,7 @@ impl<B: NativeBackend> Native<B> {
                     v.search(&q, entry, 0, ef)?
                 };
                 for (rank, id) in candidates {
-                    collect(id, rank)?;
+                    collect(id, v.row(id)?, rank)?;
                 }
             }
             let hits = best
