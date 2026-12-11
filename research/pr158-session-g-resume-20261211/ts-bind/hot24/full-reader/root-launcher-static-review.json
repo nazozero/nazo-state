@@ -1,0 +1,18 @@
+{
+  "actual_original_data_read": false,
+  "at_utc": "2026-12-11T19:59:45.600302+00:00",
+  "guards": [
+    "exclusive output paths",
+    "all fixed reader/dependency hashes before original reader spawn",
+    "root-supplied metadata byte hashes",
+    "CPU6-8",
+    "no lazy Git fetch",
+    "capture first stdout/stderr/result/exit",
+    "no automatic retry"
+  ],
+  "launcher_sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699",
+  "published_semantic_reader": "093aa7f628523065bcfc16f678f722653498c97e",
+  "remaining_static_blockers": [],
+  "scientific_rules_changed": false,
+  "scope": "Root complete static reading of the one-shot launcher and its plan;no artifact reader,product or model execution."
+}

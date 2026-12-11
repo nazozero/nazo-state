@@ -1,0 +1,50 @@
+{
+  "argv_template": [
+    "taskset",
+    "-c",
+    "6-8",
+    "python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_original_first.py",
+    "--download-receipt",
+    "ROOT_SUPPLIED_PATH",
+    "--download-sha256",
+    "ROOT_SUPPLIED_SHA256",
+    "--api-metadata",
+    "ROOT_SUPPLIED_PATH",
+    "--api-sha256",
+    "ROOT_SUPPLIED_SHA256"
+  ],
+  "at_utc": "2026-12-11T19:53:54.039060+00:00",
+  "automatic_retry": false,
+  "freeze_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
+  "launcher": {
+    "bytes": 7433,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_original_first.py",
+    "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699"
+  },
+  "launcher_guard_scope": "fixed CPU affinity, exact published code/dependencies, metadata bytes and exclusive output; does not interpret or alter any scientific gate",
+  "models_executed": false,
+  "original_archive_read": false,
+  "output_existing_now": false,
+  "product_executed": false,
+  "reader_executed": false,
+  "reader_published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+  "reader_published_tree": "e19014250615e8341447cb3c498ad2f22afba62b",
+  "schema": "session-g.ts-hot.actual-first-audit-launch-plan.v1",
+  "source_availability": {
+    "bytes": 8544,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/original-first-source-availability.json",
+    "sha256": "ef0ff30afb0ab3e8f8d95f5ea7e32b70ccaf1375df710c220260c7264cc0d170"
+  },
+  "source_availability_scope": "2722 cached blob bodies not rehashed; 29 needed uncached blobs and nine helper expressions are present by native Git type/size only; no new source digest/cache produced",
+  "unique_outputs": {
+    "completion.json": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/completion.json",
+    "launch.json": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/launch.json",
+    "report.json": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+    "source-digests.json": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+    "stderr.log": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stderr.log",
+    "stdout.log": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stdout.log"
+  },
+  "waiting_for": "root unique original download receipt and GitHub artifact API metadata, both exact SHA256, plus explicit first actual audit authorization",
+  "wrapper_failures": "all initial errors/timeout/return code saved, no overwrite; reader report may be incomplete if the reader did not reach its final serializer"
+}

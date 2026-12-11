@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T19:50:30.749130+00:00
+更新时间：2026-12-11T19:59:45.600302+00:00
 
 ## 身份与结果边界
 
@@ -122,3 +122,9 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 原审查缺口（多余成功命令、编译参数形式/末次值、build进程组/CPU和生命周期、全观测族隔离、WAL/退出/重开/capture时序）已闭合。仅必要HLL18/TWA25/execution17聚焦模型各首次通过；旧广模型失败、snapshot夹具KeyError及无效旧负例保留，不改称通过；旧版本用原freeze+可逆精确diff重建。最终HLL审查d00c2f38、TWA审查b6e481b4；TWA的producer作者边界已披露。这些全是读者静审/纯模型，不是产品结果。
 
 19:49:01UTC原run48856166807仍执行中；此冻结发布前未读取第三轮ZIP/性能数据。下一步仅下载一次原artifact、用预先公开读者首次完整审计，保留首report/log/失败前缀。完整检查包括实际8逻辑ELF角色、全源码/真实compiler、四组untimed Native、三次untimed网络捕获、完整RESP/样本/DUMP、真实SIGKILL和原目录重开、全角色CPU/PSS与六对AA/AB。成功时被删除的WAL实体不能重hash，只验证原hash/stat/ACK后重开链；不宣称断电一致性或每个计时网络字节都已单独归档。
+
+## 首审启动与环境接续
+
+完整读者093aa7f已先行公开。一次性launcher d3bebf62及计划/源可用性收据随本提交保存：2722缓存blob不重hash，29必要新blob及9helper本地type/size存在，未fetch；只AST/静态核过launcher，没有调用读者、模型或第三轮原件。唯一首审输出为g-results/ts-bind-hot-original-first，必须保留首launch/completion/stdout/stderr/report/cache，不自动重试。
+
+19:58:29UTC原run48856166807仍在冻结24格步骤中。接收前发现共享盘空间紧张，已仅移除G已闭合Cargo cache中424个非执行rlib/rmeta/d，回收577,581,056B，35个ELF全部原位保留；完整cache删除因未匹配一个ELF而在删除前中止。当前约2GiB可用，原源码、raw、原CI包、已保存证据均未动；未稀疏化或迁移任何worktree。完整清理清单留外部文件，仅小摘要及SHA见environment-management.json。

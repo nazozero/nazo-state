@@ -7242,20 +7242,24 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 21227,
-      "sha256": "77ec78975b833d41e066f32beb3f9dfd6780418f97668e04682e9547c696085c"
+      "bytes": 22157,
+      "sha256": "d88ded4aca9e563d986627e096e9051c026f2a59188cc4d3a859b63ea2f2c7ec"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 5007,
-      "sha256": "c8623c0cbbbfe05f5c5445064d35e5a684c9a9b54f23d00d89a23310615c3eda"
+      "bytes": 5773,
+      "sha256": "7f49d3c59435a998351a62618513aac4e66b2c647a32fef8bea8d26f5715158c"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
       "sha256": "65d2c4dcee922eec61ef03f3456ee7c35d0fcdaf3518a1540d4e493bece7ed77"
+    },
+    "research/pr158-session-g-resume-20261211/environment-management.json": {
+      "bytes": 1266,
+      "sha256": "517b0aa9850544406b2a2c65eae72b9a8deda83fab07542ba8723d8692cbf49f"
     },
     "research/pr158-session-g-resume-20261211/external-evidence.json": {
       "bytes": 743,
@@ -7709,9 +7713,21 @@
       "bytes": 32265,
       "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
     },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/launch_original_first.py": {
+      "bytes": 7433,
+      "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699"
+    },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/lifetime-models-first.json": {
       "bytes": 14363,
       "sha256": "7c2f03053141644d3bd0c19c1af20e29e1d87713dd6555eefdd58c0c6e892d01"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/original-first-launch-plan.json": {
+      "bytes": 2763,
+      "sha256": "44f1ae696cff9144495d5273aa83ae0da4276ffbb82ec81114fd0ae413ecc22d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/original-first-source-availability.json": {
+      "bytes": 8544,
+      "sha256": "ef0ff30afb0ab3e8f8d95f5ea7e32b70ccaf1375df710c220260c7264cc0d170"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/outer-delivery-v2.json": {
       "bytes": 10927,
@@ -7756,6 +7772,10 @@
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/outer-review-v1-to-v2.diff": {
       "bytes": 24235,
       "sha256": "038a4b7c81da3d08a1093bce54bdfda829ee498b1c679bff8edf756250b66c31"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/root-launcher-static-review.json": {
+      "bytes": 726,
+      "sha256": "502c87dfe59656ba892c15e3bcd1d983846296f324d822146c81fee922207760"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/source-guard-models-first-invocation.json": {
       "bytes": 1430,

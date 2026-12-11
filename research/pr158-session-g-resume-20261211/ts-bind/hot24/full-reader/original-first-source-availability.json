@@ -1,0 +1,275 @@
+{
+  "alternate": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+  "at_utc": "2026-12-11T19:53:05.922130+00:00",
+  "cached_blobs_not_rehashed": 2722,
+  "checked_type_size_only": [
+    {
+      "bytes": 278,
+      "oid": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+      "query": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+      "type": "commit"
+    },
+    {
+      "bytes": 275,
+      "oid": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+      "query": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+      "type": "commit"
+    },
+    {
+      "bytes": 273,
+      "oid": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "query": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "type": "commit"
+    },
+    {
+      "bytes": 275,
+      "oid": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "query": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "type": "commit"
+    },
+    {
+      "bytes": 3354,
+      "oid": "0b3690a4d43f64f4c53a3213ce832eb97278f31e",
+      "query": "0b3690a4d43f64f4c53a3213ce832eb97278f31e",
+      "type": "blob"
+    },
+    {
+      "bytes": 9085,
+      "oid": "0dc62f0bdab67f12a344bb8aaaafa9963883cd0e",
+      "query": "0dc62f0bdab67f12a344bb8aaaafa9963883cd0e",
+      "type": "blob"
+    },
+    {
+      "bytes": 3919,
+      "oid": "161414e4b522a7347d32785d4e7e5ecd6715e828",
+      "query": "161414e4b522a7347d32785d4e7e5ecd6715e828",
+      "type": "blob"
+    },
+    {
+      "bytes": 87,
+      "oid": "2a62d54055d313959a18b3fcfa70b1e66f57d3ed",
+      "query": "2a62d54055d313959a18b3fcfa70b1e66f57d3ed",
+      "type": "blob"
+    },
+    {
+      "bytes": 1919,
+      "oid": "3155a3055ae8c9e3ff29ffa37cffb1afd9c1e609",
+      "query": "3155a3055ae8c9e3ff29ffa37cffb1afd9c1e609",
+      "type": "blob"
+    },
+    {
+      "bytes": 703,
+      "oid": "3a68158c820cf04534d61e352e9e4fadbf2f04b7",
+      "query": "3a68158c820cf04534d61e352e9e4fadbf2f04b7",
+      "type": "blob"
+    },
+    {
+      "bytes": 1991,
+      "oid": "3c14c8ea9b88dae4272c7d0a86869bfb14e96279",
+      "query": "3c14c8ea9b88dae4272c7d0a86869bfb14e96279",
+      "type": "blob"
+    },
+    {
+      "bytes": 5688,
+      "oid": "45e628f9e1c62b8d7b3c9db66b3f29a4c6b7c42e",
+      "query": "45e628f9e1c62b8d7b3c9db66b3f29a4c6b7c42e",
+      "type": "blob"
+    },
+    {
+      "bytes": 1867,
+      "oid": "7e30492f4b2eea24b81758925691df4fed73113c",
+      "query": "7e30492f4b2eea24b81758925691df4fed73113c",
+      "type": "blob"
+    },
+    {
+      "bytes": 603,
+      "oid": "8c54457195a9b3b8cb2050b585aa40d601edb9fe",
+      "query": "8c54457195a9b3b8cb2050b585aa40d601edb9fe",
+      "type": "blob"
+    },
+    {
+      "bytes": 5810,
+      "oid": "9481a4493231470380ee2777e2de4ddee29b86f9",
+      "query": "9481a4493231470380ee2777e2de4ddee29b86f9",
+      "type": "blob"
+    },
+    {
+      "bytes": 483165,
+      "oid": "9721ef98488ca3459990c8cc60da44d094e792cb",
+      "query": "9721ef98488ca3459990c8cc60da44d094e792cb",
+      "type": "blob"
+    },
+    {
+      "bytes": 683,
+      "oid": "a630a3a12a496e7d51a548eeea35e1e0fc9d0d12",
+      "query": "a630a3a12a496e7d51a548eeea35e1e0fc9d0d12",
+      "type": "blob"
+    },
+    {
+      "bytes": 577,
+      "oid": "a6e5f17adf533fe21b134a897e1e197b16ad6a04",
+      "query": "a6e5f17adf533fe21b134a897e1e197b16ad6a04",
+      "type": "blob"
+    },
+    {
+      "bytes": 8742,
+      "oid": "a73a10dc24ce2b8b422fc2d49b62f3d52a7d2592",
+      "query": "a73a10dc24ce2b8b422fc2d49b62f3d52a7d2592",
+      "type": "blob"
+    },
+    {
+      "bytes": 1489,
+      "oid": "b4aeb462a4230b1543a60de3f1e509c6c2b31b04",
+      "query": "b4aeb462a4230b1543a60de3f1e509c6c2b31b04",
+      "type": "blob"
+    },
+    {
+      "bytes": 5659,
+      "oid": "b57963b144b9b7bcffc06674e9468bfd15e55138",
+      "query": "b57963b144b9b7bcffc06674e9468bfd15e55138",
+      "type": "blob"
+    },
+    {
+      "bytes": 1671,
+      "oid": "c05f1ce14dd27278f1be1aaf80331a37749212b2",
+      "query": "c05f1ce14dd27278f1be1aaf80331a37749212b2",
+      "type": "blob"
+    },
+    {
+      "bytes": 483165,
+      "oid": "c12aab9cffd704ec748b488abcdcdce1d7ce86af",
+      "query": "c12aab9cffd704ec748b488abcdcdce1d7ce86af",
+      "type": "blob"
+    },
+    {
+      "bytes": 3611,
+      "oid": "cff022e3054597388974f44bef6eb69b4f19c789",
+      "query": "cff022e3054597388974f44bef6eb69b4f19c789",
+      "type": "blob"
+    },
+    {
+      "bytes": 17959,
+      "oid": "d87c0d2dc5ed31d65b0ac61f49d155d083996ae9",
+      "query": "d87c0d2dc5ed31d65b0ac61f49d155d083996ae9",
+      "type": "blob"
+    },
+    {
+      "bytes": 505,
+      "oid": "da229fa87cd31cedda0cd16b9b960c50bd7287d1",
+      "query": "da229fa87cd31cedda0cd16b9b960c50bd7287d1",
+      "type": "blob"
+    },
+    {
+      "bytes": 3284,
+      "oid": "dc1f221e561aa57be27f6f96c84599d4295adefc",
+      "query": "dc1f221e561aa57be27f6f96c84599d4295adefc",
+      "type": "blob"
+    },
+    {
+      "bytes": 768,
+      "oid": "df30cf44aad3ae992877cb53e7ab1f501fa77f27",
+      "query": "df30cf44aad3ae992877cb53e7ab1f501fa77f27",
+      "type": "blob"
+    },
+    {
+      "bytes": 6185,
+      "oid": "df611bc8ef7678c7f633e7d93d2c887a8374cca1",
+      "query": "df611bc8ef7678c7f633e7d93d2c887a8374cca1",
+      "type": "blob"
+    },
+    {
+      "bytes": 2576,
+      "oid": "eed9affbea77c584ce845ea49f79fa68e08c6432",
+      "query": "eed9affbea77c584ce845ea49f79fa68e08c6432",
+      "type": "blob"
+    },
+    {
+      "bytes": 6997,
+      "oid": "f0f3d58ea255de9b67e9440c206088aa21ba3d6e",
+      "query": "f0f3d58ea255de9b67e9440c206088aa21ba3d6e",
+      "type": "blob"
+    },
+    {
+      "bytes": 3831,
+      "oid": "f94b1f97a81e2d741dfe33af815c1df5b8ccb4ea",
+      "query": "f94b1f97a81e2d741dfe33af815c1df5b8ccb4ea",
+      "type": "blob"
+    },
+    {
+      "bytes": 17654,
+      "oid": "fb13edce4e8e3c9507ea5934d6e6c462faf3b4ad",
+      "query": "fb13edce4e8e3c9507ea5934d6e6c462faf3b4ad",
+      "type": "blob"
+    },
+    {
+      "bytes": 926,
+      "oid": "b2c7785f6c02727eba77e01846471e19eec7dd8b",
+      "query": "4a2befe954171448f301977b6ca7b74d7938fdfa:research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 17392,
+      "oid": "9facd4df68c57dd18a64f84ad345cd9fd7798eb1",
+      "query": "4a2befe954171448f301977b6ca7b74d7938fdfa:research/pr158-session-g/ts-bind-study-20261211/study.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 18946,
+      "oid": "96a88a8239bea76cdc57cd2222bf56ba477221f7",
+      "query": "c847e20f48c6efda07362f6c823f10a352cf8e9f:tools/redis_compat/pr158_native_ts/compatibility.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 6964,
+      "oid": "a18c683a795bc1a3f8af46dc98c2755ae79ac806",
+      "query": "c847e20f48c6efda07362f6c823f10a352cf8e9f:tools/redis_compat/pr158_native_ts/driver.rs",
+      "type": "blob"
+    },
+    {
+      "bytes": 44831,
+      "oid": "4024ba763b55945bf5d82f27128543e6fee6113c",
+      "query": "c847e20f48c6efda07362f6c823f10a352cf8e9f:tools/redis_compat/pr158_native_ts/run.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 4088,
+      "oid": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "query": "c847e20f48c6efda07362f6c823f10a352cf8e9f:tools/redis_compat/wire.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 19703,
+      "oid": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "query": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16:tools/redis_compat/pr158_performance/run.py",
+      "type": "blob"
+    },
+    {
+      "bytes": 39576,
+      "oid": "e23e428d51bd705943058085edf8a2bf11cd9eb9",
+      "query": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16:tools/redis_compat/pr158_session_g/driver.rs",
+      "type": "blob"
+    },
+    {
+      "bytes": 20071,
+      "oid": "ccecee43b29ca7c0eea1ca3f982abf3f7f27418d",
+      "query": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16:tools/redis_compat/pr158_session_g/run.py",
+      "type": "blob"
+    }
+  ],
+  "explicit_helper_count": 9,
+  "full_tree_metadata_counts": {
+    "0a457b40439fd92f8b18e8275fc6d7bb06031ebc": 2699,
+    "0ef3c05684f520e35abb65ade45fc975f70fa6b1": 2760,
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb": 2691,
+    "89db6ef49da2953918b285b357b24cb4c4d3a13b": 2760
+  },
+  "lazy_fetch_disabled": true,
+  "missing": [],
+  "network_fetch_performed": false,
+  "original_artifact_read": false,
+  "ready_for_source_objects": true,
+  "repo": "/workspace/scratch/024e410a9d99/nazo-state-g",
+  "schema": "session-g.ts-hot.once-needed-source-availability.v1",
+  "scope": "Only tree metadata and object presence/type/size; no new source digests, cache mutation, product or repeated old audit",
+  "uncached_required_blob_count": 29
+}

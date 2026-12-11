@@ -1,0 +1,26 @@
+{
+  "active_cache_users": [],
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "available_after_bytes": 2150887424,
+  "available_before_bytes": 1573306368,
+  "available_delta_bytes": 577581056,
+  "cache_root": "/workspace/scratch/024e410a9d99/g-packed-study-results/private-target",
+  "completed_at_utc": "2026-12-11T19:56:53.823034+00:00",
+  "full_external_receipt": {
+    "bytes": 80349,
+    "path": "/workspace/scratch/024e410a9d99/g-results/environment-management/closed-native-cargo-intermediates-cleanup.json",
+    "sha256": "4dfe1b5588a882437a8bcb803a69a4416e13af91eb8b56316fb6e34eb7eb02d9"
+  },
+  "no_product_or_benchmark_run": true,
+  "removed_count": 424,
+  "removed_logical_bytes": 576631229,
+  "retained_elf_count": 35,
+  "schema": "session-g.closed-cargo-intermediate-cleanup.v1",
+  "scope": "Only non-executable .rlib/.rmeta/.d in closed G Cargo cache;every ELF and executable preserved in place. No source worktree/original raw/CI artifact/retained measured binary/archive removed.",
+  "started_at_utc": "2026-12-11T19:56:53.800773+00:00",
+  "whole_cache_removal_was_rejected_before_deletion": "A cache ELF was not matched to retained builds;all ELF/executable files were kept in place. Only named non-executable rlib/rmeta/d intermediates were removed."
+}

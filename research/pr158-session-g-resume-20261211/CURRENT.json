@@ -16,6 +16,13 @@
     "all_thread_checks": 138117,
     "all_thread_run": 48844910011,
     "all_thread_scope": "4arity-error tasks;full requested allocations,not physical memory or valid network workload;positive local deltas and residual280/88B preserved",
+    "audit_launcher": {
+      "actual_reader_executed": false,
+      "first_output_directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first",
+      "path": "ts-bind/hot24/full-reader/launch_original_first.py",
+      "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699",
+      "source_availability": "2722 cached bodies not rehashed;29needed blobs+9helpers exist;no new source digest produced"
+    },
     "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
     "caller_resource_checks": 41871,
     "caller_resource_run": 48833474090,
@@ -40,7 +47,7 @@
       "status": "final frozen and peer reviewed,no static blockers;awaiting first actual artifact audit"
     },
     "hot_job": 150234400138,
-    "hot_last_status": "in_progress observed2026-12-11T19:49:01Z;frozen24plan active,no build or measurement completion inferred",
+    "hot_last_status": "in_progress observed2026-12-11T19:58:29Z;frozen24plan active,no build or measurement completion inferred",
     "hot_prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
     "hot_run": 48856166807,
     "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
@@ -55,10 +62,10 @@
     "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705"
   },
   "anchors": {
-    "last_pr_read_utc": "2026-12-11T19:22:00Z",
+    "last_pr_read_utc": "2026-12-11T19:53:15Z",
     "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
     "pr_head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
-    "prior_results_commit": "72436c9ca44acaf0e13078a9b1a98eaf2057e8f3",
+    "prior_results_commit": "093aa7f628523065bcfc16f678f722653498c97e",
     "results_branch": "research/pr158-session-g-resume-results-20261211"
   },
   "closed_do_not_rerun": [
@@ -70,10 +77,17 @@
     "Native packed8c6:354441checks;19AB including7sameELFcontrols,17unknown;HOLD"
   ],
   "coordination": {
-    "A_comment_latest_G": 7632027311,
+    "A_comment_latest_G": 7632710221,
     "local_execution": "light reads/hashes/Python CPU6-8;shared heavy.lock released;real builds/services/measurement isolatedCI",
     "native_shared_ABI_request": 7630619640,
     "native_status": "feasibility delivered;A/C caller ACL/snapshot/double budgets/owned buffer and peer ABI coordination pending;no new measured codec claim"
+  },
+  "environment": {
+    "cleanup": "424 closed G Cargo non-executable intermediate files removed;35 ELF files preserved;all source/raw/artifacts retained",
+    "last_available_bytes": 2150887424,
+    "reclaimed_bytes": 577581056,
+    "record": "environment-management.json",
+    "source_worktrees_trimmed": false
   },
   "evidence_index": "CHECKPOINT.md and ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
@@ -84,5 +98,5 @@
     "Update compact checkpoint and deliver final verified leaf/negative boundaries to A."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T19:50:30.749130+00:00"
+  "updated_at_utc": "2026-12-11T19:59:45.600302+00:00"
 }
