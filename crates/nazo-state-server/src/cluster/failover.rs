@@ -120,6 +120,19 @@ impl Cluster {
             return Ok(false);
         }
         if require_quorum {
+            // Draining admitted work can outlive the manual election's deadline.
+            // Apply the same expiration rule as progress, after identifying
+            // this exact election so a stale permission cannot clear a newer
+            // one. TAKEOVER remains a separate, already exclusive permission.
+            if state
+                .manual
+                .as_ref()
+                .is_some_and(|manual| manual.deadline <= Instant::now())
+            {
+                state.manual = None;
+                state.election = None;
+                return Ok(false);
+            }
             // Membership can change after progress made its decision. Count
             // only voters still eligible in the same view used for quorum.
             let granted = votes

@@ -710,8 +710,8 @@
       "sha256": "80f842319eac7abbfb612edd8e39879d5e6645a681e4e658641424f0438cd6bf"
     },
     "crates/nazo-state-server/src/cluster/failover.rs": {
-      "bytes": 9151,
-      "sha256": "fb1e2f9c9373682821f09d5c48ef200b82fef9d8ecf62615e99a16b795a409b0"
+      "bytes": 9749,
+      "sha256": "24f8bb9bbf95926be5fb9b1b0a3b121cfd9032c4d86af11f638da08ac3ecc52f"
     },
     "crates/nazo-state-server/src/cluster/health_tests.rs": {
       "bytes": 10923,
