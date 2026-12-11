@@ -1789,6 +1789,16 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
         return backend.native_update_borrowed(key, edit);
     };
     let generation = cache.generation();
+    borrowed_update_at_generation(backend, cache, generation, key, edit)
+}
+
+pub(crate) fn borrowed_update_at_generation<'a, B: NativeBackend + ?Sized, R>(
+    backend: &B,
+    cache: &Cache,
+    generation: u64,
+    key: &[u8],
+    edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+) -> io::Result<R> {
     let mut edit = Some(edit);
     if !cache.matches(key) {
         let result = backend.native_update_borrowed(key, |entry| {
