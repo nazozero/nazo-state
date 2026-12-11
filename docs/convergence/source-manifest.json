@@ -1298,12 +1298,20 @@
       "sha256": "c2e3a89ecc3714ae292a80b321fe32ea587da48a62877365e8f569ef24294579"
     },
     "crates/nazo-state-server/src/sentinel/monitor.rs": {
-      "bytes": 28789,
-      "sha256": "831b08afc6dbd56a74b5886f1073ae4575258b8cca34f08278d1675fd5c8d9a0"
+      "bytes": 30447,
+      "sha256": "9837ca5b91e5fbe8467a7ba938ac2e9e30bf1a3ce510d1c41983eb5db7b3cb09"
     },
     "crates/nazo-state-server/src/sentinel/scripts.rs": {
       "bytes": 5047,
       "sha256": "64f7f0f673084351371c68705ef3dbbc9e440b104476e9480d82419e59222db0"
+    },
+    "crates/nazo-state-server/src/sentinel/timeout_tests.rs": {
+      "bytes": 14294,
+      "sha256": "0e1e0b3a48a2d79da84565ac411cdeb21cfbaa103d8e070f0bba5cffb834c429"
+    },
+    "crates/nazo-state-server/src/sentinel/transition_tests.rs": {
+      "bytes": 3106,
+      "sha256": "6a938f3d1b7e8bd488552103add353e59cd7a691c22b777b222009fb3f032bb9"
     },
     "crates/nazo-state-server/src/sentinel/wire.rs": {
       "bytes": 5446,
@@ -7108,6 +7116,78 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-f/20261211/common/README.md": {
+      "bytes": 1723,
+      "sha256": "b6a2b332acb2051e169bc616b7e51f6ecaa2fcbede6f8e32aed0410624e78285"
+    },
+    "research/pr158-session-f/20261211/common/builds.json": {
+      "bytes": 6676,
+      "sha256": "f1841b60de82e3f3ccf8e73a5440672c894232aef79c54c99444b3075634d328"
+    },
+    "research/pr158-session-f/20261211/common/candidate-all-lib.log": {
+      "bytes": 14969,
+      "sha256": "0398ba690d9fde64ca76b3f127ef525dedf58c9a30d18220f1d9064e9419e71d"
+    },
+    "research/pr158-session-f/20261211/common/parent-oracle.patch": {
+      "bytes": 51865,
+      "sha256": "bb486721dbc234a201fef586ce69c4a40a58c7ee58d06df3431ed5f2f0db9ee9"
+    },
+    "research/pr158-session-f/20261211/common/run_oracles.py": {
+      "bytes": 5636,
+      "sha256": "73e35dfd131184aee5a83a41439ed60739145e224157d18882f2c94f06c6bbda"
+    },
+    "research/pr158-session-f/20261211/common/tested-candidate.patch": {
+      "bytes": 66765,
+      "sha256": "6a9345ab2a70e3252364a2b38ccee291f30b2bf3f0486d9aa7c037bc42d83798"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/README.md": {
+      "bytes": 731,
+      "sha256": "959950e2613f6f9ee264ad5c9307d342865883ba0f551eb959cd1e7f727a785c"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/candidate/results.json": {
+      "bytes": 3413,
+      "sha256": "5260f6eaef30d6bd5c9e3fdb44ba021bd3a2497c9c5588db677fd627a96be6bf"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/candidate/sentinel__monitor__timeout_tests__promoted_reconfiguration_completes_before_timeout.log": {
+      "bytes": 420,
+      "sha256": "79ad31ebd55abf6fc0c7b2f33aa3c6e518abe44e88c6c4ad9be6714ed64078d2"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/candidate/sentinel__monitor__timeout_tests__promoted_timeout_keeps_committed_topology_and_reopen_agreement.log": {
+      "bytes": 446,
+      "sha256": "2a932b484e3599453d7a789b986e119ddc3c6b8eecfdc502a60a7f74d4c11934"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/candidate/sentinel__monitor__timeout_tests__promoted_timeout_save_failure_preserves_durable_recovery_target.log": {
+      "bytes": 448,
+      "sha256": "a78d79c1e2a429d63f053411e2f4628a1f7cef561f55388b3bcd47cb15c389a8"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/candidate/sentinel__monitor__timeout_tests__unpromoted_timeout_aborts_without_publishing_candidate.log": {
+      "bytes": 430,
+      "sha256": "03f1a86143afa7602845d8abca6739ab30afedd7509e59310bdb6b6d2efdb475"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/parent/results.json": {
+      "bytes": 3406,
+      "sha256": "a134734a99aded16907900108d1f9eae20f068f8c7283b2a003d8da0eed96ed2"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/parent/sentinel__monitor__timeout_tests__promoted_reconfiguration_completes_before_timeout.log": {
+      "bytes": 420,
+      "sha256": "bd09c134b3a3dc9c5214ad1daa9c74a0accc69de0503b3df861a4dd1281d52be"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/parent/sentinel__monitor__timeout_tests__promoted_timeout_keeps_committed_topology_and_reopen_agreement.log": {
+      "bytes": 1586,
+      "sha256": "16e4f888085dc37fc1c6c1f26fc337e9ad6dbf13020511fe1d59bd57a2e69aa7"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/parent/sentinel__monitor__timeout_tests__promoted_timeout_save_failure_preserves_durable_recovery_target.log": {
+      "bytes": 1595,
+      "sha256": "6293e1a96f8c79c96ef389855d613ae8bf14d9cb43294b7382557593c8f23b4c"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/parent/sentinel__monitor__timeout_tests__unpromoted_timeout_aborts_without_publishing_candidate.log": {
+      "bytes": 430,
+      "sha256": "eec0b435a5f89d3fecb087e055357cfa3d50226106fcb5d61b3f97a35ad8ba32"
+    },
+    "research/pr158-session-f/20261211/sentinel-timeout/published-files.json": {
+      "bytes": 384,
+      "sha256": "1c9a74edbb6d16956e78d58adcda3b5f754d5c8dc16e9c208fc51acac26fd7c0"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
