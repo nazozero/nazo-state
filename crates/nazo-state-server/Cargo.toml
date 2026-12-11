@@ -9,7 +9,7 @@ publish = false
 [features]
 default = ["json", "search", "sentinel", "vector", "timeseries", "probabilistic"]
 json = ["nazo-state/json"]
-search = ["json", "nazo-state/search"]
+search = ["nazo-state/search"]
 sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]

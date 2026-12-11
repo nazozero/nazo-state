@@ -118,18 +118,17 @@ fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
             assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
             expect(
                 &mut socket,
-                &[&[b"MULTI"], &[b"SET", b"json-queued-never", b"never"]],
+                &[&[b"MULTI"], &[b"SET", b"queued-never", b"must-not-publish"]],
                 b"+OK\r\n+QUEUED\r\n",
             );
             let reply = request(&mut socket, version, command);
             assert_eq!(reply, b"-ERR command not supported in MULTI\r\n");
             let reply = request(&mut socket, version, &[b"EXEC"]);
-            assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
-            expect(
-                &mut socket,
-                &[&[b"EXISTS", b"json-queued-never"]],
-                b":0\r\n",
+            assert_eq!(
+                reply,
+                b"-EXECABORT Transaction discarded because of previous errors.\r\n"
             );
+            expect(&mut socket, &[&[b"EXISTS", b"queued-never"]], b":0\r\n");
         }
         // Lua's cjson library is independent of RedisJSON. Combined builds may
         // also exclude Lua, so discover that capability before using its entry.
@@ -168,15 +167,9 @@ fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
     }
 }
 
-#[cfg(feature = "search")]
+#[cfg(all(feature = "json", feature = "search"))]
 #[test]
-fn json_capability_search_dependency_keeps_json_projection_in_exec() {
-    const {
-        assert!(
-            cfg!(feature = "json"),
-            "Search must also enable the service JSON entry points"
-        )
-    };
+fn json_capability_linked_search_keeps_json_projection_in_exec() {
     let server = Server::start(None);
     let mut socket = server.connect();
     expect(&mut socket, &[

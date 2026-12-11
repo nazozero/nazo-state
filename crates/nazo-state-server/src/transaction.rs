@@ -113,12 +113,14 @@ enum Keys {
     SetMove,
     Counted,
     Bitmap,
+    #[cfg(any(feature = "json", feature = "timeseries"))]
     Triples,
     Pair,
     Geo,
     #[cfg(feature = "timeseries")]
     Numbered,
     SketchMerge,
+    #[cfg(feature = "json")]
     AllButLast,
     BlockingList,
     Streams,
@@ -849,8 +851,10 @@ impl Transaction {
                     }
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
+                    #[cfg(feature = "json")]
                     Keys::AllButLast => qualified
                         .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
+                    #[cfg(any(feature = "json", feature = "timeseries"))]
                     Keys::Triples => {
                         qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
                     }

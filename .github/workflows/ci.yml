@@ -44,21 +44,51 @@ jobs:
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
       - name: Check the disabled Sentinel capability on real TCP connections
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features vector,timeseries,probabilistic --test tcp sentinel_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,search,vector,timeseries,probabilistic --test tcp sentinel_capability_ --locked -- --test-threads=1
       - name: Check the disabled Vector capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,timeseries,probabilistic --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,search,sentinel,timeseries,probabilistic --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
       - name: Check the disabled TimeSeries capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,search,sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1
       - name: Check the disabled Probabilistic capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,search,sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1
       - name: Check the combined reduced capability boundary
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands --test json_capability capability_ --locked -- --test-threads=1
       - name: Check reduced native document admission with both WAL modes
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - name: Check the complete service suite with JSON and Search disabled
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries,probabilistic --locked -- --test-threads=1
       - name: Check the complete service suite with JSON enabled and Search disabled
         run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features json,sentinel,vector,timeseries,probabilistic --locked -- --test-threads=1
+      - name: Check the complete service suite with Search enabled and public JSON disabled
+        run: |
+          set -o pipefail
+          mkdir -p target
+          cargo +1.100.0 test -p nazo-state-server --no-default-features --features search,sentinel,vector,timeseries,probabilistic --locked --message-format=json -- --test-threads=1 | tee target/search-without-json-artifacts.jsonl
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          observed = {}
+          for line in Path("target/search-without-json-artifacts.jsonl").read_text().splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              target = item.get("target", {})
+              if item.get("reason") != "compiler-artifact" or "lib" not in target.get("kind", []):
+                  continue
+              name = target.get("name")
+              if name in ("nazo_state", "nazo_state_server"):
+                  features = sorted(item["features"])
+                  assert name not in observed or observed[name] == features, (observed, item)
+                  observed[name] = features
+          Path("target/search-without-json-features.json").write_text(json.dumps(observed, indent=2) + "\n")
+          print(json.dumps(observed, sort_keys=True))
+          assert observed == {
+              "nazo_state": sorted(["fixed-clock", "json", "key-watch", "persistence", "probabilistic", "search", "timeseries", "vector"]),
+              "nazo_state_server": sorted(["search", "sentinel", "vector", "timeseries", "probabilistic"]),
+          }, observed
+          PY
       - name: Check service Search off with core Search enabled by feature unification
         run: |
           set -o pipefail
@@ -101,6 +131,8 @@ jobs:
             target/rust-dependencies.json
             target/search-union-artifacts.jsonl
             target/search-union-features.json
+            target/search-without-json-artifacts.jsonl
+            target/search-without-json-features.json
           if-no-files-found: warn
 
   optimized-correctness:

@@ -2,7 +2,6 @@
 //! Neither the incoming RDB nor its native null value needs the JSON library.
 use super::*;
 use crate::engine::{Engine, Persisted};
-use crate::replication::primary::State;
 use nazo_state::{ByteStore, SnapshotEntry, native::NativeBackend};
 use std::{
     cell::Cell,
@@ -13,6 +12,7 @@ use std::{
 
 const NATIVE_NULL: &[u8] = b"\xffjnull";
 const MODULE: u64 = 0x45e2_5238_df91_2c00;
+const SEARCH: &[u8] = b"\xffFT";
 const CATALOG: &[u8] = b"opaque catalog must survive a rejected import";
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
@@ -113,26 +113,16 @@ fn json_capability_rdb_legacy_and_cbor_families_share_the_same_compile_boundary(
 type Row = Option<(Vec<u8>, Option<Instant>, bool)>;
 fn rows(store: &impl NativeBackend) -> Vec<Row> {
     store
-        .native_transaction(
-            &[
-                b"old",
-                nazo_state::native::catalog::SEARCH,
-                b"ordinary",
-                b"document",
-            ],
-            |rows| {
-                Ok((
-                    rows.iter().map(|_| Change::Keep.into()).collect(),
-                    rows.iter()
-                        .map(|row| {
-                            row.map(|entry| {
-                                (entry.value.to_vec(), entry.expires_at, entry.no_evict)
-                            })
-                        })
-                        .collect(),
-                ))
-            },
-        )
+        .native_transaction(&[b"old", SEARCH, b"ordinary", b"document"], |rows| {
+            Ok((
+                rows.iter().map(|_| Change::Keep.into()).collect(),
+                rows.iter()
+                    .map(|row| {
+                        row.map(|entry| (entry.value.to_vec(), entry.expires_at, entry.no_evict))
+                    })
+                    .collect(),
+            ))
+        })
         .unwrap()
 }
 
@@ -148,7 +138,7 @@ fn installation(store: &impl NativeBackend, engine: &impl Engine) {
                         no_evict: true,
                     },
                     SnapshotEntry {
-                        key: nazo_state::native::catalog::SEARCH.to_vec(),
+                        key: SEARCH.to_vec(),
                         value: CATALOG.to_vec(),
                         expires_at: None,
                         no_evict: false,
@@ -253,7 +243,7 @@ fn json_capability_snapshot_export_rejects_opaque_documents_without_changing_the
         .unwrap();
     let before = rows(&store);
     let output = store
-        .transaction_scope(|read| Ok((vec![], State::snapshot(read))))
+        .transaction_scope(|read| Ok((vec![], crate::replication::primary::State::snapshot(read))))
         .unwrap();
     assert_eq!(rows(&store), before);
     if cfg!(feature = "json") {
