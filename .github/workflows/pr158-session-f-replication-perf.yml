@@ -137,6 +137,7 @@ jobs:
           source = Path(os.environ['RUNNER_TEMP']) / 'pr158-f-replication-downloaded'
           target = Path('research/pr158-session-f/20261211/replication-perf/runs') / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
           target.mkdir(parents=True, exist_ok=False)
+          (target / '.gitattributes').write_text('raw/** -text\n')
           excluded = {'builds/parent/server', 'builds/candidate/server', 'builds/driver', 'builds/driver-tests'}
           rows = {}
           for path in sorted(source.rglob('*')):
@@ -196,5 +197,26 @@ jobs:
           python3 -B tools/source_manifest.py check > "$RUNNER_TEMP/pr158-f-evidence-check.json"
           git add -- "research/pr158-session-f/20261211/replication-perf/runs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" docs/convergence/source-manifest.json
           git -c user.name='Session F evidence' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "research(replication): retain run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT raw evidence [skip ci]"
+          python3 -B - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          target = Path('research/pr158-session-f/20261211/replication-perf/runs') / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+          receipt = json.loads((target / 'retention-receipt.json').read_text())
+          retained = 0
+          for relative, row in receipt['files'].items():
+              if not row['retained_in_git']:
+                  continue
+              path = (target / 'raw' / relative).as_posix()
+              process = subprocess.Popen(['git', 'cat-file', 'blob', 'HEAD:' + path], stdout=subprocess.PIPE)
+              try:
+                  digest = hashlib.file_digest(process.stdout, 'sha256').hexdigest()
+              finally:
+                  process.stdout.close()
+              assert process.wait() == 0, 'committed raw blob missing: ' + path
+              assert digest == row['sha256'], 'committed raw bytes changed: ' + path
+              retained += 1
+          assert retained, 'no committed raw evidence was verified'
+          print(json.dumps({'committed_raw_files_verified': retained, 'original_sha256_identity': True}))
+          PY
           git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH"
           git rev-parse HEAD > "$RUNNER_TEMP/pr158-f-evidence-commit.txt"
