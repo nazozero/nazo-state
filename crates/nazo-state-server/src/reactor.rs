@@ -75,13 +75,20 @@ pub(super) fn run<E: Engine>(
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
     let script_completions = std::sync::Arc::<script::work::Completions>::default();
+    let mut script_pending = 0usize;
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
             return Ok(());
         }
         let now = Instant::now();
-        for finished in script_completions.take() {
+        let completed = if script_pending == 0 {
+            Vec::new()
+        } else {
+            script_completions.take()
+        };
+        for finished in completed {
+            script_pending -= 1;
             let index = finished.slot;
             let peer = finished.connection;
             debug_assert!(peers[index].is_none());
@@ -281,6 +288,8 @@ pub(super) fn run<E: Engine>(
                     // Dispatch returns the rejected socket, permit and claim.
                     // Keep unrelated peers alive and reuse the vacated slot.
                     free.push(index);
+                } else {
+                    script_pending += 1;
                 }
                 continue;
             }
