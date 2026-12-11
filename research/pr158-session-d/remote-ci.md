@@ -1,5 +1,12 @@
 # PR158 Lua CI builder — session D
 
+> 2026-12-11 continuation correction: the later CPU/startup section's historical
+> "32 TCP shards" description is incorrect. The frozen launch argument `32`
+> is the connection limit. TCP stores use `default_shard_count()` (8 for one
+> available CPU, otherwise 256), and the raw driver reports TCP shards as null.
+> The paired launch contract is unchanged. See `results-20261211.md`; the
+> historical source-only/status descriptions below are retained as written.
+
 `lua_remote_ci.py` is ready for a remote build attempt. This delivery was only
 statically reviewed: the builder and its generated Python sources passed AST
 parsing; the generated Rust startup probe passed rustfmt parsing. A second

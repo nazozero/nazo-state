@@ -1,0 +1,66 @@
+{
+  "schema": "pr158.session-d.evidence-index.v1",
+  "scope": "Exact retained artifact files, without adding or removing observations. The six performance ELFs were intentionally not uploaded by the original workflow; their identities and before/after validation remain in each manifest. Archives include every other original artifact file.",
+  "archives": [
+    {
+      "label": "hooks",
+      "path": "research/pr158-session-d/evidence/hooks.tar.xz",
+      "files": 1480,
+      "source_bytes": 28448505,
+      "archive_bytes": 3849508,
+      "archive_sha256": "3692de000446a4a06337165d9da2fea9e64607770d60038675c322757ea579ee",
+      "archive_git_blob_sha1": "46e415dba3194009bdc278eee70fb03b77eeb300",
+      "seconds": 1.564825165000002
+    },
+    {
+      "label": "lifecycle",
+      "path": "research/pr158-session-d/evidence/lifecycle.tar.xz",
+      "files": 1480,
+      "source_bytes": 26888903,
+      "archive_bytes": 3581632,
+      "archive_sha256": "aae9b9f334bd50d3cf1d1277af23ff1d1da445601ad7df4e105ff5fb6a8aa6b6",
+      "archive_git_blob_sha1": "7d0f9852cb48806cbc2ed2b9cb712e1097ef5ce6",
+      "seconds": 1.3500405180002417
+    },
+    {
+      "label": "bootstrap",
+      "path": "research/pr158-session-d/evidence/bootstrap.tar.xz",
+      "files": 1480,
+      "source_bytes": 27199222,
+      "archive_bytes": 3624940,
+      "archive_sha256": "32e2f36cee618cbafd1ec05d856ac6988b5c3ba9dde69db1dfd651dcef9dcdff",
+      "archive_git_blob_sha1": "2629b38e68018c81fd2c7748c14a795e6c607499",
+      "seconds": 1.4126131419998273
+    },
+    {
+      "label": "selection",
+      "path": "research/pr158-session-d/evidence/selection.tar.xz",
+      "files": 1096,
+      "source_bytes": 27517545,
+      "archive_bytes": 3820448,
+      "archive_sha256": "c83af9b59adc92dda81fc0baebad31f33adef7bacd64d5d8ecc915e2ded9fe4f",
+      "archive_git_blob_sha1": "399ec72ff01d2848afe15458a136e99be6253e3f",
+      "seconds": 1.2184426769999845
+    },
+    {
+      "label": "worker-controls",
+      "path": "research/pr158-session-d/evidence/worker-controls.tar.xz",
+      "files": 87,
+      "source_bytes": 1186709,
+      "archive_bytes": 52452,
+      "archive_sha256": "4daad6116b72bf181dc98d7ba24211043d9b2b14b862f0823739d08ae9729054",
+      "archive_git_blob_sha1": "115ec1dbcf54b4177be553a02049b542308cde0f",
+      "seconds": 0.03526138400047785
+    },
+    {
+      "label": "latest-ci",
+      "path": "research/pr158-session-d/evidence/latest-ci.tar.xz",
+      "files": 15,
+      "source_bytes": 1581843,
+      "archive_bytes": 165832,
+      "archive_sha256": "d1cc0cb9ebfc2cbf4eac6f36479ba95841eb4d384f7b068335e9511cdb9dcecf",
+      "archive_git_blob_sha1": "8125de87f490082a6c339e1d894b3851c6baa480",
+      "seconds": 0.04169813399948907
+    }
+  ]
+}

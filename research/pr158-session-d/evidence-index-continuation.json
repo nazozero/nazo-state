@@ -1,0 +1,39 @@
+{
+  "schema": "pr158.session-d.evidence-continuation.v1",
+  "inherited_index_path": "research/pr158-session-d/evidence-index.json",
+  "inherited_index_sha256_unchanged": "a6229ecdd69d3617c1217e3405e8d43374285bd135c8a6a94a5ea4a55270be35",
+  "inherited_archives_reverified_unchanged": true,
+  "scope": "New lossless archives only. Original six archives and their original index are byte-for-byte unchanged. Each new archive has a member SHA/bytes manifest; no executable binaries have been added.",
+  "archives": [
+    {
+      "label": "hook-repeat",
+      "path": "research/pr158-session-d/evidence/hook-repeat.tar.xz",
+      "files": 845,
+      "original_input_files": 844,
+      "source_bytes": 18005261,
+      "archive_bytes": 2272620,
+      "archive_sha256": "5183db2e70cee46060acc72965b56b5ecb2fd0c84b9269234173ee6f74a4d180",
+      "archive_git_blob_sha1": "60aa15819919f3b61f0b51cd9c258ef857296a28"
+    },
+    {
+      "label": "continuation-audit",
+      "path": "research/pr158-session-d/evidence/continuation-audit.tar.xz",
+      "files": 22,
+      "original_input_files": 21,
+      "source_bytes": 1620249,
+      "archive_bytes": 218324,
+      "archive_sha256": "7b7a27cf3c63b1e9830ac24121c2b05e6ada62023b4f076b3d0fd3a3c6be2eaf",
+      "archive_git_blob_sha1": "a79d3fcb03f5b4ae9af0e5c0fd0463c148cea6c9"
+    }
+  ],
+  "hook_repeat_original_zip": {
+    "run_id": 48766764851,
+    "artifact_id": 16514416347,
+    "bytes": 3819534,
+    "sha256": "e3eecac34efb9905910442ab48e0c6b2dcf9e9bf52a0f015c29b52046b5f0e64",
+    "original_artifact_files": 844,
+    "original_inventory_verified_files": 843,
+    "original_inventory_predeclared_missing_elf_files": 6
+  },
+  "audit_correction": "The v1 independent auditor incorrectly required mode_verified=true for external TCP servers. Frozen source explicitly leaves that flag false; v2 checks exact TCP launch arguments plus INFO PID separately. Both script/report versions remain archived; no product or benchmark result was edited."
+}

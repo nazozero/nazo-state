@@ -7126,8 +7126,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-d/architecture.md": {
-      "bytes": 19760,
-      "sha256": "8f371dbc1803ba7758089ff87703c6cc704371beb0ba1b78896073317aa3880b"
+      "bytes": 20005,
+      "sha256": "acb9675fb62f65514d5938d07d2821cf26004d8cbe2a49477a5f7dfb28c93ce1"
     },
     "research/pr158-session-d/ci-receipt.json": {
       "bytes": 43710,
@@ -7141,6 +7141,46 @@
       "bytes": 4037,
       "sha256": "40de8d6648cb299e53bccc2f0a6c88a28af101d1eec16c44795d21892b0374e4"
     },
+    "research/pr158-session-d/evidence-index-continuation.json": {
+      "bytes": 1982,
+      "sha256": "fa40d5d9b77c4dedcfa4ac172727eaeb04621ce28e3deaf9c6ccd5d0edf34e64"
+    },
+    "research/pr158-session-d/evidence-index.json": {
+      "bytes": 2742,
+      "sha256": "a6229ecdd69d3617c1217e3405e8d43374285bd135c8a6a94a5ea4a55270be35"
+    },
+    "research/pr158-session-d/evidence/bootstrap.tar.xz": {
+      "bytes": 3624940,
+      "sha256": "32e2f36cee618cbafd1ec05d856ac6988b5c3ba9dde69db1dfd651dcef9dcdff"
+    },
+    "research/pr158-session-d/evidence/continuation-audit.tar.xz": {
+      "bytes": 218324,
+      "sha256": "7b7a27cf3c63b1e9830ac24121c2b05e6ada62023b4f076b3d0fd3a3c6be2eaf"
+    },
+    "research/pr158-session-d/evidence/hook-repeat.tar.xz": {
+      "bytes": 2272620,
+      "sha256": "5183db2e70cee46060acc72965b56b5ecb2fd0c84b9269234173ee6f74a4d180"
+    },
+    "research/pr158-session-d/evidence/hooks.tar.xz": {
+      "bytes": 3849508,
+      "sha256": "3692de000446a4a06337165d9da2fea9e64607770d60038675c322757ea579ee"
+    },
+    "research/pr158-session-d/evidence/latest-ci.tar.xz": {
+      "bytes": 165832,
+      "sha256": "d1cc0cb9ebfc2cbf4eac6f36479ba95841eb4d384f7b068335e9511cdb9dcecf"
+    },
+    "research/pr158-session-d/evidence/lifecycle.tar.xz": {
+      "bytes": 3581632,
+      "sha256": "aae9b9f334bd50d3cf1d1277af23ff1d1da445601ad7df4e105ff5fb6a8aa6b6"
+    },
+    "research/pr158-session-d/evidence/selection.tar.xz": {
+      "bytes": 3820448,
+      "sha256": "c83af9b59adc92dda81fc0baebad31f33adef7bacd64d5d8ecc915e2ded9fe4f"
+    },
+    "research/pr158-session-d/evidence/worker-controls.tar.xz": {
+      "bytes": 52452,
+      "sha256": "4daad6116b72bf181dc98d7ba24211043d9b2b14b862f0823739d08ae9729054"
+    },
     "research/pr158-session-d/fixture-published-remote.json": {
       "bytes": 1750,
       "sha256": "5376556a8790390dbcd678556414eb670cc790cad7c2a88f7cf826b22189b3f2"
@@ -7150,12 +7190,16 @@
       "sha256": "067c3fa51f21d7dd359ec7dac9c74edfe847e9f39fb19bb631e1545d4295fda5"
     },
     "research/pr158-session-d/remote-ci.md": {
-      "bytes": 8085,
-      "sha256": "364fb3227df13165e92ec43196506ed85b7c612d52c4d2056807433a0850a16f"
+      "bytes": 8550,
+      "sha256": "8fb0c45381102ceab26fed81bacc8957ab775ad0a948efec292afa8112ea6ea1"
     },
     "research/pr158-session-d/remote-first-attempt.md": {
       "bytes": 1845,
       "sha256": "d2e263e3bae0c5b3ae5cd50f9fba1534bd96999c7c5fa1cc8f95c7bc3b69b656"
+    },
+    "research/pr158-session-d/results-20261211.md": {
+      "bytes": 13215,
+      "sha256": "79a569056382c7ba629db343a9930e4e0e40eda516b88cb3bb607390e756e92b"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
