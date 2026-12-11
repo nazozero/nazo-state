@@ -1,3 +1,4 @@
+mod catalog_family;
 mod probabilistic_capability;
 mod search;
 mod sentinel;
