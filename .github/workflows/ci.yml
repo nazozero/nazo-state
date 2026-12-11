@@ -65,7 +65,7 @@ jobs:
               raise SystemExit('the exact no-Lua RDB oracle did not pass')
           tree = subprocess.check_output(['cargo', '+1.100.0', 'tree', *flags, '--edges', 'normal', '--prefix', 'none', '--format', '{p}'], text=True)
           print(tree, flush=True)
-          lua = {'omnilua', 'lua-parse', 'lua-gc', 'lua-types', 'lua-vm', 'lua-stdlib', 'lua-lex', 'nazo-lua-libraries'}
+          lua = {'omnilua', 'lua-parse', 'lua-gc', 'lua-types', 'lua-vm', 'lua-stdlib', 'lua-lex', 'lua-code', 'nazo-lua-libraries'}
           found = {line.split()[0] for line in tree.splitlines() if line.split()} & lua
           if found:
               raise SystemExit(f'Lua runtime dependencies remain: {sorted(found)}')

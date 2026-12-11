@@ -279,6 +279,7 @@ impl Rows for ScopeRows<'_> {
     fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
         #[cfg(feature = "lua")]
         self.service_watches();
+        #[cfg(feature = "lua")]
         let deleted = matches!(edit, nazo_state::ByteEdit::Value(Change::Delete));
         let changed = match &edit {
             nazo_state::ByteEdit::Value(Change::Keep) => false,

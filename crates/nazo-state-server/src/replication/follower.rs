@@ -359,7 +359,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         primary.clone(),
         follower.clone(),
     )?;
-    let mut waiters = Waiters {
+    let waiters = Waiters {
         #[cfg(feature = "sentinel")]
         sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
         channels: broker,
@@ -369,6 +369,8 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         follower,
         ..Default::default()
     };
+    #[cfg(feature = "lua")]
+    let mut waiters = waiters;
     #[cfg(feature = "lua")]
     waiters.scripts.executor.configure();
     let waiters = Arc::new(waiters);
