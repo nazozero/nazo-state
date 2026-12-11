@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15285,
+      "sha256": "b1cc1b7ee228a8879f550f473b8954e452a7bda54b2254e6bb4ffca892fbf779"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-default-api-artifact-transport-r1.yml": {
+      "bytes": 2914,
+      "sha256": "7907dc18601726181ab06011003d59f6b23cfcf1e3f72064d96da1750af884fe"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,18 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_default_api_artifact_transport_r1/README.md": {
+      "bytes": 403,
+      "sha256": "70f2225a79e1e174a7aeaeb2097554073504fccf762a1b1c2efa9a11a395443c"
+    },
+    "tools/research/pr158_default_api_artifact_transport_r1/pr158-default-api-artifact-transport-r1.yml": {
+      "bytes": 2914,
+      "sha256": "7907dc18601726181ab06011003d59f6b23cfcf1e3f72064d96da1750af884fe"
+    },
+    "tools/research/pr158_default_api_artifact_transport_r1/transport.py": {
+      "bytes": 3696,
+      "sha256": "b8700362cb6d2055a783bd15879ec63785d05955ac3fa1ca1632861614f05373"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

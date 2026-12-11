@@ -1,0 +1,95 @@
+{
+  "name": "PR158 existing default API artifact byte transport",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-default-api-artifact-transport-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-default-api-artifact-transport-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "transport": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_default_api_artifact_transport_r1/\n.github/workflows"
+          }
+        },
+        {
+          "name": "Retain exact original artifact bytes in bounded transport parts",
+          "env": {
+            "GITHUB_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          },
+          "run": "python3 tools/research/pr158_default_api_artifact_transport_r1/transport.py"
+        },
+        {
+          "name": "Preserve original part 0",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-default-api-original-part-0-${{ github.run_id }}",
+            "path": "transport/part-0",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve original part 1",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-default-api-original-part-1-${{ github.run_id }}",
+            "path": "transport/part-1",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve original part 2",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-default-api-original-part-2-${{ github.run_id }}",
+            "path": "transport/part-2",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve original part 3",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-default-api-original-part-3-${{ github.run_id }}",
+            "path": "transport/part-3",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve original part 4",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-default-api-original-part-4-${{ github.run_id }}",
+            "path": "transport/part-4",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
