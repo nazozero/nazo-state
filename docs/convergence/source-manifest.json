@@ -22,8 +22,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-reset2-recovery.yml": {
-      "bytes": 1314,
-      "sha256": "76588ad2ecfe196cf167cb9b7f96be5c9aebd4ae6df91bcf3e6eaa75b6ad9e08"
+      "bytes": 1302,
+      "sha256": "68decc7952475e104f917414a3dc4edf78017b8c0ee0f4212e020a42e48675fe"
     },
     ".github/workflows/pr158-service-artifacts-ubuntu2404.yml": {
       "bytes": 2815,
@@ -9730,8 +9730,8 @@
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
     "tools/research/pr158_reset2/recovery.py": {
-      "bytes": 4657,
-      "sha256": "9604c0a1fddbda39156f89cc351ff024cb2ea70fa58850179a4c9efd34d6cef1"
+      "bytes": 4636,
+      "sha256": "1294d4a69b8fe348c7447693d9a48194f8fa2ac90fcfe3824005cf4ddcfd4e43"
     },
     "tools/research/pr158_service_build_r3/PLAN.md": {
       "bytes": 16855,

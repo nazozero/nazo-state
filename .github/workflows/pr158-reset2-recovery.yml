@@ -38,7 +38,7 @@
           "uses": "actions/upload-artifact@v4",
           "with": {
             "name": "pr158-reset2-recovery-${{ github.run_id }}",
-            "path": "../pr158-reset2-recovery.tar.gz\n../pr158-reset2-recovery-archive.json\n../reset2-recovery/recovery.json\n../reset2-recovery/vendor.log",
+            "path": "pr158-reset2-recovery.tar.gz\npr158-reset2-recovery-archive.json\nreset2-recovery/recovery.json\nreset2-recovery/vendor.log",
             "if-no-files-found": "error",
             "compression-level": 0,
             "retention-days": 30

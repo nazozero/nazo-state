@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,subprocess,tarfile,tempfile,time
 
 ROOT=Path.cwd()
-OUT=ROOT.parent/'reset2-recovery'
+OUT=ROOT/'reset2-recovery'
 OUT.mkdir(exist_ok=False)
 HEADS={
  'main':'6b95449d493b72690265a5ec23ec0c7dcad1bf8e',
@@ -77,12 +77,12 @@ for p in sorted(OUT.rglob('*')):
  assert not p.is_symlink()
  inventory.append(dict(path=str(p.relative_to(OUT)),bytes=p.stat().st_size,sha256=sha(p)))
 (OUT/'inventory.json').write_text(json.dumps(inventory,indent=2)+'\n')
-archive=ROOT.parent/'pr158-reset2-recovery.tar.gz'
+archive=ROOT/'pr158-reset2-recovery.tar.gz'
 with tarfile.open(archive,'w:gz',compresslevel=6) as tar:
  for p in sorted(OUT.rglob('*')):
   if p.is_file():tar.add(p,arcname='recovery/'+str(p.relative_to(OUT)),recursive=False)
 receipt=dict(complete=True,sha256=sha(archive),bytes=archive.stat().st_size,files=len(inventory)+1,
              object_count=len(objects),published_refs=refs)
-(ROOT.parent/'pr158-reset2-recovery-archive.json').write_text(json.dumps(receipt,indent=2)+'\n')
+(ROOT/'pr158-reset2-recovery-archive.json').write_text(json.dumps(receipt,indent=2)+'\n')
 print(json.dumps(receipt,indent=2))
 
