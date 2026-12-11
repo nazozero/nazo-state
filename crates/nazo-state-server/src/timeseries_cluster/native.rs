@@ -208,7 +208,7 @@ fn samples(frame: Frame<'_>, budget: &mut QueryBudget) -> io::Result<Vec<Sample>
     }
     budget.charge(data.len())?;
     let mut samples = Vec::with_capacity(data.len() / 16);
-    for (i, raw) in data.chunks_exact(16).enumerate() {
+    for (i, raw) in data.as_chunks::<16>().0.iter().enumerate() {
         if i.is_multiple_of(1024) {
             super::check_deadline()?;
         }

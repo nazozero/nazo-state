@@ -1362,8 +1362,8 @@
       "sha256": "8feb93fc952f1c8e68ce5615e939e0f6e78e8060164cca133af8b3c1f482363a"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native.rs": {
-      "bytes": 11219,
-      "sha256": "8ffe5f3a01c8263c9060b90d96a8b33eb121ca01081c9605be1c241049c05034"
+      "bytes": 11229,
+      "sha256": "c3d763bfee1650779a03986ec0ed9d8bd9f3060dd0e6d2f05e76d48a895d9282"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
       "bytes": 15666,
@@ -7260,6 +7260,14 @@
     "research/pr158-session-g/native-ts-20261211/README.md": {
       "bytes": 10000,
       "sha256": "b1a9476da0c4fcc549f151c658b43541d8fc79616d70900b448f23d7a68d22cb"
+    },
+    "research/pr158-session-g/native-ts-20261211/ci/1767b79b-correctness.json": {
+      "bytes": 1874,
+      "sha256": "1eb53bae9f5a826e5aab50e6fd7c70e6eac3f6c33ba5a0f55a004a666c1903ba"
+    },
+    "research/pr158-session-g/native-ts-20261211/ci/1767b79b-correctness.log.gz": {
+      "bytes": 24268,
+      "sha256": "1c882660cf0afba145a83d79bc48918e64fd8d6c36de3ef036be9f64314a204f"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

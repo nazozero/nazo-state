@@ -1,0 +1,31 @@
+{
+  "schema": "nazo-session-g-native-ts-ci-v1",
+  "head": "1767b79b876717f60ba85e6cd9d45ccab3d1a2e8",
+  "run_id": 48761631532,
+  "job_id": 149902777030,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48761631532",
+  "job": "correctness",
+  "conclusion": "failure",
+  "passed_steps": [
+    "Check frozen source identity",
+    "Audit pure Rust product dependencies",
+    "cargo fmt --all -- --check"
+  ],
+  "failed_step": "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+  "failure": "chunks_exact_to_as_chunks at timeseries_cluster/native.rs:211",
+  "tests_executed": false,
+  "raw_log": "1767b79b-correctness.log.gz",
+  "raw_log_sha256": "ac5226eae90b72cbd071a050f5878a6e6d94aba5dd0f5f8f65985e2483fcfd98",
+  "raw_log_bytes": 129591,
+  "fix": "Use data.as_chunks::<16>().0.iter(); the preceding divisibility check and exact bits are unchanged.",
+  "validation_status": "rustfmt and source-manifest checks only; follow-up CI pending",
+  "encoding": "gzip; decompressed bytes are the original workflow job log",
+  "compressed_bytes": 24268,
+  "compressed_sha256": "1c882660cf0afba145a83d79bc48918e64fd8d6c36de3ef036be9f64314a204f",
+  "failure_excerpt": [
+    "2026-12-11T10:14:35.4813061Z \u001b[1m\u001b[91merror\u001b[0m\u001b[1m: using `chunks_exact` with a constant chunk size\u001b[0m",
+    "2026-12-11T10:14:35.4813835Z    \u001b[1m\u001b[94m--> \u001b[0mcrates/nazo-state-server/src/timeseries_cluster/native.rs:211:26",
+    "2026-12-11T10:14:35.4826160Z     \u001b[1m\u001b[94m= \u001b[0m\u001b[1mhelp\u001b[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks",
+    "2026-12-11T10:14:35.4828567Z     \u001b[1m\u001b[94m= \u001b[0m\u001b[1mhelp\u001b[0m: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`"
+  ]
+}
