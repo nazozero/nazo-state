@@ -1,0 +1,11 @@
+--- first-failed-ordinary_driver.rs
++++ continued-ordinary_driver.rs
+@@ -1,7 +1,7 @@
+ //! Ordinary Native SET/owned GET using the exact frozen service RESP plan.
+ //! Usage: ordinary_driver plan.json duration_ms
+ //! RESP decoding, fixture verification, seed and eight warmup cycles are untimed.
+-use nazo_state::{ByteStore, Native};
++use nazo_state::{ByteStore, native::Native};
+ use serde_json::{Value, json};
+ use std::{
+     io::{self, Write},

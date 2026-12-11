@@ -1,0 +1,54 @@
+{
+  "README.md": {
+    "bytes": 2708,
+    "sha256": "6509e6910f8c656d9edac829947e762f167a8c54d3cc0d3501e38b4394e59b9c"
+  },
+  "cosine-inplace-semantics-48802012398.zip": {
+    "bytes": 401475,
+    "sha256": "c597f24d87cfc6a3f7f6195a46e8392c007d0411ed461467367b2e7e180c78c4"
+  },
+  "raw-github/artifacts-after-semantic.json": {
+    "bytes": 903,
+    "sha256": "58f4acdb8f9d95c2f6b3d1187f93c5078bfc1ebc223614d0e956f670ff2dd944"
+  },
+  "raw-github/jobs-after-semantic.json": {
+    "bytes": 6569,
+    "sha256": "a8f77b7365d756571cefb3ee2daab99eacc50d42c12d4bb048ae9661c3d21e7b"
+  },
+  "raw-github/run-initial.json": {
+    "bytes": 12100,
+    "sha256": "8470c9c11e543f231490ba78226772bbf77b02898270a7a23051d40baf28617a"
+  },
+  "raw-github/semantic-job-150042260123.log.gz": {
+    "bytes": 5355,
+    "sha256": "6efab2a7aaf700f3089948e2ca25c3316c68e42c5dfc58c84a46d20afa98d0f9"
+  },
+  "raw-github/semantic-job-150042260123.receipt.json": {
+    "bytes": 306,
+    "sha256": "24a5d5e5998aa0a8fdb830b998db66b8fd1d22d5f981798d5a1e0e4b29645c17"
+  },
+  "semantic-artifact-inspection.json": {
+    "bytes": 59470,
+    "sha256": "b688d531f7bca484c6947a4b039ae4acfcf56a4418f30731f8839ddc7c3a920f"
+  },
+  "semantic-independent-review.json": {
+    "bytes": 2988,
+    "sha256": "bb99d56497fb6ef5701162684cc12213da8a2ae82819495a7807cdee98f45377"
+  },
+  "semantic-libtest.stdout": {
+    "bytes": 6631,
+    "sha256": "11da3a94dfcafca1664324947c522930f8e43cab822a30ab5e15d70c7a49edf0"
+  },
+  "semantic-result.json": {
+    "bytes": 48444,
+    "sha256": "1f61cdcdd2d658d333bd90e5bb47c1733e0a7d3fa8d27bbb3ca2cb756c850530"
+  },
+  "verify_package.py": {
+    "bytes": 1260,
+    "sha256": "1ce8c86aafafe41497d202156a01903b4cafa96416f2be1deb3604bfa7b4661f"
+  },
+  "verify_semantic_archive.py": {
+    "bytes": 6734,
+    "sha256": "c9fe2380053225e68d65b6ee29c129d52ec2d0350daebc4bfa056d969846fa51"
+  }
+}

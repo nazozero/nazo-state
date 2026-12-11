@@ -1,0 +1,34 @@
+--- audit_zip_original.py
++++ audit_ordinary.py
+@@ -65,6 +65,12 @@
+ 
+     def json(self, path):
+         return json.loads(self.bytes(path))
++
++    binary_scope = "All archived executable bytes independently SHA-verified; omitted rlibs use retained receipts."
++
++    def verify_elf_magic(self, path):
++        with self.zip.open(path) as source:
++            require(source.read(4) == b"\x7fELF", "Archived executable is not ELF")
+ 
+     def relative(self, path):
+         require(path.startswith(self.prefix), "Receipt outside owned output: " + path)
+@@ -187,8 +193,7 @@
+         images = {"server": manifest["server"], **manifest["executables"]}
+         for kind, image in images.items():
+             path = archive.receipt(image)
+-            with archive.zip.open(path) as source:
+-                require(source.read(4) == b"\x7fELF", "Archived executable is not ELF")
++            archive.verify_elf_magic(path)
+             if kind != "server":
+                 archive.receipt(image["source"])
+                 require(image["test_harness"] is False and image["flavor"] == flavor, "Driver identity differs")
+@@ -212,7 +217,7 @@
+                    "native_ELF_sha256_identical": manifests["full"]["executables"]["native"]["sha256"] == manifests["union"]["executables"]["native"]["sha256"]}
+         for key, value in natural.items():
+             require(root["full_union_natural_control"][key] == value, "Natural control differs")
+-        natural["binary_scope"] = "All archived executable bytes independently SHA-verified; omitted rlibs use retained receipts."
++        natural["binary_scope"] = archive.binary_scope
+     if "source_final" in root:
+         final = archive.json(archive.receipt(root["source_final"]))
+         initial = archive.json(archive.relative(root["source_manifest"]["path"]))

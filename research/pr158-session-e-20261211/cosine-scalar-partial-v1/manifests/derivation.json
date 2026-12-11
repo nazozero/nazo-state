@@ -1,0 +1,64 @@
+{
+  "derived_at_utc": "2026-12-11T14:12:03.247311+00:00",
+  "scope": "Completed scalar semantic job and completed scalar cluster AA failure only; single-node job pending and not represented",
+  "original_run": 48795292195,
+  "workflow_head": "55bae966ce097f0d35f251edc27768e65172ee9f",
+  "workflow_tree": "6f9bf61a582559743c0798015586e25cb31d75b0",
+  "product_source_pair": {
+    "baseline": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+    "candidate": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3"
+  },
+  "cluster_original_artifact": {
+    "id": 16528686179,
+    "sha256": "16926107d21b4813acaa9a6a420cf369416b58a18bffa294887388570f2e840b",
+    "bytes": 58136123
+  },
+  "cluster_derived_archive": {
+    "path": "artifacts/cluster-nonelf-members.zip",
+    "sha256": "5dee80256513fc1623094742b25342a5830881ac4b449458bcdb4c8e8173f680",
+    "bytes": 3880558,
+    "kept_members": 532,
+    "byte_checks": "Every kept member matches original SHA256 and size; original allmember manifest includes omittedELFs; derivedZIP CRCclean"
+  },
+  "omitted_elf_members": [
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66868368,
+      "compressed_bytes": 13219952,
+      "crc32": "73025ff7",
+      "sha256": "51756445b43b26cf4e996be2fdf7307d9da6bbf6388ccbb7064e3529722adb0c"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75777024,
+      "compressed_bytes": 13920061,
+      "crc32": "d1b1ed00",
+      "sha256": "cc4fbf2a982fa3ee3ae760dc4143b21ba1f92debc9f7cd19122aef225400782d"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220310,
+      "crc32": "02eeb4c2",
+      "sha256": "0a8c7f31cd8b0da839dd7d8e2e935314169cc1d231663a854f41905b0fd0fc44"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    }
+  ],
+  "semantic_artifact": {
+    "id": 16527024995,
+    "path": "artifacts/semantic-original.zip",
+    "sha256": "be31243793caca50f6dc99917f39f3f57a139b94a3c9383bb719ed9568c718a1",
+    "bytes": 399474,
+    "members": 45,
+    "elf_members": 0
+  },
+  "scratch_originals_retained": true,
+  "product_execution_in_audit": false,
+  "auto_rerun": false
+}

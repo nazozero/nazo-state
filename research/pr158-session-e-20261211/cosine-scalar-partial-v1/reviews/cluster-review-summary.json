@@ -1,0 +1,127 @@
+{
+  "run": 48795292195,
+  "job": 150020518536,
+  "artifact": 16528686179,
+  "diagnosis": "AA stability rejection only; no compiler, harness, protocol or child failure; AB never started",
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "debug": 0,
+    "codegen_units": 128,
+    "jobs": 2
+  },
+  "fresh_clusters_verified": 20,
+  "traced_complete_preflight_responses_verified": 480,
+  "both_source_case_preflight_responses": 96,
+  "timed_windows": 16,
+  "timed_operations": 57223,
+  "actual_timed_seconds": 80.008638532,
+  "raw_metric_recalculation": "all histograms, snapshot CPU/PSS/RSS sums and paired untrimmed medians agree",
+  "balanced_schedule": "all 16 windows match the declared alternating role/case/repetition order",
+  "timed_response_limit": "Per-query checks ran in the frozen audited harness; timed responses are not individually archived",
+  "cross_node_bytes": "not observed",
+  "AB_windows": 0,
+  "performance_conclusion": null,
+  "cases": {
+    "cluster-hash-cosine-d16": {
+      "median_ratios": {
+        "ops_per_second": 1.04945492929569,
+        "cpu_ns_per_op": 1.0350081501449875,
+        "combined_cpu_ns_per_op": 1.0426545756671237,
+        "p99_ns": 0.9818469578933815,
+        "rss_kib": 1.0312673899210965,
+        "pss_kib": 1.0552979686491288
+      },
+      "failed_gates": [],
+      "operations_min": 4004,
+      "operations_max": 4638,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 0.9911474282037159,
+          "cpu_ns_per_op": 1.0033331899021423,
+          "combined_cpu_ns_per_op": 1.0035202760547697,
+          "p99_ns": 1.0091484932681742,
+          "rss_kib": 0.9923788105947027,
+          "pss_kib": 0.9813614981805272
+        },
+        {
+          "ops_per_second": 0.9959942593673762,
+          "cpu_ns_per_op": 1.0095531774498563,
+          "combined_cpu_ns_per_op": 1.009364966584218,
+          "p99_ns": 1.0302817109661855,
+          "rss_kib": 1.003178054695994,
+          "pss_kib": 1.0100308641975309
+        },
+        {
+          "ops_per_second": 1.1326021890004305,
+          "cpu_ns_per_op": 1.0906704208203333,
+          "combined_cpu_ns_per_op": 1.109153227477177,
+          "p99_ns": 0.9545454225185889,
+          "rss_kib": 1.0593567251461988,
+          "pss_kib": 1.11073741457655
+        },
+        {
+          "ops_per_second": 1.1029155992240038,
+          "cpu_ns_per_op": 1.060463122840119,
+          "combined_cpu_ns_per_op": 1.0759441847500295,
+          "p99_ns": 0.9393083561967654,
+          "rss_kib": 1.0639154504277806,
+          "pss_kib": 1.1005650731007266
+        }
+      ]
+    },
+    "cluster-hash-cosine-d256": {
+      "median_ratios": {
+        "ops_per_second": 1.0863900860322855,
+        "cpu_ns_per_op": 1.059528485252443,
+        "combined_cpu_ns_per_op": 1.0594165784690897,
+        "p99_ns": 0.9455663106728653,
+        "rss_kib": 1.0475320846982146,
+        "pss_kib": 1.0704397647884407
+      },
+      "failed_gates": [
+        "ops_per_second",
+        "cpu_ns_per_op",
+        "combined_cpu_ns_per_op"
+      ],
+      "operations_min": 2837,
+      "operations_max": 3255,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 1.1395064215423762,
+          "cpu_ns_per_op": 1.130970195020238,
+          "combined_cpu_ns_per_op": 1.137575001485178,
+          "p99_ns": 0.8548849896006334,
+          "rss_kib": 1.0562486602357986,
+          "pss_kib": 1.1133102982047622
+        },
+        {
+          "ops_per_second": 1.0894341853429597,
+          "cpu_ns_per_op": 1.0587051345580902,
+          "combined_cpu_ns_per_op": 1.0593726661687828,
+          "p99_ns": 0.9433867458485065,
+          "rss_kib": 1.0629626404249761,
+          "pss_kib": 1.076542754358454
+        },
+        {
+          "ops_per_second": 1.004667389786095,
+          "cpu_ns_per_op": 1.01387456985626,
+          "combined_cpu_ns_per_op": 1.024241938999275,
+          "p99_ns": 1.0495656864609049,
+          "rss_kib": 1.0378058136561248,
+          "pss_kib": 1.0643367752184274
+        },
+        {
+          "ops_per_second": 1.0833459867216113,
+          "cpu_ns_per_op": 1.0603518359467958,
+          "combined_cpu_ns_per_op": 1.0594604907693963,
+          "p99_ns": 0.9477458754972241,
+          "rss_kib": 1.0388155091606306,
+          "pss_kib": 1.0641124728570903
+        }
+      ]
+    }
+  }
+}

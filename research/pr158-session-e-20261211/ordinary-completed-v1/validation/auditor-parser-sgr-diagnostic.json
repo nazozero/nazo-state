@@ -1,0 +1,5 @@
+{
+  "independent_audit_passed": false,
+  "error": "Missing uncached compile command",
+  "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/ac50cc343342/ordinary-result-audit/audit_ordinary.py\", line 407, in main\n    builds, manifests, natural = audit_builds(archive)\n                                 ^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/ac50cc343342/ordinary-result-audit/audit_ordinary.py\", line 174, in audit_builds\n    require(artifact.get(\"fresh\") is True and key in remembered, \"Missing uncached compile command\")\n  File \"/workspace/scratch/ac50cc343342/ordinary-result-audit/audit_ordinary.py\", line 32, in require\n    raise AssertionError(message)\nAssertionError: Missing uncached compile command\n"
+}

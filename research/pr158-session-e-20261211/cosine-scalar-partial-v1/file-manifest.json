@@ -1,0 +1,94 @@
+{
+  "README.md": {
+    "bytes": 7182,
+    "sha256": "648c96ad1c50addfda6035b65dc84dab5598c0f7e3bc64e8450cd65d419fd806"
+  },
+  "artifacts/cluster-nonelf-members.zip": {
+    "bytes": 3880558,
+    "sha256": "5dee80256513fc1623094742b25342a5830881ac4b449458bcdb4c8e8173f680"
+  },
+  "artifacts/semantic-original.zip": {
+    "bytes": 399474,
+    "sha256": "be31243793caca50f6dc99917f39f3f57a139b94a3c9383bb719ed9568c718a1"
+  },
+  "manifests/cluster-original-artifact-members.json": {
+    "bytes": 125706,
+    "sha256": "ba9711e2d9865b4bf07d2f46ce32bc4f27b7f7f9c5bb62287dae3d350b361191"
+  },
+  "manifests/derivation.json": {
+    "bytes": 2325,
+    "sha256": "4acb00c89a43fa376d0af061be796914b61146072bc2b8f5577da877a45334cb"
+  },
+  "manifests/semantic-original-artifact-members.json": {
+    "bytes": 9701,
+    "sha256": "efb57a1ae3c9ff518278982b2bc484e3b22f155f7e265a28f85437cf5391ead4"
+  },
+  "raw-github/artifacts-after-cluster.json": {
+    "bytes": 1755,
+    "sha256": "3c61e88bda922f868c8f0737422b8ddde3c3471b958882aa47bb795f799f19a8"
+  },
+  "raw-github/artifacts-after-semantics.json": {
+    "bytes": 887,
+    "sha256": "fbc5528cfe36632ea138e67e4b3c06ecd3e11796970955f12044cc5b35c16491"
+  },
+  "raw-github/cluster-job-150020518536.log.gz": {
+    "bytes": 7310,
+    "sha256": "4c0e8fd5e6b58168969502677cc7b68f2232b7fecd69cb002fe25c71e79a14f3"
+  },
+  "raw-github/cluster-job-150020518536.receipt.json": {
+    "bytes": 306,
+    "sha256": "90a209058cbe8a0425f6a18492237ebf09686b31d518acf66446697615991d1d"
+  },
+  "raw-github/jobs-after-cluster.json": {
+    "bytes": 6773,
+    "sha256": "02a3d932e5316ea8624b6fd531c2ea90a7d79bc8338876aa2d277dc3dda8ea3e"
+  },
+  "raw-github/run-initial.json": {
+    "bytes": 12073,
+    "sha256": "f573dbce790eb42df1dd7910d7767bf69100e0c109d238aae150b8ba5cece071"
+  },
+  "raw-github/semantic-job-150018714183.log.gz": {
+    "bytes": 5335,
+    "sha256": "586db0f02f5e3a546421588e372fa5e6cd81c1ce660e6e575c784b97a2e432b9"
+  },
+  "raw-github/semantic-job-150018714183.receipt.json": {
+    "bytes": 306,
+    "sha256": "e6f67062056b19cac436cf46df3cd6eeabd5251ee6e60a09bb55682524e09a88"
+  },
+  "reviews/cluster-independent-review.json": {
+    "bytes": 41637,
+    "sha256": "fc8e02b3ab66a77b1f8e76a6df15a85600528b9302cc6d38dda583ccbd7d8a81"
+  },
+  "reviews/cluster-portable-review.json": {
+    "bytes": 5756,
+    "sha256": "bdd96b4c85d23533bbce6b6bfa4a742661ec1014065d18ce597cc91409a800b0"
+  },
+  "reviews/cluster-review-summary.json": {
+    "bytes": 4378,
+    "sha256": "a5b58d19117de44d3684547bc0dde7069373c6c574dbc6d91a0bfe94b550d49b"
+  },
+  "reviews/inspect_completed_artifact.py": {
+    "bytes": 3384,
+    "sha256": "183bc4b197ea96134db9a88beca86be92b463f1e64bc9ba1763a62262485ef95"
+  },
+  "reviews/semantic-independent-review.json": {
+    "bytes": 2779,
+    "sha256": "87676ad5619a0d83e05c50b1d790a79e787f7fc6123c3be77c60830695928fb9"
+  },
+  "reviews/verify_cluster_archive.py": {
+    "bytes": 14319,
+    "sha256": "d14c1c8bebd6853bca28c25663d0ad8d9968954256ec3c4f6938cfa4e8a60dfe"
+  },
+  "reviews/verify_semantic_archive.py": {
+    "bytes": 6164,
+    "sha256": "b5753283d5e287bb6ee73b91ae7d5eb69ea1202c4fbcc7ead7361ad1b4b44bf9"
+  },
+  "verify_cluster_portable.py": {
+    "bytes": 6090,
+    "sha256": "367e6a845493f97d59f60c4924f9168799dcbe2d5b22349e1960a82b18801e8d"
+  },
+  "verify_package.py": {
+    "bytes": 1705,
+    "sha256": "6d500b61213d4db9369961e4825a774386fafff04b43103cf5772014e0d94ac7"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "actual_profile": "Normal release-correctness uses the repository ThinLTO release profile with a package-specific nazo-state-server codegen-units=128 override. It is not an entirely default-CGU1 build.",
+  "prior_wording": "Earlier statements described the normal release job as default ThinLTO. This clarifies the omitted service package CGU override.",
+  "records": [
+    {
+      "actual_log": {
+        "build_command_lines": [
+          "2026-12-11T12:54:33.2945477Z ##[group]Run python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+          "2026-12-11T12:54:33.2946716Z \u001b[36;1mpython3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"\u001b[0m"
+        ],
+        "decoded_bytes": 145508,
+        "decoded_sha256": "5f75f5bf4d59f5f351da7ca2d194d326cbd1b92f0d4aa566668e95a7d7bb2eb2",
+        "environment_line": "2026-12-11T12:54:14.5014037Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128",
+        "path": "source-ci-continuation-v1/release-149988968310.log.gz"
+      },
+      "normal_ci_run": 48786746247,
+      "product_commit": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+      "source_lines": [
+        {
+          "line": 13,
+          "text": "  SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'"
+        },
+        {
+          "line": 176,
+          "text": "      - name: Build the default release with ThinLTO"
+        },
+        {
+          "line": 177,
+          "text": "        run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\""
+        }
+      ],
+      "workflow_git_blob": "222e1b3525ad869bb23557f9042f417ad976d2a8",
+      "workflow_sha256": "3fe7f21a2dbc98f6a5c40b0814e14bc6c1a74b0c93e3eb594c1e8a0ce701781a"
+    },
+    {
+      "actual_log": {
+        "build_command_lines": [
+          "2026-12-11T13:10:38.7532152Z ##[group]Run python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+          "2026-12-11T13:10:38.7533110Z \u001b[36;1mpython3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"\u001b[0m"
+        ],
+        "decoded_bytes": 152587,
+        "decoded_sha256": "0f09fe4d55961dede769a04b2ed3ab45d00e92f8e788393262e2bcb5e4fa6c3a",
+        "environment_line": "2026-12-11T13:10:17.7082100Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128",
+        "path": "source-ci-continuation-v1/release-149997973190.log.gz"
+      },
+      "normal_ci_run": 48789349167,
+      "product_commit": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+      "source_lines": [
+        {
+          "line": 13,
+          "text": "  SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'"
+        },
+        {
+          "line": 108,
+          "text": "      - name: Build the default release with ThinLTO"
+        },
+        {
+          "line": 109,
+          "text": "        run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\""
+        }
+      ],
+      "workflow_git_blob": "6507a6558c061e53d4042a9ed26cdd5a56ebca70",
+      "workflow_sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+    },
+    {
+      "actual_log": {
+        "build_command_lines": [
+          "2026-12-11T14:08:08.3606108Z ##[group]Run python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"",
+          "2026-12-11T14:08:08.3607008Z \u001b[36;1mpython3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\"\u001b[0m"
+        ],
+        "decoded_bytes": 171318,
+        "decoded_sha256": "35dea3b457cb9de247a5ec8c0f2b214bbf873ff595259c91e50d59e1cb7243c3",
+        "environment_line": "2026-12-11T14:07:51.4656169Z   SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128",
+        "path": "cosine-inplace-source-ci-v1/release-150031760986.log.gz"
+      },
+      "normal_ci_run": 48799029890,
+      "product_commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+      "source_lines": [
+        {
+          "line": 13,
+          "text": "  SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'"
+        },
+        {
+          "line": 108,
+          "text": "      - name: Build the default release with ThinLTO"
+        },
+        {
+          "line": 109,
+          "text": "        run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config \"$SERVICE_CGU\""
+        }
+      ],
+      "workflow_git_blob": "6507a6558c061e53d4042a9ed26cdd5a56ebca70",
+      "workflow_sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+    }
+  ],
+  "schema": "session-e-normal-ci-profile-clarification-v1",
+  "scope": "Correct labels; do not change observed results, raw logs, frozen source, or study parameters.",
+  "separate_scope": "Named cosine/selection tests in ordinary correctness are O0; dedicated exact-source O3 semantic jobs and O3/LTO-off/CGU128 measurements have their own receipts."
+}

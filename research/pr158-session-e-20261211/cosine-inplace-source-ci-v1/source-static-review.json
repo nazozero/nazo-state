@@ -1,0 +1,24 @@
+{
+  "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+  "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f",
+  "parent": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+  "working_tree_clean": true,
+  "scope": "Read-only source review; no compilation or product execution",
+  "finding": "No concrete arithmetic, aliasing, ownership, legacy fallback, ranking, deadline or graph regression found statically",
+  "checks": {
+    "original_distance_bytes_identical": "3c923a56b079f8dce4e55724649e5613e5c4c53c903f933b9107c81c20400a30",
+    "three_full_result_oracles_and_fixture_tail_identical": true,
+    "inherited_vector_selection_tests_identical": true,
+    "graph_source_identical": true,
+    "mutation_scope": "Decoded owned query Vec moved only into FLAT branch, then borrowed mutably as slice; no allocation, shared cache or storage mutation",
+    "precision_order": "Non-F64 divides as f32 then applies half/bfloat rounding before exact promotion to f64; subsequent f32 cast restores that result. F64 divides once as f64. Row normalization and ordered product sum remain unchanged",
+    "legacy": "Zero/nonfinite query norm detected before any write and leaves original query bits intact; invalid row norm never sends mutated query through old Metric::distance",
+    "empty_and_deadlines": "Decode/blob validation precede dispatch; preparation remains lazy at first included row; existing document/point deadline checkpoints unchanged",
+    "tests": "Six cosine tests include original-query bit oracle, unchanged Hash/JSON full result oracles, and new allocation/signed-zero/zero-row\u2192finite/Inf/NaN reuse check; five inherited selection tests unchanged"
+  },
+  "limits": [
+    "Compiler/O3 behavior still needs actual named tests; this review is not executable proof",
+    "One-point positive-norm query adds O(dim) writes; exact performance unresolved",
+    "Original scalar pair1395\u21925699 AA rejection is separate and final; this candidate5699\u21928aa hypothesis predates that result"
+  ]
+}

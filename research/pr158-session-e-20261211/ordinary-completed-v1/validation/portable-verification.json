@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "preserved_members_verified": 510,
+  "preserved_member_bytes_verified": 29570114,
+  "original_member_hashes_linked": 519,
+  "excluded_ELF_bodies": 9,
+  "ELF_bodies_rehashed_offline": 0,
+  "original_ZIP_container_included": false,
+  "raw_windows_recomputed": 144,
+  "case_summaries_recomputed": 18,
+  "study_status": "stopped_AA_gate",
+  "union_AB_executed": false,
+  "archive_sha256": "a0749f0b8c159a2b0c88f179345de47e237f8f517d7c6c4088d3642c95e8d4f3",
+  "original_zip_sha256": "2ea2831e44d385f23bd1f8ab533f8f1a4364328d66c55db181f97e7b1decc0d1",
+  "scope": "Nine ELF bodies are absent. Retained receipts match the earlier independently streamed original-ZIP audit; this portable check does not rehash missing bodies.",
+  "product_execution": false
+}

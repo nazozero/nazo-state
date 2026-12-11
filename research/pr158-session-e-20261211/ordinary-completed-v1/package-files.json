@@ -1,0 +1,74 @@
+{
+  "schema": "e-ordinary-package-files-v1",
+  "files": {
+    "README.md": {
+      "bytes": 626,
+      "sha256": "ff05762377c845ed6b533e0c72634083c192fc2b54c117cecbc324be7fe3c565"
+    },
+    "REPORT.md": {
+      "bytes": 15287,
+      "sha256": "e26a41ea2a99167bd8c0fc1c694855aea9209d89328806b4ef9fded73698cbe2"
+    },
+    "manifest.json": {
+      "bytes": 106239,
+      "sha256": "b135e41db5a35b2ebe92712595edbddf7fe3a198a30682a4b31faf7e967bdb51"
+    },
+    "members.tar.xz": {
+      "bytes": 1415916,
+      "sha256": "a0749f0b8c159a2b0c88f179345de47e237f8f517d7c6c4088d3642c95e8d4f3"
+    },
+    "metadata/artifacts.json": {
+      "bytes": 780,
+      "sha256": "20b19d4926de3de6a53eb2c3c8118409cbf8abfb45ca1b439ecaa797ad527569"
+    },
+    "metadata/job-150011790443.log": {
+      "bytes": 64845,
+      "sha256": "6e772e8355f4a0b2b0c9304659d47308a37ffc16765d461e616fbf0b20921466"
+    },
+    "metadata/jobs.json": {
+      "bytes": 2366,
+      "sha256": "06dc2f6329f9c82dd295862535975c5d0e602a66ce1d5d911a22fd265338fcc8"
+    },
+    "metadata/receipts.json": {
+      "bytes": 660,
+      "sha256": "0449ee4c1c4b05bdb37af9742a63611c37cb656e387cdb223440828169d024c4"
+    },
+    "metadata/run.json": {
+      "bytes": 12054,
+      "sha256": "1ebc8e32ab181e285f4312a6072772aac03fbd0289297471b5b28d3ca3205cd5"
+    },
+    "review/adapter-changes.diff": {
+      "bytes": 1814,
+      "sha256": "1ded99e6b21c8189765854f32ab4f30694afcc51b240417b2f3a1ed41e449336"
+    },
+    "review/audit_ordinary.py": {
+      "bytes": 28283,
+      "sha256": "4eb35542bde133fbb5a88acd43f9287ef946d375cf96bed24f8ae495086a1429"
+    },
+    "review/audit_zip_original.py": {
+      "bytes": 28171,
+      "sha256": "868b7955da8a5c27d055b48a7b80c53d4cabebc01f12166e211ee36967b02097"
+    },
+    "review/verify.py": {
+      "bytes": 7731,
+      "sha256": "d1862bb5417148eecd2dce493aeced15d5d898f490107ace7ac99599b2f33796"
+    },
+    "validation/auditor-parser-sgr-diagnostic.json": {
+      "bytes": 764,
+      "sha256": "8ca6790744a443af064a27568cbe21baa1db5be3f3e63a0d8de0fae60dbc0e32"
+    },
+    "validation/harness-import-fix.diff": {
+      "bytes": 448,
+      "sha256": "07ea154c0ae6b1b49027a33ed67e271ffbe37ac09587e92a701cc4fd0d9b5b26"
+    },
+    "validation/original-zip-audit.json": {
+      "bytes": 465669,
+      "sha256": "2a015f1d960776d4f53399e3b5a0a2a43c517e4fb04dc06113d12b3684ae9e8d"
+    },
+    "validation/portable-verification.json": {
+      "bytes": 772,
+      "sha256": "d45febbc1615b71f776bce33060fae58c3df7bf22126f5c64093f14e5e922412"
+    }
+  },
+  "scope": "Complete deliverable excluding this self-referential index; no original ZIP or ELF bodies."
+}

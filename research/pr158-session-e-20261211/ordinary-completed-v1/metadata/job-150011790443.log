@@ -1,0 +1,675 @@
+﻿2026-12-11T13:34:15.1210118Z Current runner version: '2.338.2'
+2026-12-11T13:34:15.1234763Z ##[group]Runner Image Provisioner
+2026-12-11T13:34:15.1235724Z Hosted Compute Agent
+2026-12-11T13:34:15.1236646Z Version: 20261111.635
+2026-12-11T13:34:15.1237284Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T13:34:15.1238039Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T13:34:15.1238722Z Worker ID: {20b004cf-8736-4ba3-97c5-caf84f238506}
+2026-12-11T13:34:15.1239422Z Region: westus2
+2026-12-11T13:34:15.1240006Z Cloud: Azure
+2026-12-11T13:34:15.1240533Z ##[endgroup]
+2026-12-11T13:34:15.1242247Z ##[group]Operating System
+2026-12-11T13:34:15.1242881Z Ubuntu
+2026-12-11T13:34:15.1243400Z 26.04.1
+2026-12-11T13:34:15.1244249Z LTS
+2026-12-11T13:34:15.1244770Z ##[endgroup]
+2026-12-11T13:34:15.1245300Z ##[group]Runner Image
+2026-12-11T13:34:15.1245918Z Image: ubuntu-26.04
+2026-12-11T13:34:15.1246672Z Version: 20261129.15.1
+2026-12-11T13:34:15.1248042Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T13:34:15.1249511Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T13:34:15.1250471Z ##[endgroup]
+2026-12-11T13:34:15.1251561Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T13:34:15.1253851Z Contents: read
+2026-12-11T13:34:15.1254420Z Metadata: read
+2026-12-11T13:34:15.1255038Z ##[endgroup]
+2026-12-11T13:34:15.1257275Z Secret source: Actions
+2026-12-11T13:34:15.1258193Z Cache mode: write
+2026-12-11T13:34:15.1259068Z Prepare workflow directory
+2026-12-11T13:34:15.1619080Z Prepare all required actions
+2026-12-11T13:34:15.1715176Z Getting action download info
+2026-12-11T13:34:15.6697423Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T13:34:15.7536465Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-11T13:34:15.9767107Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-11T13:34:16.8133935Z Complete job name: ordinary-study
+2026-12-11T13:34:16.8969125Z ##[group]Run actions/checkout@v4
+2026-12-11T13:34:16.8970117Z with:
+2026-12-11T13:34:16.8970697Z   fetch-depth: 1
+2026-12-11T13:34:16.8971311Z   persist-credentials: false
+2026-12-11T13:34:16.8972014Z   repository: nazozero/nazo-state
+2026-12-11T13:34:16.8976902Z   token: ***
+2026-12-11T13:34:16.8977537Z   ssh-strict: true
+2026-12-11T13:34:16.8978129Z   ssh-user: git
+2026-12-11T13:34:16.8978687Z   clean: true
+2026-12-11T13:34:16.8979291Z   sparse-checkout-cone-mode: true
+2026-12-11T13:34:16.8979996Z   fetch-tags: false
+2026-12-11T13:34:16.8980558Z   show-progress: true
+2026-12-11T13:34:16.8981171Z   lfs: false
+2026-12-11T13:34:16.8981834Z   submodules: false
+2026-12-11T13:34:16.8982443Z   set-safe-directory: true
+2026-12-11T13:34:16.8983132Z   allow-unsafe-pr-checkout: false
+2026-12-11T13:34:16.8984007Z env:
+2026-12-11T13:34:16.8984590Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:16.8985220Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:16.8985859Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:16.8986882Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:16.8987601Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:16.8988280Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:16.8988969Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:16.8989751Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:16.8990380Z ##[endgroup]
+2026-12-11T13:34:17.1746661Z Syncing repository: nazozero/nazo-state
+2026-12-11T13:34:17.1750262Z ##[group]Getting Git version info
+2026-12-11T13:34:17.1751710Z Working directory is '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T13:34:17.1753795Z [command]/usr/bin/git version
+2026-12-11T13:34:17.1755267Z git version 2.56.1
+2026-12-11T13:34:17.1790224Z ##[endgroup]
+2026-12-11T13:34:17.1819907Z Temporarily overriding HOME='/home/runner/work/_temp/5d202534-ae6b-404c-a657-498f562cd857' before making global git config changes
+2026-12-11T13:34:17.1823375Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T13:34:17.1829843Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T13:34:17.1904031Z Deleting the contents of '/home/runner/work/nazo-state/nazo-state'
+2026-12-11T13:34:17.1908580Z ##[group]Initializing the repository
+2026-12-11T13:34:17.1913439Z [command]/usr/bin/git init /home/runner/work/nazo-state/nazo-state
+2026-12-11T13:34:17.2027899Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T13:34:17.2030761Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T13:34:17.2032091Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T13:34:17.2033011Z hint: call:
+2026-12-11T13:34:17.2033577Z hint:
+2026-12-11T13:34:17.2034325Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T13:34:17.2035091Z hint:
+2026-12-11T13:34:17.2035842Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T13:34:17.2037664Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T13:34:17.2038787Z hint:
+2026-12-11T13:34:17.2039406Z hint: 	git branch -m <name>
+2026-12-11T13:34:17.2040254Z hint:
+2026-12-11T13:34:17.2041327Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T13:34:17.2051229Z Initialized empty Git repository in /home/runner/work/nazo-state/nazo-state/.git/
+2026-12-11T13:34:17.2065276Z [command]/usr/bin/git remote add origin https://github.com/nazozero/nazo-state
+2026-12-11T13:34:17.2120598Z ##[endgroup]
+2026-12-11T13:34:17.2121872Z ##[group]Disabling automatic garbage collection
+2026-12-11T13:34:17.2129050Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T13:34:17.2170921Z ##[endgroup]
+2026-12-11T13:34:17.2172707Z ##[group]Setting up auth
+2026-12-11T13:34:17.2197317Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:34:17.2243776Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:34:17.2739203Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:34:17.2781581Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:34:17.3031139Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:34:17.3065830Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:34:17.3294516Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T13:34:17.3334752Z ##[endgroup]
+2026-12-11T13:34:17.3336569Z ##[group]Fetching the repository
+2026-12-11T13:34:17.3346886Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +6e7bd0a532184a21f5c3e124ebc6210091c7aa74:refs/remotes/origin/research/pr158-session-e-ordinary-benchmark-20261211
+2026-12-11T13:34:27.9829684Z From https://github.com/nazozero/nazo-state
+2026-12-11T13:34:27.9830714Z  * [new ref]         6e7bd0a532184a21f5c3e124ebc6210091c7aa74 -> origin/research/pr158-session-e-ordinary-benchmark-20261211
+2026-12-11T13:34:27.9834411Z ##[endgroup]
+2026-12-11T13:34:27.9835554Z ##[group]Determining the checkout info
+2026-12-11T13:34:27.9836644Z ##[endgroup]
+2026-12-11T13:34:27.9842383Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T13:34:27.9897983Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T13:34:27.9939884Z ##[group]Checking out the ref
+2026-12-11T13:34:27.9942590Z [command]/usr/bin/git checkout --progress --force -B research/pr158-session-e-ordinary-benchmark-20261211 refs/remotes/origin/research/pr158-session-e-ordinary-benchmark-20261211
+2026-12-11T13:34:28.7056377Z Switched to a new branch 'research/pr158-session-e-ordinary-benchmark-20261211'
+2026-12-11T13:34:28.7061778Z branch 'research/pr158-session-e-ordinary-benchmark-20261211' set up to track 'origin/research/pr158-session-e-ordinary-benchmark-20261211'.
+2026-12-11T13:34:28.7098205Z ##[endgroup]
+2026-12-11T13:34:28.7145490Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T13:34:28.7172447Z 6e7bd0a532184a21f5c3e124ebc6210091c7aa74
+2026-12-11T13:34:28.7184521Z ##[group]Removing auth
+2026-12-11T13:34:28.7192212Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:34:28.7214823Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:34:28.7456429Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:34:28.7476734Z http.https://github.com/.extraheader
+2026-12-11T13:34:28.7483958Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T13:34:28.7519077Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:34:28.7754483Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:34:28.7783306Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:34:28.8015075Z ##[endgroup]
+2026-12-11T13:34:28.8367053Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-11T13:34:28.8367526Z with:
+2026-12-11T13:34:28.8367853Z   toolchain: 1.100.0
+2026-12-11T13:34:28.8368172Z env:
+2026-12-11T13:34:28.8368540Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:28.8368948Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:28.8369323Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:28.8369712Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:28.8370079Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:28.8370560Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:28.8370930Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:28.8371332Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:28.8371689Z ##[endgroup]
+2026-12-11T13:34:28.8446599Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T13:34:28.8511138Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T13:34:28.8511676Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T13:34:28.8512458Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T13:34:28.8513109Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T13:34:28.8513504Z [36;1m  exit 1[0m
+2026-12-11T13:34:28.8514015Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T13:34:28.8514519Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T13:34:28.8515120Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:28.8515741Z [36;1m  else[0m
+2026-12-11T13:34:28.8516384Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:28.8516939Z [36;1m  fi[0m
+2026-12-11T13:34:28.8517376Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T13:34:28.8518000Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:28.8518574Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T13:34:28.8519166Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:28.8520183Z [36;1melse[0m
+2026-12-11T13:34:28.8520500Z [36;1m  delimiter=EOF[0m
+2026-12-11T13:34:28.8520919Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T13:34:28.8521559Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:28.8522045Z [36;1mfi[0m
+2026-12-11T13:34:28.8549556Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:28.8550061Z env:
+2026-12-11T13:34:28.8550398Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:28.8550748Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:28.8551091Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:28.8551490Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:28.8551847Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:28.8552267Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:28.8552626Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:28.8553037Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:28.8553405Z   toolchain: 1.100.0
+2026-12-11T13:34:28.8553706Z ##[endgroup]
+2026-12-11T13:34:28.8663147Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=21]
+2026-12-11T13:34:28.8668260Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T13:34:28.8707758Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T13:34:28.8708358Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T13:34:28.8729109Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:28.8729669Z env:
+2026-12-11T13:34:28.8729980Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:28.8730518Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:28.8730880Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:28.8731225Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:28.8731665Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:28.8732012Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:28.8732938Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:28.8733379Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:28.8733731Z ##[endgroup]
+2026-12-11T13:34:28.8788096Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=11]
+2026-12-11T13:34:28.8790969Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T13:34:28.8825467Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T13:34:28.8825941Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T13:34:28.8827284Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T13:34:28.8828086Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T13:34:28.8828471Z [36;1mfi[0m
+2026-12-11T13:34:28.8848447Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:28.8848993Z env:
+2026-12-11T13:34:28.8849345Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:28.8849709Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:28.8850054Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:28.8850386Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:28.8851167Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:28.8851550Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:28.8851955Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:28.8852372Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:28.8852736Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:28.8853123Z ##[endgroup]
+2026-12-11T13:34:28.8901455Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=10]
+2026-12-11T13:34:28.8904335Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T13:34:28.8912668Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T13:34:28.8928181Z ##[start-action display=rustup toolchain install 1.100.0;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T13:34:28.8952701Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T13:34:28.8953483Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T13:34:28.8953999Z [36;1mflags=()[0m
+2026-12-11T13:34:28.8954404Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T13:34:28.8954942Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T13:34:28.8955515Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T13:34:28.8956015Z [36;1mlog=$(mktemp)[0m
+2026-12-11T13:34:28.8956734Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T13:34:28.8957134Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T13:34:28.8957802Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T13:34:28.8958443Z [36;1m    break[0m
+2026-12-11T13:34:28.8958794Z [36;1m  else[0m
+2026-12-11T13:34:28.8959137Z [36;1m    status=$?[0m
+2026-12-11T13:34:28.8959452Z [36;1m  fi[0m
+2026-12-11T13:34:28.8959864Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T13:34:28.8961292Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T13:34:28.8961828Z [36;1m    exit "$status"[0m
+2026-12-11T13:34:28.8962196Z [36;1m  fi[0m
+2026-12-11T13:34:28.8962660Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T13:34:28.8963350Z [36;1m  sleep 30[0m
+2026-12-11T13:34:28.8963666Z [36;1mdone[0m
+2026-12-11T13:34:28.8981176Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:28.8981616Z env:
+2026-12-11T13:34:28.8981957Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:28.8982314Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:28.8982630Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:28.8983029Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:28.8983400Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:28.8983760Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:28.8984140Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:28.8984545Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:28.8984964Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:28.8985311Z   toolchain: 1.100.0
+2026-12-11T13:34:28.8985627Z   targets: 
+2026-12-11T13:34:28.8985932Z   components: 
+2026-12-11T13:34:28.8986392Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T13:34:28.8986793Z ##[endgroup]
+2026-12-11T13:34:28.9506588Z info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:34:29.1002036Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:34:29.1002828Z info: downloading 3 components
+2026-12-11T13:34:38.3662129Z 
+2026-12-11T13:34:38.3726604Z   1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:34:38.3727130Z 
+2026-12-11T13:34:38.3852958Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=9492]
+2026-12-11T13:34:38.3860860Z ##[start-action display=rustup default 1.100.0;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T13:34:38.3884236Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T13:34:38.3884744Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T13:34:38.3906883Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.3907322Z env:
+2026-12-11T13:34:38.3907690Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.3908073Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.3908425Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.3908804Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.3909173Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.3909546Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.3910044Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.3910409Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.3910847Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.3911193Z   toolchain: 1.100.0
+2026-12-11T13:34:38.3911563Z ##[endgroup]
+2026-12-11T13:34:38.3996745Z info: using existing install for 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:34:38.4010387Z info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+2026-12-11T13:34:38.4010930Z 
+2026-12-11T13:34:38.4072880Z info: note that the toolchain '1.100.0-x86_64-unknown-linux-gnu' is currently in use (overridden by environment variable RUSTUP_TOOLCHAIN)
+2026-12-11T13:34:38.4074068Z   1.100.0-x86_64-unknown-linux-gnu unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:34:38.4074453Z 
+2026-12-11T13:34:38.4088184Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=22]
+2026-12-11T13:34:38.4092678Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T13:34:38.4114460Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T13:34:38.4115441Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T13:34:38.4116286Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T13:34:38.4116934Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T13:34:38.4137637Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.4138088Z env:
+2026-12-11T13:34:38.4138410Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.4138931Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.4139270Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.4139665Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.4140074Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.4140460Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.4140855Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.4141254Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.4141638Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.4142014Z   toolchain: 1.100.0
+2026-12-11T13:34:38.4142299Z ##[endgroup]
+2026-12-11T13:34:38.4442065Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=34]
+2026-12-11T13:34:38.4445239Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T13:34:38.4468788Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T13:34:38.4469294Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T13:34:38.4469741Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T13:34:38.4470126Z [36;1mfi[0m
+2026-12-11T13:34:38.4490847Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.4491314Z env:
+2026-12-11T13:34:38.4491635Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.4492050Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.4492373Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.4492701Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.4493076Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.4493412Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.4493773Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.4494165Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.4494516Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.4494859Z ##[endgroup]
+2026-12-11T13:34:38.4541434Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T13:34:38.4544270Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T13:34:38.4566623Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T13:34:38.4567245Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T13:34:38.4567656Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T13:34:38.4568225Z [36;1mfi[0m
+2026-12-11T13:34:38.4587093Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.4587516Z env:
+2026-12-11T13:34:38.4587845Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.4588233Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.4588565Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.4588905Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.4589283Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.4589659Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.4590068Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.4590454Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.4590813Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.4591160Z ##[endgroup]
+2026-12-11T13:34:38.4637985Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T13:34:38.4642194Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T13:34:38.4665777Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T13:34:38.4666711Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T13:34:38.4667494Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T13:34:38.4668307Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T13:34:38.4668980Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T13:34:38.4669626Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T13:34:38.4670422Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T13:34:38.4671084Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T13:34:38.4671692Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T13:34:38.4672143Z [36;1m  fi[0m
+2026-12-11T13:34:38.4672475Z [36;1mfi[0m
+2026-12-11T13:34:38.4690648Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.4691143Z env:
+2026-12-11T13:34:38.4691493Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.4691889Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.4692255Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.4692585Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.4692955Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.4693313Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.4693701Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.4694096Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.4694460Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.4694789Z   CARGO_TERM_COLOR: always
+2026-12-11T13:34:38.4695185Z   toolchain: 1.100.0
+2026-12-11T13:34:38.4695519Z ##[endgroup]
+2026-12-11T13:34:38.4952964Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=30]
+2026-12-11T13:34:38.4957636Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T13:34:38.4979548Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T13:34:38.4980343Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T13:34:38.4981010Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T13:34:38.4981611Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T13:34:38.4982049Z [36;1mfi[0m
+2026-12-11T13:34:38.5001915Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.5002442Z env:
+2026-12-11T13:34:38.5002769Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.5003115Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.5003584Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.5003919Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.5004296Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.5004673Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.5005029Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.5005415Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.5005814Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.5006378Z   CARGO_TERM_COLOR: always
+2026-12-11T13:34:38.5006746Z   toolchain: 1.100.0
+2026-12-11T13:34:38.5007064Z ##[endgroup]
+2026-12-11T13:34:38.5157747Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=19]
+2026-12-11T13:34:38.5163144Z ##[start-action display=rustc +1.100.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T13:34:38.5185483Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T13:34:38.5185935Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T13:34:38.5206250Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T13:34:38.5207116Z env:
+2026-12-11T13:34:38.5207435Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.5207764Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.5208181Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.5208514Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.5208895Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.5209244Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.5209583Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.5209996Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.5210369Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.5210727Z   CARGO_TERM_COLOR: always
+2026-12-11T13:34:38.5211070Z   toolchain: 1.100.0
+2026-12-11T13:34:38.5211400Z ##[endgroup]
+2026-12-11T13:34:38.5348092Z rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-11T13:34:38.5348937Z binary: rustc
+2026-12-11T13:34:38.5349747Z commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-11T13:34:38.5350481Z commit-date: 2026-11-09
+2026-12-11T13:34:38.5351166Z host: x86_64-unknown-linux-gnu
+2026-12-11T13:34:38.5351909Z release: 1.100.0
+2026-12-11T13:34:38.5352390Z LLVM version: 23.1.5
+2026-12-11T13:34:38.5362759Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=19]
+2026-12-11T13:34:38.5427847Z ##[group]Run python3 tools/source_manifest.py check
+2026-12-11T13:34:38.5428345Z [36;1mpython3 tools/source_manifest.py check[0m
+2026-12-11T13:34:38.5448424Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:34:38.5448795Z env:
+2026-12-11T13:34:38.5449110Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.5449521Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.5449871Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.5450219Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.5450601Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.5450955Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.5451331Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.5451735Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.5452091Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.5452470Z   CARGO_TERM_COLOR: always
+2026-12-11T13:34:38.5452788Z ##[endgroup]
+2026-12-11T13:34:38.8416347Z {
+2026-12-11T13:34:38.8417304Z   "passed": true,
+2026-12-11T13:34:38.8418618Z   "files": 2501,
+2026-12-11T13:34:38.8419546Z   "failures": []
+2026-12-11T13:34:38.8420313Z }
+2026-12-11T13:34:38.8544502Z ##[group]Run python3 research/pr158-session-e-20261211/ordinary_study.py --ref ef94acbc0f3a0d877c6518db33ef724d8eb6852d --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/pr158-session-e-ordinary" --cargo "$(rustup which --toolchain 1.100.0 cargo)" --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+2026-12-11T13:34:38.8546607Z [36;1mpython3 research/pr158-session-e-20261211/ordinary_study.py --ref ef94acbc0f3a0d877c6518db33ef724d8eb6852d --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/pr158-session-e-ordinary" --cargo "$(rustup which --toolchain 1.100.0 cargo)" --rustc "$(rustup which --toolchain 1.100.0 rustc)"[0m
+2026-12-11T13:34:38.8569044Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:34:38.8569378Z env:
+2026-12-11T13:34:38.8569734Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T13:34:38.8570064Z   CARGO_BUILD_JOBS: 2
+2026-12-11T13:34:38.8570411Z   CARGO_INCREMENTAL: 0
+2026-12-11T13:34:38.8570745Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T13:34:38.8571214Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T13:34:38.8571583Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T13:34:38.8571975Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T13:34:38.8572369Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T13:34:38.8572758Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T13:34:38.8573108Z   CARGO_TERM_COLOR: always
+2026-12-11T13:34:38.8573487Z ##[endgroup]
+2026-12-11T13:34:39.4019705Z {"at": "2026-12-11T13:34:39.401688+00:00", "stage": "command-start", "label": "rustc-version", "timeout_seconds": 30}
+2026-12-11T13:34:39.6032492Z {"at": "2026-12-11T13:34:39.602950+00:00", "stage": "command-finish", "label": "rustc-version", "complete": true, "returncode": 0}
+2026-12-11T13:34:39.6033987Z {"at": "2026-12-11T13:34:39.603165+00:00", "stage": "command-start", "label": "cargo-version", "timeout_seconds": 30}
+2026-12-11T13:34:39.8046314Z {"at": "2026-12-11T13:34:39.804395+00:00", "stage": "command-finish", "label": "cargo-version", "complete": true, "returncode": 0}
+2026-12-11T13:34:39.8352642Z {"at": "2026-12-11T13:34:39.835017+00:00", "stage": "command-start", "label": "find-exact-source", "timeout_seconds": 30}
+2026-12-11T13:34:40.0368080Z {"at": "2026-12-11T13:34:40.036318+00:00", "stage": "command-finish", "label": "find-exact-source", "complete": true, "returncode": 128}
+2026-12-11T13:34:40.0369327Z {"at": "2026-12-11T13:34:40.036465+00:00", "stage": "command-start", "label": "fetch-exact-source", "timeout_seconds": 120}
+2026-12-11T13:34:41.4387427Z {"at": "2026-12-11T13:34:41.438404+00:00", "stage": "command-finish", "label": "fetch-exact-source", "complete": true, "returncode": 0}
+2026-12-11T13:34:41.4388661Z {"at": "2026-12-11T13:34:41.438581+00:00", "stage": "command-start", "label": "source-object-kind", "timeout_seconds": 30}
+2026-12-11T13:34:41.6405013Z {"at": "2026-12-11T13:34:41.640035+00:00", "stage": "command-finish", "label": "source-object-kind", "complete": true, "returncode": 0}
+2026-12-11T13:34:41.6405979Z {"at": "2026-12-11T13:34:41.640225+00:00", "stage": "command-start", "label": "create-owned-detached-worktree", "timeout_seconds": 120}
+2026-12-11T13:34:42.4422083Z {"at": "2026-12-11T13:34:42.441949+00:00", "stage": "command-finish", "label": "create-owned-detached-worktree", "complete": true, "returncode": 0}
+2026-12-11T13:34:42.4423400Z {"at": "2026-12-11T13:34:42.442148+00:00", "stage": "command-start", "label": "source-head", "timeout_seconds": 30}
+2026-12-11T13:34:42.6438931Z {"at": "2026-12-11T13:34:42.643421+00:00", "stage": "command-finish", "label": "source-head", "complete": true, "returncode": 0}
+2026-12-11T13:34:42.6439893Z {"at": "2026-12-11T13:34:42.643608+00:00", "stage": "command-start", "label": "source-tree", "timeout_seconds": 30}
+2026-12-11T13:34:42.8452413Z {"at": "2026-12-11T13:34:42.844945+00:00", "stage": "command-finish", "label": "source-tree", "complete": true, "returncode": 0}
+2026-12-11T13:34:42.8453578Z {"at": "2026-12-11T13:34:42.845173+00:00", "stage": "command-start", "label": "head-initial", "timeout_seconds": 30}
+2026-12-11T13:34:43.0467273Z {"at": "2026-12-11T13:34:43.046375+00:00", "stage": "command-finish", "label": "head-initial", "complete": true, "returncode": 0}
+2026-12-11T13:34:43.0468488Z {"at": "2026-12-11T13:34:43.046605+00:00", "stage": "command-start", "label": "status-initial", "timeout_seconds": 30}
+2026-12-11T13:34:43.4482538Z {"at": "2026-12-11T13:34:43.447994+00:00", "stage": "command-finish", "label": "status-initial", "complete": true, "returncode": 0}
+2026-12-11T13:34:43.4484035Z {"at": "2026-12-11T13:34:43.448222+00:00", "stage": "command-start", "label": "source-files-initial", "timeout_seconds": 30}
+2026-12-11T13:34:43.6500341Z {"at": "2026-12-11T13:34:43.649726+00:00", "stage": "command-finish", "label": "source-files-initial", "complete": true, "returncode": 0}
+2026-12-11T13:34:43.9172265Z {"at": "2026-12-11T13:34:43.916934+00:00", "stage": "command-start", "label": "head-full-before", "timeout_seconds": 30}
+2026-12-11T13:34:44.1184182Z {"at": "2026-12-11T13:34:44.118114+00:00", "stage": "command-finish", "label": "head-full-before", "complete": true, "returncode": 0}
+2026-12-11T13:34:44.1185670Z {"at": "2026-12-11T13:34:44.118336+00:00", "stage": "command-start", "label": "status-full-before", "timeout_seconds": 30}
+2026-12-11T13:34:44.3199087Z {"at": "2026-12-11T13:34:44.319576+00:00", "stage": "command-finish", "label": "status-full-before", "complete": true, "returncode": 0}
+2026-12-11T13:34:44.3201164Z {"at": "2026-12-11T13:34:44.319856+00:00", "stage": "command-start", "label": "source-files-full-before", "timeout_seconds": 30}
+2026-12-11T13:34:44.5215325Z {"at": "2026-12-11T13:34:44.521203+00:00", "stage": "command-finish", "label": "source-files-full-before", "complete": true, "returncode": 0}
+2026-12-11T13:34:44.7793512Z {"at": "2026-12-11T13:34:44.779054+00:00", "stage": "command-start", "label": "cargo-full", "timeout_seconds": 480}
+2026-12-11T13:35:04.7940260Z {"at": "2026-12-11T13:35:04.793707+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 20.0}
+2026-12-11T13:35:24.8076832Z {"at": "2026-12-11T13:35:24.807339+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 40.0}
+2026-12-11T13:35:44.8210252Z {"at": "2026-12-11T13:35:44.820697+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 60.0}
+2026-12-11T13:36:04.8347398Z {"at": "2026-12-11T13:36:04.834332+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 80.1}
+2026-12-11T13:36:24.8484655Z {"at": "2026-12-11T13:36:24.848129+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 100.1}
+2026-12-11T13:36:44.8652072Z {"at": "2026-12-11T13:36:44.864851+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 120.1}
+2026-12-11T13:37:04.8798222Z {"at": "2026-12-11T13:37:04.879465+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 140.1}
+2026-12-11T13:37:24.8944032Z {"at": "2026-12-11T13:37:24.894003+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 160.1}
+2026-12-11T13:37:44.9086617Z {"at": "2026-12-11T13:37:44.908246+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 180.1}
+2026-12-11T13:38:04.9240940Z {"at": "2026-12-11T13:38:04.923728+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 200.1}
+2026-12-11T13:38:24.9387413Z {"at": "2026-12-11T13:38:24.938370+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 220.2}
+2026-12-11T13:38:44.9528922Z {"at": "2026-12-11T13:38:44.952528+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 240.2}
+2026-12-11T13:39:04.9667161Z {"at": "2026-12-11T13:39:04.966316+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 260.2}
+2026-12-11T13:39:24.9813695Z {"at": "2026-12-11T13:39:24.980965+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 280.2}
+2026-12-11T13:39:44.9960087Z {"at": "2026-12-11T13:39:44.995596+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 300.2}
+2026-12-11T13:40:05.0104395Z {"at": "2026-12-11T13:40:05.009984+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 320.2}
+2026-12-11T13:40:25.0244146Z {"at": "2026-12-11T13:40:25.024002+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 340.2}
+2026-12-11T13:40:45.0389469Z {"at": "2026-12-11T13:40:45.038569+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 360.3}
+2026-12-11T13:41:05.0527243Z {"at": "2026-12-11T13:41:05.052305+00:00", "stage": "command-running", "label": "cargo-full", "elapsed_seconds": 380.3}
+2026-12-11T13:41:05.8561655Z {"at": "2026-12-11T13:41:05.855907+00:00", "stage": "command-finish", "label": "cargo-full", "complete": true, "returncode": 0}
+2026-12-11T13:41:10.6565627Z {"at": "2026-12-11T13:41:10.656208+00:00", "stage": "command-start", "label": "link-full-native", "timeout_seconds": 180}
+2026-12-11T13:41:11.6609781Z {"at": "2026-12-11T13:41:11.660703+00:00", "stage": "command-finish", "label": "link-full-native", "complete": true, "returncode": 0}
+2026-12-11T13:41:11.6710997Z {"at": "2026-12-11T13:41:11.670970+00:00", "stage": "command-start", "label": "link-full-service", "timeout_seconds": 180}
+2026-12-11T13:41:13.0758175Z {"at": "2026-12-11T13:41:13.075525+00:00", "stage": "command-finish", "label": "link-full-service", "complete": true, "returncode": 0}
+2026-12-11T13:41:13.1332577Z {"at": "2026-12-11T13:41:13.132819+00:00", "stage": "command-start", "label": "head-full-after", "timeout_seconds": 30}
+2026-12-11T13:41:13.3343842Z {"at": "2026-12-11T13:41:13.334078+00:00", "stage": "command-finish", "label": "head-full-after", "complete": true, "returncode": 0}
+2026-12-11T13:41:13.3346870Z {"at": "2026-12-11T13:41:13.334298+00:00", "stage": "command-start", "label": "status-full-after", "timeout_seconds": 30}
+2026-12-11T13:41:13.5359472Z {"at": "2026-12-11T13:41:13.535507+00:00", "stage": "command-finish", "label": "status-full-after", "complete": true, "returncode": 0}
+2026-12-11T13:41:13.5360724Z {"at": "2026-12-11T13:41:13.535748+00:00", "stage": "command-start", "label": "source-files-full-after", "timeout_seconds": 30}
+2026-12-11T13:41:13.7375326Z {"at": "2026-12-11T13:41:13.737103+00:00", "stage": "command-finish", "label": "source-files-full-after", "complete": true, "returncode": 0}
+2026-12-11T13:41:14.1376635Z {"at": "2026-12-11T13:41:14.137183+00:00", "stage": "command-start", "label": "head-reduced-before", "timeout_seconds": 30}
+2026-12-11T13:41:14.3388516Z {"at": "2026-12-11T13:41:14.338524+00:00", "stage": "command-finish", "label": "head-reduced-before", "complete": true, "returncode": 0}
+2026-12-11T13:41:14.3390238Z {"at": "2026-12-11T13:41:14.338794+00:00", "stage": "command-start", "label": "status-reduced-before", "timeout_seconds": 30}
+2026-12-11T13:41:14.5405059Z {"at": "2026-12-11T13:41:14.540042+00:00", "stage": "command-finish", "label": "status-reduced-before", "complete": true, "returncode": 0}
+2026-12-11T13:41:14.5406521Z {"at": "2026-12-11T13:41:14.540216+00:00", "stage": "command-start", "label": "source-files-reduced-before", "timeout_seconds": 30}
+2026-12-11T13:41:14.7417591Z {"at": "2026-12-11T13:41:14.741550+00:00", "stage": "command-finish", "label": "source-files-reduced-before", "complete": true, "returncode": 0}
+2026-12-11T13:41:14.9999262Z {"at": "2026-12-11T13:41:14.999507+00:00", "stage": "command-start", "label": "cargo-reduced", "timeout_seconds": 480}
+2026-12-11T13:41:35.0142612Z {"at": "2026-12-11T13:41:35.013846+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 20.0}
+2026-12-11T13:41:55.0291131Z {"at": "2026-12-11T13:41:55.028693+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 40.0}
+2026-12-11T13:42:15.0427257Z {"at": "2026-12-11T13:42:15.042345+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 60.0}
+2026-12-11T13:42:35.0572382Z {"at": "2026-12-11T13:42:35.056864+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 80.1}
+2026-12-11T13:42:55.0707292Z {"at": "2026-12-11T13:42:55.070267+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 100.1}
+2026-12-11T13:43:15.0853330Z {"at": "2026-12-11T13:43:15.084965+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 120.1}
+2026-12-11T13:43:35.0999908Z {"at": "2026-12-11T13:43:35.099609+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 140.1}
+2026-12-11T13:43:55.1145470Z {"at": "2026-12-11T13:43:55.114150+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 160.1}
+2026-12-11T13:44:15.1290017Z {"at": "2026-12-11T13:44:15.128658+00:00", "stage": "command-running", "label": "cargo-reduced", "elapsed_seconds": 180.1}
+2026-12-11T13:44:16.3305441Z {"at": "2026-12-11T13:44:16.330280+00:00", "stage": "command-finish", "label": "cargo-reduced", "complete": true, "returncode": 0}
+2026-12-11T13:44:18.3409797Z {"at": "2026-12-11T13:44:18.340549+00:00", "stage": "command-start", "label": "link-reduced-native", "timeout_seconds": 180}
+2026-12-11T13:44:19.1427594Z {"at": "2026-12-11T13:44:19.142481+00:00", "stage": "command-finish", "label": "link-reduced-native", "complete": true, "returncode": 0}
+2026-12-11T13:44:19.1475724Z {"at": "2026-12-11T13:44:19.147467+00:00", "stage": "command-start", "label": "link-reduced-service", "timeout_seconds": 180}
+2026-12-11T13:44:20.1507935Z {"at": "2026-12-11T13:44:20.150504+00:00", "stage": "command-finish", "label": "link-reduced-service", "complete": true, "returncode": 0}
+2026-12-11T13:44:20.1843118Z {"at": "2026-12-11T13:44:20.184025+00:00", "stage": "command-start", "label": "head-reduced-after", "timeout_seconds": 30}
+2026-12-11T13:44:20.3856278Z {"at": "2026-12-11T13:44:20.385253+00:00", "stage": "command-finish", "label": "head-reduced-after", "complete": true, "returncode": 0}
+2026-12-11T13:44:20.3857486Z {"at": "2026-12-11T13:44:20.385489+00:00", "stage": "command-start", "label": "status-reduced-after", "timeout_seconds": 30}
+2026-12-11T13:44:20.5870439Z {"at": "2026-12-11T13:44:20.586806+00:00", "stage": "command-finish", "label": "status-reduced-after", "complete": true, "returncode": 0}
+2026-12-11T13:44:20.5871557Z {"at": "2026-12-11T13:44:20.587015+00:00", "stage": "command-start", "label": "source-files-reduced-after", "timeout_seconds": 30}
+2026-12-11T13:44:20.7888459Z {"at": "2026-12-11T13:44:20.788329+00:00", "stage": "command-finish", "label": "source-files-reduced-after", "complete": true, "returncode": 0}
+2026-12-11T13:44:21.2586514Z {"at": "2026-12-11T13:44:21.258218+00:00", "stage": "command-start", "label": "head-union-before", "timeout_seconds": 30}
+2026-12-11T13:44:21.4600309Z {"at": "2026-12-11T13:44:21.459596+00:00", "stage": "command-finish", "label": "head-union-before", "complete": true, "returncode": 0}
+2026-12-11T13:44:21.4601325Z {"at": "2026-12-11T13:44:21.459865+00:00", "stage": "command-start", "label": "status-union-before", "timeout_seconds": 30}
+2026-12-11T13:44:21.6617159Z {"at": "2026-12-11T13:44:21.661233+00:00", "stage": "command-finish", "label": "status-union-before", "complete": true, "returncode": 0}
+2026-12-11T13:44:21.6618187Z {"at": "2026-12-11T13:44:21.661416+00:00", "stage": "command-start", "label": "source-files-union-before", "timeout_seconds": 30}
+2026-12-11T13:44:21.8630558Z {"at": "2026-12-11T13:44:21.862773+00:00", "stage": "command-finish", "label": "source-files-union-before", "complete": true, "returncode": 0}
+2026-12-11T13:44:22.1226361Z {"at": "2026-12-11T13:44:22.122198+00:00", "stage": "command-start", "label": "cargo-union", "timeout_seconds": 480}
+2026-12-11T13:44:42.1375971Z {"at": "2026-12-11T13:44:42.137218+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 20.0}
+2026-12-11T13:45:02.1517811Z {"at": "2026-12-11T13:45:02.151372+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 40.0}
+2026-12-11T13:45:22.1667038Z {"at": "2026-12-11T13:45:22.166305+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 60.0}
+2026-12-11T13:45:42.1813385Z {"at": "2026-12-11T13:45:42.180935+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 80.1}
+2026-12-11T13:46:02.1972183Z {"at": "2026-12-11T13:46:02.196823+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 100.1}
+2026-12-11T13:46:22.2116633Z {"at": "2026-12-11T13:46:22.211269+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 120.1}
+2026-12-11T13:46:42.2256791Z {"at": "2026-12-11T13:46:42.225265+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 140.1}
+2026-12-11T13:47:02.2426069Z {"at": "2026-12-11T13:47:02.242271+00:00", "stage": "command-running", "label": "cargo-union", "elapsed_seconds": 160.1}
+2026-12-11T13:47:13.4536497Z {"at": "2026-12-11T13:47:13.453184+00:00", "stage": "command-finish", "label": "cargo-union", "complete": true, "returncode": 0}
+2026-12-11T13:47:16.0079895Z {"at": "2026-12-11T13:47:16.007729+00:00", "stage": "command-start", "label": "link-union-native", "timeout_seconds": 180}
+2026-12-11T13:47:17.0108057Z {"at": "2026-12-11T13:47:17.010517+00:00", "stage": "command-finish", "label": "link-union-native", "complete": true, "returncode": 0}
+2026-12-11T13:47:17.0210073Z {"at": "2026-12-11T13:47:17.020774+00:00", "stage": "command-start", "label": "link-union-service", "timeout_seconds": 180}
+2026-12-11T13:47:18.2238197Z {"at": "2026-12-11T13:47:18.223512+00:00", "stage": "command-finish", "label": "link-union-service", "complete": true, "returncode": 0}
+2026-12-11T13:47:18.2610659Z {"at": "2026-12-11T13:47:18.260802+00:00", "stage": "command-start", "label": "head-union-after", "timeout_seconds": 30}
+2026-12-11T13:47:18.4622908Z {"at": "2026-12-11T13:47:18.462036+00:00", "stage": "command-finish", "label": "head-union-after", "complete": true, "returncode": 0}
+2026-12-11T13:47:18.4623866Z {"at": "2026-12-11T13:47:18.462234+00:00", "stage": "command-start", "label": "status-union-after", "timeout_seconds": 30}
+2026-12-11T13:47:18.6640043Z {"at": "2026-12-11T13:47:18.663549+00:00", "stage": "command-finish", "label": "status-union-after", "complete": true, "returncode": 0}
+2026-12-11T13:47:18.6641178Z {"at": "2026-12-11T13:47:18.663775+00:00", "stage": "command-start", "label": "source-files-union-after", "timeout_seconds": 30}
+2026-12-11T13:47:18.8654266Z {"at": "2026-12-11T13:47:18.865132+00:00", "stage": "command-finish", "label": "source-files-union-after", "complete": true, "returncode": 0}
+2026-12-11T13:47:19.7316412Z {"at": "2026-12-11T13:47:19.731188+00:00", "stage": "command-start", "label": "ordinary-reduced-aa", "timeout_seconds": 420}
+2026-12-11T13:47:39.7460735Z {"at": "2026-12-11T13:47:39.745594+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 20.0}
+2026-12-11T13:47:59.7577772Z {"at": "2026-12-11T13:47:59.757244+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 40.0}
+2026-12-11T13:48:19.7702312Z {"at": "2026-12-11T13:48:19.769868+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 60.0}
+2026-12-11T13:48:39.7822446Z {"at": "2026-12-11T13:48:39.781902+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 80.1}
+2026-12-11T13:48:59.7941562Z {"at": "2026-12-11T13:48:59.793838+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 100.1}
+2026-12-11T13:49:19.8068406Z {"at": "2026-12-11T13:49:19.806450+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 120.1}
+2026-12-11T13:49:39.8187462Z {"at": "2026-12-11T13:49:39.818455+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 140.1}
+2026-12-11T13:49:59.8303005Z {"at": "2026-12-11T13:49:59.829992+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 160.1}
+2026-12-11T13:50:19.8421996Z {"at": "2026-12-11T13:50:19.841700+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 180.1}
+2026-12-11T13:50:39.8551318Z {"at": "2026-12-11T13:50:39.854795+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 200.1}
+2026-12-11T13:50:59.8669222Z {"at": "2026-12-11T13:50:59.866586+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 220.1}
+2026-12-11T13:51:19.8786860Z {"at": "2026-12-11T13:51:19.878328+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 240.1}
+2026-12-11T13:51:39.8910129Z {"at": "2026-12-11T13:51:39.890677+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 260.2}
+2026-12-11T13:51:59.9042472Z {"at": "2026-12-11T13:51:59.903901+00:00", "stage": "command-running", "label": "ordinary-reduced-aa", "elapsed_seconds": 280.2}
+2026-12-11T13:52:11.9118086Z {"at": "2026-12-11T13:52:11.911466+00:00", "stage": "command-finish", "label": "ordinary-reduced-aa", "complete": true, "returncode": 0}
+2026-12-11T13:52:13.0949987Z {"at": "2026-12-11T13:52:13.094709+00:00", "stage": "command-start", "label": "ordinary-reduced-ab", "timeout_seconds": 420}
+2026-12-11T13:52:33.1089912Z {"at": "2026-12-11T13:52:33.108636+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 20.0}
+2026-12-11T13:52:53.1212199Z {"at": "2026-12-11T13:52:53.120907+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 40.0}
+2026-12-11T13:53:13.1337926Z {"at": "2026-12-11T13:53:13.133487+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 60.0}
+2026-12-11T13:53:33.1453776Z {"at": "2026-12-11T13:53:33.145011+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 80.1}
+2026-12-11T13:53:53.1566881Z {"at": "2026-12-11T13:53:53.156340+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 100.1}
+2026-12-11T13:54:13.1706364Z {"at": "2026-12-11T13:54:13.170208+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 120.1}
+2026-12-11T13:54:33.1830978Z {"at": "2026-12-11T13:54:33.182801+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 140.1}
+2026-12-11T13:54:53.1967988Z {"at": "2026-12-11T13:54:53.196449+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 160.1}
+2026-12-11T13:55:13.2093213Z {"at": "2026-12-11T13:55:13.208934+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 180.1}
+2026-12-11T13:55:33.2237921Z {"at": "2026-12-11T13:55:33.223428+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 200.1}
+2026-12-11T13:55:53.2354420Z {"at": "2026-12-11T13:55:53.235082+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 220.1}
+2026-12-11T13:56:13.2479545Z {"at": "2026-12-11T13:56:13.247581+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 240.2}
+2026-12-11T13:56:33.2608759Z {"at": "2026-12-11T13:56:33.260464+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 260.2}
+2026-12-11T13:56:53.2745408Z {"at": "2026-12-11T13:56:53.274189+00:00", "stage": "command-running", "label": "ordinary-reduced-ab", "elapsed_seconds": 280.2}
+2026-12-11T13:57:04.8819819Z {"at": "2026-12-11T13:57:04.881649+00:00", "stage": "command-finish", "label": "ordinary-reduced-ab", "complete": true, "returncode": 0}
+2026-12-11T13:57:06.0318578Z {"at": "2026-12-11T13:57:06.031602+00:00", "stage": "command-start", "label": "ordinary-union-aa", "timeout_seconds": 420}
+2026-12-11T13:57:26.0471617Z {"at": "2026-12-11T13:57:26.046832+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 20.0}
+2026-12-11T13:57:46.0602734Z {"at": "2026-12-11T13:57:46.059894+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 40.0}
+2026-12-11T13:58:06.0740145Z {"at": "2026-12-11T13:58:06.073658+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 60.0}
+2026-12-11T13:58:26.0860386Z {"at": "2026-12-11T13:58:26.085677+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 80.1}
+2026-12-11T13:58:46.0976889Z {"at": "2026-12-11T13:58:46.097361+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 100.1}
+2026-12-11T13:59:06.1104610Z {"at": "2026-12-11T13:59:06.110138+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 120.1}
+2026-12-11T13:59:26.1220966Z {"at": "2026-12-11T13:59:26.121782+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 140.1}
+2026-12-11T13:59:46.1349702Z {"at": "2026-12-11T13:59:46.134678+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 160.1}
+2026-12-11T14:00:06.1468596Z {"at": "2026-12-11T14:00:06.146498+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 180.1}
+2026-12-11T14:00:26.1607330Z {"at": "2026-12-11T14:00:26.160489+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 200.1}
+2026-12-11T14:00:46.1724300Z {"at": "2026-12-11T14:00:46.172147+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 220.1}
+2026-12-11T14:01:06.1858178Z {"at": "2026-12-11T14:01:06.185540+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 240.2}
+2026-12-11T14:01:26.1984847Z {"at": "2026-12-11T14:01:26.198187+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 260.2}
+2026-12-11T14:01:46.2109115Z {"at": "2026-12-11T14:01:46.210582+00:00", "stage": "command-running", "label": "ordinary-union-aa", "elapsed_seconds": 280.2}
+2026-12-11T14:01:58.0183116Z {"at": "2026-12-11T14:01:58.018027+00:00", "stage": "command-finish", "label": "ordinary-union-aa", "complete": true, "returncode": 0}
+2026-12-11T14:01:58.8741397Z {"at": "2026-12-11T14:01:58.873707+00:00", "stage": "ordinary-failed-preserved", "error": "union-aa: fixed AA gate rejected; stop without retry or subsequent AB", "output": "/home/runner/work/_temp/pr158-session-e-ordinary"}
+2026-12-11T14:01:58.8942255Z ##[error]Process completed with exit code 1.
+2026-12-11T14:01:58.9177447Z ##[group]Run actions/upload-artifact@v4
+2026-12-11T14:01:58.9177922Z with:
+2026-12-11T14:01:58.9178267Z   name: session-e-ordinary-48793310835-1
+2026-12-11T14:01:58.9178695Z   retention-days: 30
+2026-12-11T14:01:58.9179049Z   if-no-files-found: error
+2026-12-11T14:01:58.9183386Z   path: /home/runner/work/_temp/pr158-session-e-ordinary/**/*.json
+/home/runner/work/_temp/pr158-session-e-ordinary/**/*.jsonl
+/home/runner/work/_temp/pr158-session-e-ordinary/**/*.log
+/home/runner/work/_temp/pr158-session-e-ordinary/**/*.stdout
+/home/runner/work/_temp/pr158-session-e-ordinary/**/*.stderr
+/home/runner/work/_temp/pr158-session-e-ordinary/**/*.txt
+/home/runner/work/_temp/pr158-session-e-ordinary/commands/**/stdout
+/home/runner/work/_temp/pr158-session-e-ordinary/commands/**/stderr
+/home/runner/work/_temp/pr158-session-e-ordinary/harness/**
+/home/runner/work/_temp/pr158-session-e-ordinary/builds/*/server
+/home/runner/work/_temp/pr158-session-e-ordinary/builds/*/*-driver
+!/home/runner/work/_temp/pr158-session-e-ordinary/worktrees/**
+!/home/runner/work/_temp/pr158-session-e-ordinary/private-target/**
+!/home/runner/work/_temp/pr158-session-e-ordinary/dependency-cas/**
+!/home/runner/work/_temp/pr158-session-e-ordinary/**/deps/**
+
+2026-12-11T14:01:58.9186704Z   compression-level: 6
+2026-12-11T14:01:58.9186938Z   overwrite: false
+2026-12-11T14:01:58.9187166Z   include-hidden-files: false
+2026-12-11T14:01:58.9187415Z env:
+2026-12-11T14:01:58.9187626Z   RUSTUP_TOOLCHAIN: 1.100.0
+2026-12-11T14:01:58.9187863Z   CARGO_BUILD_JOBS: 2
+2026-12-11T14:01:58.9188086Z   CARGO_INCREMENTAL: 0
+2026-12-11T14:01:58.9188335Z   CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
+2026-12-11T14:01:58.9188605Z   CARGO_PROFILE_RELEASE_LTO: off
+2026-12-11T14:01:58.9188857Z   CARGO_PROFILE_RELEASE_DEBUG: 0
+2026-12-11T14:01:58.9189114Z   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 128
+2026-12-11T14:01:58.9189393Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-11T14:01:58.9189643Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T14:01:58.9189903Z   CARGO_TERM_COLOR: always
+2026-12-11T14:01:58.9190137Z ##[endgroup]
+2026-12-11T14:01:59.0929513Z (node:10794) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T14:01:59.0930199Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T14:02:00.0544583Z With the provided path, there will be 519 files uploaded
+2026-12-11T14:02:00.0549924Z Artifact name is valid!
+2026-12-11T14:02:00.0550732Z Root directory input is valid!
+2026-12-11T14:02:00.4580977Z Beginning upload of artifact content to blob storage
+2026-12-11T14:02:01.1808890Z (node:10794) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-11T14:02:02.2213830Z Uploaded bytes 8388608
+2026-12-11T14:02:03.0048892Z Uploaded bytes 16777216
+2026-12-11T14:02:03.3243905Z Uploaded bytes 25165824
+2026-12-11T14:02:04.2049418Z Uploaded bytes 33554432
+2026-12-11T14:02:05.0663965Z Uploaded bytes 41943040
+2026-12-11T14:02:05.9932177Z Uploaded bytes 50331648
+2026-12-11T14:02:06.7555230Z Uploaded bytes 58720256
+2026-12-11T14:02:07.5826481Z Uploaded bytes 67108864
+2026-12-11T14:02:08.6606404Z Uploaded bytes 75497472
+2026-12-11T14:02:09.1428118Z Uploaded bytes 78117095
+2026-12-11T14:02:09.2264144Z Finished uploading artifact content to blob storage!
+2026-12-11T14:02:09.2266970Z SHA256 digest of uploaded artifact zip is 2ea2831e44d385f23bd1f8ab533f8f1a4364328d66c55db181f97e7b1decc0d1
+2026-12-11T14:02:09.2268976Z Finalizing artifact upload
+2026-12-11T14:02:09.7574652Z Artifact session-e-ordinary-48793310835-1.zip successfully finalized. Artifact ID 16527918480
+2026-12-11T14:02:09.7575558Z Artifact session-e-ordinary-48793310835-1 has been successfully uploaded! Final size is 78117095 bytes. Artifact ID is 16527918480
+2026-12-11T14:02:09.7583711Z Artifact download URL: https://github.com/nazozero/nazo-state/actions/runs/48793310835/artifacts/16527918480
+2026-12-11T14:02:09.7828411Z Post job cleanup.
+2026-12-11T14:02:09.8746843Z [command]/usr/bin/git version
+2026-12-11T14:02:09.8779652Z git version 2.56.1
+2026-12-11T14:02:09.8828052Z Temporarily overriding HOME='/home/runner/work/_temp/82ee4b28-c93f-4a26-9a64-2c041ef9822d' before making global git config changes
+2026-12-11T14:02:09.8829065Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T14:02:09.8840014Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/nazo-state/nazo-state
+2026-12-11T14:02:09.8874134Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T14:02:09.8909239Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T14:02:09.9197712Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T14:02:09.9213147Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T14:02:09.9497916Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T14:02:09.9539232Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T14:02:09.9958335Z Cleaning up orphan processes
+2026-12-11T14:02:10.0244448Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,82 @@
+{
+  "run": 48802012398,
+  "job": 150042260123,
+  "artifact": 16532090542,
+  "passed": true,
+  "original_scalar_reviewer_sha256": "b5753283d5e287bb6ee73b91ae7d5eb69ea1202c4fbcc7ead7361ad1b4b44bf9",
+  "source": {
+    "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+    "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f",
+    "tracked_files": 2421,
+    "before_after_identical": true
+  },
+  "features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "debug": 0,
+    "codegen_units": 128,
+    "jobs": 2
+  },
+  "actual_codegen": {
+    "opt-level": [
+      "3"
+    ],
+    "lto": [
+      "off"
+    ],
+    "embed-bitcode": [
+      "no"
+    ],
+    "codegen-units": [
+      "128"
+    ],
+    "metadata": [
+      "a5b64e2d6571e26a"
+    ],
+    "extra-filename": [
+      "-f0e0add7e6e7ed64"
+    ],
+    "strip": [
+      "debuginfo"
+    ]
+  },
+  "test_mode": true,
+  "actual_test_executable_record": {
+    "path": "/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out/nazo_state-f0e0add7e6e7ed64",
+    "bytes": 41728896,
+    "sha256": "e7594992c173bfd1eba8dd46107f17a732294e2c4e30b2f0f97e4530d0d64438"
+  },
+  "artifact_execution_binding_verified": true,
+  "elf_limit": "ELF excluded from archive; recorded hash retained and compiler artifact path bound to verbose libtest execution. No ELF extraction or local execution.",
+  "tests_executed": 60,
+  "tests_ok": 60,
+  "tests_failed": 0,
+  "tests_ignored": 0,
+  "nonsearch_filtered_out": 175,
+  "required_tests_ok": [
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors"
+  ],
+  "raw_stream_receipts_verified": 44,
+  "elapsed_seconds": 211.254285127,
+  "retry_policy": "none"
+}

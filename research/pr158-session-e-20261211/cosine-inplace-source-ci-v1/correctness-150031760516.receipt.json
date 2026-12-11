@@ -1,0 +1,9 @@
+{
+  "run": 48799029890,
+  "job": 150031760516,
+  "conclusion": "success",
+  "decoded_utf8_bytes": 363671,
+  "decoded_utf8_sha256": "f31d90a4b5eaebe7680842e22a8ea9c3bbb74ab0996fef895588f3be861faf39",
+  "gzip_bytes": 75274,
+  "gzip_sha256": "07fd6c1dcd24cb54f7fcd543a31d685c1314b46923d80a7d9046a78c14f0f82b"
+}

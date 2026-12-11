@@ -1,0 +1,158 @@
+{
+  "passed": true,
+  "mode": "portable_nonelf_raw_metric_recalculation",
+  "run": 48795292195,
+  "job": 150020518536,
+  "artifact": 16528686179,
+  "derived_archive_sha256": "5dee80256513fc1623094742b25342a5830881ac4b449458bcdb4c8e8173f680",
+  "retained_nonelf_members_rehashed": 532,
+  "excluded_elf_members_rehashed_offline": 0,
+  "excluded_elf_prior_full_stream_receipts_bound": [
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66868368,
+      "compressed_bytes": 13219952,
+      "crc32": "73025ff7",
+      "sha256": "51756445b43b26cf4e996be2fdf7307d9da6bbf6388ccbb7064e3529722adb0c"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75777024,
+      "compressed_bytes": 13920061,
+      "crc32": "d1b1ed00",
+      "sha256": "cc4fbf2a982fa3ee3ae760dc4143b21ba1f92debc9f7cd19122aef225400782d"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220310,
+      "crc32": "02eeb4c2",
+      "sha256": "0a8c7f31cd8b0da839dd7d8e2e935314169cc1d231663a854f41905b0fd0fc44"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    }
+  ],
+  "elf_scope": "Four excluded ELF identities are linked to prior full-stream SHA-256 receipts; their bytes are absent and were not rehashed offline.",
+  "reviewer_sha256": "d14c1c8bebd6853bca28c25663d0ad8d9968954256ec3c4f6938cfa4e8a60dfe",
+  "reviewer_ast_sha256": "87539058423628789f26f17de24e6cd949c7bb84d5f09198635ad1c9eb07e39d",
+  "reviewer_source_and_all_numeric_ASTs_unchanged": true,
+  "io_adapter": "Temporary legacy filename aliases only the compact derived ZIP; original GitHub ZIP identity is not claimed for that alias.",
+  "canonical_original_review_matches": true,
+  "timed_windows_recalculated": 16,
+  "timed_operations_recalculated": 57223,
+  "actual_timed_seconds": 80.008638532,
+  "fresh_clusters_verified": 20,
+  "traced_complete_preflight_responses_verified": 480,
+  "cases": {
+    "cluster-hash-cosine-d16": {
+      "median_ratios": {
+        "ops_per_second": 1.04945492929569,
+        "cpu_ns_per_op": 1.0350081501449875,
+        "combined_cpu_ns_per_op": 1.0426545756671237,
+        "p99_ns": 0.9818469578933815,
+        "rss_kib": 1.0312673899210965,
+        "pss_kib": 1.0552979686491288
+      },
+      "failed_gates": [],
+      "operations_min": 4004,
+      "operations_max": 4638,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 0.9911474282037159,
+          "cpu_ns_per_op": 1.0033331899021423,
+          "combined_cpu_ns_per_op": 1.0035202760547697,
+          "p99_ns": 1.0091484932681742,
+          "rss_kib": 0.9923788105947027,
+          "pss_kib": 0.9813614981805272
+        },
+        {
+          "ops_per_second": 0.9959942593673762,
+          "cpu_ns_per_op": 1.0095531774498563,
+          "combined_cpu_ns_per_op": 1.009364966584218,
+          "p99_ns": 1.0302817109661855,
+          "rss_kib": 1.003178054695994,
+          "pss_kib": 1.0100308641975309
+        },
+        {
+          "ops_per_second": 1.1326021890004305,
+          "cpu_ns_per_op": 1.0906704208203333,
+          "combined_cpu_ns_per_op": 1.109153227477177,
+          "p99_ns": 0.9545454225185889,
+          "rss_kib": 1.0593567251461988,
+          "pss_kib": 1.11073741457655
+        },
+        {
+          "ops_per_second": 1.1029155992240038,
+          "cpu_ns_per_op": 1.060463122840119,
+          "combined_cpu_ns_per_op": 1.0759441847500295,
+          "p99_ns": 0.9393083561967654,
+          "rss_kib": 1.0639154504277806,
+          "pss_kib": 1.1005650731007266
+        }
+      ]
+    },
+    "cluster-hash-cosine-d256": {
+      "median_ratios": {
+        "ops_per_second": 1.0863900860322855,
+        "cpu_ns_per_op": 1.059528485252443,
+        "combined_cpu_ns_per_op": 1.0594165784690897,
+        "p99_ns": 0.9455663106728653,
+        "rss_kib": 1.0475320846982146,
+        "pss_kib": 1.0704397647884407
+      },
+      "failed_gates": [
+        "ops_per_second",
+        "cpu_ns_per_op",
+        "combined_cpu_ns_per_op"
+      ],
+      "operations_min": 2837,
+      "operations_max": 3255,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 1.1395064215423762,
+          "cpu_ns_per_op": 1.130970195020238,
+          "combined_cpu_ns_per_op": 1.137575001485178,
+          "p99_ns": 0.8548849896006334,
+          "rss_kib": 1.0562486602357986,
+          "pss_kib": 1.1133102982047622
+        },
+        {
+          "ops_per_second": 1.0894341853429597,
+          "cpu_ns_per_op": 1.0587051345580902,
+          "combined_cpu_ns_per_op": 1.0593726661687828,
+          "p99_ns": 0.9433867458485065,
+          "rss_kib": 1.0629626404249761,
+          "pss_kib": 1.076542754358454
+        },
+        {
+          "ops_per_second": 1.004667389786095,
+          "cpu_ns_per_op": 1.01387456985626,
+          "combined_cpu_ns_per_op": 1.024241938999275,
+          "p99_ns": 1.0495656864609049,
+          "rss_kib": 1.0378058136561248,
+          "pss_kib": 1.0643367752184274
+        },
+        {
+          "ops_per_second": 1.0833459867216113,
+          "cpu_ns_per_op": 1.0603518359467958,
+          "combined_cpu_ns_per_op": 1.0594604907693963,
+          "p99_ns": 0.9477458754972241,
+          "rss_kib": 1.0388155091606306,
+          "pss_kib": 1.0641124728570903
+        }
+      ]
+    }
+  },
+  "diagnosis": "AA stability rejection only; no compiler, harness, protocol or child failure; AB never started",
+  "AB_windows": 0,
+  "performance_conclusion": null,
+  "product_execution": false,
+  "archived_harness_execution": false
+}

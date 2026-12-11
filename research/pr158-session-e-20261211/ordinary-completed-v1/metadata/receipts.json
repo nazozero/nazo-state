@@ -1,0 +1,21 @@
+{
+  "scope": "Exact UTF-8 content strings returned by the GitHub connector; no HTTP transport envelope.",
+  "files": {
+    "run.json": {
+      "bytes": 12054,
+      "sha256": "1ebc8e32ab181e285f4312a6072772aac03fbd0289297471b5b28d3ca3205cd5"
+    },
+    "artifacts.json": {
+      "bytes": 780,
+      "sha256": "20b19d4926de3de6a53eb2c3c8118409cbf8abfb45ca1b439ecaa797ad527569"
+    },
+    "jobs.json": {
+      "bytes": 2366,
+      "sha256": "06dc2f6329f9c82dd295862535975c5d0e602a66ce1d5d911a22fd265338fcc8"
+    },
+    "job-150011790443.log": {
+      "bytes": 64845,
+      "sha256": "6e772e8355f4a0b2b0c9304659d47308a37ffc16765d461e616fbf0b20921466"
+    }
+  }
+}

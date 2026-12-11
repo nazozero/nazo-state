@@ -1,0 +1,1221 @@
+{
+  "run": 48795292195,
+  "job": 150020518536,
+  "artifact": 16528686179,
+  "diagnosis": "AA stability rejection only; no compiler, harness, protocol or child failure; AB never started",
+  "source_and_binary_builds": {
+    "baseline": {
+      "commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+      "tree": "1560c8fd012ad41a0f1f6000dc2d154400af66f4",
+      "server": {
+        "path": "/home/runner/work/_temp/cosine-cluster-perf/builds/baseline/server",
+        "sha256": "cc4fbf2a982fa3ee3ae760dc4143b21ba1f92debc9f7cd19122aef225400782d",
+        "bytes": 75777024
+      },
+      "service_driver": "51756445b43b26cf4e996be2fdf7307d9da6bbf6388ccbb7064e3529722adb0c",
+      "actual_commands_checked": 3
+    },
+    "cosine": {
+      "commit": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+      "tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79",
+      "server": {
+        "path": "/home/runner/work/_temp/cosine-cluster-perf/builds/cosine/server",
+        "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e",
+        "bytes": 75779784
+      },
+      "service_driver": "0a8c7f31cd8b0da839dd7d8e2e935314169cc1d231663a854f41905b0fd0fc44",
+      "actual_commands_checked": 3
+    }
+  },
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "debug": 0,
+    "codegen_units": 128,
+    "jobs": 2
+  },
+  "checked_receipts": [
+    "declaration.json",
+    "harness/ci_study.py",
+    "harness/run.py",
+    "harness/build_drivers.py",
+    "harness/plans.py",
+    "harness/service_driver.rs",
+    "harness/legacy-native_driver.rs",
+    "harness/legacy/research/pr158-session-e/cluster_oracle.py",
+    "harness/legacy/tools/redis_compat/wire.py",
+    "harness/legacy/tools/redis_compat/topology.py",
+    "harness/legacy/tools/redis_compat/persistence.py",
+    "harness/legacy/tools/redis_compat/matrix.py",
+    "harness/legacy/tools/redis_compat/replication_offsets.py",
+    "harness/legacy/tools/redis_compat/streams.py",
+    "harness/legacy/tools/redis_compat/client_replies.py",
+    "harness/legacy/tools/redis_compat/search_cluster_query.py",
+    "harness/legacy/tools/redis_compat/compatibility_scope.json",
+    "harness/cosine_study.py",
+    "harness/cosine_plans.py",
+    "harness/cosine_native_driver.rs",
+    "harness/cosine_cluster.py",
+    "harness/cosine_semantics.py",
+    "harness/README.md",
+    "harness/frozen-helper-receipts.json",
+    "harness/frozen-helpers.tar.xz",
+    "harness/native_driver.rs",
+    "harness/cosine_cluster_perf.py",
+    "harness/README-cluster-perf.md",
+    "harness/cosine_cluster_perf_checks.py",
+    "builds/baseline/manifest.json",
+    "builds/baseline/source-before.json",
+    "builds/baseline/source-after.json",
+    "builds/baseline/server",
+    "builds/baseline/drivers/manifest.json",
+    "builds/baseline/actual-product-profile.json",
+    "builds/baseline/cargo.stderr",
+    "builds/baseline/cargo.jsonl",
+    "builds/cosine/manifest.json",
+    "builds/cosine/source-before.json",
+    "builds/cosine/source-after.json",
+    "builds/cosine/server",
+    "builds/cosine/drivers/manifest.json",
+    "builds/cosine/actual-product-profile.json",
+    "builds/cosine/cargo.stderr",
+    "builds/cosine/cargo.jsonl",
+    "runs/preflight-baseline-cluster-hash-cosine-d16/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/preflight-baseline-cluster-hash-cosine-d16/setup.jsonl",
+    "runs/preflight-baseline-cluster-hash-cosine-d256/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/preflight-baseline-cluster-hash-cosine-d256/setup.jsonl",
+    "runs/preflight-cosine-cluster-hash-cosine-d16/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/preflight-cosine-cluster-hash-cosine-d16/setup.jsonl",
+    "runs/preflight-cosine-cluster-hash-cosine-d256/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/preflight-cosine-cluster-hash-cosine-d256/setup.jsonl",
+    "runs/cluster-aa-00-cluster-hash-cosine-d16-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-00-cluster-hash-cosine-d16-baseline_a/setup.jsonl",
+    "runs/cluster-aa-01-cluster-hash-cosine-d16-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-01-cluster-hash-cosine-d16-baseline_b/setup.jsonl",
+    "runs/cluster-aa-02-cluster-hash-cosine-d256-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-02-cluster-hash-cosine-d256-baseline_b/setup.jsonl",
+    "runs/cluster-aa-03-cluster-hash-cosine-d256-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-03-cluster-hash-cosine-d256-baseline_a/setup.jsonl",
+    "runs/cluster-aa-04-cluster-hash-cosine-d16-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-04-cluster-hash-cosine-d16-baseline_b/setup.jsonl",
+    "runs/cluster-aa-05-cluster-hash-cosine-d16-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-05-cluster-hash-cosine-d16-baseline_a/setup.jsonl",
+    "runs/cluster-aa-06-cluster-hash-cosine-d256-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-06-cluster-hash-cosine-d256-baseline_a/setup.jsonl",
+    "runs/cluster-aa-07-cluster-hash-cosine-d256-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-07-cluster-hash-cosine-d256-baseline_b/setup.jsonl",
+    "runs/cluster-aa-08-cluster-hash-cosine-d16-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-08-cluster-hash-cosine-d16-baseline_a/setup.jsonl",
+    "runs/cluster-aa-09-cluster-hash-cosine-d16-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-09-cluster-hash-cosine-d16-baseline_b/setup.jsonl",
+    "runs/cluster-aa-10-cluster-hash-cosine-d256-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-10-cluster-hash-cosine-d256-baseline_b/setup.jsonl",
+    "runs/cluster-aa-11-cluster-hash-cosine-d256-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-11-cluster-hash-cosine-d256-baseline_a/setup.jsonl",
+    "runs/cluster-aa-12-cluster-hash-cosine-d16-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-12-cluster-hash-cosine-d16-baseline_b/setup.jsonl",
+    "runs/cluster-aa-13-cluster-hash-cosine-d16-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d16.json",
+    "runs/cluster-aa-13-cluster-hash-cosine-d16-baseline_a/setup.jsonl",
+    "runs/cluster-aa-14-cluster-hash-cosine-d256-baseline_a/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-14-cluster-hash-cosine-d256-baseline_a/setup.jsonl",
+    "runs/cluster-aa-15-cluster-hash-cosine-d256-baseline_b/result.json",
+    "plans/cluster-hash-cosine-d256.json",
+    "runs/cluster-aa-15-cluster-hash-cosine-d256-baseline_b/setup.jsonl",
+    "runs/cluster-aa/paired-summary.json"
+  ],
+  "fresh_clusters_verified": 20,
+  "traced_complete_preflight_responses_verified": 480,
+  "both_source_case_preflight_responses": 96,
+  "timed_windows": 16,
+  "timed_operations": 57223,
+  "actual_timed_seconds": 80.008638532,
+  "raw_metric_recalculation": "all histograms, snapshot CPU/PSS/RSS sums and paired untrimmed medians agree",
+  "balanced_schedule": "all 16 windows match the declared alternating role/case/repetition order",
+  "timed_response_limit": "Per-query checks ran in the frozen audited harness; timed responses are not individually archived",
+  "cross_node_bytes": "not observed",
+  "AB_windows": 0,
+  "performance_conclusion": null,
+  "cases": {
+    "cluster-hash-cosine-d16": {
+      "median_ratios": {
+        "ops_per_second": 1.04945492929569,
+        "cpu_ns_per_op": 1.0350081501449875,
+        "combined_cpu_ns_per_op": 1.0426545756671237,
+        "p99_ns": 0.9818469578933815,
+        "rss_kib": 1.0312673899210965,
+        "pss_kib": 1.0552979686491288
+      },
+      "failed_gates": [],
+      "operations_min": 4004,
+      "operations_max": 4638,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 0.9911474282037159,
+          "cpu_ns_per_op": 1.0033331899021423,
+          "combined_cpu_ns_per_op": 1.0035202760547697,
+          "p99_ns": 1.0091484932681742,
+          "rss_kib": 0.9923788105947027,
+          "pss_kib": 0.9813614981805272
+        },
+        {
+          "ops_per_second": 0.9959942593673762,
+          "cpu_ns_per_op": 1.0095531774498563,
+          "combined_cpu_ns_per_op": 1.009364966584218,
+          "p99_ns": 1.0302817109661855,
+          "rss_kib": 1.003178054695994,
+          "pss_kib": 1.0100308641975309
+        },
+        {
+          "ops_per_second": 1.1326021890004305,
+          "cpu_ns_per_op": 1.0906704208203333,
+          "combined_cpu_ns_per_op": 1.109153227477177,
+          "p99_ns": 0.9545454225185889,
+          "rss_kib": 1.0593567251461988,
+          "pss_kib": 1.11073741457655
+        },
+        {
+          "ops_per_second": 1.1029155992240038,
+          "cpu_ns_per_op": 1.060463122840119,
+          "combined_cpu_ns_per_op": 1.0759441847500295,
+          "p99_ns": 0.9393083561967654,
+          "rss_kib": 1.0639154504277806,
+          "pss_kib": 1.1005650731007266
+        }
+      ]
+    },
+    "cluster-hash-cosine-d256": {
+      "median_ratios": {
+        "ops_per_second": 1.0863900860322855,
+        "cpu_ns_per_op": 1.059528485252443,
+        "combined_cpu_ns_per_op": 1.0594165784690897,
+        "p99_ns": 0.9455663106728653,
+        "rss_kib": 1.0475320846982146,
+        "pss_kib": 1.0704397647884407
+      },
+      "failed_gates": [
+        "ops_per_second",
+        "cpu_ns_per_op",
+        "combined_cpu_ns_per_op"
+      ],
+      "operations_min": 2837,
+      "operations_max": 3255,
+      "all_windows_below_p99_floor": true,
+      "pair_ratios": [
+        {
+          "ops_per_second": 1.1395064215423762,
+          "cpu_ns_per_op": 1.130970195020238,
+          "combined_cpu_ns_per_op": 1.137575001485178,
+          "p99_ns": 0.8548849896006334,
+          "rss_kib": 1.0562486602357986,
+          "pss_kib": 1.1133102982047622
+        },
+        {
+          "ops_per_second": 1.0894341853429597,
+          "cpu_ns_per_op": 1.0587051345580902,
+          "combined_cpu_ns_per_op": 1.0593726661687828,
+          "p99_ns": 0.9433867458485065,
+          "rss_kib": 1.0629626404249761,
+          "pss_kib": 1.076542754358454
+        },
+        {
+          "ops_per_second": 1.004667389786095,
+          "cpu_ns_per_op": 1.01387456985626,
+          "combined_cpu_ns_per_op": 1.024241938999275,
+          "p99_ns": 1.0495656864609049,
+          "rss_kib": 1.0378058136561248,
+          "pss_kib": 1.0643367752184274
+        },
+        {
+          "ops_per_second": 1.0833459867216113,
+          "cpu_ns_per_op": 1.0603518359467958,
+          "combined_cpu_ns_per_op": 1.0594604907693963,
+          "p99_ns": 0.9477458754972241,
+          "rss_kib": 1.0388155091606306,
+          "pss_kib": 1.0641124728570903
+        }
+      ]
+    }
+  },
+  "observations": [
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_a",
+      "repetition": 0,
+      "operations": 4087,
+      "elapsed_ns": 5000466911,
+      "metrics": {
+        "ops_per_second": 817.3236765169747,
+        "p99_ns": 1455103,
+        "cpu_ns_per_op": 1333496.4521654025,
+        "client_cpu_ns_per_op": 46488.86713971128,
+        "combined_cpu_ns_per_op": 1379985.3193051137,
+        "rss_kib": 96048,
+        "pss_kib": 56335,
+        "combined_rss_kib": 124580,
+        "combined_pss_kib": 76316
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 183,
+          "cpu_ns_per_op": 447761.19402985077,
+          "cpu_two_sample_resolution_ns_per_op": 4893.564962074872,
+          "rss_kib": 32208,
+          "pss_kib": 19158,
+          "rss_before_kib": 30532,
+          "pss_before_kib": 17482
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 180,
+          "cpu_ns_per_op": 440420.8465867384,
+          "cpu_two_sample_resolution_ns_per_op": 4893.564962074872,
+          "rss_kib": 31964,
+          "pss_kib": 18711,
+          "rss_before_kib": 30248,
+          "pss_before_kib": 16995
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 182,
+          "cpu_ns_per_op": 445314.41154881334,
+          "cpu_two_sample_resolution_ns_per_op": 4893.564962074872,
+          "rss_kib": 31876,
+          "pss_kib": 18466,
+          "rss_before_kib": 30160,
+          "pss_before_kib": 16750
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 19,
+        "cpu_ns_per_op": 46488.86713971128,
+        "cpu_two_sample_resolution_ns_per_op": 4893.564962074872,
+        "rss_kib": 28532,
+        "pss_kib": 19981,
+        "rss_before_kib": 28136,
+        "pss_before_kib": 19585
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_b",
+      "repetition": 0,
+      "operations": 4051,
+      "elapsed_ns": 5000689678,
+      "metrics": {
+        "ops_per_second": 810.0882599898054,
+        "p99_ns": 1468415,
+        "cpu_ns_per_op": 1337941.2490743026,
+        "client_cpu_ns_per_op": 46901.99950629474,
+        "combined_cpu_ns_per_op": 1384843.2485805973,
+        "rss_kib": 95316,
+        "pss_kib": 55285,
+        "combined_rss_kib": 123896,
+        "combined_pss_kib": 75279
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 446803.25845470256,
+          "cpu_two_sample_resolution_ns_per_op": 4937.052579609973,
+          "rss_kib": 31908,
+          "pss_kib": 18445,
+          "rss_before_kib": 30232,
+          "pss_before_kib": 16769
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 182,
+          "cpu_ns_per_op": 449271.7847445075,
+          "cpu_two_sample_resolution_ns_per_op": 4937.052579609973,
+          "rss_kib": 31868,
+          "pss_kib": 18445,
+          "rss_before_kib": 30160,
+          "pss_before_kib": 16737
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 179,
+          "cpu_ns_per_op": 441866.2058750926,
+          "cpu_two_sample_resolution_ns_per_op": 4937.052579609973,
+          "rss_kib": 31540,
+          "pss_kib": 18395,
+          "rss_before_kib": 29824,
+          "pss_before_kib": 16679
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 19,
+        "cpu_ns_per_op": 46901.99950629474,
+        "cpu_two_sample_resolution_ns_per_op": 4937.052579609973,
+        "rss_kib": 28580,
+        "pss_kib": 19994,
+        "rss_before_kib": 28184,
+        "pss_before_kib": 19598
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_b",
+      "repetition": 0,
+      "operations": 3255,
+      "elapsed_ns": 5001092055,
+      "metrics": {
+        "ops_per_second": 650.8578454871093,
+        "p99_ns": 1827839,
+        "cpu_ns_per_op": 2082949.3087557603,
+        "client_cpu_ns_per_op": 79877.11213517665,
+        "combined_cpu_ns_per_op": 2162826.420890937,
+        "rss_kib": 98548,
+        "pss_kib": 59286,
+        "combined_rss_kib": 127428,
+        "combined_pss_kib": 79570
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 218,
+          "cpu_ns_per_op": 669738.8632872504,
+          "cpu_two_sample_resolution_ns_per_op": 6144.393241167435,
+          "rss_kib": 32588,
+          "pss_kib": 19425,
+          "rss_before_kib": 30844,
+          "pss_before_kib": 17681
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 232,
+          "cpu_ns_per_op": 712749.6159754224,
+          "cpu_two_sample_resolution_ns_per_op": 6144.393241167435,
+          "rss_kib": 33244,
+          "pss_kib": 20041,
+          "rss_before_kib": 31400,
+          "pss_before_kib": 18197
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 228,
+          "cpu_ns_per_op": 700460.8294930876,
+          "cpu_two_sample_resolution_ns_per_op": 6144.393241167435,
+          "rss_kib": 32716,
+          "pss_kib": 19820,
+          "rss_before_kib": 30984,
+          "pss_before_kib": 18088
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 26,
+        "cpu_ns_per_op": 79877.11213517665,
+        "cpu_two_sample_resolution_ns_per_op": 6144.393241167435,
+        "rss_kib": 28880,
+        "pss_kib": 20284,
+        "rss_before_kib": 28480,
+        "pss_before_kib": 19884
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_a",
+      "repetition": 0,
+      "operations": 2856,
+      "elapsed_ns": 5000216810,
+      "metrics": {
+        "ops_per_second": 571.1752326995597,
+        "p99_ns": 2138111,
+        "cpu_ns_per_op": 1841736.6946778712,
+        "client_cpu_ns_per_op": 59523.80952380953,
+        "combined_cpu_ns_per_op": 1901260.5042016807,
+        "rss_kib": 93300,
+        "pss_kib": 53252,
+        "combined_rss_kib": 122244,
+        "combined_pss_kib": 73523
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 174,
+          "cpu_ns_per_op": 609243.6974789916,
+          "cpu_two_sample_resolution_ns_per_op": 7002.801120448179,
+          "rss_kib": 31080,
+          "pss_kib": 17757,
+          "rss_before_kib": 29708,
+          "pss_before_kib": 16385
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 175,
+          "cpu_ns_per_op": 612745.0980392157,
+          "cpu_two_sample_resolution_ns_per_op": 7002.801120448179,
+          "rss_kib": 31108,
+          "pss_kib": 17681,
+          "rss_before_kib": 29688,
+          "pss_before_kib": 16261
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 177,
+          "cpu_ns_per_op": 619747.8991596638,
+          "cpu_two_sample_resolution_ns_per_op": 7002.801120448179,
+          "rss_kib": 31112,
+          "pss_kib": 17814,
+          "rss_before_kib": 29728,
+          "pss_before_kib": 16430
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 17,
+        "cpu_ns_per_op": 59523.80952380953,
+        "cpu_two_sample_resolution_ns_per_op": 7002.801120448179,
+        "rss_kib": 28944,
+        "pss_kib": 20271,
+        "rss_before_kib": 28544,
+        "pss_before_kib": 19871
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_b",
+      "repetition": 1,
+      "operations": 4004,
+      "elapsed_ns": 5000506496,
+      "metrics": {
+        "ops_per_second": 800.7188878172392,
+        "p99_ns": 1498111,
+        "cpu_ns_per_op": 1361138.8611388612,
+        "client_cpu_ns_per_op": 47452.54745254745,
+        "combined_cpu_ns_per_op": 1408591.4085914085,
+        "rss_kib": 95960,
+        "pss_kib": 56287,
+        "combined_rss_kib": 124640,
+        "combined_pss_kib": 76301
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 183,
+          "cpu_ns_per_op": 457042.957042957,
+          "cpu_two_sample_resolution_ns_per_op": 4995.004995004995,
+          "rss_kib": 32300,
+          "pss_kib": 19342,
+          "rss_before_kib": 30672,
+          "pss_before_kib": 17714
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 452047.95204795204,
+          "cpu_two_sample_resolution_ns_per_op": 4995.004995004995,
+          "rss_kib": 31840,
+          "pss_kib": 18474,
+          "rss_before_kib": 30156,
+          "pss_before_kib": 16790
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 452047.95204795204,
+          "cpu_two_sample_resolution_ns_per_op": 4995.004995004995,
+          "rss_kib": 31820,
+          "pss_kib": 18471,
+          "rss_before_kib": 30176,
+          "pss_before_kib": 16827
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 19,
+        "cpu_ns_per_op": 47452.54745254745,
+        "cpu_two_sample_resolution_ns_per_op": 4995.004995004995,
+        "rss_kib": 28680,
+        "pss_kib": 20014,
+        "rss_before_kib": 28284,
+        "pss_before_kib": 19618
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_a",
+      "repetition": 1,
+      "operations": 4020,
+      "elapsed_ns": 5000377765,
+      "metrics": {
+        "ops_per_second": 803.939259977091,
+        "p99_ns": 1454079,
+        "cpu_ns_per_op": 1348258.7064676618,
+        "client_cpu_ns_per_op": 47263.6815920398,
+        "combined_cpu_ns_per_op": 1395522.3880597015,
+        "rss_kib": 95656,
+        "pss_kib": 55728,
+        "combined_rss_kib": 124188,
+        "combined_pss_kib": 75714
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 178,
+          "cpu_ns_per_op": 442786.0696517413,
+          "cpu_two_sample_resolution_ns_per_op": 4975.124378109453,
+          "rss_kib": 32268,
+          "pss_kib": 19034,
+          "rss_before_kib": 30652,
+          "pss_before_kib": 17418
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 450248.75621890544,
+          "cpu_two_sample_resolution_ns_per_op": 4975.124378109453,
+          "rss_kib": 31704,
+          "pss_kib": 18348,
+          "rss_before_kib": 30008,
+          "pss_before_kib": 16652
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 183,
+          "cpu_ns_per_op": 455223.8805970149,
+          "cpu_two_sample_resolution_ns_per_op": 4975.124378109453,
+          "rss_kib": 31684,
+          "pss_kib": 18346,
+          "rss_before_kib": 30004,
+          "pss_before_kib": 16666
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 19,
+        "cpu_ns_per_op": 47263.6815920398,
+        "cpu_two_sample_resolution_ns_per_op": 4975.124378109453,
+        "rss_kib": 28532,
+        "pss_kib": 19986,
+        "rss_before_kib": 28136,
+        "pss_before_kib": 19591
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_a",
+      "repetition": 1,
+      "operations": 2837,
+      "elapsed_ns": 5001546561,
+      "metrics": {
+        "ops_per_second": 567.2245505263827,
+        "p99_ns": 2043903,
+        "cpu_ns_per_op": 1864645.7525555163,
+        "client_cpu_ns_per_op": 59922.45329573493,
+        "combined_cpu_ns_per_op": 1924568.2058512513,
+        "rss_kib": 91864,
+        "pss_kib": 54205,
+        "combined_rss_kib": 120688,
+        "combined_pss_kib": 74469
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 178,
+          "cpu_ns_per_op": 627423.3345082834,
+          "cpu_two_sample_resolution_ns_per_op": 7049.700387733521,
+          "rss_kib": 31232,
+          "pss_kib": 18562,
+          "rss_before_kib": 29864,
+          "pss_before_kib": 17194
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 175,
+          "cpu_ns_per_op": 616848.7839266831,
+          "cpu_two_sample_resolution_ns_per_op": 7049.700387733521,
+          "rss_kib": 29148,
+          "pss_kib": 16902,
+          "rss_before_kib": 27728,
+          "pss_before_kib": 15482
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 176,
+          "cpu_ns_per_op": 620373.6341205499,
+          "cpu_two_sample_resolution_ns_per_op": 7049.700387733521,
+          "rss_kib": 31484,
+          "pss_kib": 18741,
+          "rss_before_kib": 30088,
+          "pss_before_kib": 17345
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 17,
+        "cpu_ns_per_op": 59922.45329573493,
+        "cpu_two_sample_resolution_ns_per_op": 7049.700387733521,
+        "rss_kib": 28824,
+        "pss_kib": 20264,
+        "rss_before_kib": 28424,
+        "pss_before_kib": 19864
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_b",
+      "repetition": 1,
+      "operations": 3090,
+      "elapsed_ns": 5000373684,
+      "metrics": {
+        "ops_per_second": 617.9538161092362,
+        "p99_ns": 1928191,
+        "cpu_ns_per_op": 1974110.0323624595,
+        "client_cpu_ns_per_op": 64724.91909385113,
+        "combined_cpu_ns_per_op": 2038834.9514563107,
+        "rss_kib": 97648,
+        "pss_kib": 58354,
+        "combined_rss_kib": 126492,
+        "combined_pss_kib": 78603
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 212,
+          "cpu_ns_per_op": 686084.142394822,
+          "cpu_two_sample_resolution_ns_per_op": 6472.491909385113,
+          "rss_kib": 32756,
+          "pss_kib": 19747,
+          "rss_before_kib": 31104,
+          "pss_before_kib": 18095
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 201,
+          "cpu_ns_per_op": 650485.4368932039,
+          "cpu_two_sample_resolution_ns_per_op": 6472.491909385113,
+          "rss_kib": 32652,
+          "pss_kib": 19570,
+          "rss_before_kib": 31292,
+          "pss_before_kib": 18210
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 197,
+          "cpu_ns_per_op": 637540.4530744336,
+          "cpu_two_sample_resolution_ns_per_op": 6472.491909385113,
+          "rss_kib": 32240,
+          "pss_kib": 19037,
+          "rss_before_kib": 30876,
+          "pss_before_kib": 17673
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 20,
+        "cpu_ns_per_op": 64724.91909385113,
+        "cpu_two_sample_resolution_ns_per_op": 6472.491909385113,
+        "rss_kib": 28844,
+        "pss_kib": 20249,
+        "rss_before_kib": 28444,
+        "pss_before_kib": 19849
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_a",
+      "repetition": 2,
+      "operations": 4095,
+      "elapsed_ns": 5000435035,
+      "metrics": {
+        "ops_per_second": 818.9287474664692,
+        "p99_ns": 1419263,
+        "cpu_ns_per_op": 1328449.3284493284,
+        "client_cpu_ns_per_op": 43956.043956043955,
+        "combined_cpu_ns_per_op": 1372405.3724053723,
+        "rss_kib": 95760,
+        "pss_kib": 55898,
+        "combined_rss_kib": 124320,
+        "combined_pss_kib": 75898
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 180,
+          "cpu_ns_per_op": 439560.43956043955,
+          "cpu_two_sample_resolution_ns_per_op": 4884.004884004884,
+          "rss_kib": 31744,
+          "pss_kib": 18656,
+          "rss_before_kib": 30080,
+          "pss_before_kib": 16992
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 442002.442002442,
+          "cpu_two_sample_resolution_ns_per_op": 4884.004884004884,
+          "rss_kib": 32028,
+          "pss_kib": 18696,
+          "rss_before_kib": 30356,
+          "pss_before_kib": 17024
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 183,
+          "cpu_ns_per_op": 446886.4468864469,
+          "cpu_two_sample_resolution_ns_per_op": 4884.004884004884,
+          "rss_kib": 31988,
+          "pss_kib": 18546,
+          "rss_before_kib": 30276,
+          "pss_before_kib": 16834
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 18,
+        "cpu_ns_per_op": 43956.043956043955,
+        "cpu_two_sample_resolution_ns_per_op": 4884.004884004884,
+        "rss_kib": 28560,
+        "pss_kib": 20000,
+        "rss_before_kib": 28164,
+        "pss_before_kib": 19604
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_b",
+      "repetition": 2,
+      "operations": 4638,
+      "elapsed_ns": 5000428605,
+      "metrics": {
+        "ops_per_second": 927.5204920159039,
+        "p99_ns": 1354751,
+        "cpu_ns_per_op": 1448900.3880983181,
+        "client_cpu_ns_per_op": 73307.46011211729,
+        "combined_cpu_ns_per_op": 1522207.8482104356,
+        "rss_kib": 101444,
+        "pss_kib": 62088,
+        "combined_rss_kib": 130036,
+        "combined_pss_kib": 82077
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 221,
+          "cpu_ns_per_op": 476498.4907287624,
+          "cpu_two_sample_resolution_ns_per_op": 4312.203536006899,
+          "rss_kib": 34220,
+          "pss_kib": 21183,
+          "rss_before_kib": 32312,
+          "pss_before_kib": 19275
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 223,
+          "cpu_ns_per_op": 480810.6942647693,
+          "cpu_two_sample_resolution_ns_per_op": 4312.203536006899,
+          "rss_kib": 33900,
+          "pss_kib": 20747,
+          "rss_before_kib": 31896,
+          "pss_before_kib": 18743
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 228,
+          "cpu_ns_per_op": 491591.2031047866,
+          "cpu_two_sample_resolution_ns_per_op": 4312.203536006899,
+          "rss_kib": 33324,
+          "pss_kib": 20158,
+          "rss_before_kib": 31392,
+          "pss_before_kib": 18226
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 34,
+        "cpu_ns_per_op": 73307.46011211729,
+        "cpu_two_sample_resolution_ns_per_op": 4312.203536006899,
+        "rss_kib": 28592,
+        "pss_kib": 19989,
+        "rss_before_kib": 28196,
+        "pss_before_kib": 19593
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_b",
+      "repetition": 2,
+      "operations": 2877,
+      "elapsed_ns": 5001195886,
+      "metrics": {
+        "ops_per_second": 575.2624103474278,
+        "p99_ns": 2103295,
+        "cpu_ns_per_op": 1880431.0045185958,
+        "client_cpu_ns_per_op": 76468.5436218283,
+        "combined_cpu_ns_per_op": 1956899.548140424,
+        "rss_kib": 97396,
+        "pss_kib": 57620,
+        "combined_rss_kib": 126188,
+        "combined_pss_kib": 77866
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 180,
+          "cpu_ns_per_op": 625651.7205422315,
+          "cpu_two_sample_resolution_ns_per_op": 6951.685783802572,
+          "rss_kib": 32376,
+          "pss_kib": 19092,
+          "rss_before_kib": 30904,
+          "pss_before_kib": 17620
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 180,
+          "cpu_ns_per_op": 625651.7205422315,
+          "cpu_two_sample_resolution_ns_per_op": 6951.685783802572,
+          "rss_kib": 32280,
+          "pss_kib": 18898,
+          "rss_before_kib": 30852,
+          "pss_before_kib": 17470
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 181,
+          "cpu_ns_per_op": 629127.5634341327,
+          "cpu_two_sample_resolution_ns_per_op": 6951.685783802572,
+          "rss_kib": 32740,
+          "pss_kib": 19630,
+          "rss_before_kib": 31288,
+          "pss_before_kib": 18178
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 22,
+        "cpu_ns_per_op": 76468.5436218283,
+        "cpu_two_sample_resolution_ns_per_op": 6951.685783802572,
+        "rss_kib": 28792,
+        "pss_kib": 20246,
+        "rss_before_kib": 28392,
+        "pss_before_kib": 19846
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_a",
+      "repetition": 2,
+      "operations": 2863,
+      "elapsed_ns": 5000088108,
+      "metrics": {
+        "ops_per_second": 572.589910049641,
+        "p99_ns": 2003967,
+        "cpu_ns_per_op": 1854697.869367796,
+        "client_cpu_ns_per_op": 55885.43485853999,
+        "combined_cpu_ns_per_op": 1910583.304226336,
+        "rss_kib": 93848,
+        "pss_kib": 54137,
+        "combined_rss_kib": 122636,
+        "combined_pss_kib": 74384
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 178,
+          "cpu_ns_per_op": 621725.4628012574,
+          "cpu_two_sample_resolution_ns_per_op": 6985.679357317499,
+          "rss_kib": 31464,
+          "pss_kib": 18048,
+          "rss_before_kib": 30072,
+          "pss_before_kib": 16656
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 176,
+          "cpu_ns_per_op": 614739.7834439399,
+          "cpu_two_sample_resolution_ns_per_op": 6985.679357317499,
+          "rss_kib": 31336,
+          "pss_kib": 17860,
+          "rss_before_kib": 29952,
+          "pss_before_kib": 16476
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 177,
+          "cpu_ns_per_op": 618232.6231225986,
+          "cpu_two_sample_resolution_ns_per_op": 6985.679357317499,
+          "rss_kib": 31048,
+          "pss_kib": 18229,
+          "rss_before_kib": 29656,
+          "pss_before_kib": 16837
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 16,
+        "cpu_ns_per_op": 55885.43485853999,
+        "cpu_two_sample_resolution_ns_per_op": 6985.679357317499,
+        "rss_kib": 28788,
+        "pss_kib": 20247,
+        "rss_before_kib": 28388,
+        "pss_before_kib": 19847
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_b",
+      "repetition": 3,
+      "operations": 4486,
+      "elapsed_ns": 5000136279,
+      "metrics": {
+        "ops_per_second": 897.1755467627326,
+        "p99_ns": 1362943,
+        "cpu_ns_per_op": 1415514.935354436,
+        "client_cpu_ns_per_op": 73562.19349086046,
+        "combined_cpu_ns_per_op": 1489077.1288452966,
+        "rss_kib": 101472,
+        "pss_kib": 61351,
+        "combined_rss_kib": 130008,
+        "combined_pss_kib": 81335
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 214,
+          "cpu_ns_per_op": 477039.6790013375,
+          "cpu_two_sample_resolution_ns_per_op": 4458.314757021846,
+          "rss_kib": 33572,
+          "pss_kib": 20531,
+          "rss_before_kib": 31748,
+          "pss_before_kib": 18707
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 209,
+          "cpu_ns_per_op": 465893.8921087829,
+          "cpu_two_sample_resolution_ns_per_op": 4458.314757021846,
+          "rss_kib": 34092,
+          "pss_kib": 20555,
+          "rss_before_kib": 32132,
+          "pss_before_kib": 18595
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 212,
+          "cpu_ns_per_op": 472581.36424431566,
+          "cpu_two_sample_resolution_ns_per_op": 4458.314757021846,
+          "rss_kib": 33808,
+          "pss_kib": 20265,
+          "rss_before_kib": 31924,
+          "pss_before_kib": 18381
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 33,
+        "cpu_ns_per_op": 73562.19349086046,
+        "cpu_two_sample_resolution_ns_per_op": 4458.314757021846,
+        "rss_kib": 28536,
+        "pss_kib": 19984,
+        "rss_before_kib": 28140,
+        "pss_before_kib": 19588
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d16",
+      "role": "baseline_a",
+      "repetition": 3,
+      "operations": 4068,
+      "elapsed_ns": 5000872654,
+      "metrics": {
+        "ops_per_second": 813.458026519865,
+        "p99_ns": 1451007,
+        "cpu_ns_per_op": 1334808.2595870206,
+        "client_cpu_ns_per_op": 49164.208456243854,
+        "combined_cpu_ns_per_op": 1383972.4680432645,
+        "rss_kib": 95376,
+        "pss_kib": 55745,
+        "combined_rss_kib": 123996,
+        "combined_pss_kib": 75766
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 178,
+          "cpu_ns_per_op": 437561.4552605703,
+          "cpu_two_sample_resolution_ns_per_op": 4916.420845624385,
+          "rss_kib": 31820,
+          "pss_kib": 18615,
+          "rss_before_kib": 30140,
+          "pss_before_kib": 16935
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 183,
+          "cpu_ns_per_op": 449852.50737463124,
+          "cpu_two_sample_resolution_ns_per_op": 4916.420845624385,
+          "rss_kib": 31968,
+          "pss_kib": 18835,
+          "rss_before_kib": 30316,
+          "pss_before_kib": 17183
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 182,
+          "cpu_ns_per_op": 447394.2969518191,
+          "cpu_two_sample_resolution_ns_per_op": 4916.420845624385,
+          "rss_kib": 31588,
+          "pss_kib": 18295,
+          "rss_before_kib": 29916,
+          "pss_before_kib": 16623
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 20,
+        "cpu_ns_per_op": 49164.208456243854,
+        "cpu_two_sample_resolution_ns_per_op": 4916.420845624385,
+        "rss_kib": 28620,
+        "pss_kib": 20021,
+        "rss_before_kib": 28224,
+        "pss_before_kib": 19625
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_a",
+      "repetition": 3,
+      "operations": 2878,
+      "elapsed_ns": 5000001564,
+      "metrics": {
+        "ops_per_second": 575.5998199523763,
+        "p99_ns": 1998847,
+        "cpu_ns_per_op": 1845031.2717164697,
+        "client_cpu_ns_per_op": 59068.79777623349,
+        "combined_cpu_ns_per_op": 1904100.0694927033,
+        "rss_kib": 93880,
+        "pss_kib": 54342,
+        "combined_rss_kib": 122668,
+        "combined_pss_kib": 74580
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 177,
+          "cpu_ns_per_op": 615010.42390549,
+          "cpu_two_sample_resolution_ns_per_op": 6949.270326615705,
+          "rss_kib": 31124,
+          "pss_kib": 17842,
+          "rss_before_kib": 29728,
+          "pss_before_kib": 16446
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 178,
+          "cpu_ns_per_op": 618485.0590687977,
+          "cpu_two_sample_resolution_ns_per_op": 6949.270326615705,
+          "rss_kib": 31564,
+          "pss_kib": 18319,
+          "rss_before_kib": 30132,
+          "pss_before_kib": 16887
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 176,
+          "cpu_ns_per_op": 611535.7887421821,
+          "cpu_two_sample_resolution_ns_per_op": 6949.270326615705,
+          "rss_kib": 31192,
+          "pss_kib": 18181,
+          "rss_before_kib": 29752,
+          "pss_before_kib": 16741
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 17,
+        "cpu_ns_per_op": 59068.79777623349,
+        "cpu_two_sample_resolution_ns_per_op": 6949.270326615705,
+        "rss_kib": 28788,
+        "pss_kib": 20238,
+        "rss_before_kib": 28388,
+        "pss_before_kib": 19838
+      }
+    },
+    {
+      "case": "cluster-hash-cosine-d256",
+      "role": "baseline_b",
+      "repetition": 3,
+      "operations": 3118,
+      "elapsed_ns": 5000210441,
+      "metrics": {
+        "ops_per_second": 623.5737549030889,
+        "p99_ns": 1894399,
+        "cpu_ns_per_op": 1956382.2963438102,
+        "client_cpu_ns_per_op": 60936.49775497113,
+        "combined_cpu_ns_per_op": 2017318.7940987812,
+        "rss_kib": 97524,
+        "pss_kib": 57826,
+        "combined_rss_kib": 126292,
+        "combined_pss_kib": 78059
+      },
+      "server_processes": [
+        {
+          "scope": "primary-0",
+          "cpu_delta_ticks": 212,
+          "cpu_ns_per_op": 679923.0275817832,
+          "cpu_two_sample_resolution_ns_per_op": 6414.368184733804,
+          "rss_kib": 32680,
+          "pss_kib": 19264,
+          "rss_before_kib": 31036,
+          "pss_before_kib": 17620
+        },
+        {
+          "scope": "primary-1",
+          "cpu_delta_ticks": 200,
+          "cpu_ns_per_op": 641436.8184733804,
+          "cpu_two_sample_resolution_ns_per_op": 6414.368184733804,
+          "rss_kib": 32220,
+          "pss_kib": 19102,
+          "rss_before_kib": 30860,
+          "pss_before_kib": 17742
+        },
+        {
+          "scope": "primary-2",
+          "cpu_delta_ticks": 198,
+          "cpu_ns_per_op": 635022.4502886466,
+          "cpu_two_sample_resolution_ns_per_op": 6414.368184733804,
+          "rss_kib": 32624,
+          "pss_kib": 19460,
+          "rss_before_kib": 31276,
+          "pss_before_kib": 18112
+        }
+      ],
+      "client_process": {
+        "scope": "Python client including exact response validation",
+        "cpu_delta_ticks": 19,
+        "cpu_ns_per_op": 60936.49775497113,
+        "cpu_two_sample_resolution_ns_per_op": 6414.368184733804,
+        "rss_kib": 28768,
+        "pss_kib": 20233,
+        "rss_before_kib": 28368,
+        "pss_before_kib": 19833
+      }
+    }
+  ]
+}

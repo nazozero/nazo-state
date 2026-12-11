@@ -1,0 +1,42 @@
+{
+  "artifacts": [
+    {
+      "id": 16529986944,
+      "name": "directory-sync-48799029890-1",
+      "size_in_bytes": 4213,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16529986944",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16529986944/zip",
+      "expired": false,
+      "created_at": "2026-12-11T14:17:56Z",
+      "expires_at": "2027-03-11T14:07:46Z",
+      "updated_at": "2026-12-11T14:17:56Z",
+      "digest": "sha256:12e313571a1413c83e9e4735c8831dff3ffe7f8c20a3035f7e2d8281ecb87fc6",
+      "workflow_run": {
+        "id": 48799029890,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-e-cosine-inplace-20261211",
+        "head_sha": "8aa3052c902ba23257fcc59b21bb217742c8c6cc"
+      }
+    },
+    {
+      "id": 16528719769,
+      "name": "dependencies-48799029890-1",
+      "size_in_bytes": 3544,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16528719769",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16528719769/zip",
+      "expired": false,
+      "created_at": "2026-12-11T14:17:57Z",
+      "expires_at": "2027-03-11T14:07:46Z",
+      "updated_at": "2026-12-11T14:17:57Z",
+      "digest": "sha256:936b6d29a21592798dfe46eee3842b811b65987652f121a01b60eac6695368bb",
+      "workflow_run": {
+        "id": 48799029890,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-e-cosine-inplace-20261211",
+        "head_sha": "8aa3052c902ba23257fcc59b21bb217742c8c6cc"
+      }
+    }
+  ]
+}

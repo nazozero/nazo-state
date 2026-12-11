@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "id": 16532090542,
+      "name": "session-e-cosine-inplace-semantics-48802012398-1",
+      "size_in_bytes": 401475,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16532090542",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16532090542/zip",
+      "expired": false,
+      "created_at": "2026-12-11T14:28:31Z",
+      "expires_at": "2026-12-25T14:28:30Z",
+      "updated_at": "2026-12-11T14:28:31Z",
+      "digest": "sha256:c597f24d87cfc6a3f7f6195a46e8392c007d0411ed461467367b2e7e180c78c4",
+      "workflow_run": {
+        "id": 48802012398,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-e-cosine-inplace-benchmark-20261211",
+        "head_sha": "7b8f29c0d1ab262fc8019a875e0ef7247dc70d56"
+      }
+    }
+  ]
+}

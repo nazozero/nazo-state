@@ -1,0 +1,10 @@
+{
+  "raw_paths_excluded_from_style_only_check": [
+    "research/pr158-session-e-20261211/ordinary-completed-v1/metadata/job-150011790443.log",
+    "research/pr158-session-e-20261211/ordinary-completed-v1/review/adapter-changes.diff",
+    "research/pr158-session-e-20261211/cosine-inplace-semantic-v1/semantic-libtest.stdout"
+  ],
+  "reason": "Do not alter original log or reviewer-diff bytes to satisfy a whitespace style check. All other changed files must pass git diff --check.",
+  "scope": "Copied original evidence bytes are immutable; whitespace in raw logs and preserved source diffs is intentional.",
+  "validation": "All copied file bytes were checked equal to independently verified preparation packages; source-manifest hashes were checked for every changed artifact; every previous source-manifest entry was preserved."
+}

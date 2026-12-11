@@ -1,0 +1,544 @@
+{
+  "passed": true,
+  "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+  "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f",
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "debug": 0,
+    "codegen_units": 128,
+    "jobs": 2
+  },
+  "test_mode": true,
+  "required_tests": [
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+  ],
+  "required_tests_ok": [
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+  ],
+  "helper": {
+    "path": "/home/runner/work/_temp/cosine-inplace-semantics/cosine_semantics.py",
+    "bytes": 17854,
+    "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+  },
+  "started_at_utc": "2026-12-11T14:24:57.605755+00:00",
+  "runtime_limit_seconds": 1800,
+  "retry_policy": "none",
+  "filtered_out_policy": "Record non-Search filtered libtests; do not count them as executed or reject them as ignored Search tests.",
+  "removed_environment_names": [],
+  "environment_overrides": {
+    "RUSTUP_TOOLCHAIN": "1.100.0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/home/runner/work/_temp/cosine-inplace-semantics/private-target",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_ENCODED_RUSTFLAGS": "",
+    "RUSTC_WRAPPER": "",
+    "RUSTC_WORKSPACE_WRAPPER": "",
+    "CARGO_TERM_COLOR": "never",
+    "RUST_BACKTRACE": "1",
+    "RUSTC": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc"
+  },
+  "workflow_environment": {
+    "GITHUB_SHA": "7b8f29c0d1ab262fc8019a875e0ef7247dc70d56",
+    "GITHUB_REF": "refs/heads/research/pr158-session-e-cosine-inplace-benchmark-20261211",
+    "GITHUB_RUN_ID": "48802012398",
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_WORKFLOW": "Session E cosine in-place incremental study",
+    "RUNNER_OS": "Linux",
+    "RUNNER_ARCH": "X64"
+  },
+  "stage": "inspect-actual-output",
+  "source-before": {
+    "path": "/home/runner/work/_temp/cosine-inplace-semantics/source-before.json",
+    "bytes": 414976,
+    "sha256": "3a8316efa2bb88b68c059db487f269d1be0a36d84a6fc2b7d3b497d657e0e653"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc_executable": {
+      "path": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "bytes": 647568,
+      "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+    },
+    "cargo_executable": {
+      "path": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "bytes": 36100400,
+      "sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"
+    }
+  },
+  "command": [
+    "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "test",
+    "-p",
+    "nazo-state",
+    "--no-default-features",
+    "--features",
+    "fixed-clock,json,key-watch,persistence,probabilistic,search,timeseries,vector",
+    "--lib",
+    "--release",
+    "--locked",
+    "--jobs",
+    "2",
+    "--target",
+    "x86_64-unknown-linux-gnu",
+    "--config",
+    "profile.release.lto=\"off\"",
+    "--config",
+    "profile.release.debug=0",
+    "--config",
+    "profile.release.codegen-units=128",
+    "--config",
+    "profile.release.opt-level=3",
+    "-vv",
+    "--message-format=json-render-diagnostics",
+    "native::search::",
+    "--",
+    "--test-threads=1"
+  ],
+  "returncode": 0,
+  "elapsed_seconds": 211.254285127,
+  "libtest_observations": {
+    "running_counts": [
+      60
+    ],
+    "outcomes": {
+      "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates": "ok",
+      "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines": "ok",
+      "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits": "ok",
+      "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once": "ok",
+      "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision": "ok",
+      "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics": "ok",
+      "native::search::geometry::tests::circular_bounds_do_not_change_results_with_tree_layout": "ok",
+      "native::search::geometry::tests::malformed_geometry_keeps_document_and_replaces_old_spatial_revision": "ok",
+      "native::search::geometry::tests::strict_boundary_holes_and_empty_geometry_are_deterministic": "ok",
+      "native::search::graph::tests::both_graphs_train_replace_vectors_and_repair_deleted_nodes": "ok",
+      "native::search::graph::tests::hnsw_preserves_float64_distances_and_logical_tie_order": "ok",
+      "native::search::graph::tests::multivector_document_is_ranked_once_and_all_points_are_recycled": "ok",
+      "native::search::json_vector_path_validates_and_charges_every_non_null_row": "ok",
+      "native::search::order::tests::catalog_publication_order_cannot_hide_a_moved_binding": "ok",
+      "native::search::order::tests::database_exchange_preserves_document_ids_without_reindexing": "ok",
+      "native::search::order::tests::duplicate_names_and_moved_outside_bindings_survive_reopen": "ok",
+      "native::search::order::tests::indexed_expired_misses_commit_the_source_and_postings_together": "ok",
+      "native::search::order::tests::indexed_expired_source_beyond_the_mask_is_observed_without_truncation": "ok",
+      "native::search::order::tests::indexed_expiry_observation_never_reclaims_declared_metadata_or_rejected_edits": "ok",
+      "native::search::order::tests::initial_scan_uses_db_zero_and_swap_moves_attachments": "ok",
+      "native::search::order::tests::legacy_escaped_names_migrate_with_mutations_and_reopen": "ok",
+      "native::search::order::tests::moving_retires_only_the_source_posting_and_recovery_keeps_the_destination_unindexed": "ok",
+      "native::search::order::tests::non_document_deques_keep_delta_publication_under_matching_document_prefixes": "ok",
+      "native::search::order::tests::permanent_puts_and_bulk_replacements_commit_document_metadata": "ok",
+      "native::search::order::tests::phonetic_threshold_is_committed_with_each_projection_across_reopen": "ok",
+      "native::search::order::tests::protected_object_transfers_keep_both_postings_and_explicit_metadata": "ok",
+      "native::search::order::tests::queued_puts_observe_a_concurrently_published_schema": "ok",
+      "native::search::order::tests::scope_source_edits_extend_the_same_atomic_write_set": "ok",
+      "native::search::order::tests::tokenization_settings_are_instance_local_and_survive_in_document_projections": "ok",
+      "native::search::order::tests::transaction_patch_updates_document_projections_and_type_transitions": "ok",
+      "native::search::order::tests::typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen": "ok",
+      "native::search::projection::tests::json_numeric_columns_and_loads_preserve_stored_float_bits": "ok",
+      "native::search::selection::lexer::tests::exact_strings_have_independent_separators_and_escapes": "ok",
+      "native::search::selection::lexer::tests::numbers_keep_their_sign_and_win_by_longest_match": "ok",
+      "native::search::selection::lexer::tests::punctuation_and_invalid_escapes_separate_query_terms": "ok",
+      "native::search::selection::lexer::tests::quote_boundaries_distinguish_exact_and_wildcard_escapes": "ok",
+      "native::search::selection::tests::parameter_binding_keeps_typed_filters_and_syntax_error_precedence": "ok",
+      "native::search::selection::tests::parameters_preserve_term_boundaries_literals_and_stopword_admission": "ok",
+      "native::search::selection::tests::query_comparison_reports_the_offending_token_before_numeric_binding": "ok",
+      "native::search::selection::tests::query_expansion_order_is_shared_by_plan_and_score_explanations": "ok",
+      "native::search::selection::tests::query_field_scope_empty_text_mask_preserves_boolean_operators": "ok",
+      "native::search::selection::tests::query_field_scope_legacy_binding_stops_at_independent_modifiers": "ok",
+      "native::search::selection::tests::query_field_scope_validation_uses_each_name_and_text_expression_boundary": "ok",
+      "native::search::selection::tests::query_legacy_parameters_obey_source_order_and_grammar": "ok",
+      "native::search::selection::tests::query_lexer_diagnostics_use_the_same_exact_tokens_and_error_offsets": "ok",
+      "native::search::selection::tests::query_lexer_global_expansion_and_numeric_verbatim_have_distinct_masks": "ok",
+      "native::search::selection::tests::query_lexer_keeps_document_and_query_normalization_distinct": "ok",
+      "native::search::selection::tests::query_lexer_numeric_tokens_do_not_become_negation_or_punctuation": "ok",
+      "native::search::selection::tests::query_numeric_range_validation_follows_schema_and_binding": "ok",
+      "native::search::selection::tests::query_patterns_enumerate_literal_and_expanded_dictionary_words": "ok",
+      "native::search::statistics::tests::invalid_revisions_are_counted_once_and_reclaimed_with_their_sources": "ok",
+      "native::search::text::chinese::span_tests::spans_follow_original_utf8_after_width_changes": "ok",
+      "native::search::token_origin_tests::original_marker_words_keep_weight_and_length_when_postings_share_their_bytes": "ok",
+      "native::search::vector_score_tests::vector_candidates_do_not_score_the_wildcard_as_a_term": "ok",
+      "native::search::vector_score_tests::zero_frequency_geometry_retains_its_zero_explanation_weight": "ok",
+      "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion": "ok",
+      "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges": "ok",
+      "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties": "ok",
+      "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges": "ok",
+      "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors": "ok"
+    },
+    "summary_count": 1,
+    "summary": {
+      "status": "ok",
+      "passed": 60,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 175,
+      "elapsed": "0.53s"
+    },
+    "required_ok": [
+      "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+      "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+      "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+      "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+      "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+      "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+      "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+      "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+      "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+      "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+      "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+    ]
+  },
+  "libtest_summary": {
+    "status": "ok",
+    "passed": 60,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered_out": 175,
+    "elapsed": "0.53s"
+  },
+  "core_test_artifacts": [
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/product#nazo-state@0.1.0",
+      "manifest_path": "/home/runner/work/nazo-state/nazo-state/product/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "nazo_state",
+        "src_path": "/home/runner/work/nazo-state/nazo-state/product/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": true
+      },
+      "features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out/nazo_state-f0e0add7e6e7ed64"
+      ],
+      "executable": "/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out/nazo_state-f0e0add7e6e7ed64",
+      "fresh": false
+    }
+  ],
+  "libtest_executable": {
+    "path": "/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out/nazo_state-f0e0add7e6e7ed64",
+    "bytes": 41728896,
+    "sha256": "e7594992c173bfd1eba8dd46107f17a732294e2c4e30b2f0f97e4530d0d64438"
+  },
+  "compiler_observation": {
+    "core_rustc": "     Running `CARGO=/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo CARGO_CRATE_NAME=nazo_state CARGO_MANIFEST_DIR=/home/runner/work/nazo-state/nazo-state/product CARGO_MANIFEST_PATH=/home/runner/work/nazo-state/nazo-state/product/Cargo.toml CARGO_PKG_AUTHORS='' CARGO_PKG_DESCRIPTION='Embedded byte state with typed views, atomic transactions and optional persistence' CARGO_PKG_HOMEPAGE='' CARGO_PKG_LICENSE='' CARGO_PKG_LICENSE_FILE='' CARGO_PKG_NAME=nazo-state CARGO_PKG_README=README.md CARGO_PKG_REPOSITORY='https://github.com/nazozero/nazo-state' CARGO_PKG_RUST_VERSION=1.100 CARGO_PKG_VERSION=0.1.0 CARGO_PKG_VERSION_MAJOR=0 CARGO_PKG_VERSION_MINOR=1 CARGO_PKG_VERSION_PATCH=0 CARGO_PKG_VERSION_PRE='' CARGO_PRIMARY_PACKAGE=1 LD_LIBRARY_PATH='' /home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name nazo_state --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --emit=dep-info,link -C opt-level=3 -C lto=off -C embed-bitcode=no -C codegen-units=128 --test --cfg 'feature=\"fixed-clock\"' --cfg 'feature=\"json\"' --cfg 'feature=\"key-watch\"' --cfg 'feature=\"persistence\"' --cfg 'feature=\"probabilistic\"' --cfg 'feature=\"search\"' --cfg 'feature=\"timeseries\"' --cfg 'feature=\"vector\"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values(\"default\", \"fixed-clock\", \"json\", \"key-watch\", \"persistence\", \"postcard-codec\", \"probabilistic\", \"search\", \"sharded-bytes\", \"timeseries\", \"vector\"))' -C metadata=a5b64e2d6571e26a -C extra-filename=-f0e0add7e6e7ed64 --out-dir /home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out --target x86_64-unknown-linux-gnu -C strip=debuginfo -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/document-features/34301b95c1d6de20/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/enum-iterator-derive/64e1ae3f45945a74/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/rustversion/f4d6a786fe8a4292/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/serde_derive/ac7355c20f701f02/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/serde_json_path_macros_internal/23d315441cccbae0/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/thiserror-impl/764702f150a8dd74/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/time-macros/b4165d3bd28b6ab8/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/zerocopy-derive/af2babc8f10ce75b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ahash/3006b921e21c8f6a/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/aho-corasick/204dbc173a333751/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/approx/07b49c2ac7232233/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/base64/a1283a6705067a2c/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/bitflags/d8e9124fe6fe2c70/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/bitvec/cf7861ccb14a31fc/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/bytemuck/06fd4e8974374d02/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/byteorder/cb7c430ad4722d6b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/cfg-if/e79082b15996afc1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ciborium-io/194d278e4d481018/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ciborium-ll/40177f3ff959054b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/cobs/266b6739293c6f39/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/deranged/16ce4f6ad98f00e1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/either/c15e33b67dce6d9d/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/enum-iterator/6f088444a046e2dc/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/equivalent/f4cf79693f641146/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/float_next_after/a571319731813e0b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/foldhash/8769443d2fb715fb/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/funty/558364652629c670/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/geo-types/c24abb8ba6c1b420/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/geographiclib-rs/fb7ff8b364b54b40/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/getrandom/2aa9f87cf5087951/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/getrandom/fa2cd242bc30187f/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/half/398afe2e80ae8d6e/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/hash32/cba4ff6bcfce8f4f/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/hashbrown/80e5087e4797a059/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/heapless/ae0a2a63d02758e9/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/hex/8bcbebe38b7572f7/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/i_float/68e859ecc9863a05/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/i_key_sort/6444983fbf52921b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/i_overlay/37e3900bdf8c2928/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/i_shape/e4c94fcba40844f6/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/i_tree/67be90ff03357e27/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/indexmap/fd71968b7eaf23b2/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/inventory/71645cfb340b0207/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/itoa/cacb08b06c3cd9be/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/libc/79f301266b758513/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/libm/10f277adf8b0dcc5/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/lock_api/eb2e623dc97d9f40/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/log/8fb6d00da07f6ecc/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/memchr/125c8c24a919476b/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/minimal-lexical/aa197b72978c0af7/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nom/3bce14580bbe31e9/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nom/a0f6e7f0f0596896/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/num-conv/c89a4e3c4bb8952e/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/num-traits/c539e11200372071/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/once_cell/c0015bed10a214c9/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/parking_lot_core/f7d9942685b19223/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/powerfmt/5967eaec67af22c1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ppv-lite86/b4a32d5a0549ed4d/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/radium/d839453414a6390f/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand/2227b7f4fa4c14f8/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand/ae693331c90165aa/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand_chacha/bf9a904ceeaae9b4/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand_core/2214138209b12323/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand_core/f22f0179fe50bbb7/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rand_pcg/58e706c1aa0ecb94/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/regex-automata/c3e6fc3d9d9002dc/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/regex-syntax/e3279246a6317de2/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/regex/6b85c353e00ae765/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/robust/84584998ac3a40df/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rstar/84747d554f10dc44/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/scopeguard/95b3c0b78560835a/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde/ee9994794bd515ce/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_bytes/e3386afd70ee77d1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_core/cc4e32aae5acb5c1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_json/6b9ad5a7e1ea63c3/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_json_path_core/e26a4387d1fc90a7/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_json_path_macros/4f7f9ba705db10e9/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/sif-itree/fe0c7f238a767abb/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/smallvec/242570f0437e9a29/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/stable_deref_trait/f3421ca340f532f5/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/tap/fce34005a4b9669c/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/thiserror/b4eaf6f659403f6f/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/time-core/157a87f5d4495fac/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/time/24121562c36ee794/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/uuid/192cad4067957cc1/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/wyz/824c94e28d8fed94/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/zerocopy/85d98639c21b5b55/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/zmij/d0be117adef68ace/out -L dependency=/home/runner/work/_temp/cosine-inplace-semantics/private-target/release/build/nazo-state/f0e0add7e6e7ed64/out --extern ahash=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ahash/3006b921e21c8f6a/out/libahash-3006b921e21c8f6a.rlib --extern arc_swap=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/arc-swap/cba1ece61482173a/out/libarc_swap-cba1ece61482173a.rlib --extern bson=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/bson/f435ae425edd59ec/out/libbson-f435ae425edd59ec.rlib --extern ciborium=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ciborium/b2d85c292db71bd1/out/libciborium-b2d85c292db71bd1.rlib --extern crc32fast=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/crc32fast/9e6a39267dd8d522/out/libcrc32fast-9e6a39267dd8d522.rlib --extern fst=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/fst/a258aa1cbac0ecd8/out/libfst-a258aa1cbac0ecd8.rlib --extern geo=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/geo/91a48776649717a6/out/libgeo-91a48776649717a6.rlib --extern geographiclib_rs=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/geographiclib-rs/fb7ff8b364b54b40/out/libgeographiclib_rs-fb7ff8b364b54b40.rlib --extern half=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/half/398afe2e80ae8d6e/out/libhalf-398afe2e80ae8d6e.rlib --extern hashbrown=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/hashbrown/80e5087e4797a059/out/libhashbrown-80e5087e4797a059.rlib --extern nazo_linux_io=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-linux-io/2a7f4ec8a8f2c7c6/out/libnazo_linux_io-2a7f4ec8a8f2c7c6.rlib --extern parking_lot=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/parking_lot/4e24f5e6d9cff21a/out/libparking_lot-4e24f5e6d9cff21a.rlib --extern postcard=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/postcard/138a6d042ec63cc2/out/libpostcard-138a6d042ec63cc2.rlib --extern regex=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/regex/6b85c353e00ae765/out/libregex-6b85c353e00ae765.rlib --extern roaring=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/roaring/c722805f884ca36b/out/libroaring-c722805f884ca36b.rlib --extern rphonetic=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rphonetic/0d57e25660b70581/out/librphonetic-0d57e25660b70581.rlib --extern rstar=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rstar/84747d554f10dc44/out/librstar-84747d554f10dc44.rlib --extern rustc_apfloat=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/rustc_apfloat/4ffc738e4776fffb/out/librustc_apfloat-4ffc738e4776fffb.rlib --extern ryu=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/ryu/c1e2abcb9f6f44d9/out/libryu-c1e2abcb9f6f44d9.rlib --extern serde=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde/ee9994794bd515ce/out/libserde-ee9994794bd515ce.rlib --extern serde_json=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_json/6b9ad5a7e1ea63c3/out/libserde_json-6b9ad5a7e1ea63c3.rlib --extern serde_json_path=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/serde_json_path/6902f4058421f5d6/out/libserde_json_path-6902f4058421f5d6.rlib --extern smallvec=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/smallvec/242570f0437e9a29/out/libsmallvec-242570f0437e9a29.rlib --extern xxhash_rust=/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/xxhash-rust/03569aecda0d8173/out/libxxhash_rust-03569aecda0d8173.rlib --force-warn=unused_crate_dependencies`",
+    "codegen": {
+      "opt-level": [
+        "3"
+      ],
+      "lto": [
+        "off"
+      ],
+      "embed-bitcode": [
+        "no"
+      ],
+      "codegen-units": [
+        "128"
+      ],
+      "metadata": [
+        "a5b64e2d6571e26a"
+      ],
+      "extra-filename": [
+        "-f0e0add7e6e7ed64"
+      ],
+      "strip": [
+        "debuginfo"
+      ]
+    },
+    "features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "libtest_execution": "     Running `CARGO=/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo CARGO_MANIFEST_DIR=/home/runner/work/nazo-state/nazo-state/product CARGO_MANIFEST_PATH=/home/runner/work/nazo-state/nazo-state/product/Cargo.toml CARGO_PKG_AUTHORS='' CARGO_PKG_DESCRIPTION='Embedded byte state with typed views, atomic transactions and optional persistence' CARGO_PKG_HOMEPAGE='' CARGO_PKG_LICENSE='' CARGO_PKG_LICENSE_FILE='' CARGO_PKG_NAME=nazo-state CARGO_PKG_README=README.md CARGO_PKG_REPOSITORY='https://github.com/nazozero/nazo-state' CARGO_PKG_RUST_VERSION=1.100 CARGO_PKG_VERSION=0.1.0 CARGO_PKG_VERSION_MAJOR=0 CARGO_PKG_VERSION_MINOR=1 CARGO_PKG_VERSION_PATCH=0 CARGO_PKG_VERSION_PRE='' LD_LIBRARY_PATH='/home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release:/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib' /home/runner/work/_temp/cosine-inplace-semantics/private-target/x86_64-unknown-linux-gnu/release/build/nazo-state/f0e0add7e6e7ed64/out/nazo_state-f0e0add7e6e7ed64 'native::search::' --test-threads=1`"
+  },
+  "source-after": {
+    "path": "/home/runner/work/_temp/cosine-inplace-semantics/source-after.json",
+    "bytes": 414976,
+    "sha256": "3a8316efa2bb88b68c059db487f269d1be0a36d84a6fc2b7d3b497d657e0e653"
+  },
+  "sources_unchanged": true,
+  "available_raw_streams": {
+    "build.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/build.stdout",
+      "bytes": 10292,
+      "sha256": "391b506a4feb0eed6078e6788d0c44a2e81825f5d9b50aad210f6b73f77f6a17"
+    },
+    "cargo.jsonl": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/cargo.jsonl",
+      "bytes": 132112,
+      "sha256": "a44d1edb8feb4b683c0740c9c8e2130a785297515142daf8a89c072b74971679"
+    },
+    "cargo.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/cargo.stderr",
+      "bytes": 1104820,
+      "sha256": "9d065e20265bfaa31553caad1aebd27b8cd29552e4ee3aed2f9943d82ce7e3bb"
+    },
+    "commands/01-source-before-head.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/01-source-before-head.argv.json",
+      "bytes": 29,
+      "sha256": "4b39e2feefa868c2615389582225f1e68a00cde4e315c919ecceebcc73248fc7"
+    },
+    "commands/01-source-before-head.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/01-source-before-head.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/01-source-before-head.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/01-source-before-head.stdout",
+      "bytes": 41,
+      "sha256": "bd74afd9cb045d267a2ac450fd2f854b3448b7071c4f4670efd0ecf42a90e1be"
+    },
+    "commands/02-source-before-tree.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/02-source-before-tree.argv.json",
+      "bytes": 36,
+      "sha256": "29aad31f06865426f2f9311a04e14816111334124313fc6ffa5cf2963f3eefc8"
+    },
+    "commands/02-source-before-tree.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/02-source-before-tree.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/02-source-before-tree.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/02-source-before-tree.stdout",
+      "bytes": 41,
+      "sha256": "aa8f5d564127762a55e05939e0a007203b8e092bf548c658444d37517bbd8d9e"
+    },
+    "commands/03-source-before-status.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/03-source-before-status.argv.json",
+      "bytes": 61,
+      "sha256": "4dc4a30ce556f72a8e7abfdae368d6138c1fcec4c713184dff051243c9b4c7f2"
+    },
+    "commands/03-source-before-status.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/03-source-before-status.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/03-source-before-status.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/03-source-before-status.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/04-source-before-tracked.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/04-source-before-tracked.argv.json",
+      "bytes": 26,
+      "sha256": "57a3c24507c54487b525f70417b4b251c7180d5f4d7f43d37a5a75ca8bb1f141"
+    },
+    "commands/04-source-before-tracked.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/04-source-before-tracked.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/04-source-before-tracked.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/04-source-before-tracked.stdout",
+      "bytes": 123561,
+      "sha256": "d49cc72e08c60498656fddff0454d1aaa5716669aef26271b6c2bfeb5c00cb91"
+    },
+    "commands/05-rustc-path.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/05-rustc-path.argv.json",
+      "bytes": 55,
+      "sha256": "cbc4760fb5936400a85a50200482b915642f2f994b60c3cba8be4a0bcf6abd0c"
+    },
+    "commands/05-rustc-path.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/05-rustc-path.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/05-rustc-path.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/05-rustc-path.stdout",
+      "bytes": 75,
+      "sha256": "1d5b573ba7f9f21ef10568bc8e132b01203159c255adf6f2df919984d520f538"
+    },
+    "commands/06-cargo-path.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/06-cargo-path.argv.json",
+      "bytes": 55,
+      "sha256": "69c6df7b59a928f1b549925af222a90ef51b67d7caaf163e3b25c9b23acf3839"
+    },
+    "commands/06-cargo-path.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/06-cargo-path.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/06-cargo-path.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/06-cargo-path.stdout",
+      "bytes": 75,
+      "sha256": "dacc36e6052a9f65f681fb05f37b97f2ce1137e1ed05cd7f88a9877a2998b905"
+    },
+    "commands/07-rustc-version.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/07-rustc-version.argv.json",
+      "bytes": 86,
+      "sha256": "23fa2443b3782d7070dbcd6e146e7febb23213166f1a77310b4904f1b581c453"
+    },
+    "commands/07-rustc-version.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/07-rustc-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/07-rustc-version.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/07-rustc-version.stdout",
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    "commands/08-cargo-version.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/08-cargo-version.argv.json",
+      "bytes": 85,
+      "sha256": "ffb9bba5bb507e2ccf5fa80aea3d616f9397a9c1a23226a236576891f7321c38"
+    },
+    "commands/08-cargo-version.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/08-cargo-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/08-cargo-version.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/08-cargo-version.stdout",
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    "commands/09-source-after-head.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/09-source-after-head.argv.json",
+      "bytes": 29,
+      "sha256": "4b39e2feefa868c2615389582225f1e68a00cde4e315c919ecceebcc73248fc7"
+    },
+    "commands/09-source-after-head.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/09-source-after-head.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/09-source-after-head.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/09-source-after-head.stdout",
+      "bytes": 41,
+      "sha256": "bd74afd9cb045d267a2ac450fd2f854b3448b7071c4f4670efd0ecf42a90e1be"
+    },
+    "commands/10-source-after-tree.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/10-source-after-tree.argv.json",
+      "bytes": 36,
+      "sha256": "29aad31f06865426f2f9311a04e14816111334124313fc6ffa5cf2963f3eefc8"
+    },
+    "commands/10-source-after-tree.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/10-source-after-tree.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/10-source-after-tree.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/10-source-after-tree.stdout",
+      "bytes": 41,
+      "sha256": "aa8f5d564127762a55e05939e0a007203b8e092bf548c658444d37517bbd8d9e"
+    },
+    "commands/11-source-after-status.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/11-source-after-status.argv.json",
+      "bytes": 61,
+      "sha256": "4dc4a30ce556f72a8e7abfdae368d6138c1fcec4c713184dff051243c9b4c7f2"
+    },
+    "commands/11-source-after-status.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/11-source-after-status.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/11-source-after-status.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/11-source-after-status.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/12-source-after-tracked.argv.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/12-source-after-tracked.argv.json",
+      "bytes": 26,
+      "sha256": "57a3c24507c54487b525f70417b4b251c7180d5f4d7f43d37a5a75ca8bb1f141"
+    },
+    "commands/12-source-after-tracked.stderr": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/12-source-after-tracked.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/12-source-after-tracked.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/commands/12-source-after-tracked.stdout",
+      "bytes": 123561,
+      "sha256": "d49cc72e08c60498656fddff0454d1aaa5716669aef26271b6c2bfeb5c00cb91"
+    },
+    "cosine_semantics.py": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/cosine_semantics.py",
+      "bytes": 17854,
+      "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+    },
+    "libtest.stdout": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/libtest.stdout",
+      "bytes": 6631,
+      "sha256": "11da3a94dfcafca1664324947c522930f8e43cab822a30ab5e15d70c7a49edf0"
+    },
+    "source-after.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/source-after.json",
+      "bytes": 414976,
+      "sha256": "3a8316efa2bb88b68c059db487f269d1be0a36d84a6fc2b7d3b497d657e0e653"
+    },
+    "source-before.json": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/source-before.json",
+      "bytes": 414976,
+      "sha256": "3a8316efa2bb88b68c059db487f269d1be0a36d84a6fc2b7d3b497d657e0e653"
+    },
+    "stdout.raw": {
+      "path": "/home/runner/work/_temp/cosine-inplace-semantics/stdout.raw",
+      "bytes": 149035,
+      "sha256": "02e88ae7c2b14026a7b1380b8cfcb562aac76b131628e0335f76a1fca1b8b5be"
+    }
+  },
+  "finished_at_utc": "2026-12-11T14:28:30.505753+00:00"
+}
