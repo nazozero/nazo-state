@@ -1,0 +1,11 @@
+
+running 6 tests
+test tests::every_window_advances_every_key_past_warmup ... ok
+test tests::generation_encoding_matches_decimal_reference ... ok
+test tests::get_control_covers_every_key_without_generations ... ok
+test tests::histogram_retains_counts_and_rank_boundary ... ok
+test tests::raw_binary_resp_is_exact ... ok
+test tests::request_windows_fit_without_changing_product_history ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

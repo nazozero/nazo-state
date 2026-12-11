@@ -9925,6 +9925,34 @@
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
+    "tools/research/pr158_session_f_replication_perf/README.md": {
+      "bytes": 7173,
+      "sha256": "5ee6e15022ff63968f129b5212387f52042b8dd4e808ccbc1631e3f7f19711bf"
+    },
+    "tools/research/pr158_session_f_replication_perf/driver-controls/build-fixed.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/research/pr158_session_f_replication_perf/driver-controls/build-initial-failed.log": {
+      "bytes": 1535,
+      "sha256": "f385cc81c0e7d9639a96c451bb56973dc44e1889ebf54a7b6aa6779f2118fd9f"
+    },
+    "tools/research/pr158_session_f_replication_perf/driver-controls/receipt.json": {
+      "bytes": 615,
+      "sha256": "9c8dd92f3128db7a936891f2241718471ad7a7699d75a9877bcdb61f4ceebd70"
+    },
+    "tools/research/pr158_session_f_replication_perf/driver-controls/tests.log": {
+      "bytes": 487,
+      "sha256": "4da91769daeb5a8c6f1041cbd92f7a9bc00695d0202ba627f73cfe1ad2660287"
+    },
+    "tools/research/pr158_session_f_replication_perf/driver.rs": {
+      "bytes": 22273,
+      "sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143"
+    },
+    "tools/research/pr158_session_f_replication_perf/plan.json": {
+      "bytes": 1604,
+      "sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1"
+    },
     "tools/source_manifest.py": {
       "bytes": 2685,
       "sha256": "11ad4a29adf7e7efc59a87e2c2f35daa7dae314bcc3c5d90f299929547307c46"

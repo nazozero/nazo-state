@@ -1,0 +1,10 @@
+{
+  "scope": "new standalone Rust driver helper controls only; no product database or benchmark",
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "profile": "default rustc --test; O0/debug assertions enabled",
+  "passed": 6,
+  "failed": 0,
+  "initial_compile_failure": "generic argument parsing of cast in comparison and ambiguous Vec element type; original log retained, no product source changed",
+  "source_sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143",
+  "heavy_lock": "nonblocking /workspace/scratch/pr158-coordination/heavy.lock held for both compile attempts and actual tests"
+}

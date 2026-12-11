@@ -1,0 +1,27 @@
+error: `<` is interpreted as a start of generic arguments for `u64`, not a comparison
+   --> /workspace/scratch/a19b17ee0d24/replication-perf/tools/research/pr158_session_f_replication_perf/driver.rs:621:167
+    |
+621 | ...[b"INFO", b"replication"]).len() as u64 < REQUEST_BOUND);
+    |                                            ^ ------------- interpreted as generic arguments
+    |                                            |
+    |                                            not interpreted as comparison
+    |
+help: try comparing the cast value
+    |
+621 |                 assert!(batch.request.len() as u64 * WINDOW as u64 + wire(&[b"WAIT", b"1", b"5000"]).len() as u64 + 2 * (wire(&[b"INFO", b"replication"]).len() as u64) < REQUEST_BOUND);
+    |                                                                                                                         +                                             +
+
+error[E0282]: type annotations needed for `Vec<_>`
+   --> /workspace/scratch/a19b17ee0d24/replication-perf/tools/research/pr158_session_f_replication_perf/driver.rs:595:13
+    |
+595 |         let mut request = Vec::new();
+    |             ^^^^^^^^^^^   ---------- type must be known at this point
+    |
+help: consider giving `request` an explicit type, where the type for type parameter `T` is specified
+    |
+595 |         let mut request: Vec<T> = Vec::new();
+    |                        ++++++++
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0282`.
