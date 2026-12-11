@@ -642,8 +642,12 @@
       "sha256": "493ff4d52dd7000ad03ce727e0992de747cb7e8b48fc8d71ed09a9bb9931cddd"
     },
     "crates/nazo-state-server/src/client.rs": {
-      "bytes": 27142,
-      "sha256": "45c61443ca92ae527a89d574b86fe9ca198953fa91b18f76a57cb537c7ddb298"
+      "bytes": 27172,
+      "sha256": "586ce70fefe7673d8f90e9e6ff3ced12e4bc4a2ffabf789038241b54576e9416"
+    },
+    "crates/nazo-state-server/src/client/clock_tests.rs": {
+      "bytes": 3093,
+      "sha256": "99f59fb042ad2bf458642233a559357ab4548c40666b21bd629899194a8ee12a"
     },
     "crates/nazo-state-server/src/client/monitor.rs": {
       "bytes": 17112,

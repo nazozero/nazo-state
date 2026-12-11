@@ -48,6 +48,8 @@ fn concurrent_clock_samples_keep_the_newest_client_observation() {
         for worker in 0..4 {
             let registry = &registry;
             scope.spawn(move || {
+                let observed = Record::new(100 + worker as i64);
+                registry.register(&observed);
                 // The permutation includes the complete range for each
                 // producer, with different order and a deliberately old tail.
                 for sample in 0..SAMPLES {
@@ -56,6 +58,8 @@ fn concurrent_clock_samples_keep_the_newest_client_observation() {
                         registry.tick(origin + Duration::from_millis(millis)),
                         millis
                     );
+                    registry.observe(&observed);
+                    assert!(observed.seen.load(Ordering::Relaxed) >= millis);
                 }
                 assert_eq!(registry.tick(origin), 0);
             });
