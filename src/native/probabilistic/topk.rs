@@ -163,29 +163,54 @@ impl<'a> TopK<'a> {
                 maximum = maximum.max(count);
             } else if amount != 0 {
                 let decay = self.decay;
-                let likelihood_for = |count: u32| {
-                    if count < 256 {
-                        decay.powf(f64::from(count))
+                if decay == 1. {
+                    // Every draw is strictly below one. Advance exactly until
+                    // the first replacement, or until this batch is exhausted.
+                    let draws = count.min(amount);
+                    self.random = self
+                        .random
+                        .wrapping_add(0x9e3779b97f4a7c15u64.wrapping_mul(u64::from(draws)));
+                    if amount < count {
+                        count -= amount;
                     } else {
-                        decay.powf(255.).powf(f64::from(count / 255))
-                            * decay.powf(f64::from(count % 255))
+                        fp = fingerprint;
+                        count = amount - count + 1;
+                        maximum = maximum.max(count);
                     }
-                };
-                let mut likelihood = likelihood_for(count);
-                for remaining in (1..=amount).rev() {
-                    if self.random() < likelihood {
-                        count -= 1;
-                        if count == 0 {
-                            fp = fingerprint;
-                            count = remaining;
-                            maximum = maximum.max(count);
-                            break;
+                } else {
+                    let likelihood_for = |count: u32| {
+                        if count < 256 {
+                            decay.powf(f64::from(count))
+                        } else {
+                            decay.powf(255.).powf(f64::from(count / 255))
+                                * decay.powf(f64::from(count % 255))
                         }
-                        // A failed decay draw leaves the counter unchanged, so
-                        // its probability is unchanged as well. Keep every RNG
-                        // draw and the original floating-point expression.
-                        if remaining != 1 {
-                            likelihood = likelihood_for(count);
+                    };
+                    let mut likelihood = likelihood_for(count);
+                    if likelihood == 0. {
+                        // Every draw is nonnegative, so an exact zero probability
+                        // cannot change this counter. SplitMix64's mixed output
+                        // does not feed back into its additive state transition.
+                        self.random = self
+                            .random
+                            .wrapping_add(0x9e3779b97f4a7c15u64.wrapping_mul(u64::from(amount)));
+                    } else {
+                        for remaining in (1..=amount).rev() {
+                            if self.random() < likelihood {
+                                count -= 1;
+                                if count == 0 {
+                                    fp = fingerprint;
+                                    count = remaining;
+                                    maximum = maximum.max(count);
+                                    break;
+                                }
+                                // A failed decay draw leaves the counter unchanged, so
+                                // its probability is unchanged as well. Keep every RNG
+                                // draw and the original floating-point expression.
+                                if remaining != 1 {
+                                    likelihood = likelihood_for(count);
+                                }
+                            }
                         }
                     }
                 }
@@ -465,5 +490,370 @@ mod tests {
                 (b"next", 17),
             ],
         );
+    }
+
+    #[test]
+    fn zero_probability_preserves_scalar_streams_and_rng_wrap() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        assert_ne!(hash32(b"resident", 1919), hash32(b"challenger", 1919));
+        // Exercise both probability expressions. The second pair sits just
+        // below the smallest positive f64 probability, not at an epsilon.
+        for (decay, count) in [(f64::MIN_POSITIVE, 2), (0.5, 1075)] {
+            let likelihood = if count < 256 {
+                decay.powf(f64::from(count))
+            } else {
+                decay.powf(255.).powf(f64::from(count / 255)) * decay.powf(f64::from(count % 255))
+            };
+            assert_eq!(likelihood, 0.);
+            for depth in [1, 3, 5] {
+                for seed in [0, u64::MAX, 0u64.wrapping_sub(STEP)] {
+                    for amount in [0, 1, 255, 1024, 100_000] {
+                        let mut initial = TopK::new(2, 1, depth, decay).unwrap();
+                        initial.add(b"resident", count);
+                        initial.set_seed(seed);
+                        compare_stream(
+                            initial,
+                            &[
+                                (b"challenger", amount),
+                                // The zero-probability collision leaves every
+                                // resident counter unchanged. Wrap them to one
+                                // so later collisions observe ordinary draws.
+                                (b"resident", u32::MAX - count + 2),
+                                (b"next", 7),
+                                (b"resident", 3),
+                                (b"challenger", 17),
+                            ],
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zero_probability_preserves_mixed_row_rng_order() {
+        let mut initial = TopK::new(3, 1, 5, 0.5).unwrap();
+        initial.add(b"resident", 1075);
+        initial.set_seed(u64::MAX - 1);
+        let resident = hash32(b"resident", 1919);
+        initial.set_bucket(1, resident, 1);
+        initial.set_bucket(2, hash32(b"challenger", 1919), 7);
+        initial.set_bucket(3, resident, 0);
+        initial.set_bucket(4, resident, 1074);
+        compare_stream(
+            initial,
+            &[
+                (b"challenger", 1024),
+                (b"resident", 1),
+                (b"challenger", 2),
+                (b"after", 17),
+            ],
+        );
+    }
+
+    #[test]
+    fn zero_probability_maximum_amount_preserves_mathematical_state() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        const COUNT: u32 = 2048;
+        assert_eq!(
+            0.5f64.powf(255.).powf(f64::from(COUNT / 255)) * 0.5f64.powf(f64::from(COUNT % 255)),
+            0.,
+        );
+        assert_ne!(hash32(b"resident", 1919), hash32(b"challenger", 1919));
+        for depth in [1, 3, 7] {
+            for seed in [0, u64::MAX, 0u64.wrapping_sub(STEP)] {
+                let mut initial = TopK::new(1, 1, depth, 0.5).unwrap();
+                initial.add(b"resident", COUNT);
+                initial.set_seed(seed);
+                let raw = encoded(&initial);
+                let Sketch::TopK(mut reference) = Sketch::open(&raw).unwrap() else {
+                    unreachable!()
+                };
+                let Sketch::TopK(mut candidate) = Sketch::open(&raw).unwrap() else {
+                    unreachable!()
+                };
+                // No 2^32-step reference loop: evaluate the additive recurrence
+                // in a wider integer ring, then reduce it modulo 2^64. Every
+                // counter and the positive heap minimum must remain unchanged.
+                let state = (u128::from(seed)
+                    + u128::from(STEP) * u128::from(u32::MAX) * u128::from(depth))
+                    as u64;
+                reference.set_seed(state);
+                assert_eq!(candidate.add(b"challenger", u32::MAX), None);
+                assert_eq!(encoded(&candidate), encoded(&reference));
+                for (item, amount) in [
+                    (b"resident".as_slice(), u32::MAX - COUNT + 2),
+                    (b"next".as_slice(), 7),
+                    (b"after".as_slice(), 17),
+                ] {
+                    assert_eq!(
+                        candidate.add(item, amount),
+                        reference_add(&mut reference, item, amount),
+                    );
+                    assert_eq!(encoded(&candidate), encoded(&reference));
+                    assert_eq!(candidate.list(), reference.list());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn positive_subnormal_probability_preserves_zero_draw_success() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        // The next SplitMix64 state is zero, hence its mixed output is exactly
+        // zero. Even the smallest positive probability must accept this draw.
+        for (decay, count) in [(f64::from_bits(1), 1), (0.5, 1074)] {
+            let likelihood = if count < 256 {
+                decay.powf(f64::from(count))
+            } else {
+                decay.powf(255.).powf(f64::from(count / 255)) * decay.powf(f64::from(count % 255))
+            };
+            assert_eq!(likelihood.to_bits(), 1);
+            let mut initial = TopK::new(1, 1, 1, decay).unwrap();
+            initial.add(b"resident", count);
+            initial.set_seed(0u64.wrapping_sub(STEP));
+            compare_stream(
+                initial,
+                &[(b"challenger", 1), (b"next", 1), (b"resident", 1)],
+            );
+        }
+    }
+
+    #[test]
+    fn probability_one_maximum_amount_preserves_first_hit() {
+        for depth in [1, 3, 7] {
+            let mut initial = TopK::new(1, 1, depth, 1.).unwrap();
+            initial.add(b"resident", 1);
+            initial.set_seed(u64::MAX);
+            compare_stream(
+                initial,
+                &[
+                    (b"challenger", u32::MAX),
+                    (b"challenger", 1),
+                    (b"next", 1),
+                    (b"after", 17),
+                ],
+            );
+        }
+    }
+
+    // Frozen production add from 6f3e7a0807; only receiver naming
+    // and rustfmt whitespace differ. It has neither endpoint shortcut.
+    fn parent_cached_add(sketch: &mut TopK<'_>, item: &[u8], amount: u32) -> Option<Vec<u8>> {
+        let fingerprint = hash32(item, 1919);
+        let mut maximum = 0;
+        for row in 0..sketch.depth {
+            let at =
+                row as usize * sketch.width as usize + (hash32(item, row) % sketch.width) as usize;
+            let (mut fp, mut count) = sketch.bucket(at);
+            if count == 0 || fp == fingerprint {
+                fp = fingerprint;
+                count = count.wrapping_add(amount);
+                maximum = maximum.max(count);
+            } else if amount != 0 {
+                let decay = sketch.decay;
+                let likelihood_for = |count: u32| {
+                    if count < 256 {
+                        decay.powf(f64::from(count))
+                    } else {
+                        decay.powf(255.).powf(f64::from(count / 255))
+                            * decay.powf(f64::from(count % 255))
+                    }
+                };
+                let mut likelihood = likelihood_for(count);
+                for remaining in (1..=amount).rev() {
+                    if sketch.random() < likelihood {
+                        count -= 1;
+                        if count == 0 {
+                            fp = fingerprint;
+                            count = remaining;
+                            maximum = maximum.max(count);
+                            break;
+                        }
+                        // A failed decay draw leaves the counter unchanged, so
+                        // its probability is unchanged as well. Keep every RNG
+                        // draw and the original floating-point expression.
+                        if remaining != 1 {
+                            likelihood = likelihood_for(count);
+                        }
+                    }
+                }
+            }
+            sketch.set_bucket(at, fp, count);
+        }
+        if maximum < sketch.heap[0].count {
+            return None;
+        }
+        let at = sketch.find(item, fingerprint);
+        if let Some(at) = at {
+            sketch.heap[at].count = maximum;
+            sketch.restore_heap(at);
+            None
+        } else {
+            let old = sketch.heap[0].item.take().map(Cow::into_owned);
+            sketch.heap[0] = TopKMember {
+                item: Some(Cow::Owned(item.to_vec())),
+                fingerprint,
+                count: maximum,
+            };
+            sketch.restore_heap(0);
+            old
+        }
+    }
+
+    fn compare_endpoint_stream(initial: TopK<'_>, observations: &[(&[u8], u32)]) {
+        let raw = encoded(&initial);
+        let Sketch::TopK(mut reference) = Sketch::open(&raw).unwrap() else {
+            unreachable!()
+        };
+        let Sketch::TopK(mut candidate) = Sketch::open(&raw).unwrap() else {
+            unreachable!()
+        };
+        for &(item, amount) in observations {
+            assert_eq!(
+                candidate.add(item, amount),
+                parent_cached_add(&mut reference, item, amount),
+            );
+            assert_eq!(encoded(&candidate), encoded(&reference));
+            assert_eq!(candidate.list(), reference.list());
+        }
+        // Observe subsequent non-unit draws, after every prior unit transition
+        // has updated the persisted additive state in the original row order.
+        candidate.decay = 0.9;
+        reference.decay = 0.9;
+        for (item, amount) in [
+            (b"later-a".as_slice(), 17),
+            (b"later-b".as_slice(), 31),
+            (b"resident".as_slice(), 1),
+        ] {
+            assert_eq!(
+                candidate.add(item, amount),
+                parent_cached_add(&mut reference, item, amount),
+            );
+            assert_eq!(encoded(&candidate), encoded(&reference));
+            assert_eq!(candidate.list(), reference.list());
+        }
+    }
+
+    #[test]
+    fn unit_probability_matches_frozen_cached_parent_at_counter_boundaries() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        assert_ne!(hash32(b"resident", 1919), hash32(b"challenger", 1919));
+        for (k, width, depth) in [(1, 1, 1), (4, 1, 3), (4, 7, 5)] {
+            for count in [0, 1, 2, 254, 255, 256, 257, 1024, u32::MAX] {
+                for seed in [0, u64::MAX, 0u64.wrapping_sub(STEP)] {
+                    for amount in [0, 1, 2, 254, 255, 256, 257, 1023, 1024, 1025] {
+                        let mut initial = TopK::new(k, width, depth, 1.).unwrap();
+                        initial.add(b"resident", count);
+                        initial.set_seed(seed);
+                        compare_endpoint_stream(
+                            initial,
+                            &[
+                                (b"challenger", amount),
+                                (b"resident", 0),
+                                (b"other", 17),
+                                (b"challenger", 1),
+                            ],
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn unit_probability_preserves_mixed_rows_heap_and_next_draws() {
+        for k in [1, 4] {
+            let mut initial = TopK::new(k, 1, 7, 1.).unwrap();
+            initial.add(b"resident", 23);
+            initial.set_seed(u64::MAX - 1);
+            let resident = hash32(b"resident", 1919);
+            for (row, count) in [0, 1, 255, 256, 1024, u32::MAX].into_iter().enumerate() {
+                initial.set_bucket(row, resident, count);
+            }
+            initial.set_bucket(6, hash32(b"challenger", 1919), u32::MAX);
+            compare_endpoint_stream(
+                initial,
+                &[
+                    (b"challenger", 256),
+                    (b"other", 17),
+                    (b"resident", 0),
+                    (b"challenger", 255),
+                ],
+            );
+        }
+    }
+
+    #[test]
+    fn unit_probability_maximum_amount_matches_first_hit_parent() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        for depth in [1, 3, 7] {
+            for seed in [0, u64::MAX, 0u64.wrapping_sub(STEP)] {
+                let mut initial = TopK::new(1, 1, depth, 1.).unwrap();
+                initial.add(b"resident", 1);
+                initial.set_seed(seed);
+                // The frozen parent takes one draw per row, not u32::MAX
+                // draws: the first hit replaces the bucket and exits its loop.
+                compare_endpoint_stream(
+                    initial,
+                    &[(b"challenger", u32::MAX), (b"challenger", 1), (b"next", 1)],
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unit_probability_maximum_counter_matches_closed_state() {
+        const STEP: u64 = 0x9e3779b97f4a7c15;
+        let resident = hash32(b"resident", 1919);
+        let challenger = hash32(b"challenger", 1919);
+        assert_ne!(resident, challenger);
+        // Explicit endpoint outcomes avoid executing billions of scalar draws.
+        // The pre-existing heap minimum is larger than every resulting count,
+        // so the parent leaves the entire heap and its resident item unchanged.
+        for (old_count, amount, fp, count, draws) in [
+            (u32::MAX, u32::MAX, challenger, 1, u32::MAX),
+            (u32::MAX, u32::MAX - 1, resident, 1, u32::MAX - 1),
+            (u32::MAX - 1, u32::MAX, challenger, 2, u32::MAX - 1),
+        ] {
+            for depth in [1, 3, 7] {
+                for seed in [0, u64::MAX, 0u64.wrapping_sub(STEP)] {
+                    let mut initial = TopK::new(1, 1, depth, 1.).unwrap();
+                    initial.add(b"resident", old_count);
+                    initial.set_seed(seed);
+                    let raw = encoded(&initial);
+                    let Sketch::TopK(mut reference) = Sketch::open(&raw).unwrap() else {
+                        unreachable!()
+                    };
+                    let Sketch::TopK(mut candidate) = Sketch::open(&raw).unwrap() else {
+                        unreachable!()
+                    };
+                    for row in 0..depth {
+                        reference.set_bucket(row as usize, fp, count);
+                    }
+                    let state = (u128::from(seed)
+                        + u128::from(STEP) * u128::from(draws) * u128::from(depth))
+                        as u64;
+                    reference.set_seed(state);
+                    assert_eq!(candidate.add(b"challenger", amount), None);
+                    assert_eq!(encoded(&candidate), encoded(&reference));
+                    assert_eq!(candidate.list(), reference.list());
+                    candidate.decay = 0.9;
+                    reference.decay = 0.9;
+                    for (item, amount) in [
+                        (b"resident".as_slice(), 1),
+                        (b"next".as_slice(), 7),
+                        (b"challenger".as_slice(), 17),
+                    ] {
+                        assert_eq!(
+                            candidate.add(item, amount),
+                            parent_cached_add(&mut reference, item, amount),
+                        );
+                        assert_eq!(encoded(&candidate), encoded(&reference));
+                        assert_eq!(candidate.list(), reference.list());
+                    }
+                }
+            }
+        }
     }
 }
