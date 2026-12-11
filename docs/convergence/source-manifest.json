@@ -17,6 +17,10 @@
       "bytes": 3094,
       "sha256": "de9701817708cef90ec41936cde0f5c823f604975d691838b39de6fc65b13cd3"
     },
+    ".github/workflows/d-demand-performance.yml": {
+      "bytes": 3068,
+      "sha256": "4ad3317e540881325cb34fef9d7b1f979fd5d5e50b6d116b969fcb6551c3f9e0"
+    },
     ".github/workflows/d-evalsha-performance.yml": {
       "bytes": 3484,
       "sha256": "b51c4650b17bbd84c77b07989bfab69ebd43fb1e6a9fcbbc9d21370bb89ca381"
@@ -642,8 +646,8 @@
       "sha256": "35ba755e7c127af51e0d68e3e74f92926844cce0744d0dca92bbe2ece7df2d29"
     },
     "crates/nazo-state-server/examples/lua_path_bench.rs": {
-      "bytes": 43394,
-      "sha256": "7e21ee1db822494ce1251500c6b38e1d5a8e9f6fd434597ce03fa28ac788c195"
+      "bytes": 43994,
+      "sha256": "63b2d58e47364ae7fa88b5aa6c13867637b0fa74e004a1656f526556f46ac6e4"
     },
     "crates/nazo-state-server/examples/lua_path_bench/cache.rs": {
       "bytes": 29923,
@@ -652,6 +656,18 @@
     "crates/nazo-state-server/examples/lua_path_bench/completion.rs": {
       "bytes": 13400,
       "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand.rs": {
+      "bytes": 24193,
+      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs": {
+      "bytes": 7703,
+      "sha256": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/pulse.rs": {
+      "bytes": 9427,
+      "sha256": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5"
     },
     "crates/nazo-state-server/examples/lua_path_bench/evalsha.rs": {
       "bytes": 4285,
@@ -1940,6 +1956,34 @@
     "docs/convergence/lua-completion-count-performance.md": {
       "bytes": 6769,
       "sha256": "f8d71295ba6a7d1e1268c2051e8ea43e382d28863d7dbdb669ac69a70cfa615b"
+    },
+    "docs/convergence/lua-demand-controls/runner-controls.stderr.txt": {
+      "bytes": 123,
+      "sha256": "0f770f5712778485c65a1960f260ba8998280a6afcf1f23d928a10b209fda7db"
+    },
+    "docs/convergence/lua-demand-controls/runner-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-demand-controls/runner-receipt.json": {
+      "bytes": 3045,
+      "sha256": "47b4451437064b0c6f184423805851ae9638c005c994b831305831b476b6a39c"
+    },
+    "docs/convergence/lua-demand-controls/rustfmt.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-demand-controls/rustfmt.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-demand-controls/source-proof.json": {
+      "bytes": 5199,
+      "sha256": "b158961916c01c8254ea48b694bc9aaa2c11b39b178426ff33579a5de45055a7"
+    },
+    "docs/convergence/lua-demand-tooling-checkpoint.md": {
+      "bytes": 5265,
+      "sha256": "e8c685da4130e4c0c937424a31f472a71239c2e73f514c542f82665f6bd46919"
     },
     "docs/convergence/lua-evalsha-performance-study.md": {
       "bytes": 12614,
@@ -9453,6 +9497,14 @@
       "bytes": 8545,
       "sha256": "5fabb874f732bc7ccd839935cf2724bac31ee7240320e4476d8b3b3b0560e988"
     },
+    "tools/redis_compat/lua_demand_ci.py": {
+      "bytes": 28728,
+      "sha256": "1a01a8efb59831d11007c8ddd125d073095ab25e6a50e0bc6d9cdfc9c9fde619"
+    },
+    "tools/redis_compat/lua_demand_panel.py": {
+      "bytes": 13998,
+      "sha256": "ca473c120f9c3cb88fc8ead6d5117368975615c8baafba6515bd6ef342b3c50d"
+    },
     "tools/redis_compat/lua_error_reply.py": {
       "bytes": 4367,
       "sha256": "02dfe40b5171ea6ab981e97f820d72e6db66f059699796411f10c90f96498d5a"
@@ -9948,6 +10000,10 @@
     "tools/redis_compat/test_lua_completion_study.py": {
       "bytes": 7416,
       "sha256": "0e28a033be1707a3a54615f6ccf1d328e7b811a00d0dab65858b17daf834488b"
+    },
+    "tools/redis_compat/test_lua_demand_runner.py": {
+      "bytes": 11088,
+      "sha256": "3105ce3d7c355c2882ae1582b22c624e75678c69e064976a90ff566e04cd3501"
     },
     "tools/redis_compat/test_lua_evalsha_study.py": {
       "bytes": 30690,

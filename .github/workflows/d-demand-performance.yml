@@ -1,0 +1,77 @@
+name: D native Lua on-demand complete lifecycle study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-demand-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-demand-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  isolated-native-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check frozen protocol and actual private correctness evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/demand-preflight"
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools/redis_compat')
+          from lua_demand_analyze import load_protocol
+          from lua_demand_ci import private_gate
+          p = load_protocol('tools/redis_compat/demand_protocol.json')
+          private_gate(Path('docs/convergence/lua-demand-controls/private-correctness.json'), p)
+          with open(os.environ['GITHUB_ENV'], 'a') as stream:
+              stream.write('PARENT_SHA=' + p['parent_commit'] + '\n')
+              stream.write('CANDIDATE_SHA=' + p['candidate_commit'] + '\n')
+          PY
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/demand-preflight/source-manifest.log" 2>&1
+          python3 tools/redis_compat/test_lua_demand_study.py > "$RUNNER_TEMP/demand-preflight/analysis-controls.log" 2>&1
+          python3 tools/redis_compat/test_lua_demand_runner.py > "$RUNNER_TEMP/demand-preflight/runner-controls.log" 2>&1
+      - name: Fetch immutable native profile product pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA"
+          git fetch --no-tags --depth=1 origin "$CANDIDATE_SHA"
+      - name: Build native release, verify public contracts, run all 54 AA cases before AB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/lua_demand_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --protocol tools/redis_compat/demand_protocol.json \
+            --private-correctness-receipt docs/convergence/lua-demand-controls/private-correctness.json \
+            --output "$RUNNER_TEMP/demand-performance-evidence" \
+            2>&1 | tee "$RUNNER_TEMP/demand-preflight/native-ci.log"
+      - name: Retain complete and partial evidence before the hard deadline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-lua-demand-full-lifecycle
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/demand-preflight
+            ${{ runner.temp }}/demand-performance-evidence

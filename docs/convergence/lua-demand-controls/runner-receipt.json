@@ -1,0 +1,78 @@
+{
+  "outputs": {
+    "docs/convergence/lua-demand-controls/runner-controls.stderr.txt": {
+      "bytes": 123,
+      "sha256": "0f770f5712778485c65a1960f260ba8998280a6afcf1f23d928a10b209fda7db"
+    },
+    "docs/convergence/lua-demand-controls/runner-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-demand-controls/rustfmt.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-demand-controls/rustfmt.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "runner_controls": {
+    "count": 24,
+    "exit_code": 0
+  },
+  "rustfmt": {
+    "command": [
+      "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+      "--edition",
+      "2024",
+      "--config",
+      "skip_children=true",
+      "--check",
+      "crates/nazo-state-server/examples/lua_path_bench.rs",
+      "crates/nazo-state-server/examples/lua_path_bench/demand.rs",
+      "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs",
+      "crates/nazo-state-server/examples/lua_path_bench/demand/pulse.rs"
+    ],
+    "exit_code": 0
+  },
+  "scope": "static Rust formatting/parsing and Python synthetic runner controls only; no Rust typecheck or product/performance execution",
+  "sources": {
+    ".github/workflows/d-demand-performance.yml": {
+      "bytes": 3068,
+      "sha256": "4ad3317e540881325cb34fef9d7b1f979fd5d5e50b6d116b969fcb6551c3f9e0"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench.rs": {
+      "bytes": 43994,
+      "sha256": "63b2d58e47364ae7fa88b5aa6c13867637b0fa74e004a1656f526556f46ac6e4"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand.rs": {
+      "bytes": 24193,
+      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs": {
+      "bytes": 7703,
+      "sha256": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/demand/pulse.rs": {
+      "bytes": 9427,
+      "sha256": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5"
+    },
+    "docs/convergence/lua-demand-tooling-checkpoint.md": {
+      "bytes": 5265,
+      "sha256": "e8c685da4130e4c0c937424a31f472a71239c2e73f514c542f82665f6bd46919"
+    },
+    "tools/redis_compat/lua_demand_ci.py": {
+      "bytes": 28728,
+      "sha256": "1a01a8efb59831d11007c8ddd125d073095ab25e6a50e0bc6d9cdfc9c9fde619"
+    },
+    "tools/redis_compat/lua_demand_panel.py": {
+      "bytes": 13998,
+      "sha256": "ca473c120f9c3cb88fc8ead6d5117368975615c8baafba6515bd6ef342b3c50d"
+    },
+    "tools/redis_compat/test_lua_demand_runner.py": {
+      "bytes": 11088,
+      "sha256": "3105ce3d7c355c2882ae1582b22c624e75678c69e064976a90ff566e04cd3501"
+    }
+  }
+}

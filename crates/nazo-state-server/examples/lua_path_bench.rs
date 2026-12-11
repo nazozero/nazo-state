@@ -42,6 +42,8 @@ use std::{
 mod cache;
 #[path = "lua_path_bench/completion.rs"]
 mod completion;
+#[path = "lua_path_bench/demand.rs"]
+mod demand;
 #[path = "lua_path_bench/evalsha.rs"]
 mod evalsha;
 
@@ -76,6 +78,8 @@ struct Options {
     label: Option<String>,
     resp: u8,
     cache_expected_counter: Option<u64>,
+    demand_reopen_case: Option<String>,
+    demand_expected_counter: Option<u64>,
 }
 
 impl Options {
@@ -97,6 +101,8 @@ impl Options {
             label: None,
             resp: 2,
             cache_expected_counter: None,
+            demand_reopen_case: None,
+            demand_expected_counter: None,
         };
         let mut args = std::env::args().skip(1);
         while let Some(flag) = args.next() {
@@ -139,6 +145,10 @@ impl Options {
                 "--cache-expected-counter" => {
                     options.cache_expected_counter = Some(value.parse().map_err(invalid)?);
                 }
+                "--demand-reopen-case" => options.demand_reopen_case = Some(value),
+                "--demand-expected-counter" => {
+                    options.demand_expected_counter = Some(value.parse().map_err(invalid)?);
+                }
                 _ => return Err(invalid(format!("unknown option {flag}"))),
             }
         }
@@ -168,6 +178,7 @@ impl Options {
                 | "get_with_lua"
         ) && evalsha::shape(&options.workload).is_none()
             && !cache::recognized(&options.workload)
+            && !demand::recognized(&options.workload)
         {
             return Err(invalid("unknown workload"));
         }
@@ -1019,6 +1030,9 @@ fn verify_reopen(
 }
 
 fn run(options: &Options) -> io::Result<Value> {
+    if demand::recognized(&options.workload) {
+        return demand::run(options);
+    }
     if cache::recognized(&options.workload) {
         return cache::run(options);
     }
