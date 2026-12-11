@@ -1,0 +1,292 @@
+{
+  "observed_at": "2026-12-11 10:08:11 UTC",
+  "jobs": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "jobs": [
+        {
+          "id": 149893936319,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48758999021,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check frozen source identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Build the default release with ThinLTO",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Verify Linux admission under injected syscall failures",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Verify grouped WAL failure prefixes and publication timing",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Verify Write prefix faults and service contracts",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Verify directory-sync failure and retry",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Verify bounded durable batches under WAL faults",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Retain correctness receipt",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 25
+            }
+          ]
+        },
+        {
+          "id": 149893936861,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 48758999021,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check frozen source identity",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Audit pure Rust product dependencies",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run cargo +1.100.0 fmt --all -- --check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Check the disabled Sentinel capability on real TCP connections",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Check the disabled Vector capability on TCP and embedded commands",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Check the disabled TimeSeries capability on TCP and embedded commands",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Check the disabled Probabilistic capability on TCP and embedded commands",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Check the combined reduced capability boundary",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Check acceptance tools",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            },
+            {
+              "name": "Retain dependency audit",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 35
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 36
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 37
+            }
+          ]
+        },
+        {
+          "id": 149893938467,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "skipped",
+          "run_id": 48758999021,
+          "logs_url": null,
+          "steps": null
+        },
+        {
+          "id": 149894022243,
+          "name": "native-service",
+          "status": "completed",
+          "conclusion": "skipped",
+          "run_id": 48758999021,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    "isError": false
+  },
+  "run": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "content": "{\"id\":48758999021,\"name\":\"Engine and inline service correctness\",\"node_id\":\"WFR_kwLOV_PAnM8AAAALWkNH7Q\",\"head_branch\":\"research/pr158-session-g-hll-cache-20261211\",\"head_sha\":\"e87f0f643264cc73960f729c7283587175644a1e\",\"path\":\".github/workflows/ci.yml\",\"display_title\":\"hll: validate cached PFCOUNT without expanding registers\",\"run_number\":1584,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"success\",\"workflow_id\":433746654,\"check_suite_id\":131810103708,\"check_suite_node_id\":\"CS_kwDOV_PAnM8AAAAesH6RnA\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021\",\"html_url\":\"https://github.com/nazozero/nazo-state/actions/runs/48758999021\",\"pull_requests\":[],\"created_at\":\"2026-12-11T09:57:24Z\",\"updated_at\":\"2026-12-11T10:07:15Z\",\"actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-11T09:57:24Z\",\"triggering_actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/jobs\",\"logs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/logs\",\"check_suite_url\":\"https://api.github.com/repos/nazozero/nazo-state/check-suites/131810103708\",\"artifacts_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/artifacts\",\"cancel_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/cancel\",\"rerun_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/workflows/433746654\",\"head_commit\":{\"id\":\"e87f0f643264cc73960f729c7283587175644a1e\",\"tree_id\":\"17aaa831e9f763149053bb37c078fd919e43b3d0\",\"message\":\"hll: validate cached PFCOUNT without expanding registers\\n\\nSource checkpoint for session G, directly based on PR #158 head 3207c15d75d926846fde6d3e368d4de81a4dca3d. Correctness tests and performance acceptance remain pending; no throughput or latency result is claimed.\\n\\nReuse the existing header checks and sparse run parser for single-key cache hits. Dense cache hits retain the original accepted format and length contract; sparse cache hits still validate all runs and exact register coverage. Keep Native::edit, cache flags, TTL, native encoding and persistence behavior, including the original error precedence and noncanonical accepted inputs. PFADD, merge, estimation, hashing and feature boundaries stay unchanged.\\n\\nAdd a frozen parent oracle plus bounded decoding, cache, TTL and Write/Sync reopen tests. Increment only these three paths in the inherited full source manifest; preserve omitted sparse-checkout research entries. No benchmark harness or shared architecture change is included.\",\"timestamp\":\"2026-12-11T09:57:17Z\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"}},\"repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"},\"head_repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"}}",
+      "title": "48758999021",
+      "modified_date": null,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021",
+      "display_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021",
+      "display_title": "48758999021",
+      "structuredContent": {
+        "title": "48758999021",
+        "content": "{\"id\":48758999021,\"name\":\"Engine and inline service correctness\",\"node_id\":\"WFR_kwLOV_PAnM8AAAALWkNH7Q\",\"head_branch\":\"research/pr158-session-g-hll-cache-20261211\",\"head_sha\":\"e87f0f643264cc73960f729c7283587175644a1e\",\"path\":\".github/workflows/ci.yml\",\"display_title\":\"hll: validate cached PFCOUNT without expanding registers\",\"run_number\":1584,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"success\",\"workflow_id\":433746654,\"check_suite_id\":131810103708,\"check_suite_node_id\":\"CS_kwDOV_PAnM8AAAAesH6RnA\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021\",\"html_url\":\"https://github.com/nazozero/nazo-state/actions/runs/48758999021\",\"pull_requests\":[],\"created_at\":\"2026-12-11T09:57:24Z\",\"updated_at\":\"2026-12-11T10:07:15Z\",\"actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-11T09:57:24Z\",\"triggering_actor\":{\"login\":\"bymoye\",\"id\":27877470,\"node_id\":\"MDQ6VXNlcjI3ODc3NDcw\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/27877470?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/bymoye\",\"html_url\":\"https://github.com/bymoye\",\"followers_url\":\"https://api.github.com/users/bymoye/followers\",\"following_url\":\"https://api.github.com/users/bymoye/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/bymoye/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/bymoye/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/bymoye/subscriptions\",\"organizations_url\":\"https://api.github.com/users/bymoye/orgs\",\"repos_url\":\"https://api.github.com/users/bymoye/repos\",\"events_url\":\"https://api.github.com/users/bymoye/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/bymoye/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/jobs\",\"logs_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/logs\",\"check_suite_url\":\"https://api.github.com/repos/nazozero/nazo-state/check-suites/131810103708\",\"artifacts_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/artifacts\",\"cancel_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/cancel\",\"rerun_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/nazozero/nazo-state/actions/workflows/433746654\",\"head_commit\":{\"id\":\"e87f0f643264cc73960f729c7283587175644a1e\",\"tree_id\":\"17aaa831e9f763149053bb37c078fd919e43b3d0\",\"message\":\"hll: validate cached PFCOUNT without expanding registers\\n\\nSource checkpoint for session G, directly based on PR #158 head 3207c15d75d926846fde6d3e368d4de81a4dca3d. Correctness tests and performance acceptance remain pending; no throughput or latency result is claimed.\\n\\nReuse the existing header checks and sparse run parser for single-key cache hits. Dense cache hits retain the original accepted format and length contract; sparse cache hits still validate all runs and exact register coverage. Keep Native::edit, cache flags, TTL, native encoding and persistence behavior, including the original error precedence and noncanonical accepted inputs. PFADD, merge, estimation, hashing and feature boundaries stay unchanged.\\n\\nAdd a frozen parent oracle plus bounded decoding, cache, TTL and Write/Sync reopen tests. Increment only these three paths in the inherited full source manifest; preserve omitted sparse-checkout research entries. No benchmark harness or shared architecture change is included.\",\"timestamp\":\"2026-12-11T09:57:17Z\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\"}},\"repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"},\"head_repository\":{\"id\":1475592348,\"node_id\":\"R_kgDOV_PAnA\",\"name\":\"nazo-state\",\"full_name\":\"nazozero/nazo-state\",\"private\":false,\"owner\":{\"login\":\"nazozero\",\"id\":298216020,\"node_id\":\"O_kgDOEcZqVA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/298216020?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/nazozero\",\"html_url\":\"https://github.com/nazozero\",\"followers_url\":\"https://api.github.com/users/nazozero/followers\",\"following_url\":\"https://api.github.com/users/nazozero/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/nazozero/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/nazozero/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/nazozero/subscriptions\",\"organizations_url\":\"https://api.github.com/users/nazozero/orgs\",\"repos_url\":\"https://api.github.com/users/nazozero/repos\",\"events_url\":\"https://api.github.com/users/nazozero/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/nazozero/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/nazozero/nazo-state\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/nazozero/nazo-state\",\"forks_url\":\"https://api.github.com/repos/nazozero/nazo-state/forks\",\"keys_url\":\"https://api.github.com/repos/nazozero/nazo-state/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/nazozero/nazo-state/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/nazozero/nazo-state/teams\",\"hooks_url\":\"https://api.github.com/repos/nazozero/nazo-state/hooks\",\"issue_events_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/nazozero/nazo-state/events\",\"assignees_url\":\"https://api.github.com/repos/nazozero/nazo-state/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/nazozero/nazo-state/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/tags\",\"blobs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/nazozero/nazo-state/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/nazozero/nazo-state/languages\",\"stargazers_url\":\"https://api.github.com/repos/nazozero/nazo-state/stargazers\",\"contributors_url\":\"https://api.github.com/repos/nazozero/nazo-state/contributors\",\"subscribers_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscribers\",\"subscription_url\":\"https://api.github.com/repos/nazozero/nazo-state/subscription\",\"commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/nazozero/nazo-state/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/nazozero/nazo-state/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/nazozero/nazo-state/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/nazozero/nazo-state/merges\",\"archive_url\":\"https://api.github.com/repos/nazozero/nazo-state/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/nazozero/nazo-state/downloads\",\"issues_url\":\"https://api.github.com/repos/nazozero/nazo-state/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/nazozero/nazo-state/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/nazozero/nazo-state/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/nazozero/nazo-state/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/nazozero/nazo-state/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/nazozero/nazo-state/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/nazozero/nazo-state/deployments\"}}",
+        "display_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48758999021"
+      }
+    },
+    "isError": false
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "written-summary-correction",
+  "artifact": "cloud-hll-full-48764248662.zip",
+  "sha256": "c349f7a1c2b6d92e1ebb96c0a957a52e0ac4e6373cf2755cf3bcb93b3db3a57c",
+  "unchanged_raw_data": true,
+  "previous_written_totals": {
+    "hll": 72,
+    "kv": 72
+  },
+  "raw_totals": {
+    "all_reopen_rows": 144,
+    "hll_refresh": 64,
+    "kv_set": 80
+  },
+  "actual_source": {
+    "hll_refresh": {
+      "baseline": 56,
+      "hll_candidate": 8
+    },
+    "kv_set": {
+      "baseline": 64,
+      "hll_candidate": 16
+    }
+  },
+  "cause": "Arithmetic error in the written summary; source-indexed raw records were unchanged. Corrected by two independent raw-ZIP recomputations."
+}

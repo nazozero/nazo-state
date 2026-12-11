@@ -1,0 +1,225 @@
+{
+  "issues": [],
+  "records": {
+    "records": 528
+  },
+  "reopens": [
+    {
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 16
+    },
+    {
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 16
+    },
+    {
+      "surface": "commands",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "surface": "commands",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 8
+    },
+    {
+      "surface": "native",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "surface": "native",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 16
+    },
+    {
+      "surface": "native",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "surface": "native",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 8
+    },
+    {
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 16
+    },
+    {
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 16
+    },
+    {
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 16
+    }
+  ],
+  "ELFs_in_download": false,
+  "durability_control_scope": "TS samples > 2^53, TopK visible counts + native RNG bytes or RDB visible bytes, KV tail; not HLL",
+  "source_and_driver_records_verified": 528,
+  "audit_note": "Smoke cells compare a build with itself. Source mapping uses smoke cohort, not candidate role label.",
+  "persistent_reopen_by_actual_source": [
+    {
+      "source": "baseline",
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 12
+    },
+    {
+      "source": "baseline",
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 12
+    },
+    {
+      "source": "baseline",
+      "surface": "commands",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "commands",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "native",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "native",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 12
+    },
+    {
+      "source": "baseline",
+      "surface": "native",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "native",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 12
+    },
+    {
+      "source": "baseline",
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 12
+    },
+    {
+      "source": "baseline",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "hll-refresh",
+      "count": 8
+    },
+    {
+      "source": "baseline",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 12
+    },
+    {
+      "source": "candidate",
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 4
+    },
+    {
+      "source": "candidate",
+      "surface": "commands",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 4
+    },
+    {
+      "source": "candidate",
+      "surface": "native",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 4
+    },
+    {
+      "source": "candidate",
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "hll-refresh",
+      "count": 4
+    },
+    {
+      "source": "candidate",
+      "surface": "tcp",
+      "mode": "sync",
+      "workload": "kv-set",
+      "count": 4
+    },
+    {
+      "source": "candidate",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "kv-set",
+      "count": 4
+    }
+  ],
+  "persistent_reopen_totals": {
+    "hll": {
+      "baseline": 56,
+      "candidate": 8,
+      "total": 64
+    },
+    "kv": {
+      "baseline": 64,
+      "candidate": 16,
+      "total": 80
+    }
+  },
+  "human_summary_correction": "The first human summary incorrectly said HLL72 (baseline64) / KV72. It added 8 nonexistent Native HLL rows: native sync8+write8 is16, not24. Raw per-cell/source group records were already correct. Correct totals are HLL64 (baseline56,candidate8), KV80 (baseline64,candidate16), total144."
+}

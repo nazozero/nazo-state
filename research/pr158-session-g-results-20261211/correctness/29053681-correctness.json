@@ -1,0 +1,194 @@
+{
+  "schema": "nazo-session-g-native-ts-ci-v1",
+  "head": "29053681aa6167998d4f3c5c6913688a30911017",
+  "tree": "b4fc65bc412dcaff1b515887334be7f2e1b94c16",
+  "source_manifest_sha256": "8b9f4248c3fd7f0f388bfd119c6f970ab7d3170dcf812224d04a77fa8127b993",
+  "run_id": 48771032111,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48771032111",
+  "job_id": 149934909883,
+  "conclusion": "failure",
+  "failed_gate": "Run cargo +1.100.0 test --workspace --all-features --locked",
+  "server_library_result": "157 passed; 1 failed; 1 ignored",
+  "failure": "legacy_lua_rejects_the_native_shard_envelope_in_script_context expected the later native handler CONTEXT error; active Lua script_access rejected the private command through the public named catalog first.",
+  "actual_lua_error": "-ERR Unknown Redis command called from script script: 17d07aebcfee4fad55378437fe947caab329fba7, on @user_script:1.\r\n",
+  "correction_scope": "Test-only: first require EVAL_RO redis.call(PING) -> PONG, then require the precise Lua admission error. Do not expose the private RPC through the public catalog.",
+  "related_named_test_results": [
+    {
+      "name": "cluster::pending_tests::checked_timeseries_topology_observes_shared_and_private_save_failure",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:20.6683098Z test cluster::pending_tests::checked_timeseries_topology_observes_shared_and_private_save_failure ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:20.7042741Z test cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::direct_saveconfig_prepare_failure_keeps_service_and_can_retry",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:20.9332781Z test cluster::pending_tests::save_current::direct_saveconfig_prepare_failure_keeps_service_and_can_retry ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::direct_saveconfig_success_keeps_routing_and_native_search",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.0173057Z test cluster::pending_tests::save_current::direct_saveconfig_success_keeps_routing_and_native_search ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::direct_saveconfig_rename_failure_keeps_service_and_can_retry",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.1013486Z test cluster::pending_tests::save_current::direct_saveconfig_rename_failure_keeps_service_and_can_retry ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::exec_saveconfig_postcommit_publish_failure_keeps_existing_fence",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.3922930Z test cluster::pending_tests::save_current::exec_saveconfig_postcommit_publish_failure_keeps_existing_fence ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.4382932Z test cluster::pending_tests::save_current::exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::saveconfig_cannot_clear_an_existing_mutation_fence",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.4572886Z test cluster::pending_tests::save_current::saveconfig_cannot_clear_an_existing_mutation_fence ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.5001816Z test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::exec_saveconfig_storage_rejection_discards_the_prepared_image",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.5022754Z test cluster::pending_tests::save_current::exec_saveconfig_storage_rejection_discards_the_prepared_image ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::save_current::exec_saveconfig_success_respects_the_prepared_commit_boundary",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.5753093Z test cluster::pending_tests::save_current::exec_saveconfig_success_respects_the_prepared_commit_boundary ... ok"
+    },
+    {
+      "name": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.5755581Z test cluster::pending_tests::shared_configuration_rename_failure_fences_routing ... ok"
+    },
+    {
+      "name": "commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.6005275Z test commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting ... ok"
+    },
+    {
+      "name": "commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:21.6006370Z test commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3243182Z test timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3253591Z test timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context",
+      "result": "FAILED",
+      "original_line": "2026-12-11T11:18:22.3269161Z test timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context ... FAILED"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3278672Z test timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3281285Z test timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3282515Z test timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3283515Z test timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3299509Z test timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::transport::native_transport_select_error_cannot_fall_back_to_database_zero",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3306231Z test timeseries_cluster::native::tests::transport::native_transport_select_error_cannot_fall_back_to_database_zero ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::legacy_latest_rejects_unrepresentable_open_compaction_context",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3343773Z test timeseries_cluster::native::tests::legacy_latest_rejects_unrepresentable_open_compaction_context ... ok"
+    },
+    {
+      "name": "transaction::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3344486Z test transaction::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::transport::native_transport_disabled_and_execution_errors_never_retry_legacy",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3383934Z test timeseries_cluster::native::tests::transport::native_transport_disabled_and_execution_errors_never_retry_legacy ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::transport::native_transport_unknown_and_version_fallback_use_fresh_selected_connections",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:22.3425965Z test timeseries_cluster::native::tests::transport::native_transport_unknown_and_version_fallback_use_fresh_selected_connections ... ok"
+    },
+    {
+      "name": "timeseries_cluster::native::tests::transport::native_transport_fallback_spends_the_original_absolute_deadline",
+      "result": "ok",
+      "original_line": "2026-12-11T11:18:23.4288841Z test timeseries_cluster::native::tests::transport::native_transport_fallback_spends_the_original_absolute_deadline ... ok"
+    }
+  ],
+  "raw_log": "29053681-correctness.log.gz",
+  "raw_log_bytes": 291558,
+  "raw_log_sha256": "03f838fc26d0a27f45c2055036001203a6bae06fd5017d041d986313bf0a94d2",
+  "compressed_bytes": 62346,
+  "compressed_sha256": "8fba013080882b5ffb0257656870e3cdfac98efabed42ade17a463d1a5ad9cf7",
+  "original_failure_lines": [
+    "2026-12-11T11:18:23.4290917Z thread 'timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context' (10618) panicked at crates/nazo-state-server/src/timeseries_cluster/native/tests.rs:442:5:",
+    "2026-12-11T11:18:23.4292570Z the Lua oracle must reach the script-context gate: [45, 69, 82, 82, 32, 85, 110, 107, 110, 111, 119, 110, 32, 82, 101, 100, 105, 115, 32, 99, 111, 109, 109, 97, 110, 100, 32, 99, 97, 108, 108, 101, 100, 32, 102, 114, 111, 109, 32, 115, 99, 114, 105, 112, 116, 32, 115, 99, 114, 105, 112, 116, 58, 32, 49, 55, 100, 48, 55, 97, 101, 98, 99, 102, 101, 101, 52, 102, 97, 100, 53, 53, 51, 55, 56, 52, 51, 55, 102, 101, 57, 52, 55, 99, 97, 97, 98, 51, 50, 57, 102, 98, 97, 55, 44, 32, 111, 110, 32, 64, 117, 115, 101, 114, 95, 115, 99, 114, 105, 112, 116, 58, 49, 46, 13, 10]",
+    "2026-12-11T11:18:23.4294619Z test result: FAILED. 157 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.91s"
+  ],
+  "completed_steps": [
+    "Set up job",
+    "Run actions/checkout@v4",
+    "Run dtolnay/rust-toolchain@stable",
+    "Run Swatinem/rust-cache@v2",
+    "Check frozen source identity",
+    "Audit pure Rust product dependencies",
+    "Run cargo +1.100.0 fmt --all -- --check",
+    "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+    "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+    "Retain dependency audit",
+    "Post Run Swatinem/rust-cache@v2",
+    "Post Run actions/checkout@v4",
+    "Complete job"
+  ],
+  "not_executed_after_failure": [
+    "server TCP tests including the added Write/Sync fanout reopen test",
+    "later disabled capability matrix",
+    "acceptance tools"
+  ],
+  "checkout_sha_found_in_raw_log": true,
+  "limits": [
+    "No no-Lua/TimeSeries-on execution in this feature catalog; D integration must run native tests under its real Lua feature.",
+    "Release correctness is a separate in-progress job; no success claim here.",
+    "Scripted TCP transport fixtures are not a real old/off-peer ELF compatibility proof."
+  ]
+}

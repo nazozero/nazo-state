@@ -1,0 +1,5196 @@
+{
+  "kind": "independent-saved-data-recomputation",
+  "new_measurements": false,
+  "artifact": "/workspace/scratch/82f6a664f763/validation/cloud-native-screen-48764248662",
+  "artifact_result_sha256": "dcbfa14ab232361a91b2c76645b1b7c14207010b74757ae0b41a5be6c4ecb028",
+  "source_checks": {
+    "baseline": {
+      "whole_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "products": [],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032",
+      "passed": true
+    },
+    "capacity": {
+      "whole_patch_sha256": "10b2cb6ac5eb8e6db1edb13c21fcf21c0e23d92ce3c6cd01e5624b0dcf384800",
+      "products": [
+        "src/native/timeseries.rs",
+        "src/native/timeseries/context.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "eba5270fcdca75f5dadd1359b38934713c2b0d07638426e4e3eb7ca1a614cc1f",
+      "passed": true
+    },
+    "gorilla": {
+      "whole_patch_sha256": "859701a564e0522d10099417d6769f04b71c7a222893e2dc1fd4cb703fcbff33",
+      "products": [
+        "src/native/timeseries/chunk.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "34061bce2bd7744e83a3eef648c1dfc8f40afa7e7486f21deabe355776a980a7",
+      "passed": true
+    },
+    "hll": {
+      "whole_patch_sha256": "331bef16c268544f05abd7a1db667d782953d7abaa49331addc85c7b70d607c3",
+      "products": [
+        "src/native/hyperloglog.rs",
+        "src/native/hyperloglog/tests.rs",
+        "src/native/hyperloglog/tests/parent_3207.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2417,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "12283450c7f4c0316aff0ef567ef2ba59ea7017aa6cd27c718af27f7da21e6ed",
+      "passed": true
+    },
+    "topk-cache": {
+      "whole_patch_sha256": "5e3c26270539fc24d50716da93a4e539c7612a857bb2f429ed5498592184b49d",
+      "products": [
+        "src/native/probabilistic/topk.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c",
+      "passed": true
+    },
+    "topk-zero": {
+      "whole_patch_sha256": "7cb6acbba79857ce4ef7d37a000a27d2a6594aaf69dc162ba336a6f2bea42539",
+      "products": [
+        "src/native/probabilistic/topk.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "3c0aa8e7988310582c753cae8127a461d4feded20e82578aef7fdad80d8bd3d6",
+      "passed": true
+    },
+    "twa": {
+      "whole_patch_sha256": "9b80eea32a109f180b8e2732c57b06174a208f2b91560dd75c3bfda0680affa9",
+      "products": [
+        "src/native/timeseries/aggregate.rs"
+      ],
+      "cargo_metadata_files": 29,
+      "full_manifest_rows": 2415,
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "core_fresh": false,
+      "profile": "research-o3-lto-off-cgu128-debug0",
+      "native_driver_recorded_sha256": "2798ec332cd3fdeef57fdbf421d2da60cad29f3b5d2bc55f9a2fa40e2ddbdeee",
+      "passed": true
+    }
+  },
+  "stage_checks": [
+    {
+      "name": "aa-native-capacity-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "e6574339efd3684012385dbab8cb0024cf074f2a472eae4d9f7ed5db6d3471f9",
+      "medians": {
+        "commands_per_second": 0.9995372865113059,
+        "primary_commands_per_second": 0.9995372865113059,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 1.0004753505663049,
+        "rss_kib": 0.9986582647462278,
+        "pss_kib": 1.002839615551661
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9893227535797238,
+          1.0050993723210946,
+          1.0003409378639065,
+          0.9987336351587052
+        ],
+        "primary_commands_per_second": [
+          0.9893227535797238,
+          1.0050993723210946,
+          1.0003409378639065,
+          0.9987336351587052
+        ],
+        "p99_us": [
+          1.098901098901099,
+          0.9099999999999999,
+          1.0,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0107789639725304,
+          0.9949518975066216,
+          0.9996502082271611,
+          1.0013004929054485
+        ],
+        "rss_kib": [
+          0.9924554183813443,
+          1.0193370165745856,
+          1.0048611111111112,
+          0.9910897875257025
+        ],
+        "pss_kib": [
+          0.998470168281489,
+          1.0326864147088866,
+          1.007209062821833,
+          0.9964340295466123
+        ]
+      }
+    },
+    {
+      "name": "aa-native-capacity-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "ba0f303468414320c473e11440c6cc92fb0aa732a770a971ed2cfcaf06efed10",
+      "medians": {
+        "commands_per_second": 0.9983447780387213,
+        "primary_commands_per_second": 0.9983447780387213,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 1.0016490691411701,
+        "rss_kib": 1.0013774104683195,
+        "pss_kib": 0.9964322120285423
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9993075947346866,
+          0.9973819613427563,
+          0.9925967178835359,
+          1.0174078382354297
+        ],
+        "primary_commands_per_second": [
+          0.9993075947346866,
+          0.9973819613427563,
+          0.9925967178835359,
+          1.0174078382354297
+        ],
+        "p99_us": [
+          0.9956709956709957,
+          1.0,
+          1.0452488687782806,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0006592204861045,
+          1.0026389177962356,
+          1.0074379019193833,
+          0.9829027591018629
+        ],
+        "rss_kib": [
+          1.002754820936639,
+          1.007554945054945,
+          0.9744279946164199,
+          1.0
+        ],
+        "pss_kib": [
+          0.9928644240570846,
+          1.016096065406234,
+          0.969097651421508,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "aa-native-capacity-native-memory-ts-append-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "1f110919b70605d1e3a9bf214cc28d6e6f7488fd54a1cd6e4b83a9fbe9504bce",
+      "medians": {
+        "commands_per_second": 0.9776581751105995,
+        "primary_commands_per_second": 0.9776581751105997,
+        "p99_us": 1.0335731103940557,
+        "cpu_ns_per_command": 1.0228578722133848,
+        "rss_kib": 0.9955527318932655,
+        "pss_kib": 0.9984025559105432
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9756428329450835,
+          0.9796735172761156,
+          0.9737890820099367,
+          1.001803767492147
+        ],
+        "primary_commands_per_second": [
+          0.9756428329450836,
+          0.9796735172761157,
+          0.9737890820099369,
+          1.0018037674921467
+        ],
+        "p99_us": [
+          1.0238413063049079,
+          1.0433049144832036,
+          1.3692653158819432,
+          1.0072752074570877
+        ],
+        "cpu_ns_per_command": [
+          1.0249747853234281,
+          1.0207409591033412,
+          1.0269225660905932,
+          0.9981704618951611
+        ],
+        "rss_kib": [
+          1.0,
+          1.0364450127877238,
+          0.9911054637865311,
+          0.9842271293375394
+        ],
+        "pss_kib": [
+          1.0,
+          1.0443631374342557,
+          0.9968051118210862,
+          0.9709524881783382
+        ]
+      }
+    },
+    {
+      "name": "aa-native-capacity-native-memory-ts-range-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "15f41ed2c4af75e0dea9a97c5b6e533858fd89c40e17c5b1932bfe0130a8db1d",
+      "medians": {
+        "commands_per_second": 0.9997372978193582,
+        "primary_commands_per_second": 0.9997372978193582,
+        "p99_us": 1.0012285497857163,
+        "cpu_ns_per_command": 1.0002282732566998,
+        "rss_kib": 0.9921415388796829,
+        "pss_kib": 0.9888280892720498
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0000924385518681,
+          0.9995975903949208,
+          0.998904652585751,
+          0.9998770052437956
+        ],
+        "primary_commands_per_second": [
+          1.0000924385518681,
+          0.9995975903949208,
+          0.998904652585751,
+          0.9998770052437956
+        ],
+        "p99_us": [
+          0.9789021587612554,
+          1.0006154082849341,
+          1.0018416912864982,
+          1.0111184032737521
+        ],
+        "cpu_ns_per_command": [
+          0.9999470414233379,
+          1.0003830754758347,
+          1.0011254487975627,
+          1.0000734710375647
+        ],
+        "rss_kib": [
+          0.9909255898366606,
+          1.0,
+          0.9738251041046996,
+          0.9933574879227053
+        ],
+        "pss_kib": [
+          0.9840391572675037,
+          0.9976620616365569,
+          0.9649523019493986,
+          0.9936170212765958
+        ]
+      }
+    },
+    {
+      "name": "aa-native-capacity-native-memory-ts-upsert-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "860901e65f1538deebb4e4e26d4249eb65821dc22d545c9966f270ed180099dc",
+      "medians": {
+        "commands_per_second": 1.0073385408456075,
+        "primary_commands_per_second": 1.0073385408456075,
+        "p99_us": 1.0000985231107637,
+        "cpu_ns_per_command": 0.9928113258326889,
+        "rss_kib": 0.9975604166040457,
+        "pss_kib": 0.9953288816716597
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0223410764664065,
+          1.018284519570823,
+          0.9963925621203921,
+          0.9913959988343424
+        ],
+        "primary_commands_per_second": [
+          1.0223410764664065,
+          1.018284519570823,
+          0.9963925621203921,
+          0.9913959988343424
+        ],
+        "p99_us": [
+          0.6548699110122711,
+          0.9876907808757046,
+          1.0417061997428538,
+          1.0125062653458228
+        ],
+        "cpu_ns_per_command": [
+          0.9781204793062315,
+          0.9820507946740609,
+          1.003571856991317,
+          1.0087026601216775
+        ],
+        "rss_kib": [
+          0.9860012172854534,
+          1.0024434941967013,
+          0.9963592233009708,
+          0.9987616099071207
+        ],
+        "pss_kib": [
+          0.9881847475832438,
+          1.0177067587993953,
+          0.9980748663101604,
+          0.9925828970331588
+        ]
+      }
+    },
+    {
+      "name": "aa-native-capacity-native-memory-ts-upsert-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a7ea0abbbf1aa1e1c3d5fb8752f20359892335d2d61db872cb009cf22f808dd6",
+      "medians": {
+        "commands_per_second": 1.0009284130915186,
+        "primary_commands_per_second": 1.0009284130915186,
+        "p99_us": 1.010392720162602,
+        "cpu_ns_per_command": 0.9990993129147172,
+        "rss_kib": 0.9990894478423428,
+        "pss_kib": 0.9957575506550186
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0000352766115101,
+          0.9957476965776253,
+          1.001821549571527,
+          1.0058911290251726
+        ],
+        "primary_commands_per_second": [
+          1.0000352766115101,
+          0.9957476965776253,
+          1.001821549571527,
+          1.0058911290251726
+        ],
+        "p99_us": [
+          1.0142387885050022,
+          1.1076258573319375,
+          1.0065466518202015,
+          0.9478305258814544
+        ],
+        "cpu_ns_per_command": [
+          1.0000018673942173,
+          1.0042390592043702,
+          0.9981967584352173,
+          0.9941165421936096
+        ],
+        "rss_kib": [
+          0.9939467312348669,
+          1.0042321644498187,
+          1.0061387354205034,
+          0.97736748064324
+        ],
+        "pss_kib": [
+          0.9908685495858993,
+          1.012324691882703,
+          1.0006465517241379,
+          0.9623655913978495
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "8d15c3dbdefc4b24c83c0548e3465a4cbfab24272289ff2d67c74bd9d7ed96a4",
+      "medians": {
+        "commands_per_second": 1.0003362191314729,
+        "primary_commands_per_second": 1.0003362191314729,
+        "p99_us": 1.0494505494505495,
+        "cpu_ns_per_command": 0.9996672219257997,
+        "rss_kib": 0.9894746461088588,
+        "pss_kib": 0.9854179034917495
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9994381924129135,
+          1.0012342458500323,
+          0.9384922899741177,
+          1.0254497004651126
+        ],
+        "primary_commands_per_second": [
+          0.9994381924129135,
+          1.0012342458500323,
+          0.9384922899741177,
+          1.0254497004651126
+        ],
+        "p99_us": [
+          1.0,
+          1.098901098901099,
+          1.2197802197802199,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0005548191148141,
+          0.9987796247367853,
+          1.0655486390015882,
+          0.9751592685923464
+        ],
+        "rss_kib": [
+          0.9878048780487805,
+          0.9911444141689373,
+          1.0075653370013755,
+          0.9633577614923384
+        ],
+        "pss_kib": [
+          0.981941309255079,
+          0.98889449772842,
+          1.021800461656835,
+          0.9403166869671132
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "b5dfdf7172bb8daa5488ff8fa203514b952443dc938fb88483562c66b8fce521",
+      "medians": {
+        "commands_per_second": 1.0009760569965054,
+        "primary_commands_per_second": 1.0009760569965054,
+        "p99_us": 1.0021739130434781,
+        "cpu_ns_per_command": 0.9990432268324889,
+        "rss_kib": 1.0042296588370918,
+        "pss_kib": 1.0026806247771094
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9986214688997281,
+          1.0184017342789413,
+          0.9973919965216643,
+          1.0033306450932826
+        ],
+        "primary_commands_per_second": [
+          0.9986214688997281,
+          1.0184017342789413,
+          0.9973919965216643,
+          1.0033306450932826
+        ],
+        "p99_us": [
+          1.0,
+          0.7931034482758622,
+          1.0045454545454546,
+          1.0043478260869565
+        ],
+        "cpu_ns_per_command": [
+          1.001444219256471,
+          0.9818721084370032,
+          1.0026566617059955,
+          0.996642234408507
+        ],
+        "rss_kib": [
+          1.018068102849201,
+          1.0400829302004146,
+          0.9903912148249828,
+          0.9835953520164047
+        ],
+        "pss_kib": [
+          1.017153097798259,
+          1.047752808988764,
+          0.98820815175596,
+          0.9819108280254777
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-ts-append-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "715874e499c488dc382ef1a5adf2a0377e1f09790b0421644d46872b4d449a35",
+      "medians": {
+        "commands_per_second": 0.9977676532257724,
+        "primary_commands_per_second": 0.9977676532257724,
+        "p99_us": 1.01143642795253,
+        "cpu_ns_per_command": 1.0022231284018617,
+        "rss_kib": 1.0090815613012603,
+        "pss_kib": 1.0152562268282468
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.003641524668404,
+          0.997974187606869,
+          0.997561118844676,
+          0.9840461645264135
+        ],
+        "primary_commands_per_second": [
+          1.003641524668404,
+          0.997974187606869,
+          0.9975611188446759,
+          0.9840461645264135
+        ],
+        "p99_us": [
+          1.0487811074835809,
+          1.0063241887869168,
+          1.0165486671181432,
+          1.0054517797383633
+        ],
+        "cpu_ns_per_command": [
+          0.9963704718127655,
+          1.0020425222222844,
+          1.002403734581439,
+          1.0162344235050533
+        ],
+        "rss_kib": [
+          1.0299089726918076,
+          0.9897567221510883,
+          1.0168940870695258,
+          1.001269035532995
+        ],
+        "pss_kib": [
+          1.0400745573159367,
+          0.9859641049240682,
+          1.0261854210898798,
+          1.0043270325666136
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-ts-range-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a28f7dc075a673d09ef599f194f0ddca8c1a60f0cfa571445dde36828f6008d8",
+      "medians": {
+        "commands_per_second": 0.9981576484922199,
+        "primary_commands_per_second": 0.9981576484922199,
+        "p99_us": 1.0063562099917411,
+        "cpu_ns_per_command": 1.001876671690122,
+        "rss_kib": 1.002490603273601,
+        "pss_kib": 1.0069898326844178
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9963652709582199,
+          1.0015635297890952,
+          0.99995002602622,
+          0.9951385493238627
+        ],
+        "primary_commands_per_second": [
+          0.9963652709582199,
+          1.0015635297890952,
+          0.99995002602622,
+          0.9951385493238627
+        ],
+        "p99_us": [
+          0.9984905304370386,
+          1.0142218895464434,
+          0.9813706541229071,
+          1.1451402246443922
+        ],
+        "cpu_ns_per_command": [
+          1.0036728410041156,
+          0.9984445293647823,
+          1.0000805023761283,
+          1.0048631272044772
+        ],
+        "rss_kib": [
+          0.99633923123856,
+          1.008641975308642,
+          0.9950738916256158,
+          1.0117428924598268
+        ],
+        "pss_kib": [
+          1.000431127398146,
+          1.0128877238968983,
+          1.001091941471937,
+          1.0199780461031833
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-ts-range-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "d4cd618412b6468f5f71c0ba5fb62b6ba5c02b691cd83c7698244deeeb326bfd",
+      "medians": {
+        "commands_per_second": 0.9990915265847117,
+        "primary_commands_per_second": 0.9990915265847117,
+        "p99_us": 1.006451678203201,
+        "cpu_ns_per_command": 1.000908850264896,
+        "rss_kib": 0.9849573287759367,
+        "pss_kib": 0.982590107527726
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0004826829992537,
+          0.9949328326573175,
+          0.9994110301452978,
+          0.9987720230241256
+        ],
+        "primary_commands_per_second": [
+          1.0004826829992537,
+          0.9949328326573175,
+          0.9994110301452978,
+          0.9987720230241256
+        ],
+        "p99_us": [
+          0.995091836343418,
+          1.0160203335002118,
+          1.0073985588223962,
+          1.0055047975840057
+        ],
+        "cpu_ns_per_command": [
+          0.9994826238668345,
+          1.0051187871162228,
+          1.0005539795651521,
+          1.0012637209646398
+        ],
+        "rss_kib": [
+          0.9752650176678446,
+          0.9873111782477342,
+          0.9826034793041392,
+          0.9909474954737477
+        ],
+        "pss_kib": [
+          0.9742331288343559,
+          0.9849032532426111,
+          0.980276961812841,
+          0.9873230509190788
+        ]
+      }
+    },
+    {
+      "name": "aa-native-gorilla-native-memory-ts-upsert-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "39c6afbf6cedbe6a9cb0db1c654a5e57e86bb6d29fc2648a3e105f3aa232eb0a",
+      "medians": {
+        "commands_per_second": 0.990466995774584,
+        "primary_commands_per_second": 0.990466995774584,
+        "p99_us": 1.2131252188863937,
+        "cpu_ns_per_command": 1.0096683607885182,
+        "rss_kib": 0.994211770556537,
+        "pss_kib": 1.0005370569280343
+      },
+      "aa_failed_metrics": [
+        "p99_us"
+      ],
+      "ratios": {
+        "commands_per_second": [
+          1.0088434967459083,
+          0.9444699494789442,
+          0.9843562592651975,
+          0.9965777322839703
+        ],
+        "primary_commands_per_second": [
+          1.0088434967459083,
+          0.9444699494789442,
+          0.9843562592651975,
+          0.9965777322839703
+        ],
+        "p99_us": [
+          0.9961427157503576,
+          1.4893621643063235,
+          1.051800740588713,
+          1.3744496971840745
+        ],
+        "cpu_ns_per_command": [
+          0.9912601391637637,
+          1.053968074493092,
+          1.0158766368615675,
+          1.0034600847154689
+        ],
+        "rss_kib": [
+          0.9932926829268293,
+          0.9951308581862447,
+          1.0043050430504306,
+          0.9744047619047619
+        ],
+        "pss_kib": [
+          1.0,
+          1.0010741138560688,
+          1.0102307357422726,
+          0.9576095947063689
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-hll-cached-dense",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a3babbd8e44f5ad82fa388c48138c47703c89986e16480af709d2f1580d8947c",
+      "medians": {
+        "commands_per_second": 1.0009134123568324,
+        "primary_commands_per_second": 1.0009134123568324,
+        "p99_us": 1.0041036972734088,
+        "cpu_ns_per_command": 0.9990689391438112,
+        "rss_kib": 1.007554642384012,
+        "pss_kib": 1.0085116399307725
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.000051047396438,
+          1.0048422673226982,
+          0.9970339758550576,
+          1.0017757773172267
+        ],
+        "primary_commands_per_second": [
+          1.000051047396438,
+          1.0048422673226982,
+          0.9970339758550576,
+          1.0017757773172267
+        ],
+        "p99_us": [
+          0.9613007256113948,
+          1.0082073945468175,
+          1.0356702098013457,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          0.9999253026286201,
+          0.9951873610892619,
+          1.0029713853661073,
+          0.9982125756590023
+        ],
+        "rss_kib": [
+          1.0087361677344204,
+          1.0173410404624277,
+          0.9779286926994907,
+          1.0063731170336037
+        ],
+        "pss_kib": [
+          1.01123370110331,
+          1.0195296931048226,
+          0.9642097117430838,
+          1.0057895787582352
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-hll-cached-sparse",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "fd52e987f9a3701b7c0336672bda870e0c912e1bc59308b3a4d255f277d94bf4",
+      "medians": {
+        "commands_per_second": 1.0013096102313495,
+        "primary_commands_per_second": 1.0013096102313495,
+        "p99_us": 0.9881763996451673,
+        "cpu_ns_per_command": 0.9987249365100836,
+        "rss_kib": 1.0154674215070902,
+        "pss_kib": 1.0155462571402176
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.002347996411769,
+          1.004484225754087,
+          1.00027122405093,
+          0.9985124019707757
+        ],
+        "primary_commands_per_second": [
+          1.002347996411769,
+          1.004484225754087,
+          1.00027122405093,
+          0.9985124019707757
+        ],
+        "p99_us": [
+          0.9842767295597484,
+          0.9920760697305864,
+          0.9198250728862973,
+          1.0232198142414861
+        ],
+        "cpu_ns_per_command": [
+          0.9976980644193585,
+          0.9954863934305177,
+          0.9997518086008088,
+          1.0014431007481437
+        ],
+        "rss_kib": [
+          0.9979674796747967,
+          1.015256588072122,
+          1.0314422419685578,
+          1.0156782549420587
+        ],
+        "pss_kib": [
+          1.00150489089541,
+          1.016283277332644,
+          1.032815631262525,
+          1.0148092369477912
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-hll-missing",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c7ea1199a95beca55d09bc655cf2b74cb98809e9ad6a95b63063479cb7f1fe3e",
+      "medians": {
+        "commands_per_second": 1.0002479626251282,
+        "primary_commands_per_second": 1.0002479626251282,
+        "p99_us": 0.9844827586206897,
+        "cpu_ns_per_command": 0.9997958906826907,
+        "rss_kib": 1.0109157575375318,
+        "pss_kib": 1.0178834637595506
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9992351958091118,
+          1.0188246324765122,
+          1.0012607294411444,
+          0.9964246717205717
+        ],
+        "primary_commands_per_second": [
+          0.9992351958091118,
+          1.0188246324765122,
+          1.0012607294411444,
+          0.9964246717205717
+        ],
+        "p99_us": [
+          1.0035714285714286,
+          0.9366666666666668,
+          0.9689655172413795,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.000837297238005,
+          0.9815046095347455,
+          0.9987544841273762,
+          1.0035581007748557
+        ],
+        "rss_kib": [
+          1.0235210263720598,
+          1.016185784658691,
+          1.0048848569434752,
+          1.0056457304163726
+        ],
+        "pss_kib": [
+          1.0203208556149732,
+          1.0210692652093758,
+          1.0122972265829409,
+          1.0154460719041278
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-hll-pfadd-existing",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "0ccd9ad3cc539252ac0c830c306e9a418f109d745210b9a2afd4a6b20646c5cc",
+      "medians": {
+        "commands_per_second": 0.9678371958485271,
+        "primary_commands_per_second": 0.9678371958485271,
+        "p99_us": 1.0195750067721088,
+        "cpu_ns_per_command": 1.034234170930492,
+        "rss_kib": 0.9803344066876121,
+        "pss_kib": 0.9750993693179024
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.937171835518028,
+          0.9353867683509927,
+          0.9985025561790263,
+          1.1078041710930895
+        ],
+        "primary_commands_per_second": [
+          0.937171835518028,
+          0.9353867683509927,
+          0.9985025561790263,
+          1.1078041710930895
+        ],
+        "p99_us": [
+          1.038437223416361,
+          1.0599612319620935,
+          1.0007127901278567,
+          0.9046353348636785
+        ],
+        "cpu_ns_per_command": [
+          1.06696343646599,
+          1.0690678451787727,
+          1.0015049053949945,
+          0.9026798878871698
+        ],
+        "rss_kib": [
+          0.9720044792833147,
+          1.0005711022272987,
+          0.9750283768444948,
+          0.9856404365307294
+        ],
+        "pss_kib": [
+          0.9646541841803592,
+          1.0059101654846336,
+          0.9622969837587007,
+          0.9855445544554455
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-hll-refresh",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "36c03054a51c0a420a406a8cb8c7927104bfce9d63fd5fbf31d55496e7c22cee",
+      "medians": {
+        "commands_per_second": 0.9991464291088735,
+        "primary_commands_per_second": 0.9991464291088734,
+        "p99_us": 0.9999989617759673,
+        "cpu_ns_per_command": 1.0008368182001102,
+        "rss_kib": 1.0021322042085559,
+        "pss_kib": 1.0007338127524439
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9982469620133314,
+          0.9983747588907246,
+          0.9999180993270225,
+          1.003872388947891
+        ],
+        "primary_commands_per_second": [
+          0.9982469620133313,
+          0.9983747588907245,
+          0.9999180993270225,
+          1.003872388947891
+        ],
+        "p99_us": [
+          1.0007194568101083,
+          1.0093060713167197,
+          0.9992784667418263,
+          0.9942526155089578
+        ],
+        "cpu_ns_per_command": [
+          1.0017279234148082,
+          1.0016315830349776,
+          1.0000420533652428,
+          0.9961520982790302
+        ],
+        "rss_kib": [
+          1.0362517099863202,
+          0.9782312925170068,
+          1.0151933701657458,
+          0.9890710382513661
+        ],
+        "pss_kib": [
+          1.0471005317801976,
+          0.971536523929471,
+          1.0159383033419023,
+          0.9855293221629855
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "f6b06e56546f00d9c8b396f68219514ff865de9f8615664401a8f9e529c44f5e",
+      "medians": {
+        "commands_per_second": 0.9986116221305089,
+        "primary_commands_per_second": 0.9986116221305089,
+        "p99_us": 1.0994505494505495,
+        "cpu_ns_per_command": 1.0014596027368587,
+        "rss_kib": 1.0039307921212182,
+        "pss_kib": 1.0039739538539592
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9951113847512407,
+          1.002111859509777,
+          0.9850533133761005,
+          1.009133111774364
+        ],
+        "primary_commands_per_second": [
+          0.9951113847512407,
+          1.002111859509777,
+          0.9850533133761005,
+          1.009133111774364
+        ],
+        "p99_us": [
+          1.098901098901099,
+          1.0999999999999999,
+          1.208791208791209,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0049992831630494,
+          0.9979199223106678,
+          1.0151513153414384,
+          0.9945289914878834
+        ],
+        "rss_kib": [
+          0.9932478055367995,
+          1.0146137787056368,
+          1.0465601111883251,
+          0.9906479625918504
+        ],
+        "pss_kib": [
+          0.9908005967180508,
+          1.0171473109898674,
+          1.0655950220378532,
+          0.9873294346978557
+        ]
+      }
+    },
+    {
+      "name": "aa-native-hll-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c72fd6026789b8b29a49a3729f77cb79a353b97b57bfef5593232365acbc3f9f",
+      "medians": {
+        "commands_per_second": 0.992858064455698,
+        "primary_commands_per_second": 0.992858064455698,
+        "p99_us": 1.0043478260869565,
+        "cpu_ns_per_command": 1.0071970772742267,
+        "rss_kib": 1.0007889608184293,
+        "pss_kib": 1.0022425603707619
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9916857545124907,
+          0.9654678494656868,
+          1.0050672773357925,
+          0.9940303743989053
+        ],
+        "primary_commands_per_second": [
+          0.9916857545124907,
+          0.9654678494656868,
+          1.0050672773357925,
+          0.9940303743989053
+        ],
+        "p99_us": [
+          1.085972850678733,
+          1.0043478260869565,
+          1.0043478260869565,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.008378209806435,
+          1.0357948452993824,
+          0.9949548229588657,
+          1.0060159447420185
+        ],
+        "rss_kib": [
+          1.015267175572519,
+          0.9863107460643394,
+          0.9573333333333334,
+          1.0219391365888182
+        ],
+        "pss_kib": [
+          1.0305541170378043,
+          0.9813775510204081,
+          0.9357507909467023,
+          1.0231075697211156
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "3ca9261a346ce5639089808ca236d7dd5e480393312e1a2ab5f87b424c41b289",
+      "medians": {
+        "commands_per_second": 0.9971661185735186,
+        "primary_commands_per_second": 0.9971661185735186,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 1.002812144293859,
+        "rss_kib": 1.000708309573532,
+        "pss_kib": 0.9915628859983188
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9997678870609581,
+          0.9833891769784369,
+          0.994564350086079,
+          1.0030232406127189
+        ],
+        "primary_commands_per_second": [
+          0.9997678870609581,
+          0.9833891769784369,
+          0.994564350086079,
+          1.0030232406127189
+        ],
+        "p99_us": [
+          1.0,
+          1.208791208791209,
+          1.0,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0001849667757416,
+          1.016925305865519,
+          1.0054393218119761,
+          0.9970383847614852
+        ],
+        "rss_kib": [
+          1.0048342541436464,
+          0.9965823650034177,
+          1.0160055671537926,
+          0.9783491204330176
+        ],
+        "pss_kib": [
+          0.998467824310521,
+          0.9846579476861167,
+          1.0174071187321383,
+          0.9799398194583752
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "b3f12ae7400268f46aa36366b4a53d0109ef54d692824fa79fe4fa3946f451b1",
+      "medians": {
+        "commands_per_second": 1.000731633097392,
+        "primary_commands_per_second": 1.000731633097392,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.9993181186553592,
+        "rss_kib": 0.991060402251025,
+        "pss_kib": 0.9906930710077506
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.99375243414042,
+          1.0869734017840027,
+          0.9944732051275923,
+          1.0069900610671918
+        ],
+        "primary_commands_per_second": [
+          0.99375243414042,
+          1.0869734017840027,
+          0.9944732051275923,
+          1.0069900610671918
+        ],
+        "p99_us": [
+          1.0454545454545454,
+          0.9543568464730291,
+          1.0,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0063204252423255,
+          0.9199619928920911,
+          1.0056076498496522,
+          0.9930285874610664
+        ],
+        "rss_kib": [
+          0.9784511784511785,
+          0.9869684499314129,
+          1.0157642220699108,
+          0.9951523545706371
+        ],
+        "pss_kib": [
+          0.9740420271940667,
+          0.9787994891443167,
+          1.0250950570342205,
+          1.0025866528711846
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-topk-collision-high",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "466107aba3876a2924bb9c0f8764b7d05b6d000e7b10833905a6e6b13337c5ea",
+      "medians": {
+        "commands_per_second": 0.9972463958358653,
+        "primary_commands_per_second": 0.9972463958358653,
+        "p99_us": 1.035347434929148,
+        "cpu_ns_per_command": 1.00274524961984,
+        "rss_kib": 1.000693618382733,
+        "pss_kib": 1.0004570537065076
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9970198386202279,
+          1.0062065942132024,
+          0.9875263900300731,
+          0.9974729530515025
+        ],
+        "primary_commands_per_second": [
+          0.9970198386202279,
+          1.0062065942132024,
+          0.9875263900300731,
+          0.9974729530515025
+        ],
+        "p99_us": [
+          1.0058479866135932,
+          1.1324607240534255,
+          1.0495268659349164,
+          1.02116800392338
+        ],
+        "cpu_ns_per_command": [
+          1.0029503752614786,
+          0.9939046675560079,
+          1.00900130143152,
+          1.0025401239782012
+        ],
+        "rss_kib": [
+          0.9878438899552143,
+          0.9962025316455696,
+          1.0051847051198963,
+          1.0147247119078104
+        ],
+        "pss_kib": [
+          0.990265271355561,
+          0.9829100403512936,
+          1.0106488360574541,
+          1.0246041412911084
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-topk-collision-small",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "372ea8846c227896a8960985d037818150a839cadae7fc9cb1720f796c97e35e",
+      "medians": {
+        "commands_per_second": 0.9975092131204571,
+        "primary_commands_per_second": 0.9975092131204571,
+        "p99_us": 0.9842271293375395,
+        "cpu_ns_per_command": 1.0024751327985082,
+        "rss_kib": 0.9886544181602321,
+        "pss_kib": 0.9813918678998853
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9978238903276591,
+          0.9756795010759466,
+          1.0199442265294556,
+          0.9971945359132552
+        ],
+        "primary_commands_per_second": [
+          0.9978238903276591,
+          0.9756795010759466,
+          1.0199442265294556,
+          0.9971945359132552
+        ],
+        "p99_us": [
+          1.0,
+          1.0,
+          0.968454258675079,
+          0.8057939914163089
+        ],
+        "cpu_ns_per_command": [
+          1.0021404056065035,
+          1.024927101476479,
+          0.9804681007070198,
+          1.0028098599905129
+        ],
+        "rss_kib": [
+          0.9918290383406663,
+          0.9980682549903412,
+          0.985479797979798,
+          0.9815756035578145
+        ],
+        "pss_kib": [
+          0.9863977485928705,
+          0.9819775937652216,
+          0.980806142034549,
+          0.9651551312649165
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-topk-decay-one",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "dee83aa22d5c2b72845546761a5c7b60b1a8da1cd3b3dcb2c281ffd242fcc1d6",
+      "medians": {
+        "commands_per_second": 0.996200179349935,
+        "primary_commands_per_second": 0.996200179349935,
+        "p99_us": 1.1124665492924724,
+        "cpu_ns_per_command": 1.0038315364428356,
+        "rss_kib": 1.003294407177138,
+        "pss_kib": 1.0125515358797383
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9812951066742353,
+          0.9933317088665846,
+          1.0168379783856465,
+          0.9990686498332854
+        ],
+        "primary_commands_per_second": [
+          0.9812951066742353,
+          0.9933317088665846,
+          1.0168379783856465,
+          0.9990686498332854
+        ],
+        "p99_us": [
+          1.5050679591191656,
+          1.2181116707748365,
+          0.8761938582883202,
+          1.0068214278101084
+        ],
+        "cpu_ns_per_command": [
+          1.019045349353258,
+          1.0067269657623108,
+          0.9872310667772021,
+          1.0009361071233605
+        ],
+        "rss_kib": [
+          1.0230263157894737,
+          0.9915364583333334,
+          0.9910313901345291,
+          1.0150523560209423
+        ],
+        "pss_kib": [
+          1.0263288623944362,
+          0.9987742093650405,
+          0.9949152542372881,
+          1.027060270602706
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-cache-native-memory-topk-matched",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "4b1d1c8e09348379e5c390477f2a4c930c80d047e0ab4234cfa2873eeb559cc9",
+      "medians": {
+        "commands_per_second": 0.9965605488403597,
+        "primary_commands_per_second": 0.9965605488403597,
+        "p99_us": 1.0174662503455543,
+        "cpu_ns_per_command": 1.0034779674129133,
+        "rss_kib": 0.988637024416932,
+        "pss_kib": 0.9822370495902417
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9701116924595496,
+          0.9912136405522204,
+          1.0019074571284992,
+          1.0134427718607597
+        ],
+        "primary_commands_per_second": [
+          0.9701116924595496,
+          0.9912136405522204,
+          1.0019074571284992,
+          1.0134427718607597
+        ],
+        "p99_us": [
+          1.0336700336700337,
+          1.0124858115777526,
+          1.022446689113356,
+          0.9199604743083004
+        ],
+        "cpu_ns_per_command": [
+          1.0308339085353637,
+          1.0088354489695461,
+          0.9981204858562803,
+          0.9867084463625886
+        ],
+        "rss_kib": [
+          0.9734111543450065,
+          1.0046728971962617,
+          0.9845061329890252,
+          0.9927679158448389
+        ],
+        "pss_kib": [
+          0.9538676607642125,
+          1.0014644862094215,
+          0.9839422853153362,
+          0.9805318138651472
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "d80677d517cbf255a6fa7a2610ee8060ce53c0405941f286b1a916f8771388ab",
+      "medians": {
+        "commands_per_second": 0.9982070307867212,
+        "primary_commands_per_second": 0.9982070307867212,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 1.0018186720647342,
+        "rss_kib": 1.0066450970632155,
+        "pss_kib": 0.9969878383538178
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9984970628300459,
+          1.0062208966772088,
+          0.995865539936297,
+          0.9979169987433967
+        ],
+        "primary_commands_per_second": [
+          0.9984970628300459,
+          1.0062208966772088,
+          0.995865539936297,
+          0.9979169987433967
+        ],
+        "p99_us": [
+          1.0,
+          1.0,
+          1.0,
+          0.9099999999999999
+        ],
+        "cpu_ns_per_command": [
+          1.001530197937938,
+          0.9938238695269016,
+          1.004120279392436,
+          1.0021071461915303
+        ],
+        "rss_kib": [
+          0.979702300405954,
+          0.9979591836734694,
+          1.0194309507286607,
+          1.0153310104529616
+        ],
+        "pss_kib": [
+          0.9712301587301587,
+          0.985985985985986,
+          1.0280446637237082,
+          1.0079896907216495
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c25ee3c86e7ead463bf891444f0454d83e1ce1226888fb86ab9de778bc4357f9",
+      "medians": {
+        "commands_per_second": 0.9934779967343863,
+        "primary_commands_per_second": 0.9934779967343863,
+        "p99_us": 1.0435771092669435,
+        "cpu_ns_per_command": 1.0065553261839717,
+        "rss_kib": 1.0024085298577887,
+        "pss_kib": 1.0068178599867013
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.024746164838161,
+          0.9246630512537819,
+          0.9892444068318184,
+          0.9977115866369544
+        ],
+        "primary_commands_per_second": [
+          1.024746164838161,
+          0.9246630512537819,
+          0.9892444068318184,
+          0.9977115866369544
+        ],
+        "p99_us": [
+          0.8281786941580757,
+          1.08298755186722,
+          1.2074688796680497,
+          1.0041666666666667
+        ],
+        "cpu_ns_per_command": [
+          0.9757872778818389,
+          1.0815179280933387,
+          1.0107907934449252,
+          1.0023198589230182
+        ],
+        "rss_kib": [
+          1.0013568521031209,
+          1.0034602076124568,
+          1.010252904989747,
+          0.9885290148448043
+        ],
+        "pss_kib": [
+          1.0085127691537306,
+          1.0051229508196722,
+          1.0086075949367088,
+          0.9868714391875155
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-topk-collision-high",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "7f27e2f2fee5b02a87ea0a3b1bba8073cb6c4c21c5416b9eddf42abc881c95dd",
+      "medians": {
+        "commands_per_second": 0.9990653670205814,
+        "primary_commands_per_second": 0.9990653670205814,
+        "p99_us": 1.1364136513271768,
+        "cpu_ns_per_command": 1.0009397124906438,
+        "rss_kib": 1.0077282923724362,
+        "pss_kib": 1.0118665077849207
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.997930228562134,
+          1.0000993978830675,
+          0.9988212090543711,
+          0.9993095249867916
+        ],
+        "primary_commands_per_second": [
+          0.997930228562134,
+          1.0000993978830675,
+          0.9988212090543711,
+          0.9993095249867916
+        ],
+        "p99_us": [
+          1.0797321001435178,
+          1.223654624494079,
+          0.9894474571302946,
+          1.1930952025108355
+        ],
+        "cpu_ns_per_command": [
+          1.0021158826237417,
+          0.9998533683311004,
+          1.0012216177715847,
+          1.000657807209703
+        ],
+        "rss_kib": [
+          1.0193673337637186,
+          0.9993650793650793,
+          1.0019169329073483,
+          1.0135396518375241
+        ],
+        "pss_kib": [
+          1.0275862068965518,
+          1.0009606147934678,
+          1.0080428954423593,
+          1.0156901201274822
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-topk-collision-small",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a52bcdbc3c002b6083100fe291ef5eecb16401ff6aae1b302ac9cbaffbe90965",
+      "medians": {
+        "commands_per_second": 0.9961198180183409,
+        "primary_commands_per_second": 0.9961198180183409,
+        "p99_us": 1.0068399452804377,
+        "cpu_ns_per_command": 1.003883405697973,
+        "rss_kib": 1.0093214769761318,
+        "pss_kib": 1.012135237065984
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9952266389272494,
+          0.9835966655596639,
+          0.9970129971094325,
+          1.0403767332360343
+        ],
+        "primary_commands_per_second": [
+          0.9952266389272494,
+          0.9835966655596639,
+          0.9970129971094325,
+          1.0403767332360343
+        ],
+        "p99_us": [
+          1.0,
+          1.0539811066126856,
+          1.0136798905608755,
+          0.9726402188782489
+        ],
+        "cpu_ns_per_command": [
+          1.0047740943193058,
+          1.0167179196458158,
+          1.0029927170766402,
+          0.9612185024589279
+        ],
+        "rss_kib": [
+          1.0141297366730893,
+          1.001937984496124,
+          1.019404915912031,
+          1.0045132172791746
+        ],
+        "pss_kib": [
+          1.0292682926829269,
+          0.9956246961594555,
+          1.024515812699191,
+          0.9997546614327772
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-topk-decay-one",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "9e139775d20cf5baf929002650b44582b01e9065ffb78273cdedadced7f59514",
+      "medians": {
+        "commands_per_second": 1.0001799209886033,
+        "primary_commands_per_second": 1.0001799209886033,
+        "p99_us": 1.0000032396021916,
+        "cpu_ns_per_command": 0.9997893325819054,
+        "rss_kib": 0.9925910072968896,
+        "pss_kib": 0.9874204211969415
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0016788879948664,
+          0.9997265720346751,
+          0.9784406270616328,
+          1.0006332699425315
+        ],
+        "primary_commands_per_second": [
+          1.0016788879948664,
+          0.9997265720346751,
+          0.9784406270616328,
+          1.0006332699425315
+        ],
+        "p99_us": [
+          0.99258244652829,
+          0.9993229376044687,
+          1.0060607336012963,
+          1.0006835415999147
+        ],
+        "cpu_ns_per_command": [
+          0.9983717231510834,
+          1.0002434720645286,
+          1.0220669527033703,
+          0.9993351930992821
+        ],
+        "rss_kib": [
+          0.986529826812059,
+          1.0064683053040104,
+          0.989060489060489,
+          0.9961215255332903
+        ],
+        "pss_kib": [
+          0.9859869533703793,
+          1.0119395711500974,
+          0.9888538890235038,
+          0.9837929366231253
+        ]
+      }
+    },
+    {
+      "name": "aa-native-topk-zero-native-memory-topk-matched",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "4ec3b1bd8cff923943e8e412cf192f6b5e02083516b4962ff0530954c6d3250c",
+      "medians": {
+        "commands_per_second": 0.9994187101420258,
+        "primary_commands_per_second": 0.9994187101420258,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 1.000589417311685,
+        "rss_kib": 1.0125994286969897,
+        "pss_kib": 1.0152056653137465
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9590288394516103,
+          1.006366358597087,
+          1.0027589297876334,
+          0.9960784904964182
+        ],
+        "primary_commands_per_second": [
+          0.9590288394516103,
+          1.006366358597087,
+          1.0027589297876334,
+          0.9960784904964182
+        ],
+        "p99_us": [
+          1.0215419501133787,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0426610887233938,
+          0.9936715088031451,
+          0.9972465587255052,
+          1.0039322758978648
+        ],
+        "rss_kib": [
+          0.9830065359477124,
+          1.0133333333333334,
+          1.0251322751322751,
+          1.011865524060646
+        ],
+        "pss_kib": [
+          0.9752557696883178,
+          1.0193986420950534,
+          1.0330438977327545,
+          1.0110126885324395
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "e87bfe765cfe2ed3a6d7abc822df76008e8c65dcd1022b4adab1d0f847631a85",
+      "medians": {
+        "commands_per_second": 1.0017871489644654,
+        "primary_commands_per_second": 1.0017871489644654,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.9978359927861582,
+        "rss_kib": 0.9874437920744497,
+        "pss_kib": 0.977543537800591
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9997903905347509,
+          0.9698253608431109,
+          1.0066730568676356,
+          1.0037839073941799
+        ],
+        "primary_commands_per_second": [
+          0.9997903905347509,
+          0.9698253608431109,
+          1.0066730568676356,
+          1.0037839073941799
+        ],
+        "p99_us": [
+          1.0,
+          1.5384615384615385,
+          0.9009900990099009,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          0.9994123956667041,
+          1.027672545043233,
+          0.993327335791964,
+          0.9962595899056121
+        ],
+        "rss_kib": [
+          0.9817936614969656,
+          0.9958304378040306,
+          0.9722033898305085,
+          0.9930939226519337
+        ],
+        "pss_kib": [
+          0.9695920889987639,
+          0.9842621259029928,
+          0.9708249496981891,
+          0.9961190168175937
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "608a40e7540d6a83e748219b5a0223b80d3635df60657fd37211548c8773aa22",
+      "medians": {
+        "commands_per_second": 0.9766051812080705,
+        "primary_commands_per_second": 0.9766051812080705,
+        "p99_us": 1.0194805194805194,
+        "cpu_ns_per_command": 1.024475282604599,
+        "rss_kib": 1.0031165048222217,
+        "pss_kib": 1.001806995128341
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9984602518279695,
+          0.9547501105881714,
+          1.0059318682919947,
+          0.947872654193312
+        ],
+        "primary_commands_per_second": [
+          0.9984602518279695,
+          0.9547501105881714,
+          1.0059318682919947,
+          0.947872654193312
+        ],
+        "p99_us": [
+          1.0,
+          1.0389610389610389,
+          0.9583333333333334,
+          1.0452488687782806
+        ],
+        "cpu_ns_per_command": [
+          1.0015245079810942,
+          1.0474260572281038,
+          0.9941176984836066,
+          1.054983471100234
+        ],
+        "rss_kib": [
+          0.998631074606434,
+          1.013745704467354,
+          1.0076019350380097,
+          0.9646194926568759
+        ],
+        "pss_kib": [
+          0.9979628214922333,
+          1.0176110260336906,
+          1.005651168764449,
+          0.9440116845180136
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-ts-range-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "fcbf174e5ce9f89e2289af5a4fdd8721f901e761b9eac0403bc4f149ac599f74",
+      "medians": {
+        "commands_per_second": 1.0006152545748583,
+        "primary_commands_per_second": 1.0006152545748583,
+        "p99_us": 1.000375666220563,
+        "cpu_ns_per_command": 0.999421193962474,
+        "rss_kib": 0.9969351495188039,
+        "pss_kib": 0.9987755722890028
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.000475875875827,
+          0.9981801190012937,
+          1.0007546332738895,
+          1.0022867513050722
+        ],
+        "primary_commands_per_second": [
+          1.000475875875827,
+          0.9981801190012937,
+          1.0007546332738895,
+          1.0022867513050722
+        ],
+        "p99_us": [
+          1.0,
+          1.0662116203296312,
+          0.9962234758184437,
+          1.000751332441126
+        ],
+        "cpu_ns_per_command": [
+          0.9995564650169225,
+          1.0017892947442066,
+          0.9992859229080254,
+          0.9976704612498728
+        ],
+        "rss_kib": [
+          1.0166666666666666,
+          0.9883364027010436,
+          1.0018359853121175,
+          0.9920343137254902
+        ],
+        "pss_kib": [
+          1.0193942035301808,
+          0.9781100996965756,
+          1.006679594914889,
+          0.9908715496631167
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-ts-twa-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "09b1c3602bcfb5dae0061efd402201957d6cca69af7d48467905d16cb0712b38",
+      "medians": {
+        "commands_per_second": 1.0059224752134206,
+        "primary_commands_per_second": 1.0059224752134206,
+        "p99_us": 1.0087824610915868,
+        "cpu_ns_per_command": 0.9958740579867833,
+        "rss_kib": 0.9987728032175878,
+        "pss_kib": 0.9942548255914392
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9840394758114795,
+          1.0093239966559036,
+          1.0025209537709379,
+          1.0115572756201807
+        ],
+        "primary_commands_per_second": [
+          0.9840394758114795,
+          1.0093239966559036,
+          1.0025209537709379,
+          1.0115572756201807
+        ],
+        "p99_us": [
+          1.0956537984680446,
+          0.9559932345920996,
+          0.9983748370604866,
+          1.0191900851226867
+        ],
+        "cpu_ns_per_command": [
+          1.0161926858345438,
+          0.9943159193130433,
+          0.9974321966605233,
+          0.988600306142617
+        ],
+        "rss_kib": [
+          0.998162890385793,
+          0.9993827160493827,
+          1.0018552875695732,
+          0.9921020656136087
+        ],
+        "pss_kib": [
+          0.9959122203098106,
+          0.9925974308730677,
+          1.0026263952724885,
+          0.9882978723404255
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-ts-twa-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "0bdd994e99333bf7c87c352d32bd3cff4403ae8138610f2f6841d4debffef910",
+      "medians": {
+        "commands_per_second": 0.9998193593498104,
+        "primary_commands_per_second": 0.9998193593498104,
+        "p99_us": 0.9410361148804196,
+        "cpu_ns_per_command": 1.0001862611267591,
+        "rss_kib": 0.9978723357222121,
+        "pss_kib": 0.9898201122111316
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9999579212494369,
+          0.9976697766573677,
+          0.9996807974501838,
+          1.0046847281410745
+        ],
+        "primary_commands_per_second": [
+          0.9999579212494369,
+          0.9976697766573677,
+          0.9996807974501838,
+          1.0046847281410745
+        ],
+        "p99_us": [
+          0.9985040787228572,
+          1.006676712646343,
+          0.8835681510379819,
+          0.8797482938934681
+        ],
+        "cpu_ns_per_command": [
+          1.0000608505141797,
+          1.0023469357294228,
+          1.0003116717393388,
+          0.995320419678456
+        ],
+        "rss_kib": [
+          0.9963503649635036,
+          0.9993943064809206,
+          0.9634864546525324,
+          0.9994019138755981
+        ],
+        "pss_kib": [
+          0.9916559691912709,
+          0.9991492981709911,
+          0.9463993453355155,
+          0.9879842552309923
+        ]
+      }
+    },
+    {
+      "name": "aa-native-twa-native-memory-ts-twa-trailing-nan",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "bf03fee58cdce32324c822981706d62c08d741cce2f85ace3e38ec474e3641d8",
+      "medians": {
+        "commands_per_second": 0.998108201972063,
+        "primary_commands_per_second": 0.998108201972063,
+        "p99_us": 1.0021217727247924,
+        "cpu_ns_per_command": 1.0018929278874698,
+        "rss_kib": 0.991529236206846,
+        "pss_kib": 0.9892353631913505
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9960019557128043,
+          1.001641974166725,
+          0.9981190467644422,
+          0.9980973571796837
+        ],
+        "primary_commands_per_second": [
+          0.9960019557128043,
+          1.001641974166725,
+          0.9981190467644422,
+          0.9980973571796837
+        ],
+        "p99_us": [
+          1.0021127690479334,
+          1.0021307764016514,
+          1.0007092512966,
+          1.0021338075127806
+        ],
+        "cpu_ns_per_command": [
+          1.0040376312389339,
+          0.9983348571169822,
+          1.0019067202939738,
+          1.0018791354809657
+        ],
+        "rss_kib": [
+          0.9945388349514563,
+          0.9885196374622357,
+          1.0,
+          0.9860859044162129
+        ],
+        "pss_kib": [
+          0.9923240938166311,
+          0.9861466325660699,
+          1.0047301655557945,
+          0.9756613756613757
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a47b72d11ddf28f198bff70a569889f933145d694ebcfc00110c93c374d4ef02",
+      "medians": {
+        "commands_per_second": 1.0073358260470286,
+        "primary_commands_per_second": 1.0073358260470286,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.992722190992587,
+        "rss_kib": 1.0038235034755636,
+        "pss_kib": 1.011038947699425
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0055999632653845,
+          1.0043400145253703,
+          1.015422969631691,
+          1.0090716888286728
+        ],
+        "primary_commands_per_second": [
+          1.0055999632653845,
+          1.0043400145253703,
+          1.015422969631691,
+          1.0090716888286728
+        ],
+        "p99_us": [
+          1.0,
+          1.0,
+          0.9090909090909092,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          0.9944217233269885,
+          0.9957054459328514,
+          0.9848100268300921,
+          0.9910226586581853
+        ],
+        "rss_kib": [
+          1.0104094378903539,
+          0.9972375690607734,
+          0.9690652320107599,
+          1.0244242847173761
+        ],
+        "pss_kib": [
+          1.02337055310309,
+          0.9987073422957601,
+          0.9562530894710826,
+          1.039614281991139
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c6fbd1bf627afff26249b556e2012d74d765245d423fbb7dd002e91ff3c80606",
+      "medians": {
+        "commands_per_second": 0.9960407774125825,
+        "primary_commands_per_second": 0.9960407774125825,
+        "p99_us": 0.9978354978354979,
+        "cpu_ns_per_command": 1.0040047771521896,
+        "rss_kib": 0.9907721364519757,
+        "pss_kib": 0.9814941441916711
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0599690306451874,
+          0.9986717113407059,
+          0.9827969027909162,
+          0.993409843484459
+        ],
+        "primary_commands_per_second": [
+          1.0599690306451874,
+          0.9986717113407059,
+          0.9827969027909162,
+          0.993409843484459
+        ],
+        "p99_us": [
+          0.9956709956709957,
+          1.0,
+          1.3122171945701357,
+          0.9608695652173913
+        ],
+        "cpu_ns_per_command": [
+          0.9434457367317134,
+          1.0013288370260625,
+          1.017530281556455,
+          1.0066807172783168
+        ],
+        "rss_kib": [
+          0.9868965517241379,
+          0.988911988911989,
+          1.0083391243919388,
+          0.9926322839919625
+        ],
+        "pss_kib": [
+          0.9711219013544595,
+          0.9748459958932238,
+          1.0124449053668654,
+          0.9881422924901185
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-ts-append-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "28335386f5e351d97241b95abb5fd4b2a4cab672946229b96fd007bbd879bbcf",
+      "medians": {
+        "commands_per_second": 1.1502238682326595,
+        "primary_commands_per_second": 1.1502238682326595,
+        "p99_us": 0.7842262643512671,
+        "cpu_ns_per_command": 0.8694392963890035,
+        "rss_kib": 0.9977147372270618,
+        "pss_kib": 0.9914950227164316
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.156006806366878,
+          1.144440930098441,
+          1.1654173919369035,
+          1.12967192155918
+        ],
+        "primary_commands_per_second": [
+          1.156006806366878,
+          1.144440930098441,
+          1.1654173919369035,
+          1.12967192155918
+        ],
+        "p99_us": [
+          0.6721809278307515,
+          0.8612931523814439,
+          0.7071593763210903,
+          0.8816041137553695
+        ],
+        "cpu_ns_per_command": [
+          0.865059761509787,
+          0.87381883126822,
+          0.8580643496193721,
+          0.8852327867558379
+        ],
+        "rss_kib": [
+          1.0012812299807816,
+          0.9903660886319846,
+          1.003201024327785,
+          0.994148244473342
+        ],
+        "pss_kib": [
+          0.9915370539798719,
+          0.9914529914529915,
+          1.0071692876965772,
+          0.9890084190832554
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-ts-range-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c6d40396015d767472a6bd4dba389a45bf4356f1c19a330a8352420099ec1a30",
+      "medians": {
+        "commands_per_second": 1.0143100462528787,
+        "primary_commands_per_second": 1.0143100462528787,
+        "p99_us": 1.0027767459751553,
+        "cpu_ns_per_command": 0.9857732415593068,
+        "rss_kib": 0.9905310658611173,
+        "pss_kib": 0.9846334725678398
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0141901236688984,
+          1.014429968836859,
+          1.0137399838196641,
+          1.014664552429252
+        ],
+        "primary_commands_per_second": [
+          1.0141901236688984,
+          1.014429968836859,
+          1.0137399838196641,
+          1.014664552429252
+        ],
+        "p99_us": [
+          1.003699279411198,
+          1.0219072641823632,
+          0.9938798148643997,
+          1.0018542125391123
+        ],
+        "cpu_ns_per_command": [
+          0.9860201362135519,
+          0.985484677284273,
+          0.9864320599265219,
+          0.9855263469050618
+        ],
+        "rss_kib": [
+          1.0030543677458765,
+          0.9883792048929664,
+          0.9739235900545785,
+          0.9926829268292683
+        ],
+        "pss_kib": [
+          1.0028029322984044,
+          0.9750859106529209,
+          0.9625611572005957,
+          0.9941810344827586
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-ts-upsert-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "06a90c78c7a661de5d42a7068c555ecda69f4341db177e841572bf4af705be3a",
+      "medians": {
+        "commands_per_second": 0.9994346852728586,
+        "primary_commands_per_second": 0.9994346852728586,
+        "p99_us": 1.020388943182306,
+        "cpu_ns_per_command": 1.0006274960894945,
+        "rss_kib": 0.9947658598248981,
+        "pss_kib": 0.9959219181365455
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9919695493316066,
+          1.0158585581161772,
+          1.0068998212141105,
+          0.9841112987789621
+        ],
+        "primary_commands_per_second": [
+          0.9919695493316066,
+          1.0158585581161772,
+          1.0068998212141105,
+          0.9841112987789621
+        ],
+        "p99_us": [
+          1.02008821128603,
+          0.9833169614405989,
+          1.251587929351575,
+          1.0206896750785823
+        ],
+        "cpu_ns_per_command": [
+          1.0080931400085298,
+          0.9843973617715304,
+          0.9931618521704593,
+          1.016134131382442
+        ],
+        "rss_kib": [
+          1.0006086427267193,
+          0.9834152334152334,
+          1.0209488601355514,
+          0.9889230769230769
+        ],
+        "pss_kib": [
+          1.0088077336197636,
+          0.9830361026533275,
+          1.0245385450597178,
+          0.9786084701815039
+        ]
+      }
+    },
+    {
+      "name": "ab-native-capacity-native-memory-ts-upsert-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "4d5c9517807ee7d211dbe9e6bf8dea6f4efd592a841614ef2eb15229e3960727",
+      "medians": {
+        "commands_per_second": 1.0154570871486208,
+        "primary_commands_per_second": 1.0154570871486208,
+        "p99_us": 0.9709473004073721,
+        "cpu_ns_per_command": 0.985987760979206,
+        "rss_kib": 0.9745357120614029,
+        "pss_kib": 0.9722474699639572
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0132785566364217,
+          1.0178533209340168,
+          1.01763561766082,
+          0.987198949437835
+        ],
+        "primary_commands_per_second": [
+          1.0132785566364217,
+          1.0178533209340168,
+          1.01763561766082,
+          0.987198949437835
+        ],
+        "p99_us": [
+          0.9746903341771993,
+          0.9672042666375448,
+          0.9663999649999636,
+          0.9956826721898107
+        ],
+        "cpu_ns_per_command": [
+          0.9869293243079927,
+          0.9824362361559963,
+          0.9850461976504195,
+          1.0129386677282062
+        ],
+        "rss_kib": [
+          0.9839901477832512,
+          0.9650812763395545,
+          0.9969493593654668,
+          0.9500880798590722
+        ],
+        "pss_kib": [
+          0.9773617762298651,
+          0.9671331636980492,
+          1.0021556369907307,
+          0.9297815880791999
+        ]
+      }
+    },
+    {
+      "name": "ab-native-gorilla-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "151534596a1e9cb3bb0b005598bbae937cf36af7195c1913b700dd343394024b",
+      "medians": {
+        "commands_per_second": 1.0055693942927189,
+        "primary_commands_per_second": 1.0055693942927189,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.9944576934689269,
+        "rss_kib": 0.9770438667972934,
+        "pss_kib": 0.967299148039501
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.001930039547611,
+          1.0928071213377488,
+          1.0065663310508197,
+          1.0045724575346178
+        ],
+        "primary_commands_per_second": [
+          1.001930039547611,
+          1.0928071213377488,
+          1.0065663310508197,
+          1.0045724575346178
+        ],
+        "p99_us": [
+          1.0,
+          0.7520661157024794,
+          1.01,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          0.9980778730461657,
+          0.9151613483083815,
+          0.9934484226717184,
+          0.9954669642661353
+        ],
+        "rss_kib": [
+          0.9711409395973154,
+          0.9829467939972715,
+          0.9884117246080436,
+          0.9704264099037139
+        ],
+        "pss_kib": [
+          0.9537929330368174,
+          0.9784646567012921,
+          0.9810510358767054,
+          0.9561336393777098
+        ]
+      }
+    },
+    {
+      "name": "ab-native-gorilla-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "af69a44b2537a65ed81e86eb8e87c3de737c9987e3703270a3be49cee7e3e706",
+      "medians": {
+        "commands_per_second": 0.9938091290803188,
+        "primary_commands_per_second": 0.9938091290803188,
+        "p99_us": 1.0225359039937045,
+        "cpu_ns_per_command": 1.0050182970520112,
+        "rss_kib": 0.9909689023501558,
+        "pss_kib": 0.984761272952069
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0155937279130187,
+          0.9879200905657807,
+          0.9870652911628602,
+          0.9996981675948571
+        ],
+        "primary_commands_per_second": [
+          1.0155937279130187,
+          0.9879200905657807,
+          0.9870652911628602,
+          0.9996981675948571
+        ],
+        "p99_us": [
+          0.9956709956709957,
+          1.0043478260869565,
+          1.0478260869565217,
+          1.0407239819004526
+        ],
+        "cpu_ns_per_command": [
+          0.9846616234569407,
+          1.0097588321739053,
+          1.0131061450717176,
+          1.0002777619301173
+        ],
+        "rss_kib": [
+          0.9909281228192603,
+          0.9869595058339052,
+          1.0089965397923875,
+          0.9910096818810512
+        ],
+        "pss_kib": [
+          0.9934776937124967,
+          0.9675797939180699,
+          1.016245487364621,
+          0.9760448521916412
+        ]
+      }
+    },
+    {
+      "name": "ab-native-gorilla-native-memory-ts-append-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "21cb7d3861df601671a7ce147539c2b5ca9f89a4bc5bfa8be5d243d88ade0ccb",
+      "medians": {
+        "commands_per_second": 1.0008129823480623,
+        "primary_commands_per_second": 1.0008129823480623,
+        "p99_us": 1.0198566645650642,
+        "cpu_ns_per_command": 0.9991719223899918,
+        "rss_kib": 0.9825806451612904,
+        "pss_kib": 0.9799188754609572
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0007177821767177,
+          1.0050715532724155,
+          0.9893077573951994,
+          1.0009081825194068
+        ],
+        "primary_commands_per_second": [
+          1.0007177821767177,
+          1.0050715532724155,
+          0.9893077573951992,
+          1.0009081825194066
+        ],
+        "p99_us": [
+          1.0040552014294584,
+          0.7840470096530833,
+          1.03565812770067,
+          1.0529276880474143
+        ],
+        "cpu_ns_per_command": [
+          0.9992728395349508,
+          0.9949839557759701,
+          1.0108111687859753,
+          0.9990710052450328
+        ],
+        "rss_kib": [
+          0.9774193548387097,
+          0.9986970684039088,
+          0.987741935483871,
+          0.9577020202020202
+        ],
+        "pss_kib": [
+          0.9715418707721017,
+          1.0007078810759793,
+          0.9882958801498127,
+          0.9299820466786356
+        ]
+      }
+    },
+    {
+      "name": "ab-native-gorilla-native-memory-ts-range-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a5ccff72d674545a2d5a31f1f402280a07a8b63313d6b6b0d46ee6b332bdd967",
+      "medians": {
+        "commands_per_second": 1.053497425139991,
+        "primary_commands_per_second": 1.053497425139991,
+        "p99_us": 0.9573322617041848,
+        "cpu_ns_per_command": 0.9492027967744723,
+        "rss_kib": 0.9892369944689763,
+        "pss_kib": 0.9819363812927167
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0539169917969626,
+          1.0530778584830192,
+          1.060814386127908,
+          1.0516944096829257
+        ],
+        "primary_commands_per_second": [
+          1.0539169917969626,
+          1.0530778584830192,
+          1.060814386127908,
+          1.0516944096829257
+        ],
+        "p99_us": [
+          0.9573810259947203,
+          0.9624799597999569,
+          0.9346681205484536,
+          0.9572834974136493
+        ],
+        "cpu_ns_per_command": [
+          0.9488083305201294,
+          0.9495972630288152,
+          0.9426894092254497,
+          0.950838520392968
+        ],
+        "rss_kib": [
+          0.9764776839565742,
+          1.003708281829419,
+          0.9803560466543892,
+          0.9981179422835633
+        ],
+        "pss_kib": [
+          0.9692013593882752,
+          1.0043516100957355,
+          0.9683189655172414,
+          0.9946714031971581
+        ]
+      }
+    },
+    {
+      "name": "ab-native-gorilla-native-memory-ts-range-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "75b393cd711e0fc7237c7130b3f1186a40033f705d5e88def4f8307efd494789",
+      "medians": {
+        "commands_per_second": 0.769529841780761,
+        "primary_commands_per_second": 0.769529841780761,
+        "p99_us": 1.2321159451611332,
+        "cpu_ns_per_command": 1.2995089507963071,
+        "rss_kib": 0.9840929546827615,
+        "pss_kib": 0.9780123551812945
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.768857602634979,
+          0.7702020809265429,
+          0.7681854820632538,
+          0.77126338299231
+        ],
+        "primary_commands_per_second": [
+          0.768857602634979,
+          0.7702020809265429,
+          0.7681854820632538,
+          0.77126338299231
+        ],
+        "p99_us": [
+          1.2345843992211065,
+          1.2248860633449503,
+          1.6644548678640887,
+          1.22964749110116
+        ],
+        "cpu_ns_per_command": [
+          1.3006731418144868,
+          1.2983447597781275,
+          1.3018028660753398,
+          1.2965818619586273
+        ],
+        "rss_kib": [
+          0.9761175750153093,
+          0.97166968053044,
+          1.0067360685854256,
+          0.9920683343502136
+        ],
+        "pss_kib": [
+          0.9704550355833513,
+          0.9587281532954306,
+          1.0023666092943202,
+          0.9855696747792375
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-hll-cached-dense",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "98f404d716ade5991763cf0bfcbd7d28cdf49ddb3dffbbde725fd5f0e9b4d9f3",
+      "medians": {
+        "commands_per_second": 91.51691063257577,
+        "primary_commands_per_second": 91.51691063257577,
+        "p99_us": 0.004869821369433867,
+        "cpu_ns_per_command": 0.010927034083063898,
+        "rss_kib": 0.9854654245396026,
+        "pss_kib": 0.9837576237338754
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          91.42136663872436,
+          90.28587858803135,
+          91.62930051183133,
+          91.61245462642718
+        ],
+        "primary_commands_per_second": [
+          91.42136663872436,
+          90.28587858803135,
+          91.62930051183133,
+          91.61245462642718
+        ],
+        "p99_us": [
+          0.004823215211065492,
+          0.004882379050155348,
+          0.004860413737698333,
+          0.004879229001169402
+        ],
+        "cpu_ns_per_command": [
+          0.010938220737650401,
+          0.011076059339778477,
+          0.010913205584666302,
+          0.010915847428477397
+        ],
+        "rss_kib": [
+          1.0,
+          0.9519450800915332,
+          0.9948216340621404,
+          0.9761092150170648
+        ],
+        "pss_kib": [
+          1.002183406113537,
+          0.9413616686343959,
+          0.9974272709281615,
+          0.9700879765395894
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-hll-cached-sparse",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "30203ae117f49bcc175f09a7e39ec1e991c97bdeb834727dda7e54372a33a6ae",
+      "medians": {
+        "commands_per_second": 3.5833702615808942,
+        "primary_commands_per_second": 3.5833702615808942,
+        "p99_us": 0.2326348941555453,
+        "cpu_ns_per_command": 0.2790683933352852,
+        "rss_kib": 0.9675501956625097,
+        "pss_kib": 0.9629360828042336
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          3.5729859522339686,
+          3.566985873733196,
+          3.59375457092782,
+          3.6059726363730866
+        ],
+        "primary_commands_per_second": [
+          3.5729859522339686,
+          3.566985873733196,
+          3.59375457092782,
+          3.6059726363730866
+        ],
+        "p99_us": [
+          0.22942073170731705,
+          0.23851030110935023,
+          0.21684053651266763,
+          0.23584905660377356
+        ],
+        "cpu_ns_per_command": [
+          0.2798819133203821,
+          0.2803388760579533,
+          0.27825487335018834,
+          0.27731600651859734
+        ],
+        "rss_kib": [
+          0.9608108108108108,
+          1.0074677528852682,
+          0.9568965517241379,
+          0.9742895805142084
+        ],
+        "pss_kib": [
+          0.9547376274558568,
+          1.0137844611528821,
+          0.9385176184690158,
+          0.9711345381526104
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-hll-missing",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "c2865b44f83ccdb9c065a40e52eadd71cca6cd40cc4bfb58e49a5d6da9d8b0fb",
+      "medians": {
+        "commands_per_second": 0.993644863276139,
+        "primary_commands_per_second": 0.993644863276139,
+        "p99_us": 0.9844827586206897,
+        "cpu_ns_per_command": 1.0063883755196663,
+        "rss_kib": 0.9996610944403516,
+        "pss_kib": 0.9996709674289788
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9948088053953115,
+          0.9871401121828467,
+          0.9949789735400106,
+          0.9924809211569664
+        ],
+        "primary_commands_per_second": [
+          0.9948088053953115,
+          0.9871401121828467,
+          0.9949789735400106,
+          0.9924809211569664
+        ],
+        "p99_us": [
+          0.9689655172413795,
+          1.1387900355871885,
+          0.9656357388316152,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          1.0051963893614924,
+          1.0130033822116264,
+          1.005018771920614,
+          1.0075803616778405
+        ],
+        "rss_kib": [
+          1.0014245014245013,
+          0.9978976874562018,
+          1.0175561797752808,
+          0.9872430900070872
+        ],
+        "pss_kib": [
+          1.0061678734245105,
+          0.9931740614334471,
+          1.013612565445026,
+          0.9807177289769684
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-hll-pfadd-existing",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "7c53170a5a639839ae8e59c49168abe37acf5e2cb4f09b7f13c239ea86ebf65f",
+      "medians": {
+        "commands_per_second": 1.04839072445737,
+        "primary_commands_per_second": 1.04839072445737,
+        "p99_us": 0.9506192018049076,
+        "cpu_ns_per_command": 0.9553594545346932,
+        "rss_kib": 0.9933386972973701,
+        "pss_kib": 0.9903635567585541
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0900218482411979,
+          1.0067596006735424,
+          0.9986860400387991,
+          1.135916669586565
+        ],
+        "primary_commands_per_second": [
+          1.0900218482411979,
+          1.0067596006735424,
+          0.9986860400387991,
+          1.135916669586565
+        ],
+        "p99_us": [
+          0.9173681428164776,
+          0.9838702607933376,
+          1.0035512940027522,
+          0.9073917761967923
+        ],
+        "cpu_ns_per_command": [
+          0.9174094369085948,
+          0.9933094721607916,
+          1.001304400529797,
+          0.8803304132810594
+        ],
+        "rss_kib": [
+          0.9988372093023256,
+          0.9878401852924146,
+          1.0063547082611208,
+          0.9810779816513762
+        ],
+        "pss_kib": [
+          0.9989955805544395,
+          0.9817315329626688,
+          1.001187648456057,
+          0.9811806656101426
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-hll-refresh",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "dd7106e72aa0900cde3d81169739efdc58bc3903e1b2a894209e65db5a02b2ab",
+      "medians": {
+        "commands_per_second": 0.9952794527341728,
+        "primary_commands_per_second": 0.9952794527341728,
+        "p99_us": 1.003947929038091,
+        "cpu_ns_per_command": 1.0047347484446152,
+        "rss_kib": 0.9763639877856951,
+        "pss_kib": 0.9547201965757768
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0023100483944005,
+          0.9719644169242599,
+          0.9968226796636057,
+          0.99373622580474
+        ],
+        "primary_commands_per_second": [
+          1.0023100483944005,
+          0.9719644169242599,
+          0.9968226796636058,
+          0.99373622580474
+        ],
+        "p99_us": [
+          0.9022468748743919,
+          1.0021277538898,
+          1.005768104186382,
+          1.0665265793356284
+        ],
+        "cpu_ns_per_command": [
+          1.000061525023742,
+          1.0288221347292552,
+          1.0031964704060445,
+          1.0062730264831858
+        ],
+        "rss_kib": [
+          0.9418206707734429,
+          1.004778156996587,
+          0.9849418206707734,
+          0.9677861549006168
+        ],
+        "pss_kib": [
+          0.9166877690554571,
+          1.0043114379913771,
+          0.9653614457831325,
+          0.944078947368421
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "68872e1a9c596de0d7873d870137fd0b6426c2fa999b8d789122e634c8373374",
+      "medians": {
+        "commands_per_second": 0.9994563182646783,
+        "primary_commands_per_second": 0.9994563182646783,
+        "p99_us": 1.098901098901099,
+        "cpu_ns_per_command": 1.0005565887478773,
+        "rss_kib": 0.9638600908063137,
+        "pss_kib": 0.9510585334913055
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.001142379636178,
+          0.9973076356305487,
+          1.0021112762479725,
+          0.9977702568931786
+        ],
+        "primary_commands_per_second": [
+          1.001142379636178,
+          0.9973076356305487,
+          1.0021112762479725,
+          0.9977702568931786
+        ],
+        "p99_us": [
+          1.098901098901099,
+          1.098901098901099,
+          1.0,
+          1.0999999999999999
+        ],
+        "cpu_ns_per_command": [
+          0.9988660086649357,
+          1.0027035186622628,
+          0.9979117000220312,
+          1.002247168830819
+        ],
+        "rss_kib": [
+          0.9732326698695951,
+          0.9609856262833676,
+          0.96673455532926,
+          0.9535040431266847
+        ],
+        "pss_kib": [
+          0.9688059319867042,
+          0.9523809523809523,
+          0.9497361146016587,
+          0.9288713262533959
+        ]
+      }
+    },
+    {
+      "name": "ab-native-hll-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "8c3503391fc27e90da5158ca5a1294cf464050baa40ad9d10e8e62c798096245",
+      "medians": {
+        "commands_per_second": 0.9940944204523903,
+        "primary_commands_per_second": 0.9940944204523903,
+        "p99_us": 1.000796773558922,
+        "cpu_ns_per_command": 1.0059677513124214,
+        "rss_kib": 0.9670644201894202,
+        "pss_kib": 0.9490047017768188
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9980590460746017,
+          0.9901297948301789,
+          0.975798309066725,
+          1.0697167073498806
+        ],
+        "primary_commands_per_second": [
+          0.9980590460746017,
+          0.9901297948301789,
+          0.975798309066725,
+          1.0697167073498806
+        ],
+        "p99_us": [
+          0.9608695652173913,
+          1.0407239819004526,
+          1.2652173913043476,
+          0.9166666666666667
+        ],
+        "cpu_ns_per_command": [
+          1.0019443230885328,
+          1.0099911795363101,
+          1.024795893289844,
+          0.9348473142982797
+        ],
+        "rss_kib": [
+          0.9434343434343434,
+          0.9826388888888888,
+          0.9514899514899515,
+          0.9944979367262724
+        ],
+        "pss_kib": [
+          0.9205052005943536,
+          0.970360824742268,
+          0.9276485788113695,
+          0.990053557765876
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "a8868da56b373f35cb57633c8dc2028f246fb50729fca1d9325d428b7574bc5a",
+      "medians": {
+        "commands_per_second": 0.9924567776733899,
+        "primary_commands_per_second": 0.9924567776733899,
+        "p99_us": 1.0494505494505495,
+        "cpu_ns_per_command": 1.0076320334752915,
+        "rss_kib": 1.0111034805140842,
+        "pss_kib": 1.0121627119516599
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.990875545489658,
+          1.0103606929192857,
+          0.994038009857122,
+          0.9814645477025637
+        ],
+        "primary_commands_per_second": [
+          0.990875545489658,
+          1.0103606929192857,
+          0.994038009857122,
+          0.9814645477025637
+        ],
+        "p99_us": [
+          1.0,
+          1.0,
+          1.098901098901099,
+          1.10989010989011
+        ],
+        "cpu_ns_per_command": [
+          1.0092350778086232,
+          0.9897492164273136,
+          1.00602898914196,
+          1.0188982013713566
+        ],
+        "rss_kib": [
+          1.0139082058414464,
+          1.008298755186722,
+          0.9972394755003451,
+          1.0158839779005524
+        ],
+        "pss_kib": [
+          1.016883116883117,
+          1.0084767531466736,
+          0.9910805300713558,
+          1.0158486707566463
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "b7c30beda81c1cb18023ec952887140ea11efe7819c093e75c487466557990ad",
+      "medians": {
+        "commands_per_second": 0.9893625837533613,
+        "primary_commands_per_second": 0.9893625837533613,
+        "p99_us": 1.0864646862089318,
+        "cpu_ns_per_command": 1.0107523326731478,
+        "rss_kib": 1.0099746444599278,
+        "pss_kib": 1.0119826551096602
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9904348942120813,
+          1.0495261101906646,
+          0.9803511663702121,
+          0.9882902732946414
+        ],
+        "primary_commands_per_second": [
+          0.9904348942120813,
+          1.0495261101906646,
+          0.9803511663702121,
+          0.9882902732946414
+        ],
+        "p99_us": [
+          1.085972850678733,
+          0.964,
+          1.2608695652173911,
+          1.0869565217391304
+        ],
+        "cpu_ns_per_command": [
+          1.0096530736735927,
+          0.9528078646386327,
+          1.020044816300431,
+          1.0118515916727029
+        ],
+        "rss_kib": [
+          1.0110573600552868,
+          1.0318780318780318,
+          0.9693741677762983,
+          1.008891928864569
+        ],
+        "pss_kib": [
+          1.003323108384458,
+          1.0459143968871596,
+          0.9515343399902582,
+          1.0206422018348624
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-topk-collision-high",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "e75d32843974539316b1ce998582b751197b6233ead38d5b835ede91aa3c1b43",
+      "medians": {
+        "commands_per_second": 27.58978813454754,
+        "primary_commands_per_second": 27.58978813454754,
+        "p99_us": 0.03724359742014952,
+        "cpu_ns_per_command": 0.036245741780874835,
+        "rss_kib": 1.0083099559821584,
+        "pss_kib": 1.0102378175260278
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          27.567613043280012,
+          27.611963225815064,
+          27.64839976035229,
+          27.43698667229375
+        ],
+        "primary_commands_per_second": [
+          27.567613043280012,
+          27.611963225815064,
+          27.64839976035229,
+          27.43698667229375
+        ],
+        "p99_us": [
+          0.03758575265598002,
+          0.035803221891080254,
+          0.036901442184319025,
+          0.05611707428180964
+        ],
+        "cpu_ns_per_command": [
+          0.036274619713560066,
+          0.03621686384818961,
+          0.03616824886302439,
+          0.03644680383521711
+        ],
+        "rss_kib": [
+          1.013029315960912,
+          1.0045132172791746,
+          1.0102827763496145,
+          1.0063371356147022
+        ],
+        "pss_kib": [
+          1.0109154056065492,
+          1.0002442002442002,
+          1.0137254901960784,
+          1.0095602294455066
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-topk-collision-small",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "bcaa938bd93b7aad46d69f6d4315e4ce132e6af7df4307e88b8b0ef63262b31c",
+      "medians": {
+        "commands_per_second": 1.0147677225918892,
+        "primary_commands_per_second": 1.0147677225918892,
+        "p99_us": 0.9735212385191441,
+        "cpu_ns_per_command": 0.9854753066952227,
+        "rss_kib": 0.9779754974188828,
+        "pss_kib": 0.9628390477379742
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0101372764083156,
+          0.9924912399819189,
+          1.0193981687754627,
+          1.0593957577957545
+        ],
+        "primary_commands_per_second": [
+          1.0101372764083156,
+          0.9924912399819189,
+          1.0193981687754627,
+          1.0593957577957545
+        ],
+        "p99_us": [
+          0.9866844207723036,
+          1.1958495460440985,
+          0.9603580562659846,
+          0.9241466498103665
+        ],
+        "cpu_ns_per_command": [
+          0.9899879718593863,
+          1.0075693344436272,
+          0.9809626415310592,
+          0.9439561732414427
+        ],
+        "rss_kib": [
+          0.9836065573770492,
+          1.0084033613445378,
+          0.9723444374607165,
+          0.956386292834891
+        ],
+        "pss_kib": [
+          0.9695336301851418,
+          1.0137254901960784,
+          0.9561444652908068,
+          0.9438727782974743
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-topk-decay-one",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "e36439868425ff7bc7df1741adbfec03304067c030cc5595ed1495969a09434d",
+      "medians": {
+        "commands_per_second": 0.9856080427164098,
+        "primary_commands_per_second": 0.9856080427164098,
+        "p99_us": 1.0161007547440286,
+        "cpu_ns_per_command": 1.0145971059908012,
+        "rss_kib": 1.0097883043654878,
+        "pss_kib": 1.0061202064091037
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9870366279796786,
+          0.9849956435003805,
+          0.9862204419324391,
+          0.9849444789814402
+        ],
+        "primary_commands_per_second": [
+          0.9870366279796786,
+          0.9849956435003805,
+          0.9862204419324391,
+          0.9849444789814402
+        ],
+        "p99_us": [
+          1.0013522936167516,
+          1.0342707820164072,
+          1.0115256679166933,
+          1.020675841571364
+        ],
+        "cpu_ns_per_command": [
+          1.0131156296067834,
+          1.0152420234040178,
+          1.0139521885775846,
+          1.0153080263794951
+        ],
+        "rss_kib": [
+          1.009727626459144,
+          1.009848982271832,
+          0.998062015503876,
+          1.0116429495472186
+        ],
+        "pss_kib": [
+          1.0070679990251037,
+          1.0051724137931035,
+          0.998779296875,
+          1.0149758454106281
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-cache-native-memory-topk-matched",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "1b210ed9c77fa8d2a72f2f3550209ff96351b0dab0d5fcccdb8bf6550102ae68",
+      "medians": {
+        "commands_per_second": 1.0090540835184496,
+        "primary_commands_per_second": 1.0090540835184496,
+        "p99_us": 0.9776778763090268,
+        "cpu_ns_per_command": 0.99101591881875,
+        "rss_kib": 0.9996755691523922,
+        "pss_kib": 0.9939574459445332
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9727331092066888,
+          1.0123476255272086,
+          1.0524093322517498,
+          1.0057605415096906
+        ],
+        "primary_commands_per_second": [
+          0.9727331092066888,
+          1.0123476255272086,
+          1.0524093322517498,
+          1.0057605415096906
+        ],
+        "p99_us": [
+          1.0,
+          0.9778024417314095,
+          0.8522504892367906,
+          0.9775533108866442
+        ],
+        "cpu_ns_per_command": [
+          1.0280411535778022,
+          0.9877853587536362,
+          0.9502002620728632,
+          0.9942464788838637
+        ],
+        "rss_kib": [
+          0.9986928104575163,
+          0.9567154678548695,
+          1.003986710963455,
+          1.000658327847268
+        ],
+        "pss_kib": [
+          0.9962165996689525,
+          0.945834289648841,
+          1.0148671703631489,
+          0.9916982922201139
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "b300bdf0ef25e8b8b46bb1284bdf9a10672d659b658ef95cd2b64350d631b7a2",
+      "medians": {
+        "commands_per_second": 0.9825291545059611,
+        "primary_commands_per_second": 0.9825291545059611,
+        "p99_us": 1.1593956043956044,
+        "cpu_ns_per_command": 1.0168788478888584,
+        "rss_kib": 0.9711986578015286,
+        "pss_kib": 0.9531356161239889
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9811671196685986,
+          0.9517819543526005,
+          0.9896159198471651,
+          0.9838911893433235
+        ],
+        "primary_commands_per_second": [
+          0.9811671196685986,
+          0.9517819543526005,
+          0.9896159198471651,
+          0.9838911893433235
+        ],
+        "p99_us": [
+          1.1099999999999999,
+          1.2197802197802199,
+          1.0,
+          1.208791208791209
+        ],
+        "cpu_ns_per_command": [
+          1.0173653747285123,
+          1.0506594296089236,
+          1.0104568035223793,
+          1.0163923210492047
+        ],
+        "rss_kib": [
+          0.9584751531654186,
+          0.9861399861399861,
+          0.9752066115702479,
+          0.9671907040328093
+        ],
+        "pss_kib": [
+          0.935832913940614,
+          0.9686224489795918,
+          0.9528181586330018,
+          0.953453073614976
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "7d86cd95e2f15cdb6ebc47bde787e63467b52136d3ae03acf7eaf96ea6bc8c5b",
+      "medians": {
+        "commands_per_second": 1.0190190062909703,
+        "primary_commands_per_second": 1.0190190062909703,
+        "p99_us": 0.9145988659470005,
+        "cpu_ns_per_command": 0.9813482293523822,
+        "rss_kib": 0.964158592649925,
+        "pss_kib": 0.9452665605603192
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.021601137956499,
+          1.0174574103958736,
+          1.020580602186067,
+          1.0102492772065297
+        ],
+        "primary_commands_per_second": [
+          1.021601137956499,
+          1.0174574103958736,
+          1.020580602186067,
+          1.0102492772065297
+        ],
+        "p99_us": [
+          0.9163346613545817,
+          0.8804780876494024,
+          0.9128630705394192,
+          0.964
+        ],
+        "cpu_ns_per_command": [
+          0.978890863173553,
+          0.9828220444007438,
+          0.9798744143040206,
+          0.9898271997756708
+        ],
+        "rss_kib": [
+          0.9618788291354663,
+          0.9513841998649561,
+          0.9826749826749827,
+          0.9664383561643836
+        ],
+        "pss_kib": [
+          0.944977284199899,
+          0.926605504587156,
+          0.9740057187418768,
+          0.9455558369207394
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-topk-collision-high",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "01735937a0f11cefedd93bd5a7717e52a34ac2219c1914d7b145b48fee65d25c",
+      "medians": {
+        "commands_per_second": 7.934660260187769,
+        "primary_commands_per_second": 7.934660260187769,
+        "p99_us": 0.1148786791680774,
+        "cpu_ns_per_command": 0.1260266458525466,
+        "rss_kib": 0.9811668783679361,
+        "pss_kib": 0.9630501118365951
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          7.979159712953914,
+          7.928471621695307,
+          7.4381614497667305,
+          7.940848898680232
+        ],
+        "primary_commands_per_second": [
+          7.979159712953914,
+          7.928471621695307,
+          7.4381614497667305,
+          7.940848898680232
+        ],
+        "p99_us": [
+          0.11679181977951748,
+          0.08504705472289997,
+          0.15610346392376342,
+          0.1129655385566373
+        ],
+        "cpu_ns_per_command": [
+          0.12532998558602845,
+          0.12612141553385434,
+          0.1344427140563335,
+          0.12593187617123888
+        ],
+        "rss_kib": [
+          0.9884984025559106,
+          0.9725940089228808,
+          0.9738353541799617,
+          0.998062015503876
+        ],
+        "pss_kib": [
+          0.9706307173808377,
+          0.9554695062923524,
+          0.945419572012503,
+          0.9909844054580896
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-topk-collision-small",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "5a2eea2e2864b2ce2055d8c16adbc97534c7abbaac7dfb038422e73c9e8ff99a",
+      "medians": {
+        "commands_per_second": 0.9736602566040489,
+        "primary_commands_per_second": 0.9736602566040489,
+        "p99_us": 1.0205198358413132,
+        "cpu_ns_per_command": 1.027111479779657,
+        "rss_kib": 0.9883833723023443,
+        "pss_kib": 0.9875080946920731
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.965845559170849,
+          0.9564388533768786,
+          0.9870760746291356,
+          0.9814749540372486
+        ],
+        "primary_commands_per_second": [
+          0.965845559170849,
+          0.9564388533768786,
+          0.9870760746291356,
+          0.9814749540372486
+        ],
+        "p99_us": [
+          1.0136798905608755,
+          1.1504787961696306,
+          1.0136798905608755,
+          1.027359781121751
+        ],
+        "cpu_ns_per_command": [
+          1.0353371873313402,
+          1.042989308634571,
+          1.0131316138172826,
+          1.0188857722279738
+        ],
+        "rss_kib": [
+          0.9662420382165605,
+          1.0012828736369468,
+          1.0078125,
+          0.9754838709677419
+        ],
+        "pss_kib": [
+          0.9482138575881084,
+          1.008756993432255,
+          1.007187112763321,
+          0.9678290766208252
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-topk-decay-one",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "8084ade732329f8fec714ba093932d6f4c687b2ffeef1505e898d13d010a82db",
+      "medians": {
+        "commands_per_second": 0.9710641861742457,
+        "primary_commands_per_second": 0.9710641861742457,
+        "p99_us": 1.0180324757863686,
+        "cpu_ns_per_command": 1.0297963787282614,
+        "rss_kib": 0.9932323139840078,
+        "pss_kib": 0.98781348986739
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.968118515544485,
+          0.9685696588063102,
+          0.9735587135421813,
+          0.9798455022175783
+        ],
+        "primary_commands_per_second": [
+          0.968118515544485,
+          0.9685696588063102,
+          0.9735587135421813,
+          0.9798455022175783
+        ],
+        "p99_us": [
+          1.0449600851516765,
+          1.0252392828974015,
+          1.0108256686753356,
+          0.8326988477742246
+        ],
+        "cpu_ns_per_command": [
+          1.0329197820898905,
+          1.0324301596035625,
+          1.0271625978529602,
+          1.0205313041873427
+        ],
+        "rss_kib": [
+          1.0045781556572924,
+          0.9844961240310077,
+          1.0019685039370079,
+          0.9819587628865979
+        ],
+        "pss_kib": [
+          1.007970112079701,
+          0.9827628065064336,
+          0.9928641732283464,
+          0.9608790147307413
+        ]
+      }
+    },
+    {
+      "name": "ab-native-topk-zero-native-memory-topk-matched",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "540a357723a54c2331eb196e21713ecb624db8e0c940cc95d5322355b09a539c",
+      "medians": {
+        "commands_per_second": 1.0135799051565748,
+        "primary_commands_per_second": 1.0135799051565748,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.9866493369253764,
+        "rss_kib": 0.982056469570307,
+        "pss_kib": 0.9770540239052561
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.99407452935489,
+          1.0070306936431368,
+          1.0201291166700128,
+          1.02092166351394
+        ],
+        "primary_commands_per_second": [
+          0.99407452935489,
+          1.0070306936431368,
+          1.0201291166700128,
+          1.02092166351394
+        ],
+        "p99_us": [
+          1.0114810562571757,
+          1.0,
+          1.0,
+          0.9989035087719298
+        ],
+        "cpu_ns_per_command": [
+          1.0059572527265734,
+          0.9930338418375407,
+          0.980264832013212,
+          0.9795390848055046
+        ],
+        "rss_kib": [
+          0.9915639195327709,
+          0.9639344262295082,
+          0.9946879150066401,
+          0.9725490196078431
+        ],
+        "pss_kib": [
+          0.9974099364257123,
+          0.94137194398291,
+          0.9913294797687862,
+          0.9627785680417259
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-kv-get",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "7f0c31df7b0d84392df8daf3b699aac21ad58f2ce81f4256522844529603a99e",
+      "medians": {
+        "commands_per_second": 1.0076950794933603,
+        "primary_commands_per_second": 1.0076950794933603,
+        "p99_us": 1.0,
+        "cpu_ns_per_command": 0.992396708632211,
+        "rss_kib": 0.9872427819125458,
+        "pss_kib": 0.9787261138546377
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0004090742988965,
+          1.0764107381675059,
+          1.0076631993143137,
+          1.0077269596724068
+        ],
+        "primary_commands_per_second": [
+          1.0004090742988965,
+          1.0764107381675059,
+          1.0076631993143137,
+          1.0077269596724068
+        ],
+        "p99_us": [
+          1.0,
+          0.8272727272727273,
+          1.0,
+          1.0
+        ],
+        "cpu_ns_per_command": [
+          0.9995917587148496,
+          0.9290418240437683,
+          0.9924000976873667,
+          0.9923933195770553
+        ],
+        "rss_kib": [
+          0.9862258953168044,
+          1.0048209366391185,
+          0.949255751014885,
+          0.9882596685082873
+        ],
+        "pss_kib": [
+          0.978707029245767,
+          1.0118221536879979,
+          0.9259624876604146,
+          0.9787451984635083
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-kv-set",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "550f2f556cdfd90e1f63ab6848d6c0655920f02f2cacef3b621157c28b9f4ef4",
+      "medians": {
+        "commands_per_second": 0.9987924219517249,
+        "primary_commands_per_second": 0.9987924219517249,
+        "p99_us": 0.9608695652173913,
+        "cpu_ns_per_command": 1.0012190507968568,
+        "rss_kib": 0.9858072510033891,
+        "pss_kib": 0.9728003618548886
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9996539143617749,
+          1.0028179770912673,
+          0.997930929541675,
+          0.9879229268297164
+        ],
+        "primary_commands_per_second": [
+          0.9996539143617749,
+          1.0028179770912673,
+          0.997930929541675,
+          0.9879229268297164
+        ],
+        "p99_us": [
+          0.9608695652173913,
+          0.9565217391304347,
+          0.9608695652173913,
+          1.2608695652173911
+        ],
+        "cpu_ns_per_command": [
+          1.0003782688359708,
+          0.9972276904187681,
+          1.0020598327577428,
+          1.0122550978777467
+        ],
+        "rss_kib": [
+          1.0111034004163775,
+          0.99231843575419,
+          0.9663692518874399,
+          0.979296066252588
+        ],
+        "pss_kib": [
+          1.015625,
+          0.9865005192107996,
+          0.9575556123753516,
+          0.9591002044989775
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-ts-range-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "0b9fecfc64b3a1914ab75c368e382f7b5da577635d1392fea4e04a68c86945b9",
+      "medians": {
+        "commands_per_second": 1.001625444720744,
+        "primary_commands_per_second": 1.001625444720744,
+        "p99_us": 0.9999918972846309,
+        "cpu_ns_per_command": 0.998361789010959,
+        "rss_kib": 0.9934983322117494,
+        "pss_kib": 0.9883078229667449
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0014748431022966,
+          1.0017760463391914,
+          1.0032125087854042,
+          0.9993214958867733
+        ],
+        "primary_commands_per_second": [
+          1.0014748431022966,
+          1.0017760463391914,
+          1.0032125087854042,
+          0.9993214958867733
+        ],
+        "p99_us": [
+          1.0030349733254298,
+          1.0128693430484255,
+          0.9806254802878234,
+          0.9969488212438321
+        ],
+        "cpu_ns_per_command": [
+          0.9985105873959792,
+          0.9982129906259387,
+          0.996804562953793,
+          1.0006580575044204
+        ],
+        "rss_kib": [
+          0.9993827160493827,
+          0.9943995021779714,
+          0.96760391198044,
+          0.9925971622455274
+        ],
+        "pss_kib": [
+          1.0006553079947575,
+          0.989492119089317,
+          0.9537136706135629,
+          0.9871235268441728
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-ts-twa-irregular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "d862c1bbf8fd48c72fb9de8ecc63e825be6b2167eba4e95db394eca9e1a3e3f2",
+      "medians": {
+        "commands_per_second": 1.3122569051003476,
+        "primary_commands_per_second": 1.3122569051003476,
+        "p99_us": 0.7820510902750286,
+        "cpu_ns_per_command": 0.7620469399388161,
+        "rss_kib": 0.9840971395052344,
+        "pss_kib": 0.9759789382368151
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.3111283805362517,
+          1.3133854296644438,
+          1.298497600289026,
+          1.31478238813449
+        ],
+        "primary_commands_per_second": [
+          1.3111283805362517,
+          1.3133854296644438,
+          1.298497600289026,
+          1.31478238813449
+        ],
+        "p99_us": [
+          0.7820615159904211,
+          0.7820406645596363,
+          0.9909235004588304,
+          0.7759320844265445
+        ],
+        "cpu_ns_per_command": [
+          0.7627125189896604,
+          0.7613813608879719,
+          0.7701438997791477,
+          0.7605835739542843
+        ],
+        "rss_kib": [
+          0.9684274438372799,
+          0.9842041312272175,
+          0.9852851011649295,
+          0.9839901477832512
+        ],
+        "pss_kib": [
+          0.9578609625668449,
+          0.9776632302405498,
+          0.9754310344827586,
+          0.9765268419908716
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-ts-twa-regular",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "aa6f24d6fe2b73369f0fb465c10a66ba7a9278447e5b85c1416bd8edd6536fe6",
+      "medians": {
+        "commands_per_second": 1.5551722824307017,
+        "primary_commands_per_second": 1.5551722824307017,
+        "p99_us": 0.6955009022468237,
+        "cpu_ns_per_command": 0.6428797346916078,
+        "rss_kib": 0.9805905444237126,
+        "pss_kib": 0.973457017169052
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.563957891179827,
+          1.5563332111564248,
+          1.3556830126029806,
+          1.5540113537049787
+        ],
+        "primary_commands_per_second": [
+          1.563957891179827,
+          1.5563332111564248,
+          1.3556830126029806,
+          1.5540113537049787
+        ],
+        "p99_us": [
+          0.6663031139403922,
+          0.6827061156572679,
+          0.968241512221017,
+          0.7082956888363796
+        ],
+        "cpu_ns_per_command": [
+          0.6394071058652414,
+          0.6422438864497487,
+          0.7376139595679053,
+          0.6435155829334668
+        ],
+        "rss_kib": [
+          0.9637336504161712,
+          0.975859987929994,
+          0.9853211009174312,
+          0.9932224276032039
+        ],
+        "pss_kib": [
+          0.9519071310116086,
+          0.9710884353741497,
+          0.9885726606295817,
+          0.9758255989639543
+        ]
+      }
+    },
+    {
+      "name": "ab-native-twa-native-memory-ts-twa-trailing-nan",
+      "rows": 8,
+      "smoke": false,
+      "valid_performance": true,
+      "raw_sha256": "8f8af453f6fd3caf4de9d07884dbb1906a14dabd4135749854243ad4924cd0b9",
+      "medians": {
+        "commands_per_second": 1.1666496622995028,
+        "primary_commands_per_second": 1.1666496622995028,
+        "p99_us": 0.8967836192876153,
+        "cpu_ns_per_command": 0.8571633434025061,
+        "rss_kib": 0.9945343440844695,
+        "pss_kib": 0.9973250588487053
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.1621385848846744,
+          1.1664828107121201,
+          1.1668165138868856,
+          1.1701477583789743
+        ],
+        "primary_commands_per_second": [
+          1.1621385848846744,
+          1.1664828107121201,
+          1.1668165138868856,
+          1.1701477583789743
+        ],
+        "p99_us": [
+          0.9027125202353219,
+          0.8999245885640775,
+          0.8936426500111532,
+          0.893185178547426
+        ],
+        "cpu_ns_per_command": [
+          0.8604674765988481,
+          0.8572946680024014,
+          0.8570320188026107,
+          0.8546045510099306
+        ],
+        "rss_kib": [
+          0.9957678355501813,
+          1.0,
+          0.9865443425076452,
+          0.9933008526187577
+        ],
+        "pss_kib": [
+          1.0027665460736326,
+          1.0,
+          0.9747215081405313,
+          0.9946501176974106
+        ]
+      }
+    },
+    {
+      "name": "smoke-baseline-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "682e6ae388be7c2e4f907f73eded43fc753897558aa28113378b94e32f4b1024",
+      "medians": {
+        "commands_per_second": 0.6932093614654109,
+        "primary_commands_per_second": 0.6932093614654109,
+        "p99_us": 1.4553419180337508,
+        "cpu_ns_per_command": 1.316509102273615,
+        "rss_kib": 1.018348623853211,
+        "pss_kib": 1.0250980392156863
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.6932093614654109
+        ],
+        "primary_commands_per_second": [
+          0.6932093614654109
+        ],
+        "p99_us": [
+          1.4553419180337508
+        ],
+        "cpu_ns_per_command": [
+          1.316509102273615
+        ],
+        "rss_kib": [
+          1.018348623853211
+        ],
+        "pss_kib": [
+          1.0250980392156863
+        ]
+      }
+    },
+    {
+      "name": "smoke-baseline-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "064c8714e3bb09cd5c05ec54322c96192f8e63f0163f0e3b61d3eaa49ac67b74",
+      "medians": {
+        "commands_per_second": 1.0829353017802867,
+        "primary_commands_per_second": 1.0829353017802867,
+        "p99_us": 1.060589519650655,
+        "cpu_ns_per_command": 0.8825954089972283,
+        "rss_kib": 1.0,
+        "pss_kib": 1.0
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0829353017802867
+        ],
+        "primary_commands_per_second": [
+          1.0829353017802867
+        ],
+        "p99_us": [
+          1.060589519650655
+        ],
+        "cpu_ns_per_command": [
+          0.8825954089972283
+        ],
+        "rss_kib": [
+          1.0
+        ],
+        "pss_kib": [
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "smoke-baseline-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "d116ebc6148bea3f5c2ad7a0081b27d85c844e7465c3816a455e85003461b0f9",
+      "medians": {
+        "commands_per_second": 0.9503546099290779,
+        "primary_commands_per_second": 0.9503546099290779,
+        "p99_us": 1.2173913043478262,
+        "cpu_ns_per_command": 0.9862200551197795,
+        "rss_kib": 0.9797852179406191,
+        "pss_kib": 0.9753588516746412
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9503546099290779
+        ],
+        "primary_commands_per_second": [
+          0.9503546099290779
+        ],
+        "p99_us": [
+          1.2173913043478262
+        ],
+        "cpu_ns_per_command": [
+          0.9862200551197795
+        ],
+        "rss_kib": [
+          0.9797852179406191
+        ],
+        "pss_kib": [
+          0.9753588516746412
+        ]
+      }
+    },
+    {
+      "name": "smoke-baseline-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "c90d6ddeb12e5eeb6c2dc24ea3379f145b2e13bb95f290ec04aadce8fa5d8950",
+      "medians": {
+        "commands_per_second": 1.0662541997869377,
+        "primary_commands_per_second": 1.0662541997869377,
+        "p99_us": 0.9398251361882791,
+        "cpu_ns_per_command": 0.927548058061985,
+        "rss_kib": 0.988173455978975,
+        "pss_kib": 0.975023786869648
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0662541997869377
+        ],
+        "primary_commands_per_second": [
+          1.0662541997869377
+        ],
+        "p99_us": [
+          0.9398251361882791
+        ],
+        "cpu_ns_per_command": [
+          0.927548058061985
+        ],
+        "rss_kib": [
+          0.988173455978975
+        ],
+        "pss_kib": [
+          0.975023786869648
+        ]
+      }
+    },
+    {
+      "name": "smoke-capacity-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "c69401daa643c99bc008087b4986d0eb6a3168d638d340227bd93c0297fa9444",
+      "medians": {
+        "commands_per_second": 0.9936008301625736,
+        "primary_commands_per_second": 0.9936008301625736,
+        "p99_us": 1.0182352588327037,
+        "cpu_ns_per_command": 1.1485212869678258,
+        "rss_kib": 1.0246478873239437,
+        "pss_kib": 1.0294416243654823
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9936008301625736
+        ],
+        "primary_commands_per_second": [
+          0.9936008301625736
+        ],
+        "p99_us": [
+          1.0182352588327037
+        ],
+        "cpu_ns_per_command": [
+          1.1485212869678258
+        ],
+        "rss_kib": [
+          1.0246478873239437
+        ],
+        "pss_kib": [
+          1.0294416243654823
+        ]
+      }
+    },
+    {
+      "name": "smoke-capacity-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "be53d62b261f9520eec116ca4cba74b94f54bfa8fd0051414b9e4390c4e98f69",
+      "medians": {
+        "commands_per_second": 1.195189639222942,
+        "primary_commands_per_second": 1.195189639222942,
+        "p99_us": 1.0410396716826267,
+        "cpu_ns_per_command": 0.8540587219343696,
+        "rss_kib": 0.9820069204152249,
+        "pss_kib": 0.9854620976116303
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.195189639222942
+        ],
+        "primary_commands_per_second": [
+          1.195189639222942
+        ],
+        "p99_us": [
+          1.0410396716826267
+        ],
+        "cpu_ns_per_command": [
+          0.8540587219343696
+        ],
+        "rss_kib": [
+          0.9820069204152249
+        ],
+        "pss_kib": [
+          0.9854620976116303
+        ]
+      }
+    },
+    {
+      "name": "smoke-capacity-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "6df11546528fc25e6cae7536b42d7aa1d649878b02cf7cccc01c85b7cc7c93ed",
+      "medians": {
+        "commands_per_second": 1.2131239484015703,
+        "primary_commands_per_second": 1.2131239484015703,
+        "p99_us": 0.911487758945386,
+        "cpu_ns_per_command": 0.814530850675429,
+        "rss_kib": 0.9934469200524246,
+        "pss_kib": 0.9847347347347347
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.2131239484015703
+        ],
+        "primary_commands_per_second": [
+          1.2131239484015703
+        ],
+        "p99_us": [
+          0.911487758945386
+        ],
+        "cpu_ns_per_command": [
+          0.814530850675429
+        ],
+        "rss_kib": [
+          0.9934469200524246
+        ],
+        "pss_kib": [
+          0.9847347347347347
+        ]
+      }
+    },
+    {
+      "name": "smoke-capacity-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "3f945bdf401d32092f1e25a97aa848eaf04a2bc9fa74f0d7c333eccac3e7ec1a",
+      "medians": {
+        "commands_per_second": 0.9985021097046415,
+        "primary_commands_per_second": 0.9985021097046415,
+        "p99_us": 1.0061392850290976,
+        "cpu_ns_per_command": 0.9826751504253406,
+        "rss_kib": 0.9920212765957447,
+        "pss_kib": 0.9938890246883403
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9985021097046415
+        ],
+        "primary_commands_per_second": [
+          0.9985021097046415
+        ],
+        "p99_us": [
+          1.0061392850290976
+        ],
+        "cpu_ns_per_command": [
+          0.9826751504253406
+        ],
+        "rss_kib": [
+          0.9920212765957447
+        ],
+        "pss_kib": [
+          0.9938890246883403
+        ]
+      }
+    },
+    {
+      "name": "smoke-gorilla-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "6bd8b5367566ee1f881309f72f87a6e2f0631482fab03c4a50cf67fb88d585d8",
+      "medians": {
+        "commands_per_second": 1.0264166766502936,
+        "primary_commands_per_second": 1.0264166766502936,
+        "p99_us": 0.9794246067348525,
+        "cpu_ns_per_command": 0.9111913610546245,
+        "rss_kib": 1.0134976525821595,
+        "pss_kib": 1.0111336032388665
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0264166766502936
+        ],
+        "primary_commands_per_second": [
+          1.0264166766502936
+        ],
+        "p99_us": [
+          0.9794246067348525
+        ],
+        "cpu_ns_per_command": [
+          0.9111913610546245
+        ],
+        "rss_kib": [
+          1.0134976525821595
+        ],
+        "pss_kib": [
+          1.0111336032388665
+        ]
+      }
+    },
+    {
+      "name": "smoke-gorilla-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "076a9546fd88d784d8ba8bcb96b5bfc3127169fbc4fc570bc80c5bdb90eadb45",
+      "medians": {
+        "commands_per_second": 0.9959146618247844,
+        "primary_commands_per_second": 0.9959146618247844,
+        "p99_us": 1.1021444695259595,
+        "cpu_ns_per_command": 0.9830886309478054,
+        "rss_kib": 0.9875,
+        "pss_kib": 0.9814624098867147
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9959146618247844
+        ],
+        "primary_commands_per_second": [
+          0.9959146618247844
+        ],
+        "p99_us": [
+          1.1021444695259595
+        ],
+        "cpu_ns_per_command": [
+          0.9830886309478054
+        ],
+        "rss_kib": [
+          0.9875
+        ],
+        "pss_kib": [
+          0.9814624098867147
+        ]
+      }
+    },
+    {
+      "name": "smoke-gorilla-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "85637dee91b4697f73c3ecd4267e53d7711f63338f74c45f52929949ad9e2122",
+      "medians": {
+        "commands_per_second": 0.8597081930415262,
+        "primary_commands_per_second": 0.8597081930415262,
+        "p99_us": 1.245346869712352,
+        "cpu_ns_per_command": 1.0124815613298537,
+        "rss_kib": 1.007015306122449,
+        "pss_kib": 1.0046027131782946
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.8597081930415262
+        ],
+        "primary_commands_per_second": [
+          0.8597081930415262
+        ],
+        "p99_us": [
+          1.245346869712352
+        ],
+        "cpu_ns_per_command": [
+          1.0124815613298537
+        ],
+        "rss_kib": [
+          1.007015306122449
+        ],
+        "pss_kib": [
+          1.0046027131782946
+        ]
+      }
+    },
+    {
+      "name": "smoke-gorilla-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "689aca6dcfffd9c47edad921e547e87dfa5a2857416599f7d3451c81114eb3bb",
+      "medians": {
+        "commands_per_second": 1.0095500377559632,
+        "primary_commands_per_second": 1.0095500377559632,
+        "p99_us": 0.9907864720604194,
+        "cpu_ns_per_command": 0.9715616399689506,
+        "rss_kib": 1.0202702702702702,
+        "pss_kib": 1.0243236535120377
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0095500377559632
+        ],
+        "primary_commands_per_second": [
+          1.0095500377559632
+        ],
+        "p99_us": [
+          0.9907864720604194
+        ],
+        "cpu_ns_per_command": [
+          0.9715616399689506
+        ],
+        "rss_kib": [
+          1.0202702702702702
+        ],
+        "pss_kib": [
+          1.0243236535120377
+        ]
+      }
+    },
+    {
+      "name": "smoke-hll-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "76d78bb9766b7bcf1584c145a399eb7c420d7ae24d4c693e10297a46ef6844f7",
+      "medians": {
+        "commands_per_second": 1.6219312602291325,
+        "primary_commands_per_second": 1.6219312602291325,
+        "p99_us": 0.8788598574821853,
+        "cpu_ns_per_command": 0.9681203774547309,
+        "rss_kib": 0.9772985244040863,
+        "pss_kib": 0.9672578444747613
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.6219312602291325
+        ],
+        "primary_commands_per_second": [
+          1.6219312602291325
+        ],
+        "p99_us": [
+          0.8788598574821853
+        ],
+        "cpu_ns_per_command": [
+          0.9681203774547309
+        ],
+        "rss_kib": [
+          0.9772985244040863
+        ],
+        "pss_kib": [
+          0.9672578444747613
+        ]
+      }
+    },
+    {
+      "name": "smoke-hll-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "8c98a20588758dbd909ad5e53b122c40b631230b65f7dfc4bc15d66b883f1c17",
+      "medians": {
+        "commands_per_second": 1.8249118683901293,
+        "primary_commands_per_second": 1.8249118683901293,
+        "p99_us": 0.5985060690943045,
+        "cpu_ns_per_command": 0.5467529867182808,
+        "rss_kib": 1.053168244719592,
+        "pss_kib": 1.0715661987338287
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.8249118683901293
+        ],
+        "primary_commands_per_second": [
+          1.8249118683901293
+        ],
+        "p99_us": [
+          0.5985060690943045
+        ],
+        "cpu_ns_per_command": [
+          0.5467529867182808
+        ],
+        "rss_kib": [
+          1.053168244719592
+        ],
+        "pss_kib": [
+          1.0715661987338287
+        ]
+      }
+    },
+    {
+      "name": "smoke-hll-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "8985b8c4a46c695eddbea18b203e8cafb4b53182946fac8c096ae9c4514bbcd5",
+      "medians": {
+        "commands_per_second": 1.1446270543615675,
+        "primary_commands_per_second": 1.1446270543615675,
+        "p99_us": 0.9290922806135278,
+        "cpu_ns_per_command": 1.0921364985163204,
+        "rss_kib": 0.9736164736164736,
+        "pss_kib": 0.9523230357577231
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.1446270543615675
+        ],
+        "primary_commands_per_second": [
+          1.1446270543615675
+        ],
+        "p99_us": [
+          0.9290922806135278
+        ],
+        "cpu_ns_per_command": [
+          1.0921364985163204
+        ],
+        "rss_kib": [
+          0.9736164736164736
+        ],
+        "pss_kib": [
+          0.9523230357577231
+        ]
+      }
+    },
+    {
+      "name": "smoke-hll-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "b8ad5a69f37602bc1af2c77a1c032698cba3b77d00c9cf3eb02563065a1ce499",
+      "medians": {
+        "commands_per_second": 1.0771219225215267,
+        "primary_commands_per_second": 1.0771219225215267,
+        "p99_us": 0.932619194839486,
+        "cpu_ns_per_command": 0.9269923955865608,
+        "rss_kib": 0.9866577718478986,
+        "pss_kib": 0.9840647217455258
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0771219225215267
+        ],
+        "primary_commands_per_second": [
+          1.0771219225215267
+        ],
+        "p99_us": [
+          0.932619194839486
+        ],
+        "cpu_ns_per_command": [
+          0.9269923955865608
+        ],
+        "rss_kib": [
+          0.9866577718478986
+        ],
+        "pss_kib": [
+          0.9840647217455258
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-cache-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "f910958c7ee1cd0fae00b4cf9dd794416dc520f8023c9b2ada3df865cdd0d2be",
+      "medians": {
+        "commands_per_second": 1.765615313081215,
+        "primary_commands_per_second": 1.765615313081215,
+        "p99_us": 0.563335483440468,
+        "cpu_ns_per_command": 0.7370095440084835,
+        "rss_kib": 1.0040253018976424,
+        "pss_kib": 1.005540166204986
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.765615313081215
+        ],
+        "primary_commands_per_second": [
+          1.765615313081215
+        ],
+        "p99_us": [
+          0.563335483440468
+        ],
+        "cpu_ns_per_command": [
+          0.7370095440084835
+        ],
+        "rss_kib": [
+          1.0040253018976424
+        ],
+        "pss_kib": [
+          1.005540166204986
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-cache-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "67f0348ca51ad17285abe1a737e0c866aec426891df167c611e33e34f3e1ff5e",
+      "medians": {
+        "commands_per_second": 0.7252892561983472,
+        "primary_commands_per_second": 0.7252892561983472,
+        "p99_us": 1.4898989898989898,
+        "cpu_ns_per_command": 0.823397913561848,
+        "rss_kib": 1.0081466395112015,
+        "pss_kib": 1.013022789882294
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.7252892561983472
+        ],
+        "primary_commands_per_second": [
+          0.7252892561983472
+        ],
+        "p99_us": [
+          1.4898989898989898
+        ],
+        "cpu_ns_per_command": [
+          0.823397913561848
+        ],
+        "rss_kib": [
+          1.0081466395112015
+        ],
+        "pss_kib": [
+          1.013022789882294
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-cache-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "cc76bb1ff19f7e64112f80aba62c2338b5dc8034970e892a575ca7253026602c",
+      "medians": {
+        "commands_per_second": 0.9908364661654133,
+        "primary_commands_per_second": 0.9908364661654133,
+        "p99_us": 0.97634691195795,
+        "cpu_ns_per_command": 1.0420674705324482,
+        "rss_kib": 0.9922680412371134,
+        "pss_kib": 0.9901816396661758
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9908364661654133
+        ],
+        "primary_commands_per_second": [
+          0.9908364661654133
+        ],
+        "p99_us": [
+          0.97634691195795
+        ],
+        "cpu_ns_per_command": [
+          1.0420674705324482
+        ],
+        "rss_kib": [
+          0.9922680412371134
+        ],
+        "pss_kib": [
+          0.9901816396661758
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-cache-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "11847d8e480d32105794799859c76716d726635e584ffb283d0328ddeaf1513a",
+      "medians": {
+        "commands_per_second": 1.0585149313962874,
+        "primary_commands_per_second": 1.0585149313962874,
+        "p99_us": 0.9486347751935392,
+        "cpu_ns_per_command": 0.9583681898985674,
+        "rss_kib": 0.9900332225913622,
+        "pss_kib": 0.9970703125
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0585149313962874
+        ],
+        "primary_commands_per_second": [
+          1.0585149313962874
+        ],
+        "p99_us": [
+          0.9486347751935392
+        ],
+        "cpu_ns_per_command": [
+          0.9583681898985674
+        ],
+        "rss_kib": [
+          0.9900332225913622
+        ],
+        "pss_kib": [
+          0.9970703125
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-zero-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "0fa36db68d5356653cb4d8fd557f96f7d4c6feeffe0345ed2bcece801173467c",
+      "medians": {
+        "commands_per_second": 1.0125940074012176,
+        "primary_commands_per_second": 1.0125940074012176,
+        "p99_us": 0.9932232105040236,
+        "cpu_ns_per_command": 1.0682780449706089,
+        "rss_kib": 1.038231780167264,
+        "pss_kib": 1.0572862220363788
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.0125940074012176
+        ],
+        "primary_commands_per_second": [
+          1.0125940074012176
+        ],
+        "p99_us": [
+          0.9932232105040236
+        ],
+        "cpu_ns_per_command": [
+          1.0682780449706089
+        ],
+        "rss_kib": [
+          1.038231780167264
+        ],
+        "pss_kib": [
+          1.0572862220363788
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-zero-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "981c5cacc8c6159994a98fb05160c5ac1212b3fae53a227643cf35b34d7a7eb6",
+      "medians": {
+        "commands_per_second": 0.8138747884940779,
+        "primary_commands_per_second": 0.8138747884940779,
+        "p99_us": 1.31201248049922,
+        "cpu_ns_per_command": 0.9698480807143686,
+        "rss_kib": 0.9992952783650458,
+        "pss_kib": 0.9978969505783386
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.8138747884940779
+        ],
+        "primary_commands_per_second": [
+          0.8138747884940779
+        ],
+        "p99_us": [
+          1.31201248049922
+        ],
+        "cpu_ns_per_command": [
+          0.9698480807143686
+        ],
+        "rss_kib": [
+          0.9992952783650458
+        ],
+        "pss_kib": [
+          0.9978969505783386
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-zero-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "c97c9a3995d15ce820421bf32e658f59b915117c098385166a43fcbdcf95a6c2",
+      "medians": {
+        "commands_per_second": 0.9897066392177046,
+        "primary_commands_per_second": 0.9897066392177046,
+        "p99_us": 1.1922024623803011,
+        "cpu_ns_per_command": 1.0302571860816945,
+        "rss_kib": 0.9980557355800389,
+        "pss_kib": 0.9963126843657817
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9897066392177046
+        ],
+        "primary_commands_per_second": [
+          0.9897066392177046
+        ],
+        "p99_us": [
+          1.1922024623803011
+        ],
+        "cpu_ns_per_command": [
+          1.0302571860816945
+        ],
+        "rss_kib": [
+          0.9980557355800389
+        ],
+        "pss_kib": [
+          0.9963126843657817
+        ]
+      }
+    },
+    {
+      "name": "smoke-topk-zero-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "5ddcce35b9fbcfd1c6b46c7d672f28f187e54924538830fdf3fac52b64e8a10a",
+      "medians": {
+        "commands_per_second": 0.9443840298275593,
+        "primary_commands_per_second": 0.9443840298275593,
+        "p99_us": 1.0609284132535854,
+        "cpu_ns_per_command": 1.044544034766076,
+        "rss_kib": 1.0099272005294506,
+        "pss_kib": 1.003604902667628
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9443840298275593
+        ],
+        "primary_commands_per_second": [
+          0.9443840298275593
+        ],
+        "p99_us": [
+          1.0609284132535854
+        ],
+        "cpu_ns_per_command": [
+          1.044544034766076
+        ],
+        "rss_kib": [
+          1.0099272005294506
+        ],
+        "pss_kib": [
+          1.003604902667628
+        ]
+      }
+    },
+    {
+      "name": "smoke-twa-native-native-hll-cached-dense",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "a745a4caaa99448325958354fa104ba8ea5f805a336c3d817d6198cbde1506b8",
+      "medians": {
+        "commands_per_second": 0.9964422769427568,
+        "primary_commands_per_second": 0.9964422769427568,
+        "p99_us": 1.0052564576403433,
+        "cpu_ns_per_command": 1.009247301909418,
+        "rss_kib": 1.0064743967039436,
+        "pss_kib": 1.0120926419348226
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          0.9964422769427568
+        ],
+        "primary_commands_per_second": [
+          0.9964422769427568
+        ],
+        "p99_us": [
+          1.0052564576403433
+        ],
+        "cpu_ns_per_command": [
+          1.009247301909418
+        ],
+        "rss_kib": [
+          1.0064743967039436
+        ],
+        "pss_kib": [
+          1.0120926419348226
+        ]
+      }
+    },
+    {
+      "name": "smoke-twa-native-native-kv-set",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "3fa9d0a60022277dd6251e785688bf9999ddfb3dfe07d316c79d5a7b7acd0397",
+      "medians": {
+        "commands_per_second": 1.184928340268146,
+        "primary_commands_per_second": 1.184928340268146,
+        "p99_us": 0.9645210339584389,
+        "cpu_ns_per_command": 0.9769395356208891,
+        "rss_kib": 1.0113475177304965,
+        "pss_kib": 1.0037037037037038
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.184928340268146
+        ],
+        "primary_commands_per_second": [
+          1.184928340268146
+        ],
+        "p99_us": [
+          0.9645210339584389
+        ],
+        "cpu_ns_per_command": [
+          0.9769395356208891
+        ],
+        "rss_kib": [
+          1.0113475177304965
+        ],
+        "pss_kib": [
+          1.0037037037037038
+        ]
+      }
+    },
+    {
+      "name": "smoke-twa-native-native-topk-collision-small",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "fd731ad2c0583b7c1422ec2020133fc31238d5ce71de7e2e0e9d3a27f5f5a232",
+      "medians": {
+        "commands_per_second": 1.1580278128950696,
+        "primary_commands_per_second": 1.1580278128950696,
+        "p99_us": 1.0226928895612708,
+        "cpu_ns_per_command": 0.9524989228780698,
+        "rss_kib": 1.0039037085230968,
+        "pss_kib": 0.9985085756897838
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.1580278128950696
+        ],
+        "primary_commands_per_second": [
+          1.1580278128950696
+        ],
+        "p99_us": [
+          1.0226928895612708
+        ],
+        "cpu_ns_per_command": [
+          0.9524989228780698
+        ],
+        "rss_kib": [
+          1.0039037085230968
+        ],
+        "pss_kib": [
+          0.9985085756897838
+        ]
+      }
+    },
+    {
+      "name": "smoke-twa-native-native-ts-upsert-irregular",
+      "rows": 2,
+      "smoke": true,
+      "valid_performance": false,
+      "raw_sha256": "8ec53a10fb26ae86f067006b3e49c0ccaa3c6ada0b68ce303cc4fea4ab038cf4",
+      "medians": {
+        "commands_per_second": 1.093348594683963,
+        "primary_commands_per_second": 1.093348594683963,
+        "p99_us": 0.9189465738488636,
+        "cpu_ns_per_command": 0.9314243252567607,
+        "rss_kib": 1.0033967391304348,
+        "pss_kib": 1.006993006993007
+      },
+      "aa_failed_metrics": [],
+      "ratios": {
+        "commands_per_second": [
+          1.093348594683963
+        ],
+        "primary_commands_per_second": [
+          1.093348594683963
+        ],
+        "p99_us": [
+          0.9189465738488636
+        ],
+        "cpu_ns_per_command": [
+          0.9314243252567607
+        ],
+        "rss_kib": [
+          1.0033967391304348
+        ],
+        "pss_kib": [
+          1.006993006993007
+        ]
+      }
+    }
+  ],
+  "promotions": {
+    "topk-cache": {
+      "eligible_for_service": true,
+      "all_native_cells_valid": true,
+      "no_regression_beyond_tolerance": true,
+      "primary_wins": [
+        "topk-collision-high"
+      ],
+      "accepted": false
+    },
+    "twa": {
+      "eligible_for_service": true,
+      "all_native_cells_valid": true,
+      "no_regression_beyond_tolerance": true,
+      "primary_wins": [
+        "ts-twa-regular",
+        "ts-twa-irregular",
+        "ts-twa-trailing-nan"
+      ],
+      "accepted": false
+    },
+    "gorilla": {
+      "eligible_for_service": false,
+      "all_native_cells_valid": false,
+      "no_regression_beyond_tolerance": false,
+      "primary_wins": [
+        "ts-range-irregular"
+      ],
+      "accepted": false
+    },
+    "capacity": {
+      "eligible_for_service": true,
+      "all_native_cells_valid": true,
+      "no_regression_beyond_tolerance": true,
+      "primary_wins": [
+        "ts-append-irregular"
+      ],
+      "accepted": false
+    },
+    "topk-zero": {
+      "eligible_for_service": false,
+      "all_native_cells_valid": true,
+      "no_regression_beyond_tolerance": false,
+      "primary_wins": [
+        "topk-collision-high"
+      ],
+      "accepted": false
+    },
+    "hll": {
+      "eligible_for_service": true,
+      "all_native_cells_valid": true,
+      "no_regression_beyond_tolerance": true,
+      "primary_wins": [
+        "hll-cached-dense",
+        "hll-cached-sparse"
+      ],
+      "accepted": false
+    }
+  },
+  "limits": [
+    "Original runner ELF files are excluded from this downloaded artifact; the audit verifies recorded hashes and their cross-links, not ELF bytes.",
+    "All observations are from one hosted Native-screen runner. No absolute values or ratios are combined with other runner jobs."
+  ],
+  "raw_rows": 640,
+  "histograms_verified": 640,
+  "stage_directories": 101,
+  "aa_cells": 37,
+  "ab_cells": 36,
+  "smoke_cells": 28,
+  "inconclusive_cells": [
+    {
+      "stage": "aa-native-gorilla-native-memory-ts-upsert-irregular",
+      "reason": "invalid_or_noisy_aa",
+      "failed_metrics": [
+        "p99_us"
+      ]
+    }
+  ],
+  "all_checks_passed": true
+}

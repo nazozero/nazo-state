@@ -1,0 +1,34 @@
+[
+  {
+    "path": "raw/cloud-smoke-48762154898.zip",
+    "run_id": 48762154898,
+    "artifact_id": 16511587106,
+    "bytes": 618368,
+    "sha256": "4c3f46e6a74e679c8847fe69bbbccb1c22c89dcb6c877f83a3b4d47a77c67f12",
+    "preserved": "complete original downloaded ZIP bytes"
+  },
+  {
+    "path": "raw/cloud-hll-full-48764248662.zip",
+    "run_id": 48764248662,
+    "artifact_id": 16512548275,
+    "bytes": 6172384,
+    "sha256": "c349f7a1c2b6d92e1ebb96c0a957a52e0ac4e6373cf2755cf3bcb93b3db3a57c",
+    "preserved": "complete original downloaded ZIP bytes"
+  },
+  {
+    "path": "raw/cloud-native-screen-48764248662.zip",
+    "run_id": 48764248662,
+    "artifact_id": 16514025609,
+    "bytes": 7063602,
+    "sha256": "8d61ebcfdcff0578e3f3cfc572266f97906cc5b16267666cdd6b8428d57b4532",
+    "preserved": "complete original downloaded ZIP bytes"
+  },
+  {
+    "path": "raw/cloud-zero-first-48764248662.zip",
+    "run_id": 48764248662,
+    "artifact_id": 16513646132,
+    "bytes": 805625,
+    "sha256": "5802818578c9bd95a7aaa93dbb0bea9c50ff938b6f311d9b59dae26b4ba9cfcd",
+    "preserved": "complete original downloaded ZIP bytes"
+  }
+]

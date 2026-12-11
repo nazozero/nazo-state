@@ -1,0 +1,288 @@
+{
+  "schema": "pr158.session-g.first-study.offline-verification.v1",
+  "stdlib_only": true,
+  "new_measurements": false,
+  "zip_extraction": false,
+  "verifier_sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741",
+  "verification_passed": true,
+  "limitations": [
+    "Raw ZIP hashes are pinned to the original GitHub Actions artifact digests.",
+    "Source/ELF identities, feature artifacts and their cross-links are checked. Omitted ELF bytes cannot be independently rehashed, and source records do not substitute for unavailable full Git objects.",
+    "The first smoke ZIP omitted its source-manifest and Cargo-root bodies; their original hash records are preserved and explicitly reported as unavailable.",
+    "P50/P99 are nearest-rank upper bounds from stored batch-latency histograms, not unquantized per-command latencies.",
+    "CPU zero in short smoke remains unknown. Smoke is functional evidence only.",
+    "No samples are removed, no noise is subtracted, and no absolute performance is pooled across runners.",
+    "Successful temporary WAL files are omitted. Recorded lengths, final-state checksums and reopen receipts are audited; this is not a power-loss proof.",
+    "Generic reopen controls verify TimeSeries/TopK/KV fixtures. HLL workload reopens are counted separately by actual source identity, never by the word candidate in an A/A role label."
+  ],
+  "input_layout": "raw-subdirectory",
+  "totals": {
+    "cells": 209,
+    "rows": 1216,
+    "histograms_verified": 1216,
+    "smoke_cells": 76,
+    "smoke_rows": 152,
+    "unknown_smoke_metric_medians": 2,
+    "aa_cells": 70,
+    "performance_rows": 1064,
+    "performance_oracle_reopens": 144,
+    "ab_cells": 63
+  },
+  "generic_acknowledged_reopen_controls": 32,
+  "checks_completed": 38986,
+  "original_full_report": {
+    "file": "verification.json.gz",
+    "raw_bytes": 5161034,
+    "raw_sha256": "58b5f6eef6b4b212ea50ec390d5b3d43d40899dc51edac3e0d6619f4eaf955f1",
+    "gzip_bytes": 344417,
+    "gzip_sha256": "9034936b59dd66a34510412e28fbbd3c4fc316b586b8c73b7e4fb55074585337"
+  },
+  "archives": [
+    {
+      "archive": "cloud-smoke-48762154898.zip",
+      "archive_sha256": "4c3f46e6a74e679c8847fe69bbbccb1c22c89dcb6c877f83a3b4d47a77c67f12",
+      "archive_bytes": 618368,
+      "github_run_id": 48762154898,
+      "github_artifact_id": 16511587106,
+      "phase": "smoke",
+      "experiment_status_preserved": "smoke_passed_not_performance",
+      "totals": {
+        "cells": 12,
+        "rows": 24,
+        "histograms_verified": 24,
+        "smoke_cells": 12,
+        "smoke_rows": 24,
+        "unknown_smoke_metric_medians": 0
+      },
+      "missing_ab_due_to_actual_aa": [],
+      "recomputed_native_screening": {},
+      "historical_failure": null,
+      "unavailable_recorded_bodies": [
+        {
+          "member": "source/docs/convergence/source-manifest.json",
+          "record": {
+            "path": "/home/runner/work/_temp/pr158-session-g-study/source/docs/convergence/source-manifest.json",
+            "sha256": "6a1d54176e5c0dafe54a1f416a7f328840af0774af504314906b14889925e89d",
+            "bytes": 414348
+          },
+          "body_available": false
+        },
+        {
+          "member": "source/Cargo.toml",
+          "record": {
+            "path": "/home/runner/work/_temp/pr158-session-g-study/source/Cargo.toml",
+            "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17",
+            "bytes": 3466
+          },
+          "body_available": false
+        },
+        {
+          "member": "source/Cargo.lock",
+          "record": {
+            "path": "/home/runner/work/_temp/pr158-session-g-study/source/Cargo.lock",
+            "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+            "bytes": 37011
+          },
+          "body_available": false
+        }
+      ]
+    },
+    {
+      "archive": "cloud-hll-full-48764248662.zip",
+      "archive_sha256": "c349f7a1c2b6d92e1ebb96c0a957a52e0ac4e6373cf2755cf3bcb93b3db3a57c",
+      "archive_bytes": 6172384,
+      "github_run_id": 48764248662,
+      "github_artifact_id": 16512548275,
+      "phase": "full-hll",
+      "experiment_status_preserved": "study_complete_with_inconclusive_cells",
+      "totals": {
+        "cells": 84,
+        "rows": 528,
+        "histograms_verified": 528,
+        "aa_cells": 33,
+        "performance_rows": 480,
+        "unknown_smoke_metric_medians": 0,
+        "performance_oracle_reopens": 144,
+        "ab_cells": 27,
+        "smoke_cells": 24,
+        "smoke_rows": 48
+      },
+      "missing_ab_due_to_actual_aa": [
+        {
+          "name": "ab-full-hll-commands-write-hll-refresh",
+          "aa_cell": "aa-full-hll-commands-write-hll-refresh",
+          "aa_failed_metrics": [],
+          "all_sample_and_time_gates_met": false,
+          "all_p99_reportable": true
+        },
+        {
+          "name": "ab-full-hll-commands-write-kv-set",
+          "aa_cell": "aa-full-hll-commands-write-kv-set",
+          "aa_failed_metrics": [],
+          "all_sample_and_time_gates_met": false,
+          "all_p99_reportable": true
+        },
+        {
+          "name": "ab-full-hll-native-sync-hll-refresh",
+          "aa_cell": "aa-full-hll-native-sync-hll-refresh",
+          "aa_failed_metrics": [
+            "cpu_ns_per_command"
+          ],
+          "all_sample_and_time_gates_met": true,
+          "all_p99_reportable": true
+        },
+        {
+          "name": "ab-full-hll-native-write-hll-refresh",
+          "aa_cell": "aa-full-hll-native-write-hll-refresh",
+          "aa_failed_metrics": [],
+          "all_sample_and_time_gates_met": false,
+          "all_p99_reportable": true
+        },
+        {
+          "name": "ab-full-hll-native-write-kv-set",
+          "aa_cell": "aa-full-hll-native-write-kv-set",
+          "aa_failed_metrics": [],
+          "all_sample_and_time_gates_met": false,
+          "all_p99_reportable": true
+        },
+        {
+          "name": "ab-full-hll-tcp-write-hll-refresh",
+          "aa_cell": "aa-full-hll-tcp-write-hll-refresh",
+          "aa_failed_metrics": [],
+          "all_sample_and_time_gates_met": false,
+          "all_p99_reportable": true
+        }
+      ],
+      "recomputed_native_screening": {},
+      "historical_failure": null,
+      "unavailable_recorded_bodies": []
+    },
+    {
+      "archive": "cloud-native-screen-48764248662.zip",
+      "archive_sha256": "8d61ebcfdcff0578e3f3cfc572266f97906cc5b16267666cdd6b8428d57b4532",
+      "archive_bytes": 7063602,
+      "github_run_id": 48764248662,
+      "github_artifact_id": 16514025609,
+      "phase": "native-screen",
+      "experiment_status_preserved": "study_complete_with_inconclusive_cells",
+      "totals": {
+        "cells": 101,
+        "rows": 640,
+        "histograms_verified": 640,
+        "aa_cells": 37,
+        "performance_rows": 584,
+        "unknown_smoke_metric_medians": 0,
+        "ab_cells": 36,
+        "smoke_cells": 28,
+        "smoke_rows": 56
+      },
+      "missing_ab_due_to_actual_aa": [
+        {
+          "name": "ab-native-gorilla-native-memory-ts-upsert-irregular",
+          "aa_cell": "aa-native-gorilla-native-memory-ts-upsert-irregular",
+          "aa_failed_metrics": [
+            "p99_us"
+          ],
+          "all_sample_and_time_gates_met": true,
+          "all_p99_reportable": true
+        }
+      ],
+      "recomputed_native_screening": {
+        "topk-cache": {
+          "eligible_for_service": true,
+          "all_native_cells_valid": true,
+          "no_regression_beyond_tolerance": true,
+          "primary_wins": [
+            "topk-collision-high"
+          ],
+          "accepted": false
+        },
+        "twa": {
+          "eligible_for_service": true,
+          "all_native_cells_valid": true,
+          "no_regression_beyond_tolerance": true,
+          "primary_wins": [
+            "ts-twa-regular",
+            "ts-twa-irregular",
+            "ts-twa-trailing-nan"
+          ],
+          "accepted": false
+        },
+        "gorilla": {
+          "eligible_for_service": false,
+          "all_native_cells_valid": false,
+          "no_regression_beyond_tolerance": false,
+          "primary_wins": [
+            "ts-range-irregular"
+          ],
+          "accepted": false
+        },
+        "capacity": {
+          "eligible_for_service": true,
+          "all_native_cells_valid": true,
+          "no_regression_beyond_tolerance": true,
+          "primary_wins": [
+            "ts-append-irregular"
+          ],
+          "accepted": false
+        },
+        "topk-zero": {
+          "eligible_for_service": false,
+          "all_native_cells_valid": true,
+          "no_regression_beyond_tolerance": false,
+          "primary_wins": [
+            "topk-collision-high"
+          ],
+          "accepted": false
+        },
+        "hll": {
+          "eligible_for_service": true,
+          "all_native_cells_valid": true,
+          "no_regression_beyond_tolerance": true,
+          "primary_wins": [
+            "hll-cached-dense",
+            "hll-cached-sparse"
+          ],
+          "accepted": false
+        }
+      },
+      "historical_failure": null,
+      "unavailable_recorded_bodies": []
+    },
+    {
+      "archive": "cloud-zero-first-48764248662.zip",
+      "archive_sha256": "5802818578c9bd95a7aaa93dbb0bea9c50ff938b6f311d9b59dae26b4ba9cfcd",
+      "archive_bytes": 805625,
+      "github_run_id": 48764248662,
+      "github_artifact_id": 16513646132,
+      "phase": "full-topk-zero",
+      "experiment_status_preserved": "failed_preserved",
+      "totals": {
+        "cells": 12,
+        "rows": 24,
+        "histograms_verified": 24,
+        "smoke_cells": 12,
+        "smoke_rows": 24,
+        "unknown_smoke_metric_medians": 2
+      },
+      "missing_ab_due_to_actual_aa": [],
+      "recomputed_native_screening": {},
+      "historical_failure": {
+        "type": "harness_summary_zero_denominator",
+        "original_stderr_member": "commands/028-smoke-control-topk-cache-tcp-kv-set/stderr",
+        "original_stderr_sha256": "0f4f5dfa560616f1bc6c93fed2972a19746bf75b62e10040c079a5d2b6b953b2",
+        "both_actual_cpu_ns_per_command": [
+          0,
+          0
+        ],
+        "recomputed_cpu_ratio": null,
+        "full_zero_candidate_built": false,
+        "full_zero_candidate_measured": false,
+        "scope": "This failed full-topk-zero job only; the separate Native-screen ZIP did execute TopK-zero.",
+        "is_performance_counterexample": false,
+        "not_relabelled_as_product_failure": true
+      },
+      "unavailable_recorded_bodies": []
+    }
+  ]
+}

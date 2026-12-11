@@ -1,0 +1,29 @@
+{
+  "schema": "nazo-session-g-ci-review-v1",
+  "head": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+  "run_id": 48764415406,
+  "job_id": 149912332120,
+  "conclusion": "success",
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48764415406",
+  "raw_log": "c7b15a78-release-correctness.log.gz",
+  "raw_log_bytes": 121259,
+  "raw_log_sha256": "10d43ffb1df21232fa53e3d5958934ead5c4b52064a68275a1a8d6ad6c475a15",
+  "compressed_bytes": 16557,
+  "compressed_sha256": "81507876d1f61fafc415a53b99911d9a61445554ef30ca14642f96c46836a5a5",
+  "passed_steps": [
+    "default ThinLTO release",
+    "27 Linux admission controls",
+    "grouped WAL prefix/publication faults",
+    "Memory/default-sync/Sync/Write/reopen contracts",
+    "directory-sync failure/retry",
+    "bounded durable WAL batch faults"
+  ],
+  "scope": "Existing release correctness gates; no native TS runtime-test or performance inference from this job",
+  "selected_exact_log_lines": [
+    "2026-12-11T10:46:55.7152113Z     Finished `release` profile [optimized + debuginfo] target(s) in 5m 56s",
+    "2026-12-11T10:46:57.1441195Z passed 27 Linux admission controls",
+    "2026-12-11T10:47:11.1189338Z [{\"mode\": \"memory\", \"passed\": true, \"pipeline_increments\": 64, \"slow_peer_reads\": 256, \"reopened\": false}, {\"mode\": \"default-sync\", \"passed\": true, \"pipeline_increments\": 64, \"slow_peer_reads\": 256, \"reopened\": true}, {\"mode\": \"sync\", \"passed\": true, \"pipeline_increments\": 64, \"slow_peer_reads\": 256, \"reopened\": true}, {\"mode\": \"write\", \"passed\": true, \"pipeline_increments\": 64, \"slow_peer_reads\": 256, \"reopened\": true}, {\"mode\": \"write-sync-fault\", \"passed\": true, \"published_before_failure\": true, \"pipeline_suffix_suppressed\": true, \"other_connection_frozen\": true}]",
+    "2026-12-11T10:47:40.4337096Z {\"passed\": true, \"receipt\": \"target/directory-sync.json\", \"error\": null}"
+  ],
+  "checkout_sha_found_in_raw_log": true
+}

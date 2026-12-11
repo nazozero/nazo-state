@@ -1,0 +1,28 @@
+{
+  "file": "/workspace/scratch/82f6a664f763/validation/hll-checkpoint-20261211/job-149893936861.log",
+  "bytes": 340750,
+  "sha256": "a726218626e6a0ccc547a6ea7e77fa9305c402d53b1a383674301cae4388bc9b",
+  "hll_test_lines": [
+    "2026-12-11T09:58:37.1130606Z test native::hyperloglog::tests::valid_cache_never_hides_sparse_corruption ... ok",
+    "2026-12-11T09:58:37.1160663Z test native::hyperloglog::tests::wrong_header_errors_keep_their_priority_over_sparse_corruption ... ok",
+    "2026-12-11T09:58:37.2587118Z test native::hyperloglog::tests::cached_count_matches_parent_for_every_sparse_opcode ... ok",
+    "2026-12-11T09:58:37.2685435Z test native::hyperloglog::tests::cached_count_matches_parent_for_noncanonical_encodings_and_cache_bits ... ok",
+    "2026-12-11T09:58:58.2652514Z test native::hyperloglog::tests::cached_count_keeps_wal_bytes_and_deadlines_across_write_sync_reopen ... ok",
+    "2026-12-11T09:58:58.3030976Z test native::hyperloglog::tests::valid_cache_never_hides_sparse_corruption ... ok",
+    "2026-12-11T09:58:58.3040374Z test native::hyperloglog::tests::wrong_header_errors_keep_their_priority_over_sparse_corruption ... ok",
+    "2026-12-11T09:58:58.4422126Z test native::hyperloglog::tests::cached_count_matches_parent_for_every_sparse_opcode ... ok",
+    "2026-12-11T09:58:58.4816851Z test native::hyperloglog::tests::cached_count_matches_parent_for_noncanonical_encodings_and_cache_bits ... ok",
+    "2026-12-11T10:01:51.7891553Z test native::hyperloglog::tests::cached_count_keeps_wal_bytes_and_deadlines_across_write_sync_reopen ... ok",
+    "2026-12-11T10:01:51.8893165Z test native::hyperloglog::tests::valid_cache_never_hides_sparse_corruption ... ok",
+    "2026-12-11T10:01:51.8904017Z test native::hyperloglog::tests::wrong_header_errors_keep_their_priority_over_sparse_corruption ... ok",
+    "2026-12-11T10:01:51.9445292Z test native::hyperloglog::tests::cached_count_matches_parent_for_every_sparse_opcode ... ok",
+    "2026-12-11T10:01:52.0696707Z test native::hyperloglog::tests::cached_count_matches_parent_for_noncanonical_encodings_and_cache_bits ... ok"
+  ],
+  "hll_test_occurrences": {
+    "native::hyperloglog::tests::valid_cache_never_hides_sparse_corruption": 3,
+    "native::hyperloglog::tests::wrong_header_errors_keep_their_priority_over_sparse_corruption": 3,
+    "native::hyperloglog::tests::cached_count_matches_parent_for_every_sparse_opcode": 3,
+    "native::hyperloglog::tests::cached_count_matches_parent_for_noncanonical_encodings_and_cache_bits": 3,
+    "native::hyperloglog::tests::cached_count_keeps_wal_bytes_and_deadlines_across_write_sync_reopen": 2
+  }
+}

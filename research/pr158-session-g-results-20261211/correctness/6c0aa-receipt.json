@@ -1,0 +1,61 @@
+{
+  "head": "6c0aa34c0ed7489238df22d11506977bd21dfceb",
+  "run_id": 48756580911,
+  "jobs": [
+    {
+      "id": 149885612886,
+      "conclusion": "success",
+      "raw_bytes": 328543,
+      "raw_sha256": "c75b0c4649d2eb2d60271feeb3cd3395fdc248fdecdecab72309cd75dbe5b2c1",
+      "gzip": "6c0aa-correctness.log.gz",
+      "gzip_sha256": "e4f07917c6d6a3660ad1508fb7bfd9e63edd7e431d27ed59e3efbd4b5e408d85",
+      "g_tests": [
+        "2026-12-11T09:43:31.4470384Z test native::probabilistic::topk::tests::decay_cache_preserves_counter_wrap_and_zero_increment ... ok",
+        "2026-12-11T09:43:31.4918859Z test native::probabilistic::topk::tests::positive_subnormal_probability_preserves_zero_draw_success ... ok",
+        "2026-12-11T09:43:31.4920217Z test native::probabilistic::topk::tests::probability_one_maximum_amount_preserves_first_hit ... ok",
+        "2026-12-11T09:43:31.4922931Z test native::probabilistic::topk::tests::zero_probability_maximum_amount_preserves_mathematical_state ... ok",
+        "2026-12-11T09:43:31.4925387Z test native::probabilistic::topk::tests::zero_probability_preserves_mixed_row_rng_order ... ok",
+        "2026-12-11T09:43:31.5390653Z test native::probabilistic::topk::tests::decay_cache_preserves_seeded_state_and_evictions ... ok",
+        "2026-12-11T09:43:31.5392895Z test native::probabilistic::topk::tests::decay_cache_preserves_large_increment_rng_continuation ... ok",
+        "2026-12-11T09:43:31.5708728Z test native::timeseries::aggregate::tests::time_weighted_stream_keeps_boundary_interpolation_and_empty_buckets ... ok",
+        "2026-12-11T09:43:31.5800503Z test native::timeseries::aggregate::tests::time_weighted_stream_matches_materialized_random_finite_segments ... ok",
+        "2026-12-11T09:43:31.5830366Z test native::timeseries::capacity_tests::capacity_planning_keeps_existing_count_errors_and_header_encoding ... ok",
+        "2026-12-11T09:43:31.5861967Z test native::timeseries::capacity_tests::encoded_capacity_uses_initialized_chunks_including_imported_tails ... ok",
+        "2026-12-11T09:43:31.5862796Z test native::timeseries::chunk::tests::compressed_fields_keep_extreme_timestamp_and_float_bits ... ok",
+        "2026-12-11T09:43:31.5863556Z test native::timeseries::chunk::tests::rejected_fields_preserve_cursor_and_zero_width_is_empty ... ok",
+        "2026-12-11T09:43:31.5864494Z test native::timeseries::capacity_tests::encoded_capacity_covers_labels_rules_and_source_states ... ok",
+        "2026-12-11T09:43:31.5865255Z test native::timeseries::chunk::tests::reordered_upserts_keep_native_sample_bits ... ok",
+        "2026-12-11T09:43:31.5870483Z test native::timeseries::aggregate::tests::time_weighted_stream_preserves_ieee_bits_and_large_timestamps ... ok",
+        "2026-12-11T09:43:31.6190397Z test native::timeseries::chunk::tests::word_fields_match_byte_oracle_with_short_tails_and_padding ... ok",
+        "2026-12-11T09:43:31.7239321Z test native::probabilistic::topk::tests::zero_probability_preserves_scalar_streams_and_rng_wrap ... ok",
+        "2026-12-11T09:46:17.4310553Z test native::probabilistic::topk::tests::decay_cache_preserves_counter_wrap_and_zero_increment ... ok",
+        "2026-12-11T09:46:17.4581289Z test native::probabilistic::topk::tests::positive_subnormal_probability_preserves_zero_draw_success ... ok",
+        "2026-12-11T09:46:17.4583464Z test native::probabilistic::topk::tests::probability_one_maximum_amount_preserves_first_hit ... ok",
+        "2026-12-11T09:46:17.4585867Z test native::probabilistic::topk::tests::zero_probability_maximum_amount_preserves_mathematical_state ... ok",
+        "2026-12-11T09:46:17.4588119Z test native::probabilistic::topk::tests::zero_probability_preserves_mixed_row_rng_order ... ok",
+        "2026-12-11T09:46:17.4932454Z test native::probabilistic::topk::tests::decay_cache_preserves_seeded_state_and_evictions ... ok",
+        "2026-12-11T09:46:17.5319535Z test native::probabilistic::topk::tests::decay_cache_preserves_large_increment_rng_continuation ... ok",
+        "2026-12-11T09:46:17.7111229Z test native::probabilistic::topk::tests::zero_probability_preserves_scalar_streams_and_rng_wrap ... ok",
+        "2026-12-11T09:46:17.7130169Z test native::timeseries::aggregate::tests::time_weighted_stream_keeps_boundary_interpolation_and_empty_buckets ... ok",
+        "2026-12-11T09:46:17.7171025Z test native::timeseries::aggregate::tests::time_weighted_stream_matches_materialized_random_finite_segments ... ok",
+        "2026-12-11T09:46:17.7173471Z test native::timeseries::capacity_tests::capacity_planning_keeps_existing_count_errors_and_header_encoding ... ok",
+        "2026-12-11T09:46:17.7185123Z test native::timeseries::capacity_tests::encoded_capacity_covers_labels_rules_and_source_states ... ok",
+        "2026-12-11T09:46:17.7200403Z test native::timeseries::capacity_tests::encoded_capacity_uses_initialized_chunks_including_imported_tails ... ok",
+        "2026-12-11T09:46:17.7203069Z test native::timeseries::chunk::tests::compressed_fields_keep_extreme_timestamp_and_float_bits ... ok",
+        "2026-12-11T09:46:17.7203584Z test native::timeseries::chunk::tests::rejected_fields_preserve_cursor_and_zero_width_is_empty ... ok",
+        "2026-12-11T09:46:17.7246027Z test native::timeseries::chunk::tests::reordered_upserts_keep_native_sample_bits ... ok",
+        "2026-12-11T09:46:17.7256346Z test native::timeseries::aggregate::tests::time_weighted_stream_preserves_ieee_bits_and_large_timestamps ... ok",
+        "2026-12-11T09:46:17.7608700Z test native::timeseries::chunk::tests::word_fields_match_byte_oracle_with_short_tails_and_padding ... ok"
+      ]
+    },
+    {
+      "id": 149885613088,
+      "conclusion": "success",
+      "raw_bytes": 118976,
+      "raw_sha256": "5db8c3783ff3c46ba94e0c549ff8bc4def338e661d2c77d126a5b454a4cdaf7a",
+      "gzip": "6c0aa-release.log.gz",
+      "gzip_sha256": "81ae885aa562dac8a33d08b3508e9db9c8457f258fa7e7268e2472ff228482d7",
+      "g_tests": []
+    }
+  ]
+}

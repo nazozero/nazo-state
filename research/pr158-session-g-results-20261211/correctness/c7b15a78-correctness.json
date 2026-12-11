@@ -1,0 +1,75 @@
+{
+  "schema": "nazo-session-g-native-ts-ci-v1",
+  "head": "c7b15a78da72346f3a70eeaec6bd81065baa7faa",
+  "tree": "2e9bc333f5fd64d83222e3e6b6f33e0c6ce37443",
+  "source_manifest_sha256": "206457edbabe45124ebed6b75c820bd7cb3b862d5bdf8d5a1225a301de770f41",
+  "run_id": 48764415406,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48764415406",
+  "job_id": 149912331680,
+  "job": "correctness",
+  "conclusion": "success",
+  "server_lib_result": "143 passed; 0 failed; 1 existing ignored",
+  "protocol_related_named_tests": [
+    "2026-12-11T10:44:08.8109169Z test cluster::pending_tests::checked_timeseries_topology_observes_shared_and_private_save_failure ... ok",
+    "2026-12-11T10:44:08.8508647Z test cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace ... ok",
+    "2026-12-11T10:44:08.8818503Z test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... ok",
+    "2026-12-11T10:44:08.9238813Z test cluster::pending_tests::shared_configuration_rename_failure_fences_routing ... ok",
+    "2026-12-11T10:44:08.9318646Z test commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting ... ok",
+    "2026-12-11T10:44:08.9415425Z test commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle ... ok",
+    "2026-12-11T10:44:09.3670734Z test timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks ... ok",
+    "2026-12-11T10:44:09.3672656Z test timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax ... ok",
+    "2026-12-11T10:44:09.3673680Z test timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits ... ok",
+    "2026-12-11T10:44:09.3675811Z test timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget ... ok",
+    "2026-12-11T10:44:09.3676757Z test transaction::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan ... ok",
+    "2026-12-11T10:44:09.3702463Z test timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants ... ok",
+    "2026-12-11T10:44:09.3793583Z test timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit ... ok",
+    "2026-12-11T10:44:12.0725156Z test protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases ... ok"
+  ],
+  "protocol_related_distinct_names": 14,
+  "scope_of_names": "10 G new tests, one inherited F checked topology test, and three existing F failure fixtures extended with actual TS assertions; do not call all 14 independently new G tests.",
+  "timeseries_capability_executions": [
+    "2026-12-11T10:44:10.3763280Z test timeseries_capability_applies_to_embedded_command_and_request_on_every_store ... ok",
+    "2026-12-11T10:44:11.9818961Z test protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi ... ok",
+    "2026-12-11T10:44:12.1026131Z test protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module ... ok",
+    "2026-12-11T10:47:11.1265820Z test timeseries_capability_applies_to_embedded_command_and_request_on_every_store ... ok",
+    "2026-12-11T10:47:11.1411049Z test protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry ... ok",
+    "2026-12-11T10:47:11.1922772Z test protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module ... ok",
+    "2026-12-11T10:49:00.8372252Z test timeseries_capability_applies_to_embedded_command_and_request_on_every_store ... ok",
+    "2026-12-11T10:49:01.3334866Z test protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry ... ok",
+    "2026-12-11T10:49:01.3836680Z test protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module ... ok"
+  ],
+  "raw_log": "c7b15a78-correctness.log.gz",
+  "raw_log_bytes": 343352,
+  "raw_log_sha256": "972c6e814d8a788a46d91c8df1e1e0301c9c26dd35ec10cc080036a729d3f387",
+  "compressed_bytes": 71614,
+  "compressed_sha256": "0618a0c0ddb39214e848996a22950deb8bea57d4b5f90148b208c08e8fe49d91",
+  "passed_steps": [
+    "Check frozen source identity",
+    "Audit pure Rust product dependencies",
+    "Run cargo +1.100.0 fmt --all -- --check",
+    "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+    "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+    "Run cargo +1.100.0 test --workspace --all-features --locked",
+    "Check the disabled Sentinel capability on real TCP connections",
+    "Check the disabled Vector capability on TCP and embedded commands",
+    "Check the disabled TimeSeries capability on TCP and embedded commands",
+    "Check the disabled Probabilistic capability on TCP and embedded commands",
+    "Check the combined reduced capability boundary",
+    "Check acceptance tools"
+  ],
+  "skipped_jobs": [
+    "native-service",
+    "optimized-correctness"
+  ],
+  "limits": [
+    "No Native TS performance claim.",
+    "Known inherited fd4f648f unchanged SAVECONFIG fence counterexample requires F production followup before final integration.",
+    "The remote legacy Lua execution remains cooperatively/transport bounded, not strictly remotely cancellable."
+  ],
+  "predecessor_failures": {
+    "1767b79b": "clippy chunks_exact_to_as_chunks; fixed f0ba1b4a",
+    "f0ba1b4a": "two fixture initializations used bare UNCOMPRESSED; corrected ENCODING syntax in c7b15a78"
+  },
+  "checkout_sha_found_in_raw_log": true
+}

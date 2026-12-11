@@ -1,0 +1,192 @@
+{
+  "kind": "saved-plan-identities",
+  "new_measurements": false,
+  "all_exact": true,
+  "cells": [
+    {
+      "cell": "aa-native-topk-cache-native-memory-topk-collision-high",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-cache-native-memory-topk-collision-small",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-cache-native-memory-topk-matched",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-cache-native-memory-topk-decay-one",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-cache-native-memory-kv-get",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-cache-native-memory-kv-set",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-ts-twa-regular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-ts-twa-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-ts-twa-trailing-nan",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-ts-range-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-kv-get",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-twa-native-memory-kv-set",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-ts-range-regular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-ts-range-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-ts-upsert-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-ts-append-regular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-kv-get",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-gorilla-native-memory-kv-set",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-ts-upsert-regular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-ts-upsert-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-ts-append-irregular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-ts-range-regular",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-kv-get",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-capacity-native-memory-kv-set",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-topk-collision-high",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-topk-collision-small",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-topk-matched",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-topk-decay-one",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-kv-get",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-topk-zero-native-memory-kv-set",
+      "both_arms_exact_control": "topk-cache",
+      "sha256": "b921f9db570bcd23d9465d30aee507359f759bb640bbd99b29eb1d900673282c"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-hll-cached-dense",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-hll-cached-sparse",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-hll-refresh",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-hll-pfadd-existing",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-hll-missing",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-kv-get",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    },
+    {
+      "cell": "aa-native-hll-native-memory-kv-set",
+      "both_arms_exact_control": "baseline",
+      "sha256": "f5ccfbf56f4d482c60f395ac19c35738f36000c5d98c36f7a8126f1663f3e032"
+    }
+  ]
+}
