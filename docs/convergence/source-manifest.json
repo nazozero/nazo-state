@@ -9046,8 +9046,8 @@
       "sha256": "09b2c6a0ea4c22dc05e28727571b97da91be5b791be9cb6b1a1b9fa392916ece"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 53159,
-      "sha256": "a52ec939d58b30d7898823336c55b3306cebddd63150aea76366f945d49b78b1"
+      "bytes": 54616,
+      "sha256": "fe08ed3bda9ad0879aa5f1fd0e76980ad55c32a7ad381686444eb22eafd56ed0"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9222,
@@ -9062,8 +9062,8 @@
       "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
     },
     "src/byte_memory/signals.rs": {
-      "bytes": 2320,
-      "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+      "bytes": 2427,
+      "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
     },
     "src/byte_memory/singleton_routing_tests.rs": {
       "bytes": 8974,
@@ -9074,8 +9074,8 @@
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 58829,
-      "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+      "bytes": 59574,
+      "sha256": "3ce88643aa0be2e067b1295686f5a8612e3ecdc43d98437b519613ccbae2613f"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 51439,
@@ -9102,8 +9102,8 @@
       "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
     },
     "src/byte_memory/watch.rs": {
-      "bytes": 11824,
-      "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+      "bytes": 12227,
+      "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
     },
     "src/clock.rs": {
       "bytes": 4900,
@@ -9310,8 +9310,8 @@
       "sha256": "108fbc05ee5b1b4269a1d063814d934263b6c3657a6a8a704431b81927391a0a"
     },
     "src/native/mod.rs": {
-      "bytes": 54545,
-      "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      "bytes": 54525,
+      "sha256": "df355a237fe17bde469613af03e0d05e842a4a1fdfae5be6af7d46beb23974cc"
     },
     "src/native/number.rs": {
       "bytes": 15621,

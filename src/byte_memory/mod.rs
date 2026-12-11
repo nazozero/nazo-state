@@ -1046,9 +1046,35 @@ impl ByteStore {
     pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         if let [(key, value)] = entries {
             #[cfg(feature = "search")]
-            return crate::native::search::order::borrowed_update(self, key, |_| {
-                (Change::set(*value), ())
-            });
+            {
+                let generation = self.search.generation();
+                // Plain bytes cannot contain native field or stream expiry.
+                // Encoded representations retain their original interpretation
+                // path, including its single subexpiry classification.
+                // Reserved document attachments also publish moved bindings,
+                // including when their physical row precedes the catalog.
+                if generation == 0
+                    && !Self::search_metadata_key(key)
+                    && value.first() != Some(&crate::native::ESC)
+                {
+                    let (hash, shard) = self.write_route(key);
+                    let mut table = self.shards[shard].table.write();
+                    // Schema publication takes the source guard. Recheck the
+                    // never-activated state under this actual write guard.
+                    if self.search.generation() == 0 {
+                        let old = table.replace_unindexed(&self.hash, hash, key, value);
+                        drop(table);
+                        drop(old);
+                        return Ok(());
+                    }
+                }
+                // Preserve the original indexed admission path and its own
+                // generation observation. It rechecks publication under the
+                // source guard before invoking the edit callback.
+                return crate::native::search::order::borrowed_update(self, key, |_| {
+                    (Change::set(*value), ())
+                });
+            }
             #[cfg(not(feature = "search"))]
             {
                 self.set(key, value);
