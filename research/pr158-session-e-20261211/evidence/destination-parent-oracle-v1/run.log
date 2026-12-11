@@ -1,0 +1,20 @@
+
+running 2 tests
+test destination_replacement_retires_hash_and_json_postings_with_source_write ... 
+thread 'destination_replacement_retires_hash_and_json_postings_with_source_write' (7) panicked at /workspace/scratch/8723926469fb/nazo-state-e-destination/crates/nazo-state-server/tests/search_destination_admission.rs:301:13:
+Hash/msetex-xx-duplicates/staged=false: destination changed but committed document projection remained
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test staged_destination_replacement_retires_hash_and_json_postings_with_source_write ... 
+thread 'staged_destination_replacement_retires_hash_and_json_postings_with_source_write' (8) panicked at /workspace/scratch/8723926469fb/nazo-state-e-destination/crates/nazo-state-server/tests/search_destination_admission.rs:301:13:
+Hash/msetex-xx-duplicates/staged=true: destination changed but committed document projection remained
+FAILED
+
+failures:
+
+failures:
+    destination_replacement_retires_hash_and_json_postings_with_source_write
+    staged_destination_replacement_retires_hash_and_json_postings_with_source_write
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

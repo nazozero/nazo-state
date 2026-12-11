@@ -1,0 +1,60 @@
+{
+  "observed_at": "2026-12-11T09:55:31Z",
+  "scope": "Remote GitHub Actions; exact step conclusions retrieved; no performance assertion",
+  "runs": [
+    {
+      "candidate": "knn",
+      "commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+      "run_id": 48754275595,
+      "correctness": "success",
+      "release-correctness": "success",
+      "optimized-correctness": "skipped",
+      "native-service": "skipped"
+    },
+    {
+      "candidate": "json",
+      "commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+      "run_id": 48754325995,
+      "correctness": "success",
+      "release-correctness": "success",
+      "optimized-correctness": "skipped",
+      "native-service": "skipped"
+    },
+    {
+      "candidate": "vector",
+      "commit": "6b5c298a979587d078bf95f0b7fe62221c20964a",
+      "run_id": 48754376238,
+      "correctness": "success",
+      "release-correctness": "success",
+      "optimized-correctness": "skipped",
+      "native-service": "skipped"
+    },
+    {
+      "candidate": "refresh",
+      "commit": "82be0d914b1e0bc52fde85115092fc92d6e21d09",
+      "run_id": 48756614715,
+      "correctness": "success",
+      "release-correctness": "success",
+      "optimized-correctness": "skipped",
+      "native-service": "skipped"
+    },
+    {
+      "candidate": "destination-initial",
+      "commit": "efe51128e419a4df3b54fec5dadbac5fa79f9e8a",
+      "run_id": 48756652208,
+      "correctness": "failure",
+      "failure_step": "clippy",
+      "failure": "test type_complexity",
+      "release-correctness": "success"
+    },
+    {
+      "candidate": "closure-initial",
+      "commit": "4bbacc6e294717ec9da29e5f5210343c78e534bd",
+      "run_id": 48756792146,
+      "correctness": "failure",
+      "failure_step": "clippy",
+      "failure": "dead code + let_and_return",
+      "release-correctness": "success"
+    }
+  ]
+}

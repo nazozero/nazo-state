@@ -1,0 +1,81 @@
+{
+  "started_at": "2026-12-11T09:19:12.609896+00:00",
+  "tree": "/workspace/scratch/8723926469fb/nazo-state-e",
+  "head": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "source": {
+    "src/native/search.rs": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447",
+    "src/native/json.rs": "e2306b29a2c2bf21557dc64932a020d66d82a9b5fe433e8e04a3f0595082d320",
+    "src/native/vector.rs": "a34e47e9d715401302addae2a92cc45e59f0f01b270a651b6fd2a83fd8759723",
+    "src/native/search/vector_selection_tests.rs": "2bcedaad84bb3b33c3aa129be5845a04b72b3c3d678d1b23d5032860d95cb0e1",
+    "src/native/json/selection_tests.rs": "1c690489c80cc56d71f657e3c1a2f93f76a175c6fcfd73e16ad13ad1ba1d84c9"
+  },
+  "environment": {
+    "PATH": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/override:/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin:/opt/codex/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/agent/.local/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/fallback",
+    "CARGO_HOME": "/workspace/scratch/8723926469fb/cargo",
+    "CARGO_TARGET_DIR": "/workspace/scratch/8723926469fb/target-base",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_PROFILE_DEV_DEBUG": "0"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "tests": [
+    {
+      "filter": "native::json",
+      "command": [
+        "/workspace/scratch/8723926469fb/validation/candidate-core-v1/core-tests",
+        "native::json",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:19:47.784985+00:00",
+      "finished_at": "2026-12-11T09:19:49.650527+00:00",
+      "exit_code": 0,
+      "log_sha256": "594985cb75cb8c31288ea009e4b14c42f3ae387de371533170e8d19e094b143f"
+    },
+    {
+      "filter": "native::search",
+      "command": [
+        "/workspace/scratch/8723926469fb/validation/candidate-core-v1/core-tests",
+        "native::search",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:19:49.662183+00:00",
+      "finished_at": "2026-12-11T09:19:51.761229+00:00",
+      "exit_code": 0,
+      "log_sha256": "8f11ec9c56546f1bbe668ef7437826086ba320fcda09c796a4f0102645ef80f2"
+    },
+    {
+      "filter": "native::vector",
+      "command": [
+        "/workspace/scratch/8723926469fb/validation/candidate-core-v1/core-tests",
+        "native::vector",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:19:51.771045+00:00",
+      "finished_at": "2026-12-11T09:19:51.838757+00:00",
+      "exit_code": 0,
+      "log_sha256": "ccac43f156c52dcc72c9c88b365ddd6ee6b1a7ea67c1598744591427d996ce27"
+    }
+  ],
+  "build_command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "test",
+    "--manifest-path",
+    "/workspace/scratch/8723926469fb/nazo-state-e/Cargo.toml",
+    "-p",
+    "nazo-state",
+    "--all-features",
+    "--lib",
+    "--no-run",
+    "--locked",
+    "--offline",
+    "--message-format=json"
+  ],
+  "build_exit_code": 0,
+  "build_finished_at": "2026-12-11T09:19:47.695539+00:00",
+  "executable": {
+    "original": "/workspace/scratch/8723926469fb/target-base/debug/build/nazo-state/ddd8269e388448de/out/nazo_state-ddd8269e388448de",
+    "saved": "/workspace/scratch/8723926469fb/validation/candidate-core-v1/core-tests",
+    "sha256": "7ad498a49f4490c695ec61c9b9d84f058e8802c1fd01817925d8769953d1764b"
+  },
+  "finished_at": "2026-12-11T09:19:51.839398+00:00",
+  "passed": true
+}

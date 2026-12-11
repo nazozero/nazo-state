@@ -1,0 +1,54 @@
+
+running 49 tests
+test native::search::geometry::tests::circular_bounds_do_not_change_results_with_tree_layout ... ok
+test native::search::geometry::tests::malformed_geometry_keeps_document_and_replaces_old_spatial_revision ... ok
+test native::search::geometry::tests::strict_boundary_holes_and_empty_geometry_are_deterministic ... ok
+test native::search::graph::tests::both_graphs_train_replace_vectors_and_repair_deleted_nodes ... ok
+test native::search::graph::tests::hnsw_preserves_float64_distances_and_logical_tie_order ... ok
+test native::search::graph::tests::multivector_document_is_ranked_once_and_all_points_are_recycled ... ok
+test native::search::json_vector_path_validates_and_charges_every_non_null_row ... ok
+test native::search::order::tests::catalog_publication_order_cannot_hide_a_moved_binding ... ok
+test native::search::order::tests::database_exchange_preserves_document_ids_without_reindexing ... ok
+test native::search::order::tests::duplicate_names_and_moved_outside_bindings_survive_reopen ... ok
+test native::search::order::tests::indexed_expired_misses_commit_the_source_and_postings_together ... ok
+test native::search::order::tests::indexed_expired_source_beyond_the_mask_is_observed_without_truncation ... ok
+test native::search::order::tests::indexed_expiry_observation_never_reclaims_declared_metadata_or_rejected_edits ... ok
+test native::search::order::tests::initial_scan_uses_db_zero_and_swap_moves_attachments ... ok
+test native::search::order::tests::legacy_escaped_names_migrate_with_mutations_and_reopen ... ok
+test native::search::order::tests::moving_retires_only_the_source_posting_and_recovery_keeps_the_destination_unindexed ... ok
+test native::search::order::tests::non_document_deques_keep_delta_publication_under_matching_document_prefixes ... ok
+test native::search::order::tests::permanent_puts_and_bulk_replacements_commit_document_metadata ... ok
+test native::search::order::tests::phonetic_threshold_is_committed_with_each_projection_across_reopen ... ok
+test native::search::order::tests::protected_object_transfers_keep_both_postings_and_explicit_metadata ... ok
+test native::search::order::tests::queued_puts_observe_a_concurrently_published_schema ... ok
+test native::search::order::tests::scope_source_edits_extend_the_same_atomic_write_set ... ok
+test native::search::order::tests::tokenization_settings_are_instance_local_and_survive_in_document_projections ... ok
+test native::search::order::tests::transaction_patch_updates_document_projections_and_type_transitions ... ok
+test native::search::order::tests::typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen ... ok
+test native::search::projection::tests::json_numeric_columns_and_loads_preserve_stored_float_bits ... ok
+test native::search::selection::lexer::tests::exact_strings_have_independent_separators_and_escapes ... ok
+test native::search::selection::lexer::tests::numbers_keep_their_sign_and_win_by_longest_match ... ok
+test native::search::selection::lexer::tests::punctuation_and_invalid_escapes_separate_query_terms ... ok
+test native::search::selection::lexer::tests::quote_boundaries_distinguish_exact_and_wildcard_escapes ... ok
+test native::search::selection::tests::parameter_binding_keeps_typed_filters_and_syntax_error_precedence ... ok
+test native::search::selection::tests::parameters_preserve_term_boundaries_literals_and_stopword_admission ... ok
+test native::search::selection::tests::query_comparison_reports_the_offending_token_before_numeric_binding ... ok
+test native::search::selection::tests::query_expansion_order_is_shared_by_plan_and_score_explanations ... ok
+test native::search::selection::tests::query_field_scope_empty_text_mask_preserves_boolean_operators ... ok
+test native::search::selection::tests::query_field_scope_legacy_binding_stops_at_independent_modifiers ... ok
+test native::search::selection::tests::query_field_scope_validation_uses_each_name_and_text_expression_boundary ... ok
+test native::search::selection::tests::query_legacy_parameters_obey_source_order_and_grammar ... ok
+test native::search::selection::tests::query_lexer_diagnostics_use_the_same_exact_tokens_and_error_offsets ... ok
+test native::search::selection::tests::query_lexer_global_expansion_and_numeric_verbatim_have_distinct_masks ... ok
+test native::search::selection::tests::query_lexer_keeps_document_and_query_normalization_distinct ... ok
+test native::search::selection::tests::query_lexer_numeric_tokens_do_not_become_negation_or_punctuation ... ok
+test native::search::selection::tests::query_numeric_range_validation_follows_schema_and_binding ... ok
+test native::search::selection::tests::query_patterns_enumerate_literal_and_expanded_dictionary_words ... ok
+test native::search::statistics::tests::invalid_revisions_are_counted_once_and_reclaimed_with_their_sources ... ok
+test native::search::text::chinese::span_tests::spans_follow_original_utf8_after_width_changes ... ok
+test native::search::token_origin_tests::original_marker_words_keep_weight_and_length_when_postings_share_their_bytes ... ok
+test native::search::vector_score_tests::vector_candidates_do_not_score_the_wildcard_as_a_term ... ok
+test native::search::vector_score_tests::zero_frequency_geometry_retains_its_zero_explanation_weight ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.43s
+

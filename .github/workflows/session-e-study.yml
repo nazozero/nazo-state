@@ -1,0 +1,68 @@
+name: Session E JSON Search Vector paired study
+
+on:
+  push:
+    branches: [research/pr158-session-e-benchmark-20261211]
+    paths:
+      - 'research/pr158-session-e-20261211/**'
+      - '.github/workflows/session-e-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-e-paired-study
+  cancel-in-progress: false
+
+jobs:
+  paired-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '128'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the research source identity
+        run: python3 tools/source_manifest.py check
+      - name: Build exact sources and run serial A/A and A/B panels
+        run: >-
+          python3 research/pr158-session-e-20261211/ci_study.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-e-study"
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Retain every observation including unsuccessful stages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-e-study-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-e-study/**/*.json
+            ${{ runner.temp }}/pr158-session-e-study/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-e-study/**/*.log
+            ${{ runner.temp }}/pr158-session-e-study/**/*.stdout
+            ${{ runner.temp }}/pr158-session-e-study/**/*.stderr
+            ${{ runner.temp }}/pr158-session-e-study/**/*.txt
+            ${{ runner.temp }}/pr158-session-e-study/commands/**/stdout
+            ${{ runner.temp }}/pr158-session-e-study/commands/**/stderr
+            ${{ runner.temp }}/pr158-session-e-study/harness/**
+            !${{ runner.temp }}/pr158-session-e-study/worktrees/**
+            !${{ runner.temp }}/pr158-session-e-study/private-target/**
+            !${{ runner.temp }}/pr158-session-e-study/dependency-cas/**
+            !${{ runner.temp }}/pr158-session-e-study/**/deps/**

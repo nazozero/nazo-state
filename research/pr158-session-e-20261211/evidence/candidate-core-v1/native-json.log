@@ -1,0 +1,21 @@
+
+running 16 tests
+test native::json::selection_tests::read_selection_keeps_actual_cumulative_path_limit ... ok
+test native::json::selection_tests::read_selection_pointer_accounting_matches_original_at_budget_boundary ... ok
+test native::json::selection_tests::read_selection_preserves_original_nodes_order_types_and_rendering ... ok
+test native::json::tests::bson_uses_the_first_field_and_keeps_failed_updates_atomic ... ok
+test native::json::tests::computed_numeric_folds_and_structured_sets_keep_observable_types ... ok
+test native::json::tests::computed_reads_preserve_types_and_reject_addressable_mutations ... ok
+test native::json::tests::diagnostic_size_counts_the_stored_encoding_including_typed_metadata ... ok
+test native::json::tests::expression_filters_share_typed_reads_and_atomic_mutation_targets ... ok
+test native::json::tests::failed_mset_only_invalidates_the_opened_prefix ... ok
+test native::json::tests::reply_formats_share_one_snapshot_and_preserve_popped_array_precision ... ok
+test native::json::tests::serialized_numbers_do_not_round_again_on_path_reads_or_edits ... ok
+test native::json::tests::typed_arrays_keep_distinct_display_elements_and_arithmetic ... ok
+test native::json::tests::typed_json_keeps_precision_after_durable_reopen ... ok
+test native::json::tests::typed_metadata_follows_array_edits_and_atomic_mset ... ok
+test native::json::tests::unused_operands_are_not_parsed_before_selecting_a_typed_target ... ok
+test native::json::tests::write_open_observations_preserve_values_and_expirations ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 1.85s
+

@@ -1,0 +1,86 @@
+[
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/base-core-tests.json",
+    "path": "base-core-tests.json",
+    "sha256": "db88e08dfa7dd07ffd0cd356eb1c79da7de149fd34f281c2e9ae4f3497d5afc3",
+    "bytes": 1957
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/base-search.log",
+    "path": "base-search.log",
+    "sha256": "a81da7b5ece6aaf398c9e990bced96068f6ee641ac780ad3e11e8bd7d5f24b39",
+    "bytes": 5382
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/base-json.log",
+    "path": "base-json.log",
+    "sha256": "51e3cde65180df44d35fe8e582bd88e79869983f48f2eca6e89de51ca89bda4c",
+    "bytes": 1319
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/base-vector.log",
+    "path": "base-vector.log",
+    "sha256": "bb8c16b61122db1660cd880ca87bdd22da9cc06affb99a2bca882a4179cc5a90",
+    "bytes": 468
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/candidate-core-v1/manifest.json",
+    "path": "candidate-core-v1/manifest.json",
+    "sha256": "f220fa6a86e662f3ab121ef138d9647d997c10a783dfa86691e2267b96a9ca0c",
+    "bytes": 3839
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/candidate-core-v1/native-json.log",
+    "path": "candidate-core-v1/native-json.log",
+    "sha256": "594985cb75cb8c31288ea009e4b14c42f3ae387de371533170e8d19e094b143f",
+    "bytes": 1634
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/candidate-core-v1/native-search.log",
+    "path": "candidate-core-v1/native-search.log",
+    "sha256": "8f11ec9c56546f1bbe668ef7437826086ba320fcda09c796a4f0102645ef80f2",
+    "bytes": 5976
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/candidate-core-v1/native-vector.log",
+    "path": "candidate-core-v1/native-vector.log",
+    "sha256": "ccac43f156c52dcc72c9c88b365ddd6ee6b1a7ea67c1598744591427d996ce27",
+    "bytes": 468
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/destination-tcp-parent-smoke.json",
+    "path": "destination-tcp-parent-smoke.json",
+    "sha256": "6501b4450cd23794e24d42e73c787cab9fc2a7144e53295512d38550d75a29be",
+    "bytes": 11690
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/destination-parent-oracle-v1/manifest.json",
+    "path": "destination-parent-oracle-v1/manifest.json",
+    "sha256": "9e955ba5fd9102ebcc6be8c98e9e8c4521d2afce04e1240f0c1cfaac3c6d1de0",
+    "bytes": 3293
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/destination-parent-oracle-v1/run.log",
+    "path": "destination-parent-oracle-v1/run.log",
+    "sha256": "03cde9e4f3e7ec44dc295b0893e744488dc2f28b9dfce0a4e2123b9d65f68614",
+    "bytes": 1229
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/result.json",
+    "path": "parent-preflight-v1/result.json",
+    "sha256": "5bbbb0a099e66150d3cb65467933bbbcab9aa4fc665a3bb3fa8b2bd3a06d1747",
+    "bytes": 8929
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/manifest.json",
+    "path": "parent-preflight-v1/manifest.json",
+    "sha256": "0f959d85ac21e3bc36dd920476a2429ebcdbc9a9675179242928b4c04ef99807",
+    "bytes": 4566
+  },
+  {
+    "source": "/workspace/scratch/8723926469fb/validation/ci-runtime-status-20261211.json",
+    "path": "ci-runtime-status-20261211.json",
+    "sha256": "e136f6ed6069b32b190c6e5baa0bad76f7f61b30df070749860fe0ae2b69bab6",
+    "bytes": 1846
+  }
+]

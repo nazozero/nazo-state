@@ -1,0 +1,28 @@
+{
+  "recorded_at": "2026-12-11 09:28:42 UTC",
+  "repository": "nazozero/nazo-state",
+  "state": "Independent source checkpoints; combined core test evidence exists, independent service and performance gates pending.",
+  "commits": [
+    {
+      "branch": "research/pr158-session-e-knn-prefix-20261211",
+      "local_commit": "205889e003a5b22c403b764e3b765f608a40427c",
+      "remote_commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+      "tree": "1560c8fd012ad41a0f1f6000dc2d154400af66f4",
+      "base": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    {
+      "branch": "research/pr158-session-e-json-selection-20261211",
+      "local_commit": "2c7b3b729a8d4e79dd5efdc0312514c36db43f86",
+      "remote_commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+      "tree": "3d40300bdb2129abf56a0670b90286d96bae8337",
+      "base": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    {
+      "branch": "research/pr158-session-e-vector-row-20261211",
+      "local_commit": "f3deb3ec204925a93be939fb70bcecac4754d33c",
+      "remote_commit": "6b5c298a979587d078bf95f0b7fe62221c20964a",
+      "tree": "d7f7aa1b69dfe7a71b79f37dee6cc304b6b89f2a",
+      "base": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    }
+  ]
+}

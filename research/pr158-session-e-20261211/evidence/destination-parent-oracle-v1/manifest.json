@@ -1,0 +1,97 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "artifacts_path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/build.jsonl",
+  "artifacts_sha256": "5aec8345a48c9d7f97d0888d97a20de700356a9dfde17ea2743f267eb4bdbf4d",
+  "features": {
+    "nazo_state": [
+      [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ]
+    ],
+    "nazo_state_server": [
+      [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    ],
+    "serde_json": [
+      [
+        "alloc",
+        "default",
+        "indexmap",
+        "preserve_order",
+        "std"
+      ]
+    ]
+  },
+  "libraries": {
+    "nazo_state": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+      "sha256": "e5fa8611239c6b2aca86e1d910110be9c40c11db0b4bc6d93dbc0bc512306a0d"
+    },
+    "nazo_state_server": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state_server-b4141d0de6aec6a9.rlib",
+      "sha256": "b55745b7c3fa06abf32b0015ae434a7eb7445a29c5755a1a62a1c62bfd802de2"
+    },
+    "serde_json": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libserde_json-53b8f9fc3b4df03f.rlib",
+      "sha256": "71cc94ac7762c79c8bfd887bff79c3b3c7798b1d6a6e6dec7216aafe21fcb4bf"
+    }
+  },
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "codegen_units": 128,
+    "debug": 0
+  },
+  "metadata_only": false,
+  "dependency_directories": [
+    "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps"
+  ],
+  "drivers": {
+    "oracle": {
+      "source_sha256": "f33030ae22f35799ae5b41e37b0e355d6b153a14b983f6a44fdf19dd17ca61ec",
+      "artifact_sha256": "7004c2c84c86f19be422b1eb46a589f6e527002967bc22ee36e4a4eb8fb53a4d",
+      "executable": true,
+      "path": "/workspace/scratch/8723926469fb/validation/destination-parent-oracle-v1/oracle-driver"
+    }
+  },
+  "commands": [
+    [
+      "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "lto=off",
+      "-C",
+      "codegen-units=128",
+      "-C",
+      "debuginfo=0",
+      "-L",
+      "dependency=/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps",
+      "--extern",
+      "nazo_state=/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+      "--extern",
+      "serde_json=/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libserde_json-53b8f9fc3b4df03f.rlib",
+      "--extern",
+      "nazo_state_server=/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state_server-b4141d0de6aec6a9.rlib",
+      "--test",
+      "--cfg",
+      "feature=\"search\"",
+      "/workspace/scratch/8723926469fb/nazo-state-e-destination/crates/nazo-state-server/tests/search_destination_admission.rs",
+      "-o",
+      "/workspace/scratch/8723926469fb/validation/destination-parent-oracle-v1/oracle-driver"
+    ]
+  ]
+}

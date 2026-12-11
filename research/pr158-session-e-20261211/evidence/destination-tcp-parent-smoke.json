@@ -1,0 +1,452 @@
+{
+  "session": "E",
+  "purpose": "Single small parent correctness observation; not a benchmark",
+  "started": {
+    "utc": "2026-12-11T09:22:00.364656+00:00",
+    "asia_shanghai": "2026-12-11T17:22:00.364656+08:00"
+  },
+  "parent_manifest": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/parent-ci/manifest.json",
+    "sha256": "2d82dba150686aa26cd3c2200674a4617d64fe8c4f39a2589096198c37c94af1"
+  },
+  "binary": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/parent-ci/server",
+    "sha256_expected": "6892322a5eb96491e80370ec5786e8ac67c545f5b161282b353c08651d771062",
+    "sha256_observed": "6892322a5eb96491e80370ec5786e8ac67c545f5b161282b353c08651d771062",
+    "bytes": 399626856
+  },
+  "source": {
+    "head": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "head_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+    "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dirty": false,
+    "untracked": {}
+  },
+  "build_profile": {
+    "name": "ci-release",
+    "checked_in": {
+      "debug": 1,
+      "lto": "thin",
+      "codegen-units": 1
+    },
+    "service_codegen_units": 128
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compiler_artifacts": [
+    {
+      "package_id": "path+file:///workspace/scratch/8dd9d871cc6a/nazo-state-c-parent#nazo-state@0.1.0",
+      "features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "executable": null
+    },
+    {
+      "package_id": "path+file:///workspace/scratch/8dd9d871cc6a/nazo-state-c-parent/crates/nazo-state-server#0.1.0",
+      "features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "executable": null
+    },
+    {
+      "package_id": "path+file:///workspace/scratch/8dd9d871cc6a/nazo-state-c-parent/crates/nazo-state-server#0.1.0",
+      "features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "executable": "/workspace/scratch/8dd9d871cc6a/target-c/release/nazo-state-server"
+    }
+  ],
+  "wire": {
+    "path": "/workspace/scratch/8723926469fb/nazo-state-e/tools/redis_compat/wire.py",
+    "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+  },
+  "protocol": "RESP2",
+  "storage_mode": "memory",
+  "nice": 19,
+  "single_server_process": true,
+  "connection_limit": 1,
+  "server_wall_budget_seconds": 3,
+  "matrix_expanded": false,
+  "observations": [
+    {
+      "step": "ready",
+      "arguments_hex": [
+        "50494e47"
+      ],
+      "arguments_utf8": [
+        "PING"
+      ],
+      "request_resp_hex": "2a310d0a24340d0a50494e470d0a",
+      "response_parsed_by_wire": [
+        "+",
+        "PONG"
+      ],
+      "response_resp_hex": "2b504f4e470d0a",
+      "response_resp_utf8": "+PONG\r\n"
+    },
+    {
+      "step": "create",
+      "arguments_hex": [
+        "46542e435245415445",
+        "652d64657374696e6174696f6e",
+        "4f4e",
+        "48415348",
+        "505245464958",
+        "31",
+        "653a64657374696e6174696f6e3a",
+        "534348454d41",
+        "7469746c65",
+        "54455854"
+      ],
+      "arguments_utf8": [
+        "FT.CREATE",
+        "e-destination",
+        "ON",
+        "HASH",
+        "PREFIX",
+        "1",
+        "e:destination:",
+        "SCHEMA",
+        "title",
+        "TEXT"
+      ],
+      "request_resp_hex": "2a31300d0a24390d0a46542e4352454154450d0a2431330d0a652d64657374696e6174696f6e0d0a24320d0a4f4e0d0a24340d0a484153480d0a24360d0a5052454649580d0a24310d0a310d0a2431340d0a653a64657374696e6174696f6e3a0d0a24360d0a534348454d410d0a24350d0a7469746c650d0a24340d0a544558540d0a",
+      "response_parsed_by_wire": [
+        "+",
+        "OK"
+      ],
+      "response_resp_hex": "2b4f4b0d0a",
+      "response_resp_utf8": "+OK\r\n"
+    },
+    {
+      "step": "seed",
+      "arguments_hex": [
+        "48534554",
+        "653a64657374696e6174696f6e3a646f63",
+        "7469746c65",
+        "6265666f7265"
+      ],
+      "arguments_utf8": [
+        "HSET",
+        "e:destination:doc",
+        "title",
+        "before"
+      ],
+      "request_resp_hex": "2a340d0a24340d0a485345540d0a2431370d0a653a64657374696e6174696f6e3a646f630d0a24350d0a7469746c650d0a24360d0a6265666f72650d0a",
+      "response_parsed_by_wire": [
+        ":",
+        "1"
+      ],
+      "response_resp_hex": "3a310d0a",
+      "response_resp_utf8": ":1\r\n"
+    },
+    {
+      "step": "before",
+      "arguments_hex": [
+        "46542e534541524348",
+        "652d64657374696e6174696f6e",
+        "6265666f7265",
+        "4e4f434f4e54454e54"
+      ],
+      "arguments_utf8": [
+        "FT.SEARCH",
+        "e-destination",
+        "before",
+        "NOCONTENT"
+      ],
+      "request_resp_hex": "2a340d0a24390d0a46542e5345415243480d0a2431330d0a652d64657374696e6174696f6e0d0a24360d0a6265666f72650d0a24390d0a4e4f434f4e54454e540d0a",
+      "response_parsed_by_wire": [
+        "*",
+        [
+          [
+            ":",
+            "1"
+          ],
+          [
+            "$",
+            "653a64657374696e6174696f6e3a646f63"
+          ]
+        ]
+      ],
+      "response_resp_hex": "2a320d0a3a310d0a2431370d0a653a64657374696e6174696f6e3a646f630d0a",
+      "response_resp_utf8": "*2\r\n:1\r\n$17\r\ne:destination:doc\r\n"
+    },
+    {
+      "step": "overwrite",
+      "arguments_hex": [
+        "4d5345544558",
+        "31",
+        "653a64657374696e6174696f6e3a646f63",
+        "7265706c6163656d656e74",
+        "5858"
+      ],
+      "arguments_utf8": [
+        "MSETEX",
+        "1",
+        "e:destination:doc",
+        "replacement",
+        "XX"
+      ],
+      "request_resp_hex": "2a350d0a24360d0a4d53455445580d0a24310d0a310d0a2431370d0a653a64657374696e6174696f6e3a646f630d0a2431310d0a7265706c6163656d656e740d0a24320d0a58580d0a",
+      "response_parsed_by_wire": [
+        ":",
+        "1"
+      ],
+      "response_resp_hex": "3a310d0a",
+      "response_resp_utf8": ":1\r\n"
+    },
+    {
+      "step": "type",
+      "arguments_hex": [
+        "54595045",
+        "653a64657374696e6174696f6e3a646f63"
+      ],
+      "arguments_utf8": [
+        "TYPE",
+        "e:destination:doc"
+      ],
+      "request_resp_hex": "2a320d0a24340d0a545950450d0a2431370d0a653a64657374696e6174696f6e3a646f630d0a",
+      "response_parsed_by_wire": [
+        "+",
+        "string"
+      ],
+      "response_resp_hex": "2b737472696e670d0a",
+      "response_resp_utf8": "+string\r\n"
+    },
+    {
+      "step": "value",
+      "arguments_hex": [
+        "474554",
+        "653a64657374696e6174696f6e3a646f63"
+      ],
+      "arguments_utf8": [
+        "GET",
+        "e:destination:doc"
+      ],
+      "request_resp_hex": "2a320d0a24330d0a4745540d0a2431370d0a653a64657374696e6174696f6e3a646f630d0a",
+      "response_parsed_by_wire": [
+        "$",
+        "7265706c6163656d656e74"
+      ],
+      "response_resp_hex": "2431310d0a7265706c6163656d656e740d0a",
+      "response_resp_utf8": "$11\r\nreplacement\r\n"
+    },
+    {
+      "step": "after",
+      "arguments_hex": [
+        "46542e534541524348",
+        "652d64657374696e6174696f6e",
+        "6265666f7265",
+        "4e4f434f4e54454e54"
+      ],
+      "arguments_utf8": [
+        "FT.SEARCH",
+        "e-destination",
+        "before",
+        "NOCONTENT"
+      ],
+      "request_resp_hex": "2a340d0a24390d0a46542e5345415243480d0a2431330d0a652d64657374696e6174696f6e0d0a24360d0a6265666f72650d0a24390d0a4e4f434f4e54454e540d0a",
+      "response_parsed_by_wire": [
+        "*",
+        [
+          [
+            ":",
+            "0"
+          ]
+        ]
+      ],
+      "response_resp_hex": "2a310d0a3a300d0a",
+      "response_resp_utf8": "*1\r\n:0\r\n"
+    }
+  ],
+  "performance_conclusion": null,
+  "server_command": [
+    "/workspace/scratch/8dd9d871cc6a/builds/parent-ci/server",
+    "127.0.0.1:0",
+    "1"
+  ],
+  "server_cwd": "/workspace/scratch/8723926469fb/validation/destination-tcp-parent-smoke-server-2",
+  "server_pid": 3,
+  "server_nice": 19,
+  "listening_address": "127.0.0.1:38689",
+  "wire_recording": [
+    {
+      "port": 38689,
+      "request_hex": [
+        "50494e47"
+      ],
+      "response": [
+        "+",
+        "PONG"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "46542e435245415445",
+        "652d64657374696e6174696f6e",
+        "4f4e",
+        "48415348",
+        "505245464958",
+        "31",
+        "653a64657374696e6174696f6e3a",
+        "534348454d41",
+        "7469746c65",
+        "54455854"
+      ],
+      "response": [
+        "+",
+        "OK"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "48534554",
+        "653a64657374696e6174696f6e3a646f63",
+        "7469746c65",
+        "6265666f7265"
+      ],
+      "response": [
+        ":",
+        "1"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "46542e534541524348",
+        "652d64657374696e6174696f6e",
+        "6265666f7265",
+        "4e4f434f4e54454e54"
+      ],
+      "response": [
+        "*",
+        [
+          [
+            ":",
+            "1"
+          ],
+          [
+            "$",
+            "653a64657374696e6174696f6e3a646f63"
+          ]
+        ]
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "4d5345544558",
+        "31",
+        "653a64657374696e6174696f6e3a646f63",
+        "7265706c6163656d656e74",
+        "5858"
+      ],
+      "response": [
+        ":",
+        "1"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "54595045",
+        "653a64657374696e6174696f6e3a646f63"
+      ],
+      "response": [
+        "+",
+        "string"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "474554",
+        "653a64657374696e6174696f6e3a646f63"
+      ],
+      "response": [
+        "$",
+        "7265706c6163656d656e74"
+      ]
+    },
+    {
+      "port": 38689,
+      "request_hex": [
+        "46542e534541524348",
+        "652d64657374696e6174696f6e",
+        "6265666f7265",
+        "4e4f434f4e54454e54"
+      ],
+      "response": [
+        "*",
+        [
+          [
+            ":",
+            "0"
+          ]
+        ]
+      ]
+    }
+  ],
+  "outcome": {
+    "setup_verified": true,
+    "physical_replacement_verified": true,
+    "query_returns_old_document": false,
+    "tcp_counterexample_observed": false,
+    "after_query": [
+      "*",
+      [
+        [
+          ":",
+          "0"
+        ]
+      ]
+    ],
+    "raw_fd_inspected": false,
+    "interpretation": "A matching old document after a successful type-changing overwrite demonstrates the query-visible issue. A different result is recorded without claiming projection rows are clean; the independent raw-FD oracle remains pending."
+  },
+  "cleanup_signal": "SIGTERM sent only to the Popen-owned server PID",
+  "server_returncode": -15,
+  "remaining_stdout": "",
+  "stderr": "",
+  "finished": {
+    "utc": "2026-12-11T09:22:00.375340+00:00",
+    "asia_shanghai": "2026-12-11T17:22:00.375340+08:00"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "README.md": {
+    "bytes": 9463,
+    "sha256": "2f604bef518ff48dc46c645b160c7a6e5eef37311cf77bad806e4d82863eae41"
+  },
+  "README-ci.md": {
+    "bytes": 15662,
+    "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+  },
+  "ci_study.py": {
+    "bytes": 49855,
+    "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+  },
+  "run.py": {
+    "bytes": 15282,
+    "sha256": "1c9a4edcb0accd7884c4f4f961809c129fdf27ae38cf451fadf5a199d4cc109c"
+  },
+  "build_drivers.py": {
+    "bytes": 6262,
+    "sha256": "42249d58c21c35d5878b4c0b825485439e8634df22544745d1190cec2c5267dd"
+  },
+  "core_tests.py": {
+    "bytes": 4892,
+    "sha256": "4818bcf4a314b2d2910e8f448e6a03ecc975f9bb27d85e5014a25602efe7b926"
+  },
+  "preflight.py": {
+    "bytes": 17919,
+    "sha256": "24f02f6ba7e33adda7beda4f0bfac1dc2f8195ac94afbfb39799e440e7fb7659"
+  },
+  "plans.py": {
+    "bytes": 8062,
+    "sha256": "a0ea645c33c3a90a71d01bba2feacfd37c89c6134675b01c06ccb9bc7a93ef90"
+  },
+  "refresh_plan.py": {
+    "bytes": 5346,
+    "sha256": "2799dc2581a3205235f364e66635672b912c2748ee18e46012f114bbe0fcdf89"
+  },
+  "cluster_oracle.py": {
+    "bytes": 35414,
+    "sha256": "951de3ee858f439476fb4c25531e7c2b46e63fe6e3e439965c38cd14c1d4a869"
+  },
+  "native_driver.rs": {
+    "bytes": 32793,
+    "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b"
+  },
+  "json_driver.rs": {
+    "bytes": 13682,
+    "sha256": "830bc23d8387a25e527bb4d71f8f3e28c925a6ce3ab09a8becb2178b95478876"
+  },
+  "service_driver.rs": {
+    "bytes": 6647,
+    "sha256": "b55497a6bf94d5240e5422008b76253769b343604a7ba15fe531e59297a189f3"
+  },
+  "tcp_pipeline_driver.rs": {
+    "bytes": 47940,
+    "sha256": "8ce6cfb58e168ef4eafd5e6bf84daa1032dd00c8ea527bd8bec9b6e1db84f893"
+  },
+  "embedded_handoff_oracle.rs": {
+    "bytes": 40296,
+    "sha256": "af50de1a5cce9a8539e9b7cc1dbbc2e83bd71d0d3202c3915f308872328980a0"
+  },
+  "publications-v1.json": {
+    "bytes": 1217,
+    "sha256": "82dfe5b7d6e4d7f715d47b870052d831ccc4631b82c020b7f6af02c5822ec0d0"
+  },
+  "publications-v2.json": {
+    "bytes": 1442,
+    "sha256": "a6fe13e0c32ed558f194cf68c89847bddc9b3f8efe1c5e042a30a25a8ee0b86f"
+  },
+  "publications-v3.json": {
+    "bytes": 639,
+    "sha256": "a1f0b6b221affd2232af6c8c3a30dcde2b4793c3a1b511848abc02dda865e707"
+  },
+  "publications-v4.json": {
+    "bytes": 300,
+    "sha256": "58edc79efd4ff231fb57df025b3aba39ed7589a1a2d974b3ddd414335292aa2a"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "parent_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+  "driver_manifest": {
+    "path": "/workspace/scratch/8723926469fb/validation/parent-drivers-v1/manifest.json",
+    "sha256": "1bb61d21b777487e07d52071d79e8d21f200ecf246a9869fbb540579aa5081f5",
+    "bytes": 5504
+  },
+  "server_manifest": {
+    "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/manifest.json",
+    "sha256": "5541dd78f822a216c7a4fd8e93ed8ff1e3d8cee150b57964e6d7922f188db1e2",
+    "bytes": 83428
+  },
+  "cargo_artifacts": {
+    "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/build.jsonl",
+    "sha256": "5aec8345a48c9d7f97d0888d97a20de700356a9dfde17ea2743f267eb4bdbf4d",
+    "bytes": 134331
+  },
+  "drivers": {
+    "native": {
+      "binary": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-drivers-v1/native-driver",
+        "sha256": "dea5b95a017a664b32837c96220cba87b450ac3f1f51d420d40e26aad8bb4034",
+        "bytes": 16111256
+      },
+      "source": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/native_driver.rs",
+        "sha256": "586f9750c1815a7406422897b018705a3559b8247f28a157e4f83f17acb605d9",
+        "bytes": 32302
+      }
+    },
+    "json": {
+      "binary": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-drivers-v1/json-driver",
+        "sha256": "8382f5e8365cbb87e31566227a59903362a1cfc5676d7a73f403d9a3d318ac1b",
+        "bytes": 12894176
+      },
+      "source": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/json_driver.rs",
+        "sha256": "830bc23d8387a25e527bb4d71f8f3e28c925a6ce3ab09a8becb2178b95478876",
+        "bytes": 13682
+      }
+    },
+    "service": {
+      "binary": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-drivers-v1/service-driver",
+        "sha256": "803989ec4f981abd5c255e68c15cb389fad9a27278277c0c7a9d190cb8f436f6",
+        "bytes": 66846840
+      },
+      "source": {
+        "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/service_driver.rs",
+        "sha256": "b55497a6bf94d5240e5422008b76253769b343604a7ba15fe531e59297a189f3",
+        "bytes": 6647
+      }
+    }
+  },
+  "libraries": {
+    "nazo_state": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+      "sha256": "e5fa8611239c6b2aca86e1d910110be9c40c11db0b4bc6d93dbc0bc512306a0d",
+      "bytes": 38867568
+    },
+    "nazo_state_server": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libnazo_state_server-b4141d0de6aec6a9.rlib",
+      "sha256": "b55745b7c3fa06abf32b0015ae434a7eb7445a29c5755a1a62a1c62bfd802de2",
+      "bytes": 189612170
+    },
+    "serde_json": {
+      "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/deps/libserde_json-53b8f9fc3b4df03f.rlib",
+      "sha256": "71cc94ac7762c79c8bfd887bff79c3b3c7798b1d6a6e6dec7216aafe21fcb4bf",
+      "bytes": 2213982
+    }
+  },
+  "server": {
+    "path": "/workspace/scratch/651d6a022ed6/build/parent-full-v1/server",
+    "sha256": "a3f85c3440e0342789c05c6f0f0c3cf63a1730f0f4de80e995a4da595e5fb6b7",
+    "bytes": 75755552
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "features": {
+    "nazo_state": [
+      [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ]
+    ],
+    "nazo_state_server": [
+      [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    ],
+    "serde_json": [
+      [
+        "alloc",
+        "default",
+        "indexmap",
+        "preserve_order",
+        "std"
+      ]
+    ]
+  },
+  "profile": {
+    "opt_level": 3,
+    "lto": "off",
+    "codegen_units": 128,
+    "debug": 0
+  },
+  "preflight_source": {
+    "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/preflight.py",
+    "sha256": "24f02f6ba7e33adda7beda4f0bfac1dc2f8195ac94afbfb39799e440e7fb7659",
+    "bytes": 17919
+  },
+  "plan_source": {
+    "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/plans.py",
+    "sha256": "a0ea645c33c3a90a71d01bba2feacfd37c89c6134675b01c06ccb9bc7a93ef90",
+    "bytes": 8062
+  }
+}

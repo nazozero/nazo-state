@@ -1,0 +1,9 @@
+
+running 4 tests
+test native::vector::snapshot::tests::imported_projection_and_identities_survive_edits ... ok
+test native::vector::snapshot::tests::old_vector_images_migrate_without_requantization ... ok
+test native::vector::tests::graph_survives_deletion_replacement_and_projection ... ok
+test native::vector::tests::quantized_embeddings_attributes_and_updates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.05s
+

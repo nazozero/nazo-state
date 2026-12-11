@@ -1,0 +1,31 @@
+{
+  "recorded_at": "2026-12-11 09:47:58 UTC",
+  "repository": "nazozero/nazo-state",
+  "state": "Source checkpoints; independent runtime validation pending. Parent destination oracle reproduces FD residue in direct and EXEC.",
+  "commits": [
+    {
+      "branch": "research/pr158-session-e-refresh-boundary-20261211",
+      "local_commit": "7224dc1b32146857c024d896fa8be855b8e4b96d",
+      "remote_commit": "82be0d914b1e0bc52fde85115092fc92d6e21d09",
+      "tree": "0bd12c3b3b4b3a0130db355157331f60c312740c",
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "local_parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    {
+      "branch": "research/pr158-session-e-index-destinations-20261211",
+      "local_commit": "a0eb5352a36fb8e39ecd2b70b0dea152e372c065",
+      "remote_commit": "efe51128e419a4df3b54fec5dadbac5fa79f9e8a",
+      "tree": "34fcea4255b46d3eee7db83fa980c691da878ad4",
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "local_parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    {
+      "branch": "research/pr158-session-e-capabilities-20261211",
+      "local_commit": "76b94275d6cb7db96ffef7b8b2bbe6b9696aef84",
+      "remote_commit": "4bbacc6e294717ec9da29e5f5210343c78e534bd",
+      "tree": "4a3c73934a780612abc829f99b268a63dd99dbd0",
+      "parent": "efe51128e419a4df3b54fec5dadbac5fa79f9e8a",
+      "local_parent": "a0eb5352a36fb8e39ecd2b70b0dea152e372c065"
+    }
+  ]
+}

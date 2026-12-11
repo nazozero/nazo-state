@@ -1,0 +1,260 @@
+{
+  "session": "E",
+  "purpose": "Finite correctness and driver-protocol preflight",
+  "started": {
+    "utc": "2026-12-11T09:46:01.943336+00:00",
+    "asia_shanghai": "2026-12-11T17:46:01.943336+08:00"
+  },
+  "limits": {
+    "n_max": 17,
+    "dimensions_max": 16,
+    "json_rows_max": 8,
+    "duration_ms": 1,
+    "nice": 19,
+    "concurrent_drivers_max": 1,
+    "concurrent_servers_max": 1,
+    "concurrent_tcp_connections_max": 1
+  },
+  "performance_conclusion": null,
+  "timing_use": "Protocol validation only",
+  "cases": [
+    {
+      "name": "native-knn-hash-k0",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/00-native-knn-hash-k0/result.json",
+        "sha256": "43999344c9bb61e2e0657849a1f0b1c9ab033c82b783f1f558467cf7371c9b68",
+        "bytes": 1703
+      }
+    },
+    {
+      "name": "native-knn-hash-k1",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/01-native-knn-hash-k1/result.json",
+        "sha256": "6c7a87639d56ca36d3be8e931731918f868f448720aacafeb20ae256be960c46",
+        "bytes": 1703
+      }
+    },
+    {
+      "name": "native-knn-hash-k31",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/02-native-knn-hash-k31/result.json",
+        "sha256": "796b7a84707b6f767e86d16bbd49147af0284cfd01c8f0676e6b0b53b490c1d6",
+        "bytes": 1708
+      }
+    },
+    {
+      "name": "native-knn-json-k0",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/03-native-knn-json-k0/result.json",
+        "sha256": "e2748e92dd4e8ddcca91905e2736ac5ab84070b20768f35470543f07adae3ac0",
+        "bytes": 1703
+      }
+    },
+    {
+      "name": "native-knn-json-k1",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/04-native-knn-json-k1/result.json",
+        "sha256": "17ea8548aa3ed3c1eda45db526fa3b8c359f69336bd6e3295f2ecda895d5a945",
+        "bytes": 1703
+      }
+    },
+    {
+      "name": "native-knn-json-k31",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/05-native-knn-json-k31/result.json",
+        "sha256": "135433eb212297e4539e772da4743f29d817d3baa99ca6bc46a25638695b2c21",
+        "bytes": 1708
+      }
+    },
+    {
+      "name": "native-vector-dense",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/06-native-vector-dense/result.json",
+        "sha256": "bf4f06c89ed243960a1c132001fecfb2f2c6f1cb2c5fa04bdb8b73e029025271",
+        "bytes": 1708
+      }
+    },
+    {
+      "name": "native-vector-sparse",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/07-native-vector-sparse/result.json",
+        "sha256": "51caa59a250f6458e0e81352d643d63cb9235e1d82281728e3c3f9a352bd43de",
+        "bytes": 1713
+      }
+    },
+    {
+      "name": "native-json-select",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/08-native-json-select/result.json",
+        "sha256": "88e6fba04e51673e267faf136cc06c14ce151bad2ac9ad2dcab3378e2546987e",
+        "bytes": 1713
+      }
+    },
+    {
+      "name": "native-json-read",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/09-native-json-read/result.json",
+        "sha256": "f228bcd0e10d31326511d8da72be9bd98e1986f295706a78a2aff649d6ed884f",
+        "bytes": 1702
+      }
+    },
+    {
+      "name": "native-json-write",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/10-native-json-write/result.json",
+        "sha256": "8534055e30890d4fa830c7a2d8acc60d120ba8fc885da2730078bfac7d286ece",
+        "bytes": 1708
+      }
+    },
+    {
+      "name": "embedded-knn-hash-n17-d16-k5",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/11-embedded-knn-hash-n17-d16-k5/result.json",
+        "sha256": "b2735da1b1b79159a1c33183141fca4c5117a08fe8568c95d76892e637053bf4",
+        "bytes": 2007
+      }
+    },
+    {
+      "name": "embedded-json-read-r8",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/12-embedded-json-read-r8/result.json",
+        "sha256": "884196b955a26b7c04cee70b7cf4e416a8f207a7369b97cded7ca926513f9230",
+        "bytes": 1962
+      }
+    },
+    {
+      "name": "embedded-knn-json-n7-d4-k3",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/13-embedded-knn-json-n7-d4-k3/result.json",
+        "sha256": "1b73bccde17fef9b3fcbfcc814a5f1cd26ea7623ea096ace0b951169c9330ff2",
+        "bytes": 1994
+      }
+    },
+    {
+      "name": "embedded-vector-truth-n17-d16-k5",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/14-embedded-vector-truth-n17-d16-k5/result.json",
+        "sha256": "587b6c5c7c568b498aa2ab7c69e35881d14554ebd7100dbcb745e0b3cb526e46",
+        "bytes": 2031
+      }
+    },
+    {
+      "name": "embedded-plain-kv-32b-mixed50",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/15-embedded-plain-kv-32b-mixed50/result.json",
+        "sha256": "d2ef3ebd690f7bea0879574891605183246cf09280af40c77f9f42a73149bbeb",
+        "bytes": 2013
+      }
+    },
+    {
+      "name": "tcp-knn-hash-n17-d16-k5",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/16-tcp-knn-hash-n17-d16-k5/result.json",
+        "sha256": "6369736dab433323d3ea777d6c3620a1d5d51b4a80d3bf07c58cc58588abc573",
+        "bytes": 2931
+      }
+    },
+    {
+      "name": "tcp-json-read-r8",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/17-tcp-json-read-r8/result.json",
+        "sha256": "127483e409bebbe1811aba822ee036c58dd7f6673ef98787e209cf6369e88ea9",
+        "bytes": 2867
+      }
+    },
+    {
+      "name": "tcp-knn-json-n7-d4-k3",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/18-tcp-knn-json-n7-d4-k3/result.json",
+        "sha256": "001758623b89fd1f1aaddcc83aa9f6dabad5b383ef220dddb86fa65706043051",
+        "bytes": 2912
+      }
+    },
+    {
+      "name": "tcp-vector-truth-n17-d16-k5",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/19-tcp-vector-truth-n17-d16-k5/result.json",
+        "sha256": "c4ff3bdda45dd3533ec15c17474d34a959f1efddf5d44be623542916635829ce",
+        "bytes": 2967
+      }
+    },
+    {
+      "name": "tcp-plain-kv-32b-mixed50",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/20-tcp-plain-kv-32b-mixed50/result.json",
+        "sha256": "902183b7ab8add6e339ac0f6a6c35f327c9cf0bf9d95539f863aaddb258bc82f",
+        "bytes": 2939
+      }
+    },
+    {
+      "name": "write-json-write-r8",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/21-write-json-write-r8/result.json",
+        "sha256": "3ad48c380ca47b009e11faa6ba80f2615ab596ad02fa79f22e0e050eb372f005",
+        "bytes": 1950
+      }
+    },
+    {
+      "name": "sync-json-write-r8",
+      "passed": true,
+      "result": {
+        "path": "/workspace/scratch/8723926469fb/validation/parent-preflight-v1/22-sync-json-write-r8/result.json",
+        "sha256": "d605305ed8b14ce5edd6bdbcda3fd622c88af40454f95dfbe4fe3e2f8a687d86",
+        "bytes": 1943
+      }
+    }
+  ],
+  "passed": true,
+  "stopped_on_first_failure": false,
+  "planned_cases": [
+    "native-knn-hash-k0",
+    "native-knn-hash-k1",
+    "native-knn-hash-k31",
+    "native-knn-json-k0",
+    "native-knn-json-k1",
+    "native-knn-json-k31",
+    "native-vector-dense",
+    "native-vector-sparse",
+    "native-json-select",
+    "native-json-read",
+    "native-json-write",
+    "embedded-knn-hash-n17-d16-k5",
+    "embedded-json-read-r8",
+    "embedded-knn-json-n7-d4-k3",
+    "embedded-vector-truth-n17-d16-k5",
+    "embedded-plain-kv-32b-mixed50",
+    "tcp-knn-hash-n17-d16-k5",
+    "tcp-json-read-r8",
+    "tcp-knn-json-n7-d4-k3",
+    "tcp-vector-truth-n17-d16-k5",
+    "tcp-plain-kv-32b-mixed50",
+    "write-json-write-r8",
+    "sync-json-write-r8"
+  ],
+  "finished": {
+    "utc": "2026-12-11T09:46:03.029404+00:00",
+    "asia_shanghai": "2026-12-11T17:46:03.029404+08:00"
+  }
+}

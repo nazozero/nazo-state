@@ -1,0 +1,53 @@
+{
+  "elf": "/workspace/scratch/8723926469fb/target-base/debug/build/nazo-state/ddd8269e388448de/out/nazo_state-ddd8269e388448de",
+  "elf_sha256": "075e176c7417c18b73a22d5209af1aadc2c3c74acddde959e66a5492bac7667b",
+  "profile": "O0, debug=0, all-features",
+  "scope": "existing small tests; low priority; not performance; complete builds still serialized",
+  "runs": [
+    {
+      "label": "base-search",
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "/workspace/scratch/8723926469fb/target-base/debug/build/nazo-state/ddd8269e388448de/out/nazo_state-ddd8269e388448de",
+        "native::search",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:04:22.835413+00:00",
+      "exit": 0,
+      "log": "/workspace/scratch/8723926469fb/validation/base-search.log",
+      "log_sha256": "a81da7b5ece6aaf398c9e990bced96068f6ee641ac780ad3e11e8bd7d5f24b39"
+    },
+    {
+      "label": "base-json",
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "/workspace/scratch/8723926469fb/target-base/debug/build/nazo-state/ddd8269e388448de/out/nazo_state-ddd8269e388448de",
+        "native::json",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:04:23.302720+00:00",
+      "exit": 0,
+      "log": "/workspace/scratch/8723926469fb/validation/base-json.log",
+      "log_sha256": "51e3cde65180df44d35fe8e582bd88e79869983f48f2eca6e89de51ca89bda4c"
+    },
+    {
+      "label": "base-vector",
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "/workspace/scratch/8723926469fb/target-base/debug/build/nazo-state/ddd8269e388448de/out/nazo_state-ddd8269e388448de",
+        "native::vector",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-11T09:04:23.335216+00:00",
+      "exit": 0,
+      "log": "/workspace/scratch/8723926469fb/validation/base-vector.log",
+      "log_sha256": "bb8c16b61122db1660cd880ca87bdd22da9cc06affb99a2bca882a4179cc5a90"
+    }
+  ]
+}
