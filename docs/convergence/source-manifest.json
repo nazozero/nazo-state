@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-worker-correctness-d.yml": {
+      "bytes": 2369,
+      "sha256": "e2f144a1cc90a6f2c880a1af15908825a33a415413bc26d64b16af08d38bbd3a"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
