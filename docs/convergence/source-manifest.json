@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15267,
+      "sha256": "3224788263f0004772fd471f5cbe1f20c1ce2b6fa9375369921b6b0fe0b40d5e"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-thread-cpu.yml": {
+      "bytes": 1133,
+      "sha256": "5a09c47690e12e9a2cc1850bf95987861847521918ed5744b399565e64c22cea"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10756,6 +10760,22 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_thread_cpu/README.md": {
+      "bytes": 1559,
+      "sha256": "1f5715b6df70412792e092e4fd59cc18a558b2f459f474db05cc7b4405dc8f7b"
+    },
+    "tools/research/pr158_thread_cpu/pair.json": {
+      "bytes": 824,
+      "sha256": "7f6fb506088a5d767617ff1551be9eef875c497f43946c7684935433e12fbd37"
+    },
+    "tools/research/pr158_thread_cpu/protocol.py": {
+      "bytes": 1500,
+      "sha256": "19a5853cf9941cf3ac28403faaa19c28f47203bac791112c48cac83bf4a2e27d"
+    },
+    "tools/research/pr158_thread_cpu/run_gate.py": {
+      "bytes": 8628,
+      "sha256": "469679eb38843cad91bb11054d60a2f91f6c3ab8f0170fef59ddc9f0980289d7"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

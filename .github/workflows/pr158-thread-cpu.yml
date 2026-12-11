@@ -1,0 +1,32 @@
+name: PR158 A real thread CPU checkpoint contract
+on:
+  push:
+    branches: [research/pr158-a-thread-cpu-20261211]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [full, minimal]
+        profile: [debug, optimized]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check immutable two-arm CPU contracts
+        run: python3 tools/research/pr158_thread_cpu/run_gate.py --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' --output "$RUNNER_TEMP/thread-cpu-output"
+      - name: Retain every original source check, build and exact observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thread-cpu-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.features }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/thread-cpu-output
+          if-no-files-found: error
