@@ -7177,6 +7177,10 @@
       "bytes": 49855,
       "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
     },
+    "research/pr158-session-c-continuation-20261211/BORROWED_ARGV_NOTES.md": {
+      "bytes": 3938,
+      "sha256": "0da4c3dd435adba43623ac96c95e023e3a47305e5e20b75490b0a713bb9286fe"
+    },
     "research/pr158-session-c-continuation-20261211/CHECKPOINT.md": {
       "bytes": 14246,
       "sha256": "d562999ddcb09c27baf41c7516b61af42328ff522eb17136fe1a26a7f6a029cb"
