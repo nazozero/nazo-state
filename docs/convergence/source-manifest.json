@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-c-repeat.yml": {
+      "bytes": 4368,
+      "sha256": "460109e682525c74ba6e7e89ede2272e4e9cb35b1cad15e3a36322ceb1428249"
+    },
     ".github/workflows/session-c-study.yml": {
       "bytes": 3360,
       "sha256": "adcf10b223ea0493a369b6c2e66b3a43d2a92b8447ba9ce6e6dfd9086ffa464c"
@@ -7444,6 +7448,134 @@
     "research/pr158-session-c-evidence-20261211/tracking-ci-comparison/summary.json": {
       "bytes": 13708,
       "sha256": "2127b9e53604804072a0ca9bdde80b009ab0bc41ac7384b512e1802426886872"
+    },
+    "research/pr158-session-c-repeat-20261211/README.md": {
+      "bytes": 11115,
+      "sha256": "8291f392e25bd62e06278ff5ac98a09c1bd9f7554869df4ff6f2bb6235db3d29"
+    },
+    "research/pr158-session-c-repeat-20261211/ci_panel.py": {
+      "bytes": 9453,
+      "sha256": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19"
+    },
+    "research/pr158-session-c-repeat-20261211/ci_study.py": {
+      "bytes": 21229,
+      "sha256": "821db21cda0499c835d0e37d072eebc28be269e8f3c90034154bcb9cc1312ac2"
+    },
+    "research/pr158-session-c-repeat-20261211/correctness/network_semantics.py": {
+      "bytes": 33715,
+      "sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6"
+    },
+    "research/pr158-session-c-repeat-20261211/correctness/tracking_tcp.py": {
+      "bytes": 14393,
+      "sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94"
+    },
+    "research/pr158-session-c-repeat-20261211/inheritance-a5.json": {
+      "bytes": 3862,
+      "sha256": "abdeb45a3c720f688c0207fa75e52c4e8ca6a7b35e86a27c0af7ef4bce448c59"
+    },
+    "research/pr158-session-c-repeat-20261211/inheritance.json": {
+      "bytes": 3979,
+      "sha256": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22"
+    },
+    "research/pr158-session-c-repeat-20261211/plans.py": {
+      "bytes": 10149,
+      "sha256": "42ebb8fe38796205017d909cffe91f316aaab5414fc560e3aadaca872fa2600d"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/build_wire.py": {
+      "bytes": 3525,
+      "sha256": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/driver.rs": {
+      "bytes": 34561,
+      "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/run.py": {
+      "bytes": 41733,
+      "sha256": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/session-b-build-reviewed-v1.py": {
+      "bytes": 11270,
+      "sha256": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/session_b.py": {
+      "bytes": 12179,
+      "sha256": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/thread_evidence.py": {
+      "bytes": 4496,
+      "sha256": "f368eb06c36429b07ad8a6ac02ea36bd9103745de64c97d18a2b291afdf535ac"
+    },
+    "research/pr158-session-c-repeat-20261211/runtime/tracking_control.py": {
+      "bytes": 7037,
+      "sha256": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7"
+    },
+    "research/pr158-session-c-repeat-20261211/source-receipt.json": {
+      "bytes": 5419,
+      "sha256": "2d43445da377261c47a3d752116458beb6b0b5bd11e1e18a4d53cde6bdd410f7"
+    },
+    "research/pr158-session-c-repeat-20261211/vendor/README-e-ci.md": {
+      "bytes": 15662,
+      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+    },
+    "research/pr158-session-c-repeat-20261211/vendor/e_ci_study.py": {
+      "bytes": 49855,
+      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/array-isolated/declaration.json": {
+      "bytes": 7809,
+      "sha256": "7aa23ad5de807377aa402579e7c0f5461102726c4242c950e1b137c6adc1e283"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/array-isolated/harness-manifest.json": {
+      "bytes": 4961,
+      "sha256": "993c78b422c100c41ee1064c332af4648d0ce4ce43ceb492fc986adf5a8775f1"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/array-isolated/result.json": {
+      "bytes": 197,
+      "sha256": "8af3ac987f46e37d78fc3e1a6b0ebf857af23ed9d013e614dbcd13cda74db80d"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-isolated/declaration.json": {
+      "bytes": 6738,
+      "sha256": "03bd61a817e26844a93bed691b08e44007fe8b69bfca7c9c3c38ce0749b173d5"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-isolated/harness-manifest.json": {
+      "bytes": 5018,
+      "sha256": "db4b755fa36b5cc02a66edc94dec741fe8be6e921f8e3c08d1faee099214b89d"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-isolated/result.json": {
+      "bytes": 200,
+      "sha256": "4bd80a3bcb5576ed251d384405cd72f57569b56096e6ba5d064a551c430dbcc2"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-two-reactor-smt/declaration.json": {
+      "bytes": 6814,
+      "sha256": "bada6de3679159ea4bf36bdaeb6ef5c9f51999dbb56483c825ec081382425afb"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-two-reactor-smt/harness-manifest.json": {
+      "bytes": 5151,
+      "sha256": "21d45f8923b18d88e3ddc8a91d37e1437c73228d2461f75994cf3353822b9678"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/fixture-plan-validation/tracking-two-reactor-smt/result.json": {
+      "bytes": 207,
+      "sha256": "b45ed9249d24bc9ee8b5140979a91490c6e41f681ef940fa6af41a289ebfbc5e"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/plan-validation/array-isolated/result.json": {
+      "bytes": 1013,
+      "sha256": "4110db8e16f59d08d32bfe30b985d52d97d7832f7ce1cee4df06fd66529c86e9"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/plan-validation/tracking-isolated/result.json": {
+      "bytes": 1016,
+      "sha256": "edeacc23ca809d29b9f0778d74d749c1f493edd3851bef6b9f9bb9889e86a19a"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/plan-validation/tracking-two-reactor-smt/result.json": {
+      "bytes": 1023,
+      "sha256": "01e88e9cc37b43272254d7b00355eaa177cc37e931dbebe3b9b6c30e7c60c3fa"
+    },
+    "research/pr158-session-c-repeat-preparation-20261211/preparation-receipt.json": {
+      "bytes": 11911,
+      "sha256": "ebdb2299c92c6ed2275a18e74acfb8daed707dbd0731606d5335c40b1a405f82"
     },
     "research/pr158-session-c-results-20261211/.gitattributes": {
       "bytes": 156,

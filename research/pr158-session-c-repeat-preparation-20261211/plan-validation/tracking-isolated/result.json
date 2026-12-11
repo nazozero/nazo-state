@@ -1,0 +1,13 @@
+{
+  "status": "unsupported_topology",
+  "started": "2026-12-11T11:26:59.078234+00:00",
+  "plan_only": true,
+  "study": "tracking",
+  "topology": "isolated",
+  "failure": {
+    "type": "UnsupportedTopology",
+    "message": "thread_siblings_list unavailable; physical topology is unproven",
+    "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/ci_study.py\", line 277, in main\n    cases,smokes=blueprint(args.study);resources=cpu_allocation(args.topology)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/plans.py\", line 174, in cpu_allocation\n    raise UnsupportedTopology('thread_siblings_list unavailable; physical topology is unproven')\nplans.UnsupportedTopology: thread_siblings_list unavailable; physical topology is unproven\n"
+  },
+  "finished": "2026-12-11T11:26:59.080229+00:00"
+}

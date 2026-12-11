@@ -1,0 +1,277 @@
+{
+  "schema": "session-c-repeat-preparation-receipt-v1",
+  "harness": "/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211",
+  "files": {
+    "README.md": {
+      "sha256": "8291f392e25bd62e06278ff5ac98a09c1bd9f7554869df4ff6f2bb6235db3d29",
+      "bytes": 11115
+    },
+    "ci_panel.py": {
+      "sha256": "021f34573445b1e1d88338b71b719bd2a3327d670b575a0f1d5f4593582e7c19",
+      "bytes": 9453
+    },
+    "ci_study.py": {
+      "sha256": "821db21cda0499c835d0e37d072eebc28be269e8f3c90034154bcb9cc1312ac2",
+      "bytes": 21229
+    },
+    "correctness/network_semantics.py": {
+      "sha256": "e3746bf82210023131d902c0b4d568bb2b88b2e705ad569542694999a949f3c6",
+      "bytes": 33715
+    },
+    "correctness/tracking_tcp.py": {
+      "sha256": "37aa313029d2b0c255d0d78a57d9e7cc3ea31c45e7a79a769bc2cd23fb18db94",
+      "bytes": 14393
+    },
+    "inheritance-a5.json": {
+      "sha256": "abdeb45a3c720f688c0207fa75e52c4e8ca6a7b35e86a27c0af7ef4bce448c59",
+      "bytes": 3862
+    },
+    "inheritance.json": {
+      "sha256": "b1483968e921ce7446e5b0237a4fccccd7d16c848ef8451db689537b20f29f22",
+      "bytes": 3979
+    },
+    "plans.py": {
+      "sha256": "42ebb8fe38796205017d909cffe91f316aaab5414fc560e3aadaca872fa2600d",
+      "bytes": 10149
+    },
+    "runtime/build_wire.py": {
+      "sha256": "29188407a3503cba0ce39aa3870d91bf467393408747f5a5e861afee0396ac3e",
+      "bytes": 3525
+    },
+    "runtime/driver.rs": {
+      "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75",
+      "bytes": 34561
+    },
+    "runtime/run.py": {
+      "sha256": "f8b6df7a98d07e6c84987a613518305458d3c3d68639a9337c267d735e35aba1",
+      "bytes": 41733
+    },
+    "runtime/session-b-build-reviewed-v1.py": {
+      "sha256": "469d231948c815094460b7116e9f48c38700d04fd18f3b52fb01248bc56e99b1",
+      "bytes": 11270
+    },
+    "runtime/session_b.py": {
+      "sha256": "cd37c7b7a1b2eeb29c8519014bef963b2b1baccf6a058cc33abdc2a6457e46af",
+      "bytes": 12179
+    },
+    "runtime/summary.py": {
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "bytes": 3669
+    },
+    "runtime/thread_evidence.py": {
+      "sha256": "f368eb06c36429b07ad8a6ac02ea36bd9103745de64c97d18a2b291afdf535ac",
+      "bytes": 4496
+    },
+    "runtime/tracking_control.py": {
+      "sha256": "1cfeaa78f77855dca49f68fc7b62d7e90cc016b3b57db04e45f9a1e6d19f42c7",
+      "bytes": 7037
+    },
+    "source-receipt.json": {
+      "sha256": "2d43445da377261c47a3d752116458beb6b0b5bd11e1e18a4d53cde6bdd410f7",
+      "bytes": 5419
+    },
+    "vendor/README-e-ci.md": {
+      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c",
+      "bytes": 15662
+    },
+    "vendor/e_ci_study.py": {
+      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57",
+      "bytes": 49855
+    }
+  },
+  "light_validation": {
+    "complete": true,
+    "checks": 65,
+    "passed": [
+      "AST ci_study.py",
+      "AST ci_panel.py",
+      "AST plans.py",
+      "AST vendor/e_ci_study.py",
+      "AST runtime/summary.py",
+      "AST runtime/session_b.py",
+      "AST runtime/run.py",
+      "AST runtime/build_wire.py",
+      "AST runtime/tracking_control.py",
+      "AST runtime/session-b-build-reviewed-v1.py",
+      "AST runtime/thread_evidence.py",
+      "AST correctness/tracking_tcp.py",
+      "AST correctness/network_semantics.py",
+      "Rust e2 unchanged",
+      "inherited unchanged runtime/build_wire.py",
+      "inherited unchanged runtime/session_b.py",
+      "inherited unchanged runtime/session-b-build-reviewed-v1.py",
+      "inherited unchanged runtime/tracking_control.py",
+      "inherited unchanged vendor/e_ci_study.py",
+      "inherited unchanged correctness/network_semantics.py",
+      "inherited unchanged correctness/tracking_tcp.py",
+      "isolated physical separation",
+      "SMT declared logical masks",
+      "logical separation, physical sharing explicit",
+      "same sufficient maxclients",
+      "isolated one physical group unsupported",
+      "SMT missing allowed siblings unsupported",
+      "SMT quota below two unsupported",
+      "unknown topology unsupported",
+      "overlapping inconsistent groups unsupported",
+      "seven cases plus three functional smokes tracking",
+      "original functional smokes inherited tracking",
+      "unchanged original workload geometry tracking",
+      "six balanced pairs tracking",
+      "six balanced pairs tracking",
+      "seven cases plus three functional smokes array",
+      "original functional smokes inherited array",
+      "unchanged original workload geometry array",
+      "six balanced pairs array",
+      "six balanced pairs array",
+      "MGET memory budget mget-n4-wire32768-resp2",
+      "MGET memory budget mget-n8-wire32768-resp2",
+      "MGET memory budget mget-n16-wire32768-resp2",
+      "MGET memory budget mget-n8-wire65536-resp3",
+      "MGET memory budget tcp4-mget-n8-wire32768",
+      "MGET memory budget tcp4-mget-n9-wire32768",
+      "MGET memory budget mget-n8-below-entry-32764",
+      "single reactor observation valid",
+      "two reactor memory",
+      "two reactor sync-group",
+      "Write single reactor under SMT topology",
+      "Write must not claim two reactors",
+      "thread observation rejects missing",
+      "thread observation rejects wide-affinity",
+      "thread observation rejects same-cpu",
+      "thread observation rejects wrong-cpu",
+      "thread observation rejects wrong-name",
+      "thread observation rejects read-error",
+      "stable reactor TIDs accepted",
+      "reactor restart rejected",
+      "thread observations outside CPU/wall and raw counters retained before topology validation",
+      "repeat fixed time and WAL contract",
+      "panel propagates declared budgets",
+      "panel passes topology contract",
+      "sample threshold remains per client"
+    ],
+    "build": false,
+    "service": false,
+    "performance": false,
+    "scope": "AST, fixed identities, pure topology/thread fixtures, workload geometry/memory estimates, and boundary source order only"
+  },
+  "final_stat_validation": {
+    "checks": 7,
+    "passed": true,
+    "scope": "synthetic comm spaces/parentheses and fields14/15/22; malformed input; advancing CPU counter must not fail original stability gate; no running service"
+  },
+  "actual_local_plan_only": {
+    "tracking-isolated": {
+      "status": "unsupported_topology",
+      "started": "2026-12-11T11:26:59.078234+00:00",
+      "plan_only": true,
+      "study": "tracking",
+      "topology": "isolated",
+      "failure": {
+        "type": "UnsupportedTopology",
+        "message": "thread_siblings_list unavailable; physical topology is unproven",
+        "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/ci_study.py\", line 277, in main\n    cases,smokes=blueprint(args.study);resources=cpu_allocation(args.topology)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/plans.py\", line 174, in cpu_allocation\n    raise UnsupportedTopology('thread_siblings_list unavailable; physical topology is unproven')\nplans.UnsupportedTopology: thread_siblings_list unavailable; physical topology is unproven\n"
+      },
+      "finished": "2026-12-11T11:26:59.080229+00:00"
+    },
+    "array-isolated": {
+      "status": "unsupported_topology",
+      "started": "2026-12-11T11:26:59.073022+00:00",
+      "plan_only": true,
+      "study": "array",
+      "topology": "isolated",
+      "failure": {
+        "type": "UnsupportedTopology",
+        "message": "thread_siblings_list unavailable; physical topology is unproven",
+        "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/ci_study.py\", line 277, in main\n    cases,smokes=blueprint(args.study);resources=cpu_allocation(args.topology)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/plans.py\", line 174, in cpu_allocation\n    raise UnsupportedTopology('thread_siblings_list unavailable; physical topology is unproven')\nplans.UnsupportedTopology: thread_siblings_list unavailable; physical topology is unproven\n"
+      },
+      "finished": "2026-12-11T11:26:59.074532+00:00"
+    },
+    "tracking-two-reactor-smt": {
+      "status": "unsupported_topology",
+      "started": "2026-12-11T11:26:59.079630+00:00",
+      "plan_only": true,
+      "study": "tracking",
+      "topology": "two-reactor-smt",
+      "failure": {
+        "type": "UnsupportedTopology",
+        "message": "thread_siblings_list unavailable; physical topology is unproven",
+        "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/ci_study.py\", line 277, in main\n    cases,smokes=blueprint(args.study);resources=cpu_allocation(args.topology)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/8dd9d871cc6a/repeat-study/research/pr158-session-c-repeat-20261211/plans.py\", line 174, in cpu_allocation\n    raise UnsupportedTopology('thread_siblings_list unavailable; physical topology is unproven')\nplans.UnsupportedTopology: thread_siblings_list unavailable; physical topology is unproven\n"
+      },
+      "finished": "2026-12-11T11:26:59.081547+00:00"
+    }
+  },
+  "fixture_plan_only": {
+    "fixture": {
+      "test_only": true,
+      "kind": "schema-only final-source plan using previously observed remote topology; not local physical validation",
+      "source": "/workspace/scratch/8dd9d871cc6a/validation/remote-study-a5f2d4a4/header/declaration.json",
+      "source_sha256": "b9ef8b6bdacb769cbbd1e8190958a77ca2bd60f4374b240b243765064b828875",
+      "allowed": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "thread_siblings": {
+        "0": "0-1",
+        "1": "0-1",
+        "2": "2-3",
+        "3": "2-3"
+      }
+    },
+    "plans": [
+      {
+        "study": "tracking",
+        "topology": "isolated",
+        "status": "planned_only",
+        "exit_code": 0,
+        "fixture_only": true,
+        "result_path": "/workspace/scratch/8dd9d871cc6a/repeat-study/fixture-plan-validation-final/tracking-isolated/result.json",
+        "result_sha256": "13ec0c041b061c90428c8b623678be634a69ba8924aae42f2fb0a45b38cec75d",
+        "server_cpus": [
+          0
+        ],
+        "client_cpus": [
+          2
+        ]
+      },
+      {
+        "study": "tracking",
+        "topology": "two-reactor-smt",
+        "status": "planned_only",
+        "exit_code": 0,
+        "fixture_only": true,
+        "result_path": "/workspace/scratch/8dd9d871cc6a/repeat-study/fixture-plan-validation-final/tracking-two-reactor-smt/result.json",
+        "result_sha256": "facea401158425419dbc6dc0e9072acb4aaf8e2b1572c6d3cc3060aca9845afe",
+        "server_cpus": [
+          0,
+          2
+        ],
+        "client_cpus": [
+          1,
+          3
+        ]
+      },
+      {
+        "study": "array",
+        "topology": "isolated",
+        "status": "planned_only",
+        "exit_code": 0,
+        "fixture_only": true,
+        "result_path": "/workspace/scratch/8dd9d871cc6a/repeat-study/fixture-plan-validation-final/array-isolated/result.json",
+        "result_sha256": "64cefa8209f43a5dd75007250953c3ab049745876f0cf9e0cd4b3925da3867d0",
+        "server_cpus": [
+          0
+        ],
+        "client_cpus": [
+          2
+        ]
+      }
+    ]
+  },
+  "compiled": false,
+  "service_started": false,
+  "performance_load": false,
+  "workflow_owned_by": "root: .github/workflows/session-c-repeat.yml",
+  "frozen_first_round_modified": false
+}
