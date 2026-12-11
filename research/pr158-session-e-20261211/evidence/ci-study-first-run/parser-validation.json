@@ -1,0 +1,31 @@
+{
+  "source_sha256": "3774f24a22ea6a3246b42ecf6b6c99f5d63e6b1265db7de591e69bf7d0adbb4f",
+  "raw_artifact_run": 48762245561,
+  "raw_artifact_id": 16509579204,
+  "raw_stream_sha256": "01ba5404eec9426579715f121deb40358c98b61cd9068383eb4493272cb16d90",
+  "actual_cargo_messages": 189,
+  "actual_tagged_build_script_lines": 182,
+  "successful_build_finished": {
+    "reason": "build-finished",
+    "success": true
+  },
+  "adversarial_checks": [
+    {
+      "case": "damaged-json",
+      "rejected": true
+    },
+    {
+      "case": "unexpected-stdout",
+      "rejected": true
+    },
+    {
+      "case": "json-array",
+      "rejected": true
+    },
+    {
+      "case": "missing-reason",
+      "rejected": true
+    }
+  ],
+  "scope": "parsing retained first-run evidence only; no compiler or benchmark process"
+}

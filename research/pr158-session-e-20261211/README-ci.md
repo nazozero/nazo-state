@@ -250,3 +250,21 @@ the same identity/gate rules. Destination-indexing and capability-closure
 correctness are handled by their separate CI workflows; this study does not
 repeat the large correctness suites or assert crash/recovery coverage. Its
 cross-node claim is limited to the separate finite oracle scope above.
+
+## First actual Actions attempt and parser correction
+
+Run 48762245561, source d0d5199e72420cbad0025d996f3b7d86bac86d74,
+completed the baseline optimized Cargo build in 275.996 seconds (exit 0).
+The study then stopped while parsing verbose Cargo stdout: 182 tagged build-script
+lines accompanied 189 valid Cargo messages. No driver, A/A or A/B ran.
+Artifact 16509579204 was downloaded and checked against ZIP SHA256
+`a2e309702fbbf62ea2de23e92e46fb9ba7aecf6121cd5b2f1b9e22fdfd8b96cb`.
+
+The follow-up parser preserves the full original stream, recognizes only Cargo
+`[crate version]` build-script lines alongside JSON, and separately records their
+line numbers and contents. Malformed JSON, unrecognized stdout, non-object JSON
+and messages lacking a reason remain errors. The retained first-run stream and
+four rejection controls were actually parsed without compiling or running a
+benchmark. Dataset, source refs, compiler/profile, A/A bounds and A/B order remain
+unchanged. `cargo.jsonl` is the original verbose stream; the additional
+`cargo-build-script-output.json` describes its non-JSON tagged lines.

@@ -13,6 +13,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import signal
 import statistics
@@ -70,6 +71,29 @@ def save(path, value):
 def receipt(path):
     path = Path(path).resolve()
     return {"path": str(path), "sha256": sha(path), "bytes": path.stat().st_size}
+
+
+def cargo_records(path):
+    """Keep verbose build-script stdout separate from Cargo JSON messages."""
+    records, script_output = [], []
+    for number, line in enumerate(Path(path).read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            # -vv emits tagged build.rs stdout even with --message-format=json.
+            # The complete original stream remains in commands/*/stdout and
+            # cargo.jsonl. Reject unrecognized or damaged JSON, rather than
+            # silently dropping every line that cannot be decoded.
+            require(re.fullmatch(r"\[[A-Za-z0-9_-]+ [^\]\r\n]+\] .*", line) is not None,
+                    f"Unrecognized Cargo stdout at line {number}: {line!r}")
+            script_output.append({"line": number, "text": line})
+            continue
+        require(isinstance(record, dict) and isinstance(record.get("reason"), str),
+                f"Invalid Cargo JSON message at line {number}")
+        records.append(record)
+    return records, script_output
 
 
 def elf_receipt(path):
@@ -534,7 +558,11 @@ class Study:
                                    env=self.env, recorded_env=self.overrides)
         shutil.copyfile(log / "stdout", directory / "cargo.jsonl")
         shutil.copyfile(log / "stderr", directory / "cargo.stderr")
-        records = [json.loads(line) for line in (directory / "cargo.jsonl").read_text().splitlines() if line.strip()]
+        records, script_output = cargo_records(directory / "cargo.jsonl")
+        save(directory / "cargo-build-script-output.json", {
+            "original_stream": receipt(directory / "cargo.jsonl"),
+            "cargo_message_count": len(records), "tagged_build_script_lines": script_output,
+        })
         require(any(row.get("reason") == "build-finished" and row.get("success") is True for row in records),
                 "Cargo JSON lacks a successful build-finished record")
         artifacts = [row for row in records if row.get("reason") == "compiler-artifact"]

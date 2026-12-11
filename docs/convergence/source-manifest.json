@@ -7114,8 +7114,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-e-20261211/README-ci.md": {
-      "bytes": 15662,
-      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+      "bytes": 16769,
+      "sha256": "6742eb6f90f9dcfc363cb0474731bb07702336acfd93975a843c9f03ce035d05"
     },
     "research/pr158-session-e-20261211/README.md": {
       "bytes": 9463,
@@ -7126,8 +7126,8 @@
       "sha256": "42249d58c21c35d5878b4c0b825485439e8634df22544745d1190cec2c5267dd"
     },
     "research/pr158-session-e-20261211/ci_study.py": {
-      "bytes": 49855,
-      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+      "bytes": 51171,
+      "sha256": "3774f24a22ea6a3246b42ecf6b6c99f5d63e6b1265db7de591e69bf7d0adbb4f"
     },
     "research/pr158-session-e-20261211/cluster_oracle.py": {
       "bytes": 35414,
@@ -7177,6 +7177,18 @@
       "bytes": 1846,
       "sha256": "e136f6ed6069b32b190c6e5baa0bad76f7f61b30df070749860fe0ae2b69bab6"
     },
+    "research/pr158-session-e-20261211/evidence/ci-study-first-run/cargo-build-result.json": {
+      "bytes": 1576,
+      "sha256": "8331562bdfb1d8a31d3c88d531f5608646f927c97c97e1b86e57c25282a549c4"
+    },
+    "research/pr158-session-e-20261211/evidence/ci-study-first-run/parser-validation.json": {
+      "bytes": 803,
+      "sha256": "eb64cc0c274009d69f431aac7bb3d00ae8770e0522056180dc6e6ddac523cef6"
+    },
+    "research/pr158-session-e-20261211/evidence/ci-study-first-run/result.json": {
+      "bytes": 8298,
+      "sha256": "c3ae790d5ddde0e9ab3cd7a5d8640c0a7d75e76b40cabc11167927744d12ca06"
+    },
     "research/pr158-session-e-20261211/evidence/copied-evidence.json": {
       "bytes": 3412,
       "sha256": "9009b6c521ca365e72f0cfab7f15ea3d2613e84ee171424894779c1081dcd499"
@@ -7207,7 +7219,7 @@
     },
     "research/pr158-session-e-20261211/harness-copy-receipt.json": {
       "bytes": 2451,
-      "sha256": "16ba6382fb60a93951516a8f4578d93de31d5c9a84252db6543a36991c75f27a"
+      "sha256": "5cd14088b2c7cbb7f15dbe5008402861a14f7cabda8f0e25646f489f0f38785b"
     },
     "research/pr158-session-e-20261211/json_driver.rs": {
       "bytes": 13682,
