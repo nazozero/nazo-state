@@ -8,6 +8,8 @@ use crate::{
 mod api;
 #[cfg(test)]
 mod busy_tests;
+#[cfg(test)]
+mod compiled_body_tests;
 mod protected;
 mod random;
 use omnilua::{
