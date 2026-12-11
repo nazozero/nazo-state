@@ -76,3 +76,6 @@ pub(super) fn sample() -> Option<Sample> {
 pub(super) fn sample() -> Option<Sample> {
     None
 }
+
+#[cfg(all(test, any(target_os = "linux", target_os = "android")))]
+mod contract_tests;

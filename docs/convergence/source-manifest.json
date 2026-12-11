@@ -922,8 +922,12 @@
       "sha256": "4898e13d5f71f610c5526f6ff1a806a58dc4c06757a1b0b4b32c035acd946da3"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
-      "bytes": 2406,
-      "sha256": "7735123e509dda87212b60962d580471ef46384f0f5568c5fd2742ac4679f257"
+      "bytes": 2494,
+      "sha256": "1348f62c536d7ab38660b70e9671d67b2db805839331a9f0bb68f9973d901dbd"
+    },
+    "crates/nazo-state-server/src/diagnostics/cpu/contract_tests.rs": {
+      "bytes": 3428,
+      "sha256": "36d38eba6888bfef97ba6cd8c10f97a13cf874e341358d4e97ea7c9d454d3f35"
     },
     "crates/nazo-state-server/src/diagnostics/help.json": {
       "bytes": 4225,
