@@ -1,0 +1,111 @@
+name: Session D isolated Lua study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-lua-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-study-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bounded-dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 1f3b0a9b364a73c8e0af93e94f136ab02427d8b7
+          path: runtime-source
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run exactly the three private runtime regression tests
+        run: >-
+          python3 tools/redis_compat/lua_runtime_oracle.py
+          --source "$GITHUB_WORKSPACE/runtime-source"
+          --output "$RUNNER_TEMP/bounded-dump-evidence"
+      - name: Retain exact tests, features, source identities, and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-bounded-dump-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bounded-dump-evidence
+          if-no-files-found: warn
+          retention-days: 14
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - label: hooks
+            candidate: f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d
+            workloads: eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_calls,fcall_gc,get
+          - label: lifecycle
+            candidate: 023a278d4298d136e5e213a61ed87f5c45ca3e81
+            workloads: eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_calls,fcall_gc,get
+          - label: bootstrap
+            candidate: 1f3b0a9b364a73c8e0af93e94f136ab02427d8b7
+            workloads: eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_calls,fcall_gc,get
+          - label: selection
+            candidate: eb598254a6099fbebb99275e024d3025f6cb5550
+            workloads: fcall_const,fcall_catalog,fcall_calls,get
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch only the frozen comparison commits
+        env:
+          CANDIDATE_SHA: ${{ matrix.candidate }}
+        run: git fetch --no-tags --depth=1 origin 3207c15d75d926846fde6d3e368d4de81a4dca3d "$CANDIDATE_SHA"
+      - name: Build the exact pair and retain all A/A and A/B observations
+        env:
+          CANDIDATE_SHA: ${{ matrix.candidate }}
+          STUDY_LABEL: ${{ matrix.label }}
+          STUDY_WORKLOADS: ${{ matrix.workloads }}
+        run: >-
+          python3 tools/redis_compat/lua_remote_ci.py
+          --repository "$GITHUB_WORKSPACE"
+          --candidate "$CANDIDATE_SHA" --label "$STUDY_LABEL"
+          --output "$RUNNER_TEMP/lua-evidence-$STUDY_LABEL"
+          --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs"
+          --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py"
+          --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py"
+          --workloads "$STUDY_WORKLOADS"
+      - name: Retain source identities, failures, and all raw measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-evidence-${{ matrix.label }}/**
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/parent/server
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/parent/driver
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/parent/startup
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/candidate/server
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/candidate/driver
+            !${{ runner.temp }}/lua-evidence-${{ matrix.label }}/candidate/startup
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14

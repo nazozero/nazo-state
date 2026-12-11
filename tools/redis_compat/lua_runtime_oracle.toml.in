@@ -1,0 +1,46 @@
+# Dedicated unit-test harness: compile the original runtime lib.rs directly.
+# Only the requested coroutine/debug configuration is supported by this harness.
+[package]
+name = "omnilua"
+version = "0.7.6"
+edition = "2021"
+rust-version = "1.77"
+publish = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[workspace]
+resolver = "3"
+members = ["."]
+
+[lib]
+name = "omnilua"
+path = "@SOURCE@/crates/nazo-lua-runtime/src/lib.rs"
+
+[features]
+default = []
+coroutine = ["lua-stdlib/coroutine"]
+debug = ["lua-stdlib/debug"]
+
+[dependencies]
+lua-gc = "=0.7.6"
+lua-parse = "=0.7.6"
+lua-stdlib = { version = "=0.7.6", default-features = false }
+lua-types = "=0.7.6"
+lua-vm = "=0.7.6"
+
+# These original source feature branches remain false in this exact harness.
+[lints.rust]
+unsafe_code = "allow"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("async", "bit32", "derive", "full", "io", "os", "package", "serde", "utf8"))'] }
+
+[patch.crates-io]
+lua-parse = { path = "@SOURCE@/crates/nazo-lua-parser" }
+lua-gc = { path = "@SOURCE@/crates/nazo-lua-gc" }
+lua-types = { path = "@SOURCE@/crates/nazo-lua-types" }
+lua-vm = { path = "@SOURCE@/crates/nazo-lua-vm" }
+lua-stdlib = { path = "@SOURCE@/crates/nazo-lua-stdlib" }
+lua-lex = { path = "@SOURCE@/crates/nazo-lua-lexer" }

@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-study-d.yml": {
+      "bytes": 4466,
+      "sha256": "f9e1531ca9dc7d26564b680a50a625e79a220de9522a05a1a4c4a505b16c2b59"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -616,6 +620,10 @@
     "crates/nazo-state-server/examples/list_runtime.rs": {
       "bytes": 7375,
       "sha256": "449d688d5b056e3f465c5c3465bdeaf552bd10e188f00113b2e69f54bc663818"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench.rs": {
+      "bytes": 29737,
+      "sha256": "56ea998ef1314055bc3012bdb5b38caa0db800f2e71d8627daa8cbcfd5e81e79"
     },
     "crates/nazo-state-server/examples/windows_payload.rs": {
       "bytes": 10488,
@@ -7113,6 +7121,30 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-d/architecture.md": {
+      "bytes": 19760,
+      "sha256": "8f371dbc1803ba7758089ff87703c6cc704371beb0ba1b78896073317aa3880b"
+    },
+    "research/pr158-session-d/ci-receipt.json": {
+      "bytes": 43710,
+      "sha256": "cfefc8d058833e1323663f7deba9d76793e112af713bf625db0b4dbe0531778c"
+    },
+    "research/pr158-session-d/ci-receipt.md": {
+      "bytes": 8699,
+      "sha256": "d577cf4ccdc8ee393a1d2243343ed854a81a789deace3f47fd79e845b417cfa6"
+    },
+    "research/pr158-session-d/engine-alternatives.md": {
+      "bytes": 4037,
+      "sha256": "40de8d6648cb299e53bccc2f0a6c88a28af101d1eec16c44795d21892b0374e4"
+    },
+    "research/pr158-session-d/fixture-published-remote.json": {
+      "bytes": 1750,
+      "sha256": "5376556a8790390dbcd678556414eb670cc790cad7c2a88f7cf826b22189b3f2"
+    },
+    "research/pr158-session-d/remote-ci.md": {
+      "bytes": 8085,
+      "sha256": "364fb3227df13165e92ec43196506ed85b7c612d52c4d2056807433a0850a16f"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9149,13 +9181,37 @@
       "bytes": 4110,
       "sha256": "243aeac2e6179641b1189e8325d451733331e2f04f11379b3e1991b91f5b49cd"
     },
+    "tools/redis_compat/lua_remote_ci.py": {
+      "bytes": 34158,
+      "sha256": "bf1fd6e6e7b0031692083bb5442a2a7b56814bcf734db692e371abe7e513f901"
+    },
     "tools/redis_compat/lua_replication.py": {
       "bytes": 10090,
       "sha256": "68ea88178f9113436cb74d39ff78222edf3c14a456f524cf9e64555016bc0e96"
     },
+    "tools/redis_compat/lua_research.py": {
+      "bytes": 11680,
+      "sha256": "dc243681457050274c9f4d193ca259c726e08d300a4b473f7d27ee4e3ba7a51b"
+    },
+    "tools/redis_compat/lua_research_analyze.py": {
+      "bytes": 24615,
+      "sha256": "2922c99b0615efd1c12e4d4bfbd47b80462ba487c43c2600e04209625af33ebb"
+    },
     "tools/redis_compat/lua_runtime.py": {
       "bytes": 7006,
       "sha256": "d5d48b5bae49bd3afc289c18da86c87274a986a9cb9e661ad5cdb02626d4636d"
+    },
+    "tools/redis_compat/lua_runtime_oracle.lock": {
+      "bytes": 1222,
+      "sha256": "674c152375f83cab4b10a926a28303dbbdb266d88df841542e3b21822112374b"
+    },
+    "tools/redis_compat/lua_runtime_oracle.py": {
+      "bytes": 5709,
+      "sha256": "b99604406f178567b31fa262ea75fdef2f0eae4e16c2c8f363a03ddebe470fd0"
+    },
+    "tools/redis_compat/lua_runtime_oracle.toml.in": {
+      "bytes": 1326,
+      "sha256": "f161b1f2baca09888391b974f9240b5e8eaa51e343b5bc10e8f077ec6905a250"
     },
     "tools/redis_compat/lua_worker.py": {
       "bytes": 4986,

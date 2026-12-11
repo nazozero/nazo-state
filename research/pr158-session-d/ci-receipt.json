@@ -1,0 +1,1007 @@
+{
+  "schema": "pr158.session-d-ci-evidence.v1",
+  "observed_at_utc": "2026-12-11T10:01:54.437271+00:00",
+  "observed_at_shanghai": "2026-12-11 18:01 Asia/Shanghai",
+  "repository": "nazozero/nazo-state",
+  "provenance": "GitHub Actions API run/job metadata and decoded complete job logs; raw log text saved without normalization.",
+  "runs": [
+    {
+      "branch": "hooks",
+      "run_id": 48752824376,
+      "head_sha": "f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d",
+      "head_branch": "research/pr158-session-d-lua-hooks-20261211",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48752824376",
+      "jobs": [
+        {
+          "id": 149872798863,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149872799203,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149872800985,
+          "name": "native-service",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149872801173,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "metadata_files": {
+        "hooks-48752824376-run.json": "25a1ccd316ddd00cb024a851d819e7e6553ca783c7d5e99e297fc4710263e8fb",
+        "hooks-48752824376-jobs.json": "c12b45a4c62192d71b5fc84a4a0b9bdf4c004ad995df3de0972cecac5ec126d9"
+      },
+      "logs": [
+        {
+          "file": "hooks-48752824376-correctness-149872798863.log",
+          "sha256": "fa78bb4523eca6d758d7e6a7921cadeea97ec04f27abe3a93426adc92a432d07",
+          "bytes": 331509,
+          "lines": 3980,
+          "selected_tests": [
+            {
+              "name": "sandbox_countdown_survives_coroutine_yield_and_resume",
+              "status": "ok",
+              "line": 3383,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/b0b652dc8bb8777f/out/lua_trace_hooks-b0b652dc8bb8777f)"
+            },
+            {
+              "name": "sandbox_observer_fires_at_each_original_count_boundary",
+              "status": "ok",
+              "line": 3384,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/b0b652dc8bb8777f/out/lua_trace_hooks-b0b652dc8bb8777f)"
+            },
+            {
+              "name": "count_hooks_observe_mask_interval_changes_and_suppress_reentry",
+              "status": "ok",
+              "line": 3385,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/b0b652dc8bb8777f/out/lua_trace_hooks-b0b652dc8bb8777f)"
+            },
+            {
+              "name": "count_hooks_sample_the_same_instruction_positions",
+              "status": "ok",
+              "line": 3386,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/b0b652dc8bb8777f/out/lua_trace_hooks-b0b652dc8bb8777f)"
+            }
+          ],
+          "selected_suite_results": [
+            {
+              "status": "ok",
+              "passed": 123,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3280,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "status": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3388,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/b0b652dc8bb8777f/out/lua_trace_hooks-b0b652dc8bb8777f)"
+            },
+            {
+              "status": "ok",
+              "passed": 63,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3491,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            }
+          ],
+          "module_feature_gates": []
+        }
+      ],
+      "verified_named_tests": {
+        "worker": 0,
+        "tcp_lifecycle": 0,
+        "bootstrap_owner_and_public": 0,
+        "hook": 4,
+        "lua_capability_occurrences": 0
+      }
+    },
+    {
+      "branch": "lifecycle",
+      "run_id": 48754333600,
+      "head_sha": "bd3d480a8c3a7fbaa6bbf4531942d2cceb2cf85b",
+      "head_branch": "research/pr158-session-d-lua-lifecycle-20261211",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48754333600",
+      "jobs": [
+        {
+          "id": 149877970359,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149877970793,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149877972365,
+          "name": "native-service",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149877972848,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "metadata_files": {
+        "lifecycle-48754333600-run.json": "4ed4458d2d04bef298a749774e86b70ec0ebfa9a5d4af145ddeca81a31c13efe",
+        "lifecycle-48754333600-jobs.json": "6cda194ee0056150b920feca63cf5066dc51dec76c305cb2b7045501387bdd8c"
+      },
+      "logs": [
+        {
+          "file": "lifecycle-48754333600-correctness-149877970793.log",
+          "sha256": "25b9f8d8f7c132216fee42ae75e1f85b025ae7e069e476c04b8fcab560a9d503",
+          "bytes": 340061,
+          "lines": 4094,
+          "selected_tests": [
+            {
+              "name": "script::work::tests::default_waiters_execute_lua_synchronously_without_an_offload_owner",
+              "status": "ok",
+              "line": 3367,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "script::work::tests::failed_worker_start_retains_no_backend_or_runtime_owner",
+              "status": "ok",
+              "line": 3368,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+              "status": "ok",
+              "line": 3369,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+              "status": "ok",
+              "line": 3370,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+              "status": "ok",
+              "line": 3371,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "protocol::lua::cold_concurrent_lua_dispatches_and_unused_lua_both_allow_shutdown",
+              "status": "ok",
+              "line": 3563,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            },
+            {
+              "name": "protocol::lua::lua_worker_cancellation_and_closed_peer_leave_later_dispatches_live",
+              "status": "ok",
+              "line": 3564,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            },
+            {
+              "name": "protocol::lua::lua_worker_handoffs_preserve_pipeline_order_and_reused_connections",
+              "status": "ok",
+              "line": 3601,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            }
+          ],
+          "selected_suite_results": [
+            {
+              "status": "ok",
+              "passed": 128,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3401,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "status": "ok",
+              "passed": 66,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3605,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            }
+          ],
+          "module_feature_gates": []
+        },
+        {
+          "file": "lifecycle-48754333600-release-correctness-149877970359.log",
+          "sha256": "ed8cef0ec8ff3397c03929a8457e8d20494b99596e66f18b6499a389e585372c",
+          "bytes": 115745,
+          "lines": 668,
+          "selected_tests": [],
+          "selected_suite_results": [],
+          "module_feature_gates": []
+        }
+      ],
+      "verified_named_tests": {
+        "worker": 5,
+        "tcp_lifecycle": 3,
+        "bootstrap_owner_and_public": 0,
+        "hook": 0,
+        "lua_capability_occurrences": 0
+      }
+    },
+    {
+      "branch": "bootstrap",
+      "run_id": 48754320559,
+      "head_sha": "63de058b5d9c8de3d838a318c897e265eb5093b5",
+      "head_branch": "research/pr158-session-d-lua-bootstrap-20261211",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48754320559",
+      "jobs": [
+        {
+          "id": 149877909712,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149877909979,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149877911873,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149877913124,
+          "name": "native-service",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "metadata_files": {
+        "bootstrap-48754320559-run.json": "4fc7c0b8fff2264b6e38611caaf4d59dbc0397848dd5eee3d4f4e38023b480eb",
+        "bootstrap-48754320559-jobs.json": "b0cdcb2521d1e0584241712204efa3201014dca97eb774d1771b0fc80a736085"
+      },
+      "logs": [
+        {
+          "file": "bootstrap-48754320559-correctness-149877909712.log",
+          "sha256": "d9877e220961beced2b33a63395b5569f3c7e664319aee4e8dabcf29f07ed126",
+          "bytes": 339721,
+          "lines": 4091,
+          "selected_tests": [
+            {
+              "name": "script::vm::protected::tests::bootstrap_first_use_can_publish_from_independent_threads",
+              "status": "ok",
+              "line": 3363,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "script::vm::protected::tests::bootstrap_cache_keeps_fixed_bytes_without_retaining_producer_vms",
+              "status": "ok",
+              "line": 3371,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "name": "protocol::lua_bootstrap::lua_bootstrap_concurrent_first_loads_share_only_source",
+              "status": "ok",
+              "line": 3560,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            },
+            {
+              "name": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_and_recovered_embedded_environments",
+              "status": "ok",
+              "line": 3562,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            },
+            {
+              "name": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_tcp_environments_and_native_reopen",
+              "status": "ok",
+              "line": 3567,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            }
+          ],
+          "selected_suite_results": [
+            {
+              "status": "ok",
+              "passed": 125,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3398,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/aa62e494a1d32b05/out/nazo_state_server-aa62e494a1d32b05)"
+            },
+            {
+              "status": "ok",
+              "passed": 66,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3602,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/a28c7eee024df0d8/out/tcp-a28c7eee024df0d8)"
+            }
+          ],
+          "module_feature_gates": []
+        },
+        {
+          "file": "bootstrap-48754320559-release-correctness-149877909979.log",
+          "sha256": "225d4ac1ca7b6a6ae602c351e3b9a0de02673569df9af1818055e016ec73b7e1",
+          "bytes": 131869,
+          "lines": 674,
+          "selected_tests": [],
+          "selected_suite_results": [],
+          "module_feature_gates": []
+        }
+      ],
+      "verified_named_tests": {
+        "worker": 0,
+        "tcp_lifecycle": 0,
+        "bootstrap_owner_and_public": 5,
+        "hook": 0,
+        "lua_capability_occurrences": 0
+      }
+    },
+    {
+      "branch": "modules",
+      "run_id": 48755932806,
+      "head_sha": "0519256af128d0ca0652efa6c6045c64cae98fcf",
+      "head_branch": "research/pr158-session-d-lua-modules-20261211",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48755932806",
+      "jobs": [
+        {
+          "id": 149883448428,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149883448782,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 149883451099,
+          "name": "native-service",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149883451128,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "metadata_files": {
+        "modules-48755932806-run.json": "789505ee53307f79a7e2c7f3b0f27e4edff74aea51fb31c3f8a12f6c5135a69f",
+        "modules-48755932806-jobs.json": "8a7af4ac4d124aa867345bdb358b4b04f293b87bcbcf2256c92087df66b5fb9d"
+      },
+      "logs": [
+        {
+          "file": "modules-48755932806-correctness-149883448428.log",
+          "sha256": "170cd0a1230a5ae64e83d4c9499b265967a52fd0be717416b1339bf18898cf4c",
+          "bytes": 406347,
+          "lines": 4903,
+          "selected_tests": [
+            {
+              "name": "script::work::tests::default_waiters_execute_lua_synchronously_without_an_offload_owner",
+              "status": "ok",
+              "line": 3365,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "name": "script::work::tests::failed_worker_start_retains_no_backend_or_runtime_owner",
+              "status": "ok",
+              "line": 3367,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "name": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+              "status": "ok",
+              "line": 3368,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "name": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+              "status": "ok",
+              "line": 3370,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "name": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+              "status": "ok",
+              "line": 3373,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "name": "protocol::lua::cold_concurrent_lua_dispatches_and_unused_lua_both_allow_shutdown",
+              "status": "ok",
+              "line": 3562,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua::lua_worker_cancellation_and_closed_peer_leave_later_dispatches_live",
+              "status": "ok",
+              "line": 3563,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_embedded_memory_write_and_sync_keep_native_ownership",
+              "status": "ok",
+              "line": 3564,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_discovery_and_configuration_match_compiled_commands",
+              "status": "ok",
+              "line": 3565,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_public_dispatch_preserves_atomic_ordinary_commands",
+              "status": "ok",
+              "line": 3566,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua::lua_worker_handoffs_preserve_pipeline_order_and_reused_connections",
+              "status": "ok",
+              "line": 3603,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_discovery_and_configuration_match_compiled_commands",
+              "status": "ok",
+              "line": 4672,
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/cf687a73d268abce/out/tcp-cf687a73d268abce)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_embedded_memory_write_and_sync_keep_native_ownership",
+              "status": "ok",
+              "line": 4673,
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/cf687a73d268abce/out/tcp-cf687a73d268abce)"
+            },
+            {
+              "name": "protocol::lua_capability::lua_capability_public_dispatch_preserves_atomic_ordinary_commands",
+              "status": "ok",
+              "line": 4674,
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/cf687a73d268abce/out/tcp-cf687a73d268abce)"
+            }
+          ],
+          "selected_suite_results": [
+            {
+              "status": "ok",
+              "passed": 128,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3400,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running unittests src/lib.rs (target/debug/build/nazo-state-server/1b5ce4761bbf1c34/out/nazo_state_server-1b5ce4761bbf1c34)"
+            },
+            {
+              "status": "ok",
+              "passed": 69,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0,
+              "line": 3607,
+              "command": "cargo +1.100.0 test --workspace --all-features --locked",
+              "suite": "Running tests/tcp.rs (target/debug/build/nazo-state-server/3566971ea10c30da/out/tcp-3566971ea10c30da)"
+            }
+          ],
+          "module_feature_gates": [
+            {
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features vector,timeseries,probabilistic --test tcp sentinel_capability_ --locked -- --test-threads=1",
+              "line": 3661,
+              "tests": [
+                {
+                  "name": "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation",
+                  "status": "ok",
+                  "line": 3839
+                },
+                {
+                  "name": "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values",
+                  "status": "ok",
+                  "line": 3840
+                },
+                {
+                  "name": "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+                  "status": "ok",
+                  "line": 3841
+                }
+              ],
+              "results": [
+                {
+                  "status": "ok",
+                  "passed": 3,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 61,
+                  "line": 3843
+                }
+              ],
+              "passed": 3,
+              "failed": 0
+            },
+            {
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,timeseries,probabilistic --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1",
+              "line": 3845,
+              "tests": [
+                {
+                  "name": "vector_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4023
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry",
+                  "status": "ok",
+                  "line": 4030
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration",
+                  "status": "ok",
+                  "line": 4031
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_keeps_search_vector_indexes_available",
+                  "status": "ok",
+                  "line": 4032
+                }
+              ],
+              "results": [
+                {
+                  "status": "ok",
+                  "passed": 1,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 5,
+                  "line": 4025
+                },
+                {
+                  "status": "ok",
+                  "passed": 3,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 59,
+                  "line": 4034
+                }
+              ],
+              "passed": 4,
+              "failed": 0
+            },
+            {
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,probabilistic --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1",
+              "line": 4036,
+              "tests": [
+                {
+                  "name": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4248
+                },
+                {
+                  "name": "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry",
+                  "status": "ok",
+                  "line": 4255
+                },
+                {
+                  "name": "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+                  "status": "ok",
+                  "line": 4256
+                }
+              ],
+              "results": [
+                {
+                  "status": "ok",
+                  "passed": 1,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 5,
+                  "line": 4250
+                },
+                {
+                  "status": "ok",
+                  "passed": 2,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 61,
+                  "line": 4258
+                }
+              ],
+              "passed": 3,
+              "failed": 0
+            },
+            {
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector,timeseries --test tcp --test embedded_commands probabilistic_capability_ --locked -- --test-threads=1",
+              "line": 4260,
+              "tests": [
+                {
+                  "name": "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4438
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry",
+                  "status": "ok",
+                  "line": 4445
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module",
+                  "status": "ok",
+                  "line": 4446
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_keeps_hyperloglog_sorted_merges_and_search_numeric_fields",
+                  "status": "ok",
+                  "line": 4447
+                }
+              ],
+              "results": [
+                {
+                  "status": "ok",
+                  "passed": 1,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 5,
+                  "line": 4440
+                },
+                {
+                  "status": "ok",
+                  "passed": 3,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 62,
+                  "line": 4449
+                }
+              ],
+              "passed": 4,
+              "failed": 0
+            },
+            {
+              "command": "cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1",
+              "line": 4451,
+              "tests": [
+                {
+                  "name": "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4663
+                },
+                {
+                  "name": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4664
+                },
+                {
+                  "name": "vector_capability_applies_to_embedded_command_and_request_on_every_store",
+                  "status": "ok",
+                  "line": 4665
+                },
+                {
+                  "name": "protocol::lua_capability::lua_capability_discovery_and_configuration_match_compiled_commands",
+                  "status": "ok",
+                  "line": 4672
+                },
+                {
+                  "name": "protocol::lua_capability::lua_capability_embedded_memory_write_and_sync_keep_native_ownership",
+                  "status": "ok",
+                  "line": 4673
+                },
+                {
+                  "name": "protocol::lua_capability::lua_capability_public_dispatch_preserves_atomic_ordinary_commands",
+                  "status": "ok",
+                  "line": 4674
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry",
+                  "status": "ok",
+                  "line": 4675
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module",
+                  "status": "ok",
+                  "line": 4676
+                },
+                {
+                  "name": "protocol::probabilistic_capability::probabilistic_capability_keeps_hyperloglog_sorted_merges_and_search_numeric_fields",
+                  "status": "ok",
+                  "line": 4677
+                },
+                {
+                  "name": "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation",
+                  "status": "ok",
+                  "line": 4678
+                },
+                {
+                  "name": "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values",
+                  "status": "ok",
+                  "line": 4679
+                },
+                {
+                  "name": "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+                  "status": "ok",
+                  "line": 4680
+                },
+                {
+                  "name": "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry",
+                  "status": "ok",
+                  "line": 4681
+                },
+                {
+                  "name": "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+                  "status": "ok",
+                  "line": 4682
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry",
+                  "status": "ok",
+                  "line": 4683
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration",
+                  "status": "ok",
+                  "line": 4684
+                },
+                {
+                  "name": "protocol::vector_capability::vector_capability_keeps_search_vector_indexes_available",
+                  "status": "ok",
+                  "line": 4685
+                }
+              ],
+              "results": [
+                {
+                  "status": "ok",
+                  "passed": 3,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 3,
+                  "line": 4667
+                },
+                {
+                  "status": "ok",
+                  "passed": 14,
+                  "failed": 0,
+                  "ignored": 0,
+                  "measured": 0,
+                  "filtered": 48,
+                  "line": 4687
+                }
+              ],
+              "passed": 17,
+              "failed": 0
+            }
+          ]
+        },
+        {
+          "file": "modules-48755932806-release-correctness-149883448782.log",
+          "sha256": "eae154a661c566b6396305711f74f49896878c97ba5a46fda046e038009ccc85",
+          "bytes": 138990,
+          "lines": 950,
+          "selected_tests": [],
+          "selected_suite_results": [],
+          "module_feature_gates": []
+        }
+      ],
+      "verified_named_tests": {
+        "worker": 5,
+        "tcp_lifecycle": 3,
+        "bootstrap_owner_and_public": 0,
+        "hook": 0,
+        "lua_capability_occurrences": 6
+      }
+    }
+  ],
+  "coverage_limits": [
+    {
+      "scope": "excluded runtime crates",
+      "source": "crates/nazo-lua-runtime/src/bounded_dump_tests.rs",
+      "tests": [
+        "bounded_dump_bytes_outlive_the_producer_and_bind_each_new_environment",
+        "bounded_dump_declines_optional_cost_without_clearing_or_tripping_the_budget",
+        "bounded_dump_restores_the_stack_heap_and_root_after_errors_and_host_unwind"
+      ],
+      "conclusion": "Not executed in these CI logs. omnilua and the other six vendored Lua crates are workspace.exclude entries; compiling them as dependencies does not run their crate-local tests."
+    },
+    {
+      "scope": "modules no-Lua unit test",
+      "source": "crates/nazo-state-server/src/replication/rdb.rs",
+      "tests": [
+        "replication::rdb::function_snapshot_tests::unsupported_function_snapshot_keeps_live_native_rows"
+      ],
+      "conclusion": "Not executed. Workspace --all-features excludes this cfg(not(feature=\"lua\")) branch; reduced gates explicitly select only tcp and embedded_commands integration targets, not --lib."
+    },
+    {
+      "scope": "modules isolated Lua-off feature combination",
+      "conclusion": "No CI command was found enabling sentinel,vector,timeseries,probabilistic with Lua alone disabled. Lua capability tests did execute in all-features and combined --no-default-features."
+    },
+    {
+      "scope": "optimized and native jobs",
+      "conclusion": "optimized-correctness and native-service are skipped on each of the four branch push runs. release-correctness performs a ThinLTO release build and Linux admission/WAL/publication/directory-sync checks, not optimized workspace Lua oracle tests."
+    },
+    {
+      "scope": "bootstrap concurrency",
+      "conclusion": "A passing simultaneous-first-use test does not prove that multiple producers actually reached OnceLock::set concurrently, nor a loser-path execution."
+    }
+  ],
+  "research_build": {
+    "manifest": "/workspace/scratch/7b780f960a82/validation/build/hook-v3/manifest.json",
+    "manifest_sha256": "6f32c140c0fd0cb2d151e9ee9a08a5423f6d09a87a60ad5f7f09c14f17e4c9fb",
+    "head": "22c72adb8f3307da4b93a8e5f9b623ed2b925013",
+    "complete": true,
+    "finished": "2026-12-11T09:53:00.832636+00:00",
+    "profile": {
+      "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+      "CARGO_PROFILE_RELEASE_LTO": "off",
+      "CARGO_PROFILE_RELEASE_DEBUG": "0",
+      "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+    },
+    "performance_at_build_completion": "not started; build success is not a performance result",
+    "profile_scope": "Exact B release profile; Cargo host/build-dependency O0 variants remain distinct and are never chosen as runtime externs.",
+    "executables": {
+      "parent-driver": {
+        "path": "/workspace/scratch/7b780f960a82/validation/build/hook-v3/parent-driver",
+        "sha256": "17a29fb52576176351b7b39ea88054c2959a9a533fc8e3adac640b64f4ea61c7",
+        "bytes": 66966256
+      },
+      "candidate-driver": {
+        "path": "/workspace/scratch/7b780f960a82/validation/build/hook-v3/candidate-driver",
+        "sha256": "00c5056d3eb84f0335ea401baeeb66e564bf87d369f65dd4d9df88992715afde",
+        "bytes": 66966048
+      },
+      "parent-server": {
+        "path": "/workspace/scratch/7b780f960a82/validation/build/hook-v3/parent-server",
+        "sha256": "a3f85c3440e0342789c05c6f0f0c3cf63a1730f0f4de80e995a4da595e5fb6b7",
+        "bytes": 75755552
+      },
+      "candidate-server": {
+        "path": "/workspace/scratch/7b780f960a82/validation/build/hook-v3/candidate-server",
+        "sha256": "331aa7685a1a34f9a3e2ee889bcda462a75051f509d9eca76685ed0006cc894f",
+        "bytes": 75755408
+      }
+    }
+  },
+  "pending_fixture_fixes": {
+    "reason": "fixed-count Barrier can deadlock scope cleanup after a later thread spawn failure",
+    "replacement": "per-worker start channel; sender collection is inside the scope closure and drops before scope joins on unwind",
+    "production_prefix_unchanged": true,
+    "not_covered_by_recorded_ci": true,
+    "four_logical_fixtures_six_source_sites": [
+      {
+        "tree": "/workspace/scratch/7b780f960a82/nazo-state-d-lifecycle",
+        "head": "2ddeb540f25b4af18e8cb0a0896f18b4f8f7130c",
+        "patch": "nazo-state-d-lifecycle-fixture-start-channels.patch",
+        "patch_sha256": "4452781a37612384b46f650a5ea698d07b714756c36038ae718493fd3a7eaf56",
+        "files": [
+          "crates/nazo-state-server/tests/protocol/lua.rs",
+          "docs/convergence/source-manifest.json"
+        ],
+        "tests_run": false,
+        "source_manifest_check": "passed",
+        "rustfmt_check": "passed"
+      },
+      {
+        "tree": "/workspace/scratch/7b780f960a82/nazo-state-d-modules",
+        "head": "173ae09e2c3000e59a276e99eee70451e06a6124",
+        "patch": "nazo-state-d-modules-fixture-start-channels.patch",
+        "patch_sha256": "4155d5b340193851def5d02249442d190eda3963869ab90c60aa09e49ab037c3",
+        "files": [
+          "crates/nazo-state-server/tests/protocol/lua.rs",
+          "docs/convergence/source-manifest.json"
+        ],
+        "tests_run": false,
+        "source_manifest_check": "passed",
+        "rustfmt_check": "passed"
+      },
+      {
+        "tree": "/workspace/scratch/7b780f960a82/nazo-state-d-bootstrap",
+        "head": "9c81f6b964dabd996b8c606c0553326f86ad2fba",
+        "patch": "nazo-state-d-bootstrap-fixture-start-channels.patch",
+        "patch_sha256": "822c7356014aef7611cc67294767e180719d11904e6114def57d351ae656707f",
+        "files": [
+          "crates/nazo-state-server/src/script/vm/protected.rs",
+          "crates/nazo-state-server/tests/protocol/lua_bootstrap.rs",
+          "docs/convergence/source-manifest.json"
+        ],
+        "tests_run": false,
+        "source_manifest_check": "passed",
+        "rustfmt_check": "passed"
+      }
+    ]
+  },
+  "prepared_missing_gates": {
+    "guide": "/workspace/scratch/7b780f960a82/validation/ci/pending-gates.md",
+    "checker": "/workspace/scratch/7b780f960a82/validation/ci/require_named_tests.py",
+    "bootstrap_harness": "/workspace/scratch/7b780f960a82/validation/bootstrap-runtime-oracle",
+    "bootstrap_identity": "/workspace/scratch/7b780f960a82/validation/bootstrap-runtime-oracle/identity.json",
+    "bootstrap_test_names_required": 3,
+    "modules_rdb_lib_test_names_required": 1,
+    "modules_public_test_names_required": 3,
+    "compiled_or_tests_run": false,
+    "metadata_and_registry_subset_checked": true
+  }
+}

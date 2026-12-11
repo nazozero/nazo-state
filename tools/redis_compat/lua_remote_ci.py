@@ -1,0 +1,614 @@
+#!/usr/bin/env python3
+"""Freeze and compare one PR158 Lua candidate on one dedicated Linux CI runner.
+
+This file is a source-only delivery until invoked by a workflow. Each matrix
+entry (hooks, lifecycle, bootstrap) invokes it once with one exact candidate
+commit. It creates its own checkout, uses the same absolute source/target/common
+driver paths for both builds, retains both build trees, and runs A/A before A/B.
+It never installs a toolchain, fetches a remote Git ref, or publishes anything.
+"""
+
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+import traceback
+
+
+PARENT = "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+EXTERNS = ("nazo_state", "nazo_state_server", "serde_json", "sha1", "libc")
+FEATURES = "sentinel,vector,timeseries,probabilistic"
+PROFILE = {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128",
+}
+WORKLOADS = "eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_calls,fcall_gc,get"
+ALLOWED_WORKLOADS = set(WORKLOADS.split(",")) | {"fcall_catalog"}
+
+
+RUSTC_WRAPPER = r'''#!/usr/bin/env python3
+import json, os, sys
+entry = {"argv": sys.argv[1:], "cwd": os.getcwd()}
+fd = os.open(os.environ["PR158_RUSTC_LOG"], os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+try:
+    data = (json.dumps(entry) + "\n").encode()
+    written = os.write(fd, data)
+    if written != len(data):
+        raise RuntimeError("short rustc invocation log write")
+finally:
+    os.close(fd)
+os.execv(sys.argv[1], sys.argv[1:])
+'''
+
+
+STARTUP_SOURCE = r'''//! Common public-API startup probe; no Lua command is executed.
+use nazo_state::{ByteStore, DurableStore, WriteStore};
+use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
+use serde_json::{Value, json};
+use std::{io, path::Path, time::Instant};
+
+fn cpu() -> io::Result<u64> {
+    let mut value = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: the pointer is writable and CLOCK_PROCESS_CPUTIME_ID needs no PID.
+    if unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut value) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(value.tv_sec as u64 * 1_000_000_000 + value.tv_nsec as u64)
+}
+fn memory() -> io::Result<Value> {
+    let text = std::fs::read_to_string("/proc/self/smaps_rollup")?;
+    let field = |name: &str| -> io::Result<u64> {
+        text.lines().find_map(|line| line.strip_prefix(name))
+            .and_then(|line| line.split_whitespace().next())
+            .ok_or_else(|| io::Error::other("missing memory field"))?
+            .parse().map_err(io::Error::other)
+    };
+    Ok(json!({"rss_kib": field("Rss:")?, "pss_kib": field("Pss:")?}))
+}
+fn timed<T>(run: impl FnOnce() -> T) -> io::Result<(T, Value)> {
+    let cpu_before = cpu()?;
+    let start = Instant::now();
+    let result = run();
+    let wall_ns = start.elapsed().as_nanos() as u64;
+    let cpu_after = cpu()?;
+    Ok((result, json!({"wall_ns": wall_ns, "process_cpu_before_ns": cpu_before,
+        "process_cpu_after_ns": cpu_after, "process_cpu_ns": cpu_after - cpu_before})))
+}
+fn finish<'a>(mode: &str, before: Value, store: Value,
+    make: impl FnOnce() -> EmbeddedCommands<'a>) -> io::Result<Value> {
+    let (runtime, runtime_time) = timed(make)?;
+    let after_runtime = memory()?;
+    let (mut connection, connect_time) = timed(|| runtime.connect(RespVersion::Resp2))?;
+    let (reply, ping_time) = timed(|| connection.command(&[b"PING"]))?;
+    if reply? != b"+PONG\r\n" {
+        return Err(io::Error::other("startup PING reply differs"));
+    }
+    Ok(json!({"schema": "pr158.lua-startup.v1", "status": "ok", "mode": mode,
+        "pid": std::process::id(), "shards": 4, "lua_used": false, "ping_verified": true,
+        "store_construction": store, "runtime_construction": runtime_time,
+        "connection_construction": connect_time, "first_ping": ping_time,
+        "memory_before_store": before, "memory_after_runtime": after_runtime,
+        "memory_after_ping": memory()?,
+        "scope": "fresh process; public store/runtime/connect/PING; no Lua; no page-cache eviction; memory reads outside phase timers"}))
+}
+fn run(mode: &str, path: &Path) -> io::Result<Value> {
+    let before = memory()?;
+    match mode {
+        "memory" => {
+            let (store, timing) = timed(|| ByteStore::new(4))?;
+            finish(mode, before, timing, || EmbeddedCommands::memory(&store))
+        }
+        "write" => {
+            let (store, timing) = timed(|| WriteStore::open_with_shards(path, 4))?;
+            let store = store?;
+            finish(mode, before, timing, || EmbeddedCommands::write(&store))
+        }
+        "sync" => {
+            let (store, timing) = timed(|| DurableStore::open_with_shards(path, 4))?;
+            let store = store?;
+            finish(mode, before, timing, || EmbeddedCommands::sync(&store))
+        }
+        _ => Err(io::Error::other("invalid startup mode")),
+    }
+}
+fn main() -> io::Result<()> {
+    let args: Vec<_> = std::env::args().collect();
+    if args.len() != 3 { return Err(io::Error::other("usage: startup MODE DATA_PATH")); }
+    println!("{}", run(&args[1], Path::new(&args[2]))?);
+    Ok(())
+}
+'''
+
+
+RUNNER_ADAPTER = r'''#!/usr/bin/env python3
+"""Preserve the frozen runner, adding separately timed TCP startup evidence."""
+import argparse, importlib.util, json, queue, shutil, socket, subprocess, sys, threading, time
+from contextlib import contextmanager
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--runner", type=Path, required=True)
+parser.add_argument("--startup-output", type=Path, required=True)
+parser.add_argument("arguments", nargs=argparse.REMAINDER)
+options = parser.parse_args()
+options.startup_output.mkdir(parents=True, exist_ok=False)
+spec = importlib.util.spec_from_file_location("frozen_lua_runner", options.runner)
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+serial = 0
+
+@contextmanager
+def recorded_server(binary, directory, mode, cpus):
+    global serial
+    folder = options.startup_output / f"server-{serial:04d}"
+    ordinal = serial
+    serial += 1
+    folder.mkdir()
+    command = ["taskset", "-c", cpus, str(binary), "127.0.0.1:0", "32"]
+    if mode != "memory":
+        command += [str(directory / "data"), mode]
+    record = {"tcp_ordinal": ordinal, "mode": mode, "command": command,
+              "directory": str(directory), "ready_definition": "announcement parsed and loopback connect completed",
+              "server_shards": 32, "status": "starting"}
+    first = queue.Queue(maxsize=1)
+    process = None
+    reader = None
+    with (folder / "server.stdout").open("wb") as stdout, (directory / "server.stderr").open("wb") as stderr:
+        try:
+            record["before_popen_monotonic_ns"] = time.monotonic_ns()
+            process = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=stderr)
+            record["after_popen_monotonic_ns"] = time.monotonic_ns()
+            record["pid"] = process.pid
+            def drain():
+                announced = False
+                try:
+                    for line in iter(process.stdout.readline, b""):
+                        stdout.write(line)
+                        stdout.flush()
+                        if not announced:
+                            first.put(line)
+                            announced = True
+                finally:
+                    if not announced:
+                        first.put(b"")
+            reader = threading.Thread(target=drain, daemon=True)
+            reader.start()
+            line = first.get(timeout=20)
+            if not line:
+                raise RuntimeError("server closed stdout before readiness")
+            record["announcement_utf8"] = line.decode()
+            address = line.decode().strip().rsplit(" ", 1)[-1]
+            port = int(address.rsplit(":", 1)[1])
+            with socket.create_connection(("127.0.0.1", port), timeout=5):
+                pass
+            record["ready_monotonic_ns"] = time.monotonic_ns()
+            record["spawn_to_ready_ns"] = record["ready_monotonic_ns"] - record["before_popen_monotonic_ns"]
+            record["smaps_rollup_after_ready"] = Path(f"/proc/{process.pid}/smaps_rollup").read_text()
+            record["status"] = "ready"
+            yield process, port, command
+        except BaseException as error:
+            record["error"] = repr(error)
+            raise
+        finally:
+            if process is not None:
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                record["server_exit_code"] = process.returncode
+                if reader is not None:
+                    reader.join(timeout=5)
+                    record["stdout_fully_drained"] = not reader.is_alive()
+                process.stdout.close()
+            record["finished_monotonic_ns"] = time.monotonic_ns()
+            stderr.flush()
+            shutil.copyfile(directory / "server.stderr", folder / "server.stderr")
+            (folder / "startup.json").write_text(json.dumps(record, indent=2) + "\n")
+
+runner.server = recorded_server
+remaining = options.arguments
+if remaining and remaining[0] == "--":
+    remaining = remaining[1:]
+sys.argv = [str(options.runner), *remaining]
+raise SystemExit(runner.main())
+'''
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def sha(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def write_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2) + "\n")
+
+
+def git(repo, *args):
+    return subprocess.check_output(["git", "-C", str(repo), *args])
+
+
+def rows_from(path):
+    rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    require(any(row.get("reason") == "build-finished" and row.get("success") for row in rows),
+            f"Cargo build-finished success is missing: {path}")
+    return [row for row in rows if row.get("reason") == "compiler-artifact"]
+
+
+def library(rows, name):
+    found = [(row, Path(filename)) for row in rows
+             if row["target"]["name"] == name and row["target"]["kind"] == ["lib"]
+             and str(row["profile"]["opt_level"]) == "3" and not row["profile"]["test"]
+             for filename in row["filenames"] if filename.endswith(".rlib")]
+    require(len(found) == 1, f"{name}: expected one O3 runtime rlib, found {len(found)}")
+    return found[0]
+
+
+def signatures(rows):
+    return Counter(json.dumps({"package": row["package_id"], "target": row["target"]["name"],
+        "kind": row["target"]["kind"], "features": sorted(row["features"]),
+        "profile": row["profile"]}, sort_keys=True) for row in rows)
+
+
+def rustc_options(argv):
+    options = {}
+    for index, arg in enumerate(argv):
+        value = argv[index + 1] if arg == "-C" and index + 1 < len(argv) else arg[2:] if arg.startswith("-C") else None
+        if value is not None:
+            key, _, setting = value.partition("=")
+            options[key] = setting or "yes"
+    return options
+
+
+def flag(argv, name):
+    try:
+        return argv[argv.index(name) + 1]
+    except (ValueError, IndexError):
+        return None
+
+
+def verify_codegen(row, log, filename=None):
+    expected = row["target"]["name"].replace("-", "_")
+    suffix = None
+    if filename is not None:
+        suffix = filename.stem.removeprefix("lib" + expected)
+    matches = []
+    for entry in log:
+        argv = entry["argv"]
+        if flag(argv, "--crate-name") != expected:
+            continue
+        if row["target"]["kind"] == ["bin"] and flag(argv, "--crate-type") != "bin":
+            continue
+        opts = rustc_options(argv)
+        if suffix is not None and opts.get("extra-filename") != suffix:
+            continue
+        matches.append((entry, opts))
+    require(len(matches) == 1, f"ambiguous/missing rustc invocation for {expected}: {len(matches)}")
+    entry, opts = matches[0]
+    require(opts.get("opt-level") == "3" and opts.get("codegen-units") == "128",
+            f"wrong actual O3/CGU flags for {expected}: {opts}")
+    require(opts.get("debuginfo", "0") == "0" and opts.get("lto", "off") in ("off", "no"),
+            f"wrong actual debug/LTO flags for {expected}: {opts}")
+    return {"argv": entry["argv"], "resolved_codegen": opts,
+            "defaults": "omitted debuginfo=0 and lto=off are rustc defaults"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", type=Path, required=True, help="existing local CI clone containing both commits")
+    parser.add_argument("--candidate", required=True, help="full 40-character candidate commit SHA")
+    parser.add_argument("--label", choices=("hooks", "lifecycle", "bootstrap", "selection"), required=True)
+    parser.add_argument("--output", type=Path, required=True, help="new evidence directory, outside the build workspace")
+    parser.add_argument("--work", type=Path, help="new private workspace under RUNNER_TEMP")
+    parser.add_argument("--driver-source", type=Path, required=True)
+    parser.add_argument("--runner-source", type=Path, required=True)
+    parser.add_argument("--analyzer-source", type=Path, required=True)
+    parser.add_argument("--toolchain-bin", type=Path, help="installed Rust 1.100.0 bin; otherwise rustup which is used")
+    parser.add_argument("--features", default=FEATURES, help="explicit server capabilities; Cargo defaults stay enabled")
+    parser.add_argument("--blocks", type=int, default=3)
+    parser.add_argument("--seconds", type=float, default=0.5)
+    parser.add_argument("--min-samples", type=int, default=1000)
+    parser.add_argument("--warmup-samples", type=int, default=32)
+    parser.add_argument("--startup-samples", type=int, default=3)
+    parser.add_argument("--modes", default="memory,write,sync")
+    parser.add_argument("--workloads", default=WORKLOADS, help="memory-mode workloads")
+    parser.add_argument("--durable-workloads", default="fcall_calls,eval_loop,get")
+    parser.add_argument("--seed", type=int, default=15804)
+    args = parser.parse_args()
+    require(sys.platform == "linux", "this CI evidence protocol requires Linux")
+    require(re.fullmatch(r"[0-9a-f]{40}", args.candidate), "candidate must be an exact lowercase commit SHA")
+    require(args.blocks > 0 and math.isfinite(args.seconds) and args.seconds > 0
+            and args.min_samples > 0 and args.warmup_samples >= 0 and args.startup_samples > 0,
+            "invalid observation counts/durations")
+    modes = args.modes.split(",")
+    require(modes and len(set(modes)) == len(modes) and set(modes) <= {"memory", "write", "sync"}, "invalid modes")
+    workloads = args.workloads.split(",")
+    require(workloads and len(set(workloads)) == len(workloads) and set(workloads) <= ALLOWED_WORKLOADS, "invalid workloads")
+    durable_workloads = args.durable_workloads.split(",")
+    require(durable_workloads and len(set(durable_workloads)) == len(durable_workloads)
+            and set(durable_workloads) <= ALLOWED_WORKLOADS, "invalid durable workloads")
+    require(set(FEATURES.split(",")) <= set(args.features.split(",")), "full server capabilities must stay enabled")
+    runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve()
+    require(runner_temp.is_dir(), "RUNNER_TEMP must exist")
+    allowed = sorted(os.sched_getaffinity(0))
+    require(len(allowed) >= 2, "at least two available logical CPUs are required")
+    server_cpus, driver_cpus = ",".join(map(str, allowed[:-1])), str(allowed[-1])
+    repo = args.repository.resolve()
+    for commit in (PARENT, args.candidate):
+        require(git(repo, "rev-parse", commit + "^{commit}").decode().strip() == commit, f"missing commit {commit}")
+    work = (args.work or runner_temp / ("pr158-lua-" + args.label)).resolve()
+    out = args.output.resolve()
+    require(work.is_relative_to(runner_temp) and work != runner_temp, "workspace must be a private RUNNER_TEMP child")
+    require(not work.exists() and not out.exists(), "workspace/output already exists; raw evidence is never overwritten")
+    require(not out.is_relative_to(work) and not work.is_relative_to(out), "workspace and evidence directory must be separate")
+    require(not repo.is_relative_to(work) and not work.is_relative_to(repo), "workspace must not overlap the input repository")
+    if args.toolchain_bin:
+        toolchain = args.toolchain_bin.resolve()
+    else:
+        rustc = subprocess.check_output(["rustup", "which", "--toolchain", "1.100.0", "rustc"], text=True).strip()
+        toolchain = Path(rustc).resolve().parent
+    lock_path = runner_temp / "pr158-lua-heavy.lock"
+    with lock_path.open("a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(json.dumps({"status": "resource-busy", "lock": str(lock_path), "utc": now()}), flush=True)
+            return 75
+        work.mkdir(parents=True)
+        out.mkdir(parents=True)
+        common = out / "common"
+        common.mkdir()
+        source, target = work / "source", work / "target"
+        env = os.environ.copy()
+        removed = []
+        for key in list(env):
+            if key == "CARGO" or key.startswith("CARGO_") or key.startswith("RUST"):
+                removed.append(key)
+                del env[key]
+        env.update(PROFILE)
+        env.update(CARGO_BUILD_JOBS=str(min(2, len(allowed))), CARGO_HOME=str(work / "cargo-home"),
+            CARGO_TARGET_DIR=str(target), RUSTC=str(toolchain / "rustc"), RUSTDOC=str(toolchain / "rustdoc"),
+            RUSTC_WRAPPER=str(common / "rustc-wrapper.py"), PYTHONDONTWRITEBYTECODE="1",
+            PATH=str(toolchain) + os.pathsep + env.get("PATH", ""))
+        manifest = {"schema": "pr158.lua-remote-ci.v1", "status": "running", "started": now(),
+            "label": args.label, "parent_commit": PARENT, "candidate_commit": args.candidate,
+            "source_directory": str(source), "target_directory_during_each_build": str(target),
+            "workspace": str(work), "lock": str(lock_path), "runner": list(platform.uname()),
+            "affinity": allowed, "server_cpus": server_cpus, "driver_cpus": driver_cpus,
+            "cpuinfo": Path("/proc/cpuinfo").read_text(), "commands": [], "builds": {},
+            "builder_sha256": sha(__file__), "removed_environment_names": sorted(removed),
+            "environment": {key: env[key] for key in env if key.startswith(("CARGO_", "RUST"))},
+            "profile_scope": "runtime O3/LTO off/debug0/CGU128; host/build variants retained separately",
+            "startup_scope": "embedded public construction/connect/PING probe and TCP spawn-to-ready; cold command follows prepare; no page-cache eviction",
+            "path_contract": {"embedded_shards": 4, "tcp_shards": 32, "embedded_api": "command",
+                "comparison": "within each path; cross-path deltas include shard count and API differences"},
+            "raw_scope": "all measurement/build logs, histograms, server stdout/stderr and startup evidence; driver-managed temporary WAL directories are not archived"}
+
+        def save():
+            write_json(out / "manifest.json", manifest)
+
+        def run(name, command, cwd, run_env=None, timeout=None):
+            stdout, stderr = out / (name + ".stdout"), out / (name + ".stderr")
+            stdout.parent.mkdir(parents=True, exist_ok=True)
+            entry = {"name": name, "command": [str(part) for part in command], "cwd": str(cwd), "started": now()}
+            manifest["commands"].append(entry)
+            save()
+            print(json.dumps({"status": name, "utc": now()}), flush=True)
+            start = time.monotonic_ns()
+            with stdout.open("wb") as output, stderr.open("wb") as error:
+                try:
+                    result = subprocess.run(entry["command"], cwd=cwd, env=run_env or env,
+                        stdout=output, stderr=error, pass_fds=(lock.fileno(),), timeout=timeout)
+                    entry["exit_code"] = result.returncode
+                finally:
+                    entry.update(finished=now(), wall_ns=time.monotonic_ns() - start,
+                        stdout=str(stdout), stderr=str(stderr))
+            entry.update(stdout_sha256=sha(stdout), stderr_sha256=sha(stderr))
+            save()
+            require(result.returncode == 0, f"{name} failed; all available logs retained")
+            return stdout
+
+        def check_binaries():
+            for build in manifest["builds"].values():
+                for item in build["executables"].values():
+                    require(sha(item["path"]) == item["sha256"], f"frozen ELF changed: {item['path']}")
+
+        try:
+            save()
+            for origin, name in ((args.driver_source, "lua_path_bench.rs"), (args.runner_source, "lua_research.py"),
+                                 (args.analyzer_source, "lua_research_analyze.py")):
+                shutil.copyfile(origin.resolve(), common / name)
+            (common / "lua_startup_probe.rs").write_text(STARTUP_SOURCE)
+            (common / "rustc-wrapper.py").write_text(RUSTC_WRAPPER)
+            (common / "rustc-wrapper.py").chmod(0o755)
+            (common / "runner_adapter.py").write_text(RUNNER_ADAPTER)
+            shutil.copyfile(__file__, common / "lua_remote_ci.py")
+            manifest["common_files"] = {path.name: sha(path) for path in common.iterdir() if path.is_file()}
+            rustc = subprocess.check_output([str(toolchain / "rustc"), "-Vv"], text=True, env=env)
+            cargo = subprocess.check_output([str(toolchain / "cargo"), "-V"], text=True, env=env)
+            require("release: 1.100.0\n" in rustc and cargo.startswith("cargo 1.100.0 "), "Rust/Cargo 1.100.0 is required")
+            manifest.update(rustc=rustc, cargo=cargo)
+            (out / "candidate.diff").write_bytes(git(repo, "diff", "--binary", PARENT, args.candidate))
+            manifest["candidate_diff_sha256"] = sha(out / "candidate.diff")
+            run("checkout-clone", ["git", "clone", "--shared", "--no-checkout", str(repo), str(source)], work)
+            all_rows = {}
+            for role, commit in (("parent", PARENT), ("candidate", args.candidate)):
+                require(shutil.disk_usage(work).free >= 2 * 1024 ** 3, "less than 2 GiB free; no cache or evidence is deleted")
+                run(role + "/checkout", ["git", "checkout", "--detach", "--force", commit], source)
+                require(not git(source, "status", "--porcelain=v1", "--untracked-files=all"), "checkout is not clean")
+                build_dir = out / role
+                build_env = env.copy()
+                build_env["PR158_RUSTC_LOG"] = str(build_dir / "rustc-invocations.jsonl")
+                package = tomllib.loads((source / "crates/nazo-state-server/Cargo.toml").read_text())["package"]
+                build_env["CARGO_PKG_VERSION"] = package["version"]
+                identity = {"role": role, "commit": commit,
+                    "tree": git(source, "rev-parse", "HEAD^{tree}").decode().strip(),
+                    "cargo_lock_sha256": sha(source / "Cargo.lock"), "features_requested": args.features,
+                    "driver_source_sha256": sha(common / "lua_path_bench.rs"), "rustc": rustc,
+                    "source_directory": str(source), "profile_environment": PROFILE, "executables": {}}
+                build_json = run(role + "/cargo-build", [str(toolchain / "cargo"), "build", "--locked", "--release",
+                    "--message-format=json-render-diagnostics", "--features", args.features,
+                    "-p", "nazo-state-server", "--bin", "nazo-state-server"], source, build_env)
+                rows = rows_from(build_json)
+                all_rows[role] = rows
+                invocations = [json.loads(line) for line in (build_dir / "rustc-invocations.jsonl").read_text().splitlines()]
+                server = [row for row in rows if row["target"]["name"] == "nazo-state-server"
+                          and row["target"]["kind"] == ["bin"] and row.get("executable")]
+                require(len(server) == 1 and str(server[0]["profile"]["opt_level"]) == "3", "missing O3 server executable")
+                selected = {name: library(rows, name) for name in EXTERNS}
+                identity["actual_codegen"] = {"server": verify_codegen(server[0], invocations)}
+                identity["actual_features"] = {name: row["features"] for name, (row, _) in selected.items()}
+                for name, (row, filename) in selected.items():
+                    identity["actual_codegen"][name] = verify_codegen(row, invocations, filename)
+                write_json(build_dir / "cargo-artifacts.json", rows)
+                identity["artifact_files"] = {filename: {"sha256": sha(filename), "bytes": Path(filename).stat().st_size}
+                    for row in rows for filename in row["filenames"] if Path(filename).is_file()}
+                identity["runtime_externs"] = {name: {"path": str(filename), "sha256": sha(filename)}
+                    for name, (_, filename) in selected.items()}
+                directories = sorted({str(Path(filename).parent) for row in rows for filename in row["filenames"]
+                    if filename.endswith((".rlib", ".so"))})
+                frozen = {"server": Path(server[0]["executable"])}
+                for kind, name in (("driver", "lua_path_bench"), ("startup", "lua_startup_probe")):
+                    binary = work / name
+                    command = [str(toolchain / "rustc"), "--edition=2024", "--crate-name", name,
+                        "-C", "opt-level=3", "-C", "lto=off", "-C", "debuginfo=0", "-C", "codegen-units=128"]
+                    for directory in directories:
+                        command += ["-L", "dependency=" + directory]
+                    for extern, (_, filename) in selected.items():
+                        command += ["--extern", extern + "=" + str(filename)]
+                    command += [str(common / (name + ".rs")), "-o", str(binary)]
+                    run(role + "/link-" + kind, command, source, build_env)
+                    frozen[kind] = binary
+                for kind, origin in frozen.items():
+                    destination = build_dir / kind
+                    shutil.copy2(origin, destination)
+                    with destination.open("rb") as stream:
+                        require(stream.read(4) == b"\x7fELF", f"not an ELF: {destination}")
+                    destination.chmod(0o555)
+                    identity["executables"][kind] = {"path": str(destination), "sha256": sha(destination),
+                        "bytes": destination.stat().st_size}
+                require(not git(source, "status", "--porcelain=v1", "--untracked-files=all"), "source changed during build")
+                identity["sources_unchanged"] = True
+                write_json(build_dir / "identity.json", identity)
+                manifest["builds"][role] = identity
+                retained = work / ("retained-target-" + role)
+                target.rename(retained)
+                identity["retained_target"] = str(retained)
+                for filename, item in identity["artifact_files"].items():
+                    item["retained_path"] = str(retained / Path(filename).relative_to(target))
+                for item in identity["runtime_externs"].values():
+                    item["retained_path"] = str(retained / Path(item["path"]).relative_to(target))
+                write_json(build_dir / "identity.json", identity)
+                save()
+            require(signatures(all_rows["parent"]) == signatures(all_rows["candidate"]),
+                "actual Cargo artifact features/profiles/dependency identity differ; comparison stopped")
+            require(manifest["builds"]["parent"]["cargo_lock_sha256"] == manifest["builds"]["candidate"]["cargo_lock_sha256"],
+                "Cargo.lock differs; dependency attribution needs a separate protocol")
+            manifest["features_profiles_dependency_identity_equal"] = True
+            save()
+
+            # Optional excluded-runtime correctness gates can be inserted here
+            # by the workflow integration, before any performance observation.
+            panels = []
+            cases = []
+            if "memory" in modes:
+                cases.append(("memory", "memory", args.workloads))
+            durable_modes = ",".join(mode for mode in modes if mode != "memory")
+            if durable_modes:
+                cases.append(("durable", durable_modes, args.durable_workloads))
+            for panel, aa in (("aa", True), ("ab", False)):
+                check_binaries()
+                roles = {"parent": manifest["builds"]["parent"],
+                         "peer": manifest["builds"]["parent" if aa else "candidate"]}
+                startup = out / (panel + "-embedded-startup")
+                startup.mkdir()
+                with (startup / "runs.jsonl").open("w") as raw:
+                    index = 0
+                    for mode in modes:
+                        for repeat in range(args.startup_samples):
+                            order = ("parent", "peer") if repeat % 2 == 0 else ("peer", "parent")
+                            for role in order:
+                                data = work / "startup-data" / panel / f"cell-{index:04d}"
+                                data.mkdir(parents=True)
+                                stdout = run(f"{panel}-embedded-startup/cell-{index:04d}", ["taskset", "-c", server_cpus,
+                                    roles[role]["executables"]["startup"]["path"], mode, str(data)], work, timeout=120)
+                                result = json.loads(stdout.read_text())
+                                require(result.get("status") == "ok" and result.get("ping_verified") is True
+                                    and result.get("lua_used") is False and result.get("mode") == mode, "startup oracle failed")
+                                record = {"cell": index, "repeat": repeat, "mode": mode, "role": role,
+                                    "comparison": "A/A" if aa else "A/B", "result": result,
+                                    "binary_sha256": roles[role]["executables"]["startup"]["sha256"]}
+                                raw.write(json.dumps(record) + "\n")
+                                raw.flush()
+                                index += 1
+                for group, group_modes, group_workloads in cases:
+                    name = panel + "-" + group
+                    panels.append(out / name)
+                    command = [sys.executable, str(common / "runner_adapter.py"), "--runner", str(common / "lua_research.py"),
+                        "--startup-output", str(out / (name + "-tcp-startup")), "--",
+                        "--parent-driver", roles["parent"]["executables"]["driver"]["path"],
+                        "--candidate-driver", roles["peer"]["executables"]["driver"]["path"],
+                        "--parent-server", roles["parent"]["executables"]["server"]["path"],
+                        "--candidate-server", roles["peer"]["executables"]["server"]["path"],
+                        "--parent-identity", str(out / "parent/identity.json"),
+                        "--candidate-identity", str(out / ("parent" if aa else "candidate") / "identity.json"),
+                        "--output", str(out / name), "--data-root", str(work / "bench-data" / name),
+                        "--lock", str(lock_path), "--lock-fd", str(lock.fileno()),
+                        "--blocks", str(args.blocks), "--seconds", str(args.seconds), "--min-samples", str(args.min_samples),
+                        "--warmup-samples", str(args.warmup_samples), "--paths", "embedded,tcp", "--modes", group_modes,
+                        "--workloads", group_workloads, "--server-cpus", server_cpus, "--driver-cpus", driver_cpus,
+                        "--seed", str(args.seed)]
+                    if aa:
+                        command.append("--aa")
+                    run(name + "-panel", command, work)
+                    for raw in (out / name / "runs.jsonl").read_text().splitlines():
+                        result = json.loads(raw)["result"]
+                        require(result["seconds"] >= result["requested_seconds"], "measured duration below requested duration")
+                    check_binaries()
+            run("analysis", [sys.executable, str(common / "lua_research_analyze.py"), *map(str, panels),
+                "--output", str(out / "analysis")], work)
+            require(all(sha(common / name) == expected for name, expected in manifest["common_files"].items()), "common source changed")
+            check_binaries()
+            manifest.update(status="complete", finished=now(), panel_order=[panel.name for panel in panels],
+                startup_quantile_claim=False, frozen_binaries_unchanged=True)
+            save()
+            inventory = {str(path.relative_to(out)): {"sha256": sha(path), "bytes": path.stat().st_size}
+                for path in out.rglob("*") if path.is_file()}
+            write_json(out / "evidence-sha256.json", inventory)
+            print(json.dumps({"status": "complete", "output": str(out)}), flush=True)
+            return 0
+        except BaseException as error:
+            manifest.update(status="failed", failed_at=now(), error=repr(error), traceback=traceback.format_exc())
+            save()
+            print(json.dumps({"status": "failed", "error": repr(error), "output": str(out)}), file=sys.stderr, flush=True)
+            return 130 if isinstance(error, KeyboardInterrupt) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

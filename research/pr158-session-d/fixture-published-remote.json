@@ -1,0 +1,43 @@
+[
+  {
+    "repo": "nazo-state-d-lifecycle",
+    "message": "test(lua): let concurrent fixtures unwind after spawn failure",
+    "files": [
+      "crates/nazo-state-server/tests/protocol/lua.rs",
+      "docs/convergence/source-manifest.json"
+    ],
+    "local": "04deb2dc039241fbab285b3f6da61db9f1763511",
+    "tree": "010f77a2b31e4405b058be57310ecb3915fe6bae",
+    "base_tree": "7d7a4ea5e3f4153e0f1cfe061c6fdee4a7483c41",
+    "remote": "023a278d4298d136e5e213a61ed87f5c45ca3e81",
+    "branch": "research/pr158-session-d-lua-lifecycle-20261211"
+  },
+  {
+    "repo": "nazo-state-d-bootstrap",
+    "message": "test(lua): disconnect bootstrap start gates on spawn failure",
+    "files": [
+      "crates/nazo-state-server/src/script/vm/protected.rs",
+      "crates/nazo-state-server/tests/protocol/lua_bootstrap.rs",
+      "docs/convergence/source-manifest.json"
+    ],
+    "local": "9d2ea26ff6606d9efae89ae922ed2796c2dc0a98",
+    "tree": "1f67d4f3788487cf7e5eb237f1c05a6a53aabbc1",
+    "base_tree": "c40ab157c919ceac676d04df239ad6af34e115b3",
+    "remote": "1f3b0a9b364a73c8e0af93e94f136ab02427d8b7",
+    "branch": "research/pr158-session-d-lua-bootstrap-20261211"
+  },
+  {
+    "repo": "nazo-state-d-modules",
+    "message": "test(lua): verify isolated disabled capability and safe start gates",
+    "files": [
+      ".github/workflows/ci.yml",
+      "crates/nazo-state-server/tests/protocol/lua.rs",
+      "docs/convergence/source-manifest.json"
+    ],
+    "local": "12f8b1173c4fd9f8670b9ec7841716b4ebf02b57",
+    "tree": "b7d684d1ce825ad7a96a6f3f703ecc792958b377",
+    "base_tree": "094525b1c190cba1b7d047875305db6bb79708ca",
+    "remote": "86b491bad9a6b0a957398cccbb4053453b684c90",
+    "branch": "research/pr158-session-d-lua-modules-20261211"
+  }
+]
