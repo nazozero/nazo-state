@@ -1,0 +1,10 @@
+{
+  "artifact_style_policy": "Frozen original logs/stdout/diffs retain their original whitespace. Their integrity is established by file/member hashes, not source-code whitespace style.",
+  "pending_at_checkpoint": "Incremental 5699-to-8aa single-node study remains pending in the 14:53 UTC recovery snapshot; source/contract handoff also retains its contemporaneous pending state.",
+  "prior_records_policy": "All previous source-manifest records remain unchanged; new records match the actual copied file bytes.",
+  "root_authored_style_check_paths": [
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-e-20261211/continuation-checkpoint-v2.md"
+  ],
+  "scope": "All four prepared evidence/handoff directories were copied byte for byte from the independently verified source packages. No raw evidence bytes were reformatted."
+}

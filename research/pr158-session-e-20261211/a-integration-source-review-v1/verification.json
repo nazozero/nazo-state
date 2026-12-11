@@ -1,0 +1,18 @@
+{
+  "command": "python -B verify.py",
+  "exit_code": 0,
+  "result": {
+    "equal_original_E_leaf_blobs": 4,
+    "git_blob_receipts": 23,
+    "latest_CI_snapshot": "queued; no completion inferred",
+    "matrix_073d_failure": 8,
+    "matrix_073d_success": 5,
+    "raw_members": 47,
+    "scope": "offline evidence consistency only; no product execution",
+    "verified": true
+  },
+  "schema": "pr158-session-e-a-port-offline-verification-v1",
+  "scope": "Offline evidence consistency; no build, network, product, or workload invocation.",
+  "stderr": "",
+  "verified_at_utc": "2026-12-11T14:58:22+00:00"
+}

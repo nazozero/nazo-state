@@ -1,0 +1,23 @@
+{
+  "original_auditor_sha256": "16265bea40ec8517e9ff1db196f616dbdab03e2826783a1704839f981d9b77b9",
+  "portable_auditor_sha256": "9dc0c6080f53c923da53d272a56bfcdd5248ba4f73a1624d039183961555c8e9",
+  "unchanged_function_AST_sha256": {
+    "close": "6d6e15743a413876d749fcb9067eca015196a8b7784944e69f8f426ce5acb2bf",
+    "compiler_flags": "c47dedde345c584e7c8ab1046f6cc8cdb4062d49ee6b2eb899dbb6c54d75b3ac",
+    "verify_plan": "e57105bba442ef79e90a37cc9eb3d3f6e35f38c9f0c05bffb351e4d14727c2e3",
+    "metrics": "94d8618fed7e866c20399803bd16ddbd6d64863a45dd8369ec5edf664b12352c",
+    "option": "0f9e8ba8474436d3416a396dc3450405394cb830038180c17df6585a7be0590f",
+    "require": "77faefdd9bf8850725da1653ed6c7daaf7b95199787d70f75e8d04e416f43256"
+  },
+  "unchanged_recomputation_loop_AST_sha256": {
+    "raw_windows": [
+      "6a6f3597e481c15556580c9e5864b84a907924dea3ed45f813384598feaea7b6"
+    ],
+    "paired_panels": [
+      "8e879329c0560b62a3ca0332e4b99f3bd602b413567b27582c4db659da975d14",
+      "451daa40df7312026c7a145262d11e58e5e53761ae4b4b6d56e2b24d2cc14128"
+    ]
+  },
+  "change_scope": "Archive identity/member IO; excluded-ELF prior-receipt binding; explicit preservation-scope metadata. Numeric formulas, gates, oracles and source/profile checks unchanged.",
+  "product_execution": false
+}

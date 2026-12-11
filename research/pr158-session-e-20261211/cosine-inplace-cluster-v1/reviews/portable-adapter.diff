@@ -1,0 +1,69 @@
+--- verify_cluster_archive.py
++++ verify_cluster_preserved.py
+@@ -177,15 +177,39 @@
+     parser.add_argument('archive', type=Path)
+     parser.add_argument('--inspection', type=Path, required=True)
+     parser.add_argument('--output', type=Path, required=True)
++    parser.add_argument('--derivation', type=Path, required=True)
+     args = parser.parse_args()
+     inspection = json.loads(args.inspection.read_text())
+     members = inspection['members']
+-    require(str(args.archive.resolve()) == str(Path(inspection['archive']).resolve()), 'Wrong inspected archive')
+-    require(args.archive.stat().st_size == inspection['archive_bytes'], 'Archive size changed')
++    derivation = json.loads(args.derivation.read_text())
++    original = derivation['original_artifact']
++    require(inspection['artifact_id'] == original['id'] == 16532276985, 'Wrong original artifact')
++    require(inspection['archive_sha256'] == original['sha256'] ==
++            '12874c9e07e8c9e18452beb865b896633f0d7659dc1c52895ed73c5ab7835be0', 'Wrong original identity')
++    require(inspection['archive_bytes'] == original['bytes'] == 58135290, 'Wrong original byte receipt')
++    omitted = {row['name']: row for row in derivation['omitted_elf_members']}
++    require(set(omitted) == {'builds/baseline/server', 'builds/cosine/server',
++            'builds/baseline/drivers/service-driver', 'builds/cosine/drivers/service-driver'}, 'Wrong omitted set')
++    for name, record in omitted.items():
++        require({key: value for key, value in record.items() if key != 'name'} == members[name], 'ELF prior receipt differs')
++    preserved = derivation['preserved_archive']
++    require(args.archive.stat().st_size == preserved['bytes'], 'Preserved archive size changed')
+     with args.archive.open('rb') as source:
+-        require(hashlib.file_digest(source, 'sha256').hexdigest() == inspection['archive_sha256'], 'Archive SHA changed')
++        require(hashlib.file_digest(source, 'sha256').hexdigest() == preserved['sha256'], 'Preserved archive SHA changed')
+     checked, builds, observations, panels = [], {}, [], {}
+     with zipfile.ZipFile(args.archive) as z:
++        require(len(z.namelist()) == len(set(z.namelist())) == preserved['members'] == 532, 'Preserved member set differs')
++        require(set(z.namelist()) == set(members) - set(omitted) and len(members) == 536, 'Missing or additional members')
++        preserved_bytes = 0
++        for info in z.infolist():
++            name = PurePosixPath(info.filename)
++            require(not name.is_absolute() and '..' not in name.parts, 'Unsafe preserved member name')
++            require(info.file_size == members[info.filename]['bytes'], 'Preserved member size changed')
++            with z.open(info) as source:
++                require(hashlib.file_digest(source, 'sha256').hexdigest() == members[info.filename]['sha256'],
++                        'Preserved member SHA changed')
++            preserved_bytes += info.file_size
++        require(preserved_bytes == preserved['uncompressed_bytes'] == 20616060, 'Preserved byte total differs')
+         def load(name):
+             return json.loads(z.read(name))
+         result, declaration = load('result.json'), load('declaration.json')
+@@ -230,8 +254,8 @@
+             require(before['tracked_files'] == after['tracked_files'] and before['head'] == after['head'] == commit
+                     and before['tree'] == after['tree'] == tree and not before['dirty_status'] and not after['dirty_status'], 'Source changed')
+             server_path = receipt(manifest['server'])
+-            with z.open(server_path) as body:
+-                require(body.read(4) == b'\x7fELF', 'Server is not ELF')
++            require(server_path in omitted and omitted[server_path]['sha256'] == manifest['server']['sha256'],
++                    'Excluded server must bind to its prior full-stream receipt')
+             driver = load(receipt(manifest['driver_manifest']))
+             require(driver['selected_drivers'] == ['service'] and driver['metadata_only'] is False, 'Wrong driver set/mode')
+             image = driver['drivers']['service']
+@@ -365,6 +389,12 @@
+             'AB_windows': sum(r['panel'] == 'cluster-ab' for r in observations),
+             'panels': panels, 'observations': observations,
+             'limits': 'Timed responses validated by frozen harness but not individually archived; loopback/one Python client; peer bytes unavailable; no automatic improvement verdict.',
++            'evidence_scope': {'preserved_archive_sha256': preserved['sha256'],
++                'preserved_nonelf_members_rehashed': 532, 'excluded_elf_bodies_rehashed_offline': 0,
++                'excluded_elf_prior_receipts_bound': list(omitted.values()),
++                'original_zip_container_rehashed_offline': False,
++                'original_full_stream_auditor_sha256': derivation['original_full_stream_review']['auditor_sha256'],
++                'statement': 'Original ZIP and four ELF bodies are absent; only retained member bytes are rehashed. Numeric recomputation uses unchanged audit formulas.'},
+             'auditor_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'product_execution': False}
+         args.output.write_text(json.dumps(report, indent=2) + '\n')
+         print(json.dumps({k: v for k, v in report.items() if k not in ('builds', 'checked_receipts', 'observations', 'panels')}, indent=2))

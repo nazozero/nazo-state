@@ -1,0 +1,18 @@
+{
+  "original_reviewer_sha256": "4f1b7801fe8ce4f14e71e87a59c8262c786a4ad4a04e0e4ac68c19d1eb745908",
+  "portable_reviewer_sha256": "e2224a12c68b0390073cb6066f2a523711710cc790682567a3bad68ca347d44f",
+  "numeric_helper_sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee",
+  "unchanged_numeric_functions": [
+    "observation"
+  ],
+  "unchanged_top_level_for_targets": [
+    "(name, ref)",
+    "stage"
+  ],
+  "io_changes_only": [
+    "Original-ZIP container/member read fence uses compact archive and retained member hashes",
+    "Missing six ELF stream-digest reads resolve only prior full-stream receipts, explicitly counted as zero rehashes",
+    "Receipt byte sizes use already-verified all-member manifest",
+    "Output archive/binary scope labels identify derived archive and prior ELF receipts"
+  ]
+}

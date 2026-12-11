@@ -1,0 +1,77 @@
+{
+  "schema": "e-preserved-evidence-file-manifest-v1",
+  "excluded_from_self_index": [
+    "file-manifest.json",
+    "portable-validation.json"
+  ],
+  "files": {
+    "REPORT.md": {
+      "bytes": 12400,
+      "sha256": "fbe09813aa66683448fe4af86f6fce3e61dae3a51e698275198a31682f5c1783"
+    },
+    "cluster-members-nonelf.zip": {
+      "bytes": 3886442,
+      "sha256": "050b07dab62ecdec354dba6a523e56b1e7b9e24b1eeaf5e9ffa53a0db61c7ce0"
+    },
+    "manifests/cluster-original-artifact-members.json": {
+      "bytes": 205665,
+      "sha256": "64b82bbabd5e063fad49d3cc9fff1b03c2bd4abc173c19cefe7addfd5119cdc8"
+    },
+    "manifests/derivation.json": {
+      "bytes": 2191,
+      "sha256": "7cf32352601c05e0a22c269ab420caf1e5170647c392726da13995bea9c2e7e2"
+    },
+    "raw-github/artifacts-after-cluster.json": {
+      "bytes": 1574,
+      "sha256": "125fbe18389df30e6b2792c2f2cd128f375464bd250bef117dd303c160881e16"
+    },
+    "raw-github/cluster-job-150044787012.log.gz": {
+      "bytes": 7305,
+      "sha256": "10eb81deb7cf02af4b26237d310b96b3e0fbe72fb810fd802e14dc390fb034fa"
+    },
+    "raw-github/cluster-job-150044787012.receipt.json": {
+      "bytes": 260,
+      "sha256": "b80c4d3587dd768008c8feb9f6e171af1db52802689138d5d0c67b32d12619b6"
+    },
+    "raw-github/jobs-after-cluster.json": {
+      "bytes": 6850,
+      "sha256": "06ddeca29c286f34191332f575c7ec6a50e8939ecdc9a4623b08bf1163f0db65"
+    },
+    "raw-github/run-initial.json": {
+      "bytes": 12100,
+      "sha256": "8470c9c11e543f231490ba78226772bbf77b02898270a7a23051d40baf28617a"
+    },
+    "reviews/cluster-audit-summary.json": {
+      "bytes": 11173,
+      "sha256": "7ffc96a699423fb251dcb56cac10be5a98117d0fe0fa4240e7d18ae4a1851dda"
+    },
+    "reviews/cluster-independent-review.json": {
+      "bytes": 30141,
+      "sha256": "7491552d44b902308288ea1ad16e51aa8650e1254c1e1707739cf04e57cf35fb"
+    },
+    "reviews/inspect_completed_artifact.py": {
+      "bytes": 3384,
+      "sha256": "183bc4b197ea96134db9a88beca86be92b463f1e64bc9ba1763a62262485ef95"
+    },
+    "reviews/portable-adapter-proof.json": {
+      "bytes": 1296,
+      "sha256": "e62adfb7fed0519089c5991897be7879f1388675c84e0bb3caa11cbac27535fa"
+    },
+    "reviews/portable-adapter.diff": {
+      "bytes": 5422,
+      "sha256": "9bc4dcf982d8302dd28dda10600fa603f1a7272c0719133a87b9cbdfc0d09a8c"
+    },
+    "reviews/verify_cluster_archive.py": {
+      "bytes": 28236,
+      "sha256": "16265bea40ec8517e9ff1db196f616dbdab03e2826783a1704839f981d9b77b9"
+    },
+    "reviews/verify_cluster_preserved.py": {
+      "bytes": 30775,
+      "sha256": "9dc0c6080f53c923da53d272a56bfcdd5248ba4f73a1624d039183961555c8e9"
+    },
+    "verify.py": {
+      "bytes": 6221,
+      "sha256": "0c218840d8c520473ff4e7ec8d649ad1ae6c635c999113e138b4a4c43e19ed27"
+    }
+  }
+}

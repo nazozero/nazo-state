@@ -1,0 +1,361 @@
+{
+  "archive": {
+    "bytes": 176892,
+    "filename": "raw-records.tar.xz",
+    "sha256": "f438e751c3707c88b489cb4f875d1b6d40f9ba87dcc44e782b2f8f57f5346abf"
+  },
+  "members": [
+    {
+      "bytes": 5614,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a073-comment.json",
+      "sha256": "e84b8327fdd789cecc2158514e9b97fbb21e7687e546446fdeb5f4c4e75c6d1e",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/issues/comments/7623480900"
+    },
+    {
+      "bytes": 1158,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a073-commit.json",
+      "sha256": "ca8c69bb2ad3dc85de67cbac9654027dc554480a64f25033d223106352af2801",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/073d79de2caec248c02a754dd0278ccfff4850d7"
+    },
+    {
+      "bytes": 49644,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a073-jobs.json",
+      "sha256": "03bd1b94a56a899786d93ef3ed7ac9adeb1c40fb7dc1094abbde86938dc8c63d",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48801719725/jobs?per_page=100"
+    },
+    {
+      "bytes": 48,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "api/a073-observation-clock.json",
+      "sha256": "f3fd35d99a4b20ed3cc9f9ae7997987db512bf5670f707faf69493dd42d73215",
+      "source_url": "clock__curr_time"
+    },
+    {
+      "bytes": 12057,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a073-run.json",
+      "sha256": "40dbe08f28ee97a9442b62d4169c4c0ed4c055ae45b4f07c39c611df0479fcaa",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48801719725"
+    },
+    {
+      "bytes": 243445,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a073-to-e2.compare.json",
+      "sha256": "d38f9a67c8ba22659a496878243210cc8f52cc3325637be6835d1f48bda3ce4f",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/compare/073d79de2caec248c02a754dd0278ccfff4850d7...e2bdf516a56862c7798bd9b96a7ad15668a1517a"
+    },
+    {
+      "bytes": 5668,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a63-comment.json",
+      "sha256": "eba7838299b5e9a526876a67a972f0afb586729414e670aaf7b73c883486660b",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/issues/comments/7623048438"
+    },
+    {
+      "bytes": 1147,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a63-commit.json",
+      "sha256": "726bb1a024b04f3ff56b499de4ad4b2aee4ae5e7138261bc0633c7da3b01f9f2",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/63ff75ec94f43473c6c7fe9829adb04473638aea"
+    },
+    {
+      "bytes": 112373,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/a63-to-a073.compare.json",
+      "sha256": "530f16aad8084794abc68890e5f4911f9dca3c2f76557c2f9a7dd1c2fed90baa",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/compare/63ff75ec94f43473c6c7fe9829adb04473638aea...073d79de2caec248c02a754dd0278ccfff4850d7"
+    },
+    {
+      "bytes": 6267,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/e2-comment.json",
+      "sha256": "e35cb048e5bc35bf5738925d72eba72aed59475eb9b7707abde02a50fc64f0ce",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/issues/comments/7624051154"
+    },
+    {
+      "bytes": 1149,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/e2-commit.json",
+      "sha256": "fc3d67d2fada2c7aa7822adf64cd0da2381aff5f13e31c6d1fb44f5149209c45",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/e2bdf516a56862c7798bd9b96a7ad15668a1517a"
+    },
+    {
+      "bytes": 48,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "api/e2-observation-clock.json",
+      "sha256": "d434df5ef62285a5569ce056005f3aac4fa25b78afa820dbea259835b665d459",
+      "source_url": "clock__curr_time"
+    },
+    {
+      "bytes": 12040,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/e2-run.json",
+      "sha256": "dd20d745569b3fd013531321e8a03c62a74a9b15b7df7193bb023f2564cee3bf",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48805100556"
+    },
+    {
+      "bytes": 69056,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "api/ef94-to-a63.normalized-tool.json",
+      "sha256": "9e208638b0c3812560c5d2fc84f0ec0bbc9ba911fa5a2eff56e61070a9c7e3ca",
+      "source_url": "https://github.com/nazozero/nazo-state/compare/ef94acbc0f3a0d877c6518db33ef724d8eb6852d...63ff75ec94f43473c6c7fe9829adb04473638aea"
+    },
+    {
+      "bytes": 32834,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/json-original-7f65.json",
+      "sha256": "064babaae6b36dc9e89cbd70ec45e58dbe610c90ba66127bdbfca296d3b6ba0b",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/commits/7f65b24ea6a9fffc1456b3972470570995577a36"
+    },
+    {
+      "bytes": 34275,
+      "kind": "GitHub API JSON body string as received from fetch tool; not HTTP headers",
+      "name": "api/knn-original-1395.json",
+      "sha256": "fa45213c36a4f9d00b713042615570dbdf7111d0f7a22dbb3700192c7d16700c",
+      "source_url": "https://api.github.com/repos/nazozero/nazo-state/commits/1395340ae7d4c9235f27a489a42c68c9feec4766"
+    },
+    {
+      "bytes": 7365,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 607,
+      "line_start": 594,
+      "name": "logs/job-150041221747-part1.log",
+      "sha256": "a35fe16b2f81abb7278adc0777b7bede2c7ede6dac3a5a4cb74924082799f060",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221747"
+    },
+    {
+      "bytes": 13722,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 716,
+      "line_start": 703,
+      "name": "logs/job-150041221814-part1.log",
+      "sha256": "06ee2e68ee44be769210569651c34a3f686fdaf002cb0b005d705c45a02d8803",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221814"
+    },
+    {
+      "bytes": 1618,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 1276,
+      "line_start": 1255,
+      "name": "logs/job-150041222099-part1.log",
+      "sha256": "862bfdd16c595ec286913a38a384056bc2aee58349994988f9d5c29d7a20d7cc",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222099"
+    },
+    {
+      "bytes": 1792,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 965,
+      "line_start": 942,
+      "name": "logs/job-150041222125-part1.log",
+      "sha256": "36ff5b26c7982232e4a9e2a8207bafef658b43ce0971e42a4dfd63cc1dfa1344",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222125"
+    },
+    {
+      "bytes": 5822,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 685,
+      "line_start": 674,
+      "name": "logs/job-150041222152-part1.log",
+      "sha256": "2c9de923e15d3ea22c12a7bb3c88050734718c166fa845cee6e35f87f1e10da7",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222152"
+    },
+    {
+      "bytes": 7521,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 716,
+      "line_start": 703,
+      "name": "logs/job-150041222262-part1.log",
+      "sha256": "27cdfe5cc40bbf756bdc7f4937fdce495b6d6faf83fc958c5fca566aad318ecb",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222262"
+    },
+    {
+      "bytes": 1623,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 1264,
+      "line_start": 1243,
+      "name": "logs/job-150041222429-part1.log",
+      "sha256": "e9ac8b5a9832fce368be5a73d4574b758ceee83aab853ed940a49fdc543a8d57",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222429"
+    },
+    {
+      "bytes": 1629,
+      "kind": "Exact decoded job-log line excerpt; complete original log not included",
+      "line_end": 1174,
+      "line_start": 1153,
+      "name": "logs/job-150041222520-part1.log",
+      "sha256": "c7be49d5815a7a4f0ff4cdfc88b7c9f2694f4b596be01f65f96ec6564fc658b2",
+      "source_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222520"
+    },
+    {
+      "bytes": 158092,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a073-command-catalog.tool.json",
+      "sha256": "7723c3a34248961009875cb9fb7e636e3008af32f406047b890a6baf82944712",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/src/commands/catalog.json"
+    },
+    {
+      "bytes": 427962,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a073-documentation.tool.json",
+      "sha256": "05151fd413d13ad4295106228ddfeb74cad10664c89c75ab13b908da96429067",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/src/commands/documentation.json"
+    },
+    {
+      "bytes": 7591,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a073-json-protocol.tool.json",
+      "sha256": "021ac8c39263f60322f26834688229a3b0bdb60b47739db5d6cf1dd462edcca0",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/tests/protocol/json_capability.rs"
+    },
+    {
+      "bytes": 10160,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a073-lua-protocol.tool.json",
+      "sha256": "4ceac8c84f6e61edb3931d30b831d7207c310663fb1aa165ca892a0220290cfc",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/tests/protocol/lua_capability.rs"
+    },
+    {
+      "bytes": 7117,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-build.tool.json",
+      "sha256": "256c3b2b60903d68d97f6362626742ec3c0aef4bedda41e90d62625679b298cb",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/build.rs"
+    },
+    {
+      "bytes": 15965,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-ci.tool.json",
+      "sha256": "20d39bcdc764c1f82677e8b0337ef04d028764703b65b1cf4a4c75159308ed98",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/.github/workflows/ci.yml"
+    },
+    {
+      "bytes": 22213,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-cluster.tool.json",
+      "sha256": "d484627d8901b60833f6fcacbdd12185be046271f8e06b82b98d80e63dc7244a",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/search_cluster.rs"
+    },
+    {
+      "bytes": 4102,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-core-cargo.tool.json",
+      "sha256": "d3ba495cbb55003101e77811b75813957d9e8dcd6784c8e47ed770b41eeba6c3",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/Cargo.toml"
+    },
+    {
+      "bytes": 64876,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-engine.tool.json",
+      "sha256": "52c6e77b4aa305180b4dc712eece44eace54951fc65fd54e7616e4af097ac3bb",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/engine.rs"
+    },
+    {
+      "bytes": 22998,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-expiry.tool.json",
+      "sha256": "a16037d4c21b9ee5426f92f01be1155e23045cb567964edd1f7fbed6cdab2494",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/tests/search_catalog_expiry.rs"
+    },
+    {
+      "bytes": 5542,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-indexing.tool.json",
+      "sha256": "50e9094d2201281a4b602dbef6c25e5ff2390804f4a63faf488d61f221fa52e7",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/indexing.rs"
+    },
+    {
+      "bytes": 6713,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-native-catalog.tool.json",
+      "sha256": "6e83cb25c61667044cccdd0ee17f703a53f2e0a56c82b02f8a1f4f9335e88138",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/src/native/catalog.rs"
+    },
+    {
+      "bytes": 23980,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-query.tool.json",
+      "sha256": "d9e08af3c975faa8ad2527c6555000bad1f5800a22ddd77f02b0512307163c28",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/search_cluster/query.rs"
+    },
+    {
+      "bytes": 19201,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-raw.tool.json",
+      "sha256": "999d2909737321a5147d7ed864cbd2a6bd9320138095fef32ea2441aa9c170b3",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/tests/search_catalog_raw.rs"
+    },
+    {
+      "bytes": 30691,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-rdb-search.tool.json",
+      "sha256": "32425f191400788cfe6518cbdb61ce4c7adb0d33e5b427efccd981aa067a54a7",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/rdb/search.rs"
+    },
+    {
+      "bytes": 52527,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-rdb.tool.json",
+      "sha256": "d2f82a350961e6f5cf8b2b42db329e429e6863cb027a3a3d6df2faabe44cd527",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/rdb.rs"
+    },
+    {
+      "bytes": 10196,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-route.tool.json",
+      "sha256": "537ea63236df3aa7059a2752772c4cce5dc69527ad2ef1a36e76d5b82f2c4f40",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/session/route.rs"
+    },
+    {
+      "bytes": 2457,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/a63-service-cargo.tool.json",
+      "sha256": "96dfe9274ab6dc70225a4ed16b0c20906990fc461cc82e4ad045acf8921ef66f",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/Cargo.toml"
+    },
+    {
+      "bytes": 7663,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/e2-json-protocol.tool.json",
+      "sha256": "b6c6c60a97a73a6b3b884a8a8cf4c9b9323bb21402009c90a07aa80e314b0e03",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/e2bdf516a56862c7798bd9b96a7ad15668a1517a/crates/nazo-state-server/tests/protocol/json_capability.rs"
+    },
+    {
+      "bytes": 10971,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/e2-lua-protocol.tool.json",
+      "sha256": "97b849c6f4f757980de90ad91d3935757392a170beeb6055f8f916eeb92bb9cb",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/e2bdf516a56862c7798bd9b96a7ad15668a1517a/crates/nazo-state-server/tests/protocol/lua_capability.rs"
+    },
+    {
+      "bytes": 5542,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/ef94-indexing.tool.json",
+      "sha256": "ed9a20af6cf65c4d2097a6f970b9eb00cc407ed07b50ddb6258dd4e3e73779b7",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/crates/nazo-state-server/src/indexing.rs"
+    },
+    {
+      "bytes": 6713,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/ef94-native-catalog.tool.json",
+      "sha256": "a73c130d373ac91908fda75b75f279e1a7fa36c4d1321242c885e903dad14f2e",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/src/native/catalog.rs"
+    },
+    {
+      "bytes": 30703,
+      "kind": "Structured tool response serialized as JSON; not original HTTP byte serialization",
+      "name": "sources/ef94-rdb-search.tool.json",
+      "sha256": "e277f20b978a8799ae8700a9de3705761cff3c6eca5cda65f86f5b01750e73b6",
+      "source_url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/crates/nazo-state-server/src/replication/rdb/search.rs"
+    }
+  ],
+  "review": {
+    "bytes": 32813,
+    "filename": "review.json",
+    "sha256": "95b197c09e87b38cedc6e14a2d9820bbea155e498e24eb33b6b6346c994e2dc0"
+  },
+  "schema": "pr158-session-e-a-port-raw-manifest-v1",
+  "scope": "Decoded API bodies, structured-source receipts, normalized compare response and exact bounded log excerpts; not original HTTP transport bytes or complete workflow logs."
+}

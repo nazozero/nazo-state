@@ -1,0 +1,58 @@
+{
+  "schema": "e-cosine-inplace-cluster-preserved-member-evidence-v1",
+  "run": 48802012398,
+  "job": 150044787012,
+  "original_artifact": {
+    "id": 16532276985,
+    "name": "session-e-cosine-inplace-cluster-perf-48802012398-1",
+    "bytes": 58135290,
+    "sha256": "12874c9e07e8c9e18452beb865b896633f0d7659dc1c52895ed73c5ab7835be0",
+    "member_count": 536,
+    "uncompressed_member_bytes": 305918508
+  },
+  "preserved_archive": {
+    "path": "cluster-members-nonelf.zip",
+    "bytes": 3886442,
+    "sha256": "050b07dab62ecdec354dba6a523e56b1e7b9e24b1eeaf5e9ffa53a0db61c7ce0",
+    "members": 532,
+    "uncompressed_bytes": 20616060
+  },
+  "omitted_elf_members": [
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220353,
+      "crc32": "a8cacefd",
+      "sha256": "559b35d02a9a43009333c5ebc456b1e16bd4542e8c45fac43a7b4f97afe6b977"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871472,
+      "compressed_bytes": 13221709,
+      "crc32": "125d54f6",
+      "sha256": "db75848121736e7c9a08b436cee0b23d7b34e6caf37857bd8495ec78b65f7455"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75780064,
+      "compressed_bytes": 13921683,
+      "crc32": "26ce99c0",
+      "sha256": "ccf46900ca81a72a2b83712aeea9a31d0a7496310049a4037248597c8fb4cbbb"
+    }
+  ],
+  "original_container_bytes_preserved": false,
+  "preservation": "Every retained member is byte-identical to the original GitHub ZIP member; the ZIP container is newly encoded and has a different identity. Four excluded ELF bodies are represented by prior full-stream CRC/SHA/byte receipts, not fabricated or rehashed offline.",
+  "original_full_stream_review": {
+    "path": "reviews/cluster-independent-review.json",
+    "auditor": "reviews/verify_cluster_archive.py",
+    "auditor_sha256": "16265bea40ec8517e9ff1db196f616dbdab03e2826783a1704839f981d9b77b9"
+  },
+  "product_execution": false
+}

@@ -1,0 +1,38 @@
+{
+  "exclusion": "This manifest excludes its own bytes to avoid a circular digest.",
+  "files": [
+    {
+      "bytes": 14025,
+      "path": "README.md",
+      "sha256": "edd862d04aa0ed975990e595d48ee81d39291b8c526794a30c0402ae01e2c0b7"
+    },
+    {
+      "bytes": 19229,
+      "path": "raw-manifest.json",
+      "sha256": "13bbff0225a9e18764d5d501c1c418561d950f70d678f254247913750ba4f71a"
+    },
+    {
+      "bytes": 176892,
+      "path": "raw-records.tar.xz",
+      "sha256": "f438e751c3707c88b489cb4f875d1b6d40f9ba87dcc44e782b2f8f57f5346abf"
+    },
+    {
+      "bytes": 32813,
+      "path": "review.json",
+      "sha256": "95b197c09e87b38cedc6e14a2d9820bbea155e498e24eb33b6b6346c994e2dc0"
+    },
+    {
+      "bytes": 603,
+      "path": "verification.json",
+      "sha256": "dd726c3aeb7f0d0dd0b9d64418718a41671eeb5ee6cd4bf202012408ff292382"
+    },
+    {
+      "bytes": 6758,
+      "path": "verify.py",
+      "sha256": "e0dfb242ee52853f88e8109859880e469e57a42a6f23bd4787d04c2748385145"
+    }
+  ],
+  "publication": "Prepared for parent-owned evidence commit; not published by this audit.",
+  "schema": "pr158-session-e-a-port-package-v1",
+  "total_member_bytes": 250320
+}

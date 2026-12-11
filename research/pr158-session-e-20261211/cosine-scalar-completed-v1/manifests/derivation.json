@@ -1,0 +1,69 @@
+{
+  "run": 48795292195,
+  "job": 150020518584,
+  "workflow_head": "55bae966ce097f0d35f251edc27768e65172ee9f",
+  "workflow_tree": "6f9bf61a582559743c0798015586e25cb31d75b0",
+  "source_pair": {
+    "baseline": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+    "candidate": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3"
+  },
+  "original_artifact": {
+    "artifact_id": 16532840121,
+    "archive_sha256": "ac4857263cd9ff740bb2f92fca85ad5fdb5e45278e2ebf5d682ee3617e91bd65",
+    "archive_bytes": 67358969
+  },
+  "derived_archive": {
+    "path": "artifacts/scalar-study-nonelf-members.zip",
+    "bytes": 3197829,
+    "sha256": "a4edbe7460311b6e1b8999640dc5096701271d859ac6174e6195c008633c9342",
+    "retained_members": 1146
+  },
+  "omitted_elf_members": [
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66868368,
+      "compressed_bytes": 13219914,
+      "crc32": "593af3a0",
+      "sha256": "0aef92b7360260ed34bdba4b44a7f64a207b53cbf77421c0d2965484d3265630"
+    },
+    {
+      "name": "builds/baseline/drivers/native-driver",
+      "bytes": 15903848,
+      "compressed_bytes": 4951740,
+      "crc32": "dd3bbc26",
+      "sha256": "2101708a28546eb873bd10b21c4e4cbfc31635f6313b2fcef5fee72127c51938"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75777024,
+      "compressed_bytes": 13920061,
+      "crc32": "d1b1ed00",
+      "sha256": "cc4fbf2a982fa3ee3ae760dc4143b21ba1f92debc9f7cd19122aef225400782d"
+    },
+    {
+      "name": "builds/cosine/drivers/native-driver",
+      "bytes": 15906608,
+      "compressed_bytes": 4952783,
+      "crc32": "3e6d6b39",
+      "sha256": "d7dcf5537a9c7935e713afd07b2cca48dc0f37d9ef9a851cab6868cdace7c872"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220307,
+      "crc32": "07570a7f",
+      "sha256": "dac6585184bdfec7517d47a21ddbbe7334840e633c65349a2cf7495f8f1d0149"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    }
+  ],
+  "scope": "All 1,146 non-ELF members retain exact original bytes; six ELF bodies are omitted with prior full-stream SHA-256 receipts. Original ZIP container not included.",
+  "original_zip_retained_in_scratch": true,
+  "product_execution": false,
+  "auto_rerun": false
+}

@@ -1,0 +1,82 @@
+{
+  "README.md": {
+    "bytes": 11767,
+    "sha256": "a5538b13cc6bbde13c6d6e88bd387425bd6293b4d38f1863d15cbc27817a9ffd"
+  },
+  "artifacts/scalar-study-nonelf-members.zip": {
+    "bytes": 3197829,
+    "sha256": "a4edbe7460311b6e1b8999640dc5096701271d859ac6174e6195c008633c9342"
+  },
+  "manifests/derivation.json": {
+    "bytes": 2418,
+    "sha256": "ff070bdf271728401dde026624a18ec7accf36ff5f7935b2d8f425b3ed5e5596"
+  },
+  "manifests/original-artifact-members.json": {
+    "bytes": 272307,
+    "sha256": "5338a3d906e0aae4649b3a8d45b037ac8180ebd3e82d2d39e2eef7ddfacfa0da"
+  },
+  "manifests/portable-review-provenance.json": {
+    "bytes": 827,
+    "sha256": "5ba6a743c56737ecffd795b666b7317401390de254fce858863948928075344e"
+  },
+  "raw-github/artifacts-final.json": {
+    "bytes": 2616,
+    "sha256": "dee1f554cf0c3eec0a8e94107a4c44ef46fdd247d16cf957bbae360d8961d7f1"
+  },
+  "raw-github/jobs-final.json": {
+    "bytes": 7055,
+    "sha256": "73d03956370c2b2ef620086ac87940d3627c2c6ab84513f6b887177b4c5da534"
+  },
+  "raw-github/run-final.json": {
+    "bytes": 12076,
+    "sha256": "fa52ef406178e2858104e93f084c7998abe5f7edfe4a5df1434525008f411656"
+  },
+  "raw-github/scalar-job-150020518584.log.gz": {
+    "bytes": 8746,
+    "sha256": "aea31b181ee5c5087b392f017273af8da7eb5087084d1a6a860e192b832c31b2"
+  },
+  "raw-github/scalar-job-150020518584.receipt.json": {
+    "bytes": 306,
+    "sha256": "47c73e65852363c875dec6bb4fc86d9d62130cda05673dfc251dd39d6f441058"
+  },
+  "reviews/all-case-metrics.csv": {
+    "bytes": 9926,
+    "sha256": "36779332a9e5291d1b4f1accf6022b48ff49b8f2f7494a6c11472b89453eec7a"
+  },
+  "reviews/independent_base.py": {
+    "bytes": 13981,
+    "sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee"
+  },
+  "reviews/inspect_completed_artifact.py": {
+    "bytes": 3384,
+    "sha256": "183bc4b197ea96134db9a88beca86be92b463f1e64bc9ba1763a62262485ef95"
+  },
+  "reviews/portable-verification.json": {
+    "bytes": 1156,
+    "sha256": "c7798bcca445d75c3a841de70502aac130cd27f9dd59caf3e323504a273506fd"
+  },
+  "reviews/scalar-cluster-independent-review.json": {
+    "bytes": 10266,
+    "sha256": "9fc36c8ccde5475471435917e24c3a9aa111b5637ae72f351e7e099f5a46911f"
+  },
+  "reviews/scalar-independent-review.json": {
+    "bytes": 862285,
+    "sha256": "d6b4ab769af4950c24a67ae3a893d40e1a2e1fa3b6a64c41d928233fb52219cd"
+  },
+  "reviews/verify_scalar_archive.py": {
+    "bytes": 22478,
+    "sha256": "4f1b7801fe8ce4f14e71e87a59c8262c786a4ad4a04e0e4ac68c19d1eb745908"
+  },
+  "reviews/verify_scalar_cluster_correctness.py": {
+    "bytes": 7980,
+    "sha256": "efd8bf158e64c69f05fe89aa9b63c902eceb4c3cb641027a4ba3f955d19babbd"
+  },
+  "reviews/verify_scalar_nonelf.py": {
+    "bytes": 23382,
+    "sha256": "e2224a12c68b0390073cb6066f2a523711710cc790682567a3bad68ca347d44f"
+  },
+  "verify.py": {
+    "bytes": 6490,
+    "sha256": "62a6620135d9169fd7ea7efe1f320e53dd362f9dc326fc741113226f0e077d07"
+  }
+}

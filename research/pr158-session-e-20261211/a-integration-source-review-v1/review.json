@@ -1,0 +1,793 @@
+{
+  "capability_contract": {
+    "cluster_boundary_at_073d": "Remote Plan/Hit, remote Batch columns, distributed reducer/aggregate paths, decoders and transport helpers now also Cluster-gated; local Shape, rendering and Batch total/prefix/timed-out/deadline metadata remain.",
+    "cluster_boundary_at_63ff": "Public routes, coordinator and command inventory gated by Search&&Cluster; local shared query representations remain.",
+    "core_search_implies": [
+      "key-watch",
+      "json"
+    ],
+    "core_union_boundary": "Service cfg controls public Search/JSON and guarded mutation even when another consumer enables core Search.",
+    "expiry_fixtures": "Raw fixture delta is pause(MAX/0), state assertions and comments; expiry retains all10 test names, only2 Lua-only tests gated. Direct/MULTI/native scope/physical ownership/reopen controls remain.",
+    "mandatory_core_features": [
+      "fixed-clock",
+      "key-watch"
+    ],
+    "neutral_rdb": "Search-off module auxiliary import and opaque catalog/metadata snapshot export fail explicitly; JSON codec remains service-json-gated.",
+    "persisted_view": "E indexed, byte, borrowed and batch paths routed through retained service admission; TCP owners and Embedded borrowed views share implementation.",
+    "service_json": [
+      "nazo-state/json"
+    ],
+    "service_search": [
+      "nazo-state/search"
+    ]
+  },
+  "ci_073d": {
+    "conclusion": "failure",
+    "created_at": "2026-12-11T14:22:55Z",
+    "failures": [
+      {
+        "case": "minimal",
+        "diagnosis": "-D warnings: unused resp::quoted_args, resp::command and resp::quoted::fields",
+        "job_id": 150041221747,
+        "kind": "compile",
+        "scope": "shared consumer closure; not E-only"
+      },
+      {
+        "case": "without-cluster",
+        "diagnosis": "E0599 RoleView::upstream in follower_tests.rs:276,279,430",
+        "job_id": 150041221814,
+        "kind": "compile",
+        "scope": "Replication/Cluster test closure"
+      },
+      {
+        "actual_resp": ":436\r\n",
+        "case": "without-json",
+        "diagnosis": "lua_capability COMMAND COUNT: actual 436, fixture expected 461",
+        "expected_resp": ":461\r\n",
+        "job_id": 150041222099,
+        "kind": "test",
+        "scope": "mixed module catalog oracle omits ReJSON"
+      },
+      {
+        "actual_resp": ":11\r\n",
+        "case": "without-lua",
+        "diagnosis": "embedded memory OBJECT FREQ fresh: actual 11, expected 9",
+        "expected_resp": ":9\r\n",
+        "job_id": 150041222125,
+        "kind": "test",
+        "scope": "separate Memory access contract; not attributed to E"
+      },
+      {
+        "case": "without-search",
+        "diagnosis": "-D warnings: unused expect import at tests/protocol/json_capability.rs:2:57",
+        "job_id": 150041222152,
+        "kind": "compile",
+        "scope": "E JSON fixture consumer closure"
+      },
+      {
+        "case": "without-replication",
+        "diagnosis": "-D warnings: unused RejectScope, session, command in transaction/test_support.rs",
+        "job_id": 150041222262,
+        "kind": "compile",
+        "scope": "shared test consumer closure"
+      },
+      {
+        "actual_resp": ":391\r\n",
+        "case": "core-search-union",
+        "diagnosis": "lua_capability COMMAND COUNT: actual 391, fixture expected 461",
+        "expected_resp": ":461\r\n",
+        "job_id": 150041222429,
+        "kind": "test",
+        "scope": "mixed module catalog oracle omits ReJSON and Search"
+      },
+      {
+        "actual_resp": ":391\r\n",
+        "case": "without-json-and-search",
+        "diagnosis": "lua_capability COMMAND COUNT: actual 391, fixture expected 461",
+        "expected_resp": ":461\r\n",
+        "job_id": 150041222520,
+        "kind": "test",
+        "scope": "mixed module catalog oracle omits ReJSON and Search"
+      }
+    ],
+    "head_sha": "073d79de2caec248c02a754dd0278ccfff4850d7",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725",
+    "id": 48801719725,
+    "jobs": [
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": null,
+        "id": 150041221201,
+        "name": "release-correctness",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221201"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": null,
+        "id": 150041221657,
+        "name": "correctness",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221657"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": null,
+        "id": 150041221703,
+        "name": "Replication feature union and strict API absence",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221703"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041221747,
+        "name": "Capability minimal",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221747"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": "success",
+        "id": 150041221807,
+        "name": "Capability without-probabilistic",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221807"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041221814,
+        "name": "Capability without-cluster",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221814"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": "success",
+        "id": 150041222054,
+        "name": "Capability without-vector",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222054"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222099,
+        "name": "Capability without-json",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222099"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": "success",
+        "id": 150041222111,
+        "name": "Capability without-sentinel",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222111"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222125,
+        "name": "Capability without-lua",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222125"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222152,
+        "name": "Capability without-search",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222152"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": "success",
+        "id": 150041222224,
+        "name": "Capability default",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222224"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222262,
+        "name": "Capability without-replication",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222262"
+      },
+      {
+        "conclusion": "success",
+        "failed_steps": [],
+        "feature_verification": "success",
+        "id": 150041222299,
+        "name": "Capability without-timeseries",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222299"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222429,
+        "name": "Capability core-search-union",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222429"
+      },
+      {
+        "conclusion": "failure",
+        "failed_steps": [
+          {
+            "name": "Run the complete service suite for the selected capability set",
+            "number": 6
+          }
+        ],
+        "feature_verification": "skipped",
+        "id": 150041222520,
+        "name": "Capability without-json-and-search",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222520"
+      },
+      {
+        "conclusion": "skipped",
+        "failed_steps": [],
+        "feature_verification": null,
+        "id": 150041223339,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041223339"
+      },
+      {
+        "conclusion": "skipped",
+        "failed_steps": [],
+        "feature_verification": null,
+        "id": 150041224888,
+        "name": "native-service",
+        "status": "completed",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041224888"
+      }
+    ],
+    "log_excerpt_index": [
+      {
+        "excerpts": [
+          {
+            "line_end": 607,
+            "line_start": 594,
+            "record": "logs/job-150041221747-part1.log"
+          }
+        ],
+        "job_id": 150041221747,
+        "name": "Capability minimal",
+        "original_decoded_char_count": 111921,
+        "original_line_count": 653,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221747"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 716,
+            "line_start": 703,
+            "record": "logs/job-150041221814-part1.log"
+          }
+        ],
+        "job_id": 150041221814,
+        "name": "Capability without-cluster",
+        "original_decoded_char_count": 205099,
+        "original_line_count": 763,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041221814"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 1276,
+            "line_start": 1255,
+            "record": "logs/job-150041222099-part1.log"
+          }
+        ],
+        "job_id": 150041222099,
+        "name": "Capability without-json",
+        "original_decoded_char_count": 274973,
+        "original_line_count": 1320,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222099"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 965,
+            "line_start": 942,
+            "record": "logs/job-150041222125-part1.log"
+          }
+        ],
+        "job_id": 150041222125,
+        "name": "Capability without-lua",
+        "original_decoded_char_count": 238561,
+        "original_line_count": 1009,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222125"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 685,
+            "line_start": 674,
+            "record": "logs/job-150041222152-part1.log"
+          }
+        ],
+        "job_id": 150041222152,
+        "name": "Capability without-search",
+        "original_decoded_char_count": 176565,
+        "original_line_count": 731,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222152"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 716,
+            "line_start": 703,
+            "record": "logs/job-150041222262-part1.log"
+          }
+        ],
+        "job_id": 150041222262,
+        "name": "Capability without-replication",
+        "original_decoded_char_count": 198728,
+        "original_line_count": 762,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222262"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 1264,
+            "line_start": 1243,
+            "record": "logs/job-150041222429-part1.log"
+          }
+        ],
+        "job_id": 150041222429,
+        "name": "Capability core-search-union",
+        "original_decoded_char_count": 273426,
+        "original_line_count": 1308,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222429"
+      },
+      {
+        "excerpts": [
+          {
+            "line_end": 1174,
+            "line_start": 1153,
+            "record": "logs/job-150041222520-part1.log"
+          }
+        ],
+        "job_id": 150041222520,
+        "name": "Capability without-json-and-search",
+        "original_decoded_char_count": 197962,
+        "original_line_count": 1218,
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48801719725/job/150041222520"
+      }
+    ],
+    "matrix_count": 13,
+    "matrix_failure": 8,
+    "matrix_success": 5,
+    "run_attempt": 1,
+    "status": "completed",
+    "updated_at": "2026-12-11T14:34:59Z"
+  },
+  "ci_e2": {
+    "conclusion": null,
+    "created_at": "2026-12-11T14:41:36Z",
+    "head_sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48805100556",
+    "id": 48805100556,
+    "interpretation": "API says queued and conclusion null; A comment called it running. No waiting or completed13-matrix inference.",
+    "run_attempt": 1,
+    "status": "queued",
+    "updated_at": "2026-12-11T14:41:36Z"
+  },
+  "count_oracle_analysis": {
+    "cases": [
+      {
+        "feature_closed_top": 436,
+        "fixture_expected_top": 461,
+        "name": "without-json",
+        "omitted_module_counts": {
+          "ReJSON": 25,
+          "search": 0
+        },
+        "requested_service_features": [
+          "cluster",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      {
+        "feature_closed_top": 391,
+        "fixture_expected_top": 461,
+        "name": "core-search-union",
+        "omitted_module_counts": {
+          "ReJSON": 25,
+          "search": 45
+        },
+        "requested_service_features": [
+          "cluster",
+          "lua",
+          "probabilistic",
+          "replication",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      {
+        "feature_closed_top": 391,
+        "fixture_expected_top": 461,
+        "name": "without-json-and-search",
+        "omitted_module_counts": {
+          "ReJSON": 25,
+          "search": 45
+        },
+        "requested_service_features": [
+          "cluster",
+          "lua",
+          "probabilistic",
+          "replication",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      }
+    ],
+    "catalog_blob": "3d6f6ff909e9261cea9b96aab2b42da36ab52e95",
+    "documentation_blob": "2f171369cadcc9a764badfcf5ee77537b4b82995",
+    "method": "Static JSON inventory count using immutable documentation/catalog and declared service features; no product execution; no hardcoded observed count substituted.",
+    "old_fixture_missing_filters": [
+      "ReJSON",
+      "search",
+      "replication command names",
+      "cluster command names"
+    ]
+  },
+  "e2_corrections": {
+    "json_expect_import": {
+      "blob": "2067ab04da3265650da6f64066c927e3fa633c8b",
+      "guard": "any(not(feature = \"json\"), feature = \"search\")",
+      "reason": "Consumers are the JSON-off absence test OR JSON+Search linked test; Search-only gating would discard the former."
+    },
+    "lua_catalog_fixture": {
+      "blob": "3df4b93c98f07fa98b164d0b28e865fa2e3ab0a2",
+      "changes": [
+        "ReJSON/json module filter",
+        "search/search module filter",
+        "replication command-set filter",
+        "cluster command-set filter"
+      ],
+      "hardcoded_observed_counts": false
+    },
+    "scope": "Only these E-related corrections and the four leaf identities were checked at e2; no assertion that all8 prior failures are now resolved."
+  },
+  "first_ci_report": {
+    "evidence_kind": "A comment7623480900 report; this packet does not independently re-audit that first run",
+    "reported_scope": "consumer closures, opaque pipeline key, remote Search dead code, fixture lockfile; original failures retained",
+    "run_id": 48799076819,
+    "source": "63ff75ec94f43473c6c7fe9829adb04473638aea"
+  },
+  "limits": [
+    "Source identity is not runtime validation.",
+    "A owns the combined13-suite matrix and any shared fixes.",
+    "Successful full/default/union/release jobs at073d do not override8 reduced-feature failures.",
+    "073d release is the stated ThinLTO plus service CGU128 gate, not a proven all-default CGU1 performance profile.",
+    "Latest leaf integration proves file identity, not ancestry of the standalone JSON/KNN commits or combined performance.",
+    "Original63ff source-only conclusion and073d failures are preserved; e2 source corrections do not erase them.",
+    "No scalar/in-place cosine, Box, or other unverified successor adoption is inferred; e2 search.rs equals exact1395."
+  ],
+  "narrow_073d_changes": [
+    "pipeline.rs: opaque physical-delete metadata uses the actual _key parameter.",
+    "transaction/scope.rs: Lua-only service_watches/changed hooks gated without removing physical deletion or tracking.",
+    "rdb.rs: local module id renamed _id; capability predicates and unsupported-data behavior retained.",
+    "Search/aggregate/query: gate remote-only constructors, variants, fields and consumers; retain local rendering and Batch metadata.",
+    "Cargo dependency edges, PersistedView, indexing.rs, native catalog, raw/expiry fixture files are not changed by the63ff-to073d delta."
+  ],
+  "prepared_by": "session E / e_breakpoint_audit",
+  "raw_archive": "raw-records.tar.xz",
+  "raw_manifest": "raw-manifest.json",
+  "schema": "pr158-session-e-a-port-review-v1",
+  "scope": "Read-only E capability-port and four leaf-blob identity review; external CI observation only. No local compilation, product execution, workload, A code mutation, or CI rerun.",
+  "sources": [
+    {
+      "blob_sha": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/Cargo.toml",
+      "record": "sources/a63-service-cargo.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/Cargo.toml"
+    },
+    {
+      "blob_sha": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "Cargo.toml",
+      "record": "sources/a63-core-cargo.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/Cargo.toml"
+    },
+    {
+      "blob_sha": "27da9bad15f0f67c5404a0fabcc955885194ef39",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/engine.rs",
+      "record": "sources/a63-engine.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/engine.rs"
+    },
+    {
+      "blob_sha": "1a54f8da5d9e80c4d18eb90a3cd21bcbfa7e1b02",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/rdb.rs",
+      "record": "sources/a63-rdb.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/rdb.rs"
+    },
+    {
+      "blob_sha": "5b5ce85a3272bdde4c2d50974b311cbd179466cc",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/tests/search_catalog_expiry.rs",
+      "record": "sources/a63-expiry.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/tests/search_catalog_expiry.rs"
+    },
+    {
+      "blob_sha": "892166213164132c335e9b8534fbfc97122f0638",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/tests/search_catalog_raw.rs",
+      "record": "sources/a63-raw.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/tests/search_catalog_raw.rs"
+    },
+    {
+      "blob_sha": "8c5473806d6ed9019e8dc2d95a6f715acbb116c5",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/session/route.rs",
+      "record": "sources/a63-route.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/session/route.rs"
+    },
+    {
+      "blob_sha": "abae587d464e345e6425c1bab19e62042399b8cb",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/search_cluster.rs",
+      "record": "sources/a63-cluster.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/search_cluster.rs"
+    },
+    {
+      "blob_sha": "8d452758ad7099cb4d7c6178c61200f4bb069a7d",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/search_cluster/query.rs",
+      "record": "sources/a63-query.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/search_cluster/query.rs"
+    },
+    {
+      "blob_sha": "f572e46b8a13afc6138d137786f08291665afee5",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": ".github/workflows/ci.yml",
+      "record": "sources/a63-ci.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/.github/workflows/ci.yml"
+    },
+    {
+      "blob_sha": "399d1d11f864d387e30c26c14978d351a2843edb",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/build.rs",
+      "record": "sources/a63-build.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/build.rs"
+    },
+    {
+      "blob_sha": "a587e2c9b5de73c4bd8bb4314110eddb4e97fcca",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/indexing.rs",
+      "record": "sources/a63-indexing.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/indexing.rs"
+    },
+    {
+      "blob_sha": "a587e2c9b5de73c4bd8bb4314110eddb4e97fcca",
+      "commit": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+      "path": "crates/nazo-state-server/src/indexing.rs",
+      "record": "sources/ef94-indexing.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/crates/nazo-state-server/src/indexing.rs"
+    },
+    {
+      "blob_sha": "8ce6810bc88a89fbb73cdc9582a85fadcba0bfab",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "src/native/catalog.rs",
+      "record": "sources/a63-native-catalog.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/src/native/catalog.rs"
+    },
+    {
+      "blob_sha": "8ce6810bc88a89fbb73cdc9582a85fadcba0bfab",
+      "commit": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+      "path": "src/native/catalog.rs",
+      "record": "sources/ef94-native-catalog.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/src/native/catalog.rs"
+    },
+    {
+      "blob_sha": "79137b5d9572d0778bf97d95a44793273e68fd98",
+      "commit": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "path": "crates/nazo-state-server/src/rdb/search.rs",
+      "record": "sources/a63-rdb-search.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/63ff75ec94f43473c6c7fe9829adb04473638aea/crates/nazo-state-server/src/rdb/search.rs"
+    },
+    {
+      "blob_sha": "79137b5d9572d0778bf97d95a44793273e68fd98",
+      "commit": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+      "path": "crates/nazo-state-server/src/replication/rdb/search.rs",
+      "record": "sources/ef94-rdb-search.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/ef94acbc0f3a0d877c6518db33ef724d8eb6852d/crates/nazo-state-server/src/replication/rdb/search.rs"
+    },
+    {
+      "blob_sha": "543f071f2dc5b1c83d18f59e451b1e8efb474b4f",
+      "commit": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "path": "crates/nazo-state-server/tests/protocol/json_capability.rs",
+      "record": "sources/a073-json-protocol.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/tests/protocol/json_capability.rs"
+    },
+    {
+      "blob_sha": "1ac37e361feea8b2924238c670015606118bda45",
+      "commit": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "path": "crates/nazo-state-server/tests/protocol/lua_capability.rs",
+      "record": "sources/a073-lua-protocol.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/tests/protocol/lua_capability.rs"
+    },
+    {
+      "blob_sha": "2f171369cadcc9a764badfcf5ee77537b4b82995",
+      "commit": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "path": "crates/nazo-state-server/src/commands/documentation.json",
+      "record": "sources/a073-documentation.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/src/commands/documentation.json"
+    },
+    {
+      "blob_sha": "3d6f6ff909e9261cea9b96aab2b42da36ab52e95",
+      "commit": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "path": "crates/nazo-state-server/src/commands/catalog.json",
+      "record": "sources/a073-command-catalog.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/073d79de2caec248c02a754dd0278ccfff4850d7/crates/nazo-state-server/src/commands/catalog.json"
+    },
+    {
+      "blob_sha": "2067ab04da3265650da6f64066c927e3fa633c8b",
+      "commit": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "path": "crates/nazo-state-server/tests/protocol/json_capability.rs",
+      "record": "sources/e2-json-protocol.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/e2bdf516a56862c7798bd9b96a7ad15668a1517a/crates/nazo-state-server/tests/protocol/json_capability.rs"
+    },
+    {
+      "blob_sha": "3df4b93c98f07fa98b164d0b28e865fa2e3ab0a2",
+      "commit": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "path": "crates/nazo-state-server/tests/protocol/lua_capability.rs",
+      "record": "sources/e2-lua-protocol.tool.json",
+      "url": "https://github.com/nazozero/nazo-state/blob/e2bdf516a56862c7798bd9b96a7ad15668a1517a/crates/nazo-state-server/tests/protocol/lua_capability.rs"
+    }
+  ],
+  "stages": [
+    {
+      "ancestry": {
+        "ahead_by": 56,
+        "base": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+        "behind_by": 0,
+        "merge_base": "ef94acbc0f3a0d877c6518db33ef724d8eb6852d",
+        "record": "api/ef94-to-a63.normalized-tool.json",
+        "status": "ahead"
+      },
+      "compared_blob_pairs": [
+        {
+          "blob_sha": "a587e2c9b5de73c4bd8bb4314110eddb4e97fcca",
+          "left_record": "sources/ef94-indexing.tool.json",
+          "name": "service admission",
+          "right_record": "sources/a63-indexing.tool.json"
+        },
+        {
+          "blob_sha": "8ce6810bc88a89fbb73cdc9582a85fadcba0bfab",
+          "left_record": "sources/ef94-native-catalog.tool.json",
+          "name": "native opaque catalog",
+          "right_record": "sources/a63-native-catalog.tool.json"
+        },
+        {
+          "blob_sha": "79137b5d9572d0778bf97d95a44793273e68fd98",
+          "left_record": "sources/ef94-rdb-search.tool.json",
+          "name": "neutral Search RDB relocation",
+          "right_record": "sources/a63-rdb-search.tool.json"
+        }
+      ],
+      "conclusion": "No concrete port error identified in the then-inspected subset; this was not a full consumer-closure or runtime pass.",
+      "method": "scoped source-only review",
+      "observed_at_utc": "2026-12-11T14:26:51Z",
+      "source": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+      "tree": "4014857aec93682e7940b0fd65048d4349f73ab8"
+    },
+    {
+      "ci_run_id": 48801719725,
+      "conclusion": "Source delta fixes the observed earlier shared opaque-scope and remote-only consumer guards. Actual second combined matrix remains failed: 5 of 13 capability jobs success, 8 failure.",
+      "delta_record": "api/a63-to-a073.compare.json",
+      "method": "bounded source delta plus completed external CI logs",
+      "observed_at_utc": "2026-12-11T14:38:04Z",
+      "source": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "tree": "3e0fb59ae77222db26ff1052e142f057f71c7551"
+    },
+    {
+      "ci_run_id": 48805100556,
+      "conclusion": "All four JSON/KNN leaf blob identities equal their original E commits; both identified E/mixed catalog fixture corrections are present. Combined correctness is not established while latest CI is queued.",
+      "delta_record": "api/a073-to-e2.compare.json",
+      "leaf_integration_proof": [
+        {
+          "equal": true,
+          "integrated_blob": "56c252cad9c6848a0b5180ba2bf2ea6ca9257b62",
+          "original_blob": "56c252cad9c6848a0b5180ba2bf2ea6ca9257b62",
+          "original_commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+          "path": "src/native/json.rs"
+        },
+        {
+          "equal": true,
+          "integrated_blob": "468186fdbbd7a9b391998fd5347b112dcdfbe844",
+          "original_blob": "468186fdbbd7a9b391998fd5347b112dcdfbe844",
+          "original_commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+          "path": "src/native/json/selection_tests.rs"
+        },
+        {
+          "equal": true,
+          "integrated_blob": "608d76cced803b497b09db3bc242cb4d2f859802",
+          "original_blob": "608d76cced803b497b09db3bc242cb4d2f859802",
+          "original_commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+          "path": "src/native/search.rs"
+        },
+        {
+          "equal": true,
+          "integrated_blob": "5fe6a6a8f63aa94a977747d689191461ce5c5242",
+          "original_blob": "5fe6a6a8f63aa94a977747d689191461ce5c5242",
+          "original_commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+          "path": "src/native/search/vector_selection_tests.rs"
+        }
+      ],
+      "method": "bounded four-original-E-blob and two fixture-correction check; single CI status observation",
+      "observed_at_utc": "2026-12-11T14:49:22Z",
+      "source": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c"
+    }
+  ]
+}
