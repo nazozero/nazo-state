@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod args_contract_tests;
+#[cfg(test)]
+mod borrowed_args_tests;
 mod inline;
 #[cfg(any(feature = "replication", feature = "timeseries"))]
 mod quoted;
@@ -120,10 +122,7 @@ impl Decoder {
     }
 
     pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
-        Args {
-            bytes,
-            spans: &self.spans[range],
-        }
+        Args::from_spans(bytes, &self.spans[range])
     }
 
     // A buffered group keeps the spans of complete commands until execution.
@@ -198,20 +197,35 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
 }
 
 #[derive(Clone, Copy)]
-pub struct Args<'a> {
-    bytes: &'a [u8],
-    spans: &'a [(usize, usize)],
+enum ArgView<'a> {
+    Spans {
+        bytes: &'a [u8],
+        spans: &'a [(usize, usize)],
+    },
+    Borrowed(&'a [&'a [u8]]),
 }
+
+#[derive(Clone, Copy)]
+pub struct Args<'a>(ArgView<'a>);
 
 impl<'a> Args<'a> {
     #[inline]
     pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
-        Self { bytes, spans }
+        Self(ArgView::Spans { bytes, spans })
+    }
+    #[inline]
+    pub(super) fn from_borrowed(argv: &'a [&'a [u8]]) -> Self {
+        Self(ArgView::Borrowed(argv))
     }
     #[inline]
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
-        let &(a, b) = self.spans.get(index)?;
-        Some(&self.bytes[a..b])
+        match self.0 {
+            ArgView::Spans { bytes, spans } => {
+                let &(a, b) = spans.get(index)?;
+                Some(&bytes[a..b])
+            }
+            ArgView::Borrowed(argv) => argv.get(index).copied(),
+        }
     }
     #[inline]
     pub fn at(self, index: usize) -> &'a [u8] {
@@ -219,21 +233,77 @@ impl<'a> Args<'a> {
     }
     #[inline]
     pub fn len(self) -> usize {
-        self.spans.len()
+        match self.0 {
+            ArgView::Spans { spans, .. } => spans.len(),
+            ArgView::Borrowed(argv) => argv.len(),
+        }
+    }
+    #[inline]
+    fn suffix(self, count: usize) -> Self {
+        Self(match self.0 {
+            ArgView::Spans { bytes, spans } => ArgView::Spans {
+                bytes,
+                spans: &spans[count..],
+            },
+            ArgView::Borrowed(argv) => ArgView::Borrowed(&argv[count..]),
+        })
     }
     #[cfg(all(feature = "search", feature = "cluster"))]
     #[inline]
     pub(crate) fn skip(self, count: usize) -> Self {
-        Self {
-            bytes: self.bytes,
-            spans: &self.spans[count..],
-        }
+        self.suffix(count)
     }
     #[inline]
     pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
-        self.spans[start..]
-            .iter()
-            .map(move |&(a, b)| &self.bytes[a..b])
+        ArgsTail(self.suffix(start))
+    }
+}
+
+// Consume the remaining view instead of storing an additional cursor. The
+// span arm still resolves bounds only when an argument is actually visited.
+#[derive(Clone)]
+struct ArgsTail<'a>(Args<'a>);
+impl<'a> Iterator for ArgsTail<'a> {
+    type Item = &'a [u8];
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        match &mut self.0.0 {
+            ArgView::Spans { bytes, spans } => {
+                let (&(start, end), rest) = (*spans).split_first()?;
+                *spans = rest;
+                Some(&(*bytes)[start..end])
+            }
+            ArgView::Borrowed(argv) => {
+                let (&word, rest) = (*argv).split_first()?;
+                *argv = rest;
+                Some(word)
+            }
+        }
+    }
+    #[inline]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let len = self.0.len();
+        (len, Some(len))
+    }
+    #[inline]
+    fn fold<B, F>(self, init: B, mut fold: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        // Select once for fold-based consumers instead of branching per item.
+        match self.0.0 {
+            ArgView::Spans { bytes, spans } => spans
+                .iter()
+                .fold(init, |acc, &(start, end)| fold(acc, &bytes[start..end])),
+            ArgView::Borrowed(argv) => argv.iter().copied().fold(init, fold),
+        }
+    }
+}
+impl ExactSizeIterator for ArgsTail<'_> {
+    #[inline]
+    fn len(&self) -> usize {
+        self.0.len()
     }
 }
 

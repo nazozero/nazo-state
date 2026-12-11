@@ -81,20 +81,17 @@ impl EmbeddedConnection<'_, '_> {
                 "invalid argument count",
             ));
         }
-        let mut data = Vec::new();
-        let mut spans = Vec::with_capacity(argv.len());
+        let mut bytes = 0;
         for arg in argv {
-            let start = data.len();
-            if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - start {
+            if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - bytes {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "command too large",
                 ));
             }
-            data.extend_from_slice(arg);
-            spans.push((start, data.len()));
+            bytes += arg.len();
         }
-        self.execute(Args::from_spans(&data, &spans))
+        self.execute(Args::from_borrowed(argv))
     }
 
     /// Execute exactly one borrowed RESP request without copying bulk arguments.
