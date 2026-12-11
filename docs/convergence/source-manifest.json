@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-g-study.yml": {
+      "bytes": 2224,
+      "sha256": "4a10a96c3bbee50c46c1ae7952102cfc7ba014865a37f0274fdc6ec17249a793"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -9236,6 +9240,34 @@
     "tools/redis_compat/pr158_performance/summary.py": {
       "bytes": 3669,
       "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "tools/redis_compat/pr158_session_g/README.md": {
+      "bytes": 16865,
+      "sha256": "efd1463fdc9eb3682dbd8b83401016fa1110072979da2f1b06e5217fc38e82bc"
+    },
+    "tools/redis_compat/pr158_session_g/build.py": {
+      "bytes": 10166,
+      "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b"
+    },
+    "tools/redis_compat/pr158_session_g/cloud.py": {
+      "bytes": 32261,
+      "sha256": "cee2065651240db2b2bc7fe476e371403673cdcc0c8b1b81bd82cb217d55c8a8"
+    },
+    "tools/redis_compat/pr158_session_g/driver.rs": {
+      "bytes": 39576,
+      "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
+    },
+    "tools/redis_compat/pr158_session_g/durability.py": {
+      "bytes": 7172,
+      "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9"
+    },
+    "tools/redis_compat/pr158_session_g/run.py": {
+      "bytes": 16799,
+      "sha256": "ddedbcbfc78379af4526c31c836e835994cb5c16f97424db96bd78e688657916"
+    },
+    "tools/redis_compat/pr158_session_g/validate_core.py": {
+      "bytes": 4939,
+      "sha256": "a6534a241a208c577dea2765569d01a5f62f820954f88ab6ec6ddb6f82fd4103"
     },
     "tools/redis_compat/probabilistic.py": {
       "bytes": 5220,

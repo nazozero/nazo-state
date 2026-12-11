@@ -1,0 +1,60 @@
+name: Session G serial algorithm study
+
+on:
+  push:
+    branches: [research/pr158-session-g-actions-20261211]
+    paths:
+      - 'tools/redis_compat/pr158_session_g/**'
+      - '.github/workflows/session-g-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-g-actions
+  cancel-in-progress: false
+
+jobs:
+  serial-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    env:
+      # First publication is only a finite correctness/build smoke. Change to
+      # study in a later reviewed commit; pushing it queues instead of cancelling.
+      G_STUDY_PHASE: smoke
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Freeze exact G source recipes and execute the declared phase
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/cloud.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-study"
+          --phase "$G_STUDY_PHASE" --execute
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Keep every successful and failed observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-${{ env.G_STUDY_PHASE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/pr158-session-g-study/**
+            !${{ runner.temp }}/pr158-session-g-study/source/**
+            !${{ runner.temp }}/pr158-session-g-study/private-target/**
+            !${{ runner.temp }}/pr158-session-g-study/storage/**
+            !${{ runner.temp }}/pr158-session-g-study/builds/**/server
+            !${{ runner.temp }}/pr158-session-g-study/builds/**/native-driver
+            !${{ runner.temp }}/pr158-session-g-study/builds/**/commands-driver
+            !${{ runner.temp }}/pr158-session-g-study/builds/**/wire-driver

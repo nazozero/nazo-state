@@ -1,0 +1,555 @@
+#!/usr/bin/env python3
+"""One-runner G study: finite smoke, Native screening, then service follow-up.
+
+This adapter leaves build.py, run.py, durability.py and driver.rs unchanged.
+Only --execute permits subprocesses, builds or measurements. --phase smoke
+never supplies performance evidence. Output must be a new, external directory.
+
+The small Commands/receipt/host scaffold is adapted from session E's local
+ci_study.py draft read on 2026-12-11T10:08:16Z (SHA256 below). It is frozen as
+G code here, not attributed to an unpublished E commit. G owns its identity,
+source isolation, feature checks, scheduling and measurement decisions.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import random
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+BASE = "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+BASE_TREE = "c91a238e945668baa3a291efc6ee47609bcacc4b"
+CACHE = "6f3e7a0807aafeb78c6c3f14b57a4218d0695649"
+TWA = "5f4e63e692ee553e4019dde6493ab9e94262e5cc"
+GORILLA = "c7f2beee91768bf0b73d5db8ad3ca2fc528ab753"
+CAPACITY = "8c10ea01c39e34a34d4f0cc6b14e63a73745cc7b"
+ZERO = "f3e3b70319a869f8763db7b6e26d01359a9a8bbc"
+HLL = "e87f0f643264cc73960f729c7283587175644a1e"
+DRIVER_SHA = "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
+E_PROVENANCE = {
+    "path": "research/pr158-session-e-20261211/ci_study.py",
+    "sha256": "ecffda208162dba2c620ab7f4c7b94e7c9ea94eaea84ecee70a959e881e85efa",
+    "read_at_utc": "2026-12-11T10:08:16Z", "status": "local draft; no E commit asserted",
+    "reuse": "bounded serial command groups, command receipts, host snapshot",
+}
+CORE = sorted("fixed-clock json key-watch persistence probabilistic search timeseries vector".split())
+SERVER = sorted("default probabilistic sentinel timeseries vector".split())
+PROFILE = "research-o3-lto-off-cgu128-debug0"
+SOURCE_MANIFEST = "docs/convergence/source-manifest.json"
+TOPK_PATH = "src/native/probabilistic/topk.rs"
+RECIPES = {
+    "baseline": [],
+    "topk-cache": [(BASE, CACHE, [TOPK_PATH])],
+    "twa": [(CACHE, TWA, ["src/native/timeseries/aggregate.rs"])],
+    "gorilla": [(TWA, GORILLA, ["src/native/timeseries/chunk.rs"])],
+    "capacity": [(GORILLA, CAPACITY, ["src/native/timeseries.rs", "src/native/timeseries/context.rs"])],
+    "topk-zero": [(BASE, CACHE, [TOPK_PATH]), (CAPACITY, ZERO, [TOPK_PATH])],
+    "hll": [(BASE, HLL, ["src/native/hyperloglog.rs", "src/native/hyperloglog/tests.rs",
+                         "src/native/hyperloglog/tests/parent_3207.rs"])],
+}
+# Each target retains ordinary-path and unused-capability controls. The zero
+# contrast has cache as its control; it never claims a baseline-only effect.
+PANELS = {
+    "topk-cache": ["topk-collision-high", "topk-collision-small", "topk-matched", "topk-decay-one"],
+    "twa": ["ts-twa-regular", "ts-twa-irregular", "ts-twa-trailing-nan", "ts-range-irregular"],
+    "gorilla": ["ts-range-regular", "ts-range-irregular", "ts-upsert-irregular", "ts-append-regular"],
+    "capacity": ["ts-upsert-regular", "ts-upsert-irregular", "ts-append-irregular", "ts-range-regular"],
+    "topk-zero": ["topk-collision-high", "topk-collision-small", "topk-matched", "topk-decay-one"],
+    "hll": ["hll-cached-dense", "hll-cached-sparse", "hll-refresh", "hll-pfadd-existing", "hll-missing"],
+}
+PRIMARY = {
+    "topk-cache": ["topk-collision-high"],
+    "twa": ["ts-twa-regular", "ts-twa-irregular", "ts-twa-trailing-nan"],
+    "gorilla": ["ts-range-regular", "ts-range-irregular", "ts-upsert-irregular", "ts-append-regular"],
+    "capacity": ["ts-upsert-regular", "ts-upsert-irregular", "ts-append-irregular"],
+    "topk-zero": ["topk-collision-high", "topk-collision-small"],
+    "hll": ["hll-cached-dense", "hll-cached-sparse"],
+}
+PERSISTENT = {"topk-cache": "topk-collision-high", "topk-zero": "topk-collision-high",
+              "gorilla": "ts-upsert-irregular", "capacity": "ts-upsert-irregular",
+              "twa": "ts-twa-irregular", "hll": "hll-refresh"}
+AA_BOUNDS = {"commands_per_second": [0.95, 1.05], "cpu_ns_per_command": [0.95, 1.05],
+             "p99_us": [0.85, 1.15], "rss_kib": [0.95, 1.05], "pss_kib": [0.95, 1.05]}
+METRICS = tuple(AA_BOUNDS)
+PAIRS, SCHEDULE_SEED = 4, 15813
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def sha(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def save(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+
+
+def receipt(path):
+    path = Path(path).resolve()
+    return {"path": str(path), "sha256": sha(path), "bytes": path.stat().st_size}
+
+
+def host():
+    def read(path):
+        return Path(path).read_text().strip() if Path(path).is_file() else None
+    return {"at": now(), "uname": platform.uname()._asdict(), "python": sys.version,
+            "affinity": sorted(os.sched_getaffinity(0)), "cpuinfo": read("/proc/cpuinfo"),
+            "loadavg": read("/proc/loadavg"), "meminfo": read("/proc/meminfo"),
+            "cpu_stat": read("/proc/stat"), "cgroup_cpu_max": read("/sys/fs/cgroup/cpu.max"),
+            "boot_id": read("/proc/sys/kernel/random/boot_id")}
+
+
+class Commands:
+    """Session E's serial child-group/receipt design, adapted without its study."""
+    def __init__(self, root, budget):
+        self.root, self.deadline, self.index = root, time.monotonic() + budget, 0
+        root.mkdir()
+
+    @staticmethod
+    def stop(process):
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, sig)
+            except ProcessLookupError:
+                return
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                pass
+
+    def run(self, label, argv, cwd, timeout=120, env=None):
+        timeout = min(timeout, self.deadline - time.monotonic())
+        require(timeout > 0, "Study budget exhausted; this output will not be resumed")
+        directory = self.root / f"{self.index:03d}-{label}"
+        self.index += 1
+        directory.mkdir()
+        argv = [str(item) for item in argv]
+        record = {"argv": argv, "cwd": str(cwd), "started": now(), "timeout_seconds": timeout,
+                  "complete": False}
+        save(directory / "command.json", record)
+        started, process = time.monotonic(), None
+        print(json.dumps({"at": now(), "command": label, "event": "start"}), flush=True)
+        try:
+            with (directory / "stdout").open("wb") as out, (directory / "stderr").open("wb") as err:
+                process = subprocess.Popen(argv, cwd=cwd, env=env, stdout=out, stderr=err,
+                                           start_new_session=True)
+                while True:
+                    try:
+                        process.wait(timeout=min(20, max(0.01, timeout - (time.monotonic() - started))))
+                        break
+                    except subprocess.TimeoutExpired:
+                        require(time.monotonic() - started < timeout, f"Command budget exhausted: {label}")
+                        print(json.dumps({"at": now(), "command": label, "event": "running"}), flush=True)
+                require(process.returncode == 0, f"Command failed ({process.returncode}): {label}")
+                record["complete"] = True
+        except BaseException as error:
+            record["error"] = {"type": type(error).__name__, "message": str(error)}
+            if process is not None:
+                self.stop(process)
+            raise
+        finally:
+            record.update(finished=now(), elapsed_seconds=time.monotonic() - started,
+                          returncode=process.returncode if process else None,
+                          stdout=receipt(directory / "stdout"), stderr=receipt(directory / "stderr"))
+            save(directory / "result.json", record)
+            print(json.dumps({"at": now(), "command": label, "event": "finish",
+                              "complete": record["complete"]}), flush=True)
+        return directory
+
+    def text(self, label, argv, cwd, **kwargs):
+        return (self.run(label, argv, cwd, **kwargs) / "stdout").read_text().strip()
+
+
+def freeze_harness(args):
+    root = args.output / "harness" / "tools" / "redis_compat"
+    target = root / "pr158_session_g"
+    target.mkdir(parents=True)
+    files = {}
+    for name in ("build.py", "run.py", "durability.py", "driver.rs", "README.md"):
+        source, destination = args.harness_root / name, target / name
+        shutil.copy2(source, destination)
+        require(sha(source) == sha(destination), "Harness changed while freezing: " + name)
+        files[name] = receipt(destination)
+    shutil.copy2(__file__, target / "cloud.py")
+    files["cloud.py"] = receipt(target / "cloud.py")
+    helper = root / "pr158_performance" / "run.py"
+    helper.parent.mkdir()
+    source = args.harness_root.parent / "pr158_performance" / "run.py"
+    shutil.copy2(source, helper)
+    require(sha(source) == sha(helper), "Transitive helper changed while freezing")
+    files["../pr158_performance/run.py"] = receipt(helper)
+    require(files["driver.rs"]["sha256"] == DRIVER_SHA, "Driver differs from the declared repaired 1068c4c3 source")
+    for item in files.values():
+        Path(item["path"]).chmod(0o444)
+    save(args.output / "harness-manifest.json", files)
+    return target
+
+
+def declaration(args):
+    rng = random.Random(SCHEDULE_SEED)
+    orders = []
+    for _ in range(PAIRS):
+        cases, roles = [0], ["control", "candidate"]
+        rng.shuffle(cases)
+        rng.shuffle(roles)
+        orders.append(roles)
+    require(orders == [["control", "candidate"], ["candidate", "control"]] * 2,
+            "Python random schedule differs; do not run an unbalanced replacement")
+    return {"schema": "pr158.session-g.cloud.v1", "declared_at_utc": now(), "phase": args.phase,
+            "baseline": {"commit": BASE, "tree": BASE_TREE}, "recipes": RECIPES,
+            "candidate_order": args.candidates, "control": {name: "topk-cache" if name == "topk-zero" else "baseline"
+                                                            for name in args.candidates},
+            "profile": PROFILE, "core_features_exact": CORE, "server_features_exact": SERVER,
+            "driver_sha256": DRIVER_SHA, "e_scaffold_provenance": E_PROVENANCE,
+            "native_panels": {name: PANELS[name] + ["kv-get", "kv-set"] for name in args.candidates},
+            "primary_cases": PRIMARY, "persistent_workloads": PERSISTENT,
+            "schedule_per_cell": orders, "pairs": PAIRS, "seed": SCHEDULE_SEED,
+            "aa_bounds_inclusive": AA_BOUNDS, "aa_purpose": "validity only; no bias subtraction",
+            "promotion": "All Native sample/time/P99 gates, no median regression beyond AA tolerances in any cell; "
+                         "at least one declared primary cell gains >5% throughput or CPU, or >15% P99. "
+                         "This admits service follow-up only; it is not acceptance or a universal Pareto claim.",
+            "full_followup": "Full Native/EmbeddedCommands/TCP memory panels; Write/Sync changed-path plus KV SET "
+                             "at 32 TS points; independent untimed Write/Sync controls on every built full arm.",
+            "milliseconds": {"smoke": 1, "aa": 1000, "ab": 1500},
+            "samples": {"smoke": 1, "minimum_performance": 1000, "maximum": 100000000},
+            "caps": {"cell_max_ms": 15000, "wal_mib": 512, "job_seconds": args.budget_seconds,
+                     "one_build_seconds": args.build_timeout},
+            "source_policy": "One fresh private checkout at a constant path; baseline plus only listed commit diffs. "
+                             "Full Cargo root/config/lock metadata retained; shared private target; build.py cleans "
+                             "nazo-state and nazo-state-server before every build. No cross-path rlib reuse.",
+            "failure_policy": "No retry, sample deletion, failed-cell imputation, threshold adjustment, output reuse "
+                              "or automatic adoption. Any A/A failure stops the study. Incomplete cells are retained.",
+            "limits": "Same Linux VM and serial commands do not rule out cloud co-tenancy. TCP is one synchronous "
+                      "client; server CPU is reported separately from unmeasured client CPU. Reopen is not a power-loss proof."}
+
+
+class Study:
+    def __init__(self, args, harness):
+        self.a, self.harness = args, harness
+        self.commands = Commands(args.output / "commands", args.budget_seconds)
+        self.source = args.output / "source"
+        self.target = args.output / "private-target"
+        # Cargo creates its own target root and metadata. In particular, do not
+        # hand it an artificially pre-created empty directory before clean.
+        for name in ("builds", "sources", "runs", "durability", "storage"):
+            (args.output / name).mkdir()
+        self.builds, self.aa = {}, set()
+        self.report = {"started": now(), "status": "running", "phase": args.phase,
+                       "host_start": host(), "builds": {}, "stages": [], "promotions": {}}
+        self.env = os.environ.copy()
+        for key in tuple(self.env):
+            if key.startswith("CARGO_PROFILE_") or key.startswith("CARGO_TARGET_") or key in (
+                    "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+                    "CARGO_BUILD_TARGET", "CARGO_BUILD_RUSTFLAGS"):
+                self.env.pop(key)
+        self.env.update(RUSTUP_TOOLCHAIN="1.100.0", CARGO=args.cargo, RUSTC=args.rustc,
+                        CARGO_TARGET_DIR=str(self.target), CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="2",
+                        CARGO_PROFILE_RELEASE_OPT_LEVEL="3", CARGO_PROFILE_RELEASE_LTO="off",
+                        CARGO_PROFILE_RELEASE_DEBUG="0", CARGO_PROFILE_RELEASE_CODEGEN_UNITS="128",
+                        PYTHONDONTWRITEBYTECODE="1")
+        self.report["environment"] = {key: value for key, value in self.env.items()
+                                      if key.startswith("CARGO_PROFILE_") or key in ("RUSTUP_TOOLCHAIN", "CARGO", "RUSTC",
+                                          "CARGO_HOME", "CARGO_TARGET_DIR", "CARGO_INCREMENTAL", "CARGO_BUILD_JOBS")}
+        self.checkpoint()
+
+    def checkpoint(self):
+        save(self.a.output / "result.json", self.report)
+
+    def git(self, label, *argv):
+        return self.commands.text(label, ["git", *argv], self.source)
+
+    def prepare(self):
+        rustc = self.commands.text("rustc-version", [self.a.rustc, "-Vv"], self.a.repo, env=self.env)
+        cargo = self.commands.text("cargo-version", [self.a.cargo, "-V"], self.a.repo, env=self.env)
+        require("release: 1.100.0" in rustc.splitlines() and "host: x86_64-unknown-linux-gnu" in rustc.splitlines()
+                and cargo.startswith("cargo 1.100.0 "), "Expected Rust/Cargo 1.100.0 on x86_64 Linux")
+        self.report["toolchain"] = {"rustc": rustc, "cargo": cargo}
+        self.commands.run("private-clone", ["git", "clone", "--shared", "--no-checkout", "--local",
+                                           self.a.repo, self.source], self.a.output)
+        self.git("baseline-checkout", "checkout", "--detach", BASE)
+        require(self.git("baseline-tree", "rev-parse", "HEAD^{tree}") == BASE_TREE, "Baseline tree differs")
+        # Fetch only locked crate dependencies before any measured interval.
+        self.commands.run("cargo-fetch", [self.a.cargo, "fetch", "--locked"], self.source, 600, self.env)
+        cpus = sorted(os.sched_getaffinity(0))
+        topology = {}
+        for cpu in cpus:
+            path = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list")
+            topology.setdefault(path.read_text().strip() if path.exists() else str(cpu), cpu)
+        require(len(topology) >= 2, "Need two disjoint physical CPU groups; do not silently share sibling threads")
+        self.server_cpu, self.client_cpu = list(topology.values())[:2]
+        self.report["cpu_allocation"] = {"server": self.server_cpu, "client": self.client_cpu,
+                                          "topology": topology, "server_reactors": 1}
+        self.checkpoint()
+
+    def select_source(self, name, stage):
+        directory = self.a.output / "sources" / stage
+        directory.mkdir()
+        self.git("reset-" + stage, "reset", "--hard", BASE)
+        require(not self.git("clean-" + stage, "status", "--porcelain=v1", "--untracked-files=all"),
+                "Private checkout has unexpected files; preserve them and fail")
+        diffs, touched = [], []
+        for index, (parent, commit, paths) in enumerate(RECIPES[name]):
+            require(self.git(f"parent-{stage}-{index}", "show", "-s", "--format=%P", commit).split() == [parent],
+                    "Recipe commit parent differs")
+            log = self.commands.run(f"diff-{stage}-{index}",
+                    ["git", "diff", "--binary", parent, commit, "--", *paths], self.source)
+            patch = directory / f"{index:02d}.patch"
+            shutil.copyfile(log / "stdout", patch)
+            require(patch.stat().st_size > 0, "Candidate diff is empty")
+            self.commands.run(f"apply-{stage}-{index}", ["git", "apply", "--index", patch], self.source)
+            diffs.append({"parent": parent, "commit": commit, "paths": paths, "patch": receipt(patch)})
+            touched.extend(paths)
+        # Refresh only touched entries, preserving every inherited manifest row
+        # and its historical metadata. No sparse-checkout regeneration occurs.
+        manifest_path = self.source / SOURCE_MANIFEST
+        manifest = json.loads(manifest_path.read_text())
+        for relative in sorted(set(touched)):
+            item = receipt(self.source / relative)
+            manifest["files"][relative] = {"sha256": item["sha256"], "bytes": item["bytes"]}
+        if touched:
+            save(manifest_path, manifest)
+            self.git("index-manifest-" + stage, "add", "--", SOURCE_MANIFEST)
+        patch_log = self.commands.run("whole-diff-" + stage, ["git", "diff", "--binary", "HEAD"], self.source)
+        shutil.copyfile(patch_log / "stdout", directory / "whole.patch")
+        state = {"baseline_head": BASE, "baseline_tree": BASE_TREE, "name": name, "recipes": diffs,
+                 "derived_index_tree": self.git("derived-tree-" + stage, "write-tree"),
+                 "whole_diff": receipt(directory / "whole.patch"),
+                 "status": self.git("status-" + stage, "status", "--porcelain=v1", "--untracked-files=all"),
+                 "source_manifest": receipt(manifest_path),
+                 "cargo_root": {p: receipt(self.source / p) for p in ("Cargo.toml", "Cargo.lock")}}
+        save(directory / "source.json", state)
+        return state
+
+    def build(self, name, full=False):
+        key = name + ("-full" if full else "-native")
+        if key in self.builds:
+            return self.builds[key]
+        source = self.select_source(name, key)
+        output = self.a.output / "builds" / key
+        command = [sys.executable, self.harness / "build.py", "--repo", self.source,
+                   "--output", output, "--target-dir", self.target, "--jobs", "2"]
+        if not full:
+            command.append("--native-only")
+        self.commands.run("build-" + key, command, self.a.output, self.a.build_timeout, self.env)
+        path = output / "manifest.json"
+        manifest = json.loads(path.read_text())
+        require(manifest["complete"] and manifest["profile"] == PROFILE and manifest["driver_source_sha256"] == DRIVER_SHA,
+                "Build contract differs")
+        require(manifest["source"]["head"] == BASE and manifest["source"]["tree"] == BASE_TREE
+                and manifest["source"]["diff_sha256"] == source["whole_diff"]["sha256"]
+                and not manifest["source"]["untracked"], "Build source differs from the frozen recipe")
+        features = {}
+        for target, expected in [("nazo_state", CORE)] + ([("nazo_state_server", SERVER)] if full else []):
+            rows = [row for row in manifest["artifacts"] if row["target"]["name"] == target]
+            require(rows and {tuple(sorted(row["features"])) for row in rows} == {tuple(expected)},
+                    "Actual compiled feature union differs: " + target)
+            require(all(row["profile"]["opt_level"] == "3" and not row["profile"]["debug_assertions"]
+                        for row in rows), "Cargo artifact is not the declared optimized profile")
+            features[target] = expected
+        for item in manifest["binaries"].values():
+            binary = Path(item["path"])
+            with binary.open("rb") as stream:
+                require(stream.read(4) == b"\x7fELF", "Build output is not ELF")
+            require(sha(binary) == item["sha256"], "ELF changed before freezing")
+            binary.chmod(0o555)
+        self.report["builds"][key] = {"manifest": receipt(path), "recipe": source, "actual_features": features,
+                                      "libraries": "Provenance hashes at link time; target paths are mutable. Drivers/servers are frozen copies."}
+        self.builds[key] = path
+        self.checkpoint()
+        return path
+
+    def cell(self, name, control, candidate, workload, surface="native", mode="memory", aa=False, smoke=False):
+        output = self.a.output / "runs" / name
+        command = [sys.executable, self.harness / "run.py", "--role", "control=" + str(control),
+                   "--role", "candidate=" + str(candidate), "--output", output,
+                   "--storage", self.a.output / "storage", "--server-cpus", self.server_cpu,
+                   "--client-cpus", self.client_cpu, "--surfaces", surface, "--modes", mode,
+                   "--workloads", workload, "--blocks", 1 if smoke else PAIRS, "--seed", SCHEDULE_SEED,
+                   "--ms", 1 if smoke else 1000 if aa else 1500, "--min-samples", 1 if smoke else 1000,
+                   "--max-samples", 1 if smoke else 100000000, "--max-ms", 15000, "--max-wal-mib", 512,
+                   "--warmup-batches", 1 if smoke else 4, "--increment", 1024, "--timeout", 90]
+        if mode != "memory" and workload.startswith("ts-"):
+            command += ["--points", 32]
+        if smoke and workload.startswith("ts-"):
+            command += ["--points", 17]
+        stage = {"name": name, "surface": surface, "mode": mode, "workload": workload,
+                 "not_performance": smoke, "aa_gate": aa, "started": now(), "complete": False}
+        self.report["stages"].append(stage)
+        self.checkpoint()
+        self.commands.run(name, command, self.a.output, 240, self.env)
+        plan = json.loads((output / "plan.json").read_text())
+        orders = [["control", "candidate"], ["candidate", "control"]] * 2
+        expected = [[block, role, [surface, mode, workload]] for block in range(1 if smoke else PAIRS)
+                    for role in orders[block]]
+        require(plan["schedule"] == expected, "run.py did not execute the declared balanced schedule")
+        rows = [json.loads(line) for line in (output / "runs.jsonl").read_text().splitlines()]
+        require(len(rows) == len(expected), "Missing or extra run rows")
+        for row, (block, role, case) in zip(rows, expected):
+            require((row["block"], row["role"], [row["surface"], row["mode"], row["workload"]]) == (block, role, case)
+                    and row["final_state_verified"], "Unexpected/unverified run identity")
+        if smoke:
+            stage.update(complete=True, passed=True, finished=now())
+            self.checkpoint()
+            return None
+        summary = json.loads((output / "summary.json").read_text())
+        require(len(summary) == 1, "Expected exactly one paired case summary")
+        summary = summary[0]
+        medians = summary["paired_medians"]
+        valid = summary["all_sample_and_time_gates_met"] and summary["all_p99_reportable"] and all(
+            math.isfinite(row[metric]) and row[metric] > 0 for row in rows for metric in METRICS)
+        stage.update(complete=True, finished=now(), valid=valid, summary=summary)
+        if aa:
+            stage["passed"] = valid and all(low <= medians[metric] <= high
+                                            for metric, (low, high) in AA_BOUNDS.items())
+        self.checkpoint()
+        require(not aa or stage["passed"], "A/A invalid/noisy; stop without rerunning or correcting the A/B ratios")
+        return stage
+
+    def durability(self, label, manifest):
+        self.commands.run("durability-" + label,
+            [sys.executable, self.harness / "durability.py", "--manifest", manifest,
+             "--output", self.a.output / "durability" / label, "--storage", self.a.output / "storage",
+             "--server-cpus", self.server_cpu, "--client-cpus", self.client_cpu,
+             "--surfaces", "native", "commands", "tcp", "--modes", "write", "sync", "--budget-seconds", 120],
+            self.a.output, 150, self.env)
+
+    def smoke(self, label, manifest):
+        for surface in ("native", "commands", "tcp"):
+            for workload in ("ts-upsert-irregular", "topk-collision-small", "hll-cached-dense", "kv-set"):
+                self.cell(f"smoke-{label}-{surface}-{workload}", manifest, manifest, workload, surface, smoke=True)
+        self.durability(label, manifest)
+
+    def paired(self, label, control_name, control, candidate, workload, surface="native", mode="memory"):
+        aa_key = (str(control), workload, surface, mode)
+        if aa_key not in self.aa:
+            self.cell(f"aa-{label}-{surface}-{mode}-{workload}", control, control, workload, surface, mode, aa=True)
+            self.aa.add(aa_key)
+        return self.cell(f"ab-{label}-{surface}-{mode}-{workload}", control, candidate, workload, surface, mode)
+
+    @staticmethod
+    def promote(name, rows):
+        valid = all(row["valid"] for row in rows)
+        safe = valid and all(
+            row["summary"]["paired_medians"]["commands_per_second"] >= 0.95 and
+            all(row["summary"]["paired_medians"][metric] <= AA_BOUNDS[metric][1]
+                for metric in ("cpu_ns_per_command", "p99_us", "rss_kib", "pss_kib")) for row in rows)
+        wins = [row["workload"] for row in rows if row["workload"] in PRIMARY[name] and (
+                row["summary"]["paired_medians"]["commands_per_second"] > 1.05 or
+                row["summary"]["paired_medians"]["cpu_ns_per_command"] < 0.95 or
+                row["summary"]["paired_medians"]["p99_us"] < 0.85)]
+        return {"eligible_for_service": safe and bool(wins), "all_native_cells_valid": valid,
+                "no_regression_beyond_tolerance": safe, "primary_wins": wins, "accepted": False}
+
+    def execute(self):
+        self.prepare()
+        baseline = self.build("baseline", full=True)
+        self.smoke("baseline", baseline)
+        if self.a.phase == "smoke":
+            self.report["status"] = "smoke_passed_not_performance"
+            return
+        controls = {"baseline": baseline}
+        for name in self.a.candidates:
+            control_name = "topk-cache" if name == "topk-zero" else "baseline"
+            if control_name not in controls:
+                controls[control_name] = self.build(control_name)
+            control = controls[control_name]
+            candidate = self.build(name)
+            controls[name] = candidate
+            rows = [self.paired("native-" + name, control_name, control, candidate, workload)
+                    for workload in PANELS[name] + ["kv-get", "kv-set"]]
+            self.report["promotions"][name] = self.promote(name, rows)
+            self.checkpoint()
+        for name in self.a.candidates:
+            if not self.report["promotions"][name]["eligible_for_service"]:
+                continue
+            control_name = "topk-cache" if name == "topk-zero" else "baseline"
+            control, candidate = self.build(control_name, True), self.build(name, True)
+            self.smoke(name, candidate)
+            # The full cache control may not have been through a service smoke.
+            if control_name != "baseline" and not self.report["promotions"].get(control_name, {}).get("service_smoked"):
+                self.smoke("control-" + name, control)
+            self.report["promotions"][name]["service_smoked"] = True
+            rows = []
+            for surface in ("native", "commands", "tcp"):
+                for workload in PANELS[name] + ["kv-get", "kv-set"]:
+                    rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface))
+                for mode in ("write", "sync"):
+                    for workload in (PERSISTENT[name], "kv-set"):
+                        rows.append(self.paired("full-" + name, control_name, control, candidate, workload, surface, mode))
+            self.report["promotions"][name]["all_full_cells_valid"] = all(row["valid"] for row in rows)
+            self.report["promotions"][name]["full_observations"] = len(rows)
+            self.checkpoint()
+        self.report["status"] = "study_complete_no_automatic_acceptance"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, required=True, help="Read-only object source with all exact commit objects")
+    parser.add_argument("--harness-root", type=Path, default=HERE)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--phase", choices=("smoke", "study"), default="smoke")
+    parser.add_argument("--candidates", nargs="+", choices=list(PANELS), default=list(PANELS))
+    parser.add_argument("--execute", action="store_true", help="Allow builds/measurements; omitted means plan-only")
+    parser.add_argument("--budget-seconds", type=int, default=6600)
+    parser.add_argument("--build-timeout", type=int, default=1200)
+    parser.add_argument("--cargo", default="cargo")
+    parser.add_argument("--rustc", default="rustc")
+    args = parser.parse_args()
+    args.repo, args.harness_root, args.output = args.repo.resolve(), args.harness_root.resolve(), args.output.resolve()
+    require(not args.output.is_relative_to(args.repo), "Output must be outside the source repository")
+    require(args.repo.is_dir() and args.harness_root.is_dir(), "Missing source or harness")
+    require(len(args.candidates) == len(set(args.candidates)), "Duplicate candidate")
+    require(0 < args.budget_seconds <= 6600 and args.build_timeout > 0, "Invalid finite budgets")
+    args.output.mkdir(parents=True, exist_ok=False)
+    study = None
+    initial = {"status": "preparing", "started": now(), "executed": args.execute}
+    save(args.output / "result.json", initial)
+    try:
+        save(args.output / "declaration.json", declaration(args))
+        harness = freeze_harness(args)
+        if not args.execute:
+            save(args.output / "result.json", {**initial, "status": "planned_only", "finished": now()})
+            print(args.output / "declaration.json")
+            return 0
+        require(sys.platform == "linux", "Measurement requires Linux process counters")
+        study = Study(args, harness)
+        study.execute()
+        return 0
+    except BaseException as error:
+        report = study.report if study else initial
+        report.update(status="failed_preserved", error={"type": type(error).__name__, "message": str(error),
+                       "traceback": traceback.format_exc()})
+        save(args.output / "result.json", report)
+        print(json.dumps({"error": str(error), "output": str(args.output)}), file=sys.stderr)
+        return 1
+    finally:
+        if study:
+            study.report.update(finished=now(), host_finish=host())
+            study.checkpoint()
+
+
+if __name__ == "__main__":
+    def interrupted(signum, _frame):
+        raise InterruptedError(f"Received signal {signum}; stop only this study's child group")
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
+    raise SystemExit(main())
