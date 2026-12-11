@@ -1,0 +1,42 @@
+{
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "parent": "52e18554d06c58aeccb893b50b4a54d26c3a6ef8",
+  "candidate": "4965fa1077ae15073bec6f749d311765707017e8",
+  "trees": {
+    "parent": "a9c974aa009e490a838e8acd7bf2dad800051c80",
+    "candidate": "5871e97d8b681967c82f3f4b176d81313faf97b8"
+  },
+  "shared_blobs": {
+    "Cargo.toml": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+    "Cargo.lock": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "crates/nazo-state-server/Cargo.toml": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+    "crates/nazo-state-server/src/limits.rs": "1b2aa8e0de53fbd29acc691ec7382340a9d36c4c",
+    "crates/nazo-state-server/src/embedded/argv_tests.rs": "c8b9be6430db4b140cd0c32cab221dd17a16d299",
+    "crates/nazo-state-server/src/resp/args_contract_tests.rs": "209d73bb02091237ce9de6bcf3d5de73f0f45512",
+    "tools/source_manifest.py": "bfbf896a151ae27aef73163279dcb9cff8ed2449",
+    "tools/redis_compat/diagnostics.py": "4f65a09d410f44b2193f33bd8de4118734b05290",
+    "tools/redis_compat/matrix.py": "ae73640f5c9c91fbbcf302958053b235fce609ef",
+    "tools/redis_compat/wire.py": "305b972feb975837d0ee9215b2260d47c47be5e7",
+    "tools/redis_compat/sentinel.py": "f34f4629e2e7e50562483700d7e016040b1d798a"
+  },
+  "candidate_oracle_blob": "bed8ce8854da8ad63be4792395e132f576e52210",
+  "service_features": {
+    "full": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "minimal": []
+  },
+  "profile_boundary": "O0 or explicit O3/LTO-off/CGU128; no default-profile performance claim",
+  "layout_policy": "Record actual Args/Option/iterator sizes and paired deltas, including growth; equal layout does not establish equal CPU/P99/memory cost",
+  "adoption": "pending correctness, actual layout and frozen default full-feature embedded/TCP performance counterexamples",
+  "rejected_draft_run": 48831472188
+}
