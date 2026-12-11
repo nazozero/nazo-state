@@ -9,6 +9,10 @@
       "bytes": 8668,
       "sha256": "07113e0b27f52a57f0ad1687bf2de236dded0c46bfe2dffc8762f74127e866aa"
     },
+    ".github/workflows/d-evalsha-performance.yml": {
+      "bytes": 3484,
+      "sha256": "b51c4650b17bbd84c77b07989bfab69ebd43fb1e6a9fcbbc9d21370bb89ca381"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -625,9 +629,17 @@
       "bytes": 7375,
       "sha256": "449d688d5b056e3f465c5c3465bdeaf552bd10e188f00113b2e69f54bc663818"
     },
+    "crates/nazo-state-server/examples/lua_evalsha_recovery.rs": {
+      "bytes": 18790,
+      "sha256": "35ba755e7c127af51e0d68e3e74f92926844cce0744d0dca92bbe2ece7df2d29"
+    },
     "crates/nazo-state-server/examples/lua_path_bench.rs": {
-      "bytes": 40635,
-      "sha256": "9861943794300473acf2a8585071dc780d146a7700133e95df5bdee818167116"
+      "bytes": 41200,
+      "sha256": "8eef987150d8f1246b4da9b8c74523bd2e633c09cb8c6500cc1807bb7f4f7882"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/evalsha.rs": {
+      "bytes": 4285,
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
     },
     "crates/nazo-state-server/examples/windows_payload.rs": {
       "bytes": 10488,
@@ -1744,6 +1756,10 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-evalsha-performance-study.md": {
+      "bytes": 12614,
+      "sha256": "04b9fd974f72fdfc7ee16dbcff0eb4915acf60e12e6cd6a8321b88a207d65b64"
     },
     "docs/convergence/lua-warm-command-catalog-study.md": {
       "bytes": 8924,
@@ -9089,6 +9105,10 @@
       "bytes": 2373,
       "sha256": "948a10a78f68b087488657d95eda1dbfe2c6d819ea13618794a6930f5d11b3cf"
     },
+    "tools/redis_compat/evalsha_protocol.json": {
+      "bytes": 40573,
+      "sha256": "0e04d5551cb23e75904bf1f1914bebe8514e236c40d7be8ad88e5081fa930fb9"
+    },
     "tools/redis_compat/failover.py": {
       "bytes": 10647,
       "sha256": "7bfc93154c9ca7b042693458abb5599908cfc4503442180dc7c242eaba414b6d"
@@ -9225,6 +9245,22 @@
       "bytes": 4312,
       "sha256": "6d4473133070ddfe3532320043bbca17d0f8d43fc76ed5659771fe53245348ef"
     },
+    "tools/redis_compat/lua_evalsha_analyze.py": {
+      "bytes": 4341,
+      "sha256": "7cf7e9a0340916d2b62082e74719c06558a2d3d68fb2a53bb614c86f2d017750"
+    },
+    "tools/redis_compat/lua_evalsha_ci.py": {
+      "bytes": 18413,
+      "sha256": "7cac0efbcc8232c59190420f4e3af76f5b46f9edda7dceb0d2d6bbb6c835cd10"
+    },
+    "tools/redis_compat/lua_evalsha_gate.py": {
+      "bytes": 13531,
+      "sha256": "eaa8a53d77fb1e9061c88127547a942e458af8729a58ad31eb6a7c6ff267d533"
+    },
+    "tools/redis_compat/lua_evalsha_sources.py": {
+      "bytes": 2100,
+      "sha256": "5d3e987c70b00f07d8c8a347c6062bb525a04ac31275fedb1aa7ff2b61df010e"
+    },
     "tools/redis_compat/lua_libraries.py": {
       "bytes": 7327,
       "sha256": "072b1a92b856d144ce5ec9388ce13d635a2d988934f675558ca961370b341ece"
@@ -9234,8 +9270,8 @@
       "sha256": "243aeac2e6179641b1189e8325d451733331e2f04f11379b3e1991b91f5b49cd"
     },
     "tools/redis_compat/lua_remote_ci.py": {
-      "bytes": 47569,
-      "sha256": "9c622c2acd82be9c4d54f10b9c51241f5f96888901f03a988f2d44426371721f"
+      "bytes": 54431,
+      "sha256": "c7748f72b2910fa8173655b796a34119b769f88f0ae238ead0a16f77ef7915be"
     },
     "tools/redis_compat/lua_replication.py": {
       "bytes": 10090,
@@ -9688,6 +9724,10 @@
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 5217,
       "sha256": "cb99bbdaffe406a57a4e9e9c87af27fdee33d8c282048fe9021f91d140286932"
+    },
+    "tools/redis_compat/test_lua_evalsha_study.py": {
+      "bytes": 30690,
+      "sha256": "58a571eb1197504c6cb1cb86f450b56172583f8d4d7a50f1f0380966b339f1f3"
     },
     "tools/redis_compat/test_lua_warm_catalog.py": {
       "bytes": 7019,

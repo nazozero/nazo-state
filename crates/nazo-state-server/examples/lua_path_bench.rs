@@ -38,6 +38,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "lua_path_bench/evalsha.rs"]
+mod evalsha;
+
 const SCHEMA: &str = "pr158.lua-path-bench.v1";
 const LIBRARY: &[u8] = b"pr158_d_bench";
 const FUNCTION: &[u8] = b"pr158_d_run";
@@ -149,7 +152,8 @@ impl Options {
                 | "fcall_bytes_large"
                 | "fcall_gc"
                 | "get"
-        ) {
+        ) && evalsha::shape(&options.workload).is_none()
+        {
             return Err(invalid("unknown workload"));
         }
         if options.min_samples == 0 || options.shards == 0 || options.key.is_empty() {
@@ -574,6 +578,9 @@ fn prepare(
             .map(|arg| arg.to_vec())
             .collect::<Vec<Vec<u8>>>()
     };
+    if evalsha::shape(&options.workload).is_some() {
+        return evalsha::prepare(options, request);
+    }
     match options.workload.as_str() {
         "get" => Ok(own(&[b"GET", &options.key])),
         "eval_const" => Ok(own(&[b"EVAL", b"return 17", b"0"])),
@@ -638,6 +645,9 @@ fn validate(
     counter: &mut i64,
     payload: Option<&[u8]>,
 ) -> io::Result<()> {
+    if evalsha::shape(&options.workload).is_some() {
+        return evalsha::validate(options, reply, counter);
+    }
     let expected = match options.workload.as_str() {
         "get" => return expect_bulk(reply, GET_VALUE),
         "eval_const" | "fcall_const" | "fcall_catalog" => 17,
@@ -848,6 +858,11 @@ fn measure(
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH
     });
+    if let Some(proof) = evalsha::proof(&options.workload) {
+        result["evalsha_identity"] = proof;
+        result["internal_incr_per_command"] =
+            json!(usize::from(options.workload == "evalsha_write_128"));
+    }
     if options.workload == "fcall_catalog" {
         result["catalog_functions"] = json!(CATALOG_FILLERS + 1);
         result["target_index"] = json!(CATALOG_FILLERS);

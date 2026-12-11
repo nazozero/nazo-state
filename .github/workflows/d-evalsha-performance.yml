@@ -1,0 +1,77 @@
+name: D EVALSHA full-feature end-to-end study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-evalsha-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-evalsha-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  isolated-parent-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the two frozen production objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin c390072ffdecf14382b3b8bde7f8c5929cbe1e28
+          git fetch --no-tags --depth=1 origin 2afc8ddad56f3693881347242249506f7ea93fef
+      - name: Check source and lightweight evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lua-evalsha-workflow-controls"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/lua-evalsha-workflow-controls/source-manifest.log" 2>&1
+          python3 tools/redis_compat/test_lua_evalsha_study.py > "$RUNNER_TEMP/lua-evalsha-workflow-controls/evidence-controls.log" 2>&1
+      - name: Execute common oracles and recovery before AA and AB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent c390072ffdecf14382b3b8bde7f8c5929cbe1e28 \
+            --candidate 2afc8ddad56f3693881347242249506f7ea93fef \
+            --label evalsha --evalsha-study \
+            --output "$RUNNER_TEMP/lua-evalsha-performance-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory \
+            --workloads evalsha_read_8,evalsha_read_128,evalsha_read_512,evalsha_ro_8,evalsha_ro_128,evalsha_ro_512,evalsha_write_128,eval_const,fcall_const,get \
+            --blocks 6 --seconds 1.5 --min-samples 1000 --warmup-samples 32 --seed 15804
+      - name: Retain all outcomes, identities and original data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evalsha-performance-evidence
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/lua-evalsha-performance-evidence/**
+            ${{ runner.temp }}/lua-evalsha-workflow-controls/**
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/parent/server
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/parent/driver
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/parent/startup
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/parent/recovery
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/candidate/server
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/candidate/driver
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/candidate/startup
+            !${{ runner.temp }}/lua-evalsha-performance-evidence/candidate/recovery
