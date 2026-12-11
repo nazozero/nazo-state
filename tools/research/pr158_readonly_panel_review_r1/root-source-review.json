@@ -1,0 +1,99 @@
+{
+  "schema": "pr158-readonly-panel-root-source-review/v1",
+  "source_only": true,
+  "postprocessor": {
+    "bytes": 26203,
+    "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd"
+  },
+  "download_tool": {
+    "bytes": 7944,
+    "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+  },
+  "original_validator": {
+    "bytes": 12319,
+    "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+  },
+  "original_helpers": [
+    {
+      "study": "admission",
+      "mode": "memory",
+      "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+      "run": 48889534556,
+      "artifact_id": 16576211608,
+      "zip": {
+        "bytes": 2885012,
+        "sha256": "301c050bf4a1049a6944cd18fb7c9fc647a0c6401b73d5582165585b7578a8e1"
+      }
+    },
+    {
+      "study": "admission",
+      "mode": "write",
+      "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+      "run": 48889534556,
+      "artifact_id": 16574884940,
+      "zip": {
+        "bytes": 3480612,
+        "sha256": "716f7867b283998aaa2bc9549a4c2a4ec29ac19101d3306a4f4124db10fa0bee"
+      }
+    },
+    {
+      "study": "admission",
+      "mode": "sync",
+      "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+      "run": 48889534556,
+      "artifact_id": 16579280760,
+      "zip": {
+        "bytes": 3144981,
+        "sha256": "3cbf184290fddd326f2f5b985a2782b0b1c4becde43fd2534b8b11e4f8c296d5"
+      }
+    },
+    {
+      "study": "lua-key",
+      "mode": "memory",
+      "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+      "run": 48889537444,
+      "artifact_id": 16575623977,
+      "zip": {
+        "bytes": 2908850,
+        "sha256": "7d0ab6ee1b9ddeffd56b017aed6d6f1af76592aa3514bbcdc975170b50ab797d"
+      }
+    },
+    {
+      "study": "lua-key",
+      "mode": "write",
+      "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+      "run": 48889537444,
+      "artifact_id": 16577070733,
+      "zip": {
+        "bytes": 3565280,
+        "sha256": "9ff2cf2fc175220b7102fdf3cb3e0a70b9fcd9a86f1c787cc44c6499a42eaf8e"
+      }
+    },
+    {
+      "study": "lua-key",
+      "mode": "sync",
+      "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+      "run": 48889537444,
+      "artifact_id": 16578912321,
+      "zip": {
+        "bytes": 3346609,
+        "sha256": "1295efa904649fcfdc298871202f31f56837f7d8ff29e3e20bb3e6e7247bf222"
+      }
+    }
+  ],
+  "root_review": [
+    "Read complete 459-line postprocessor; exact published validator bytes are independently bound.",
+    "Only in-memory plan measurement_sources gains summary.py and driver.rs; reverse assignment must reproduce original plan.",
+    "Unchanged validator receives four equivalent read-only I/O functions and a path view preserving original absolute strings.",
+    "All original rows, original failure, fixed order, input hashes, sample floors, caps, modes, reopen checks and process exit/affinity checks remain mandatory.",
+    "Independent Fraction computation checks throughput/CPU/P99/RSS/PSS; all adverse blocks and paired same-ELF A/A remain visible.",
+    "API ID/run/head/digest and complete ZIP size/SHA are pinned; all member CRC/body SHA checked without executing artifact content."
+  ],
+  "scope": [
+    "No compiler or product launched by this deployment.",
+    "No claim of original CI becoming successful; this is new postprocessing.",
+    "Admission Lua Sync failure is separate and excluded.",
+    "Body verification of normal ELF is inherited from original acquisition, not re-executed here.",
+    "Source review performed while local executor was unavailable; runtime syntax and data checks execute in the separate analysis jobs."
+  ]
+}

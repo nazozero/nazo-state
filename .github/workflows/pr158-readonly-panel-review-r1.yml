@@ -1,0 +1,167 @@
+{
+  "name": "PR158 original failed panels: read-only raw revalidation r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-readonly-panel-review-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-readonly-panel-review-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "ordinary": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 3,
+        "matrix": {
+          "include": [
+            {
+              "study": "admission",
+              "mode": "memory",
+              "id": 16576211608,
+              "bytes": 2885012,
+              "sha256": "301c050bf4a1049a6944cd18fb7c9fc647a0c6401b73d5582165585b7578a8e1",
+              "run": 48889534556,
+              "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+              "kit": "tools/research/pr158_admission_ci_measure_r1"
+            },
+            {
+              "study": "admission",
+              "mode": "write",
+              "id": 16574884940,
+              "bytes": 3480612,
+              "sha256": "716f7867b283998aaa2bc9549a4c2a4ec29ac19101d3306a4f4124db10fa0bee",
+              "run": 48889534556,
+              "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+              "kit": "tools/research/pr158_admission_ci_measure_r1"
+            },
+            {
+              "study": "admission",
+              "mode": "sync",
+              "id": 16579280760,
+              "bytes": 3144981,
+              "sha256": "3cbf184290fddd326f2f5b985a2782b0b1c4becde43fd2534b8b11e4f8c296d5",
+              "run": 48889534556,
+              "head": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+              "kit": "tools/research/pr158_admission_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "memory",
+              "id": 16575623977,
+              "bytes": 2908850,
+              "sha256": "7d0ab6ee1b9ddeffd56b017aed6d6f1af76592aa3514bbcdc975170b50ab797d",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "write",
+              "id": 16577070733,
+              "bytes": 3565280,
+              "sha256": "9ff2cf2fc175220b7102fdf3cb3e0a70b9fcd9a86f1c787cc44c6499a42eaf8e",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            },
+            {
+              "study": "lua-key",
+              "mode": "sync",
+              "id": 16578912321,
+              "bytes": 3346609,
+              "sha256": "1295efa904649fcfdc298871202f31f56837f7d8ff29e3e20bb3e6e7247bf222",
+              "run": 48889537444,
+              "head": "a68eb42eace542200d6de8ce15279efbd013fa1a",
+              "kit": "tools/research/pr158_lua_key_ci_measure_r1"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read the exact original R1 source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ matrix.head }}",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "${{ matrix.kit }}"
+          }
+        },
+        {
+          "name": "Parse the reviewed analysis source",
+          "run": "python3 -m py_compile tools/research/pr158_readonly_panel_review_r1/download.py tools/research/pr158_readonly_panel_review_r1/revalidate_ordinary.py"
+        },
+        {
+          "name": "Read fixed original artifact and verify every ZIP body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_readonly_panel_review_r1/download.py --id \"${{ matrix.id }}\" --run \"${{ matrix.run }}\" --head \"${{ matrix.head }}\" --bytes \"${{ matrix.bytes }}\" --sha256 \"${{ matrix.sha256 }}\" --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Run unchanged validator through read-only paths and independently recompute all metrics",
+          "run": "python3 -B tools/research/pr158_readonly_panel_review_r1/revalidate_ordinary.py --study \"${{ matrix.study }}\" --mode \"${{ matrix.mode }}\" --source-kit \"original-source/${{ matrix.kit }}\" --archive-dir \"$RUNNER_TEMP/original-evidence/archive\" --output \"$RUNNER_TEMP/revalidation\""
+        },
+        {
+          "name": "Retain original ZIP, new analysis and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-${{ matrix.study }}-${{ matrix.mode }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/revalidation/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    },
+    "timeseries-original-failure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 10,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read original TimeSeries failure without rerunning product",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_readonly_panel_review_r1/download.py --id 16579369862 --run 48895623634 --head 1fe52b830f573fd0d2a5050361a35489f6d4bdff --bytes 153735 --sha256 cb6104db3bc3fa1733a7ff155e8f128b286cfb73c10534d72d424bb4a9b5baaf --output \"$RUNNER_TEMP/timeseries-original\" --inspect"
+        },
+        {
+          "name": "Retain source failure and readback receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-timeseries-original-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/timeseries-original/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
