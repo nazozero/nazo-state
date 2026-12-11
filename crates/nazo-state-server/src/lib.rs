@@ -495,15 +495,9 @@ impl Connection {
                     Err(_) if self.session.version == resp_codec::RespVersion::Resp3 => {
                         let start = self.decoder.start;
                         let decoder = self.extended.get_or_insert_with(Default::default);
-                        match decoder.normalize_request(&self.rx[start..], self.session.version) {
-                            Ok(Some((wire, length))) => {
-                                let mut normal = Decoder::default();
-                                if !matches!(normal.parse(&wire), Ok(Some(resp::Frame::Command(_))))
-                                {
-                                    self.protocol_error("invalid RESP3 command");
-                                    break;
-                                }
-                                alternate = Some((normal, wire));
+                        match decoder.normalize_command(&self.rx[start..], self.session.version) {
+                            Ok(Some((request, length))) => {
+                                alternate = Some(request);
                                 self.extended = None;
                                 start + length
                             }
@@ -534,7 +528,7 @@ impl Connection {
                 let mut direct_reply_bytes = 0;
                 let mut borrowed_reply = false;
                 let args = match &alternate {
-                    Some((decoder, wire)) => decoder.command(wire),
+                    Some(request) => resp::Args::from_spans(&request.wire, &request.spans),
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };

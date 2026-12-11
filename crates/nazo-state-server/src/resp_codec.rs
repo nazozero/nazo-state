@@ -533,12 +533,75 @@ impl Encoder<'_> {
     }
 
     fn blob(&mut self, tag: u8, payload: &[u8]) -> Result<(), CodecError> {
+        self.blob_span(tag, payload).map(|_| ())
+    }
+
+    fn blob_span(&mut self, tag: u8, payload: &[u8]) -> Result<Range<usize>, CodecError> {
         if payload.len() > self.limits.max_bulk {
             return Err(Limit);
         }
         self.number(tag, payload.len())?;
+        let start = self.out.len();
         self.append(payload)?;
-        self.append(b"\r\n")
+        let end = self.out.len();
+        self.append(b"\r\n")?;
+        Ok(start..end)
+    }
+
+    fn begin_value(&mut self, group: bool, depth: usize) -> Result<(), CodecError> {
+        if (group && depth >= MAX_DEPTH) || self.items == self.limits.max_items {
+            return Err(Limit);
+        }
+        self.items += 1;
+        Ok(())
+    }
+
+    // The returned body is contiguous payload for RESP2. In RESP3 it includes
+    // chunk framing; general value encoding ignores this range.
+    fn chunked_span(&mut self, chunks: &[&[u8]]) -> Result<Range<usize>, CodecError> {
+        let len = chunks.iter().try_fold(0usize, |len, chunk| {
+            if chunk.is_empty() {
+                return Err(Invalid("empty nonterminal chunk"));
+            }
+            len.checked_add(chunk.len())
+                .filter(|&n| n <= self.limits.max_bulk)
+                .ok_or(Limit)
+        })?;
+        if chunks.len() > self.limits.max_items - self.items {
+            return Err(Limit);
+        }
+        self.items += chunks.len();
+        let r3 = self.version == RespVersion::Resp3;
+        if r3 {
+            self.append(b"$?\r\n")?;
+        } else {
+            self.number(b'$', len)?;
+        }
+        let start = self.out.len();
+        for chunk in chunks {
+            if r3 {
+                self.blob(b';', chunk)?;
+            } else {
+                self.append(chunk)?;
+            }
+        }
+        let end = self.out.len();
+        self.append(if r3 { b";0\r\n" } else { b"\r\n" })?;
+        Ok(start..end)
+    }
+
+    fn request_argument(&mut self, value: &Frame<'_>) -> Result<Range<usize>, CodecError> {
+        match value {
+            Frame::Bulk(payload) => {
+                self.begin_value(false, 1)?;
+                self.blob_span(b'$', payload)
+            }
+            Frame::Chunked(chunks) => {
+                self.begin_value(true, 1)?;
+                self.chunked_span(chunks)
+            }
+            _ => Err(Invalid("expected bulk command argument")),
+        }
     }
 
     fn value(&mut self, value: &Frame<'_>, depth: usize, top: bool) -> Result<(), CodecError> {
@@ -554,10 +617,7 @@ impl Encoder<'_> {
                 | Frame::StreamedMap(_)
                 | Frame::StreamedSet(_)
         );
-        if (group && depth >= MAX_DEPTH) || self.items == self.limits.max_items {
-            return Err(Limit);
-        }
-        self.items += 1;
+        self.begin_value(group, depth)?;
         let r3 = self.version == RespVersion::Resp3;
         match value {
             Frame::Simple(s) => self.line(b'+', s),
@@ -603,33 +663,7 @@ impl Encoder<'_> {
                 self.append(b"\r\n")
             }
             Frame::Verbatim { data, .. } => self.blob(b'$', data),
-            Frame::Chunked(chunks) => {
-                let len = chunks.iter().try_fold(0usize, |len, chunk| {
-                    if chunk.is_empty() {
-                        return Err(Invalid("empty nonterminal chunk"));
-                    }
-                    len.checked_add(chunk.len())
-                        .filter(|&n| n <= self.limits.max_bulk)
-                        .ok_or(Limit)
-                })?;
-                if chunks.len() > self.limits.max_items - self.items {
-                    return Err(Limit);
-                }
-                self.items += chunks.len();
-                if r3 {
-                    self.append(b"$?\r\n")?;
-                } else {
-                    self.number(b'$', len)?;
-                }
-                for chunk in chunks {
-                    if r3 {
-                        self.blob(b';', chunk)?;
-                    } else {
-                        self.append(chunk)?;
-                    }
-                }
-                self.append(if r3 { b";0\r\n" } else { b"\r\n" })
-            }
+            Frame::Chunked(chunks) => self.chunked_span(chunks).map(|_| ()),
             Frame::Attribute(pairs, inner) => {
                 if r3 {
                     self.number(b'|', pairs.len())?;
@@ -729,6 +763,11 @@ fn without_attributes<'a>(mut value: Frame<'a>) -> Frame<'a> {
     value
 }
 
+pub(crate) struct NormalizedRequest {
+    pub(crate) wire: Vec<u8>,
+    pub(crate) spans: Vec<(usize, usize)>,
+}
+
 impl Decoder {
     /// Adapt a fragmented extended RESP3 request to the server's existing bulk
     /// argument parser. Only this path copies discontiguous command arguments.
@@ -736,6 +775,25 @@ impl Decoder {
         &mut self,
         input: &[u8],
         version: RespVersion,
+    ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
+        self.normalize_request_with(input, version, |_| {})
+    }
+
+    pub(crate) fn normalize_command(
+        &mut self,
+        input: &[u8],
+        version: RespVersion,
+    ) -> Result<Option<(NormalizedRequest, usize)>, CodecError> {
+        let mut spans = Vec::new();
+        self.normalize_request_with(input, version, |span| spans.push((span.start, span.end)))
+            .map(|request| request.map(|(wire, used)| (NormalizedRequest { wire, spans }, used)))
+    }
+
+    fn normalize_request_with(
+        &mut self,
+        input: &[u8],
+        version: RespVersion,
+        mut record: impl FnMut(Range<usize>),
     ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
         let limits = Limits {
             max_items: crate::limits::MAX_COMMAND_ARGS + 1,
@@ -762,10 +820,9 @@ impl Decoder {
         };
         encoder.number(b'*', args.len())?;
         for arg in args {
-            match without_attributes(arg) {
-                arg @ (Frame::Bulk(_) | Frame::Chunked(_)) => encoder.value(&arg, 1, false)?,
-                _ => return Err(Invalid("expected bulk command argument")),
-            }
+            // The encoder already knows the payload boundaries. Keep them for
+            // the service without parsing its own generated RESP2 wire again.
+            record(encoder.request_argument(&without_attributes(arg))?);
         }
         Ok(Some((out, used)))
     }
@@ -782,6 +839,302 @@ pub fn normalize_request(
 mod tests {
     use super::*;
     use RespVersion::{Resp2, Resp3};
+
+    // The original normalization body and subsequent bulk parser remain an
+    // oracle for the new service projection, including error precedence.
+    fn original_normalize_request(
+        decoder: &mut Decoder,
+        input: &[u8],
+        version: RespVersion,
+    ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
+        let limits = Limits {
+            max_items: crate::limits::MAX_COMMAND_ARGS + 1,
+            ..Limits::default()
+        };
+        let Some((value, used)) = decoder.decode(input, version, limits)? else {
+            return Ok(None);
+        };
+        let args = match without_attributes(value) {
+            Frame::Array(args) | Frame::StreamedArray(args)
+                if (1..=crate::limits::MAX_COMMAND_ARGS).contains(&args.len()) =>
+            {
+                args
+            }
+            _ => return Err(Invalid("expected command array")),
+        };
+        let mut out = Vec::new();
+        let mut encoder = Encoder {
+            out: &mut out,
+            start: 0,
+            version: Resp2,
+            limits,
+            items: 0,
+        };
+        encoder.number(b'*', args.len())?;
+        for arg in args {
+            match without_attributes(arg) {
+                arg @ (Frame::Bulk(_) | Frame::Chunked(_)) => encoder.value(&arg, 1, false)?,
+                _ => return Err(Invalid("expected bulk command argument")),
+            }
+        }
+        Ok(Some((out, used)))
+    }
+
+    fn compare_normalized(
+        original: Result<Option<(Vec<u8>, usize)>, CodecError>,
+        command: Result<Option<(NormalizedRequest, usize)>, CodecError>,
+        public: Result<Option<(Vec<u8>, usize)>, CodecError>,
+    ) -> bool {
+        assert_eq!(public, original);
+        match (original, command) {
+            (Ok(None), Ok(None)) => false,
+            (Err(before), Err(after)) => {
+                assert_eq!(before, after);
+                true
+            }
+            (Ok(Some((wire, used))), Ok(Some((command, consumed)))) => {
+                assert_eq!(consumed, used);
+                assert_eq!(command.wire, wire);
+                let mut parser = crate::resp::Decoder::default();
+                assert!(matches!(
+                    parser.parse(&wire),
+                    Ok(Some(crate::resp::Frame::Command(end))) if end == wire.len()
+                ));
+                let expected: Vec<_> = parser.command(&wire).tail(0).collect();
+                let actual: Vec<_> = crate::resp::Args::from_spans(&command.wire, &command.spans)
+                    .tail(0)
+                    .collect();
+                assert_eq!(actual, expected);
+                true
+            }
+            _ => panic!("normalization result changed"),
+        }
+    }
+
+    fn compare_every_split(input: &[u8], version: RespVersion) {
+        const NEXT: &[u8] = b"*1\r\n$4\r\nPING\r\n";
+        let pipeline = [input, NEXT].concat();
+        for split in 0..=input.len() {
+            let mut original = Decoder::default();
+            let mut command = Decoder::default();
+            let mut public = Decoder::default();
+            if !compare_normalized(
+                original_normalize_request(&mut original, &input[..split], version),
+                command.normalize_command(&input[..split], version),
+                public.normalize_request(&input[..split], version),
+            ) {
+                assert!(compare_normalized(
+                    original_normalize_request(&mut original, &pipeline, version),
+                    command.normalize_command(&pipeline, version),
+                    public.normalize_request(&pipeline, version),
+                ));
+            }
+        }
+        let mut original = Decoder::default();
+        let mut command = Decoder::default();
+        let mut public = Decoder::default();
+        let mut finished = false;
+        for end in 0..=input.len() {
+            if compare_normalized(
+                original_normalize_request(&mut original, &input[..end], version),
+                command.normalize_command(&input[..end], version),
+                public.normalize_request(&input[..end], version),
+            ) {
+                finished = true;
+                break;
+            }
+        }
+        assert!(finished, "fixture did not complete or fail");
+        let mut original = Decoder::default();
+        let mut command = Decoder::default();
+        let mut public = Decoder::default();
+        let reference = original_normalize_request(&mut original, &pipeline, version);
+        let public_result = public.normalize_request(&pipeline, version);
+        let candidate = command.normalize_command(&pipeline, version);
+        let used = candidate
+            .as_ref()
+            .ok()
+            .and_then(|value| value.as_ref())
+            .map(|(_, used)| *used);
+        compare_normalized(reference, candidate, public_result);
+        if let Some(used) = used {
+            assert_eq!(used, input.len());
+            compare_normalized(
+                original_normalize_request(&mut original, &pipeline[used..], version),
+                command.normalize_command(&pipeline[used..], version),
+                public.normalize_request(&pipeline[used..], version),
+            );
+        }
+    }
+
+    #[test]
+    fn normalized_spans_match_original_wire_and_args_at_every_split() {
+        for input in [
+            b"*1\r\n$4\r\nPING\r\n".as_slice(),
+            b"|0\r\n*2\r\n$4\r\nECHO\r\n$0\r\n\r\n",
+            b"|0\r\n|1\r\n+meta\r\n%1\r\n+k\r\n#t\r\n*?\r\n$4\r\nECHO\r\n|0\r\n$?\r\n;2\r\n\xff\0\r\n;2\r\n\r\n\r\n;1\r\nX\r\n;0\r\n.\r\n",
+            b"*?\r\n$4\r\nECHO\r\n$?\r\n;0\r\n.\r\n",
+            b"*3\r\n|0\r\n$3\r\nSET\r\n|0\r\n|0\r\n$1\r\nk\r\n$3\r\n\0\xffX\r\n",
+        ] {
+            for version in [Resp2, Resp3] {
+                compare_every_split(input, version);
+            }
+        }
+        for size in [0, 1, 9, 10, 99, 100, 999, 1000] {
+            let mut input = format!("|0\r\n*2\r\n$4\r\nECHO\r\n${size}\r\n").into_bytes();
+            input.extend((0..size).map(|i| [b'\0', b'\r', b'\n', 255][i % 4]));
+            input.extend_from_slice(b"\r\n");
+            compare_every_split(&input, Resp3);
+        }
+    }
+
+    #[test]
+    fn normalized_spans_preserve_decode_and_argument_error_precedence() {
+        let mut inputs = vec![
+            b"*0\r\n".to_vec(),
+            b"*?\r\n.\r\n".to_vec(),
+            b"|0\r\n_\r\n".to_vec(),
+            b"*1\r\n+PING\r\n".to_vec(),
+            b"*1\r\n=8\r\ntxt:PING\r\n".to_vec(),
+            b"*1\r\n$-1\r\n".to_vec(),
+            b"*1\r\n|0\r\n#t\r\n".to_vec(),
+            b"*2\r\n#t\r\n$1\r\nx!\r\n".to_vec(),
+            b"|1\r\n+k\r\n>1\r\n:1\r\n*1\r\n$4\r\nPING\r\n".to_vec(),
+            b"*1\r\n$?\r\n;1\r\nx\r!;0\r\n".to_vec(),
+            b"*1\r\n$?\r\n;-1\r\n".to_vec(),
+        ];
+        inputs.push(format!("*{}\r\n", crate::limits::MAX_COMMAND_ARGS + 1).into_bytes());
+        inputs.push(format!("*2\r\n#t\r\n${}\r\n", crate::limits::MAX_BULK + 1).into_bytes());
+        inputs
+            .push(format!("*1\r\n$?\r\n;1\r\nx\r\n;{}\r\n", crate::limits::MAX_BULK).into_bytes());
+        let mut deep = b"|0\r\n".repeat(MAX_DEPTH + 1);
+        deep.extend_from_slice(b"*1\r\n$4\r\nPING\r\n");
+        inputs.push(deep);
+        for input in &inputs {
+            for version in [Resp2, Resp3] {
+                compare_every_split(input, version);
+            }
+        }
+        assert_eq!(
+            normalize_request(b"*2\r\n#t\r\n$1\r\nx!\r\n", Resp3),
+            Err(Invalid("invalid blob terminator"))
+        );
+        assert_eq!(normalize_request(&inputs[12], Resp3), Err(Limit));
+    }
+
+    // Frozen Bulk/Chunked branches from Encoder::value before span recording.
+    // Keep their own accounting and emission, rather than using the new helpers.
+    fn original_argument(encoder: &mut Encoder<'_>, value: &Frame<'_>) -> Result<(), CodecError> {
+        if encoder.items == encoder.limits.max_items {
+            return Err(Limit);
+        }
+        encoder.items += 1;
+        match value {
+            Frame::Bulk(payload) => {
+                if payload.len() > encoder.limits.max_bulk {
+                    return Err(Limit);
+                }
+                encoder.number(b'$', payload.len())?;
+                encoder.append(payload)?;
+                encoder.append(b"\r\n")
+            }
+            Frame::Chunked(chunks) => {
+                let len = chunks.iter().try_fold(0usize, |len, chunk| {
+                    if chunk.is_empty() {
+                        return Err(Invalid("empty nonterminal chunk"));
+                    }
+                    len.checked_add(chunk.len())
+                        .filter(|&n| n <= encoder.limits.max_bulk)
+                        .ok_or(Limit)
+                })?;
+                if chunks.len() > encoder.limits.max_items - encoder.items {
+                    return Err(Limit);
+                }
+                encoder.items += chunks.len();
+                let r3 = encoder.version == Resp3;
+                if r3 {
+                    encoder.append(b"$?\r\n")?;
+                } else {
+                    encoder.number(b'$', len)?;
+                }
+                for chunk in chunks {
+                    if r3 {
+                        if chunk.len() > encoder.limits.max_bulk {
+                            return Err(Limit);
+                        }
+                        encoder.number(b';', chunk.len())?;
+                        encoder.append(chunk)?;
+                        encoder.append(b"\r\n")?;
+                    } else {
+                        encoder.append(chunk)?;
+                    }
+                }
+                encoder.append(if r3 { b";0\r\n" } else { b"\r\n" })
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn span_recording_preserves_encoder_limits_partial_bytes_and_item_counts() {
+        let values = [
+            Frame::Bulk(b""),
+            Frame::Bulk(b"\0\xffX"),
+            Frame::Chunked(vec![]),
+            Frame::Chunked(vec![b"x", b"\r\n"]),
+            Frame::Chunked(vec![b"x", b""]),
+        ];
+        for max_frame in [0, 1, 5, 8, 16, 32] {
+            for max_bulk in [0, 1, 2, 4] {
+                for max_items in [0, 1, 2, 4, 8] {
+                    for items in 0..=max_items {
+                        for version in [Resp2, Resp3] {
+                            for value in &values {
+                                let limits = Limits {
+                                    max_frame,
+                                    max_bulk,
+                                    max_items,
+                                };
+                                let mut before = b"+earlier\r\n".to_vec();
+                                let mut after = before.clone();
+                                let start = before.len();
+                                let mut original = Encoder {
+                                    out: &mut before,
+                                    start,
+                                    version,
+                                    limits,
+                                    items,
+                                };
+                                let mut candidate = Encoder {
+                                    out: &mut after,
+                                    start,
+                                    version,
+                                    limits,
+                                    items,
+                                };
+                                let expected = original_argument(&mut original, value);
+                                let actual = if version == Resp2 {
+                                    candidate.request_argument(value).map(|span| {
+                                        let payload = match value {
+                                            Frame::Bulk(bytes) => bytes.to_vec(),
+                                            Frame::Chunked(chunks) => chunks.concat(),
+                                            _ => unreachable!(),
+                                        };
+                                        assert_eq!(&candidate.out[span], payload);
+                                    })
+                                } else {
+                                    candidate.value(value, 1, false)
+                                };
+                                assert_eq!(actual, expected);
+                                assert_eq!(candidate.items, original.items);
+                                assert_eq!(after, before);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn every_type_survives_every_split_and_a_following_reply() {
