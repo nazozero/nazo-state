@@ -1,0 +1,15 @@
+{
+  "bytes": 134197134,
+  "elf_logical_paths": 14,
+  "file_id": "file_000000003f908206884aac1e8a74af14",
+  "file_name": "pr158-session-g-native-packed-evidence-20261211.tar.gz",
+  "library_file_id": "libfile_fde3_f-b30703a0b2e88191ade3f90d3513c778_5a7e0d160ad48191a56cb4275dd6df70",
+  "older_ci_packages_duplicated": false,
+  "ordinary_and_unique_elf_members": 3971,
+  "schema": "pr158.session-g.native-evidence.external-receipt.v1",
+  "sha256": "97dc8099e332c220f49a996815914e1f171766188c36ea5f22672d6a1ebdd827",
+  "source_trees_archived": false,
+  "unique_elf_contents": 10,
+  "url": "https://chatgpt.com/library?file_id=libfile_fde3_f-b30703a0b2e88191ade3f90d3513c778_5a7e0d160ad48191a56cb4275dd6df70&account_id=personal",
+  "version": 0
+}

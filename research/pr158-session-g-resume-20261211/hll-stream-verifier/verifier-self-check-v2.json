@@ -1,0 +1,36 @@
+{
+  "schema": "pr158.session-g.hll-stream.verifier-self-check.v1",
+  "audit_verified": true,
+  "not_performance": true,
+  "product_executed": false,
+  "new_artifact_audited": false,
+  "checks": [
+    "33 cells and six balanced pairs",
+    "full-index patch equivalence with corruption rejection",
+    "raw median, CPU-unknown preservation and negative gate",
+    "source-v1 fixed-driver WAL cap"
+  ],
+  "helper_provenance": {
+    "source": "offline-review/verify_followups.py",
+    "sha256": "6a733ecd8e542c191f9477993bcd1ed7650e3d614121b3e8de008f834339f294",
+    "reused_functions": [
+      "check",
+      "sha",
+      "close",
+      "positive",
+      "source_key",
+      "git",
+      "check_row",
+      "recompute",
+      "check_durability"
+    ],
+    "raw_history_loaded": false,
+    "adaptations": {
+      "recompute": "Finite overflow and unavailable absolute metrics remain unknown; no pair is deleted and no gate is changed."
+    }
+  },
+  "qualification": "Static synthetic verifier checks only. No real new result has been claimed or audited.",
+  "assertions_exercised": 19,
+  "generated_at_utc": "2026-12-11T16:08:00.842593+00:00",
+  "verifier_sha256": "197708cb0eae7e167070661499f60abc1dc0d99a6089d87c2a8b367d6e071115"
+}

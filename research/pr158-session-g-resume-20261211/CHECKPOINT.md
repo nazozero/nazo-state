@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T15:59:43.762183+00:00
+更新时间：2026-12-11T16:17:30.376510+00:00
 
 ## 身份与结果边界
 
@@ -34,18 +34,22 @@
 
 - 产品 `research/pr158-session-g-resume-20261211` → **8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6**，tree512528bc25c95f662600076114606fc2fe125a53；仅修32c packed的fmt。CI48810868982：correctness和ThinLTO release实际success，optimized/native-service按push规则skip；25个Native相关不同测试逐名通过。
 - 研究 `research/pr158-session-g-packed-study-20261211` → **c847e20f48c6efda07362f6c823f10a352cf8e9f**。父6d3与8c6同绝对路径、完整feature构建，原manifest/真实ELF已核。主输出 `/workspace/scratch/024e410a9d99/g-packed-study-results`，已complete=true，15:51:16UTC结束；**不要重跑已完成构建或面板**。
-- 首轮独立完整复核347,170 checks/0 errors。28互操作、54连接、408响应流。full10中short-raw吞吐0.883675/CPU1.108368，large-irregular P991.345993、分片字节0.807367；其余8+mixed2 AA未决。见packed-review/summary.json及RESULT.md，完整first review在g-results/packed-review。
-- 18格Native/Commands×Memory/Write/Sync×KV GET/KV SET/TS range已于15:58:49UTC结束、complete=true/status complete_with_inconclusive_cells，输出 `/workspace/scratch/024e410a9d99/g-packed-controls-results-v1`；等待独立复核。后续6格继续使用原heavy.lock。
-- 新6格TCP KV-only独立合同冻结于15:52:10UTC、读取性能结论之前，SHA91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a。工具在packed-idle-tcp-controls，21项preflight通过、两轮只读审查无阻断；尚未执行。它不seed TS/TopK/HLL，但不冒充feature-off/零构造；TCP CPU/PSS只计server。
+- 首轮独立完整复核347,170 checks/0 errors。28互操作、54连接、408响应流。full10中short-raw吞吐0.883675/CPU1.108368，large-irregular P991.345993、分片字节0.807367；其余8+mixed2 AA未决。见packed-review/summary.json及RESULT.md，完整first review及原始记录已保存在external-evidence.json指向的新证据文件。
+- 18格Native/Commands×Memory/Write/Sync×KV GET/KV SET/TS range已于15:58:49UTC结束、complete=true/status complete_with_inconclusive_cells，输出 `/workspace/scratch/024e410a9d99/g-packed-controls-results-v1`；独立复核已完成，14有效AB、4AA未决、256行/168重开；完整普通路径结论见packed-controls-review。
+- 新6格TCP KV-only独立合同冻结于15:52:10UTC、读取性能结论之前，SHA91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a。工具在packed-idle-tcp-controls，21项preflight通过、两轮只读审查后真实执行已于16:04:29UTC完成；3有效AB、3AA未决、72行/48重开。它不seed TS/TopK/HLL，但不冒充feature-off/零构造；TCP CPU/PSS只计server。
 
 ## 新独立候选
 
 1. HLL stream产品 **7ad07880cfc1fae6214840613ccb15e5967c8adf**，treeaaf5110d10631e5b1c809465c834d5833f45ddb5，父3207；分支research/pr158-session-g-hll-stream-20261211。只改单键入口+私有借用读取器；直接64桶统计与规范输出，保留全部稀疏验证、3000边界、64rank、header、cache高位、TTL/WAL。原16方法体未改，10项差分/持久化测试源码。自身CI48817469548已completed/success：correctness150096949718和release150096950514均success；correctness原日志中10项HLL测试逐名ok，release未把这些专门HLL测试列作实跑。
-2. HLL研究准备 **5826c8c92c02d48efec8c3772d17a08d15bd251d**，tree51b7e7b488a2843a5bb07afc6c31b8dc1b9b0a74，分支research/pr158-session-g-hll-stream-study-20261211；33格6对AA1s/AB3s、source-v1，原helper不改、精确checkout不overlay。28静态门+独立二审完成；7ad真实correctness success后录入exact job URL，已冻结启用并发布，等待隔离runner的实际状态；不能把启用当研究完成。
-3. TopK新no-op Cow候选正在独立实现，直接父6f3、不含4540端点。只在原collision运算后桶(fp,count)确实不变时省setter整块Cow复制，保留RNG/Put/WAL/amount0/指纹替换反例；尚未发布、编译或计时，不列成果。
+2. HLL研究准备 **5826c8c92c02d48efec8c3772d17a08d15bd251d**，tree51b7e7b488a2843a5bb07afc6c31b8dc1b9b0a74，分支research/pr158-session-g-hll-stream-study-20261211；33格6对AA1s/AB3s、source-v1，原helper不改、精确checkout不overlay。28静态门+独立二审完成；7ad真实correctness success后录入exact job URL，已冻结启用并发布，专项run48820270151/job150106892809已实际in_progress，静态源/门检查success；无性能结论。
+3. TopK新no-op Cow候选已发布**7529fb48c9a787aeac1809adf4234bb0f0e5631d**，tree7e7671beffa79867e57b5a0be6f64da6ce76a976，直接父6f3、不含4540端点。只在原collision运算后桶(fp,count)确实不变时省setter整块Cow复制，保留RNG/Put/WAL/amount0/指纹替换反例；自身CI48821194428的release job150110174486已success，correctness150110175256仍在关闭能力门。新研究10格机制/反例先验+仅当全过才续尚未测过28格正在冻结，不能列性能成果。
 
 ## 执行规则与下一步
 
 同机统一 `/workspace/scratch/pr158-coordination/heavy.lock`，device65040/inode149832；不删除/替换。研究源码/结果各独立worktree，原生Git读取；push缺凭据时只通过授权连接器工具间直接UTF-8差异发布，远端tree逐一等同本地后原生fetch；不经上下文转移源归档或二进制。共享owner/runtime接口仍由A协调。
 
-接续：完成18+6控制并独立复核；新Native完整原始记录与实际ELF保存一次外部证据，脚本/摘要留Git；HLL真实正确性job成功后冻结启用33格隔离runner；TopK独立候选先正确性再有限机制及全链路比较。保留所有负面/失败/AA未决；不重复已闭合研究，不以准备态或正确性冒充性能。
+接续：Native主+18+6已全部完成并独立复核（354,441检查），结果HOLD；新完整证据已保存一次，134,197,134B，SHA97dc8099e332c220f49a996815914e1f171766188c36ea5f22672d6a1ebdd827，含3971普通/唯一ELF成员及4个硬链接，10个唯一ELF/14逻辑路径；无Git源树/target/旧CI包。外部收据与URL见external-evidence.json。HLL隔离33格等待实际完成；TopK独立候选待正确性门与前瞻10→28研究。保留所有负面/失败/AA未决；不重复已闭合研究，不以准备态或正确性冒充性能。
+
+## 按需资源架构观察
+
+已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；尚在静态设计，不能称已实现或验证。

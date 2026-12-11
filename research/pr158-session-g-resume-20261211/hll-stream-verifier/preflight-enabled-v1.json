@@ -1,0 +1,264 @@
+{
+  "schema": "pr158.session-g.hll-stream.preflight.v1",
+  "not_performance": true,
+  "product_executed": false,
+  "passed": true,
+  "checks": [
+    {
+      "name": "unchanged_cf95_harness_hashes",
+      "passed": true,
+      "detail": {
+        "cloud.py": {
+          "sha256": "cd8337f51577be4770085bb07365e7d2ed477415a71916a4f775baea717f8eb0",
+          "bytes": 45963
+        },
+        "build.py": {
+          "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b",
+          "bytes": 10166
+        },
+        "run.py": {
+          "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea",
+          "bytes": 20071
+        },
+        "durability.py": {
+          "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9",
+          "bytes": 7172
+        },
+        "driver.rs": {
+          "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15",
+          "bytes": 39576
+        },
+        "wal-bound-proof.md": {
+          "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5",
+          "bytes": 14590
+        },
+        "../pr158_performance/run.py": {
+          "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+          "bytes": 19703
+        }
+      }
+    },
+    {
+      "name": "complete_inherited_manifest_rows_preserved",
+      "passed": true,
+      "detail": {
+        "inherited_entries": 2429,
+        "new_entries": 5,
+        "qualification": "Incremental manifest check; not a claim to have materialized/hashed the full sparse checkout."
+      }
+    },
+    {
+      "name": "all_new_study_manifest_entries_match",
+      "passed": true,
+      "detail": [
+        "tools/redis_compat/pr158_session_g/stream_cloud.py",
+        "tools/redis_compat/pr158_session_g/stream_preflight.py",
+        "tools/redis_compat/pr158_session_g/stream-contract.json",
+        "tools/redis_compat/pr158_session_g/stream-contract.md",
+        ".github/workflows/session-g-hll-stream-study.yml"
+      ]
+    },
+    {
+      "name": "python_static_parse",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "33_distinct_cells",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "six_balanced_pairs",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "inherited_nominal_intervals",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "source_v1_kv-set",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "source_v1_hll-refresh",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "source_v1_proof_hash",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "unbound_execute_rejected",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "disabled_execute_rejected",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pending_correctness_rejected",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "all_overlay_methods_replaced",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "phase_adapter_success_restores_new_identity",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "phase_adapter_exception_restores_new_identity",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "independent_raw_six_pair_gate",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "negative_cpu_pair_medians_retained",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "zero_cpu_unknown_not_deleted",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "real_cli_plan_only_is_inert",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "exact_baseline_tree",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "exact_candidate_tree",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "new_candidate_direct_parent",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "published_mapping_agrees_with_actual_source",
+      "passed": true,
+      "detail": {
+        "local_prepublication_commit": "0a817245c474e547a91ad668da067905bcd117a1",
+        "published_commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+        "tree": "aaf5110d10631e5b1c809465c834d5833f45ddb5",
+        "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+        "meaning": "Publication changed commit metadata only; product source tree and direct baseline parent are identical. The study builds the published exact commit."
+      }
+    },
+    {
+      "name": "local_mapping_rechecked_from_native_git",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "exact_seven_changed_paths",
+      "passed": true,
+      "detail": [
+        "docs/convergence/source-manifest.json",
+        "research/pr158-session-g/hll-stream-20261211/README.md",
+        "research/pr158-session-g/hll-stream-20261211/static-review.json",
+        "src/native/hyperloglog.rs",
+        "src/native/hyperloglog/count.rs",
+        "src/native/hyperloglog/tests.rs",
+        "src/native/hyperloglog/tests/parent_3207.rs"
+      ]
+    },
+    {
+      "name": "source_v1_dependencies_exact_blobs_or_trees",
+      "passed": true,
+      "detail": {
+        "Cargo.toml": "242b325e2a61f98c9a2523b42278d5d1bf0fdb18",
+        "Cargo.lock": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "crates/nazo-state-server": "d2480041573e3641a7e52f9e1150e3906daecafb",
+        "src/engine.rs": "cefda2c9c5af228e77ca042c7f5a7b6ad64d23a9",
+        "src/journal.rs": "e1dafd9d69e51428a28efdc5ecce35453fec433d",
+        "src/durable.rs": "3beb985e7235b39b87df619acd52edff75c8133d",
+        "src/durable": "4cb4429c27c77ea7beb1dbe6b5f9512312d48094",
+        "src/database.rs": "c2d2ed8ff3f1afd0ba7dd9114217a16772db8d4a",
+        "src/native/mod.rs": "3e3f91001080224baf83afeb61838701d075f94a",
+        "src/native/packed.rs": "3bbdc475668c09d6a0baf4d9a0e9f9201b856806",
+        "src/native/probabilistic.rs": "7f9b0d38e835094b6f714049072db64829c58ca9",
+        "src/native/probabilistic": "68405b657caacf88e48b9a5b8054622189a13e29",
+        "src/native/search": "a613105426c9f8142c4a9202d01e90ce020458a0",
+        "src/native/timeseries.rs": "7dedea1eca0875705f2204207b8e954d3a403cfd",
+        "src/native/timeseries": "8085ff8a477a21e49dad1b06339bf02909faf3dc"
+      }
+    },
+    {
+      "name": "original_candidate_changed_manifest_entries",
+      "passed": true,
+      "detail": {
+        "research/pr158-session-g/hll-stream-20261211/README.md": {
+          "sha256": "c747e48b32f5e5c2f225032826ea6b79afe84514d93471c77ef2ac1abcdf2e37",
+          "bytes": 6417
+        },
+        "research/pr158-session-g/hll-stream-20261211/static-review.json": {
+          "sha256": "aa09faad05b0c91dc77f81acc25f58e5d2f5826764c36eceb4dabab4dd9148ac",
+          "bytes": 2326
+        },
+        "src/native/hyperloglog.rs": {
+          "sha256": "bf94f9b8898daee9649d07682854c633f0bda83603ef02efc91416695db294b9",
+          "bytes": 12426
+        },
+        "src/native/hyperloglog/count.rs": {
+          "sha256": "3cf55851756dd67827e88bc3d716452fcc1a5b1867c92e58bc3b5b744c0c38de",
+          "bytes": 6965
+        },
+        "src/native/hyperloglog/tests.rs": {
+          "sha256": "b05d51fbdaed6654b09b913ed2f745c660c42e24b22b62269c6a7ad7c3c02d53",
+          "bytes": 18497
+        },
+        "src/native/hyperloglog/tests/parent_3207.rs": {
+          "sha256": "386962216273176db34db712dfaf68f160dde7e1bb005e8a98af2f8567c20507",
+          "bytes": 6271
+        }
+      }
+    }
+  ],
+  "started": "2026-12-11T16:00:50.925911+00:00",
+  "contract_sha256": "388945a6c482ce67065d36ebcfeb9c006b1560e4fbb19502f3d8dcfce62ee248",
+  "candidate": {
+    "commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+    "tree": "aaf5110d10631e5b1c809465c834d5833f45ddb5"
+  },
+  "execution_enabled": true,
+  "candidate_correctness_evidence": {
+    "scope": "workflow_job",
+    "commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+    "job_id": 150096949718,
+    "job_name": "correctness",
+    "status": "completed",
+    "conclusion": "success",
+    "run_id": 48817469548,
+    "run_attempt": 1,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48817469548/job/150096949718",
+    "verified_at_utc": "2026-12-11 15:59:24 UTC",
+    "verification": "GitHub job-list metadata for exact run, plus independently fetched run head SHA. This is the correctness job conclusion, not an inferred release/run conclusion."
+  },
+  "status": "preflight_passed_not_execution",
+  "finished": "2026-12-11T16:00:51.039257+00:00"
+}

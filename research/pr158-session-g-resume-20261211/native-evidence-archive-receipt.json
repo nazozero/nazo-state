@@ -1,0 +1,9 @@
+{
+  "file": "/workspace/scratch/024e410a9d99/g-artifacts/pr158-session-g-native-packed-evidence-20261211.tar.gz",
+  "bytes": 134197134,
+  "sha256": "97dc8099e332c220f49a996815914e1f171766188c36ea5f22672d6a1ebdd827",
+  "ordinary_and_unique_elf_files": 3971,
+  "elf_hardlink_aliases": 4,
+  "unique_elfs": 10,
+  "unique_elf_uncompressed_bytes": 526400760
+}

@@ -11,6 +11,7 @@
   "release_job": {
     "conclusion": "success",
     "id": 150096950514,
+    "profile_boundary": "ThinLTO with service package codegen-units=128; not an all-default CGU1 performance experiment",
     "separate_hll_test_names_observed": 0
   },
   "run_id": 48817469548,

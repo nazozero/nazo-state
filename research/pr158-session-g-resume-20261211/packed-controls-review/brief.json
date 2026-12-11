@@ -1,0 +1,634 @@
+{
+  "schema": "pr158.g.native-controls-independent-brief.v1",
+  "checks": 7271,
+  "errors": 0,
+  "first_attempt_exit_code": 0,
+  "no_verifier_correction_after_execution": true,
+  "actual_elf_paths_rehashed_once": 8,
+  "main_protocol_reused_not_rerun": {
+    "checks": 347170,
+    "proof_sha256": "cc1323e6b8a8e1cb823d9eb8995d4dec996861eb3291db66a6d400eb5d1e2160"
+  },
+  "panels": [
+    {
+      "root": "/workspace/scratch/024e410a9d99/g-packed-controls-results-v1",
+      "cells": 18,
+      "raw_rows": 256,
+      "reopens": 168,
+      "skipped_ab_cells": [
+        {
+          "failed_metrics": [
+            "p99_us"
+          ],
+          "shape": [
+            "native",
+            "memory",
+            "ts-range-regular"
+          ]
+        },
+        {
+          "failed_metrics": [
+            "p99_us"
+          ],
+          "shape": [
+            "native",
+            "sync",
+            "kv-set"
+          ]
+        },
+        {
+          "failed_metrics": [
+            "cpu_ns_per_command"
+          ],
+          "shape": [
+            "commands",
+            "sync",
+            "kv-set"
+          ]
+        },
+        {
+          "failed_metrics": [
+            "p99_us"
+          ],
+          "shape": [
+            "commands",
+            "sync",
+            "ts-range-regular"
+          ]
+        }
+      ],
+      "valid_ab_cells": [
+        [
+          "native",
+          "memory",
+          "kv-get"
+        ],
+        [
+          "native",
+          "memory",
+          "kv-set"
+        ],
+        [
+          "native",
+          "write",
+          "kv-get"
+        ],
+        [
+          "native",
+          "write",
+          "kv-set"
+        ],
+        [
+          "native",
+          "write",
+          "ts-range-regular"
+        ],
+        [
+          "native",
+          "sync",
+          "kv-get"
+        ],
+        [
+          "native",
+          "sync",
+          "ts-range-regular"
+        ],
+        [
+          "commands",
+          "memory",
+          "kv-get"
+        ],
+        [
+          "commands",
+          "memory",
+          "kv-set"
+        ],
+        [
+          "commands",
+          "memory",
+          "ts-range-regular"
+        ],
+        [
+          "commands",
+          "write",
+          "kv-get"
+        ],
+        [
+          "commands",
+          "write",
+          "kv-set"
+        ],
+        [
+          "commands",
+          "write",
+          "ts-range-regular"
+        ],
+        [
+          "commands",
+          "sync",
+          "kv-get"
+        ]
+      ],
+      "invalid_ab_cells": [],
+      "adverse_ab_cells": [
+        {
+          "metrics": [
+            "p99_us"
+          ],
+          "same_native_elf_negative_control": false,
+          "shape": [
+            "commands",
+            "memory",
+            "ts-range-regular"
+          ],
+          "valid": true
+        },
+        {
+          "metrics": [
+            "commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "same_native_elf_negative_control": false,
+          "shape": [
+            "commands",
+            "write",
+            "kv-set"
+          ],
+          "valid": true
+        }
+      ],
+      "ab_medians": [
+        {
+          "shape": [
+            "native",
+            "memory",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.999575866577703,
+            "cpu_ns_per_command": 1.004695895821932,
+            "p99_us": 1.0454545454545454,
+            "primary_commands_per_second": 0.999575866577703,
+            "pss_kib": 1.0074561639769648,
+            "rss_kib": 1.0061004072303508
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us",
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "memory",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0510482041836195,
+            "cpu_ns_per_command": 0.9673338409497066,
+            "p99_us": 0.9310344827586208,
+            "primary_commands_per_second": 1.0510482041836195,
+            "pss_kib": 1.0086081363221113,
+            "rss_kib": 1.007042152569221
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "write",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0329426189324504,
+            "cpu_ns_per_command": 0.9765658762474767,
+            "p99_us": 0.9958677685950413,
+            "primary_commands_per_second": 1.0329426189324504,
+            "pss_kib": 1.0053767122673727,
+            "rss_kib": 1.004445470725083
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "write",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0431174781143824,
+            "cpu_ns_per_command": 0.9666416517794922,
+            "p99_us": 0.8539884057112501,
+            "primary_commands_per_second": 1.0431174781143824,
+            "pss_kib": 0.9834077154150433,
+            "rss_kib": 0.986195652173913
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "write",
+            "ts-range-regular"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.028874581835562,
+            "cpu_ns_per_command": 0.9840930284702337,
+            "p99_us": 0.9486442836599787,
+            "primary_commands_per_second": 1.028874581835562,
+            "pss_kib": 1.0191692544739368,
+            "rss_kib": 1.0164412552001636
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "sync",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9972293017589096,
+            "cpu_ns_per_command": 1.0089570672568202,
+            "p99_us": 1.0909090909090908,
+            "primary_commands_per_second": 0.9972293017589096,
+            "pss_kib": 0.9892692631510338,
+            "rss_kib": 0.9911246214970015
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "native",
+            "sync",
+            "ts-range-regular"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0474488988764723,
+            "cpu_ns_per_command": 0.954684482349961,
+            "p99_us": 0.9292640209659477,
+            "primary_commands_per_second": 1.0474488988764723,
+            "pss_kib": 0.994479780423035,
+            "rss_kib": 0.9952632505909664
+          },
+          "same_native_elf_negative_control": true,
+          "all_unfavorable_median_directions": [],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "commands",
+            "memory",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9997582622436283,
+            "cpu_ns_per_command": 0.9892987704629425,
+            "p99_us": 0.9863802500642966,
+            "primary_commands_per_second": 0.9997582622436283,
+            "pss_kib": 0.7898540117583321,
+            "rss_kib": 0.8038281839613466
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "commands",
+            "memory",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9650147352757227,
+            "cpu_ns_per_command": 1.0382379068592553,
+            "p99_us": 1.042891868758916,
+            "primary_commands_per_second": 0.9650147352757227,
+            "pss_kib": 0.7948013403738211,
+            "rss_kib": 0.808463954115455
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "commands",
+            "memory",
+            "ts-range-regular"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9885635491327944,
+            "cpu_ns_per_command": 1.0096176563271544,
+            "p99_us": 1.2138048112812818,
+            "primary_commands_per_second": 0.9885635491327944,
+            "pss_kib": 0.8075160747025878,
+            "rss_kib": 0.8183034451682797
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "adverse_metrics_if_valid_ab": [
+            "p99_us"
+          ]
+        },
+        {
+          "shape": [
+            "commands",
+            "write",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9898713270174175,
+            "cpu_ns_per_command": 1.003997125829636,
+            "p99_us": 1.0683149109775432,
+            "primary_commands_per_second": 0.9898713270174175,
+            "pss_kib": 0.796598177042374,
+            "rss_kib": 0.8087549977601152
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "commands",
+            "write",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9099989072540684,
+            "cpu_ns_per_command": 1.0948884514111739,
+            "p99_us": 1.623996566858606,
+            "primary_commands_per_second": 0.9099989072540684,
+            "pss_kib": 0.7773043156271566,
+            "rss_kib": 0.7907599440883089
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ],
+          "adverse_metrics_if_valid_ab": [
+            "commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us"
+          ]
+        },
+        {
+          "shape": [
+            "commands",
+            "write",
+            "ts-range-regular"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.9910309044850045,
+            "cpu_ns_per_command": 1.028771173736632,
+            "p99_us": 0.9101990781604494,
+            "primary_commands_per_second": 0.9910309044850045,
+            "pss_kib": 0.7847278166056852,
+            "rss_kib": 0.7956566291175786
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "commands",
+            "sync",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0023550166401725,
+            "cpu_ns_per_command": 0.9979781836104166,
+            "p99_us": 0.9725659543239722,
+            "primary_commands_per_second": 1.0023550166401725,
+            "pss_kib": 0.7803390449398515,
+            "rss_kib": 0.7932877484573264
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [],
+          "adverse_metrics_if_valid_ab": []
+        }
+      ]
+    },
+    {
+      "root": "/workspace/scratch/024e410a9d99/g-packed-idle-tcp-controls-results-v1",
+      "cells": 6,
+      "raw_rows": 72,
+      "reopens": 48,
+      "skipped_ab_cells": [
+        {
+          "failed_metrics": [
+            "cpu_ns_per_command"
+          ],
+          "shape": [
+            "tcp",
+            "memory",
+            "kv-get"
+          ]
+        },
+        {
+          "failed_metrics": [
+            "commands_per_second",
+            "cpu_ns_per_command"
+          ],
+          "shape": [
+            "tcp",
+            "sync",
+            "kv-get"
+          ]
+        },
+        {
+          "failed_metrics": [
+            "commands_per_second",
+            "cpu_ns_per_command"
+          ],
+          "shape": [
+            "tcp",
+            "sync",
+            "kv-set"
+          ]
+        }
+      ],
+      "valid_ab_cells": [
+        [
+          "tcp",
+          "memory",
+          "kv-set"
+        ],
+        [
+          "tcp",
+          "write",
+          "kv-get"
+        ],
+        [
+          "tcp",
+          "write",
+          "kv-set"
+        ]
+      ],
+      "invalid_ab_cells": [],
+      "adverse_ab_cells": [
+        {
+          "metrics": [
+            "commands_per_second",
+            "cpu_ns_per_command"
+          ],
+          "same_native_elf_negative_control": false,
+          "shape": [
+            "tcp",
+            "write",
+            "kv-get"
+          ],
+          "valid": true
+        }
+      ],
+      "ab_medians": [
+        {
+          "shape": [
+            "tcp",
+            "memory",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0648416468436441,
+            "cpu_ns_per_command": 0.9623898323817413,
+            "p99_us": 0.9128819334156892,
+            "primary_commands_per_second": 1.0648416468436441,
+            "pss_kib": 1.0322491161266063,
+            "rss_kib": 1.0297353883838705
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        },
+        {
+          "shape": [
+            "tcp",
+            "write",
+            "kv-get"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 0.891765568085911,
+            "cpu_ns_per_command": 1.0951573097532825,
+            "p99_us": 1.1174249275276662,
+            "primary_commands_per_second": 0.891765568085911,
+            "pss_kib": 1.0398864101734167,
+            "rss_kib": 1.0370852951209262
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "commands_per_second",
+            "primary_commands_per_second",
+            "cpu_ns_per_command",
+            "p99_us",
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": [
+            "commands_per_second",
+            "cpu_ns_per_command"
+          ]
+        },
+        {
+          "shape": [
+            "tcp",
+            "write",
+            "kv-set"
+          ],
+          "valid": true,
+          "paired_medians": {
+            "commands_per_second": 1.0305963665924078,
+            "cpu_ns_per_command": 0.9921232529220496,
+            "p99_us": 0.88732273965286,
+            "primary_commands_per_second": 1.0305963665924078,
+            "pss_kib": 1.0181684916667797,
+            "rss_kib": 1.0168846587323876
+          },
+          "same_native_elf_negative_control": false,
+          "all_unfavorable_median_directions": [
+            "rss_kib",
+            "pss_kib"
+          ],
+          "adverse_metrics_if_valid_ab": []
+        }
+      ]
+    }
+  ],
+  "automatic_adoption": false
+}

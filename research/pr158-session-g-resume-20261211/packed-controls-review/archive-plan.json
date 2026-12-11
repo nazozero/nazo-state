@@ -1,0 +1,279 @@
+{
+  "schema": "pr158.g.native-new-evidence.archive-plan.v1",
+  "prepared_at_utc": "2026-12-11T16:11:21.366992+00:00",
+  "no_main_raw_data_rehashed_for_this_plan": true,
+  "archive_once": "Only these three NEW studies, their independent review outputs, raw metadata, and unique ELF contents. Do not copy any Git worktree/repository, target, dependency cache, published harness, or old CI archive.",
+  "raw_roots": [
+    {
+      "name": "protocol",
+      "path": "/workspace/scratch/024e410a9d99/g-packed-study-results",
+      "include_directories": [
+        "commands",
+        "compatibility",
+        "panel-full",
+        "panel-mixed-v1",
+        "source-evidence"
+      ],
+      "include_files": [
+        "result.json",
+        "harness-manifest.json",
+        "wire-build/manifest.json"
+      ],
+      "include_non_elf_files_under": [
+        "builds/baseline",
+        "builds/candidate",
+        "builds/legacy",
+        "off-build",
+        "wire-build"
+      ],
+      "explicit_elves": "unique_elfs below; keep original logical aliases without duplicating body contents",
+      "source_evidence_is_metadata": "Keep source-evidence: original complete source-manifest.json and Cargo metadata copies, NOT a source tree."
+    },
+    {
+      "name": "ordinary18",
+      "path": "/workspace/scratch/024e410a9d99/g-packed-controls-results-v1",
+      "include_directories": [
+        "commands",
+        "runs"
+      ],
+      "include_files": [
+        "result.json"
+      ],
+      "exclude_directories": [
+        "storage"
+      ]
+    },
+    {
+      "name": "idle_tcp6",
+      "path": "/workspace/scratch/024e410a9d99/g-packed-idle-tcp-controls-results-v1",
+      "include_directories": [
+        "commands",
+        "runs"
+      ],
+      "include_files": [
+        "result.json"
+      ],
+      "exclude_directories": [
+        "storage"
+      ]
+    }
+  ],
+  "independent_review_files": [
+    "/workspace/scratch/024e410a9d99/g-results/packed-review/independent-review.first.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-review/independent-review.first.log",
+    "/workspace/scratch/024e410a9d99/g-results/packed-review/untimed-transport-closeout.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-controls-review/independent-controls.first.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-controls-review/independent-controls.first.log"
+  ],
+  "small_review_context_files": [
+    "/workspace/scratch/024e410a9d99/g-results/packed-review/manifest-schema-precheck.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-idle-tcp-controls/preflight.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-idle-tcp-controls/preflight.log",
+    "/workspace/scratch/024e410a9d99/g-results/packed-idle-tcp-controls/implementation-manifest.json",
+    "/workspace/scratch/024e410a9d99/g-results/packed-idle-tcp-controls/static-review.json"
+  ],
+  "never_include": [
+    "any .git directory or file",
+    "source",
+    "frozen-source-baseline",
+    "frozen-source-candidate",
+    "frozen-source-legacy",
+    "harness",
+    "private-target",
+    "target",
+    "Cargo dependency cache",
+    "compiler/toolchain trees",
+    "old four CI evidence ZIPs or extracted results"
+  ],
+  "unique_elfs": [
+    {
+      "sha256": "ab4cb6e063318ee404e93915bdc5fb755f1bad8f22e10ad8310733947f51f3aa",
+      "bytes": 15385320,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/native-driver",
+      "aliases": [
+        {
+          "logical_path": "builds/baseline/native-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/native-driver",
+          "role": "baseline",
+          "name": "native-driver"
+        },
+        {
+          "logical_path": "builds/candidate/native-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/native-driver",
+          "role": "candidate",
+          "name": "native-driver"
+        },
+        {
+          "logical_path": "builds/legacy/native-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/native-driver",
+          "role": "legacy",
+          "name": "native-driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "e57d2e66f5398662681adc7810bfef1a50dd84d62959841d106f3f4f8886050d",
+      "bytes": 66986008,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/commands-driver",
+      "aliases": [
+        {
+          "logical_path": "builds/baseline/commands-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/commands-driver",
+          "role": "baseline",
+          "name": "commands-driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "2889cd9c69da8c92a393195eec3d314a582f864e43defa8af8a18557531f725f",
+      "bytes": 4702176,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/wire-driver",
+      "aliases": [
+        {
+          "logical_path": "builds/baseline/wire-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/wire-driver",
+          "role": "baseline",
+          "name": "wire-driver"
+        },
+        {
+          "logical_path": "builds/candidate/wire-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/wire-driver",
+          "role": "candidate",
+          "name": "wire-driver"
+        },
+        {
+          "logical_path": "builds/legacy/wire-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/wire-driver",
+          "role": "legacy",
+          "name": "wire-driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "058ea438c8432607fd77e8d7c0d852de5a4e462bbfdf2fc26a099a3b8cb3b4c3",
+      "bytes": 75879216,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/server",
+      "aliases": [
+        {
+          "logical_path": "builds/baseline/server",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/baseline/server",
+          "role": "baseline",
+          "name": "server"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "c98ead8c45e92a3651ad00ad37fab2bc453eb6df94ccf0d9fc1c0aef2821beed",
+      "bytes": 66993520,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/commands-driver",
+      "aliases": [
+        {
+          "logical_path": "builds/candidate/commands-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/commands-driver",
+          "role": "candidate",
+          "name": "commands-driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "8cab7fe4913fad4398b390bf433eb67b09770c7fed11465d4767f7964b2ba625",
+      "bytes": 75889672,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/server",
+      "aliases": [
+        {
+          "logical_path": "builds/candidate/server",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/candidate/server",
+          "role": "candidate",
+          "name": "server"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "812396ef7b98f5f4ad04383aeb7e7adb31594d93b45daaa0a25317c373743a97",
+      "bytes": 66887280,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/commands-driver",
+      "aliases": [
+        {
+          "logical_path": "builds/legacy/commands-driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/commands-driver",
+          "role": "legacy",
+          "name": "commands-driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "42f738f2dbd71b3cef9f1670ecdc4c7ad32bb0830d7893494b1303bb65a5d576",
+      "bytes": 75767496,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/server",
+      "aliases": [
+        {
+          "logical_path": "builds/legacy/server",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/builds/legacy/server",
+          "role": "legacy",
+          "name": "server"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "49a5110b48977757d528873de7d4fd61a315c7b9ec1f77cf3e6dd54f8ce3f873",
+      "bytes": 73338136,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/off-build/server",
+      "aliases": [
+        {
+          "logical_path": "off-build/server",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/off-build/server",
+          "role": "off-peer",
+          "name": "server"
+        }
+      ],
+      "previously_verified_by": "main independent 347170; baseline/candidate bodies also current controls 7271"
+    },
+    {
+      "sha256": "f85694326eb4a2976ae03ca6de36597946c708bf7d5d505773be4e562dd59c37",
+      "bytes": 4571936,
+      "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/wire-build/driver",
+      "aliases": [
+        {
+          "logical_path": "wire-build/driver",
+          "source_path": "/workspace/scratch/024e410a9d99/g-packed-study-results/wire-build/driver",
+          "role": "common-main-tcp-client",
+          "name": "driver"
+        }
+      ],
+      "previously_verified_by": "main independent 347170 common driver receipt/body check"
+    }
+  ],
+  "elf_alias_count": 14,
+  "unique_elf_count": 10,
+  "unique_elf_total_bytes": 526400760,
+  "packing_note": "Preserve original raw files unmodified. Deduplicate ELF bodies by SHA256, retaining aliases with tar hardlinks or a separate alias index; an extractor can materialize aliases using native filesystem links. Never rewrite raw build manifests. Byte-identical non-ELF files may also use archive hardlinks; keep every original logical path.",
+  "git_refs_to_reuse_without_archiving_sources": {
+    "repository": "https://github.com/nazozero/nazo-state",
+    "baseline": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+    "candidate": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+    "legacy": "fd4f648f7c6a4225071186e6448045717e7799e8",
+    "main_producer_harness": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+    "corrected_shared_runner_and_source_v1_proof": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+    "published_six_cell_contract_code_review": "4d09d98a522f5e2c9853abcd278c6731b4bfcb3a",
+    "source_v1_proof_baseline": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+  },
+  "existing_ci_evidence_do_not_rearchive": [
+    "Earlier HLL-restored/TopK-endpoints/TWA/capacity CI result packages. This new evidence needs only exact published cf95 helper/driver/proof files via native Git; do not include those old experimental results or ZIPs."
+  ],
+  "missing_material_not_to_fabricate": [
+    "Write/Sync temporary state.wal bodies were removed by the original runner after successful reopen. Retained facts are its checked NZSTATE1 magic branch, logical byte counts, source bound, completed execution and matching reopen checksum; physical bytes cannot be newly archived or independently rehashed.",
+    "Old per-arm rlib/target bodies can have been overwritten by later builds. Keep original manifest associations; do not archive current shared target files under older roles.",
+    "No per-operation network response trace was stored for timed loops. Preserve oracle.bin/request.bin, histogram/stats and exact-response verification counters; do not invent complete timed wire transcripts.",
+    "Final post-window public checks and some main LATEST counterexample raw bodies were not retained; parsed counterexample objects and raw hashes remain, not reconstructable original-byte proof.",
+    "No control TCP client CPU/RSS/PSS or separate wire byte capture exists. Control resource counters refer to the server only.",
+    "No smaps component attribution, startup allocation trace or physical power-loss test exists. Current ELF sections can be inspected later but cannot establish prior runtime memory attribution."
+  ]
+}
