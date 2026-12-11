@@ -89,7 +89,7 @@ fn validate_pattern(
 ) -> io::Result<()> {
     if engine.cluster_mode()
         && (by || pattern != b"#")
-        && crate::cluster::pattern_slot(pattern) != Some(crate::cluster::slot(args.at(1)))
+        && crate::hash_slot::pattern_slot(pattern) != Some(crate::hash_slot::slot(args.at(1)))
     {
         return Err(invalid(if by {
             "ERR BY option of SORT denied in Cluster mode when keys formed by the pattern may be in different slots."

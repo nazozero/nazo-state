@@ -1,5 +1,5 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
-pub(crate) use crate::cluster::topology::{Shard, Topology};
+pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,

@@ -786,7 +786,7 @@ impl Transaction {
                 match command.keys {
                     Keys::Select => {
                         let selected_id = if waiters.cluster.is_some() {
-                            crate::cluster::select_database(args.at(1)).map(|()| 0)
+                            crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                         } else {
                             waiters.databases.select(args.at(1))
                         };
@@ -1010,7 +1010,7 @@ impl Transaction {
                         }
                         if matches!(command.keys, Keys::Select) {
                             let selected_id = if waiters.cluster.is_some() {
-                                crate::cluster::select_database(args.at(1)).map(|()| 0)
+                                crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                             } else {
                                 waiters.databases.select(args.at(1))
                             };

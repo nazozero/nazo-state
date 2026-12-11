@@ -471,7 +471,7 @@ impl Vm {
         let inner = Cell::new(RespVersion::Resp2);
         let propagation = Cell::new(3u8);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
-        let script_slot = Cell::new(source_keys.first().map(|key| crate::cluster::slot(key)));
+        let script_slot = Cell::new(source_keys.first().map(|key| crate::hash_slot::slot(key)));
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
             if let Some(routing) = context.and_then(|context| context.routing) {
@@ -567,7 +567,8 @@ impl Vm {
                                         resp::wrong_arity(&mut reply, b"SELECT");
                                     } else {
                                         let result = if context.cluster {
-                                            crate::cluster::select_database(args.at(1)).map(|()| 0)
+                                            crate::hash_slot::select_database(args.at(1))
+                                                .map(|()| 0)
                                         } else {
                                             context.databases.select(args.at(1))
                                         };

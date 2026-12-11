@@ -1624,7 +1624,7 @@ impl Session {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
                 let selected = if delivery.waiters.cluster.is_some() {
-                    crate::cluster::select_database(a.at(1)).map(|()| 0)
+                    crate::hash_slot::select_database(a.at(1)).map(|()| 0)
                 } else {
                     delivery.waiters.databases.select(a.at(1))
                 };

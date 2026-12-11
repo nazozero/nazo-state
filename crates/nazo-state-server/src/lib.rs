@@ -15,6 +15,7 @@ mod debug;
 mod diagnostics;
 mod embedded;
 mod engine;
+mod hash_slot;
 mod himport;
 mod identity;
 mod keyspace;
@@ -45,6 +46,7 @@ mod shutdown;
 mod sync_group;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
+mod topology;
 mod transaction;
 mod transfer;
 
