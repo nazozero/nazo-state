@@ -20,7 +20,38 @@
       "url": "https://github.com/nazozero/nazo-state/actions/runs/48835111480"
     }
   },
-  "activation_receipt": null,
+  "activation_receipt": {
+    "activated_at_utc": "2026-12-11T18:12:52.459338+00:00",
+    "activated_by": "session G root",
+    "activation_change_scope": "Only contract activation metadata, matching workflow if=true, README state, exact additional ordinary-CI study-branch exclusion, and their source-manifest entries. All runtime/instrument/verifier payloads, profiles, test roster, pair order and gates unchanged.",
+    "candidate_accepted": false,
+    "disabled_reviewed_workflow_sha256": "18e559bef13e37f885d270c57d0cbf6b8181679edb9f759f8d7c714093b49317",
+    "enabled_workflow_sha256": "cee4ad67f2158f3a74dcff511faf26070473b1563f6d3820e46637dd03ccf0a4",
+    "independent_runner_review_sha256": "a850daf3b02d9178d2495519cf11c8c6a4e7de34c7d9647d9c8fe0fe331c0a2d",
+    "ordinary_checked_product": {
+      "actual_binding_tests_ok": 11,
+      "conclusion": "success",
+      "existing_push_skips": 2,
+      "jobs_success": 16,
+      "run": 48835111480,
+      "sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "status": "completed"
+    },
+    "prepared_local_same_tree_commit": "71773853fed0198981336d7c8f1ee700307fbb4c",
+    "prepared_remote_commit": "7333c1cecee4058b1a877498bd643eab20797a52",
+    "prepared_tree": "0681349759dbe190fcfb68b5ba554ce7d34955ec",
+    "prior_caller_resource_scope": {
+      "actual_test_ELFs": 4,
+      "does_not_replace_new_all_thread_or_checked_source_gate": true,
+      "exact_tests": 42,
+      "independent_checks": 41871,
+      "product": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+      "report_sha256": "83a40f821c3d9103b8a331366ccd89160d88e1edf482eca0a57306e9e50fa8d3",
+      "run": 48833474090,
+      "study": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3"
+    },
+    "root_runner_review_sha256": "13cb53a6953ee16faa9956acf24425937c313217951d98492ad865e3a4fc15bd"
+  },
   "actual_source_output_binding": "rustc cwd/source argument; Cargo source/manifest; actual rustc out-dir + extra-filename; Cargo executable and file list; expected target environment",
   "audit_requires_process_exit_zero_without_timeout": true,
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
@@ -30,7 +61,7 @@
   "counter_label_note": "product_new_* is historical naming for epoch-born non-observer storage across the test process; it can include FullFirstUseSource, other fixture/libtest activity and is not a pure production object classifier",
   "endpoint_or_performance_acceptance": false,
   "event_capacity": 32768,
-  "execution_enabled": false,
+  "execution_enabled": true,
   "expected_trees": {
     "candidate": "b41bcea0478c1f4f5d6b47a397b7eed027243897",
     "parent": "a3c943e2e5a95b24196718f14f611f824f8caddf"

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15437,
-      "sha256": "3f618c717749db7ed8c7330ffdb466e8ee4bccfc780a0763b0599216ba6a68e7"
+      "bytes": 15497,
+      "sha256": "5418e09643c835a4b83953511fafcf33b39e6e19aa82386e122dcba77fceb06d"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -38,8 +38,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-g-ts-bind-allocation-study.yml": {
-      "bytes": 2274,
-      "sha256": "18e559bef13e37f885d270c57d0cbf6b8181679edb9f759f8d7c714093b49317"
+      "bytes": 2267,
+      "sha256": "cee4ad67f2158f3a74dcff511faf26070473b1563f6d3820e46637dd03ccf0a4"
     },
     ".github/workflows/session-g-ts-bind-study.yml": {
       "bytes": 1510,
@@ -8102,8 +8102,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-g/ts-bind-allocation-study-20261211/README.md": {
-      "bytes": 13678,
-      "sha256": "634b09124e4f2edb42d1c18ea16419b4ec8b3b6e9082d694fd7ce3adb2f81b97"
+      "bytes": 14086,
+      "sha256": "9c543287e3724d2ce29763728cc125cfe9826901b74ddeb0d5792d1c9976ca85"
     },
     "research/pr158-session-g/ts-bind-allocation-study-20261211/checked-ordinary-actual-tests.json": {
       "bytes": 1636,
@@ -8118,8 +8118,8 @@
       "sha256": "e9d290bb904b289c54b253c0cf26ee34a3bb557a3ad8b1a9a7512948f96a97ae"
     },
     "research/pr158-session-g/ts-bind-allocation-study-20261211/contract.json": {
-      "bytes": 6866,
-      "sha256": "9317c5338f4fd70a92be5685a4cd1f0c2ab2cc60108d353ea9fb27aefc08e7ab"
+      "bytes": 8647,
+      "sha256": "3d1ea9a18ebd7b1232130d85a3d73c611c71c83f252a36faabf8c18861954d76"
     },
     "research/pr158-session-g/ts-bind-allocation-study-20261211/first_use_meter_v2.rs": {
       "bytes": 24515,

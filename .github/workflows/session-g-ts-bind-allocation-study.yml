@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   private-allocation:
-    if: ${{ false }} # Disabled preparation; enable only with reviewed committed contract.
+    if: ${{ true }} # Activated for the reviewed exact private error-task contract.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
