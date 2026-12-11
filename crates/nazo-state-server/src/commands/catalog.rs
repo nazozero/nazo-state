@@ -529,3 +529,6 @@ pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         true
     }
 }
+
+#[cfg(test)]
+mod family_arity_tests;
