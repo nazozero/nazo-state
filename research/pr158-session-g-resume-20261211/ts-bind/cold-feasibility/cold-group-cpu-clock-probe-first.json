@@ -1,0 +1,63 @@
+{
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "after_ns": 48216539,
+  "before_ns": 45296066,
+  "checks": {
+    "checksum_exact": true,
+    "child_alive_for_both_group_clock_reads": true,
+    "child_exit_zero": true,
+    "group_clock_monotonic": true,
+    "group_interval_covers_joined_worker_cpu": true,
+    "no_stderr": true,
+    "no_unexpected_stdout": true,
+    "outer_after_covers_child_process_clock": true,
+    "outer_before_after_child_ready_clock": true,
+    "worker_cpu_positive": true,
+    "worker_joined_before_final_group_read": true
+  },
+  "checks_passed": 11,
+  "checks_total": 11,
+  "clock_getcpuclockid_status": 0,
+  "clock_id": -54,
+  "cold_enabled": false,
+  "complete": true,
+  "completed_at_utc": "2026-12-11T19:35:21.157463+00:00",
+  "current_hot_sampler_unchanged": true,
+  "exit_code": 0,
+  "group_delta_ns": 2920473,
+  "limit": "Validates this host's accessible group clock and retention of this joined worker only. Every future owned process must remain alive across its sampling barrier; no jiffy fallback or claim of calibrated nanosecond accuracy.",
+  "original_child_measured": {
+    "phase": "measured_after_worker_join",
+    "pid": 6,
+    "process_cpu_ns": 48166875,
+    "worker": {
+      "after_ns": 2684903,
+      "before_ns": 112683,
+      "checksum": 1249975000,
+      "cpu_ns": 2572220,
+      "native_tid": 7
+    },
+    "worker_joined": true
+  },
+  "original_child_ready": {
+    "phase": "ready",
+    "pid": 6,
+    "process_cpu_ns": 45228466
+  },
+  "pid": 6,
+  "references": [
+    "https://man7.org/linux/man-pages/man3/clock_getcpuclockid.3.html",
+    "https://man7.org/linux/man-pages/man3/clock_gettime.3.html"
+  ],
+  "reported_resolution_seconds": 1e-09,
+  "resolution_not_accuracy_claim": true,
+  "schema": "pr158.g.cold-group-cpu-clock-probe.v1",
+  "scope": "One light owned Python child with one short-lived worker thread; no Nazo-State, Rust build, service, cold window or product result.",
+  "source_bytes": 6056,
+  "source_sha256": "f313de3243b7364edb773d88a754b787c9073a56586a1bbee6a6ed2091cdaf57",
+  "started_at_utc": "2026-12-11T19:35:21.103426+00:00"
+}

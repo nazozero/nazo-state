@@ -1,0 +1,32 @@
+{
+  "at_utc": "2026-12-11T19:36:38.393597+00:00",
+  "cold_enabled": false,
+  "conclusion": "The existing frozen sampler already uses the process group CPU clock. The light OS probe independently validates its clock identity and accounting of this exited worker on the current host. Reuse it unchanged for any future eligible cold study;do not introduce a second sampler or relabel this as a product improvement.",
+  "current_hot_sampler": {
+    "already_group_clock": true,
+    "bytes": 19703,
+    "commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+    "implementation": "time.clock_gettime_ns((~pid << 3) | 2)",
+    "path": "tools/redis_compat/pr158_performance/run.py",
+    "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+  },
+  "needs_before_future_cold": "Every owned target process alive across barriers;host API availability and identity validation;new first-query Rust client and prospective budget/semantic contract must still be frozen.",
+  "no_current_hot_source_or_contract_change": true,
+  "owned_child_probe": {
+    "already_joined_worker_cpu_ns": 2572220,
+    "checks": [
+      11,
+      11
+    ],
+    "clock_getcpuclockid_equals_original_encoded_clockid": true,
+    "group_delta_ns": 2920473,
+    "path": "cold-group-cpu-clock-probe-first.json",
+    "sha256": "357c345024557e1967a38776c8176ca0aad430ca38e55ed462e20080895ebff8"
+  },
+  "references": [
+    "https://man7.org/linux/man-pages/man3/clock_getcpuclockid.3.html",
+    "https://man7.org/linux/man-pages/man3/clock_gettime.3.html"
+  ],
+  "schema": "pr158.g.cold-cpu-source-inheritance.v1",
+  "status": "prospective method feasibility only;not an activated or accepted cold study"
+}

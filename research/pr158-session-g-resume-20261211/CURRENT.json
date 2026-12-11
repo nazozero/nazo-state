@@ -1,0 +1,76 @@
+{
+  "accepted_deliveries": {
+    "hll_stream": {
+      "A_integrated_into": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+      "product": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+      "scope": "33AA/33AB own gates; O3/off/debug0/CGU128; no combined/default-profile adoption claim",
+      "source_identity": "all4source/testblobs match",
+      "study_run": 48820270151
+    },
+    "topk_cache": {
+      "product": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+      "scope": "prior A accepted;28validAB,2SyncKVunknown"
+    }
+  },
+  "active_ts_binding": {
+    "all_thread_checks": 138117,
+    "all_thread_run": 48844910011,
+    "all_thread_scope": "4arity-error tasks;full requested allocations,not physical memory or valid network workload;positive local deltas and residual280/88B preserved",
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "caller_resource_checks": 41871,
+    "caller_resource_run": 48833474090,
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "candidate_status": "unadopted;ordinary CI passed,resources privately verified;hot/cold end-to-end pending",
+    "cold": "proposal only;disabled;only consider if original stopping contract permits;no warm substitute",
+    "cold_feasibility": "Existing network driver always warms at least one query;must not use for true-cold. Existing sampler is already all-thread process CPU clock;light owned-child11checks validate this host only. No cold execution.",
+    "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "first_input_prefix_checks": 11209,
+    "first_input_prefix_scope": "13cachedoriginalmembers,0build/ELF/AA/AB,51uncompleted;no ZIP reopen",
+    "full_outer": "parallel peer review;source/process/WAL time gates being tightened before actual data read",
+    "hot_job": 150234400138,
+    "hot_last_status": "in_progress observed2026-12-11T19:35:32Z;frozen24plan active,no build or measurement completion inferred",
+    "hot_prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+    "hot_run": 48856166807,
+    "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "input_only_failed_runs": [
+      48851457700,
+      48853300568
+    ],
+    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+    "metrics_reader_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+    "ordinary_jobs": "16success/2original push skips",
+    "ordinary_run": 48835111480,
+    "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705"
+  },
+  "anchors": {
+    "last_pr_read_utc": "2026-12-11T19:22:00Z",
+    "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "pr_head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "prior_results_commit": "0c99350c28975f2e460f2a02ed981aa838a39232",
+    "results_branch": "research/pr158-session-g-resume-results-20261211"
+  },
+  "closed_do_not_rerun": [
+    "old HLL restored/endpoints studies",
+    "TopK Cow7529:201557checks;missed frozen primary5/5/15percent gates;HOLD",
+    "TWA5f4:PSS counterexamples retained;HOLD",
+    "capacity8c10:PSS counterexamples retained;HOLD",
+    "Gorilla word IOc7f:rejected",
+    "Native packed8c6:354441checks;19AB including7sameELFcontrols,17unknown;HOLD"
+  ],
+  "coordination": {
+    "A_comment_latest_G": 7632027311,
+    "local_execution": "light reads/hashes/Python CPU6-8;shared heavy.lock released;real builds/services/measurement isolatedCI",
+    "native_shared_ABI_request": 7630619640,
+    "native_status": "feasibility delivered;A/C caller ACL/snapshot/double budgets/owned buffer and peer ABI coordination pending;no new measured codec claim"
+  },
+  "evidence_index": "CHECKPOINT.md and ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
+  "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
+  "resume_steps": [
+    "Finish and publish independent full Hot outer before first full original artifact read.",
+    "Observe current run48856166807;download original artifact once when ready;single-stream original data with frozen readers;preserve failed/unknown/adverse values.",
+    "Use original stopping rule to decide conditional cold;never change thresholds or turn unknown into passed.",
+    "Update compact checkpoint and deliver final verified leaf/negative boundaries to A."
+  ],
+  "schema": "pr158.session-g.current-checkpoint.v1",
+  "updated_at_utc": "2026-12-11T19:36:38.393597+00:00"
+}

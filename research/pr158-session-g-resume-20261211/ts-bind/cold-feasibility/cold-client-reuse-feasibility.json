@@ -1,0 +1,23 @@
+{
+  "at_utc": "2026-12-11T19:33:16.333773+00:00",
+  "consequence": "Do not reuse this client binary as a true-cold client or treat a cap1 sample as first-use. A separately frozen pure Rust single-request client with no prior exchange is required if the original stopping contract makes cold eligible. Existing product/server ELF reuse remains a separate possible optimization requiring verified artifact provenance.",
+  "execution_enabled": false,
+  "finding": "Existing immutable network client cannot measure a true first distributed query by changing arguments alone.",
+  "no_new_cold_contract_or_budget_claim": true,
+  "no_warm_substitution": true,
+  "original_hot_driver_unchanged": true,
+  "product_or_model_executed": false,
+  "schema": "pr158.g.ts-cold.client-reuse-source-feasibility.v1",
+  "source": {
+    "bytes": 6964,
+    "path": "tools/redis_compat/pr158_native_ts/driver.rs",
+    "public_commit": "c847e20f48c6efda07362f6c823f10a352cf8e9f",
+    "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
+  },
+  "source_proof": {
+    "after_timing": "A further final exchange occurs after the measured barrier and is separate from the measured query.",
+    "cap_one": "Limits the subsequent timed loop only;cannot undo first-use triggered by mandatory warmup.",
+    "duration_zero": "Explicitly rejected in main.",
+    "warmup_zero": "Unconditional loop performs exchange and increments warmup_requests before testing elapsed>=warmup, so zero warmup still executes one query before ready."
+  }
+}

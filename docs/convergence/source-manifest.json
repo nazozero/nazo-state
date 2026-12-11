@@ -7242,12 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 18793,
-      "sha256": "f504cb3870ad4145e3667bd6637fab9d9104036a79db10ec6f68856f4848bc6e"
+      "bytes": 19576,
+      "sha256": "f450020eabef272fd3e0ff0407f68724e42ac67d3d5d22ff5526f04bf1b7cbe2"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
+    },
+    "research/pr158-session-g-resume-20261211/CURRENT.json": {
+      "bytes": 4488,
+      "sha256": "5c3ccda1d7305c2e2f7de77cca7fb7709fce491da1f73e544d696e525769f60a"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7628,6 +7632,30 @@
     "research/pr158-session-g-resume-20261211/ts-bind/checked-ordinary-completion.json": {
       "bytes": 2921,
       "sha256": "c8622481cbd8b79a6d7b496a5ac94b3be0f78ffec234a92268462338a8ec38f4"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/README.md": {
+      "bytes": 2561,
+      "sha256": "b08220780cad22b3c54e5fd491ea2d0f92e01bd2e2b062f776cf07af5df6a2ab"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/cold-client-reuse-feasibility.json": {
+      "bytes": 1528,
+      "sha256": "8195754b778cbc16123d5983336437fc96015b1c709c33a80cc32be6a1bde199"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/cold-cpu-clock-feasibility-first.json": {
+      "bytes": 732,
+      "sha256": "ecb878954f5e5830b9e13335c643166a90ca7b060d01f2eeb85d25154fc53e3a"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/cold-cpu-clock-source-inheritance.json": {
+      "bytes": 1685,
+      "sha256": "c790883b6dabe8eb9d288b4ed5c704a802dc4c306f3e5c6f432151d1f3aeb1e9"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/cold-group-cpu-clock-probe-first.json": {
+      "bytes": 2102,
+      "sha256": "357c345024557e1967a38776c8176ca0aad430ca38e55ed462e20080895ebff8"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/cold-feasibility/cold_group_cpu_probe.py": {
+      "bytes": 6056,
+      "sha256": "f313de3243b7364edb773d88a754b787c9073a56586a1bbee6a6ed2091cdaf57"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/first-study-preflight.json": {
       "bytes": 1116,

@@ -1,0 +1,19 @@
+{
+  "at_utc": "2026-12-11T19:34:19.562767+00:00",
+  "clock_after_ns": 34965798,
+  "clock_before_ns": 30759811,
+  "clock_delta_ns": 4205987,
+  "clock_getcpuclockid_status": 0,
+  "cold_enabled": false,
+  "existing_hot_sampler_unchanged": true,
+  "not_a_measurement_of_cross_process_or_dead_thread_accounting": true,
+  "pid": 5,
+  "returned_clock_id": -46,
+  "schema": "pr158.g.cold-cpu-clock-feasibility.v1",
+  "scope": "one light current-process OS interface probe;not product/server/benchmark evidence and not an executed cold plan",
+  "standard_process_time_after_ns": 34966559,
+  "standard_process_time_before_ns": 30761844,
+  "standard_process_time_delta_ns": 4204715,
+  "work_checksum": 1249975000,
+  "work_iterations": 50000
+}

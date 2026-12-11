@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T19:25:01.792965+00:00
+更新时间：2026-12-11T19:36:38.393597+00:00
 
 ## 身份与结果边界
 
@@ -110,3 +110,7 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 19:22UTC再次实际查询：main6b95449d、PR head e08ec3a4，open/draft/unmerged。A已接HLL四个源blob逐字7ad；原组合ordinary48836228236实际16成功2原规则skip，但A默认main→7b全局负面仍不改判。Native旧packed HOLD/真实大时间戳与transport反例保持；A/C的peer ABI、caller ACL/一致快照、双预算、owned-buffer接口协调评论7630619640尚无新答复，不并行创造共享协议。
 
 接续只做当前hot原run及独立读者、条件cold和A共享接口协作；不重跑已闭合HLL/TopK/TWA/容量/Native研究。完整raw继续留原CI artifact，精简外部证据以可复算为准。所有本机动作仍轻量CPU6–8，heavy.lock未占用；最终集成仍仅A负责。
+
+## 冷启动方法可行性（未启用）
+
+接续入口另见CURRENT.json。19:35:32UTC第三轮Hot仍为执行步骤in_progress，未据此推断完成。现有c847网络client即使warmup=0仍先exchange一次；duration=0被拒绝，cap1只限制后续timed loop，因此不能靠参数把它改称真实cold。若冷facet获准，需独立冻结无先行分布式请求的Rust单请求client；原1000 fresh P99门不降低。既有cf95 sampler已经使用group CPU clock，可原样继承；一个轻量owned Python child+joined worker的11/11 OS接口核验已完成，不是Nazo-State性能数据或新sampler。原静态证据、源、首收据及官方接口引用见ts-bind/cold-feasibility。当前Hot代码/指标/门限均未改；没有新冷budget或产品执行。
