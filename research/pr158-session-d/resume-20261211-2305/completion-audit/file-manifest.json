@@ -3,6 +3,14 @@
     "bytes": 5298,
     "sha256": "6de06479745ec2b388a37ac3e1ace168f7036f7bbbcdf96a0b80674acb448fa3"
   },
+  "REPORT-INVARIANTS.md": {
+    "bytes": 8699,
+    "sha256": "7604bea258ead2f5a72bfef7e4811e41a5ed1063b7040e090ed7b3b6eb230666"
+  },
+  "REPORT-STUDY-REVIEW.md": {
+    "bytes": 4345,
+    "sha256": "9451da505b3ecfb6e583aff63e0689eac03de1ebde586e788460f73b6f527121"
+  },
   "REPORT.md": {
     "bytes": 6871,
     "sha256": "bc69934b2221008a7dc067b50c9fa0b6e2375b076e61054dd323cac054f62e47"
@@ -62,6 +70,22 @@
   "receipt.v2.json": {
     "bytes": 33694,
     "sha256": "8fdd9aac07815a3e9ed5c6eb8d4e99e0ddd64bc63e5fa213560f9d32ceb2ec26"
+  },
+  "study-controls.stderr": {
+    "bytes": 2021,
+    "sha256": "47f2cc101999516aadd8edc9d42d6e29f31410bceef225161608dcc7fb3ec1de"
+  },
+  "study-controls.stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "study-review-source-after.json": {
+    "bytes": 1127,
+    "sha256": "d995ac94c58ec5b55d952a7f91d9ed79e47c725292069c6c03e6e74fe6f7ba3a"
+  },
+  "study-review-source-before.json": {
+    "bytes": 1127,
+    "sha256": "d995ac94c58ec5b55d952a7f91d9ed79e47c725292069c6c03e6e74fe6f7ba3a"
   },
   "supplemental/candidate/d-completion-count-correctness.yml": {
     "bytes": 1722,

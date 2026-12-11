@@ -1,0 +1,51 @@
+{
+  "archive": {
+    "bytes": 10909813,
+    "path": "/workspace/scratch/62d50354bee5/evidence/evalsha-48806421592.zip",
+    "sha256": "35a4e1fdabf7a48f169003921672e3f3f0c03bbd49747e4d208b8ed0775fd413"
+  },
+  "checks": 2606,
+  "commands": {
+    "all_recorded_exit_codes_zero": true,
+    "count": 60,
+    "original_stdout_stderr_rehashed": 120
+  },
+  "errors": [
+    "CalledProcessError(128, ['git', '-C', '/workspace/scratch/62d50354bee5/nazo-state-d', 'show', 'c390072ffdecf14382b3b8bde7f8c5929cbe1e28:crates/nazo-state-server/tests/lua_runtime/evalsha_identity.rs'])"
+  ],
+  "inventory": {
+    "ELF_bytes_uploaded": false,
+    "ZIP_members": 2196,
+    "all_uploaded_inventory_members_match": true,
+    "declared_files": 2201,
+    "limit": "Eight declared executable bodies were intentionally excluded by workflow. Runner hashes are receipts, not locally rehashed ELF evidence.",
+    "missing_exact": [
+      "parent/driver",
+      "parent/startup",
+      "parent/recovery",
+      "parent/server",
+      "candidate/driver",
+      "candidate/startup",
+      "candidate/recovery",
+      "candidate/server"
+    ],
+    "present_files_rehashed": 2193,
+    "uncompressed_bytes": 55173057
+  },
+  "product_candidate": "2afc8ddad56f3693881347242249506f7ea93fef",
+  "product_parent": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+  "schema": "pr158.evalsha-source-build-recovery-independent.v1",
+  "source": {
+    "all_product_payloads_downloaded_for_second_manifest_check": false,
+    "changed_numstat": [
+      "8\t5\tcrates/nazo-state-server/src/script.rs",
+      "2\t2\tdocs/convergence/source-manifest.json"
+    ],
+    "common_files_compared_to_Git": 14,
+    "generated_sources_compared_to_literal_frozen_builder": 3,
+    "saved_patch_equal_to_Git": true
+  },
+  "study_commit": "cfff886bddb968a43f16c17a8ed3d1561f067fd5",
+  "valid": false,
+  "workflow_run": 48806421592
+}

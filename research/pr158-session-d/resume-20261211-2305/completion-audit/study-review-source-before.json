@@ -1,0 +1,30 @@
+{
+  "crates/nazo-state-server/examples/lua_path_bench.rs": {
+    "bytes": 42965,
+    "sha256": "5829806b4896e34b58ee1bc52ebe577c2ae4200ff165389dafdfbc6beccbad10"
+  },
+  "crates/nazo-state-server/examples/lua_path_bench/completion.rs": {
+    "bytes": 12730,
+    "sha256": "59b903d8ccbdd5975a10b2ad8d53d6a30b380d1b7cf39e18b716cf6e3d1bee5c"
+  },
+  "tools/redis_compat/lua_completion_ci.py": {
+    "bytes": 12505,
+    "sha256": "f829650e8319598b934bf793752f8d72c87a1b767fc271b1d381c3e11ef03067"
+  },
+  "tools/redis_compat/lua_completion_panel.py": {
+    "bytes": 11942,
+    "sha256": "c5238f09ebcb60b3aeb9ef739d3a3f08651c78bea784f4325cb53984ddc461e8"
+  },
+  "tools/redis_compat/lua_completion_analyze.py": {
+    "bytes": 16750,
+    "sha256": "83b92ee3b6693101d70a3440066c068570069713903539bdb288792e8f063500"
+  },
+  "tools/redis_compat/completion_protocol.json": {
+    "bytes": 5373,
+    "sha256": "4233fc837443d70f524c37b610a5451b605ecc1f47a5d965386fa8779d535ae1"
+  },
+  "tools/redis_compat/test_lua_completion_study.py": {
+    "bytes": 7416,
+    "sha256": "0e28a033be1707a3a54615f6ccf1d328e7b811a00d0dab65858b17daf834488b"
+  }
+}

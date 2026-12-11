@@ -1,0 +1,22 @@
+test_active_lane_cannot_extend_after_shared_stop (test_lua_completion_study.EvidenceControls.test_active_lane_cannot_extend_after_shared_stop) ... ok
+test_adverse_pair_retained (test_lua_completion_study.EvidenceControls.test_adverse_pair_retained) ... ok
+test_changed_public_source_rejected (test_lua_completion_study.EvidenceControls.test_changed_public_source_rejected) ... ok
+test_complete_concurrent (test_lua_completion_study.EvidenceControls.test_complete_concurrent) ... ok
+test_complete_lane (test_lua_completion_study.EvidenceControls.test_complete_lane) ... ok
+test_early_shutdown_rejected (test_lua_completion_study.EvidenceControls.test_early_shutdown_rejected) ... ok
+test_full_durable_reopen_raw_response (test_lua_completion_study.EvidenceControls.test_full_durable_reopen_raw_response) ... ok
+test_latency_sum_cannot_exceed_active_time (test_lua_completion_study.EvidenceControls.test_latency_sum_cannot_exceed_active_time) ... ok
+test_lost_acknowledged_write (test_lua_completion_study.EvidenceControls.test_lost_acknowledged_write) ... ok
+test_low_sample_p99_cannot_claim_gate (test_lua_completion_study.EvidenceControls.test_low_sample_p99_cannot_claim_gate) ... ok
+test_missing_phase_rejected (test_lua_completion_study.EvidenceControls.test_missing_phase_rejected) ... ok
+test_raw_cpu_denominator (test_lua_completion_study.EvidenceControls.test_raw_cpu_denominator) ... ok
+test_raw_quantile_checked (test_lua_completion_study.EvidenceControls.test_raw_quantile_checked) ... ok
+test_tail_omission_rejected (test_lua_completion_study.EvidenceControls.test_tail_omission_rejected) ... ok
+test_frozen_protocol (test_lua_completion_study.ProtocolControls.test_frozen_protocol) ... ok
+test_reject_reduced_runtime (test_lua_completion_study.ProtocolControls.test_reject_reduced_runtime) ... ok
+test_reject_weakened_protocol (test_lua_completion_study.ProtocolControls.test_reject_weakened_protocol) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.004s
+
+OK

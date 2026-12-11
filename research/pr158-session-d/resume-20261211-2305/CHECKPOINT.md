@@ -1,42 +1,43 @@
 # Session D continuation checkpoint
 
-Updated: 2026-12-11 15:22:09 UTC / 2026-12-11 23:22:09 CST. Research, not performance acceptance.
+Updated: 2026-12-11 15:42:56 UTC / 2026-12-11 23:42:56 CST. A alone integrates; D does not alter PR head or merge.
 
-## Frozen identities and ownership
+## Frozen identities
 
-- main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
-- PR #158: `ff77e624151ad976ce7ef4440fe2a95b3e96c507`, open/draft; A alone integrates.
-- Inherited D results: `b2c44a79e1aee7b8143e525c67daad0fbec15564`.
-- Completion common/candidate: `e87a0011000a51d958f6ed5e1c817c24e2a9faba` / `d5d228eece661e71526b4154a62ac390d3458260`.
-- EVALSHA study: `cfff886bddb968a43f16c17a8ed3d1561f067fd5`; product `c390072f` / `2afc8ddad56f3693881347242249506f7ea93fef`.
-- A combination last observed: `142825b2eab5ddd915ba2399048bacc0a96404ae`; its acceptance belongs to A.
+- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; PR #158 `ff77e624151ad976ce7ef4440fe2a95b3e96c507` open/draft.
+- Latest observed A combined candidate `fcc83e90960a2a588eda794d59a133e05526d23f`. A/E are fixing its Lua-off unknown-command fixture; D does not overlay shared owners.
+- Inherited D results `b2c44a79e1aee7b8143e525c67daad0fbec15564`; this checkpoint's enclosing commit is its current saved SHA.
 
-## Inherited results; do not rerun completed work
+## Closed results inherited without rerun
 
-Memory TTL AccessNoTouch `724e2e5f` is closed and already handed to A. Eager worker correctness and eager Lua capability closure remain separate from the old lazy chain. Fixed bootstrap and count-only hook retain only their measured scopes. EVALSHA exact correctness has 10,163 inherited checks; its end-to-end performance remains pending.
+Memory TTL AccessNoTouch `724e2e5f` already delivered/integrated. Eager worker correctness and pure eager Lua compilation closure stay separate from old lazy/AtomicBool-ready chain. Fixed bootstrap and count-only hook retain only measured scopes. Public COMMAND warmup removes the old general RSS claim for compact metadata. FCALL selection has no demonstrated benefit; completed host cleanup reduces idle memory but slows hot cells about 1–2%, so remains a tradeoff.
 
-Warm public COMMAND catalog removes the earlier claimed general RSS advantage of compact metadata. FCALL selection has no demonstrated target gain. Completed FCALL host cleanup has lower idle RSS/PSS but consistently slower hot cells; retain as a tradeoff, not a Pareto improvement. Do not mix the old AtomicBool-ready or lazy worker/completion chain into either current candidate.
+## EVALSHA identity: performance study closed, do not adopt as general improvement
 
-## Actual breakpoint and immediate actions
+Pair `c390072ffdecf14382b3b8bde7f8c5929cbe1e28` → `2afc8ddad56f3693881347242249506f7ea93fef`; study `cfff886bddb968a43f16c17a8ed3d1561f067fd5`, run `48806421592` complete/success. All 240 A/A windows passed the frozen gate before all 240 A/B windows. 20 Memory cases, six balanced pairs, minimum1.5s/1000samples. Embedded read128 −3.529% throughput/+3.661% CPU and RO128 −3.157%/+3.193%, all six pairs worse; RO512 −6.251%/+6.726%. TCP local gains do not offset this. 192/240 A/B windows below10k; P99 descriptive. Write/Sync16normal-recovery flows are not durable performance or power-loss evidence.
 
-1. Completion exact run `48806086882` is successful. A prior report, read before environment reconnection, recorded 12,983 checks / zero errors. This inherited report is now superseded for this environment by an independent 7,405-check / zero-error recomputation; see `completion-audit/REPORT.md` and `receipt.json`. Check counts differ because the new audit verifies all actual retained source inputs without re-fetching old historical archive payloads. Original artifact lacks two workflow files; frozen Git supplement does not make the original package complete. No internal pending > 1 or completion batch > 1 observation was recorded. Dispatch refusal, worker panic and registration failure are not covered by this positive oracle.
-2. Ordinary completion CI `48806086612` is successful; only actual jobs count. Its release scope is ThinLTO with server CGU128 override, not entirely default release.
-3. EVALSHA run `48806421592` remains in progress. Frozen plan: 20 cells, six balanced pairs, all 240 AA windows before 240 AB windows; common optimized oracle and 16 Write/Sync recovery flows first. Ordinary run `48806421508` succeeded separately. Collect original outcomes, including any gate failure; do not launch a duplicate.
-4. Finish the previously incomplete completion-count study using existing full-feature drivers and independently reviewed protocol. The unpublished old draft is unavailable after reconnection and is not claimed recovered or executed.
-5. Reassess immutable script representation, VM lifecycle and capability ownership from current native architecture. Any shared architecture proposal goes to A before production changes.
+Independent source/build/recovery audit10,233 checks and measurement/histogram/AA/chronology audit914,540 assertions both zero errors. Raw ZIP10,909,813B, SHA `35a4e1fdabf7a48f169003921672e3f3f0c03bbd49747e4d208b8ed0775fd413`, artifact16535332636. Eight ELF bodies excluded by original workflow; runner hashes are not local ELF rehash. Complete report, all20case table, paired ratios, auditors and original audit-tool failures: `evalsha-audit/`.
 
-## Execution and evidence
+## Completion count: exact correctness closed; prospective performance running
 
-Takeover comment: https://github.com/nazozero/nazo-state/pull/158#issuecomment-7624665768 . Native Git remote access is working. Initial partial checkout hit ENOSPC; the execution environment reconnected and some old local roots disappeared. Recovered exact source through native Git sparse checkout, without transporting source archives through model context or reconstructing a workspace from archive parts.
+Common `e87a0011000a51d958f6ed5e1c817c24e2a9faba`; candidate `d5d228eece661e71526b4154a62ac390d3458260`. Original exact run48806086882/ordinary48806086612 succeeded. Independent7,405-check recomputation and source invariant review saved under `completion-audit/`. Original artifact missing two workflows, separately retained frozen Git supplements; O0/debug1 actual profile, no internal pending>1/batch>1 observation. Source review only establishes owner-observation invariant, not an all-instants count==queue equality. Failure paths and physical failure remain explicit limits.
 
-Original completion artifact was transferred directly from the GitHub tool file reference to a local file: 5,374,803 bytes, SHA256 `e04d2756765fbec0947de72317a7561cc3abbc209adcf0af5ac69b99f25985e4`, equal to the prior recorded original. New independent audit is complete: original CRC/inventory, all 484 source entries per arm (including one separately supplied workflow), actual Cargo features and four product rustc/test bindings, 29 original commands and all four named exact passes verified. The original two-workflow upload gap remains explicit. Product is O0/debug1; dependencies include build scripts, libraries and proc-macros with debug0. Frozen source and original artifact were sufficient; no product correctness rerun occurred.
+New prospective study remote `9a43a86c39b691f3a05aa5b045ea42990ca7da20`, run48813408572 still in actual build/oracle/AA-before-AB combined step. 30main+6concurrent cases, six balanced pairs, min5s/1000samples,432AAall before432AB;72startup observations/panel. Full actual features, O3/LTOoff/debug0/CGU128. No default ThinLTO claim. Sources/control review in `completion-audit/REPORT-STUDY-REVIEW.md`. Cold concurrent first-Lua onset is not covered by warmed interference cases.
 
-No local product builds, services or performance load have started. Existing measurements run on isolated Actions runners. Local source edits and lightweight evidence checks use independent D worktrees. Only D branches will be pushed; no new PR or merge.
+Original ordinary study CI48813408436 failed Clippy8argument lane; original log preserved. Pure driver maintenance `2af4f90ca2040d2ba584ee517cebaf7311e7dc47` has separate ordinaryCI48814416199, release job passed, remaining boundary checks in progress last observed; no duplicate performance launch and no relabeling old driver results as maintenance results.
 
-## Next saved evidence
+## Exact-LRU cache: frozen new candidate, not accepted on performance
 
-Append independent completion receipt, EVALSHA original result and decision, then completion study protocol/source identity. Keep logs/data outside conversational context and keep this checkpoint concise. The commit containing each update supplies its current SHA.
+Independent production leaf `f53b5e707364a9604fe66acdcb6dd2fc0e25a54f` over `c390072f`; original ordinaryCI48814655689 fully success, both actual correctness/release jobs (optimized/native skipped). Safely removes linear500entry recency scans: boxed40byte SHA map key, optional nonzero16bit bounded slot,24byte recency nodes; no unsafe/new dependency. Memory claims limited to measured layout on64bit until lifecycle measurements. Same cache.rs SHA `2ae1a2c54e2cd9be2cd38d1d1f9da731a422d946da9de54e081bd9aeeb5796fd`; six standalone model tests include1,048,576 transitions/20kpin churn. This is not end-to-end performance acceptance.
 
-## New concrete source research
+Common public oracle parent `4d6bb451020e2b528fca8f189ef9521b7769dbc0` tree `d8fa67b5f8f42cc9724851ee09dbcce9b0e649d9`; exact candidate child `8124bbfc6b86cfdf2805830d7426dea6e433e506` tree `8746b910ac032acfaf72ecd4b95f4317de016997`. Public traces span RESP2/3×Embedded/TCP×Memory/Write/Sync;500boundaries,LRU,pins,EXISTS/no-touch,bad SHA,compile/runtime errors,FLUSH,shared/isolate runtime,native writes/functions/normal reopen. Their ordinaryCI48816253043/48816384957 queued last observed. Source is c390 without the rejected2af identity optimization.
 
-An independent exact-LRU script-cache representation is being designed on product parent `2afc8dda`. Current hit handling scans up to 500 String entries. The prospective design uses fixed 40-byte SHA text identities and bounded reusable indices, preserving pinned SCRIPT LOAD entries and all public cache semantics. It is unmeasured and unaccepted; no engine or persistence change is bundled.
+Prospective study in independent cache-study worktree:32cases (24Memory+8Write/Sync),6balancedpairs,at least5s AND10k publiccommands/window,all384AA before384AB,per-kindlatency for mixedops,whole lifecycle CPU/RSS/PSS and firstuse/close. All construction/preload/history/coldwork accounted, no free setup or trim. Workflow240min,case180s; any gate failure preserved, no loweringlimits or selective rerun. Shared exact public gates run both arms before performance. Source/control implementation still being completed; no claim it has run.
+
+## Environment, ownership and next actions
+
+Native Git sparse worktrees share one persistent checkout; no source archives/ZIP/Base64 through model context, no workspace reconstruction. Initial old environment ENOSPC/reconnection was recovered through native Git; obsolete unpublished draft not claimed recovered. Native push lacks credentials, so only changed UTF8 files move directly exec→GitHub Git-data tools, with complete native tree SHA equality and only D refs. Exact local/remote trees and original evidence receipts retained.
+
+G holds shared heavy.lock since15:24:28UTC. D performs no local Rust/product/service/performance load; actual gates and panels use isolated Actions. Source edits/Python evidence processing remain bounded. All result files are repository-backed. No newPR, direct PRhead update, or merge.
+
+Next: finish/cache-study controls and independent review→publish once→collect public gates and full panel; collect original completion outcome without duplicate run; supplement actual multiple-completion coverage if feasible without invasive owner changes. Inspect A's current Lua runtime/resource lifecycle before any shared architecture proposal; do not blindly restore the rejected lazy chain. Publish each independent result/negative case and update this checkpoint. A receives exact deltas and acceptance scopes.

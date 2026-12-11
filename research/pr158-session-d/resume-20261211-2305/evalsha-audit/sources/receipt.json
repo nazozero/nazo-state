@@ -1,0 +1,388 @@
+{
+  "archive": {
+    "bytes": 10909813,
+    "path": "/workspace/scratch/62d50354bee5/evidence/evalsha-48806421592.zip",
+    "sha256": "35a4e1fdabf7a48f169003921672e3f3f0c03bbd49747e4d208b8ed0775fd413"
+  },
+  "builds": {
+    "candidate": {
+      "ELF_hashes_scope": "Original runner identity receipts; ELF and rlib bodies are absent, so no local machine-code rehash is claimed.",
+      "actual_Cargo_artifacts": 163,
+      "actual_source_manifest_checks": {
+        "after": 2426,
+        "before": 2426
+      },
+      "checked_runtime": {
+        "lua-stdlib": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "coroutine",
+            "debug"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/lua-stdlib/b9a1c6b916db16e0/out/liblua_stdlib-b9a1c6b916db16e0.rlib"
+        },
+        "nazo-state": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib"
+        },
+        "nazo-state-server": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state-server/b4141d0de6aec6a9/out/libnazo_state_server-b4141d0de6aec6a9.rlib"
+        },
+        "omnilua": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "coroutine",
+            "debug"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/omnilua/fa301d7b551cc88e/out/libomnilua-fa301d7b551cc88e.rlib"
+        }
+      },
+      "commit": "2afc8ddad56f3693881347242249506f7ea93fef",
+      "exact_oracles_executed": [
+        "evalsha_identity::cached_script_identity_matches_eval_for_all_sha_spellings",
+        "evalsha_identity::evalsha_hits_preserve_eval_lru_pins_and_script_flush"
+      ],
+      "executable_runner_receipts": {
+        "driver": {
+          "bytes": 67161640,
+          "sha256": "377cb924ed9c4b648f9be55b8de19819fbebd0640ed973a55b811d23cc70221d"
+        },
+        "recovery": {
+          "bytes": 67002160,
+          "sha256": "d83b5dc5abf28d3d0a6b23394c35f66a73896384ce7b1d6ab5da2d5d6800222a"
+        },
+        "server": {
+          "bytes": 75777448,
+          "sha256": "c0dca331cbbf1f5a1d36450b010191bee976ce87108d89722cd0790175ecf48a"
+        },
+        "startup": {
+          "bytes": 66858448,
+          "sha256": "fa46d1e926be292194503a931f72095c25265ed1c5fb0c518ecd4efaa90c631b"
+        }
+      },
+      "runtime_library_runner_receipts": {
+        "lua-stdlib": {
+          "bytes": 1897868,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/lua-stdlib/b9a1c6b916db16e0/out/liblua_stdlib-b9a1c6b916db16e0.rlib",
+          "sha256": "cdd252921ad77f033d00bcf7e23b43847080c7a073ff22856c80f0ee579a40ee"
+        },
+        "nazo-state": {
+          "bytes": 38875552,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib",
+          "sha256": "129df0da490e2671a13b65c4f914760e673f680f294f782c4b59e2b6a628480b"
+        },
+        "nazo-state-server": {
+          "bytes": 189625194,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state-server/b4141d0de6aec6a9/out/libnazo_state_server-b4141d0de6aec6a9.rlib",
+          "sha256": "719b7666c223f02af6bb338fb00422a35f4e9b63f324b484a733679e379d1a03"
+        },
+        "omnilua": {
+          "bytes": 1829090,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/omnilua/fa301d7b551cc88e/out/libomnilua-fa301d7b551cc88e.rlib",
+          "sha256": "149585b5bd0f939169563e5cadf69d0926ba96b3347337957a49d635b5271ff2"
+        }
+      },
+      "rustc_invocations": 177,
+      "source_manifest_scope": "Original CI check output plus frozen Git manifests and selected actual build/test files; historical evidence payload bytes are not fetched again.",
+      "tree": "61950975dcbe05c138bdf571e0125151d3e0a1b5"
+    },
+    "parent": {
+      "ELF_hashes_scope": "Original runner identity receipts; ELF and rlib bodies are absent, so no local machine-code rehash is claimed.",
+      "actual_Cargo_artifacts": 163,
+      "actual_source_manifest_checks": {
+        "after": 2426,
+        "before": 2426
+      },
+      "checked_runtime": {
+        "lua-stdlib": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "coroutine",
+            "debug"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/lua-stdlib/b9a1c6b916db16e0/out/liblua_stdlib-b9a1c6b916db16e0.rlib"
+        },
+        "nazo-state": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib"
+        },
+        "nazo-state-server": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "default",
+            "probabilistic",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state-server/b4141d0de6aec6a9/out/libnazo_state_server-b4141d0de6aec6a9.rlib"
+        },
+        "omnilua": {
+          "codegen": {
+            "codegen-units": "128",
+            "debuginfo": "0",
+            "lto": "off",
+            "opt-level": "3"
+          },
+          "features": [
+            "coroutine",
+            "debug"
+          ],
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "rlib_hash_scope": "runner receipt, body absent from ZIP",
+          "rlib_path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/omnilua/fa301d7b551cc88e/out/libomnilua-fa301d7b551cc88e.rlib"
+        }
+      },
+      "commit": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+      "exact_oracles_executed": [
+        "evalsha_identity::cached_script_identity_matches_eval_for_all_sha_spellings",
+        "evalsha_identity::evalsha_hits_preserve_eval_lru_pins_and_script_flush"
+      ],
+      "executable_runner_receipts": {
+        "driver": {
+          "bytes": 67163768,
+          "sha256": "560720856c470a799a97c6462d3dd8bb601894e224073fb08d3f4a38ced1d7bf"
+        },
+        "recovery": {
+          "bytes": 67004288,
+          "sha256": "b9de010baa14f275d7fe228127a93927d1e0b74da0c1eb2ee62e502d614abee2"
+        },
+        "server": {
+          "bytes": 75788272,
+          "sha256": "a051c535ea058a75b2e373e305dbc14bbf609fd13a113a15e0a7c12fe7df8be0"
+        },
+        "startup": {
+          "bytes": 66860576,
+          "sha256": "7065f766b3470bbbbed9a354ec28b7463d259b6d60830e8a1ebbb3aaf9bdc0a3"
+        }
+      },
+      "runtime_library_runner_receipts": {
+        "lua-stdlib": {
+          "bytes": 1897868,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/lua-stdlib/b9a1c6b916db16e0/out/liblua_stdlib-b9a1c6b916db16e0.rlib",
+          "sha256": "cdd252921ad77f033d00bcf7e23b43847080c7a073ff22856c80f0ee579a40ee"
+        },
+        "nazo-state": {
+          "bytes": 38875552,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib",
+          "sha256": "129df0da490e2671a13b65c4f914760e673f680f294f782c4b59e2b6a628480b"
+        },
+        "nazo-state-server": {
+          "bytes": 189657058,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/nazo-state-server/b4141d0de6aec6a9/out/libnazo_state_server-b4141d0de6aec6a9.rlib",
+          "sha256": "16c90ddacba14acd4a527e38d46227e91a451b67148029c2a669ca5c09748eba"
+        },
+        "omnilua": {
+          "bytes": 1829090,
+          "path": "/home/runner/work/_temp/pr158-lua-evalsha-identity/target/release/build/omnilua/fa301d7b551cc88e/out/libomnilua-fa301d7b551cc88e.rlib",
+          "sha256": "149585b5bd0f939169563e5cadf69d0926ba96b3347337957a49d635b5271ff2"
+        }
+      },
+      "rustc_invocations": 177,
+      "source_manifest_scope": "Original CI check output plus frozen Git manifests and selected actual build/test files; historical evidence payload bytes are not fetched again.",
+      "tree": "b5755f96bc7ca87b29f6e121a2355d0f93a4c672"
+    }
+  },
+  "checks": 10233,
+  "commands": {
+    "all_recorded_exit_codes_zero": true,
+    "count": 60,
+    "original_stdout_stderr_rehashed": 120
+  },
+  "errors": [],
+  "inventory": {
+    "ELF_bytes_uploaded": false,
+    "ZIP_members": 2196,
+    "all_uploaded_inventory_members_match": true,
+    "declared_files": 2201,
+    "limit": "Eight declared executable bodies were intentionally excluded by workflow. Runner hashes are receipts, not locally rehashed ELF evidence.",
+    "missing_exact": [
+      "parent/driver",
+      "parent/startup",
+      "parent/recovery",
+      "parent/server",
+      "candidate/driver",
+      "candidate/startup",
+      "candidate/recovery",
+      "candidate/server"
+    ],
+    "present_files_rehashed": 2193,
+    "uncompressed_bytes": 55173057
+  },
+  "performance_audit": "Delegated to root; no paired performance recomputation in this report",
+  "product_candidate": "2afc8ddad56f3693881347242249506f7ea93fef",
+  "product_parent": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+  "provenance": {
+    "GitHub_digest_equals_local_ZIP": true,
+    "artifact_id": 16535332636,
+    "completed_metadata_at": "2026-12-11T15:15:00Z",
+    "github_metadata_sha256": "ac0b36594a7674090be6ae7fd889e8aaeabc9891124a4c96a41319dd23e1766c",
+    "head_sha": "cfff886bddb968a43f16c17a8ed3d1561f067fd5",
+    "retrieved_at_utc": "2026-12-11 15:38:30 UTC",
+    "run_attempt": 1,
+    "run_id": 48806421592,
+    "started_at": "2026-12-11T14:48:48Z"
+  },
+  "recovery": {
+    "TCP_normal_server_closes": 24,
+    "cache_loss_reload_and_second_reopen_verified_flows": 16,
+    "driver_invocations": 32,
+    "embedded_two_reopen_flows": 8,
+    "flows": 16,
+    "journal_events": 2148,
+    "normal_shutdown_requests_verified": 24,
+    "phase_commands": 752,
+    "raw_TCP_chunks_verified": 412,
+    "raw_public_requests_verified": 788,
+    "scope": "normal close/reopen only; no process-abort or physical power-loss claim",
+    "specific_read_only_rejection_verified_flows": 16,
+    "transport_commands": 36,
+    "write_prefix_error_verified_flows": 16
+  },
+  "schema": "pr158.evalsha-source-build-recovery-independent.v1",
+  "source": {
+    "all_product_payloads_downloaded_for_second_manifest_check": false,
+    "changed_numstat": [
+      "8\t5\tcrates/nazo-state-server/src/script.rs",
+      "2\t2\tdocs/convergence/source-manifest.json"
+    ],
+    "common_files_compared_to_Git": 14,
+    "generated_sources_compared_to_literal_frozen_builder": 3,
+    "saved_patch_equal_to_Git": true
+  },
+  "study_commit": "cfff886bddb968a43f16c17a8ed3d1561f067fd5",
+  "valid": true,
+  "workflow_controls": {
+    "controls_passed": 24,
+    "original_evidence_control_sha256": "05c5f2893b983777a3e25c0f437f4cdab5f4a91e0c400f58e3d35784e53b3f1f",
+    "original_source_control_sha256": "83c9a6b561af23bc1bd62f1eaeb995799ff914fb261d0ae56f9fd929cc27b433",
+    "source_manifest_files": 2453,
+    "workflow_sha256": "b51c4650b17bbd84c77b07989bfab69ebd43fb1e6a9fcbbc9d21370bb89ca381"
+  },
+  "workflow_run": 48806421592
+}
