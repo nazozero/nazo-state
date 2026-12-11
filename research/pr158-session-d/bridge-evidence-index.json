@@ -1,0 +1,73 @@
+{
+  "artifacts": {
+    "arguments": {
+      "artifact_id": 16521121589,
+      "bytes": 12618846,
+      "original_filename": "bridge-arguments.zip",
+      "parts": [
+        {
+          "bytes": 5242880,
+          "path": "evidence/bridge-arguments.zip.part01",
+          "sha256": "9853b988f278991e0eeab20a903432a94234954f5c54849056db11f29955fbfd"
+        },
+        {
+          "bytes": 5242880,
+          "path": "evidence/bridge-arguments.zip.part02",
+          "sha256": "cda4ec255fee7530b988b9efb4abbe3549925c3e99d613e786573c199702d2ba"
+        },
+        {
+          "bytes": 2133086,
+          "path": "evidence/bridge-arguments.zip.part03",
+          "sha256": "4b3a805ba9bb80e4b2fa7093d19b9dc054b5365be71620910f5af5c5faa4f361"
+        }
+      ],
+      "sha256": "3fc1632ef3cd43a38b4ef89813a811be8d1b7579f2d2448ba5ce213d88c916c4"
+    },
+    "metadata": {
+      "artifact_id": 16521096258,
+      "bytes": 16193959,
+      "original_filename": "bridge-metadata.zip",
+      "parts": [
+        {
+          "bytes": 5242880,
+          "path": "evidence/bridge-metadata.zip.part01",
+          "sha256": "c9e95f55baa653eaa94098c08f4aacb3ee12b5ea51497282e9b7cde68dc6201c"
+        },
+        {
+          "bytes": 5242880,
+          "path": "evidence/bridge-metadata.zip.part02",
+          "sha256": "0bc966d11eee0f60d95c0cc35b6957e1a58658cf3f45c4dad1ccd5c19eecac45"
+        },
+        {
+          "bytes": 5242880,
+          "path": "evidence/bridge-metadata.zip.part03",
+          "sha256": "3f9c6fd5b2492d290dcb5b5e792849fb8f056fa6bb80c385bac42d8e3173613f"
+        },
+        {
+          "bytes": 465319,
+          "path": "evidence/bridge-metadata.zip.part04",
+          "sha256": "025feb0d7055c54aeff5c7a2ff829b419c5cc74b5446b9c7e226f1dfee27eb49"
+        }
+      ],
+      "sha256": "2cb519eb86a9c3755734377e09b71ca498aa51f69ba7e90166a3b4b7871091a9"
+    }
+  },
+  "audits": {
+    "bytes": 1083360,
+    "members": 23,
+    "path": "evidence/bridge-audits.tar.xz",
+    "sha256": "96c89a27b3a635f16fc363c104d25225921330bc9a9824f6af146fbd29ac5b19",
+    "uncompressed_bytes": 15272517,
+    "verified_all_members": true
+  },
+  "limits": [
+    "Original ZIP containers are preserved byte for byte, including all first analyzer outputs and all failed AA observations.",
+    "Six performance ELFs in each study were deliberately not uploaded; hashes remain runner records, not locally rehashed ELF bytes.",
+    "A later common argument oracle revision is a separate correctness gate, not a performance rerun."
+  ],
+  "measurement_head": "74644443e79e3129766936d0fdda37b90455fe1e",
+  "run": 48776731625,
+  "schema": "pr158.session-d.bridge-evidence.v2",
+  "transport": "Each original GitHub ZIP is divided into ordered pieces of at most 5 MiB; concatenate the listed parts without any recompression. Original bytes, artifact IDs and SHA256 remain unchanged.",
+  "updated_utc": "2026-12-11T12:49:56.476540+00:00"
+}

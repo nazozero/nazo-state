@@ -7129,6 +7129,18 @@
       "bytes": 20005,
       "sha256": "acb9675fb62f65514d5938d07d2821cf26004d8cbe2a49477a5f7dfb28c93ce1"
     },
+    "research/pr158-session-d/assemble_bridge_evidence.py": {
+      "bytes": 2243,
+      "sha256": "f26ceb441975e751c23a9ea779903748be60fe1648fccb42bbb6f04deffcd4dd"
+    },
+    "research/pr158-session-d/bridge-evidence-index.json": {
+      "bytes": 2903,
+      "sha256": "3eae89b481cb0b09774d49a7aced7f5f2ce5e144636df76e2d2aba4ff903d44a"
+    },
+    "research/pr158-session-d/bridge-results-20261211.md": {
+      "bytes": 14873,
+      "sha256": "baac976e5692d75a2407f48af2e23ec99e3bddc85bf79c3b9e696d2ef59694f6"
+    },
     "research/pr158-session-d/ci-receipt.json": {
       "bytes": 43710,
       "sha256": "cfefc8d058833e1323663f7deba9d76793e112af713bf625db0b4dbe0531778c"
@@ -7152,6 +7164,38 @@
     "research/pr158-session-d/evidence/bootstrap.tar.xz": {
       "bytes": 3624940,
       "sha256": "32e2f36cee618cbafd1ec05d856ac6988b5c3ba9dde69db1dfd651dcef9dcdff"
+    },
+    "research/pr158-session-d/evidence/bridge-arguments.zip.part01": {
+      "bytes": 5242880,
+      "sha256": "9853b988f278991e0eeab20a903432a94234954f5c54849056db11f29955fbfd"
+    },
+    "research/pr158-session-d/evidence/bridge-arguments.zip.part02": {
+      "bytes": 5242880,
+      "sha256": "cda4ec255fee7530b988b9efb4abbe3549925c3e99d613e786573c199702d2ba"
+    },
+    "research/pr158-session-d/evidence/bridge-arguments.zip.part03": {
+      "bytes": 2133086,
+      "sha256": "4b3a805ba9bb80e4b2fa7093d19b9dc054b5365be71620910f5af5c5faa4f361"
+    },
+    "research/pr158-session-d/evidence/bridge-audits.tar.xz": {
+      "bytes": 1083360,
+      "sha256": "96c89a27b3a635f16fc363c104d25225921330bc9a9824f6af146fbd29ac5b19"
+    },
+    "research/pr158-session-d/evidence/bridge-metadata.zip.part01": {
+      "bytes": 5242880,
+      "sha256": "c9e95f55baa653eaa94098c08f4aacb3ee12b5ea51497282e9b7cde68dc6201c"
+    },
+    "research/pr158-session-d/evidence/bridge-metadata.zip.part02": {
+      "bytes": 5242880,
+      "sha256": "0bc966d11eee0f60d95c0cc35b6957e1a58658cf3f45c4dad1ccd5c19eecac45"
+    },
+    "research/pr158-session-d/evidence/bridge-metadata.zip.part03": {
+      "bytes": 5242880,
+      "sha256": "3f9c6fd5b2492d290dcb5b5e792849fb8f056fa6bb80c385bac42d8e3173613f"
+    },
+    "research/pr158-session-d/evidence/bridge-metadata.zip.part04": {
+      "bytes": 465319,
+      "sha256": "025feb0d7055c54aeff5c7a2ff829b419c5cc74b5446b9c7e226f1dfee27eb49"
     },
     "research/pr158-session-d/evidence/continuation-audit.tar.xz": {
       "bytes": 218324,
@@ -7198,8 +7242,8 @@
       "sha256": "d2e263e3bae0c5b3ae5cd50f9fba1534bd96999c7c5fa1cc8f95c7bc3b69b656"
     },
     "research/pr158-session-d/results-20261211.md": {
-      "bytes": 13215,
-      "sha256": "79a569056382c7ba629db343a9930e4e0e40eda516b88cb3bb607390e756e92b"
+      "bytes": 13639,
+      "sha256": "2a9da4acb022977888d69f9a5d861e4f0eab8ea44361851f3d3b8b0d341bf49b"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
