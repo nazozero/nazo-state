@@ -777,6 +777,30 @@ impl Table {
         self.short.reclaim_idle()
     }
 
+    #[cfg(feature = "search")]
+    pub(super) fn replace_unindexed(
+        &mut self,
+        hasher: &RandomState,
+        hash: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Vec<u8>> {
+        if self.heap.access.is_none() && self.signals.is_empty() && !self.watches.has_listeners() {
+            return self.upsert_inner(hasher, hash, key, value, None);
+        }
+        // Keep observation and notification-before-mutation ordering whenever
+        // an access counter, expiry signal, watcher or observer is active.
+        self.update(
+            hasher,
+            hash,
+            key,
+            |_, _| (Change::set(value), ()),
+            Heap::replace_value,
+            Self::put,
+        )
+        .2
+    }
+
     pub(super) fn update<R, V: AsRef<[u8]>>(
         &mut self,
         hash: &RandomState,
