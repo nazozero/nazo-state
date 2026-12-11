@@ -152,6 +152,19 @@ impl Running {
         self.1.lock().unwrap().load_deadline = None;
         self.0.store(3, std::sync::atomic::Ordering::Release);
     }
+    fn release_function_details(&self) {
+        // The library keeps its VM and Lua upvalues between calls. Retire only
+        // this completed invocation's host-side diagnostic owners.
+        let retired = {
+            let mut details = self.1.lock().unwrap();
+            (
+                std::mem::take(&mut details.command),
+                std::mem::take(&mut details.name),
+                details.admission.take(),
+            )
+        };
+        drop(retired);
+    }
 }
 impl Scripts {
     pub(crate) fn shutdown(&self) {
@@ -218,6 +231,11 @@ impl Scripts {
                 return true;
             }
             let details = running.1.lock().unwrap();
+            // Completion can retire the command after the first phase check.
+            // A snapshot must either own the live details or skip that run.
+            if running.0.load(std::sync::atomic::Ordering::Acquire) == 3 {
+                continue;
+            }
             library::header(out, v, 2);
             bulk(out, Some(b"running_script"));
             library::header(out, v, 3);
@@ -633,6 +651,9 @@ impl Prepared {
             );
             drop(running);
             let stopped = vm.running.0.swap(3, std::sync::atomic::Ordering::AcqRel);
+            if function {
+                vm.running.release_function_details();
+            }
             if stopped == 2 {
                 match result {
                     Err(error)
