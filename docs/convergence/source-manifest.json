@@ -9198,8 +9198,20 @@
       "sha256": "9e6147f28af6224b5e44db549bf092a1fd42aa3078ebf6a9d41afa8556689e29"
     },
     "src/native/hyperloglog.rs": {
-      "bytes": 12957,
-      "sha256": "2116393c4d98a532afe081fade9fc3f59f5179b92fac5a01f04aae41f672c8ee"
+      "bytes": 12426,
+      "sha256": "bf94f9b8898daee9649d07682854c633f0bda83603ef02efc91416695db294b9"
+    },
+    "src/native/hyperloglog/count.rs": {
+      "bytes": 6965,
+      "sha256": "3cf55851756dd67827e88bc3d716452fcc1a5b1867c92e58bc3b5b744c0c38de"
+    },
+    "src/native/hyperloglog/tests.rs": {
+      "bytes": 18497,
+      "sha256": "b05d51fbdaed6654b09b913ed2f745c660c42e24b22b62269c6a7ad7c3c02d53"
+    },
+    "src/native/hyperloglog/tests/parent_3207.rs": {
+      "bytes": 6271,
+      "sha256": "386962216273176db34db712dfaf68f160dde7e1bb005e8a98af2f8567c20507"
     },
     "src/native/increment.rs": {
       "bytes": 7359,
