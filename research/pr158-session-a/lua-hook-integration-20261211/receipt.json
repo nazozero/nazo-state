@@ -1,0 +1,29 @@
+{
+  "timestamp_utc": "2026-12-11T12:09:36.455932+00:00",
+  "first_parent": "7aa1006c1c60f911cd13991a335a3922bc1f7a5b",
+  "second_parent": "f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d",
+  "source_files": [
+    {
+      "path": "crates/nazo-lua-vm/src/debug.rs",
+      "sha256": "a173d701b32e62513a85852785d502968ac18c8be0aa498878e4b086adcbd37c",
+      "source_blob": "d8a10562a1099ab6006515eff18506d652db9156"
+    },
+    {
+      "path": "crates/nazo-lua-vm/src/state.rs",
+      "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee",
+      "source_blob": "dd6b14d7ccc199e55bfaaf979e1851ce9ac71663"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/lua_trace_hooks.rs",
+      "sha256": "6090669780e9af9778dce74f1d0b38dd98b123fbf5ecd5fc887144cceee2b311",
+      "source_blob": "85711c90bf89f098581d77ccce845d1ef982fc4f"
+    }
+  ],
+  "source_run": 48766764851,
+  "source_artifact_sha256": "e3eecac34efb9905910442ab48e0c6b2dcf9e9bf52a0f015c29b52046b5f0e64",
+  "observations": 192,
+  "histogram_items": 413003,
+  "source_correctness_run": 48752824376,
+  "composed_runtime_validation": "pending",
+  "global_performance_acceptance": false
+}

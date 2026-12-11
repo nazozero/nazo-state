@@ -474,8 +474,8 @@
       "sha256": "6b37ef2397763e8ab2e3262226ef7fdcb9d6a504aa698314f2b30aeb3de6f0e7"
     },
     "crates/nazo-lua-vm/src/debug.rs": {
-      "bytes": 73184,
-      "sha256": "c3b30febc4f790e5b081e7ffdafafa9051e057d9799445eecac0dd18ceb4651c"
+      "bytes": 74058,
+      "sha256": "a173d701b32e62513a85852785d502968ac18c8be0aa498878e4b086adcbd37c"
     },
     "crates/nazo-lua-vm/src/do_.rs": {
       "bytes": 61688,
@@ -502,8 +502,8 @@
       "sha256": "0773fce4b4b545e906f37d6fbdfb11ad8da086170b7605c1cdcb615300e2fab9"
     },
     "crates/nazo-lua-vm/src/state.rs": {
-      "bytes": 327918,
-      "sha256": "2a043a69afd5f81f9a1d0702a1bd422c09730331a6e2b0a4229c60838712e265"
+      "bytes": 327932,
+      "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee"
     },
     "crates/nazo-lua-vm/src/string.rs": {
       "bytes": 1843,
@@ -1484,6 +1484,10 @@
     "crates/nazo-state-server/tests/lua_runtime.rs": {
       "bytes": 5469,
       "sha256": "c88c10f8a767eb4638f73125f568050ff93f148a92aaff82c9ff931b1be21ed6"
+    },
+    "crates/nazo-state-server/tests/lua_trace_hooks.rs": {
+      "bytes": 6332,
+      "sha256": "6090669780e9af9778dce74f1d0b38dd98b123fbf5ecd5fc887144cceee2b311"
     },
     "crates/nazo-state-server/tests/protocol/catalog_family.rs": {
       "bytes": 4372,
@@ -7252,6 +7256,22 @@
     "research/pr158-session-a/lua-acceptance-20261211/receipt.json": {
       "bytes": 836,
       "sha256": "472d1ffd9031c3bdb99e68ae2165e89b0845575dc151a065cc5002482b715a00"
+    },
+    "research/pr158-session-a/lua-hook-integration-20261211/README.md": {
+      "bytes": 3815,
+      "sha256": "5fe14e5e885a5103dbd4f917c46b4118775ace21d1fcb7521a12696fe19d0193"
+    },
+    "research/pr158-session-a/lua-hook-integration-20261211/receipt.json": {
+      "bytes": 1159,
+      "sha256": "0cdbbf43df4a39b0ae8c62606e5b81b50f90e087b14fdab5112345d23e984468"
+    },
+    "research/pr158-session-a/lua-hook-integration-20261211/recompute_hook.py": {
+      "bytes": 7419,
+      "sha256": "a13f6156a4c044aa1f632995fb81f54d63a7e080a9573a6aa7f97e7e3ecf030a"
+    },
+    "research/pr158-session-a/lua-hook-integration-20261211/recomputed.json.gz": {
+      "bytes": 50872,
+      "sha256": "a8f843e4d3e0ed62bb165e4a98a72f2f654c9a55a43e7646f4861226335fb287"
     },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,
