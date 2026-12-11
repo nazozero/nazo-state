@@ -2,6 +2,9 @@ name: Engine and inline service correctness
 
 on:
   push:
+    # This isolated harness branch tests exact product commits in its own workflow.
+    # The product candidate keeps the unchanged complete ordinary CI gate.
+    branches-ignore: [research/pr158-session-g-ts-bind-study-20261211]
   pull_request:
   workflow_dispatch:
 

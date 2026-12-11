@@ -1,0 +1,41 @@
+name: Session G private TS binding exact lifecycle and resource gate
+on:
+  push:
+    branches: [research/pr158-session-g-ts-bind-study-20261211]
+permissions:
+  contents: read
+concurrency:
+  group: session-g-ts-bind-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ts-bind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [timeseries-only, full-service]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check original study source identity
+        run: python3 tools/source_manifest.py check
+      - name: Compile both exact arms with the default release profile and run isolated tests
+        run: >-
+          python3 research/pr158-session-g/ts-bind-study-20261211/study.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-ts-bind-${{ matrix.profile }}"
+          --profile "${{ matrix.profile }}"
+      - name: Keep original failures, raw tests, source proofs, actual rustc argv and ELF bodies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-ts-bind-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-session-g-ts-bind-${{ matrix.profile }}
+          if-no-files-found: error
+          retention-days: 30

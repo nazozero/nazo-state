@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15437,
+      "sha256": "3f618c717749db7ed8c7330ffdb466e8ee4bccfc780a0763b0599216ba6a68e7"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -36,6 +36,10 @@
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
+    },
+    ".github/workflows/session-g-ts-bind-study.yml": {
+      "bytes": 1510,
+      "sha256": "f8301444f12076ff420e40aed94f36f52d0c535c2bbd916a4f9a4dcc9929f179"
     },
     ".gitignore": {
       "bytes": 122,
@@ -8092,6 +8096,18 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/README.md": {
+      "bytes": 4268,
+      "sha256": "eefcbc973af5639762113c6d8080239501020a663d9e96848a468c545ea7379c"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/rustc_receipt.py": {
+      "bytes": 926,
+      "sha256": "4f5599753e0b63fd8d35a176170fe764392a387ca87867057e7369abc23fa610"
+    },
+    "research/pr158-session-g/ts-bind-study-20261211/study.py": {
+      "bytes": 17392,
+      "sha256": "8d8459c549a4074b90c740a172fa70a5ff813b146f15854455a242e7ba5c512b"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
