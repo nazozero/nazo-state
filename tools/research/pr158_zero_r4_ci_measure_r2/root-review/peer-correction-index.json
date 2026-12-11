@@ -1,0 +1,47 @@
+{
+  "schema": "pr158-zero-r4-new-r2-preparation-pairs-correction-r1",
+  "parent_packet_blob": "c48b3f0a87aacf06c6abb7e96b6dd0c6d6b5ac9d",
+  "status": "source-only correction, root independent review and actual preparation still required",
+  "complete_measurement_kit": false,
+  "files": {
+    "prepare.py": {
+      "blob": "aea5f6c19e388ed66082f13f7378758b7e7e8e86",
+      "bytes": 25993,
+      "sha256": "79af7f4f49acc951ea680c6ad07b5f75df570a8ffd96537d6c3a67cf622b9cec"
+    },
+    "source-lock.json": {
+      "blob": "07adbc5a4a2881f02d28f379dff7134ce6709b04",
+      "bytes": 18779,
+      "sha256": "34e3ff2f0c01e564ea3ae92a28b12b9685f68d87922490eb6e7c58ce338ca814"
+    },
+    "PLAN.md": {
+      "blob": "0410419c186d88b95711ba1f0ea68d6070a748b5",
+      "bytes": 7653,
+      "sha256": "e9094177d1c46061bc4a08dd6da3f09224ea33b3f57fa4fc2e3a03dba75ff2e4"
+    },
+    "independent-peer-and-correction-proof.json": {
+      "blob": "1ca9a779909a5c10f5b3feb90d93866d95cdf3f4",
+      "bytes": 12918,
+      "sha256": "864ec9bd1849e23ba9a61b803f640cfedf47f371ec121e377c3e124c22f31977"
+    }
+  },
+  "unchanged_runtime_overlays": {
+    "ci-measure.py": {
+      "blob": "bb79bfca8aecbc0f74b7430e6e26c67f7dbdfe31",
+      "bytes": 18173,
+      "sha256": "4d77d1d6b93f61d92c3719abdb582bdf5aa82596639ab24c3a1a5f1745abdad0"
+    },
+    "pr158-zero-r4-measure-r2.yml": {
+      "blob": "66660e73d3c3f4caa1cd672df603db60ad6bc300",
+      "bytes": 3026,
+      "sha256": "fb2b2e7392c8147e224b1b51dc1021eec336f4603668dbe4bc693942e0673dd6"
+    }
+  },
+  "changes": [
+    "Only add original before strings to the existing thirteen target substitutions using the exact fixed generator tuples",
+    "Only update prepare.py LOCK_SHA to the corrected source-lock bytes"
+  ],
+  "mutations": "Unattached UTF-8 source blobs only; no commit, ref, workflow or CI operation",
+  "preparation_executed": false,
+  "product_executions": 0
+}

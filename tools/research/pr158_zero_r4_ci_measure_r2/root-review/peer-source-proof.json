@@ -1,0 +1,339 @@
+{
+  "schema": "pr158-zero-r4-new-r2-independent-source-peer-and-pairs-correction-r1",
+  "scope": "Independent source review of c48b/0bc/a49b and exact prospective runtime inheritance; reviewer then authored the root-requested two-file replacement-pairs correction. This is not an independent approval of the reviewer's own correction.",
+  "original_inputs": {
+    "index": {
+      "blob": "c48b3f0a87aacf06c6abb7e96b6dd0c6d6b5ac9d",
+      "sha256": "65242d48a20d04de8abc94948055013965f4de02d75cb2ee20fd5a727409656c"
+    },
+    "prepare": {
+      "blob": "0bc5109b516f5cdaf3871370c413859b20ef9846",
+      "sha256": "707638a23562b03618036a8c80c620931018d9d2a73e2781714afa831f42be41"
+    },
+    "lock": {
+      "blob": "a49b1b3451da838a2d51fa644d7e1058d827cfff",
+      "sha256": "eaf3194dabe5516c95a0fc6e113d0419df40f568d2167ec0b053d9dba30be720"
+    },
+    "plan": {
+      "blob": "0410419c186d88b95711ba1f0ea68d6070a748b5",
+      "sha256": "e9094177d1c46061bc4a08dd6da3f09224ea33b3f57fa4fc2e3a03dba75ff2e4"
+    }
+  },
+  "finding": {
+    "severity": "source-preparation blocker",
+    "actual_execution": false,
+    "detail": "The original lock stored four lists of target strings; replace_exact iterates each element as (before, after). A long string cannot unpack to two values. Preparation would stop before source generation; no original failure log or measurement result is claimed.",
+    "resolution": "Use the exact thirteen before/after tuples from the fixed successful historical generator; do not remove the preservation/derivation gate."
+  },
+  "correction": {
+    "prepare_blob": "aea5f6c19e388ed66082f13f7378758b7e7e8e86",
+    "prepare_bytes": 25993,
+    "prepare_sha256": "79af7f4f49acc951ea680c6ad07b5f75df570a8ffd96537d6c3a67cf622b9cec",
+    "lock_blob": "07adbc5a4a2881f02d28f379dff7134ce6709b04",
+    "lock_bytes": 18779,
+    "lock_sha256": "34e3ff2f0c01e564ea3ae92a28b12b9685f68d87922490eb6e7c58ce338ca814",
+    "prepare_only_change": "LOCK_SHA constant; inverse substitution returns the complete original 0bc510 text",
+    "lock_only_change": "original_r1_executable_replacements value; restore the old value and whole JSON bytes equal a49b",
+    "target_values_unchanged": true,
+    "generator": {
+      "blob": "cbfb7a7b6c729f07d81827277f1c6327c54b9abb",
+      "sha256": "c78751473817b8ce4eb3cfae4eebe52ffbf61ca333922dce19927f39c9f7ae67",
+      "bytes": 16847
+    },
+    "pairs": {
+      "artifact_import.py": [
+        [
+          "Exact default-CGU1 common/worker-affinity artifacts;",
+          "Exact default-CGU1 common/zero-generation-r4 artifacts;"
+        ],
+        [
+          "pr158-worker-default-artifact-pins-r1",
+          "pr158-zero-r4-default-artifact-pins-r1"
+        ],
+        [
+          "pr158-ci-worker-affinity-default-service-build-r1",
+          "pr158-ci-zero-generation-r4-default-service-build-r1"
+        ]
+      ],
+      "ci-measure.py": [
+        [
+          "exact default-CGU1 worker-affinity R3 pair",
+          "exact default-CGU1 Zero generation R4 pair"
+        ],
+        [
+          "pr158-worker-default-measure-execution-r1",
+          "pr158-zero-r4-default-measure-execution-r1"
+        ],
+        [
+          "f602aeb3 common parent / 80aaf7fc lazy worker with runtime-affinity capture; R3 oracle correction",
+          "5c45bdab common parent / 54b5bb7d Zero generation R4; no Memory::put service-route change"
+        ],
+        [
+          "worker measurement wrapper received signal ",
+          "zero-r4 measurement wrapper received signal "
+        ],
+        [
+          "pr158-worker-measure-r1.yml",
+          "pr158-zero-r4-measure-r1.yml"
+        ],
+        [
+          "'c0': 'worker'",
+          "'c0': 'zero'"
+        ],
+        [
+          "pr158-worker-default-job-plan-r1",
+          "pr158-zero-r4-default-job-plan-r1"
+        ],
+        [
+          "Exact fresh default-CGU1 full-service Worker R3 pair; no Completion, CGU128 or old-D inheritance",
+          "Exact fresh default-CGU1 full-service Zero generation R4 pair; no Memory::put routing, Worker, Completion, LRU or compiled-body candidate stacked"
+        ]
+      ],
+      "lua/run.py": [
+        [
+          "pr158-worker-default-lua-explicit-connection-runner-r1",
+          "pr158-zero-r4-default-lua-explicit-connection-runner-r1"
+        ]
+      ],
+      "verify_lua.py": [
+        [
+          "pr158-worker-default-lua-explicit-connection-runner-r1",
+          "pr158-zero-r4-default-lua-explicit-connection-runner-r1"
+        ]
+      ]
+    },
+    "four_exact_derivations": [
+      {
+        "path": "artifact_import.py",
+        "pairs": 3,
+        "replacement_counts": [
+          1,
+          1,
+          1
+        ],
+        "derived_equals_preserved_overlay": true
+      },
+      {
+        "path": "ci-measure.py",
+        "pairs": 8,
+        "replacement_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "derived_equals_preserved_overlay": true
+      },
+      {
+        "path": "lua/run.py",
+        "pairs": 1,
+        "replacement_counts": [
+          1
+        ],
+        "derived_equals_preserved_overlay": true
+      },
+      {
+        "path": "verify_lua.py",
+        "pairs": 1,
+        "replacement_counts": [
+          1
+        ],
+        "derived_equals_preserved_overlay": true
+      }
+    ],
+    "author_js_attempts": [
+      {
+        "result": "First author-side JS assembly stopped at an unnecessary reference to unavailable structuredClone before any blob upload or helper execution. Removed that unused statement and repeated the full exact comparisons successfully."
+      }
+    ]
+  },
+  "runtime_preservation": {
+    "worker": {
+      "commit": "6ae8cb892183c7caa97c1909ab978b647961c16c",
+      "prefix": "tools/research/pr158_worker_ci_measure_r1",
+      "all_24_fixed_text_files_sha256_verified": true
+    },
+    "original_importer_matches_previously_read_e6e3781c_after_identity_only_substitutions": true,
+    "prospective_ci": {
+      "blob": "bb79bfca8aecbc0f74b7430e6e26c67f7dbdfe31",
+      "sha256": "4d77d1d6b93f61d92c3719abdb582bdf5aa82596639ab24c3a1a5f1745abdad0",
+      "r1_to_r2_only_changes": [
+        "active workflow filename",
+        "execution schema label",
+        "job-plan schema label"
+      ],
+      "derived_text_exact": true
+    },
+    "prospective_workflow": {
+      "blob": "66660e73d3c3f4caa1cd672df603db60ad6bc300",
+      "sha256": "fb2b2e7392c8147e224b1b51dc1021eec336f4603668dbe4bc693942e0673dd6",
+      "json_exact_after_declared_publication_string_mapping": true,
+      "original_fixed_artifact_names_run_paths_unchanged": true,
+      "six_jobs_ubuntu24_timeout90_failfastfalse": true
+    },
+    "actual_normal_builder": {
+      "checked_normal": 14,
+      "checked_provenance": 3,
+      "same": [
+        "compute.lua",
+        "driver.rs",
+        "frozen-originals.json",
+        "library.lua",
+        "panel.json",
+        "read.lua",
+        "run.py",
+        "set_value.lua",
+        "smoke.json",
+        "summary.py",
+        "write_read.lua"
+      ],
+      "changed": [
+        "PLAN.md",
+        "build.py",
+        "common.py"
+      ]
+    },
+    "ordinary_identity": {
+      "complete_map": [
+        "driver.rs",
+        "run.py",
+        "service_launch.py",
+        "summary.py"
+      ],
+      "actual_runner_literal": [
+        "run.py",
+        "summary.py",
+        "service_launch.py"
+      ],
+      "verifier_only_exclusion": "driver.rs",
+      "all_four_hashes_match_actual_immutable_files": true,
+      "prior_R1_omission_not_repeated": true
+    },
+    "ordered_case_rosters": {
+      "lua-memory": {
+        "cells": 180,
+        "cases": 20,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      },
+      "lua-sync": {
+        "cells": 180,
+        "cases": 20,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      },
+      "lua-write": {
+        "cells": 180,
+        "cases": 20,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      },
+      "ordinary-memory": {
+        "cells": 297,
+        "cases": 33,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      },
+      "ordinary-sync": {
+        "cells": 270,
+        "cases": 30,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      },
+      "ordinary-write": {
+        "cells": 270,
+        "cases": 30,
+        "blocks": 3,
+        "roles": [
+          "p0",
+          "c0",
+          "p1"
+        ],
+        "original_order_sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8",
+        "random_algorithm_not_executed_here": true
+      }
+    },
+    "random_order_scope": "The original expected-orders bytes and all 1377 case/block/role triples were checked here. Python RNG reconstruction is retained in prepare.py but has not been executed by this reviewer.",
+    "budgets": "case-budgets.json and all cases unchanged; 500ms/minimum1000/60000ms and mode-specific WAL/request limits remain original; no threshold or sample exception added.",
+    "validators": "ordinary validator byte-identical; Lua validator differs from Worker only in the original adapter schema identity. Both still require complete panels/order, per-client histograms, protocol/count/final-state, minimum1000, target duration, raw CPU/RSS/PSS and mode-appropriate reopen. No negative result filtering.",
+    "ownership": "owned_runner.py and service_launch.py byte-identical. Runner owns a fresh group, polls before escalation, only checks absence after reap, and refuses raw hashing/archiving if quiescence is unproven. The preparation script does not execute these modules.",
+    "contrasts": "c0/p0, c0/p1 and exact-parent p1/p0 are retained; negative blocks and cold records are preserved. No performance acceptance follows from source preparation."
+  },
+  "audit_binding": {
+    "body_independently_read_by_this_reviewer": false,
+    "actual_body_identity_provided_by_parent": {
+      "run": 48899969344,
+      "bytes": 956858,
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+    },
+    "scope": "The complete root-pinned multi-group review is copied byte-for-byte, including all three audit groups. Only groups.zero and its two role directories are consumed to construct this Zero-only measurement kit. No shortened/relabelled review is created.",
+    "json_limit_bytes": 8388608,
+    "checks": [
+      "whole review SHA from an explicit required argument",
+      "top/group/two roles complete plus equal closure",
+      "exact source/tree/harness/run/artifact/name and fixed ZIP/tar/two manifest SHA",
+      "all eight small record map keys and every actual file length/SHA",
+      "manifest/controls/CI identities cross-checked again",
+      "actual six ELF body names/hashes/magic and full feature_contract equality",
+      "same-source two wire controls equal; no Native equality requirement",
+      "all audit input bytes reread unchanged before final source pins"
+    ],
+    "eight_small_files": [
+      "acquisition.json",
+      "member-verification.json",
+      "archive.json",
+      "ci-execution.json",
+      "manifest.json",
+      "controls-manifest.json",
+      "normal-build.json",
+      "normal-rustc-contract.json"
+    ],
+    "importer_remains_required_at_measurement": true,
+    "no_old_receipt_recovery_claim": true
+  },
+  "source_only_checks": {
+    "public_Git_and_blob_reads": true,
+    "JavaScript_string_JSON_SHA_checks": true,
+    "Python_AST_executed": false,
+    "prepare_executed": false,
+    "source_module_imports": 0,
+    "product_executions": 0,
+    "compiler_executions": 0,
+    "remote_commit_ref_or_CI_changes": 0
+  },
+  "conclusion": "One deterministic preparation contract mismatch found and narrowly corrected. No additional static blocker found in the inspected binding/runtime-preservation scope. Root must independently review the two-file correction and execute actual source preparation/AST/order gates before any prospective measurement publication."
+}

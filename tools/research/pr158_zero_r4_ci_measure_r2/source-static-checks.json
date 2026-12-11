@@ -1,0 +1,104 @@
+{
+  "benchmark_runs": 0,
+  "cargo_runs": 0,
+  "ci_identity_only_replacements": [
+    [
+      "pr158-zero-r4-measure-r1.yml",
+      "pr158-zero-r4-measure-r2.yml"
+    ],
+    [
+      "pr158-zero-r4-default-measure-execution-r1",
+      "pr158-zero-r4-default-measure-execution-r2"
+    ],
+    [
+      "pr158-zero-r4-default-job-plan-r1",
+      "pr158-zero-r4-default-job-plan-r2"
+    ]
+  ],
+  "ordinary_identity": {
+    "complete_keys": [
+      "driver.rs",
+      "run.py",
+      "service_launch.py",
+      "summary.py"
+    ],
+    "runner_output_keys": [
+      "run.py",
+      "summary.py",
+      "service_launch.py"
+    ],
+    "verifier_exclusion": [
+      "driver.rs"
+    ]
+  },
+  "original_1377_orders_recomputed": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "original_builder_unchanged_11": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "original_worker_byte_identical": [
+    "case-budgets.json",
+    "cases/lua-memory.json",
+    "cases/lua-sync.json",
+    "cases/lua-write.json",
+    "expected-orders.json",
+    "frozen-original/bounded_rustc.sh",
+    "frozen-original/build.py",
+    "frozen-original/driver.rs",
+    "frozen-original/run.py",
+    "frozen-original/summary.py",
+    "lua/service_launch.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/service_launch.py",
+    "ordinary/summary.py",
+    "owned_runner.py",
+    "verify_ordinary.py"
+  ],
+  "parsed_without_import": [
+    "artifact_import.py",
+    "builder/build.py",
+    "builder/common.py",
+    "builder/run.py",
+    "builder/summary.py",
+    "builder-provenance/ci-build.py",
+    "ci-measure.py",
+    "frozen-original/build.py",
+    "frozen-original/run.py",
+    "frozen-original/summary.py",
+    "lua/run.py",
+    "lua/service_launch.py",
+    "ordinary/run.py",
+    "ordinary/service_launch.py",
+    "ordinary/summary.py",
+    "owned_runner.py",
+    "preparation/prepare.py",
+    "verify_lua.py",
+    "verify_ordinary.py"
+  ],
+  "preserved_R1_overlay_byte_identical": [
+    "artifact_import.py",
+    "lua/run.py",
+    "verify_lua.py",
+    "measurement-sources.json"
+  ],
+  "product_runs": 0,
+  "schema": "pr158-zero-r4-new-recovery-static-checks-r2",
+  "source_module_imports": 0
+}

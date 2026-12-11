@@ -1,0 +1,49 @@
+{
+  "measured_samples": 0,
+  "new_normal_audit": {
+    "actual_readonly_audit_complete": true,
+    "bytes": 956858,
+    "native_ELF_equal": false,
+    "original_r1_receipts_reused": false,
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+  },
+  "original_r1_exact_full_reconstruction_claim": false,
+  "original_r1_output_anchors": {
+    "artifact-pins.json": {
+      "bytes": 1177,
+      "sha256": "64dbfdbb70e5ac54999513f26647ae525c20dad690b1aa00aa0ca3287bd3b88c"
+    },
+    "artifact_import.py": {
+      "bytes": 19962,
+      "sha256": "68e50c4a2d8a485558a4c6230dd38513ae2bbc9119fb391682bf3f5eb093608c"
+    },
+    "ci-measure.py": {
+      "bytes": 18173,
+      "sha256": "ef498ef3e7609a1e1e91a29ca740b19e7d52b54326ba59bd71358c4b16d251db"
+    },
+    "pr158-zero-r4-measure-r1.yml": {
+      "bytes": 3026,
+      "sha256": "7b8c12e3a9e45dcd79558c924c6016cbaef31978412d5c28c41007a7243f276b"
+    },
+    "source-pins.json": {
+      "bytes": 8018,
+      "sha256": "cb6130e1510cfc982dc26758cd2e2a8f284623f8e3d6316fde2bd9723f71f65a"
+    },
+    "source-receipt.json": {
+      "bytes": 11707,
+      "sha256": "2c7122ab63002bede41375670012e3b5e7fe52924696d0d1c3d90d8f93c2fc11"
+    }
+  },
+  "original_r1_publication_entries": 63,
+  "original_r1_unrecoverable_local_metadata": [
+    "recovery/zero-r4-default-pair-root-review-r1.json",
+    "recovery/zero-r4-default-parent-artifact-r1/acquisition.json",
+    "recovery/zero-r4-default-parent-artifact-r1/member-verification.json",
+    "recovery/zero-r4-default-candidate-artifact-r1/acquisition.json",
+    "recovery/zero-r4-default-candidate-artifact-r1/member-verification.json",
+    "recovery/zero-generation-r4-service-build-r1/remote-publication.json"
+  ],
+  "runtime_scope": "Only ci identity labels and workflow publication names change from recovered R1. Runtime importer and validators are not weakened or replaced.",
+  "schema": "pr158-zero-r4-new-recovery-boundary-r2",
+  "source_recovery_only": true
+}

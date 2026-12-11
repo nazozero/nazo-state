@@ -1,0 +1,68 @@
+{
+  "parent": {
+    "archive_role": "parent",
+    "artifact": "pr158-o3-zero-generation-r4-e08-default-parent-48886256527",
+    "builder_kind": "single-normal-cargo-zero-generation-r4-e08-default-r1",
+    "ci_wrapper_sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6",
+    "harness": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48886256527,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "5c45bdab9931321fef099f0af18342bec340ef7e",
+    "tree": "ea1fa3cfc60d50844a956451141a7289bff35eb6"
+  },
+  "zero": {
+    "archive_role": "zero",
+    "artifact": "pr158-o3-zero-generation-r4-e08-default-zero-48886256527",
+    "builder_kind": "single-normal-cargo-zero-generation-r4-e08-default-r1",
+    "ci_wrapper_sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6",
+    "harness": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48886256527,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+    "tree": "80978c44f9529f06a90d868f7e4f6b61e504dde6"
+  }
+}

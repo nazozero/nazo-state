@@ -1,0 +1,51 @@
+{
+  "schema": "pr158-root-zero-r4-new-measurement-r2-publication-review",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "product_code_unchanged_by_this_helper": true,
+  "normal_audit": {
+    "helper": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+    "run": 48899969344,
+    "job": 150388185581,
+    "review": {
+      "bytes": 956858,
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+    },
+    "complete": true
+  },
+  "actual_source_preparation": {
+    "helper": "4584fe00f820b021902bfeba991237d215083578",
+    "run": 48901245286,
+    "job": 150392542332,
+    "artifact": 16584466725,
+    "artifact_sha256": "7758c070537fc6d26016943868019c4555b182b976cf3ac80d98a220ff1b1ba1",
+    "complete": true,
+    "source_receipt": {
+      "bytes": 10462,
+      "sha256": "c3d126a9cc0b3a82cc3dc03852f2f729c442accd4bb3cbf31d7dc895095b9abd"
+    },
+    "source_pins": {
+      "bytes": 8914,
+      "sha256": "933b104bf726a80115dc8e3683fcae262de2b2789c07e2e6372f0aa27d74a4d7"
+    },
+    "publication": {
+      "bytes": 18016,
+      "sha256": "2fcc920ecc810ead6de178d7e0b897fe52aebee714a2b3c64ac1562027204616"
+    },
+    "export_files": 69,
+    "export_bytes": 4074805,
+    "all_exported_files_reconstructed_and_sha256_verified": true,
+    "git_log_transport": "Only GitHub UTC line prefixes, including chunk-boundary BOMs, removed. Base64 parts checked in exact order; all 69 reconstructed UTF-8 body lengths and SHA256 verified. Original source bytes unchanged.",
+    "actual_python_ast_and_1377_rng_order_checks": true
+  },
+  "independent_peer": {
+    "bytes": 12918,
+    "sha256": "864ec9bd1849e23ba9a61b803f640cfedf47f371ec121e377c3e124c22f31977"
+  },
+  "review": "Root read the full preparer, minimal 13 replacement-pair correction, generated CI coordinator, full importer, owned supervision and connection launcher. Verified exact runtime/workload inheritance through preserved source pins; peer independently checked original sources, both validators, four ordinary identities, all six case/order rosters and cleanup. Corrected preparer subsequently ran successfully without any product/build/measurement. Eight actual normal-audit records per Zero role are retained, while original runtime importer is still mandatory. No generated runtime source, case, cap, seed, order, process accounting, durability or P99 predicate was changed during root publication.",
+  "authorization": "Publish existing authorized PR158 research experiment on its own helper branch. Six independent frozen panels, no product build in measurement jobs; original artifacts reused. No new PR, merge, production ref movement or external message.",
+  "performance_status": "1377 measurements are prospective. Existing Zero R4 Native gains and adverse active-Search HASH50 remain separate; this source preparation does not accept the candidate or close the global regression task.",
+  "main_and_pr_freshly_observed": {
+    "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "pr": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+  }
+}

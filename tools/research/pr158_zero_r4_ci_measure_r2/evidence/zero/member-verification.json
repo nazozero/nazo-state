@@ -1,0 +1,360 @@
+{
+  "all_tar_bodies_read": true,
+  "all_zip_bodies_read": true,
+  "complete": true,
+  "elf_members": 6,
+  "gzip_crc_verified": true,
+  "inner": [
+    {
+      "bytes": 727840,
+      "kind": "evidence",
+      "magic_hex": "7b227061",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/cargo-metadata.json",
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/cargo-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 37,
+      "kind": "evidence",
+      "magic_hex": "63617267",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/cargo-version.stdout",
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    {
+      "bytes": 254444528,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/commands-driver",
+      "sha256": "76efe3be6105d589200887075018eae8b7bff3520154d5cfc74497a3fda3d114"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/commands-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/commands-driver.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 254482776,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/control-commands-driver",
+      "sha256": "4da7e7484f842880bcaaed3c5bde43ca625db141ecdb7849fe8f1df5037197e1"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-commands-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-commands-driver.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 51138104,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/control-native-driver",
+      "sha256": "d097f7ea58571fc01a33538f55e59d9e2647cf4eca6eb91c27fcabc4eb37a2a0"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-native-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-native-driver.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2639368,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/control-wire-driver",
+      "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-wire-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/control-wire-driver.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 356123,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/controls-manifest.json",
+      "sha256": "aa3c84a30d7f6b051a6bdffb2f558992ceca3a34753d8b1e981217b64f0e2494"
+    },
+    {
+      "bytes": 69792,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/execution.json",
+      "sha256": "2f3e65e4147369c9eff60b900e8a12144ab357923a1fb9ba1ccc953deafb80af"
+    },
+    {
+      "bytes": 5075,
+      "kind": "evidence",
+      "magic_hex": "7761726e",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/local-preclean.stderr",
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/local-preclean.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 473020,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/manifest.json",
+      "sha256": "0860b221de61e92e7ade7a370cbb5f30516f576f2f291386322c7a1deea9f5f7"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/metadata.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 317203,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/normal-build.json",
+      "sha256": "2ded6960f7c488955eba99c2f335f6708020bc5900a2105cb198aab8844022f1"
+    },
+    {
+      "bytes": 58177,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/normal-rustc-contract.json",
+      "sha256": "af506a82f7dbf73f43a42a87be3b1446a4a4f69550de2619529e02d826b2152b"
+    },
+    {
+      "bytes": 162905,
+      "kind": "evidence",
+      "magic_hex": "7b227265",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/normal.jsonl",
+      "sha256": "1a3ce195cafb9772add1c0fd1ed79954414b58afbb27a6954bc277246bc49aaf"
+    },
+    {
+      "bytes": 1186786,
+      "kind": "evidence",
+      "magic_hex": "20202043",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/normal.stderr",
+      "sha256": "19dde4d6840aaab42c451d39f6dbd36242b8522ceeed3161d83aac7135825538"
+    },
+    {
+      "bytes": 5862,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/preclean.json",
+      "sha256": "1e47d2868f896aad8f35517472a7ff39aad16805f01f7dc24d68263a0668d1b9"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/rustc-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 198,
+      "kind": "evidence",
+      "magic_hex": "72757374",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/rustc-version.stdout",
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    {
+      "bytes": 355567112,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/server",
+      "sha256": "728bdf3e9c52d6d6b9897e2833e16a3730ea0195cb9d9698a7c6680170d4616b"
+    },
+    {
+      "bytes": 2640984,
+      "kind": "ELF",
+      "magic_hex": "7f454c46",
+      "materialized": false,
+      "mode": 493,
+      "path": "zero/build/wire-driver",
+      "sha256": "abe9ec442e3811c2f9fce02e29b051f3bb43be811c79d2e14bcea7343d62ae5e"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/wire-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build/wire-driver.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "kind": "evidence",
+      "magic_hex": "",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build-driver.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 74,
+      "kind": "evidence",
+      "magic_hex": "2f686f6d",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/build-driver.stdout",
+      "sha256": "c36e24d83fea1f707dd3972685942a3f428c49bbeb058e6b3f3fcf42eaec33c4"
+    },
+    {
+      "bytes": 6344,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/ci-execution.json",
+      "sha256": "e4b6082ec2f9d570804d65ab00cfc12ab12b8ffa031fd63f047570cc3f181ae6"
+    },
+    {
+      "bytes": 5697,
+      "kind": "evidence",
+      "magic_hex": "7b0a2020",
+      "materialized": true,
+      "mode": 420,
+      "path": "zero/inventory.json",
+      "sha256": "30bf14ba788e6c572b430b99f811d0bfafb79d4158b9c041a33156a32fa2ff56"
+    }
+  ],
+  "materialized_inner_bytes": 3375133,
+  "outer": [
+    {
+      "bytes": 200735664,
+      "crc32": 1375348433,
+      "crc_verified": true,
+      "path": "artifact-zero.tar.gz",
+      "sha256": "824fa79b86d4bdc306d06fa84554852f280af4454bb9e8531aff596e6ffb5734"
+    },
+    {
+      "bytes": 191,
+      "crc32": 2589063841,
+      "crc_verified": true,
+      "path": "artifact-zero.archive.json",
+      "sha256": "fe9fba2a67c6a18709d3deac5b6a5d0678d81641daa63b663c1dc05f3f0ff706"
+    },
+    {
+      "bytes": 6344,
+      "crc32": 1786306746,
+      "crc_verified": true,
+      "path": "artifact-zero/ci-execution.json",
+      "sha256": "e4b6082ec2f9d570804d65ab00cfc12ab12b8ffa031fd63f047570cc3f181ae6"
+    }
+  ],
+  "schema": "pr158-normal-nested-stream-integrity-r1",
+  "tar_trailing_padding_zero": true,
+  "total_inner_bytes": 924288005
+}

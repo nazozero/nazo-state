@@ -1,0 +1,91 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-zero-r4-default-measure-r2"
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen source-only measurement kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_zero_r4_ci_measure_r2\n.github/workflows",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Require separately frozen actual artifact binding",
+          "run": "test -f harness/tools/research/pr158_zero_r4_ci_measure_r2/artifact-pins.json"
+        },
+        {
+          "name": "Download exact default-CGU1 parent artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-zero-generation-r4-e08-default-parent-48886256527",
+            "path": "artifacts/parent",
+            "run-id": 48886256527
+          }
+        },
+        {
+          "name": "Download exact default-CGU1 zero artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-zero-generation-r4-e08-default-zero-48886256527",
+            "path": "artifacts/zero",
+            "run-id": 48886256527
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Verify normal closure and run one complete paired panel",
+          "run": "python3 harness/tools/research/pr158_zero_r4_ci_measure_r2/ci-measure.py --repo harness --artifacts artifacts --artifact-pins harness/tools/research/pr158_zero_r4_ci_measure_r2/artifact-pins.json --private work/${{ matrix.job }} --output output/${{ matrix.job }} --job ${{ matrix.job }}"
+        },
+        {
+          "if": "always()",
+          "name": "Retain all successful and failed raw records",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 1,
+            "if-no-files-found": "error",
+            "name": "pr158-zero-r4-default-r2-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "output/${{ matrix.job }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "job": [
+            "lua-memory",
+            "lua-write",
+            "lua-sync",
+            "ordinary-memory",
+            "ordinary-write",
+            "ordinary-sync"
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 Zero generation R4 default-CGU1 six independent paired panels r2",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-zero-r4-default-measure-r2"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  }
+}

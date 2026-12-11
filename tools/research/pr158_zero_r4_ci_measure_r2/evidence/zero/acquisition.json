@@ -1,0 +1,42 @@
+{
+  "actual_zip": {
+    "bytes": 200742651,
+    "sha256": "d7050e3e0cb90cd0e991376f617aa85b9b107367a8ab8c6cb959f6310169012c"
+  },
+  "artifact_id": 16576561300,
+  "compiler_executions": 0,
+  "complete": true,
+  "downloaded_by_this_run": true,
+  "expected_zip": {
+    "bytes": 200742651,
+    "sha256": "d7050e3e0cb90cd0e991376f617aa85b9b107367a8ab8c6cb959f6310169012c"
+  },
+  "head": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+  "metadata": {
+    "created_at": "2026-12-11T22:33:15Z",
+    "digest": "sha256:d7050e3e0cb90cd0e991376f617aa85b9b107367a8ab8c6cb959f6310169012c",
+    "expires_at": "2027-01-10T22:33:13Z",
+    "id": 16576561300,
+    "name": "pr158-o3-zero-generation-r4-e08-default-zero-48886256527",
+    "size_in_bytes": 200742651,
+    "workflow_run": {
+      "head_branch": "research/pr158-zero-generation-r4-service-artifacts-r1",
+      "head_repository_id": 1475592348,
+      "head_sha": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "id": 48886256527,
+      "repository_id": 1475592348
+    }
+  },
+  "product_executions": 0,
+  "run_id": 48886256527,
+  "schema": "pr158-normal-artifact-readonly-acquisition-r1",
+  "scope": "Complete fixed ZIP body; every nested body is checked separately.",
+  "storage_redirect_not_retained": true,
+  "workflow_run": {
+    "conclusion": "success",
+    "head_sha": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+    "id": 48886256527,
+    "run_attempt": 1,
+    "status": "completed"
+  }
+}
