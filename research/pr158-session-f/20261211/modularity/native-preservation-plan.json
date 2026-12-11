@@ -1,0 +1,145 @@
+{
+  "attempts": [
+    {
+      "artifact_id": 16524982466,
+      "artifact_name": "pr158-f-modularity-48788762120-1",
+      "attempt": 1,
+      "decoded_log_bytes": 77358,
+      "decoded_log_sha256": "1119fd8760b8791d3ebc1e8b1909868e113d653d5bf89756726eb5571c406bc9",
+      "experimental_outcome": "AA failed: 48 AA, zero AB",
+      "job_conclusion": "failure",
+      "job_id": 149995904359,
+      "review_checks": 4889,
+      "uncompressed_bytes": 157373718,
+      "zip_bytes": 32856925,
+      "zip_members": 787,
+      "zip_sha256": "3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550"
+    },
+    {
+      "artifact_id": 16527475275,
+      "artifact_name": "pr158-f-modularity-48788762120-2",
+      "attempt": 2,
+      "decoded_log_identity": "First raw-byte digest is recorded by the preservation run; no prior decoded-log digest is claimed.",
+      "experimental_outcome": "48 AA and 48 AB; all adverse pairs retained",
+      "job_conclusion": "success",
+      "job_id": 150007476256,
+      "review_checks": 12201,
+      "uncompressed_bytes": 159725147,
+      "zip_bytes": 33777879,
+      "zip_members": 1507,
+      "zip_sha256": "38986ab000f333c8a3356586519f66dededd1728ea920461b3d9a6c5aa12d31a"
+    }
+  ],
+  "branch": "research/pr158-session-f-modularity-evidence-20261211",
+  "documentation_change": "Only archive-storage and reproduction guidance in the three README files was changed; inherited reviewer/report/failed-checker bytes remain unchanged.",
+  "evidence_base": "0a8293368bce7a84155fb2a162355399da167edb",
+  "execution": "Python stdlib read-only artifact audits only. No compiler, database, benchmark or archived executable is run.",
+  "historical_scope": "Standalone Native Memory TCP/P16/C1,C4 on fixed b266; no integrated A features, Embedded, Sync or active replication performance claim.",
+  "product": {
+    "commit": "b266f875110e982443b9a03512973e52739253b2",
+    "tree": "fdb8ed7628d349d3f605cf721b0860a52cf4f99a"
+  },
+  "publication": "Normal non-force native Git push with [skip ci] commit. A branch race fails; no rebase or history rewrite.",
+  "repository": "nazozero/nazo-state",
+  "run_id": 48788762120,
+  "schema": "pr158-f-modularity-native-preservation-v1",
+  "study": {
+    "commit": "c952d6644c62ab1b317c27859aa894448fc99dc4",
+    "tree": "2cac90f3fbc564ef9a9585aecff6fd1ecfc9b042"
+  },
+  "text_inputs": {
+    "research/pr158-session-f/20261211/modularity/README.md": {
+      "bytes": 4222,
+      "sha256": "17b370f2c9aee3b638cb23226412adbf1344093088719415efdbab8bb4cb1dee"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/README.md": {
+      "bytes": 10976,
+      "sha256": "34554946ec5e7e57aacce09b412e335867bd98b04c7f49051cfa8e9f98747c24"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/attempt1-preservation.json": {
+      "bytes": 839,
+      "sha256": "84f22574099ef6b727172a6bebcbff1c8a5be39f81ad5150f9cc35c296be2af7"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/audit-result.json": {
+      "bytes": 129417,
+      "sha256": "62f243a4c288a980a8d39446ae781ffcd670692ccb6932a4e469950a15b9e7f4"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/cells.csv": {
+      "bytes": 14724,
+      "sha256": "d307da995d9ff6f90b060656d311637b684ab41b0018537d2e975a05f050e41e"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/github-receipt.json": {
+      "bytes": 2682,
+      "sha256": "6b1f959a5c232dc686b3aeb1f52a1a64ef38907ba9714d42c464301a698b4a93"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/portable-review-result.json": {
+      "bytes": 129402,
+      "sha256": "29791bdfdc0444eb68d0e699a7b8a0e63ca8a2820f4b39a36a5af927ed6302a1"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/publication-files.json": {
+      "bytes": 3311,
+      "sha256": "3867cca25c3a8b805cec47794decdb54a4f6f2895a0963a4700571dacf590313"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/artifacts-attempt-1.json": {
+      "bytes": 880,
+      "sha256": "f69baaef4285675ced688b83d630a96d5cd2a34f31c999354d81fb506c4a5e01"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/jobs-attempt-1.json": {
+      "bytes": 2209,
+      "sha256": "a3242616d73a1946da09551b8db99caea47631f8be422fe0fa3a31ae98af90bb"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/run-attempt-1.json": {
+      "bytes": 12250,
+      "sha256": "109daf2d01b1f4aaee98a2bc6d90e50e3a0e3f85463315c16e273c04f83ecf7e"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/review_raw.py": {
+      "bytes": 31792,
+      "sha256": "1f4be44ddeb1e374b8c12db25b048c02ddeb8d5668246fea3981d464fcc8caac"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/README.md": {
+      "bytes": 7280,
+      "sha256": "04b14cd99aee6693f5f493fc9bbb7a3bd6507d44f16d11d03862579974a38b85"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/checker-correction.json": {
+      "bytes": 846,
+      "sha256": "31254e10df305dabc0299d1e360bb60ca037f6653715621c6488ebaa3494b419"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/artifacts-attempt-2.json": {
+      "bytes": 1953,
+      "sha256": "fd43e223e7f80ceb2da879b1ccece389cb5a968bd7ca7a16e23f13f70b82ac6a"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/jobs-attempt-2.json": {
+      "bytes": 5576,
+      "sha256": "e2355d17e3d81af41188d1bb7d68acd74397873e124e0dfa9499ba7943a0f334"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/run-attempt-2.json": {
+      "bytes": 12311,
+      "sha256": "923cd1d27e133604e12fd32ab9713e2084f99d5b86ce191ede31afb518a4423c"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/report-v1-phase-assumption.json": {
+      "bytes": 125886,
+      "sha256": "47daaebb25c9b111a8d0b03470a964a9ca9c59aabd60e05acde97c8366fc86d8"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/report.json": {
+      "bytes": 98170,
+      "sha256": "5fcf75192535e3c609b7c141d816a29c23a5386c8b6b0bf1583903b9e4241693"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review-v1-phase-assumption.py": {
+      "bytes": 30080,
+      "sha256": "d004ebba0d3563986240bbe4db22a8a325e51f767e188f72983af4fd5b3342e6"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review-v1-phase-assumption.stdout.json": {
+      "bytes": 32921,
+      "sha256": "1013e354d76dd57faec155e9413503cf4ef03339b032d743b9605d55aa9f4b2b"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review.py": {
+      "bytes": 30184,
+      "sha256": "4a291f110283619a470b07090854fa576c4e0f713539c1872cf66e2d601f57f7"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review.stdout.json": {
+      "bytes": 5205,
+      "sha256": "612e4dfa26a28d25a659c3860c3f95f5bf07619526a3061ea5a08c0e4ae135d7"
+    }
+  },
+  "transport": "Original Actions artifact and job-log bytes move directly to runner files, then native Git commit/push on this exact evidence branch. No source migration, encoding, model-context transfer, archive splitting or reassembly."
+}

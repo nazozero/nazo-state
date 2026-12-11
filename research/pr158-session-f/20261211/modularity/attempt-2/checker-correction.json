@@ -1,0 +1,15 @@
+{
+  "scope": "Independent audit checker bug, original experiment and raw evidence unchanged",
+  "old_false_predicate": "per_client.phase == 4",
+  "why_wrong": "Numeric phase is the original Rust driver work-batch cursor, not protocol barrier. Four warmup batches precede measured batches. get has 8 work batches and mixed50 has16. Final phase is (4+measured_batches)%work_len.",
+  "correct_predicate": "and client['phase']==(4+client['batches']) % (8 if row['workload']=='get' else 16)",
+  "source": "tools/redis_compat/pr158_performance/driver.rs at b266f875: batches/measure/check",
+  "v1_original_failures": 219,
+  "v1_all_failures_same_predicate": true,
+  "preserved_files": [
+    "review-v1-phase-assumption.py",
+    "report-v1-phase-assumption.json",
+    "review-v1-phase-assumption.stdout.json"
+  ],
+  "no_threshold_or_raw_change": true
+}

@@ -1,0 +1,1083 @@
+{
+  "success": false,
+  "checks_total": 12201,
+  "errors": [
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c1-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c1-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c1-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p0-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p1-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-get-c4-p1-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p0-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p0-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p1-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b00-standalone-mixed50-c4-p1-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p0-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p0-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p1-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p0-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p0-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p1-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-mixed50-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b01-standalone-get-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p0-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p0-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p1-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p1-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c4-p1-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p0-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p0-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p1-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c4-p1-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c1-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-get-c1-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c1-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b02-standalone-mixed50-c1-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p0-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p0-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p1-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-mixed50-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p0-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p0-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p1-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b03-standalone-get-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p0-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p1-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p1-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c4-p1-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-get-c1-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p0-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p0-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p0-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p1-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p1-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c4-p1-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c1-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b04-standalone-mixed50-c1-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c4-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-get-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c1-p0-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c1-p1-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p0-A1 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p0-A1 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p0-A1 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p0-A1 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p1-A2 client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p1-A2 client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p1-A2 client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "aa-b05-standalone-mixed50-c4-p1-A2 client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p0-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p0-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p0-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p1-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-get-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b00-standalone-mixed50-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p0-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p0-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p1-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-mixed50-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p1-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b01-standalone-get-c1-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p0-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p0-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p1-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-mixed50-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p0-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p0-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p1-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b02-standalone-get-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p0-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p0-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p1-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-get-c1-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p0-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p0-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b03-standalone-mixed50-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p0-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p1-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-get-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c1-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c1-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p0-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p0-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p0-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p1-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p1-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b04-standalone-mixed50-c4-p1-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p0-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p0-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p0-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p0-A client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p0-A client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p0-A client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p1-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p1-B client1 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p1-B client2 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c4-p1-B client3 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-mixed50-c1-p1-A client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c1-p0-B client0 final oracle metadata"
+    },
+    {
+      "section": "clients",
+      "explanation": "ab-b05-standalone-get-c1-p1-A client0 final oracle metadata"
+    }
+  ],
+  "source_files": 529,
+  "actual_cells": 96,
+  "actual_clients": 240,
+  "sample_ranges": {
+    "per_client_seconds": [
+      1.0000009,
+      1.000096003
+    ],
+    "per_client_batches": [
+      11149,
+      46498
+    ],
+    "pooled_batches": [
+      38073,
+      74161
+    ]
+  },
+  "omitted_dependencies": 276,
+  "aa_individual_outside_bounds": 7,
+  "AB": [
+    {
+      "case": "get-c1",
+      "metrics": {
+        "commands_per_second": {
+          "median_ratio": 1.0345791621957106,
+          "median_left": 696818.6904487403,
+          "median_right": 722868.5941531307,
+          "less": 2,
+          "equal": 0,
+          "greater": 4
+        },
+        "cpu_ns_per_command": {
+          "median_ratio": 0.965689059373135,
+          "median_left": 1433.8147374491439,
+          "median_right": 1379.3067280279388,
+          "less": 5,
+          "equal": 0,
+          "greater": 1
+        },
+        "p99_us": {
+          "median_ratio": 0.9850169443850191,
+          "median_left": 30.367,
+          "median_right": 29.927,
+          "less": 3,
+          "equal": 0,
+          "greater": 3
+        },
+        "rss_kib": {
+          "median_ratio": 0.9200938480076237,
+          "median_left": 14330.0,
+          "median_right": 13082.0,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "pss_kib": {
+          "median_ratio": 0.9066577748428586,
+          "median_left": 12437.0,
+          "median_right": 11179.5,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        }
+      }
+    },
+    {
+      "case": "get-c4",
+      "metrics": {
+        "commands_per_second": {
+          "median_ratio": 1.0955164049554122,
+          "median_left": 1059771.0651651418,
+          "median_right": 1165211.9265544405,
+          "less": 0,
+          "equal": 0,
+          "greater": 6
+        },
+        "cpu_ns_per_command": {
+          "median_ratio": 0.9132110888105816,
+          "median_left": 942.4106345702392,
+          "median_right": 857.4077348577122,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "p99_us": {
+          "median_ratio": 0.9162373164585196,
+          "median_left": 139.039,
+          "median_right": 93.18299999999999,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "rss_kib": {
+          "median_ratio": 0.9787077036148697,
+          "median_left": 13366.0,
+          "median_right": 13134.0,
+          "less": 3,
+          "equal": 0,
+          "greater": 3
+        },
+        "pss_kib": {
+          "median_ratio": 0.9775494037915404,
+          "median_left": 11435.0,
+          "median_right": 11201.5,
+          "less": 3,
+          "equal": 0,
+          "greater": 3
+        }
+      }
+    },
+    {
+      "case": "mixed50-c1",
+      "metrics": {
+        "commands_per_second": {
+          "median_ratio": 1.0605388930655324,
+          "median_left": 663786.0992528278,
+          "median_right": 696205.2862548983,
+          "less": 1,
+          "equal": 0,
+          "greater": 5
+        },
+        "cpu_ns_per_command": {
+          "median_ratio": 0.9538632792077325,
+          "median_left": 1503.1054371252587,
+          "median_right": 1434.7103659679929,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "p99_us": {
+          "median_ratio": 0.9304618502731234,
+          "median_left": 32.551,
+          "median_right": 30.631,
+          "less": 4,
+          "equal": 0,
+          "greater": 2
+        },
+        "rss_kib": {
+          "median_ratio": 0.9202917335811547,
+          "median_left": 14328.0,
+          "median_right": 13170.0,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "pss_kib": {
+          "median_ratio": 0.9080897502896428,
+          "median_left": 12426.0,
+          "median_right": 11252.5,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        }
+      }
+    },
+    {
+      "case": "mixed50-c4",
+      "metrics": {
+        "commands_per_second": {
+          "median_ratio": 1.0942815880317531,
+          "median_left": 1017617.3987534087,
+          "median_right": 1101160.0149660571,
+          "less": 0,
+          "equal": 0,
+          "greater": 6
+        },
+        "cpu_ns_per_command": {
+          "median_ratio": 0.9146876583543908,
+          "median_left": 981.3430131036756,
+          "median_right": 907.8536120965309,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "p99_us": {
+          "median_ratio": 0.913707848706661,
+          "median_left": 107.551,
+          "median_right": 98.463,
+          "less": 5,
+          "equal": 0,
+          "greater": 1
+        },
+        "rss_kib": {
+          "median_ratio": 0.9158475061889144,
+          "median_left": 14450.0,
+          "median_right": 13234.0,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        },
+        "pss_kib": {
+          "median_ratio": 0.9041434484315651,
+          "median_left": 12529.0,
+          "median_right": 11328.0,
+          "less": 6,
+          "equal": 0,
+          "greater": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+name: Session F preserve original modularity evidence
+
+on:
+  push:
+    branches: [research/pr158-session-f-modularity-evidence-20261211]
+    paths:
+      - 'research/pr158-session-f/20261211/modularity/**'
+      - 'tools/research/pr158_session_f_modularity_preservation/**'
+      - '.github/workflows/pr158-session-f-modularity-preserve.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: pr158-session-f-modularity-native-preservation
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preserve-with-native-git:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      F_EVIDENCE_BRANCH: research/pr158-session-f-modularity-evidence-20261211
+      F_EVIDENCE_ROOT: research/pr158-session-f/20261211/modularity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Freeze checkout and exact historical Git trees
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr158-f-modularity-preserve"
+          test "$GITHUB_REF_NAME" = "$F_EVIDENCE_BRANCH"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/pr158-f-modularity-preserve/input-source.txt"
+          python3 -B tools/source_manifest.py check > "$RUNNER_TEMP/pr158-f-modularity-preserve/initial-manifest.json"
+          git fetch --no-tags --depth=1 origin b266f875110e982443b9a03512973e52739253b2 c952d6644c62ab1b317c27859aa894448fc99dc4 > "$RUNNER_TEMP/pr158-f-modularity-preserve/fetch.stdout.log" 2> "$RUNNER_TEMP/pr158-f-modularity-preserve/fetch.stderr.log"
+      - name: Download exact originals and replay only the read-only audits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tools/research/pr158_session_f_modularity_preservation/preserve.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --diagnostics "$RUNNER_TEMP/pr158-f-modularity-preserve" \
+            > "$RUNNER_TEMP/pr158-f-modularity-preserve/preserve.stdout.log" \
+            2> "$RUNNER_TEMP/pr158-f-modularity-preserve/preserve.stderr.log"
+      - name: Validate and push the complete original files with native Git
+        run: |
+          python3 -B tools/source_manifest.py check > "$RUNNER_TEMP/pr158-f-modularity-preserve/final-manifest.json"
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$F_EVIDENCE_ROOT" docs/convergence/source-manifest.json
+          git diff --cached --stat > "$RUNNER_TEMP/pr158-f-modularity-preserve/publication-stat.txt"
+          git commit -m 'research(F): retain both original modularity archives and audits [skip ci]' > "$RUNNER_TEMP/pr158-f-modularity-preserve/commit.stdout.log" 2> "$RUNNER_TEMP/pr158-f-modularity-preserve/commit.stderr.log"
+          git push origin "HEAD:refs/heads/$F_EVIDENCE_BRANCH" > "$RUNNER_TEMP/pr158-f-modularity-preserve/push.stdout.log" 2> "$RUNNER_TEMP/pr158-f-modularity-preserve/push.stderr.log"
+          local_sha="$(git rev-parse HEAD)"
+          remote_sha="$(git ls-remote origin "refs/heads/$F_EVIDENCE_BRANCH" | cut -f1)"
+          test "$local_sha" = "$remote_sha"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/pr158-f-modularity-preserve/published-source.txt"
+      - name: Retain preservation receipts and any failure logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-modularity-preservation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-f-modularity-preserve
+            ${{ github.workspace }}/research/pr158-session-f/20261211/modularity/native-preservation
+          if-no-files-found: error
+          retention-days: 30

@@ -25,6 +25,10 @@
       "bytes": 2985,
       "sha256": "1383481a14ab633b58d4f53fcf2f0ccbb91fa5053cc34675c63d7bc86be28e35"
     },
+    ".github/workflows/pr158-session-f-modularity-preserve.yml": {
+      "bytes": 3844,
+      "sha256": "1341007bc39be4e3b92f04b33141d4e87e15b45a41b4048bfc6ba048f2b9025c"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -7321,6 +7325,106 @@
       "bytes": 66765,
       "sha256": "6a9345ab2a70e3252364a2b38ccee291f30b2bf3f0486d9aa7c037bc42d83798"
     },
+    "research/pr158-session-f/20261211/modularity/.gitattributes": {
+      "bytes": 42,
+      "sha256": "96c9d1279fdf58ab00fc196fd6a3036b57c42375616969d64de365f56c562a32"
+    },
+    "research/pr158-session-f/20261211/modularity/README.md": {
+      "bytes": 4222,
+      "sha256": "17b370f2c9aee3b638cb23226412adbf1344093088719415efdbab8bb4cb1dee"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/README.md": {
+      "bytes": 10976,
+      "sha256": "34554946ec5e7e57aacce09b412e335867bd98b04c7f49051cfa8e9f98747c24"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/attempt1-preservation.json": {
+      "bytes": 839,
+      "sha256": "84f22574099ef6b727172a6bebcbff1c8a5be39f81ad5150f9cc35c296be2af7"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/audit-result.json": {
+      "bytes": 129417,
+      "sha256": "62f243a4c288a980a8d39446ae781ffcd670692ccb6932a4e469950a15b9e7f4"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/cells.csv": {
+      "bytes": 14724,
+      "sha256": "d307da995d9ff6f90b060656d311637b684ab41b0018537d2e975a05f050e41e"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/github-receipt.json": {
+      "bytes": 2682,
+      "sha256": "6b1f959a5c232dc686b3aeb1f52a1a64ef38907ba9714d42c464301a698b4a93"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/portable-review-result.json": {
+      "bytes": 129402,
+      "sha256": "29791bdfdc0444eb68d0e699a7b8a0e63ca8a2820f4b39a36a5af927ed6302a1"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/publication-files.json": {
+      "bytes": 3311,
+      "sha256": "3867cca25c3a8b805cec47794decdb54a4f6f2895a0963a4700571dacf590313"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/artifacts-attempt-1.json": {
+      "bytes": 880,
+      "sha256": "f69baaef4285675ced688b83d630a96d5cd2a34f31c999354d81fb506c4a5e01"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/jobs-attempt-1.json": {
+      "bytes": 2209,
+      "sha256": "a3242616d73a1946da09551b8db99caea47631f8be422fe0fa3a31ae98af90bb"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/raw/run-attempt-1.json": {
+      "bytes": 12250,
+      "sha256": "109daf2d01b1f4aaee98a2bc6d90e50e3a0e3f85463315c16e273c04f83ecf7e"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-1/review_raw.py": {
+      "bytes": 31792,
+      "sha256": "1f4be44ddeb1e374b8c12db25b048c02ddeb8d5668246fea3981d464fcc8caac"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/README.md": {
+      "bytes": 7280,
+      "sha256": "04b14cd99aee6693f5f493fc9bbb7a3bd6507d44f16d11d03862579974a38b85"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/checker-correction.json": {
+      "bytes": 846,
+      "sha256": "31254e10df305dabc0299d1e360bb60ca037f6653715621c6488ebaa3494b419"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/artifacts-attempt-2.json": {
+      "bytes": 1953,
+      "sha256": "fd43e223e7f80ceb2da879b1ccece389cb5a968bd7ca7a16e23f13f70b82ac6a"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/jobs-attempt-2.json": {
+      "bytes": 5576,
+      "sha256": "e2355d17e3d81af41188d1bb7d68acd74397873e124e0dfa9499ba7943a0f334"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/raw/run-attempt-2.json": {
+      "bytes": 12311,
+      "sha256": "923cd1d27e133604e12fd32ab9713e2084f99d5b86ce191ede31afb518a4423c"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/report-v1-phase-assumption.json": {
+      "bytes": 125886,
+      "sha256": "47daaebb25c9b111a8d0b03470a964a9ca9c59aabd60e05acde97c8366fc86d8"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/report.json": {
+      "bytes": 98170,
+      "sha256": "5fcf75192535e3c609b7c141d816a29c23a5386c8b6b0bf1583903b9e4241693"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review-v1-phase-assumption.py": {
+      "bytes": 30080,
+      "sha256": "d004ebba0d3563986240bbe4db22a8a325e51f767e188f72983af4fd5b3342e6"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review-v1-phase-assumption.stdout.json": {
+      "bytes": 32921,
+      "sha256": "1013e354d76dd57faec155e9413503cf4ef03339b032d743b9605d55aa9f4b2b"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review.py": {
+      "bytes": 30184,
+      "sha256": "4a291f110283619a470b07090854fa576c4e0f713539c1872cf66e2d601f57f7"
+    },
+    "research/pr158-session-f/20261211/modularity/attempt-2/review.stdout.json": {
+      "bytes": 5205,
+      "sha256": "612e4dfa26a28d25a659c3860c3f95f5bf07619526a3061ea5a08c0e4ae135d7"
+    },
+    "research/pr158-session-f/20261211/modularity/native-preservation-plan.json": {
+      "bytes": 7116,
+      "sha256": "16a59c67a8dbcdaf7ffc288f97982d9ee6a5ea4bee4aeac009a0600a5ae1f29d"
+    },
     "research/pr158-session-f/20261211/primary-owner/README.md": {
       "bytes": 639,
       "sha256": "985bae460493b296a95988d7d97b4f76521c1cf75771cd68b62b0cba75e624d7"
@@ -10040,6 +10144,10 @@
     "tools/research/pr158_session_f_cluster_transition/ci_network.py": {
       "bytes": 7913,
       "sha256": "4a7bb47655704630d8bbdbc20bac2b7417cc709972d5c7c3ded2cb1c259f1214"
+    },
+    "tools/research/pr158_session_f_modularity_preservation/preserve.py": {
+      "bytes": 15085,
+      "sha256": "beeb3cc95a83b7e4d26a9ea667c77730abfa5731b288d397bbb0d52ed52f51e5"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

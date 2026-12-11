@@ -1,0 +1,29 @@
+{
+  "complete": true,
+  "run_id": 48788762120,
+  "attempt": 1,
+  "job_id": 149995904359,
+  "artifact_id": 16524982466,
+  "files": {
+    "artifacts-attempt-1.json": {
+      "bytes": 880,
+      "sha256": "f69baaef4285675ced688b83d630a96d5cd2a34f31c999354d81fb506c4a5e01"
+    },
+    "jobs-attempt-1.json": {
+      "bytes": 2209,
+      "sha256": "a3242616d73a1946da09551b8db99caea47631f8be422fe0fa3a31ae98af90bb"
+    },
+    "original-job.log.xz": {
+      "bytes": 12520,
+      "sha256": "5d31b24f1b456706bc4a5e12628f845d5f44ae896cc571d66aec5542bf5203cf"
+    },
+    "original.zip": {
+      "bytes": 32856925,
+      "sha256": "3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550"
+    },
+    "run-attempt-1.json": {
+      "bytes": 12250,
+      "sha256": "109daf2d01b1f4aaee98a2bc6d90e50e3a0e3f85463315c16e273c04f83ecf7e"
+    }
+  }
+}

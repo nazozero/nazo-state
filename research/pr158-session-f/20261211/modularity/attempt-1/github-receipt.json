@@ -1,0 +1,87 @@
+{
+  "jobs": {
+    "jobs": [
+      {
+        "id": 149995904359,
+        "name": "same-source-serial",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 48788762120,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Build both capability selections and measure standalone serially",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 4
+          },
+          {
+            "name": "Retain all successful or failed experiment evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 16524982466,
+        "name": "pr158-f-modularity-48788762120-1",
+        "size_in_bytes": 32856925,
+        "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16524982466",
+        "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16524982466/zip",
+        "expired": false,
+        "created_at": "2026-12-11T13:15:35Z",
+        "expires_at": "2027-01-10T13:15:33Z",
+        "updated_at": "2026-12-11T13:15:35Z",
+        "digest": "sha256:3ca62aa59efdee1d5200c7769a5e027eb1a73915a92756c478464c89bcfc6550",
+        "workflow_run": {
+          "id": 48788762120,
+          "repository_id": 1475592348,
+          "head_repository_id": 1475592348,
+          "head_branch": "research/pr158-session-f-modularity-perf-20261211",
+          "head_sha": "c952d6644c62ab1b317c27859aa894448fc99dc4"
+        }
+      }
+    ]
+  },
+  "decoded_log": {
+    "bytes": 77358,
+    "sha256": "1119fd8760b8791d3ebc1e8b1909868e113d653d5bf89756726eb5571c406bc9",
+    "xz_bytes": 12520,
+    "xz_sha256": "5d31b24f1b456706bc4a5e12628f845d5f44ae896cc571d66aec5542bf5203cf"
+  }
+}

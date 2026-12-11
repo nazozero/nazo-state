@@ -1,0 +1,88 @@
+{
+  "schema": "pr158-f-modularity-attempt1-publication-v1",
+  "files": {
+    "README.md": {
+      "bytes": 11243,
+      "sha256": "842c7d094ef7fbca2d64ec43a5fd582d62a48b06d38edd395423ed2872499de0"
+    },
+    "attempt1-preservation.json": {
+      "bytes": 839,
+      "sha256": "84f22574099ef6b727172a6bebcbff1c8a5be39f81ad5150f9cc35c296be2af7"
+    },
+    "audit-result.json": {
+      "bytes": 129417,
+      "sha256": "62f243a4c288a980a8d39446ae781ffcd670692ccb6932a4e469950a15b9e7f4"
+    },
+    "cells.csv": {
+      "bytes": 14724,
+      "sha256": "d307da995d9ff6f90b060656d311637b684ab41b0018537d2e975a05f050e41e"
+    },
+    "github-receipt.json": {
+      "bytes": 2682,
+      "sha256": "6b1f959a5c232dc686b3aeb1f52a1a64ef38907ba9714d42c464301a698b4a93"
+    },
+    "portable-review-result.json": {
+      "bytes": 129402,
+      "sha256": "29791bdfdc0444eb68d0e699a7b8a0e63ca8a2820f4b39a36a5af927ed6302a1"
+    },
+    "raw/artifacts-attempt-1.json": {
+      "bytes": 880,
+      "sha256": "f69baaef4285675ced688b83d630a96d5cd2a34f31c999354d81fb506c4a5e01"
+    },
+    "raw/jobs-attempt-1.json": {
+      "bytes": 2209,
+      "sha256": "a3242616d73a1946da09551b8db99caea47631f8be422fe0fa3a31ae98af90bb"
+    },
+    "raw/original-job.log.xz": {
+      "bytes": 12520,
+      "sha256": "5d31b24f1b456706bc4a5e12628f845d5f44ae896cc571d66aec5542bf5203cf"
+    },
+    "raw/run-attempt-1.json": {
+      "bytes": 12250,
+      "sha256": "109daf2d01b1f4aaee98a2bc6d90e50e3a0e3f85463315c16e273c04f83ecf7e"
+    },
+    "raw/zip-parts/manifest.json": {
+      "bytes": 1905,
+      "sha256": "626f8aedde87d8316d7ee8605e7e48ed6c4940804a4182d02df846b675f6678f"
+    },
+    "raw/zip-parts/original.zip.part-000": {
+      "bytes": 5242880,
+      "sha256": "553a7b881c895342c0259a611048570f6642816a062c20d09af8cabae7e27f1d"
+    },
+    "raw/zip-parts/original.zip.part-001": {
+      "bytes": 5242880,
+      "sha256": "5a2ce6d2bd17ae2bf29052f009852bec8438f2537beab8630582f0da3762f190"
+    },
+    "raw/zip-parts/original.zip.part-002": {
+      "bytes": 5242880,
+      "sha256": "7b5be62a3d89de6b920cff49d6b5fe708eaaaf5c75e7119e508f15ff909905c1"
+    },
+    "raw/zip-parts/original.zip.part-003": {
+      "bytes": 5242880,
+      "sha256": "5b728459769a2b402ac1723b5b3f8591b4025c86be3b6c2272c602cc02d37dd1"
+    },
+    "raw/zip-parts/original.zip.part-004": {
+      "bytes": 5242880,
+      "sha256": "aa842b3a5ab2edebe1b2e645b6f3afa021375e5496a87673f14e68142553084d"
+    },
+    "raw/zip-parts/original.zip.part-005": {
+      "bytes": 5242880,
+      "sha256": "06d98bf6ef8eb95018f7a45bcc77ca39111e29e31bae9caa6d0683e4f3b37a54"
+    },
+    "raw/zip-parts/original.zip.part-006": {
+      "bytes": 1399645,
+      "sha256": "c8be7ae4e34c8f77b76e7f0dc8142fe08110f78fe8b85547684e94973e54d8c5"
+    },
+    "restore_zip.py": {
+      "bytes": 2543,
+      "sha256": "03fbbb81bc4ed614c431068356b973eb14bb526296b82a2db7fdd01c08ea4e25"
+    },
+    "review_raw.py": {
+      "bytes": 31792,
+      "sha256": "1f4be44ddeb1e374b8c12db25b048c02ddeb8d5668246fea3981d464fcc8caac"
+    }
+  },
+  "total_bytes": 33209331,
+  "original_zip_representation": "raw/zip-parts/manifest.json and its seven ordered original byte chunks. raw/original.zip is intentionally not duplicated in this publication set; restore_zip.py recreates it exactly.",
+  "omissions_from_original_zip": []
+}
