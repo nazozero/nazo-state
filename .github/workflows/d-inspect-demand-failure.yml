@@ -1,0 +1,119 @@
+name: D inspect the frozen failed native demand study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-independent-evidence-audit-20261211
+    paths:
+      - .github/workflows/d-inspect-demand-failure.yml
+      - tools/redis_compat/independent_evidence_audit/inspect_demand_failure.py
+      - tools/redis_compat/independent_evidence_audit/test_inspect_demand_failure.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: d-inspect-demand-failure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-original-failure-without-running-product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record actual inspector source and run lightweight malformed-evidence controls
+        id: controls
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/demand-failure-controls"
+          git rev-parse HEAD > "$RUNNER_TEMP/demand-failure-controls/source-commit.txt"
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/demand-failure-controls/source-tree.txt"
+          sha256sum tools/redis_compat/independent_evidence_audit/{inspect_demand_failure,test_inspect_demand_failure,fetch_artifact}.py .github/workflows/d-inspect-demand-failure.yml > "$RUNNER_TEMP/demand-failure-controls/source-sha256.txt"
+          set +e
+          python3 -m unittest discover -s tools/redis_compat/independent_evidence_audit -p test_inspect_demand_failure.py -v > "$RUNNER_TEMP/demand-failure-controls/controls.stdout" 2> "$RUNNER_TEMP/demand-failure-controls/controls.stderr"
+          demand_controls_exit=$?
+          printf '%s\n' "$demand_controls_exit" > "$RUNNER_TEMP/demand-failure-controls/exit-code.txt"
+          exit "$demand_controls_exit"
+      - name: Rehash the original failed-run ZIP and retain its actual diagnostic prefix
+        id: inspect
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 tools/redis_compat/independent_evidence_audit/inspect_demand_failure.py \
+            --case demand-failure --output "$RUNNER_TEMP/demand-failure-inspection" \
+            > "$RUNNER_TEMP/demand-failure-controls/inspection.stdout" \
+            2> "$RUNNER_TEMP/demand-failure-controls/inspection.stderr"
+          demand_inspect_exit=$?
+          printf '%s\n' "$demand_inspect_exit" > "$RUNNER_TEMP/demand-failure-controls/inspection-exit-code.txt"
+          exit "$demand_inspect_exit"
+      - name: Preserve both actual outcomes without claiming the failed study passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          DEMAND_CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          DEMAND_INSPECT_OUTCOME: ${{ steps.inspect.outcome }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          import hashlib, json, os, re
+          from pathlib import Path
+          base = Path(os.environ['RUNNER_TEMP'])
+          controls = base / 'demand-failure-controls'
+          evidence = base / 'demand-failure-inspection'
+          outcomes = {name: os.environ.get('DEMAND_' + name.upper() + '_OUTCOME') for name in ('controls', 'inspect')}
+          findings = [name + ' did not actually succeed' for name, outcome in outcomes.items() if outcome != 'success']
+          log = controls / 'controls.stderr'
+          counts = re.findall(r'^Ran (\d+) tests? in ', log.read_text(), re.M) if log.is_file() else []
+          if len(counts) != 1 or int(counts[0]) < 1:
+              findings.append('positive control execution count is absent')
+          receipts = {}
+          for name, expected in [('provenance.json', 'verified'), ('inspection-receipt.json', 'inspected')]:
+              path = evidence / name
+              if not path.is_file():
+                  findings.append(name + ' is absent')
+                  continue
+              raw = path.read_bytes(); data = json.loads(raw)
+              receipts[name] = {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'status': data.get('status')}
+              if data.get('status') != expected or data.get('source_conclusion') != 'failure':
+                  findings.append(name + ' did not preserve the frozen failure conclusion')
+          gate = {'schema': 'pr158.demand-failure-inspection-gate.v1', 'status': 'inspected' if not findings else 'incomplete',
+              'checked_utc': datetime.now(timezone.utc).isoformat(), 'source_run': 48839008374,
+              'source_conclusion': 'failure', 'source_head': '7e98d1d499cf23cafb4a4dce5ac444403b744f27',
+              'step_outcomes': outcomes, 'controls_executed': int(counts[0]) if len(counts) == 1 else None,
+              'receipts': receipts, 'findings': findings,
+              'scope': 'Original diagnostic evidence only; no product execution, performance acceptance or full source audit.'}
+          (controls / 'gate.json').write_text(json.dumps(gate, sort_keys=True, indent=2) + '\n')
+          print(json.dumps(gate))
+          raise SystemExit(1 if findings else 0)
+          PY
+      - name: Retain raw selected evidence and inspection diagnostics, excluding the large original ZIP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demand-failure-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/demand-failure-controls/**
+            ${{ runner.temp }}/demand-failure-inspection/provenance.json
+            ${{ runner.temp }}/demand-failure-inspection/source-run.json
+            ${{ runner.temp }}/demand-failure-inspection/source-artifact.json
+            ${{ runner.temp }}/demand-failure-inspection/archive-members.jsonl
+            ${{ runner.temp }}/demand-failure-inspection/inspection-receipt.json
+            ${{ runner.temp }}/demand-failure-inspection/failure-summary.json
+            ${{ runner.temp }}/demand-failure-inspection/unpacked/**

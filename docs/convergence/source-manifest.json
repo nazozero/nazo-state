@@ -21,6 +21,10 @@
       "bytes": 3255,
       "sha256": "579291f9d9b01bc5566c233ab56548085a5aec52bb9aa651500417de31e7be62"
     },
+    ".github/workflows/d-inspect-demand-failure.yml": {
+      "bytes": 6305,
+      "sha256": "02a568e86011d580673943f495ada3db46fee18a065f275205169e5bd7003e4c"
+    },
     ".github/workflows/d-on-demand-resource-correctness.yml": {
       "bytes": 2137,
       "sha256": "fd8cd63a057ee503b81d631c4dc51e06f885961a573598d075f460f074d64bfb"
@@ -10245,6 +10249,10 @@
       "bytes": 626,
       "sha256": "02f7a07c08cd1f041112973c7932f612994d9df503c1bd6b9b32b820584e918b"
     },
+    "tools/redis_compat/independent_evidence_audit/inspect_demand_failure.py": {
+      "bytes": 13252,
+      "sha256": "10249a0b385ed14ea79a9ff22340129f15ce99eac1dfd42f97eb70a355d6af41"
+    },
     "tools/redis_compat/independent_evidence_audit/on_demand.py": {
       "bytes": 29811,
       "sha256": "d717d6687385ac9654b2b8f07c1b7e75d223fd7441231f15fa1bfc1b38009d6d"
@@ -10260,6 +10268,10 @@
     "tools/redis_compat/independent_evidence_audit/test_completion.py": {
       "bytes": 3698,
       "sha256": "dda7614dd0768f5115b1f64bd1a48e7c2ec6d39d7ae895efd0c6566c6e8fd2d5"
+    },
+    "tools/redis_compat/independent_evidence_audit/test_inspect_demand_failure.py": {
+      "bytes": 6765,
+      "sha256": "f5d657578f98df41796a777ff03692792953552e2032d8a0e682dcae6a4824b6"
     },
     "tools/redis_compat/independent_evidence_audit/test_on_demand.py": {
       "bytes": 4336,
