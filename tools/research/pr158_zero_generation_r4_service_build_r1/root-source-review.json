@@ -1,0 +1,80 @@
+{
+  "schema": "pr158-zero-r4-normal-service-builder-root-review-r1",
+  "complete": true,
+  "old_source_receipt_sha256": "ccbd7fb920336f1229a13344e5d3e7fe9ea4160dd316015b697001a3d66f7ffb",
+  "roles": {
+    "parent": {
+      "head": "5c45bdab9931321fef099f0af18342bec340ef7e",
+      "tree": "ea1fa3cfc60d50844a956451141a7289bff35eb6",
+      "local": "f38f1c4cd7d9d92b6f317b0afcb0d60fdf079892"
+    },
+    "zero": {
+      "head": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+      "tree": "80978c44f9529f06a90d868f7e4f6b61e504dde6",
+      "local": "1d657621f510830d9606cd31fd77bf4b11cf742e"
+    }
+  },
+  "exact_replacements": [
+    [
+      "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "5c45bdab9931321fef099f0af18342bec340ef7e"
+    ],
+    [
+      "6953a83216733b544dfe80acae2cbf00c867d031",
+      "ea1fa3cfc60d50844a956451141a7289bff35eb6"
+    ],
+    [
+      "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b"
+    ],
+    [
+      "c364cd0dd784c4e203f24eaecb0b6c735acc139d",
+      "80978c44f9529f06a90d868f7e4f6b61e504dde6"
+    ],
+    [
+      "admission-turn",
+      "zero-generation-r4"
+    ],
+    [
+      "admission_turn",
+      "zero_generation_r4"
+    ],
+    [
+      "'admission'",
+      "'zero'"
+    ],
+    [
+      "\"admission\"",
+      "\"zero\""
+    ],
+    [
+      "PR158 Admission R3 bounded TCP turn: independent normal default CGU1 artifacts r1",
+      "PR158 Zero R4 singleton native boundary: independent normal default CGU1 artifacts r1"
+    ]
+  ],
+  "unchanged_runtime_files": [
+    "frozen-originals.json",
+    "run.py",
+    "summary.py",
+    "driver.rs",
+    "read.lua",
+    "write_read.lua",
+    "set_value.lua",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "smoke.json"
+  ],
+  "executable_delta": "Only source identities, role/helper labels and locations in build.py/common.py/ci-build.py. No normal build/link command, driver, workload, profile, compiler requirement or cleanup contract changed.",
+  "actual_profile_requested": {
+    "opt_level": 3,
+    "codegen_units": 1,
+    "lto": "thin",
+    "debug": 1
+  },
+  "scope": "Fresh normal lib+bin Cargo union and five frozen direct-link driver commands. This only prepares normal artifacts; actual source/features/compiler/ELF bodies need review. No performance is inferred from building.",
+  "product_difference": "Only Zero R4 core singleton mechanism; no server Memory::put rerouting, Worker, Completion, Admission or Lua compiled-body change.",
+  "remaining": "Fresh 324 Native-only R4 is separately audited. Full service closure, ordinary TCP/Commands/request and durability remain to be measured; all existing adverse cases remain open.",
+  "actual_new_product_or_compiler_execution": false,
+  "performance_accepted": false
+}

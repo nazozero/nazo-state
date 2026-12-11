@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15291,
+      "sha256": "89527face28d7b1919855d559a5238947875b1bcaeb97912616deabab6fe85b0"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-zero-generation-r4-service-artifacts-r1.yml": {
+      "bytes": 3019,
+      "sha256": "6dbb98d1d392124004139b82d0a0cafc095c24b72126b66cad05ca14fa7ed267"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10816,6 +10820,86 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/PLAN.md": {
+      "bytes": 1293,
+      "sha256": "999a71d941c221e445f83c27d1cdf25f8ab5b4fa34bcd48debe195f7aa4a5ad7"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/build.py": {
+      "bytes": 26208,
+      "sha256": "71be50d8169396b905f06f16c82c3769575420d7c6d5f2e4d9b6570ab2eae7e3"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/ci-build.py": {
+      "bytes": 14071,
+      "sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/common.py": {
+      "bytes": 10650,
+      "sha256": "93e09410c72ea900b0feee77c60e96ceeb975db810617502fa4dea1936e6bb2c"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/engine-ci.yml": {
+      "bytes": 15291,
+      "sha256": "89527face28d7b1919855d559a5238947875b1bcaeb97912616deabab6fe85b0"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/pr158-zero-generation-r4-service-artifacts-r1.yml": {
+      "bytes": 3019,
+      "sha256": "6dbb98d1d392124004139b82d0a0cafc095c24b72126b66cad05ca14fa7ed267"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/root-source-review.json": {
+      "bytes": 2756,
+      "sha256": "f8959d7166dfbfc202e7ef13cbea87f02ad6b3b5e1da0de17bfdf7743268c87a"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/source-pins.json": {
+      "bytes": 2016,
+      "sha256": "867f7f06cbbc6fe5aa2a9ea0ae23e479d835f5187f1b9178a1571dc97ad9ad5c"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/source-receipt.json": {
+      "bytes": 2662,
+      "sha256": "84ef918f675f6b6c641ea90d0a6bfd050987fe046612d77eb25720e5ea3a4427"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/research/pr158_zero_generation_r4_service_build_r1/write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
