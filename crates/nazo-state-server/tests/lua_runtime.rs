@@ -147,3 +147,6 @@ fn lua_collection_at_its_quota_preserves_weak_tables_and_suspended_upvalues() {
     lua.gc_collect();
     assert!(heap.memory_used() <= ceiling);
 }
+
+#[path = "support/undump_contract.rs"]
+mod undump_contract;
