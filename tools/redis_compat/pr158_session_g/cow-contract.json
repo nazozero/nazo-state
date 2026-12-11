@@ -1,0 +1,673 @@
+{
+  "schema": "pr158.session-g.topk-cow.contract.v1",
+  "phase": "topk-cow-screen-and-conditional-full",
+  "execution_enabled": true,
+  "preparation_started_utc": "2026-12-11T16:12:20.966722+00:00",
+  "prepared_from_study_commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+  "exact_source_controller_provenance": {
+    "commit": "5826c8c92c02d48efec8c3772d17a08d15bd251d",
+    "path": "tools/redis_compat/pr158_session_g/stream_cloud.py",
+    "reuse": "exact committed source/manifest/full feature/toolchain/relocation guards; source selection and target gate are TopK-specific"
+  },
+  "baseline": {
+    "commit": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+    "tree": "fa11bf84d1a857e89fd0af390f655de7fd4ccb36"
+  },
+  "candidate": {
+    "commit": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+    "tree": "7e7671beffa79867e57b5a0be6f64da6ce76a976"
+  },
+  "publication_identity": {
+    "local_prepublication_commit": "8643b98b98c93867a64e0b603b1fc8ae1bf9d19b",
+    "published_commit": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+    "tree": "7e7671beffa79867e57b5a0be6f64da6ce76a976",
+    "parent": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649"
+  },
+  "candidate_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-g/topk-cow-20261211/README.md",
+    "research/pr158-session-g/topk-cow-20261211/static-review.json",
+    "src/native/probabilistic/topk.rs",
+    "src/native/probabilistic/topk/cow_tests.rs",
+    "src/native/probabilistic/topk/cow_tests/parent_6f3.rs"
+  ],
+  "candidate_correctness_evidence": {
+    "scope": "workflow_job",
+    "job_name": "correctness",
+    "status": "completed",
+    "conclusion": "success",
+    "commit": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+    "run_id": 48821194428,
+    "job_id": 150110175256,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48821194428/job/150110175256",
+    "verified_by_root_at_utc": "2026-12-11T16:20:30Z"
+  },
+  "candidate_correctness_state": "Exact correctness and service-CGU128 release jobs succeeded per root; no default CGU1 performance claim. Harness still requires both static reviews before enablement.",
+  "profile": "research-o3-lto-off-cgu128-debug0",
+  "toolchain": "1.100.0",
+  "core_features_exact": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features_exact": [
+    "default",
+    "probabilistic",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "pairs": 6,
+  "seed": 15807,
+  "schedule_per_cell": [
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "control",
+      "candidate"
+    ]
+  ],
+  "window_ms": {
+    "aa": 1000,
+    "ab": 3000
+  },
+  "aa_bounds_inclusive": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ],
+    "rss_kib": [
+      0.95,
+      1.05
+    ],
+    "pss_kib": [
+      0.95,
+      1.05
+    ]
+  },
+  "samples": {
+    "minimum": 1000,
+    "maximum": 100000000,
+    "warmup_batches": 4
+  },
+  "caps": {
+    "cell_max_ms": 15000,
+    "wal_mib": 512,
+    "study_seconds": 6600,
+    "build_seconds": 1200,
+    "stage_seconds": 240,
+    "barrier_seconds": 90
+  },
+  "wal_bound_profile": "source-v1",
+  "wal_unchanged_paths": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/nazo-state-server",
+    "src/engine.rs",
+    "src/journal.rs",
+    "src/durable.rs",
+    "src/durable",
+    "src/database.rs",
+    "src/native/mod.rs",
+    "src/native/packed.rs",
+    "src/native/probabilistic.rs",
+    "src/native/search",
+    "src/native/timeseries.rs",
+    "src/native/timeseries",
+    "src/native/hyperloglog.rs"
+  ],
+  "screen_common_cells_in_order": [
+    [
+      "native",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "native",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "native",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-set"
+    ]
+  ],
+  "mechanism_cells_in_order": [
+    [
+      "mechanism-native",
+      "memory",
+      "topk-cow-wide-borrowed"
+    ],
+    [
+      "mechanism-owned",
+      "memory",
+      "topk-cow-direct-owned"
+    ]
+  ],
+  "complete_service_cells_in_order": [
+    [
+      "native",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "native",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "native",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "native",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "native",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "native",
+      "write",
+      "kv-set"
+    ],
+    [
+      "native",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "native",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "write",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "tcp",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "write",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "tcp",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "sync",
+      "kv-set"
+    ]
+  ],
+  "conditional_continuation_cells_in_order": [
+    [
+      "native",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "native",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "native",
+      "write",
+      "kv-set"
+    ],
+    [
+      "native",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "native",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "commands",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "write",
+      "kv-set"
+    ],
+    [
+      "commands",
+      "sync",
+      "topk-collision-high"
+    ],
+    [
+      "commands",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "commands",
+      "sync",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-collision-high"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-collision-small"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-matched"
+    ],
+    [
+      "tcp",
+      "memory",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-get"
+    ],
+    [
+      "tcp",
+      "memory",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "write",
+      "topk-collision-high"
+    ],
+    [
+      "tcp",
+      "write",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "write",
+      "kv-set"
+    ],
+    [
+      "tcp",
+      "sync",
+      "topk-decay-one"
+    ],
+    [
+      "tcp",
+      "sync",
+      "kv-set"
+    ]
+  ],
+  "mechanism_fixture": {
+    "k": 1,
+    "width_wide_borrowed": 256,
+    "width_direct_owned": 1,
+    "depth": 4,
+    "decay_bits_hex": "3feccccccccccccd",
+    "resident_count": 100000,
+    "amount": 1,
+    "seed_hex": "0123456789abcdef",
+    "owner_utf8": "heavy-owner",
+    "intruder_utf8": "collision-item",
+    "bucket_fixture": "Every bucket initially holds the owner fingerprint/count; all initial heap bytes and seed are frozen-parent verified.",
+    "timed_unit": {
+      "topk-cow-wide-borrowed": "one Native::sketch_update, including open/add/full encoded Put",
+      "topk-cow-direct-owned": "one TopK::add on a retained owned object; excludes Native/encoding/persistence/TCP"
+    },
+    "cpu_scope": "measured driver process; includes clock/histogram/control-loop cost; same barriers as the inherited driver",
+    "p99_scope": "one timed operation per batch, upper-bound logarithmic histogram, not request scheduling/queueing",
+    "memory_scope": "driver process RSS/PSS and lifetime VmHWM, includes fixture/harness allocations; no standalone production-allocation claim",
+    "oracle": "Full frozen 6f3 TopK algorithm + unchanged format/hash helpers; exact initial/final bytes including RNG, same input seed and source for both arms. Persist complete final actual/expected bytes outside timing.",
+    "not_end_to_end": "mechanism-owned is a local diagnostic only; neither mechanism result substitutes for the 36 common service cells"
+  },
+  "continuation_gate": {
+    "require_every_screen_aa_passed": true,
+    "require_every_screen_ab_valid": true,
+    "reject_any_valid_adverse_metric": true,
+    "mechanism_primary": "topk-cow-wide-borrowed",
+    "mechanism_win": "throughput >1.05x OR CPU/operation <0.95x OR P99 <0.85x, with all ten cells otherwise inside original non-regression bounds",
+    "on_failure_or_critical_unknown": "HOLD; preserve all raw/negative/unknown/skipped results; no rerun and no continuation",
+    "on_pass": "Only then run the frozen remaining 28 common cells in this same job with the identical already-built ELF files. Reuse the original eight common observations; do not rerun them.",
+    "final_acceptance": "Ten-cell pass is not final acceptance. Complete 36 common + 2 mechanism records remain for independent review; no automatic adoption or integration."
+  },
+  "failure_policy": "No retry, pair deletion, imputation, changed threshold or cross-job pooling. AA failure skips only that AB. Finish the other declared screen cells, then HOLD. Identity/oracle/controller failures abort and preserve the first failure and partial files.",
+  "source_policy": "Native Git exact clean full worktrees at one absolute source path; original source manifests unchanged. Clean first-party packages between arms, reuse immutable dependency cache. No endpoints overlay.",
+  "inherited_counterexample": {
+    "candidate": "4540bcad7ca718b87b9b03d1bcb7a20dcf34866f",
+    "run_id": 48782200838,
+    "artifact_id": 16523641841,
+    "state": "HOLD: small collision/matched throughput and Sync tail regressions remain. This new study does not overwrite or repeat that source contrast."
+  },
+  "inherited_files": {
+    "cloud.py": {
+      "sha256": "cd8337f51577be4770085bb07365e7d2ed477415a71916a4f775baea717f8eb0",
+      "bytes": 45963
+    },
+    "build.py": {
+      "sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b",
+      "bytes": 10166
+    },
+    "run.py": {
+      "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea",
+      "bytes": 20071
+    },
+    "durability.py": {
+      "sha256": "4e0c631003f41bf399bf40adf7a5f38e000656c076aab8e1c57e4c186e5960f9",
+      "bytes": 7172
+    },
+    "driver.rs": {
+      "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15",
+      "bytes": 39576
+    },
+    "wal-bound-proof.md": {
+      "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5",
+      "bytes": 14590
+    },
+    "../pr158_performance/run.py": {
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "bytes": 19703
+    }
+  },
+  "supplement_files": {
+    "cow_mechanism.py": {
+      "sha256": "601eb1d349b8ac908dd0a9295def720253049ededaaea7b2d9ef22be1223d907",
+      "bytes": 13314
+    },
+    "cow_mechanism.rs": {
+      "sha256": "2c37f0038aa891523a0671e5308f0a1e710337b83e3b4fea443512a582ba2882",
+      "bytes": 20169
+    },
+    "cow_oracle.rs": {
+      "sha256": "cd54df1e9a2f3d46e6fe7576fe11b2b378bc56c633aff42fa3e1c7f3f4706741",
+      "bytes": 2782
+    },
+    "cow_parent_6f3.rs": {
+      "sha256": "eafe5e1b248b5c3a0599bdfe975c8607b21940300bef5e571ec4a84084966cd8",
+      "bytes": 10688
+    }
+  },
+  "candidate_release_evidence": {
+    "scope": "workflow_job",
+    "conclusion": "success",
+    "run_id": 48821194428,
+    "job_id": 150110174486,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48821194428/job/150110174486",
+    "boundary": "service-CGU128 release gate; optimized/native-service jobs skipped by push rules, per root report"
+  },
+  "static_review_sources": {
+    "cow_cloud.py": {
+      "sha256": "2a0f6cbb800e6fc132ed4ddd28ff3500c10ad9bed1ac8dae05f418106e13d3da",
+      "bytes": 37358
+    },
+    "cow_preflight.py": {
+      "sha256": "a35a17de9611debe5b43db90198e1929c6d1125fb8f060c46e031648db1335cf",
+      "bytes": 25658
+    },
+    "cow_mechanism.py": {
+      "sha256": "601eb1d349b8ac908dd0a9295def720253049ededaaea7b2d9ef22be1223d907",
+      "bytes": 13314
+    },
+    "cow_mechanism.rs": {
+      "sha256": "2c37f0038aa891523a0671e5308f0a1e710337b83e3b4fea443512a582ba2882",
+      "bytes": 20169
+    },
+    "cow_oracle.rs": {
+      "sha256": "cd54df1e9a2f3d46e6fe7576fe11b2b378bc56c633aff42fa3e1c7f3f4706741",
+      "bytes": 2782
+    },
+    "cow_parent_6f3.rs": {
+      "sha256": "eafe5e1b248b5c3a0599bdfe975c8607b21940300bef5e571ec4a84084966cd8",
+      "bytes": 10688
+    }
+  },
+  "static_reviews": [
+    {
+      "reviewer": "/root/execution_recon",
+      "at_utc": "2026-12-11T16:40:57.507214+00:00",
+      "status": "complete_no_static_blocker",
+      "scope": "Implementation/static review of controller and Python runner; independent review of supplemental Rust driver",
+      "evidence_path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/g-static-review-execution-recon-v1.json",
+      "evidence_sha256": "2cd9f97ebc2b7b75b0f62d0ceb8e941dbadd3eeb40047da58f21489d635279dd",
+      "frozen_version_sha256": "ebc0c6d264ef4581f709383411e36bfc58df9e3991f3a51cba52896475ca90fd"
+    },
+    {
+      "reviewer": "/root/twa_capacity_closeout",
+      "at_utc": "2026-12-11T16:39:53.703756+00:00",
+      "status": "complete_no_static_blocker",
+      "scope": "Independent controller/runner/preflight/contract/workflow review; supplemental Rust author review",
+      "evidence_path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/g-static-review-twa-capacity-v1.json",
+      "evidence_sha256": "7b89b80b5e3b29a885474cee4f0ba183ed4728d20b2fbf13bfd4510d5258267b",
+      "frozen_version_sha256": "ebc0c6d264ef4581f709383411e36bfc58df9e3991f3a51cba52896475ca90fd"
+    }
+  ],
+  "elf_evidence": "Each unique actual executable body is retained exactly once under elf-bodies/SHA256.elf; elf-index.json maps all original outputs. Original build manifests remain unchanged; duplicated build-directory binaries are excluded from upload.",
+  "enabled_at_utc": "2026-12-11T16:40:57.507214+00:00",
+  "enablement_basis": "Root authorization after exact 7529 correctness job 150110175256 success, both actual static reviews, and 58 pure preparation checks. Hosted build and real supplemental self-tests remain mandatory; no performance acceptance."
+}

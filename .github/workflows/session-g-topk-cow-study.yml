@@ -1,0 +1,68 @@
+name: Session G TopK Cow staged exact-source study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-g-topk-cow-study-20261211
+    paths:
+      - 'tools/redis_compat/pr158_session_g/**'
+      - '.github/workflows/session-g-topk-cow-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-g-topk-cow-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  topk-cow:
+    # Exact 7529 correctness job 150110175256 completed/success.
+    # Both bound static harness reviews and pure preparation gates completed.
+    # The contract records that job separately from release and overall run status.
+    if: github.ref == 'refs/heads/research/pr158-session-g-topk-cow-study-20261211'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check exact source identities and frozen gates without running workloads
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/cow_preflight.py
+          --output "$RUNNER_TEMP/pr158-session-g-topk-cow-preflight.json"
+      - name: Execute the ten-cell screen and only its authorized remaining 28 cells
+        run: >-
+          python3 tools/redis_compat/pr158_session_g/cow_cloud.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-g-full-topk-cow" --execute
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve all raw observations, failures, unknown and unfinished cells
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-g-topk-cow-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/pr158-session-g-topk-cow-preflight.json
+            ${{ runner.temp }}/pr158-session-g-full-topk-cow/**
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/source/**
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/frozen-source-*/**
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/private-target/**
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/storage/**
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/builds/**/server
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/builds/**/native-driver
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/builds/**/commands-driver
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/builds/**/wire-driver
+            !${{ runner.temp }}/pr158-session-g-full-topk-cow/builds/**/mechanism-driver
