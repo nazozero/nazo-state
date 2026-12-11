@@ -1,0 +1,9 @@
+usage: run.py [-h] --repository REPOSITORY --output OUTPUT --target TARGET
+
+Compile and execute only the new cfg(test) real-owner batch oracle in CI.
+
+options:
+  -h, --help            show this help message and exit
+  --repository REPOSITORY
+  --output OUTPUT
+  --target TARGET

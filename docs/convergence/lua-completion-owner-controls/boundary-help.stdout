@@ -1,0 +1,11 @@
+usage: source_boundary.py [-h] [--repository REPOSITORY] --output OUTPUT
+
+Check exact source equality after erasing these files' standalone cfg(test)
+nodes. This is a source boundary check, not rustc expansion or a machine-code
+claim. It intentionally rejects unsupported attachment shapes instead of
+guessing.
+
+options:
+  -h, --help            show this help message and exit
+  --repository REPOSITORY
+  --output OUTPUT

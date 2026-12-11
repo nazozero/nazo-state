@@ -13,6 +13,10 @@
       "bytes": 1722,
       "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d"
     },
+    ".github/workflows/d-completion-owner-correctness.yml": {
+      "bytes": 2056,
+      "sha256": "6abd14a1cc064ab415fbeb8060366270da171cf6fbac1abafb744a012ffe895c"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -1042,8 +1046,8 @@
       "sha256": "04cae94fbe9d6faf83af145eb1f1a21f071cb083845ccd69e94c14937d1463bc"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 16341,
-      "sha256": "8835bab19059d665709fba36859e861ddb4f2cd03a153c7807775b96ae780f34"
+      "bytes": 17323,
+      "sha256": "15941997be1a43a76dca543941b35eb33f5da70e3565afaa67301d8ed2a2aa54"
     },
     "crates/nazo-state-server/src/replication.rs": {
       "bytes": 3664,
@@ -1157,6 +1161,10 @@
       "bytes": 18432,
       "sha256": "dd879bfdb376f5c12e5ce40e8b0f405f509c3a64063295998a0854c82be54298"
     },
+    "crates/nazo-state-server/src/script/owner_tests.rs": {
+      "bytes": 17824,
+      "sha256": "b89d566f2bc25853149417389ef85e59dfaababac717155c69b670fcfe93e9c2"
+    },
     "crates/nazo-state-server/src/script/route.rs": {
       "bytes": 3150,
       "sha256": "4a6ecabd0ea7ab85fe958432029e7171482001c7da207d84269e3ea7df9f2edf"
@@ -1186,8 +1194,8 @@
       "sha256": "84bd909b3625eb038385473a8b105b51213fe9f580914b843e40df0078f0d850"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 5436,
-      "sha256": "81a3cba4876809be4468ba56c0b7fd33468bef592beaedc3f01b323cf02bcd61"
+      "bytes": 6200,
+      "sha256": "09d76d2071d55b5700617339a52ff1c44416e0727f50bf5f841a80a52c9259a5"
     },
     "crates/nazo-state-server/src/script/work_tests.rs": {
       "bytes": 9902,
@@ -1720,6 +1728,74 @@
     "docs/convergence/lua-completion-count-study.md": {
       "bytes": 6649,
       "sha256": "ddc4df5fd0750d31bd9f42c1927f19ffb61e484dab078f5e08f670ca31ec4057"
+    },
+    "docs/convergence/lua-completion-owner-controls/ast.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/ast.stdout": {
+      "bytes": 199,
+      "sha256": "18adc7e70e08e506e6a0b38fd8109a40c304fa3643cf6b436359146e733f0510"
+    },
+    "docs/convergence/lua-completion-owner-controls/boundary-help.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/boundary-help.stdout": {
+      "bytes": 421,
+      "sha256": "8a6df736b4552ddb565e2c0b3d001c957556789517cfb655fcc3fbf3fd84c9e2"
+    },
+    "docs/convergence/lua-completion-owner-controls/controls.stderr": {
+      "bytes": 3000,
+      "sha256": "ba6424e518c8e037a37408d3ec69bd3087bf1b6c6883826c5f4bd9c2ad8ad794"
+    },
+    "docs/convergence/lua-completion-owner-controls/controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/diff-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/diff-check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/format.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/format.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/gate-help.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/gate-help.stdout": {
+      "bytes": 278,
+      "sha256": "9fe21ecdde9c5149f1b89136b1033a2754b73f5eb5c11ab985ef994dfb5dfd40"
+    },
+    "docs/convergence/lua-completion-owner-controls/receipt.json": {
+      "bytes": 5276,
+      "sha256": "9945d4315f572b5cded60c62067a2e772ab678b29c6930d3a0a5cdcb3af05acc"
+    },
+    "docs/convergence/lua-completion-owner-controls/source-boundary.json": {
+      "bytes": 1175,
+      "sha256": "bdccdb6f17a49af029476333e52b94774b87abcbac504e7003ef00596e63ea1c"
+    },
+    "docs/convergence/lua-completion-owner-controls/source-boundary.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-controls/source-boundary.stdout": {
+      "bytes": 1057,
+      "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
+    },
+    "docs/convergence/lua-completion-owner-oracle-plan.md": {
+      "bytes": 7881,
+      "sha256": "3fd7305dde740e1c7aca73cd403a65d63c8cce440a61407ec61aa4d49f4d31ac"
     },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,
@@ -9004,6 +9080,18 @@
     "tools/redis_compat/completion_count_gate/test_protocol.py": {
       "bytes": 2902,
       "sha256": "3f8027a2adc0fbec13e7da3266655f1649570afed69e8746fd4b405ad879f943"
+    },
+    "tools/redis_compat/completion_owner_gate/run.py": {
+      "bytes": 12377,
+      "sha256": "f634d42bcbf7a342adc83725b82c9a7edf83c053c73f5e4e0ae1f5c4a0f800b1"
+    },
+    "tools/redis_compat/completion_owner_gate/source_boundary.py": {
+      "bytes": 5805,
+      "sha256": "f2f64d0abce9a8bb93c5abe6826123513b9393599f5695346bdfcf5a819cafbb"
+    },
+    "tools/redis_compat/completion_owner_gate/test_controls.py": {
+      "bytes": 6391,
+      "sha256": "e8504d03c12e260e2b334dcbb81b7afc10627799859ac623f51342350d7de5e5"
     },
     "tools/redis_compat/config_transactions.py": {
       "bytes": 8082,

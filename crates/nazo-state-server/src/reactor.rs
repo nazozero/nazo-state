@@ -76,6 +76,8 @@ pub(super) fn run<E: Engine>(
     let mut input = Vec::new();
     let script_completions = std::sync::Arc::<script::work::Completions>::default();
     let mut script_pending = 0usize;
+    #[cfg(test)]
+    let completion_probe = script::work::owner_tests::active();
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
@@ -87,8 +89,18 @@ pub(super) fn run<E: Engine>(
         } else {
             script_completions.take()
         };
+        #[cfg(test)]
+        let completion_batch = !completed.is_empty();
+        #[cfg(test)]
+        if let Some(probe) = &completion_probe {
+            probe.taken(script_pending, &completed);
+        }
         for finished in completed {
             script_pending -= 1;
+            #[cfg(test)]
+            if let Some(probe) = &completion_probe {
+                probe.consumed(finished.slot, script_pending);
+            }
             let index = finished.slot;
             let peer = finished.connection;
             debug_assert!(peers[index].is_none());
@@ -110,6 +122,17 @@ pub(super) fn run<E: Engine>(
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
             peers[index] = Some((peer, finished.permit));
+        }
+        #[cfg(test)]
+        if completion_batch && let Some(probe) = &completion_probe {
+            probe.drained(
+                script_pending,
+                peers
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(slot, peer)| peer.as_ref().map(|_| slot)),
+                &free,
+            );
         }
         waiters.clients.tick(now);
         waiters.primary.flush_getack(&waiters.clients);
@@ -290,6 +313,10 @@ pub(super) fn run<E: Engine>(
                     free.push(index);
                 } else {
                     script_pending += 1;
+                    #[cfg(test)]
+                    if let Some(probe) = &completion_probe {
+                        probe.dispatched(index, script_pending);
+                    }
                 }
                 continue;
             }

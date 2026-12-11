@@ -1,0 +1,3 @@
+tools/redis_compat/completion_owner_gate/run.py AST parsed
+tools/redis_compat/completion_owner_gate/source_boundary.py AST parsed
+tools/redis_compat/completion_owner_gate/test_controls.py AST parsed

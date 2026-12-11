@@ -1,0 +1,169 @@
+{
+  "base_product": "d5d228eece661e71526b4154a62ac390d3458260",
+  "branch": "research/pr158-session-d-completion-owner-oracle-20261211",
+  "commands": [
+    {
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--check",
+        "crates/nazo-state-server/src/script/owner_tests.rs",
+        "crates/nazo-state-server/src/script/work.rs",
+        "crates/nazo-state-server/src/reactor.rs"
+      ],
+      "elapsed_seconds": 0.064597,
+      "exit_code": 0,
+      "name": "format",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/redis_compat/completion_owner_gate",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "elapsed_seconds": 0.064256,
+      "exit_code": 0,
+      "name": "controls",
+      "stderr": {
+        "bytes": 3000,
+        "sha256": "ba6424e518c8e037a37408d3ec69bd3087bf1b6c6883826c5f4bd9c2ad8ad794"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "tools/redis_compat/completion_owner_gate/source_boundary.py",
+        "--repository",
+        ".",
+        "--output",
+        "/workspace/scratch/62d50354bee5/completion-owner-oracle/docs/convergence/lua-completion-owner-controls/source-boundary.json"
+      ],
+      "elapsed_seconds": 0.064176,
+      "exit_code": 0,
+      "name": "source-boundary",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1057,
+        "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "tools/redis_compat/completion_owner_gate/run.py",
+        "--help"
+      ],
+      "elapsed_seconds": 0.064267,
+      "exit_code": 0,
+      "name": "gate-help",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 278,
+        "sha256": "9fe21ecdde9c5149f1b89136b1033a2754b73f5eb5c11ab985ef994dfb5dfd40"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "tools/redis_compat/completion_owner_gate/source_boundary.py",
+        "--help"
+      ],
+      "elapsed_seconds": 0.064176,
+      "exit_code": 0,
+      "name": "boundary-help",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 421,
+        "sha256": "8a6df736b4552ddb565e2c0b3d001c957556789517cfb655fcc3fbf3fd84c9e2"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "elapsed_seconds": 0.007742,
+      "exit_code": 0,
+      "name": "diff-check",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "local_product_or_performance_execution": false,
+  "local_rustc_or_cargo_compilation": false,
+  "new_actual_owner_exact_executed": false,
+  "passed": true,
+  "python_AST_files": 3,
+  "python_controls_passed": 24,
+  "rustfmt_scope": "Rust syntax/format only; no typecheck claim",
+  "schema": "pr158.completion-owner-local-source-controls.v1",
+  "source_files": {
+    ".github/workflows/d-completion-owner-correctness.yml": {
+      "bytes": 2056,
+      "sha256": "6abd14a1cc064ab415fbeb8060366270da171cf6fbac1abafb744a012ffe895c"
+    },
+    "crates/nazo-state-server/src/reactor.rs": {
+      "bytes": 17323,
+      "sha256": "15941997be1a43a76dca543941b35eb33f5da70e3565afaa67301d8ed2a2aa54"
+    },
+    "crates/nazo-state-server/src/script/owner_tests.rs": {
+      "bytes": 17824,
+      "sha256": "b89d566f2bc25853149417389ef85e59dfaababac717155c69b670fcfe93e9c2"
+    },
+    "crates/nazo-state-server/src/script/work.rs": {
+      "bytes": 6200,
+      "sha256": "09d76d2071d55b5700617339a52ff1c44416e0727f50bf5f841a80a52c9259a5"
+    },
+    "docs/convergence/lua-completion-owner-oracle-plan.md": {
+      "bytes": 7881,
+      "sha256": "3fd7305dde740e1c7aca73cd403a65d63c8cce440a61407ec61aa4d49f4d31ac"
+    },
+    "tools/redis_compat/completion_owner_gate/run.py": {
+      "bytes": 12377,
+      "sha256": "f634d42bcbf7a342adc83725b82c9a7edf83c053c73f5e4e0ae1f5c4a0f800b1"
+    },
+    "tools/redis_compat/completion_owner_gate/source_boundary.py": {
+      "bytes": 5805,
+      "sha256": "f2f64d0abce9a8bb93c5abe6826123513b9393599f5695346bdfcf5a819cafbb"
+    },
+    "tools/redis_compat/completion_owner_gate/test_controls.py": {
+      "bytes": 6391,
+      "sha256": "e8504d03c12e260e2b334dcbb81b7afc10627799859ac623f51342350d7de5e5"
+    }
+  }
+}

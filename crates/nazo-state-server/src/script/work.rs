@@ -53,6 +53,8 @@ impl Executor {
     }
 
     pub(crate) fn claim(&self) -> bool {
+        #[cfg(test)]
+        owner_tests::before_claim(self.busy.load(Ordering::Acquire));
         self.busy
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
@@ -106,9 +108,13 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
     let shared = Arc::downgrade(waiters);
     #[cfg(test)]
     let worker_panic = tests::take_worker_panic();
+    #[cfg(test)]
+    let owner_probe = owner_tests::active();
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
+            #[cfg(test)]
+            let _owner_lifetime = owner_probe.as_ref().map(|probe| probe.worker_lifetime());
             while let Ok(mut task) = receiver.recv() {
                 let Some(waiters) = shared.upgrade() else {
                     break;
@@ -116,6 +122,10 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
                 let mut delivery = Delivery::remote(&waiters, task.wake.clone());
                 task.connection.script_worker = true;
                 task.connection.script_offload = false;
+                #[cfg(test)]
+                if let Some(probe) = &owner_probe {
+                    probe.worker_before(task.slot);
+                }
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     #[cfg(test)]
                     if worker_panic.is_some() {
@@ -153,6 +163,13 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
                 }
                 waiters.scripts.executor.release(&waiters.clients);
                 task.wake.ready(task.slot);
+                #[cfg(test)]
+                if let Some(probe) = &owner_probe {
+                    probe.published(
+                        task.slot,
+                        waiters.scripts.executor.busy.load(Ordering::Acquire),
+                    );
+                }
             }
         })?;
     waiters
@@ -166,3 +183,7 @@ pub(crate) fn install<E: Engine + Send + Sync + 'static>(
 #[cfg(test)]
 #[path = "work_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "owner_tests.rs"]
+pub(crate) mod owner_tests;

@@ -1,0 +1,57 @@
+name: D real completion owner batch correctness
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-completion-owner-oracle-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-completion-owner-correctness-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  actual-owner-exact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the frozen product for source boundary comparison
+        run: git fetch --no-tags --depth=1 origin d5d228eece661e71526b4154a62ac390d3458260
+      - name: Check source and evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/completion-owner-controls"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/completion-owner-controls/source-manifest.log" 2>&1
+          python3 -m unittest discover -s tools/redis_compat/completion_owner_gate -p 'test_*.py' -v > "$RUNNER_TEMP/completion-owner-controls/controls.log" 2>&1
+      - name: Build and run the one real owner exact in its isolated target
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/completion_owner_gate/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/completion-owner-evidence" \
+            --target "$RUNNER_TEMP/completion-owner-target"
+      - name: Retain actual observations, all outcomes and the new test ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: completion-owner-correctness
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/completion-owner-evidence/**
+            ${{ runner.temp }}/completion-owner-controls/**
