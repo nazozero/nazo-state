@@ -61,3 +61,15 @@ B 继续只取 pop9282；skip/inline/skip_many 整链有 A/A 合格的普通 Nat
 原本地接合提交及来源映射保存在 Git 历史。API 发布改变 commit identity 时逐树校验，原 `073d` 发布映射见 `publication-073d.json`。新的根共同 oracle 精确对账既有 Table MemoryUsage 的 allocated/payload/keys，覆盖三种 guard 入口、普通 callback unwind、六类恢复及早退，并在 footprint 断言之前输出真实布局。它不声称计量 observer/control 等未纳入既有 MemoryUsage 合同的分配或整个进程 RSS。
 
 共享精确摘要缓存首稿为本地 `13f3e46c` 共同父 / `400a6a10` 候选，未运行；随后只重建到更新的完整组合，保留原草稿身份。退出仍完整计算 Table 后像，缓存只复用同一独占锁下上次已发布前像，原全局 publication 不变，无新增 RMW/锁/堆分配。新增三 load/三 store 及实际 padding 成本须测；正常回调 unwind 与内部计数不变量失效的边界不能混淆。diagnostics outer-owner 同样保持独立共同父/候选，尚未计作收益。默认 ThinLTO 全链路 harness 已有静态准备，实际构建/ACK 后 SIGKILL/计费边界正在独立前置审查，不引用计划为执行证据。
+
+## 增量恢复点：2026-12-11 14:57 UTC
+
+第三轮完整组合 `e2bdf516a56862c7798bd9b96a7ad15668a1517a` / tree `18094a62d4f5104cdb11dd8d819a94f30450646c` 的 CI48805100556 已结束：13 格能力矩阵中 10 过、3 失败，workspace、replication strict union 和 ThinLTO/服务 CGU128 门过，两种 PR-only 门 skipped。原 run/job/失败边界见 `ci-e2bdf516.json`；不是默认 CGU1 性能验收。
+
+本次修复仅测试夹具/预期：全空服务的三个 opaque overlay 测试原借 replication API 留住物理过期行，现提前使用既有中性 expiry pause，真实时钟、due 判断、写入与所有断言不变；不启用 replication，不 gate 掉测试。关闭 Cluster 或 Replication 两格的 Search 实际目录恰好少两个已明确裁剪的分布式命令，现同时检查整个 LIST 精确集合，以及两个命令 INFO/DOCS 的实际缺席，完整文档 125 条仍逐条核对。生产代码未改。
+
+A 精确记账独立产品已发布 `4d754d26e6f6eca4413bed81aa8cdef7223c5d93`（父 e2），专用工具头 `f3c26f7ff07d57cd5fe36c8676773bd5c32e40ae` / tree `4a2bb102a43ee8eb7521cdbd40aaed6fc635e8ee`，本地与实际 fetch tree 一致。paired run48807645961 正在执行两臂 × full/minimal core；136 个指定执行计划、源码/ELF/实际特征/布局/精确测试数全部冻结。还没有实际结果或性能采用结论；该产品没有进入整合分支。
+
+最新专项反面继续保留：C RESP3 3226 的 44 峰值对照中 28 更高、16 相同，暂停集成；D FCALL 清理虽空闲内存约降低12%，Embedded/TCP 热路径存在6/6反向吞吐/CPU，不作为帕累托改进；E 新 cosine 普通 Embedded KV 与跨节点 AA 失败保留。F 自动晋升共同父90e89039/候选c1d5c02e已发布但尚待实际门，优先审查，不把已有 transition/UPDATE 当该路径的验收。
+
+下一步：关闭上述组合测试闭包；独立 owner/借读 fallback/精确记账候选先通过各自共同正确性门，再用同 ELF A/A 和直接父/候选的实际默认 ThinLTO 全链路比较，保留全部成本和不利结果。最终 main→完整组合验收仍未完成，不合并 #158。

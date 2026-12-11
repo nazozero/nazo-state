@@ -1982,8 +1982,12 @@
       "sha256": "cf51a7d108950597cf806d373a1c33e088032b1c970736d9fb5b8f5b94ebf0be"
     },
     "docs/convergence/pr158-session-a-20261211/README.md": {
-      "bytes": 11864,
-      "sha256": "8ea7f1ca00d74c9dd42c44e871f3f35c44fc1459cd167fe522603db3ffaf2b39"
+      "bytes": 14038,
+      "sha256": "eb92e71a416168d331585a426a86492675cbe5cb313c551f92514b739052b875"
+    },
+    "docs/convergence/pr158-session-a-20261211/ci-e2bdf516.json": {
+      "bytes": 2762,
+      "sha256": "69a1917586c3b9a38dcc63eade280e7265032580dff22fe8054deea7e9c97c8e"
     },
     "docs/convergence/pr158-session-a-20261211/publication-073d.json": {
       "bytes": 1824,
@@ -1992,6 +1996,10 @@
     "docs/convergence/pr158-session-a-20261211/publication-63ff.json": {
       "bytes": 4045,
       "sha256": "08ae4b3c8cdeed6540a0806eae37d5eeef43b926faaef64c7495f736bf34dfed"
+    },
+    "docs/convergence/pr158-session-a-20261211/publication-e2bdf516.json": {
+      "bytes": 6451,
+      "sha256": "d145ef5891361b37963b3ddf592fe235efb45512d8d35de59c9bfcee8bc452b6"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,

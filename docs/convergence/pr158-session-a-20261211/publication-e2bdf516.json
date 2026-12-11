@@ -1,0 +1,99 @@
+{
+  "head": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+  "local_head": "4f1759cae05eb1c76b038d9e62640ea611159f50",
+  "expected_remote": "073d79de2caec248c02a754dd0278ccfff4850d7",
+  "branch": "work/pr158-session-a-integration-20261211",
+  "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c",
+  "commits": [
+    {
+      "local_sha": "ab9226c33ab3eac66c469e20955ba754de66668d",
+      "remote_sha": "767fa3260e061ac0b1d2af6ff559f72771fbe992",
+      "tree": "fc94986dd02b412bfec7be8c2d5e1047bbf5330c",
+      "parents": [
+        "073d79de2caec248c02a754dd0278ccfff4850d7"
+      ],
+      "message": "perf(json): integrate pointer-length read selections\n\nAdapt Session E 7f65b24ea6a9fffc1456b3972470570995577a36 onto\nSession A 2d75ff2d09f00731def1412745ef1fd73278a365. The two\nproduct/test blobs remain byte-identical to that isolated candidate.\n\nKeep the current independent service JSON/Search capability boundaries.\nMutation selections still carry pointers; reads retain the same ordering\nand cumulative traversal budget while tracking pointer lengths.\n\nInherited independent correctness and end-to-end evidence remain scoped\nto the original candidate. This integration was reviewed statically;\ncomposed-tree compilation and final performance acceptance are pending."
+    },
+    {
+      "local_sha": "16ac948e416f115014285af2de3d907be450f6db",
+      "remote_sha": "9006842f3cac7e08c8248a35739412c8bba90e16",
+      "tree": "461c28a1336835eb0560165a3bb98b940776aef6",
+      "parents": [
+        "767fa3260e061ac0b1d2af6ff559f72771fbe992"
+      ],
+      "message": "perf(search): integrate borrowed FLAT candidate selection\n\nAdapt Session E 1395340ae7d4c9235f27a489a42c68c9feec4766 onto\nthe Session A capability composition. The two product/test blobs remain\nbyte-identical to that isolated candidate.\n\nBorrow FLAT document candidates and order only the requested prefix\nusing the original total comparator. Retain candidate generation,\nvalidation, filtering, deadline and multi-vector semantics.\n\nDo not alter service Search/JSON feature dependencies or remote-query\ncomposition. Inherited correctness and longer-window performance are\nscoped to the original candidate; composed-tree validation is pending."
+    },
+    {
+      "local_sha": "e8367980efa3523139baefc6179090210be8ebaf",
+      "remote_sha": "291c9d7b95f641b230abc3c2b40ac4a39b23bf56",
+      "tree": "92b091901be5a8f13dc957266103f188f53914cf",
+      "parents": [
+        "9006842f3cac7e08c8248a35739412c8bba90e16"
+      ],
+      "message": "perf(cluster): integrate invariant-based health evaluation from F d32\n\nRetain the independently reviewed primary-owner health calculation and four equivalence oracles. The original F study is descriptive, with standalone MIX and PSS counterexamples retained; this composition requires actual full-feature validation."
+    },
+    {
+      "local_sha": "0fe225c670f1cc96f63ec8d759384fc4b7ae95e5",
+      "remote_sha": "22909b3b0e540c0e677325e944b26466ff845bff",
+      "tree": "df8ea9cf157410dd26bfd52b6fc592a96c2cb616",
+      "parents": [
+        "291c9d7b95f641b230abc3c2b40ac4a39b23bf56"
+      ],
+      "message": "fix(capabilities): keep cold RESP serializers with their actual consumers"
+    },
+    {
+      "local_sha": "90cbc56dc9c557879b93020d682d543d05f7963c",
+      "remote_sha": "c1b83b1ccc6ac409b1e70087a4f34eb30633c662",
+      "tree": "af4af15492c2c31dec088881c7f41c46a9541713",
+      "parents": [
+        "22909b3b0e540c0e677325e944b26466ff845bff"
+      ],
+      "message": "fix(memory): preserve access metadata during expiration inspection\n\nAdapt Session D 724e2e5f674772ff5318de7021b8a2e3c169fc8f and the\ntwo common expiration access oracles from 1b07b3dda8657cc82cd1c77199a5e6f34332da15\nonto Session A 0fe225c670f1cc96f63ec8d759384fc4b7ae95e5.\n\nKeep expiration and ttl metadata inspection within AccessNoTouch, as\nthe default and transaction engines already do. Preserve following GET\naccess updates and the current owner, capability and persistence paths.\n\nThe exact D parent/candidate gate ran twelve single-test observations:\nsix candidate passes, five specified parent assertion failures and one\nparent positive control. Integration was reviewed statically; the current\nA combination still requires its normal complete capability matrix."
+    },
+    {
+      "local_sha": "f381640495eccbc975cd5a4f2cb9e5850b355c03",
+      "remote_sha": "2848b0ce64f17eaa484e0b18bd42b46c04718760",
+      "tree": "55a8e8ee4189d725f4d3ba9be79c279668a3b5b9",
+      "parents": [
+        "c1b83b1ccc6ac409b1e70087a4f34eb30633c662"
+      ],
+      "message": "fix(cluster): bind drained topology publication to neutral runtime"
+    },
+    {
+      "local_sha": "a23df3ed05dad7a344d2d9d56fc3d24dc4dd747d",
+      "remote_sha": "feba9039e73838e8c2cc9b34b9c1f54e322baeb8",
+      "tree": "838d07c2ad6017abba5e8809f2d5a016ea251105",
+      "parents": [
+        "2848b0ce64f17eaa484e0b18bd42b46c04718760"
+      ],
+      "message": "test(capabilities): preserve exact compiled catalog and distributed fixture boundaries"
+    },
+    {
+      "local_sha": "90c7c1f65d2baf2deabc945dcf11e52f81566924",
+      "remote_sha": "f75a64d3bac5debb9cb59e61c4e09ef5d62a5635",
+      "tree": "a1a99df958d86b94392ee9753e8a293ce6006268",
+      "parents": [
+        "feba9039e73838e8c2cc9b34b9c1f54e322baeb8"
+      ],
+      "message": "test(replication): retain read-only role inspection in cluster-off tests"
+    },
+    {
+      "local_sha": "9677fb3b7155e9b191538a3bd8e87b0f430ac4ee",
+      "remote_sha": "d985071420d06c9a7525e7fc2bd6a60710b166ca",
+      "tree": "8ea5e9e88b3f10de1598d268a17d7e8faafa21e4",
+      "parents": [
+        "f75a64d3bac5debb9cb59e61c4e09ef5d62a5635"
+      ],
+      "message": "test(memory): reconcile published table totals with exact physical storage\n\nRetain a common parent oracle for future shared accounting changes. Cover guard exits, existing callback unwind, all exclusive restore forms and rejected restore inputs; record actual owner layout before any footprint assertion. The accounting contract is distinct from process memory."
+    },
+    {
+      "local_sha": "4f1759cae05eb1c76b038d9e62640ea611159f50",
+      "remote_sha": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+      "tree": "18094a62d4f5104cdb11dd8d819a94f30450646c",
+      "parents": [
+        "d985071420d06c9a7525e7fc2bd6a60710b166ca"
+      ],
+      "message": "docs: checkpoint combined leaf integrations and exact second-round failures"
+    }
+  ]
+}
