@@ -1,0 +1,145 @@
+name: D independent cache source and metric evidence audit
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-independent-evidence-audit-20261211
+    paths:
+      - .github/workflows/d-independent-cache-audit.yml
+      - tools/redis_compat/independent_evidence_audit/cache_source.py
+      - tools/redis_compat/independent_evidence_audit/cache_metrics.py
+      - tools/redis_compat/independent_evidence_audit/fetch_cache_artifact.py
+      - tools/redis_compat/independent_evidence_audit/test_cache_source.py
+      - tools/redis_compat/independent_evidence_audit/test_cache_metrics.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: d-independent-cache-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  independently-audit-one-original-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch exact native Git source objects and exercise independent light controls
+        id: controls
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/independent-cache-audit/source" "$RUNNER_TEMP/independent-cache-audit/metrics"
+          git fetch --no-tags --depth=1 origin 8296a96a765ca69299c813faebf34803cc509bbe 4d6bb451020e2b528fca8f189ef9521b7769dbc0 8124bbfc6b86cfdf2805830d7426dea6e433e506 c390072ffdecf14382b3b8bde7f8c5929cbe1e28 f53b5e707364a9604fe66acdcb6dd2fc0e25a54f > "$RUNNER_TEMP/independent-cache-audit/git-fetch.stdout" 2> "$RUNNER_TEMP/independent-cache-audit/git-fetch.stderr"
+          git show 8296a96a765ca69299c813faebf34803cc509bbe:tools/redis_compat/cache_protocol.json > "$RUNNER_TEMP/independent-cache-audit/cache-protocol.json"
+          python3 -m unittest discover -s tools/redis_compat/independent_evidence_audit -p test_cache_source.py -v > "$RUNNER_TEMP/independent-cache-audit/source-controls.log" 2>&1
+          CACHE_METRICS_PROTOCOL="$RUNNER_TEMP/independent-cache-audit/cache-protocol.json" python3 -m unittest discover -s tools/redis_compat/independent_evidence_audit -p test_cache_metrics.py -v > "$RUNNER_TEMP/independent-cache-audit/metrics-controls.log" 2>&1
+      - name: Download and rehash the exact original cache ZIP once
+        id: download
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/independent_evidence_audit/fetch_cache_artifact.py --case cache --output "$RUNNER_TEMP/cache-original"
+      - name: Independently bind actual source, ELF bodies, public tests and raw lifecycle outputs
+        id: source
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python3 tools/redis_compat/independent_evidence_audit/cache_source.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --evidence "$RUNNER_TEMP/cache-original/unpacked/cache-performance-evidence" \
+            --provenance "$RUNNER_TEMP/cache-original/provenance.json" \
+            --output "$RUNNER_TEMP/independent-cache-audit/source" \
+            > "$RUNNER_TEMP/independent-cache-audit/source/audit.stdout" \
+            2> "$RUNNER_TEMP/independent-cache-audit/source/audit.stderr"
+          cache_source_exit=$?
+          printf '%s\n' "$cache_source_exit" > "$RUNNER_TEMP/independent-cache-audit/source/exit-code.txt"
+          exit "$cache_source_exit"
+      - name: Independently reconstruct all metric ledgers and the original AA admission decision
+        id: metrics
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          CACHE_METRICS_PROTOCOL: ${{ runner.temp }}/cache-original/unpacked/cache-performance-evidence/common/cache_protocol.json
+        run: |
+          set +e
+          python3 tools/redis_compat/independent_evidence_audit/cache_metrics.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --evidence "$RUNNER_TEMP/cache-original/unpacked/cache-performance-evidence" \
+            --output "$RUNNER_TEMP/independent-cache-audit/metrics" \
+            > "$RUNNER_TEMP/independent-cache-audit/metrics/audit.stdout" \
+            2> "$RUNNER_TEMP/independent-cache-audit/metrics/audit.stderr"
+          cache_metrics_exit=$?
+          printf '%s\n' "$cache_metrics_exit" > "$RUNNER_TEMP/independent-cache-audit/metrics/exit-code.txt"
+          exit "$cache_metrics_exit"
+      - name: Require both independent readers and light controls to have actually succeeded
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          CACHE_CONTROLS_OUTCOME: ${{ steps.controls.outcome }}
+          CACHE_SOURCE_OUTCOME: ${{ steps.source.outcome }}
+          CACHE_METRICS_OUTCOME: ${{ steps.metrics.outcome }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          import hashlib, json, os, re
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'independent-cache-audit'
+          outcomes = {name: os.environ.get('CACHE_' + name.upper() + '_OUTCOME') for name in ('controls', 'source', 'metrics')}
+          failures = [name + ' did not actually succeed' for name, value in outcomes.items() if value != 'success']
+          control_counts = {}
+          for name in ('source', 'metrics'):
+              path = root / (name + '-controls.log')
+              counts = re.findall(r'^Ran (\d+) tests? in ', path.read_text(), re.M) if path.is_file() else []
+              if len(counts) != 1 or int(counts[0]) < 1:
+                  failures.append(name + ' controls did not actually execute a test')
+              else:
+                  control_counts[name] = int(counts[0])
+          raw_manifest = Path(os.environ['RUNNER_TEMP']) / 'cache-original/unpacked/cache-performance-evidence/manifest.json'
+          manifest_sha = hashlib.sha256(raw_manifest.read_bytes()).hexdigest() if raw_manifest.is_file() else None
+          receipts = {}
+          for name in ('source', 'metrics'):
+              path = root / name / 'receipt.json'
+              if not path.is_file():
+                  failures.append(name + ' receipt is absent')
+                  continue
+              data = json.loads(path.read_text())
+              receipts[name] = {'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'bytes': path.stat().st_size, 'status': data.get('status')}
+              fields = data.get('metrics', {}) if name == 'source' else data
+              if data.get('status') != 'verified' or fields.get('manifest_sha256') != manifest_sha or fields.get('protocol_canonical_sha256') != '8214cb5551c39f599a509ff8abdbb11defad5a13ac0396c9b6cb8a5fe4b4db76':
+                  failures.append(name + ' did not verify the same frozen input')
+          gate = {'schema': 'pr158.independent-cache-dual-gate.v1', 'status': 'verified' if not failures else 'failed',
+              'checked_utc': datetime.now(timezone.utc).isoformat(), 'step_outcomes': outcomes, 'control_counts': control_counts, 'receipts': receipts,
+              'manifest_sha256': manifest_sha, 'findings': failures, 'scope': 'Evidence-reader agreement; does not imply a performance improvement or permit AB after rejected AA.'}
+          (root / 'gate.json').write_text(json.dumps(gate, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(gate))
+          raise SystemExit(0 if not failures else 1)
+          PY
+      - name: Retain compact independent findings, all original reader errors and source provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-cache-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/independent-cache-audit/**
+            ${{ runner.temp }}/cache-original/provenance.json
+            ${{ runner.temp }}/cache-original/source-run.json
+            ${{ runner.temp }}/cache-original/source-artifact.json
