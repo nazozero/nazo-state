@@ -1674,12 +1674,20 @@
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
-      "bytes": 1392,
-      "sha256": "bf0132d3606e663491ee9a86070c680edc00e8e66867f6aba42a22f10e6a00dc"
+      "bytes": 2329,
+      "sha256": "ae1aebb577e6cd1ffe65658e934ec8407181dd069113023fff343352b98e8ed8"
     },
     "docs/convergence/pr158-resume-20261211/effects-unwind.json": {
       "bytes": 15804,
       "sha256": "a70d9905beddd1b6def4343cb0ba53e1e5b734979333e5af94a04de2e287b395"
+    },
+    "docs/convergence/pr158-resume-20261211/payload-memory-review.json": {
+      "bytes": 20382,
+      "sha256": "12bef5f8c4b8aac7cf48405ce5c151774bb46a55b61cdd7cac0dc3c2a00cd146"
+    },
+    "docs/convergence/pr158-resume-20261211/payload-memory-runs.jsonl": {
+      "bytes": 87318,
+      "sha256": "74bcce29f65602744502f8224bdaa4e2ffa6e071b01f9c15805582e0c4936199"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,
