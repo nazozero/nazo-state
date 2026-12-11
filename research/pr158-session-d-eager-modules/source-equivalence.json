@@ -5,6 +5,24 @@
       "path": "crates/nazo-state-server/src/client/tracking.rs",
       "relation": "no-Lua uses existing unit payload directly at construction and return; deletes three pointless unit bindings; Lua reservation and drop sequence unchanged",
       "reviewed_feature_closure_sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
+    },
+    {
+      "candidate_sha256": "9f273c77b9df62d2e17245367b55e794d66d87e9b222f674888840490767eb16",
+      "original_source_sha256": "7ce8e62857e64d780cdb51799f0c80df966cea7e27ff5eee402171bdfdea9544",
+      "path": "crates/nazo-state-server/src/embedded/memory_tests.rs",
+      "relation": "test-only closure: retain every full-feature assertion; no-Lua ordinary/EXEC fixtures establish shared LFU/search/list/TTL/no-evict/reopen observations without invoking Lua"
+    },
+    {
+      "candidate_sha256": "8387b908ce6f6d2bd719ceb5ed74abd9bf7146052b80a366cfb80ede075cf76a",
+      "original_source_sha256": "f786fa89cf4b841be976506fc20c60ba411c5e80885c31c203d344b7d34ced57",
+      "path": "crates/nazo-state-server/src/embedded/search_tests.rs",
+      "relation": "test-only closure: retain every full-feature assertion; no-Lua ordinary/EXEC fixtures establish shared LFU/search/list/TTL/no-evict/reopen observations without invoking Lua"
+    },
+    {
+      "candidate_sha256": "d837e05d105e84a6d3792dc4e3118850688a2b8cd754c6920f6cc57728fc4447",
+      "original_source_sha256": "6b1eaef7bc9706b9d4ffeeb732585a4d0e1daae2f2b5d582317b4dd68c5ee07e",
+      "path": "crates/nazo-state-server/src/embedded/patch_tests.rs",
+      "relation": "test-only closure: retain every full-feature assertion; no-Lua ordinary/EXEC fixtures establish shared LFU/search/list/TTL/no-evict/reopen observations without invoking Lua"
     }
   ],
   "base": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
@@ -106,10 +124,10 @@
       "sha256": "37f883317abd3361ec62bc5970b0bd9d89d5fa764fb1e3a7cfa4a76c511e2353"
     },
     {
-      "path": "crates/nazo-state-server/src/database.rs",
-      "relation": "original feature plus closure source with Lua-only Args import gated after real no-Lua Clippy failure",
+      "candidate_sha256": "bffa6eca93bafcab7e7e3d8799a6946657d4b4aef8952e2f888277ede24e9a3d",
       "original_ported_sha256": "98b8a9b673fa0c36e5fb4d6d74fe6c04af5883f8cd94b017b50d6dbe6a5bf8cb",
-      "candidate_sha256": "bffa6eca93bafcab7e7e3d8799a6946657d4b4aef8952e2f888277ede24e9a3d"
+      "path": "crates/nazo-state-server/src/database.rs",
+      "relation": "original feature plus closure source with Lua-only Args import gated after real no-Lua Clippy failure"
     },
     {
       "path": "crates/nazo-state-server/src/debug.rs",
@@ -122,9 +140,10 @@
       "sha256": "37bdae21728d57daae1c82ed85fd60b2f28312e185cd0c5ccf01f35287fc0bc4"
     },
     {
+      "candidate_sha256": "1e97f9f3000c07be79214ac325aba7f5418fe9512b8b2357078d2319d9057468",
+      "original_ported_sha256": "864bd0e76394411924c962aea8320e4c0ccdd70df39f9e4e37bbb985f0de0a56",
       "path": "crates/nazo-state-server/src/embedded.rs",
-      "relation": "byte-identical to original feature plus closure source",
-      "sha256": "864bd0e76394411924c962aea8320e4c0ccdd70df39f9e4e37bbb985f0de0a56"
+      "relation": "same production bytes; three mixed embedded test modules restored to cfg(test), Lua-only statements are gated inside each test"
     },
     {
       "path": "crates/nazo-state-server/src/embedded/native_persistence_tests.rs",

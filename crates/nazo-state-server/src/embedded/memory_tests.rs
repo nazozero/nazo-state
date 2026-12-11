@@ -40,7 +40,15 @@ fn check(
     );
     ask(&[b"SET", b"frequency", b"1"], b"+OK\r\n");
     ask(&[b"OBJECT", b"FREQ", b"frequency"], b":5\r\n");
+    #[cfg(feature = "lua")]
     ask(&[b"EVAL", b"redis.call('GET','frequency');redis.call('GET','frequency');return redis.call('OBJECT','FREQ','frequency')",b"0"],b":7\r\n");
+    #[cfg(not(feature = "lua"))]
+    {
+        // These ordinary calls establish the same state for the shared EXEC
+        // assertions. The no-Lua build does not claim to execute a script.
+        ask(&[b"GET", b"frequency"], b"$1\r\n1\r\n");
+        ask(&[b"GET", b"frequency"], b"$1\r\n1\r\n");
+    }
     ask(&[b"OBJECT", b"FREQ", b"frequency"], b":7\r\n");
     ask(&[b"MULTI"], b"+OK\r\n");
     for args in [
@@ -52,6 +60,7 @@ fn check(
     }
     ask(&[b"EXEC"], b"*3\r\n$1\r\n1\r\n$1\r\n1\r\n:9\r\n");
     ask(&[b"OBJECT", b"FREQ", b"frequency"], b":9\r\n");
+    #[cfg(feature = "lua")]
     for (script, frequency) in [
         (b"redis.call('SET','fresh','1');redis.call('GET','fresh');redis.call('GET','fresh');return redis.call('OBJECT','FREQ','fresh')".as_slice(), b":7\r\n".as_slice()),
         (b"redis.call('DEL','fresh');redis.call('SET','fresh','2');redis.call('GET','fresh');return redis.call('OBJECT','FREQ','fresh')", b":6\r\n"),
@@ -61,6 +70,23 @@ fn check(
         ask(&[b"EVAL",script,b"0"],frequency);
         ask(&[b"OBJECT",b"FREQ",b"fresh"],frequency);
     }
+    #[cfg(not(feature = "lua"))]
+    {
+        ask(&[b"SET", b"fresh", b"1"], b"+OK\r\n");
+        ask(&[b"GET", b"fresh"], b"$1\r\n1\r\n");
+        ask(&[b"GET", b"fresh"], b"$1\r\n1\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":7\r\n");
+        ask(&[b"DEL", b"fresh"], b":1\r\n");
+        ask(&[b"SET", b"fresh", b"2"], b"+OK\r\n");
+        ask(&[b"GET", b"fresh"], b"$1\r\n2\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":6\r\n");
+        ask(&[b"SET", b"fresh", b"3"], b"+OK\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":7\r\n");
+        ask(&[b"SET", b"fresh", b"4"], b"+OK\r\n");
+        ask(&[b"SET", b"fresh", b"5"], b"+OK\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":9\r\n");
+    }
+    #[cfg(feature = "lua")]
     for (script,frequency) in [
         (b"redis.call('TTL','fresh');redis.call('PTTL','fresh');redis.call('EXISTS','fresh');redis.call('TYPE','fresh');return redis.call('OBJECT','FREQ','fresh')".as_slice(),b":9\r\n".as_slice()),
         (b"redis.call('MSET','fresh','6');redis.call('MSET','fresh','7');return redis.call('OBJECT','FREQ','fresh')",b":11\r\n"),
@@ -69,13 +95,38 @@ fn check(
     ] {
         ask(&[b"EVAL",script,b"0"],frequency);ask(&[b"OBJECT",b"FREQ",b"fresh"],frequency);
     }
+    #[cfg(not(feature = "lua"))]
+    {
+        ask(&[b"TTL", b"fresh"], b":-1\r\n");
+        ask(&[b"PTTL", b"fresh"], b":-1\r\n");
+        ask(&[b"EXISTS", b"fresh"], b":1\r\n");
+        ask(&[b"TYPE", b"fresh"], b"+string\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":9\r\n");
+        ask(&[b"MSET", b"fresh", b"6"], b"+OK\r\n");
+        ask(&[b"MSET", b"fresh", b"7"], b"+OK\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":11\r\n");
+        ask(&[b"PEXPIRE", b"fresh", b"100000"], b":1\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":12\r\n");
+        ask(&[b"GETEX", b"fresh", b"PERSIST"], b"$1\r\n7\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":13\r\n");
+    }
     ask(&[b"CLIENT", b"NO-TOUCH", b"ON"], b"+OK\r\n");
+    #[cfg(feature = "lua")]
     ask(&[b"EVAL", b"redis.call('GET','fresh');redis.call('GET','fresh');return redis.call('OBJECT','FREQ','fresh')",b"0"],b":13\r\n");
+    #[cfg(not(feature = "lua"))]
+    {
+        ask(&[b"GET", b"fresh"], b"$1\r\n7\r\n");
+        ask(&[b"GET", b"fresh"], b"$1\r\n7\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"fresh"], b":13\r\n");
+    }
     ask(&[b"CLIENT", b"NO-TOUCH", b"OFF"], b"+OK\r\n");
+    #[cfg(feature = "lua")]
     ask(
         &[b"EVAL", b"return redis.call('MEMORY','PURGE')", b"0"],
         b"+OK\r\n",
     );
+    #[cfg(not(feature = "lua"))]
+    ask(&[b"MEMORY", b"PURGE"], b"+OK\r\n");
     ask(&[b"MULTI"], b"+OK\r\n");
     ask(&[b"MEMORY", b"PURGE"], b"+QUEUED\r\n");
     ask(&[b"OBJECT", b"FREQ", b"fresh"], b"+QUEUED\r\n");
