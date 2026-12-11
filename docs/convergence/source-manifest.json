@@ -1062,8 +1062,12 @@
       "sha256": "e8a7bef0158c2ce6ed6f8c5f23bf07ab551d71f0efe490843053d56eaf692ba0"
     },
     "crates/nazo-state-server/src/replication/primary.rs": {
-      "bytes": 40578,
-      "sha256": "0b586dd65a977178e5d82d5f2f530939a4fbcdf8b4a99b999b867f49d9704db9"
+      "bytes": 41516,
+      "sha256": "19e9a7443cf074846bda5ee02fa4735986897c755e819202142f600ecb557e3b"
+    },
+    "crates/nazo-state-server/src/replication/primary/tests.rs": {
+      "bytes": 7849,
+      "sha256": "a9d592ff390da798d14f7c66c8ce7db2bbb318ffa7a7efa038d9e69e4efaf998"
     },
     "crates/nazo-state-server/src/replication/rdb.rs": {
       "bytes": 44256,
@@ -7188,6 +7192,62 @@
     "research/pr158-session-f/20261211/common/tested-candidate.patch": {
       "bytes": 66765,
       "sha256": "6a9345ab2a70e3252364a2b38ccee291f30b2bf3f0486d9aa7c037bc42d83798"
+    },
+    "research/pr158-session-f/20261211/primary-owner/README.md": {
+      "bytes": 639,
+      "sha256": "985bae460493b296a95988d7d97b4f76521c1cf75771cd68b62b0cba75e624d7"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/replication__primary__tests__attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered.log": {
+      "bytes": 216,
+      "sha256": "74a8452c258cee46871efb2b3649e8a21758c6fc582f48f7b660dd9703075f32"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/replication__primary__tests__normal_worker_exit_releases_registration_ack_and_client.log": {
+      "bytes": 211,
+      "sha256": "450b72750f04cb5f1470d375f4fc93b76d7c96a9cff724ead515b2464905a190"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/replication__primary__tests__partial_rdb_only_stays_registered_until_its_transport_exits.log": {
+      "bytes": 215,
+      "sha256": "20b4318beebdd129ed9cc49d6bc8bfeb9c701d5e646698e0069911577eab2f5e"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/replication__primary__tests__spawn_failure_releases_registration_ack_and_client.log": {
+      "bytes": 206,
+      "sha256": "07fecee94eff172de050c0022c3225acea9e0a159222b5ca1f9364932b0c1795"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/replication__primary__tests__worker_unwind_releases_registration_ack_and_client.log": {
+      "bytes": 429,
+      "sha256": "0200132b06460b807f564ff32cdc20656250f35b3500e86d212f9613470d31a7"
+    },
+    "research/pr158-session-f/20261211/primary-owner/candidate/results.json": {
+      "bytes": 4091,
+      "sha256": "411c55ee4c7ed036400d457c95739373f2f9e5faed64eea8716bd011fe0e877b"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/replication__primary__tests__attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered.log": {
+      "bytes": 216,
+      "sha256": "831277d8958b97d8dd2966d57fc8c39286599bfe66103d1ea31b341206fcefff"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/replication__primary__tests__normal_worker_exit_releases_registration_ack_and_client.log": {
+      "bytes": 211,
+      "sha256": "65db3f06ae7fe5af68e88b82e0c645e5a005d93b316441c884de4b4eb6226754"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/replication__primary__tests__partial_rdb_only_stays_registered_until_its_transport_exits.log": {
+      "bytes": 215,
+      "sha256": "af2fbc177f35dbbcee1812687d851dc42074b1f592c2c6f2bee1b7c5a59219dc"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/replication__primary__tests__spawn_failure_releases_registration_ack_and_client.log": {
+      "bytes": 206,
+      "sha256": "d0dacfc49a658810eff793337a26f4abba1a27b9f859220f8c3ad2176c56aff6"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/replication__primary__tests__worker_unwind_releases_registration_ack_and_client.log": {
+      "bytes": 865,
+      "sha256": "e6691b1fe8cb317421030e4c2546cfcbd266ff812c7d4e12b7275026605948db"
+    },
+    "research/pr158-session-f/20261211/primary-owner/parent/results.json": {
+      "bytes": 4075,
+      "sha256": "c0819f0475708f38aa7b1bc2102f7dfd82b9496694e7679cc3e1a0dae9a99a6b"
+    },
+    "research/pr158-session-f/20261211/primary-owner/published-files.json": {
+      "bytes": 259,
+      "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
     },
     "research/pr158-session-f/20261211/sentinel-timeout/README.md": {
       "bytes": 731,

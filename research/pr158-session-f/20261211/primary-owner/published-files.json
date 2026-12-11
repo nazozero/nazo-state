@@ -1,0 +1,4 @@
+{
+  "crates/nazo-state-server/src/replication/primary.rs": "19e9a7443cf074846bda5ee02fa4735986897c755e819202142f600ecb557e3b",
+  "crates/nazo-state-server/src/replication/primary/tests.rs": "a9d592ff390da798d14f7c66c8ce7db2bbb318ffa7a7efa038d9e69e4efaf998"
+}

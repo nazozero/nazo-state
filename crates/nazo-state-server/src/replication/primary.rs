@@ -15,6 +15,54 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 const BACKLOG: usize = 1 << 20;
+
+#[cfg(test)]
+#[path = "primary/tests.rs"]
+mod tests;
+
+fn spawn_worker(work: impl FnOnce() + Send + 'static) -> io::Result<thread::JoinHandle<()>> {
+    #[cfg(test)]
+    tests::reject_if_armed()?;
+    thread::Builder::new()
+        .name("nazo-primary-replica".into())
+        .spawn(work)
+}
+
+struct PeerRegistration {
+    primary: Arc<Primary>,
+    token: u64,
+}
+impl Drop for PeerRegistration {
+    fn drop(&mut self) {
+        let peer = self
+            .primary
+            .replicas
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.token);
+        // Peer retirement closes the client and wakes its reactor. Keep those
+        // callbacks outside the registration lock, including during unwind.
+        drop(peer);
+    }
+}
+
+fn spawn_peer(
+    primary: &Arc<Primary>,
+    token: u64,
+    work: impl FnOnce() + Send + 'static,
+) -> io::Result<thread::JoinHandle<()>> {
+    let registration = PeerRegistration {
+        primary: primary.clone(),
+        token,
+    };
+    // Ownership precedes launch: a rejected spawn drops the same registration
+    // that normal completion and worker unwind release.
+    spawn_worker(move || {
+        let _registration = registration;
+        work();
+    })
+}
+
 #[derive(Clone, Copy)]
 struct Ownership {
     last: u64,
@@ -811,29 +859,22 @@ impl Primary {
         }
         let stop_after = (options.rdb_only && offset.is_some()).then_some(s.offset);
         let primary = self.clone();
-        let launch = thread::Builder::new()
-            .name("nazo-primary-replica".into())
-            .spawn(move || {
-                let result = (|| -> io::Result<()> {
-                    peer.set_nonblocking(false)?;
-                    peer.set_read_timeout(Some(Duration::from_millis(20)))?;
-                    peer.set_write_timeout(Some(Duration::from_secs(5)))?;
-                    peer.write_all(&initial)?;
-                    if one_shot {
-                        return peer.shutdown(Shutdown::Both);
-                    }
-                    feedback.online.store(true, Ordering::Release);
-                    primary.send(&mut peer, token, &feedback, start, stop_after)
-                })();
-                primary.replicas.lock().unwrap().remove(&token);
-                if let Err(e) = result {
-                    eprintln!("downstream {addr}: {e}");
+        drop(spawn_peer(self, token, move || {
+            let result = (|| -> io::Result<()> {
+                peer.set_nonblocking(false)?;
+                peer.set_read_timeout(Some(Duration::from_millis(20)))?;
+                peer.set_write_timeout(Some(Duration::from_secs(5)))?;
+                peer.write_all(&initial)?;
+                if one_shot {
+                    return peer.shutdown(Shutdown::Both);
                 }
-            });
-        if let Err(e) = launch {
-            self.replicas.lock().unwrap().remove(&token);
-            return Err(e);
-        }
+                feedback.online.store(true, Ordering::Release);
+                primary.send(&mut peer, token, &feedback, start, stop_after)
+            })();
+            if let Err(e) = result {
+                eprintln!("downstream {addr}: {e}");
+            }
+        })?);
         client.set_replica();
         Ok(())
     }
