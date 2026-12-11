@@ -147,3 +147,7 @@ artifact-preservation job commits non-ELF evidence and all exact identities to
 `research/pr158-session-f-replication-perf-evidence-20261211`. Inspect `study.json`,
 per-cell `cell.json`, raw protocol/CSV/histogram/accounting files and AA gates;
 only passing AA allows AB. Root F then records findings and delivers to A.
+
+## New complete execution authorization
+
+2026-12-11T16:33:07.020158+00:00 — F independently reviewed the frozen budget-only diff, verified the published registration 60ae21e829f3666f8f6567e2a41f4bd7889a2f58 / tree0b7311d3c1ab3f5d35efc43c5859c62dd7f69d3a by native Git, and authorizes one new complete execution. All earlier failures remain. No cells may be reused and no results have yet been observed under this new registration.
