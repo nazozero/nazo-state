@@ -38,6 +38,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "lua_path_bench/completion.rs"]
+mod completion;
 #[path = "lua_path_bench/evalsha.rs"]
 mod evalsha;
 
@@ -54,6 +56,7 @@ const ACL: &str = "local allowed=0;for i=1,16 do if redis.acl_check_cmd('GET',ke
 const BYTES: &str = "local value=args[1];redis.call('SET',keys[1],value);local actual=redis.call('GET',keys[1]);if #actual~=#value or actual~=value then error('byte payload mismatch') end;return {#actual,actual}";
 const GC: &str = "local values={};local sum=0;for i=1,128 do local s=string.rep(string.char(65+i%26),128);values[i]={s,i};sum=sum+#values[i][1]+values[i][2] end;values=nil;collectgarbage('collect');assert(type(collectgarbage('count'))=='number');return sum";
 
+#[derive(Clone)]
 struct Options {
     path: String,
     mode: String,
@@ -69,6 +72,7 @@ struct Options {
     embedded_api: String,
     catalog_state: String,
     label: Option<String>,
+    resp: u8,
 }
 
 impl Options {
@@ -88,6 +92,7 @@ impl Options {
             embedded_api: "command".into(),
             catalog_state: "as-is".into(),
             label: None,
+            resp: 2,
         };
         let mut args = std::env::args().skip(1);
         while let Some(flag) = args.next() {
@@ -126,6 +131,7 @@ impl Options {
                 "--embedded-api" => options.embedded_api = value,
                 "--catalog-state" => options.catalog_state = value,
                 "--label" => options.label = Some(value),
+                "--resp" => options.resp = value.parse().map_err(invalid)?,
                 _ => return Err(invalid(format!("unknown option {flag}"))),
             }
         }
@@ -152,9 +158,18 @@ impl Options {
                 | "fcall_bytes_large"
                 | "fcall_gc"
                 | "get"
+                | "get_with_lua"
         ) && evalsha::shape(&options.workload).is_none()
         {
             return Err(invalid("unknown workload"));
+        }
+        if !matches!(options.resp, 2 | 3)
+            || (options.resp != 2 && options.workload != "get_with_lua")
+            || (options.workload == "get_with_lua" && options.path != "tcp")
+        {
+            return Err(invalid(
+                "RESP3 and concurrent workload require TCP get_with_lua",
+            ));
         }
         if options.min_samples == 0 || options.shards == 0 || options.key.is_empty() {
             return Err(invalid(
@@ -240,6 +255,7 @@ fn command(
 struct Tcp {
     socket: TcpStream,
     rx: Vec<u8>,
+    version: RespVersion,
 }
 
 impl Tcp {
@@ -256,6 +272,7 @@ impl Tcp {
         let mut tcp = Self {
             socket,
             rx: Vec::new(),
+            version: RespVersion::Resp2,
         };
         let reply = tcp.request(&wire(&[b"INFO", b"SERVER"])?)?;
         let Frame::Bulk(body) = frame(&reply)? else {
@@ -277,8 +294,7 @@ impl Tcp {
         self.socket.write_all(request)?;
         loop {
             if let Some((_, used)) =
-                resp_codec::decode(&self.rx, RespVersion::Resp2, Limits::default())
-                    .map_err(mismatch)?
+                resp_codec::decode(&self.rx, self.version, Limits::default()).map_err(mismatch)?
             {
                 if used != self.rx.len() {
                     return Err(mismatch("unexpected additional TCP response"));
@@ -407,7 +423,15 @@ fn memory(pid: u32) -> io::Result<Value> {
             }
             Ok(value)
         };
-        Ok(json!({"rss_kib": field("Rss:")?, "pss_kib": field("Pss:")?}))
+        let status = std::fs::read_to_string(format!("/proc/{pid}/status"))?;
+        let threads: u64 = status
+            .lines()
+            .find_map(|line| line.strip_prefix("Threads:"))
+            .ok_or_else(|| mismatch("missing Threads"))?
+            .trim()
+            .parse()
+            .map_err(mismatch)?;
+        Ok(json!({"rss_kib": field("Rss:")?, "pss_kib": field("Pss:")?, "threads": threads}))
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -686,6 +710,12 @@ fn measure(
     let target_clock = ProcessClock::for_pid(target_pid)?;
     let driver_clock = ProcessClock::for_pid(driver_pid)?;
     let catalog_prime = prime_catalog(options, &mut request)?;
+    let before_prepare = completion::snapshot(
+        target_pid,
+        driver_pid,
+        target_clock.as_ref(),
+        driver_clock.as_ref(),
+    )?;
     let setup_started = Instant::now();
     let command = prepare(options, &mut request)?;
     let args: Vec<_> = command.iter().map(Vec::as_slice).collect();
@@ -699,12 +729,24 @@ fn measure(
         None
     };
     let setup_seconds = setup_started.elapsed().as_secs_f64();
+    let after_prepare = completion::snapshot(
+        target_pid,
+        driver_pid,
+        target_clock.as_ref(),
+        driver_clock.as_ref(),
+    )?;
     let mut counter = 0;
     let cold_start = Instant::now();
     let cold_reply = request(&args, &encoded)?;
     let cold_ns = cold_start.elapsed().as_nanos() as u64;
     validate(options, &cold_reply, &mut counter, payload)?;
     drop(cold_reply);
+    let after_cold = completion::snapshot(
+        target_pid,
+        driver_pid,
+        target_clock.as_ref(),
+        driver_clock.as_ref(),
+    )?;
     let warmup_started = Instant::now();
     for _ in 0..options.warmup_samples {
         let reply = request(&args, &encoded)?;
@@ -796,6 +838,8 @@ fn measure(
         "requested_seconds": options.seconds.as_secs_f64(),
         "requested_min_samples": options.min_samples,
         "setup_seconds": setup_seconds,
+        "lifecycle": {"before_prepare": before_prepare, "after_prepare": after_prepare, "after_cold": after_cold,
+            "scope": "snapshots outside phase timers; first EVAL is cold, FCALL load and EVALSHA SCRIPT LOAD are prepare; construction reported separately"},
         "cold_samples": 1,
         "cold_command_ns": cold_ns,
         "warmup_samples": options.warmup_samples,
@@ -967,6 +1011,9 @@ fn verify_reopen(
 }
 
 fn run(options: &Options) -> io::Result<Value> {
+    if options.workload == "get_with_lua" {
+        return completion::run(options);
+    }
     if options.path == "tcp" {
         let mut tcp = Tcp::connect(options)?;
         return measure(options, |_, encoded| tcp.request(encoded));

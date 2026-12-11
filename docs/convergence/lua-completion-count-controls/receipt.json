@@ -1,0 +1,65 @@
+{
+  "scope": "source/evidence-tool controls only; no product compilation or execution",
+  "checks": [
+    {
+      "name": "completion-controls",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "tools/redis_compat/test_lua_completion_study.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "inherited-evalsha-controls",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "tools/redis_compat/test_lua_evalsha_study.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "rustfmt",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "crates/nazo-state-server/examples/lua_path_bench.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "python_parsed": [
+    "tools/redis_compat/lua_completion_panel.py",
+    "tools/redis_compat/lua_completion_ci.py",
+    "tools/redis_compat/lua_completion_analyze.py",
+    "tools/redis_compat/lua_remote_ci.py"
+  ],
+  "source_pair_verified": true,
+  "product_compilation_executed": false,
+  "product_performance_executed": false,
+  "notes": [
+    "Rust formatter parses syntax but does not prove Rust API/type correctness",
+    "targeted source-manifest update preserves sparse-excluded inherited entries",
+    "All original negative synthetic control cases remain in the test source"
+  ],
+  "observed_utc": "2026-12-11T15:22:28Z",
+  "frozen_study_source_parent": "cfff886bddb968a43f16c17a8ed3d1561f067fd5",
+  "product_pair": [
+    "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+    "d5d228eece661e71526b4154a62ac390d3458260"
+  ],
+  "review_corrections": [
+    "public positive oracle scope excludes errors/read-only rejection",
+    "both launched lane handles joined before propagating panic",
+    "thread-spawn/start-barrier setup failures explicitly bounded by outer process timeout and owned server cleanup"
+  ]
+}

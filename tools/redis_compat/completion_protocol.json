@@ -1,0 +1,178 @@
+{
+  "schema": "pr158.lua-completion-count-study.v1",
+  "declared_date": "2026-12-11",
+  "status": "prospective continuation; no new product or performance results asserted",
+  "parent_commit": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+  "candidate_commit": "d5d228eece661e71526b4154a62ac390d3458260",
+  "parent_tree": "cfcf69bb1b6d30200ec33f9b8e11e880e1bd67bf",
+  "candidate_tree": "158a4ff5f953822dd5df6d0c9a37b31086a3e5fc",
+  "production_files": [
+    "crates/nazo-state-server/src/reactor.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "production_numstat": {
+    "crates/nazo-state-server/src/reactor.rs": [
+      10,
+      1
+    ],
+    "docs/convergence/source-manifest.json": [
+      2,
+      2
+    ]
+  },
+  "paths": [
+    "embedded",
+    "tcp"
+  ],
+  "modes": [
+    "memory",
+    "write",
+    "sync"
+  ],
+  "workloads": [
+    "get",
+    "eval_const",
+    "evalsha_loop",
+    "fcall_const",
+    "fcall_calls"
+  ],
+  "catalog_state": "as-is",
+  "protocol": "RESP2",
+  "blocks_per_panel": 6,
+  "seconds_per_cell": 5,
+  "min_samples_per_cell": 1000,
+  "warmup_samples": 32,
+  "cold_samples": 1,
+  "seed": 15805,
+  "main_case_count": 30,
+  "main_cells_per_panel": 360,
+  "concurrent": {
+    "paths": [
+      "tcp"
+    ],
+    "modes": [
+      "memory",
+      "write",
+      "sync"
+    ],
+    "protocols": [
+      "RESP2",
+      "RESP3"
+    ],
+    "workload": "get_with_lua",
+    "case_count": 6,
+    "cells_per_panel": 72,
+    "ordinary_connections": 1,
+    "lua_connections": 1,
+    "lua_source": "local s=0;for i=1,256 do s=s+i end;return {s,redis.call('INCR',KEYS[1])}",
+    "expected_sum": 32896,
+    "ordinary_value": "0123456789abcdef0123456789abcdef",
+    "shared_deadline": true,
+    "timing_scope": "barrier-synchronized ordinary GET and Lua public EVAL; both lanes retain all acknowledgements, histograms and terminal state; complete two-thread interval owns process CPU denominator"
+  },
+  "expected_aa_cells": 432,
+  "expected_measured_cells": 864,
+  "aa_all_panels_before_ab": true,
+  "explicit_features": "sentinel,vector,timeseries,probabilistic",
+  "cargo_defaults_enabled": true,
+  "required_actual_features": {
+    "nazo-state-server": [
+      "default",
+      "probabilistic",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "nazo-state": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "omnilua": [
+      "coroutine",
+      "debug"
+    ],
+    "lua-stdlib": [
+      "coroutine",
+      "debug"
+    ]
+  },
+  "profile": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+  },
+  "aa_bounds_peer_over_parent": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_op": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "p99_min_samples_reporting_floor": 10000,
+  "common_oracles": {
+    "tcp": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+    "lua_runtime": "completion_owner_change_keeps_public_embedded_storage_and_functions"
+  },
+  "oracle_scope": "Both exact public tests on both optimized full-feature runtime builds before any measurements; inherited tests cover RESP2/3, Memory/Write/Sync, ordinary successful requests, function libraries and normal QUIT/SHUTDOWN NOW exit0/reopen. They do not cover error replies or read-only rejection. This is not physical power-loss or internal pending-count instrumentation.",
+  "startup": {
+    "paths": [
+      "embedded",
+      "tcp"
+    ],
+    "modes": [
+      "memory",
+      "write",
+      "sync"
+    ],
+    "pairs": 6,
+    "cases_per_panel": 72,
+    "scope": "fresh process and public store/runtime/connect/PING or TCP spawn-to-ready; eager worker creation remains inside construction/spawn. No cache eviction. Separate clocks and memory samples; cold commands are single observations, never cold P99."
+  },
+  "claims_excluded": [
+    "pending greater than one is not inferred from concurrent client connections",
+    "no incomplete AA calibration is adjusted or subtracted",
+    "no low-sample P99 improvement claim",
+    "no forced GC, allocator trim, tail deletion or best-run selection",
+    "no default ThinLTO or all-features performance claim",
+    "no physical power-loss guarantee"
+  ],
+  "raw_evidence": [
+    "frozen Git and Cargo identities",
+    "actual rustc invocations and runtime artifacts",
+    "all oracle/build/driver/server logs",
+    "every exact latency histogram",
+    "all lifecycle and CPU observations",
+    "host steal/cgroup/pressure counters",
+    "A/A gate including failures",
+    "complete chronological phase journal"
+  ],
+  "common_test_sources": {
+    "crates/nazo-state-server/tests/protocol/lua_completions.rs": {
+      "bytes": 7104,
+      "sha256": "0729c4eb91d62bad9342efafd921ee305b2ed0345cbc2823ff7aa2bb8cccfd54"
+    },
+    "crates/nazo-state-server/tests/protocol/mod.rs": {
+      "bytes": 81193,
+      "sha256": "f0a08af223152cc8e7b774f37ea0095cda2184adf62dbd4274a021964022d7c6"
+    },
+    "crates/nazo-state-server/tests/lua_runtime.rs": {
+      "bytes": 8191,
+      "sha256": "124b25227a898d7671a8977e74d1999faa70711c54baa50eed579901c283c37c"
+    }
+  }
+}

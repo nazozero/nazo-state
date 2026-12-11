@@ -1,0 +1,72 @@
+name: D completion count full-feature lifecycle and interference
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-completion-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-completion-count-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  isolated-parent-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch frozen common and candidate product objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin e87a0011000a51d958f6ed5e1c817c24e2a9faba
+          git fetch --no-tags --depth=1 origin d5d228eece661e71526b4154a62ac390d3458260
+      - name: Check prospective source and adversarial evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/completion-count-preflight"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/completion-count-preflight/source-manifest.log" 2>&1
+          python3 tools/redis_compat/test_lua_completion_study.py > "$RUNNER_TEMP/completion-count-preflight/completion-controls.log" 2>&1
+          python3 tools/redis_compat/test_lua_evalsha_study.py > "$RUNNER_TEMP/completion-count-preflight/inherited-controls.log" 2>&1
+      - name: Run exact optimized oracles then all AA before AB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent e87a0011000a51d958f6ed5e1c817c24e2a9faba \
+            --candidate d5d228eece661e71526b4154a62ac390d3458260 \
+            --label completion --completion-study \
+            --output "$RUNNER_TEMP/completion-count-performance-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory,write,sync \
+            --workloads get,eval_const,evalsha_loop,fcall_const,fcall_calls \
+            --durable-workloads get,eval_const,evalsha_loop,fcall_const,fcall_calls \
+            --blocks 6 --seconds 5 --min-samples 1000 --warmup-samples 32 --seed 15805
+      - name: Retain every result, failure, source identity and measured ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: completion-count-full-feature-lifecycle
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/completion-count-preflight
+            ${{ runner.temp }}/completion-count-performance-evidence

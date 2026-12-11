@@ -1,0 +1,17 @@
+{
+  "verified": true,
+  "changed_files": [
+    "crates/nazo-state-server/src/reactor.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "numstat": {
+    "crates/nazo-state-server/src/reactor.rs": [
+      10,
+      1
+    ],
+    "docs/convergence/source-manifest.json": [
+      2,
+      2
+    ]
+  }
+}
