@@ -1,0 +1,12 @@
+{
+  "schema": "pr158.g.packed-idle-tcp-controls.implementation.v1",
+  "contract_sha256": "91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a",
+  "prepared_at_utc": "2026-12-11T15:58:00.926326+00:00",
+  "files_sha256": {
+    "panel.py": "76dc79b3b2779930ef18f8bf299d0e43f5efca862cee5ac5416aeb3cba3e2afb",
+    "preflight.py": "4d8d02e699a1b49cd1975906da03e67fb327b4a766821bbc3f1f833f9549b755",
+    "README.md": "30ecb0d72e1a0df884b9a34567e6073b02730ec6c449df7463b77e3d0e67a2f3"
+  },
+  "no_product_changes": true,
+  "no_builds_or_workloads_executed": true
+}

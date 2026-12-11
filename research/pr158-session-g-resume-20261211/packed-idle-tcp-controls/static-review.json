@@ -1,0 +1,26 @@
+{
+  "schema": "pr158.g.packed-idle-tcp-controls.static-review.v1",
+  "reviewer": "/root/execution_recon",
+  "received_at_utc": "2026-12-11T16:00:34.709084+00:00",
+  "contract_sha256": "91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a",
+  "panel_sha256": "76dc79b3b2779930ef18f8bf299d0e43f5efca862cee5ac5416aeb3cba3e2afb",
+  "preflight_sha256": "4d8d02e699a1b49cd1975906da03e67fb327b4a766821bbc3f1f833f9549b755",
+  "blocking_findings": [],
+  "scope": "Static review on taskset 6–8; reviewer did not run preflight or product",
+  "confirmed": [
+    "All 290 panel and 172 preflight lines, immutable contract and inherited validate_main/summarize/exclusive/run_stage inspected",
+    "Pinned cf95 KV setup is DEL + SET; timed batches GET or SET Y + SET X; final and reopen GET only; reopen returns before setup; no TS/TopK/HLL request",
+    "All TCP arms use the identical baseline wire ELF and server selected by original role manifest",
+    "CPU/RSS/PSS only server; P99 closed-loop batch",
+    "Nonblocking exclusive lock, inherited FD inode/device binding, complete child process-group cleanup and retained partial failure",
+    "Every unknown pair remains; only failed AA cell skips AB; AB adverse metrics retained; complete/valid never implies adoption"
+  ],
+  "boundaries": [
+    "No independent /proc/exe identity receipt; relies on hash-pinned runner verify-and-launch paths",
+    "Logical CPU separation does not establish physical host exclusivity",
+    "No client CPU or network byte conclusion",
+    "Final state and clean restart do not prove physical power-loss durability"
+  ],
+  "product_execution_authorized_by_this_review": false,
+  "next_action": "Root review and publication before any --execute; preserve the already-frozen contract."
+}

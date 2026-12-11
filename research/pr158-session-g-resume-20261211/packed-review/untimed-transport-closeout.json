@@ -1,0 +1,546 @@
+{
+  "schema": "pr158.native-ts.packed-untimed-transport-closeout.v1",
+  "independent_review_sha256": "cc1323e6b8a8e1cb823d9eb8995d4dec996861eb3291db66a6d400eb5d1e2160",
+  "captures": [
+    {
+      "panel": "full",
+      "workload": "mget",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          165,
+          165,
+          165
+        ],
+        "response_bytes": [
+          418,
+          418,
+          418
+        ],
+        "client_response_bytes": [
+          404,
+          404,
+          404
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          165,
+          165,
+          165
+        ],
+        "response_bytes": [
+          418,
+          418,
+          418
+        ],
+        "client_response_bytes": [
+          404,
+          404,
+          404
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 1.0,
+      "median_total_bytes_ratio": 1.0
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-aggregate",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          203,
+          203,
+          203
+        ],
+        "response_bytes": [
+          804,
+          804,
+          804
+        ],
+        "client_response_bytes": [
+          1776,
+          1776,
+          1776
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          203,
+          203,
+          203
+        ],
+        "response_bytes": [
+          378,
+          378,
+          378
+        ],
+        "client_response_bytes": [
+          1776,
+          1776,
+          1776
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 0.4701492537313433,
+      "median_total_bytes_ratio": 0.576961271102284
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-large-irregular",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          166,
+          166,
+          166
+        ],
+        "response_bytes": [
+          33068,
+          33068,
+          33068
+        ],
+        "client_response_bytes": [
+          208770,
+          208770,
+          208770
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          166,
+          166,
+          166
+        ],
+        "response_bytes": [
+          26698,
+          26698,
+          26698
+        ],
+        "client_response_bytes": [
+          208770,
+          208770,
+          208770
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 0.8073666384419983,
+      "median_total_bytes_ratio": 0.8083288198832521
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-large-regular",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          162,
+          162,
+          162
+        ],
+        "response_bytes": [
+          33058,
+          33058,
+          33058
+        ],
+        "client_response_bytes": [
+          131196,
+          131196,
+          131196
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          162,
+          162,
+          162
+        ],
+        "response_bytes": [
+          374,
+          374,
+          374
+        ],
+        "client_response_bytes": [
+          131196,
+          131196,
+          131196
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 0.011313449089479097,
+      "median_total_bytes_ratio": 0.01613485851896448
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-latest",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          175,
+          175,
+          175
+        ],
+        "response_bytes": [
+          320,
+          320,
+          320
+        ],
+        "client_response_bytes": [
+          220,
+          220,
+          220
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          175,
+          175,
+          175
+        ],
+        "response_bytes": [
+          320,
+          320,
+          320
+        ],
+        "client_response_bytes": [
+          220,
+          220,
+          220
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 1.0,
+      "median_total_bytes_ratio": 1.0
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-regular",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          164,
+          164,
+          164
+        ],
+        "response_bytes": [
+          33064,
+          33064,
+          33064
+        ],
+        "client_response_bytes": [
+          106632,
+          106632,
+          106632
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          164,
+          164,
+          164
+        ],
+        "response_bytes": [
+          378,
+          378,
+          378
+        ],
+        "client_response_bytes": [
+          106632,
+          106632,
+          106632
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 0.011432373578514397,
+      "median_total_bytes_ratio": 0.016311544480558566
+    },
+    {
+      "panel": "full",
+      "workload": "mrange-short-raw",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          162,
+          162,
+          162
+        ],
+        "response_bytes": [
+          348,
+          348,
+          348
+        ],
+        "client_response_bytes": [
+          368,
+          368,
+          368
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          162,
+          162,
+          162
+        ],
+        "response_bytes": [
+          348,
+          348,
+          348
+        ],
+        "client_response_bytes": [
+          368,
+          368,
+          368
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 1.0,
+      "median_total_bytes_ratio": 1.0
+    },
+    {
+      "panel": "full",
+      "workload": "queryindex",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          75,
+          75,
+          75
+        ],
+        "response_bytes": [
+          95,
+          95,
+          95
+        ],
+        "client_response_bytes": [
+          76,
+          76,
+          76
+        ],
+        "source_transport_sha256": "4237b8b793d36814dec7126005d1ece5718aaf7187fd92bb492435067097b054"
+      },
+      "candidate": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          75,
+          75,
+          75
+        ],
+        "response_bytes": [
+          95,
+          95,
+          95
+        ],
+        "client_response_bytes": [
+          76,
+          76,
+          76
+        ],
+        "source_transport_sha256": "4d4f8f1e8d7e31e1791c22a8812ef143fd89b0708afeba57dd77b2af506cbe16"
+      },
+      "median_response_ratio": 1.0,
+      "median_total_bytes_ratio": 1.0
+    },
+    {
+      "panel": "mixed-v1",
+      "workload": "mrange-large-irregular",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          166,
+          166,
+          166
+        ],
+        "response_bytes": [
+          33068,
+          33068,
+          33068
+        ],
+        "client_response_bytes": [
+          208770,
+          208770,
+          208770
+        ],
+        "source_transport_sha256": "de91cf4965078ef4a870e054d07bbe24cc64625c1578c59252062e9b1c86fe35"
+      },
+      "candidate": {
+        "connections": [
+          2,
+          2,
+          2
+        ],
+        "request_bytes": [
+          332,
+          332,
+          332
+        ],
+        "response_bytes": [
+          33317,
+          33317,
+          33317
+        ],
+        "client_response_bytes": [
+          208770,
+          208770,
+          208770
+        ],
+        "source_transport_sha256": "c1987a855f7571aa9d335649f4762489275c4b7ebc3996c88bd3229d4d6e7148"
+      },
+      "median_response_ratio": 1.007529938308939,
+      "median_total_bytes_ratio": 1.0124872118914365
+    },
+    {
+      "panel": "mixed-v1",
+      "workload": "mrange-large-regular",
+      "timing_claim": false,
+      "control": "three untimed preflight captures per arm; individually checked by independent verifier",
+      "baseline": {
+        "connections": [
+          1,
+          1,
+          1
+        ],
+        "request_bytes": [
+          162,
+          162,
+          162
+        ],
+        "response_bytes": [
+          33058,
+          33058,
+          33058
+        ],
+        "client_response_bytes": [
+          131196,
+          131196,
+          131196
+        ],
+        "source_transport_sha256": "de91cf4965078ef4a870e054d07bbe24cc64625c1578c59252062e9b1c86fe35"
+      },
+      "candidate": {
+        "connections": [
+          2,
+          2,
+          2
+        ],
+        "request_bytes": [
+          324,
+          324,
+          324
+        ],
+        "response_bytes": [
+          33307,
+          33307,
+          33307
+        ],
+        "client_response_bytes": [
+          131196,
+          131196,
+          131196
+        ],
+        "source_transport_sha256": "c1987a855f7571aa9d335649f4762489275c4b7ebc3996c88bd3229d4d6e7148"
+      },
+      "median_response_ratio": 1.0075322161050275,
+      "median_total_bytes_ratio": 1.0123720650210717
+    }
+  ]
+}

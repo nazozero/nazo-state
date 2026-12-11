@@ -1,0 +1,92 @@
+{
+  "schema": "pr158.native-ts.packed-manifest-precheck.v1",
+  "observed_at_utc": "2026-12-11T15:48:47.480712+00:00",
+  "affinity_cpus": [
+    6,
+    7,
+    8
+  ],
+  "root_complete": false,
+  "checks": 74,
+  "errors": [],
+  "completed_build_roles": [
+    "baseline",
+    "candidate",
+    "legacy",
+    "off-peer"
+  ],
+  "build_manifest_schema": {
+    "baseline": {
+      "schema": "pr158.session-g.build.v1",
+      "repository": "/workspace/scratch/024e410a9d99/g-packed-study-results/source",
+      "manifest_sha256": "ae9b811cf7d8b9b4f88a46e9b48539a711878c20535000a79b949f3390243ac6",
+      "source": {
+        "head": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+        "tree": "f569782f85ced9bbe75f3e178b231a9600b3c590",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked": {}
+      },
+      "binary_names": [
+        "native-driver",
+        "commands-driver",
+        "wire-driver",
+        "server"
+      ],
+      "native_driver_declared_sha256": "ab4cb6e063318ee404e93915bdc5fb755f1bad8f22e10ad8310733947f51f3aa"
+    },
+    "candidate": {
+      "schema": "pr158.session-g.build.v1",
+      "repository": "/workspace/scratch/024e410a9d99/g-packed-study-results/source",
+      "manifest_sha256": "90a47d0a36f0988328766e00319d54fecdbcb7be5d126b7af8b6982f36df13c6",
+      "source": {
+        "head": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+        "tree": "512528bc25c95f662600076114606fc2fe125a53",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked": {}
+      },
+      "binary_names": [
+        "native-driver",
+        "commands-driver",
+        "wire-driver",
+        "server"
+      ],
+      "native_driver_declared_sha256": "ab4cb6e063318ee404e93915bdc5fb755f1bad8f22e10ad8310733947f51f3aa"
+    },
+    "legacy": {
+      "schema": "pr158.session-g.build.v1",
+      "repository": "/workspace/scratch/024e410a9d99/g-packed-study-results/source",
+      "manifest_sha256": "221f9d4cc27cc2fefab96071d8dfb86c2ae28d4e768f8550959d76573c3c31fb",
+      "source": {
+        "head": "fd4f648f7c6a4225071186e6448045717e7799e8",
+        "tree": "d9accef521e7d27a3981c6219d2dda865ce4a1e4",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked": {}
+      },
+      "binary_names": [
+        "native-driver",
+        "commands-driver",
+        "wire-driver",
+        "server"
+      ],
+      "native_driver_declared_sha256": "ab4cb6e063318ee404e93915bdc5fb755f1bad8f22e10ad8310733947f51f3aa"
+    },
+    "off-peer": {
+      "schema": "pr158.session-g.off-peer-build.v1",
+      "repository": "/workspace/scratch/024e410a9d99/g-packed-study-results/frozen-source-candidate",
+      "manifest_sha256": "4a864d5ea5301d6c4ee02f616483ba67b497368fc771957aafc8487732044037",
+      "source": {
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "head": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+        "tree": "512528bc25c95f662600076114606fc2fe125a53",
+        "untracked": {}
+      },
+      "binary_names": [
+        "server"
+      ],
+      "native_driver_declared_sha256": null
+    }
+  },
+  "read_scope": "Only root and build/wire manifests, manifest hashes and relocation directory existence. No source tree/ELF/raw experiment scan; no full verify.",
+  "verifier_schema_matches_completed_manifests": true,
+  "not_experiment_validation": true
+}

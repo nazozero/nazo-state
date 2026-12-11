@@ -1,0 +1,101 @@
+{
+  "schema": "pr158.g.packed-idle-tcp-controls.preflight.v1",
+  "passed": true,
+  "checks": [
+    "exact six source-selected KV-only TCP cells",
+    "unchanged timing and sample contract",
+    "unchanged five-metric AA gates",
+    "actual runner balanced AB/BA/AB/BA schedule",
+    "all requested timed windows total 120 seconds",
+    "equal synthetic AA passes",
+    "unfavorable commands_per_second retained",
+    "unfavorable cpu_ns_per_command retained",
+    "unfavorable p99_us retained",
+    "unfavorable rss_kib retained",
+    "unfavorable pss_kib retained",
+    "zero CPU preserves all pairs and makes metric unknown",
+    "corrected shared runner agrees on null-preserving ratios",
+    "short window is inconclusive, not retried",
+    "missing pair rejected",
+    "exact inherited KV WAL source proof",
+    "unchanged persistent KV SET cap",
+    "TCP server-only resource scope and one common wire driver are explicit",
+    "two available logical CPUs for nonexecuting plan",
+    "synthetic Memory GET and Sync SET exercise full raw TCP audit and wrong-wire rejection",
+    "actual plan-only CLI never reads experiment products or runs workloads"
+  ],
+  "contract_sha256": "91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a",
+  "implementation_manifest_sha256": "02b4d9282ade2380f346eefffd86ddd7f66a28239964ad401b130671a786bef4",
+  "identity": {
+    "implementation_manifest_sha256": "02b4d9282ade2380f346eefffd86ddd7f66a28239964ad401b130671a786bef4",
+    "shared_inputs": {
+      "shared_inputs": {
+        "run.py": {
+          "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/run.py",
+          "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
+        },
+        "driver.rs": {
+          "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/driver.rs",
+          "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
+        },
+        "wal-bound-proof.md": {
+          "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/wal-bound-proof.md",
+          "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5"
+        },
+        "../pr158_performance/run.py": {
+          "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_performance/run.py",
+          "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+        }
+      },
+      "wal_proof_inheritance": {
+        "src": {
+          "proof_base_object": "91c99c37e5dac95a71295b680dfa5847867358dd",
+          "arm_objects": {
+            "baseline": "91c99c37e5dac95a71295b680dfa5847867358dd",
+            "candidate": "91c99c37e5dac95a71295b680dfa5847867358dd"
+          }
+        },
+        "Cargo.lock": {
+          "proof_base_object": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "arm_objects": {
+            "baseline": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+            "candidate": "a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+          }
+        },
+        "crates/nazo-state-server/src/engine.rs": {
+          "proof_base_object": "15f6999ea410cff8d171dd2465b8bc47d045e1fd",
+          "arm_objects": {
+            "baseline": "15f6999ea410cff8d171dd2465b8bc47d045e1fd",
+            "candidate": "15f6999ea410cff8d171dd2465b8bc47d045e1fd"
+          }
+        },
+        "crates/nazo-state-server/src/commands.rs": {
+          "proof_base_object": "5ca210eec605a7816e6942c7cf8290dab23a28b4",
+          "arm_objects": {
+            "baseline": "5ca210eec605a7816e6942c7cf8290dab23a28b4",
+            "candidate": "5ca210eec605a7816e6942c7cf8290dab23a28b4"
+          }
+        },
+        "crates/nazo-state-server/src/session.rs": {
+          "proof_base_object": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c",
+          "arm_objects": {
+            "baseline": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c",
+            "candidate": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c"
+          }
+        }
+      },
+      "no_product_execution": true
+    },
+    "no_product_execution": true,
+    "no_performance_result_selection": true
+  },
+  "affinity_cpus": [
+    6,
+    7,
+    8
+  ],
+  "not_correctness_or_performance_evidence": true,
+  "no_builds_or_workloads_executed": true,
+  "actual_elf_acceptance_deferred_to_execute": true,
+  "finished_utc": "2026-12-11T15:58:01.138765+00:00"
+}

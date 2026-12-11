@@ -1,0 +1,152 @@
+{
+  "products": {
+    "baseline": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+    "candidate": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6"
+  },
+  "profile": "research-o3-lto-off-cgu128-debug0",
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features": [
+    "default",
+    "probabilistic",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "compiler_environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+  },
+  "pairs": 4,
+  "seed": 15813,
+  "pair_order": [
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "control"
+    ],
+    [
+      "control",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "control"
+    ]
+  ],
+  "aa_ms": 1000,
+  "ab_ms": 1500,
+  "minimum_samples": 1000,
+  "maximum_samples": 100000000,
+  "max_ms": 15000,
+  "warmup_batches": 4,
+  "points": 1024,
+  "wal_mib": 512,
+  "stage_timeout_seconds": 240,
+  "invocation_timeout_seconds": 90,
+  "aa_bounds": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ],
+    "rss_kib": [
+      0.95,
+      1.05
+    ],
+    "pss_kib": [
+      0.95,
+      1.05
+    ]
+  },
+  "main_builder_sha256": "c3577a8211c827d16c3d690f6cdce2ef0a1165a05efd6859e980fa1b4eca6e5b",
+  "protocol_contract_sha256": "b1a5db3abb21cdd05c26dc72c628263ab1d2ab5c2c408ee3c121dbb02cca0d4c",
+  "shared_runner_commit": "cf95c20ee92f00dc7ee46ec387b15a048a8bea16",
+  "shared_runner_sha256": {
+    "run.py": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea",
+    "driver.rs": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15",
+    "wal-bound-proof.md": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5",
+    "../pr158_performance/run.py": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+  },
+  "wal_proof_base": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "wal_proof_protected_paths": [
+    "src",
+    "Cargo.lock",
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/commands.rs",
+    "crates/nazo-state-server/src/session.rs"
+  ],
+  "schema": "pr158.g.packed-idle-tcp-controls.contract.v1",
+  "frozen_at_utc": "2026-12-11T15:52:10.034493+00:00",
+  "surfaces": [
+    "tcp"
+  ],
+  "modes": [
+    "memory",
+    "write",
+    "sync"
+  ],
+  "workloads": [
+    "kv-get",
+    "kv-set"
+  ],
+  "overall_budget_seconds": 1800,
+  "reference_controller": {
+    "path": "../packed-controls/panel.py",
+    "sha256": "ad8c3c6c018fec5f8e11a518b46312404fea0ebd0b27d9ee3e473286037c0ba2",
+    "contract_sha256": "755b72817db8ec169e4782a7c054f1c75694bb2567f537213a9a0195c539a8df"
+  },
+  "resources": {
+    "timed_cpu": "server process only; no client CPU measurement in the pinned shared runner",
+    "memory": "server before/after RSS/PSS and process-lifetime VmHWM",
+    "latency": "closed-loop pipeline one; full KV SET two-command batch P99",
+    "client": "exact baseline wire-driver reused for every arm",
+    "server_launcher": "unchanged shared helper; one client; CONNECTION_LIMIT=len(server_cpus)",
+    "network": "No separate byte audit; no total host/network cost claim"
+  },
+  "idle_definition": "Each invocation uses a fresh server and store. KV-only DEL/SET setup, GET or two SET timed batch, GET final/reopen check. No TS/TopK/HLL request or datum. Full-feature startup can still initialize empty capability coordinators; no zero-allocation or feature-off claim.",
+  "selection_policy": "Coverage gap identified from setup/source audit before reading any completed main panel performance. Fixed all six cells; no main AA/AB values determine roster, thresholds, durations or seed.",
+  "policy": {
+    "no_smoke": true,
+    "no_build": true,
+    "no_product_edit": true,
+    "no_sample_deletion": true,
+    "no_aa_bias_subtraction": true,
+    "no_cross_study_pooling": true,
+    "unavailable_metric": "preserve every pair; any unknown makes whole metric unknown",
+    "same_native_elf": "record exact hash equality, still execute declared cells",
+    "on_aa_failure": "skip only this AB cell",
+    "on_functional_source_or_controller_failure": "save original partial and stop; no automatic retry",
+    "on_ab_time_sample_or_wal_cap_limit": "retain invalid/unattributable cell; no cap increase",
+    "power_loss_proof": false,
+    "physical_host_isolation_inferred": false,
+    "no_original_panel_rerun": true,
+    "no_main_study_change": true,
+    "no_original_eighteen_contract_change": true,
+    "requires_main_complete": true,
+    "root_review_and_publication_before_execution": true,
+    "implementation_identity": "Separate implementation-manifest.json binds this immutable contract to prepared code before execution."
+  }
+}

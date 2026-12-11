@@ -1,0 +1,815 @@
+{
+  "baseline": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+  "candidate": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+  "checks": 347170,
+  "complete": true,
+  "decision": "HOLD; no performance adoption",
+  "errors": 0,
+  "full_review_bytes": 569354,
+  "full_review_sha256": "cc1323e6b8a8e1cb823d9eb8995d4dec996861eb3291db66a6d400eb5d1e2160",
+  "limitations": [
+    "Evidence verification does not automatically adopt a candidate; retain every failed AA cell and every unfavorable AB metric.",
+    "The packed-study KV control seeds all TS cohorts before GET. It measures a KV request on a TS-populated service, not a completely unused TS capability.",
+    "Full-feature Memory TCP only; no Native/EmbeddedCommands throughput, persistence reopen/power-loss, or peak/open-loop/concurrency claim.",
+    "All timed replies are compared by the pinned Rust driver; the artifact retains the expected response and counters, not every individual timed response.",
+    "Final post-window public checks and large-LATEST counterexamples are controller receipts; their complete post-window raw byte stream is not retained.",
+    "DUMP receipts retain size/hash but not DUMP bodies. No independent rehash of absent bodies is claimed.",
+    "Shared-target rlib bodies may have been overwritten by later builds; copied executables are rehashed, library hash statements are receipt associations only.",
+    "Compiler-artifact records and build commands bind feature/profile claims to executable hashes; ELF machine code alone does not disclose the complete Rust feature union.",
+    "CPU uses process counters; RSS/PSS are aggregate before/after snapshots, not allocation attribution. VmHWM is process-lifetime peak.",
+    "Wire captures count application bytes and negotiation connections, excluding IP/TCP overhead and retransmissions. Byte observations are separate from timed windows.",
+    "Logical CPU affinity and sequential controller receipts do not prove physical-core exclusivity or absence of unrelated host work.",
+    "The fixture checks finite f64 bits, large exact integer timestamps, regular/irregular and short cohorts; nonfinite payload correctness remains separate codec tests."
+  ],
+  "panels": {
+    "full": {
+      "aa": {
+        "kv-get": {
+          "failed_metrics": [
+            "client_cpu_ns_per_op"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 0.8909830347758231,
+            "client_pss_kib": 1.0034448818897639,
+            "client_rss_kib": 1.0012135922330097,
+            "coordinator_cpu_ns_per_op": 0.9553458434052772,
+            "coordinator_pss_kib": 1.0199825358979904,
+            "coordinator_rss_kib": 1.0190151288333205,
+            "p99_us": 0.9622822816465791,
+            "requests_per_second": 1.028015640858721,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 0.9553458434052772,
+            "service_pss_kib": 1.0199825358979904,
+            "service_rss_kib": 1.0190151288333205,
+            "total_cpu_ns_per_op": 0.9382664882128794
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mget": {
+          "failed_metrics": [
+            "requests_per_second",
+            "service_cpu_ns_per_op",
+            "client_cpu_ns_per_op",
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.209357413912985,
+            "client_pss_kib": 1.0,
+            "client_rss_kib": 1.0,
+            "coordinator_cpu_ns_per_op": 1.1114816540541554,
+            "coordinator_pss_kib": 1.0090740113027326,
+            "coordinator_rss_kib": 1.0204221154403426,
+            "p99_us": 1.3791921450168605,
+            "peer_cpu_ns_per_op": 1.1891673364448077,
+            "peer_pss_kib": 0.9760484993211211,
+            "peer_rss_kib": 0.9899306646428476,
+            "requests_per_second": 0.8557111480044006,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.1346821557515416,
+            "service_pss_kib": 0.9857739416983569,
+            "service_rss_kib": 1.001848470984065,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.1381477349758742
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-aggregate": {
+          "failed_metrics": [
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.0474456073819642,
+            "client_pss_kib": 1.0,
+            "client_rss_kib": 1.0,
+            "coordinator_cpu_ns_per_op": 0.999599018428533,
+            "coordinator_pss_kib": 1.0090740113027326,
+            "coordinator_rss_kib": 1.0204221154403426,
+            "p99_us": 1.4431326631712091,
+            "peer_cpu_ns_per_op": 1.0208166895054638,
+            "peer_pss_kib": 0.9792089499968578,
+            "peer_rss_kib": 0.9911130025030406,
+            "requests_per_second": 0.9741777952116192,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.007123975470632,
+            "service_pss_kib": 0.988419607283431,
+            "service_rss_kib": 1.0037281074164137,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.0087590505202808
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-large-irregular": {
+          "failed_metrics": [],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 0.9531215403611433,
+            "client_pss_kib": 0.9972027972027973,
+            "client_rss_kib": 0.9980582524271845,
+            "coordinator_cpu_ns_per_op": 0.9795992846346191,
+            "coordinator_pss_kib": 1.006653423657825,
+            "coordinator_rss_kib": 1.018654297020141,
+            "p99_us": 1.0594061933311978,
+            "peer_cpu_ns_per_op": 1.0107571788588374,
+            "peer_pss_kib": 0.9900556955439977,
+            "peer_rss_kib": 0.9870811188669311,
+            "requests_per_second": 1.0305839916812822,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 0.978671429939616,
+            "service_pss_kib": 0.9864720865979301,
+            "service_rss_kib": 0.9985223716119461,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 0.9746848994644981
+          },
+          "passed": true,
+          "valid": true
+        },
+        "mrange-large-regular": {
+          "failed_metrics": [
+            "client_cpu_ns_per_op",
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.1155000986710109,
+            "client_pss_kib": 1.001560062402496,
+            "client_rss_kib": 1.0010460251046025,
+            "coordinator_cpu_ns_per_op": 0.9950253885804973,
+            "coordinator_pss_kib": 1.0096898017181046,
+            "coordinator_rss_kib": 1.0208082686423745,
+            "p99_us": 0.8192206340658039,
+            "peer_cpu_ns_per_op": 0.939171847746711,
+            "peer_pss_kib": 0.9736482480152788,
+            "peer_rss_kib": 0.9904486983632068,
+            "requests_per_second": 1.0015834461008413,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 0.9885039139563723,
+            "service_pss_kib": 0.9867331994427935,
+            "service_rss_kib": 1.0005263749106397,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 0.9916915045361936
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-latest": {
+          "failed_metrics": [
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 0.963230107372626,
+            "client_pss_kib": 0.994113779753094,
+            "client_rss_kib": 0.9963621617809539,
+            "coordinator_cpu_ns_per_op": 1.0159676542307103,
+            "coordinator_pss_kib": 1.0090740113027326,
+            "coordinator_rss_kib": 1.0204221154403426,
+            "p99_us": 0.8281900693311357,
+            "peer_cpu_ns_per_op": 1.042586758202556,
+            "peer_pss_kib": 0.9710494072376956,
+            "peer_rss_kib": 0.9893869683367336,
+            "requests_per_second": 1.029835180336576,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0232237377866666,
+            "service_pss_kib": 0.9894262968526881,
+            "service_rss_kib": 1.0041642410053115,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.0169607957810518
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-regular": {
+          "failed_metrics": [
+            "client_cpu_ns_per_op",
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.056059480172871,
+            "client_pss_kib": 1.0012355320597541,
+            "client_rss_kib": 1.0010822510822512,
+            "coordinator_cpu_ns_per_op": 0.9865071047878833,
+            "coordinator_pss_kib": 1.0105879565436942,
+            "coordinator_rss_kib": 1.0213547545078328,
+            "p99_us": 0.7527750395003965,
+            "peer_cpu_ns_per_op": 1.0390789584946374,
+            "peer_pss_kib": 0.9757988034437874,
+            "peer_rss_kib": 0.9881623438085734,
+            "requests_per_second": 1.023078471622299,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 0.9930453605776672,
+            "service_pss_kib": 0.987370504223881,
+            "service_rss_kib": 1.0008231506744543,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 0.9944382065089843
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-short-raw": {
+          "failed_metrics": [],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 0.9630534792783652,
+            "client_pss_kib": 0.9960706662498022,
+            "client_rss_kib": 0.997572801234808,
+            "coordinator_cpu_ns_per_op": 0.9762137795012643,
+            "coordinator_pss_kib": 1.0105069711566654,
+            "coordinator_rss_kib": 1.0213505915582552,
+            "p99_us": 0.8681478168067889,
+            "peer_cpu_ns_per_op": 0.9818438614748306,
+            "peer_pss_kib": 0.9723128822981226,
+            "peer_rss_kib": 0.988661099109915,
+            "requests_per_second": 1.011015603531334,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 0.9772397733179548,
+            "service_pss_kib": 0.9871904508372162,
+            "service_rss_kib": 0.9993537461660104,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 0.9806074507317559
+          },
+          "passed": true,
+          "valid": true
+        },
+        "queryindex": {
+          "failed_metrics": [
+            "requests_per_second"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.0421456724983829,
+            "client_pss_kib": 1.0039292730844793,
+            "client_rss_kib": 1.0024271844660195,
+            "coordinator_cpu_ns_per_op": 1.020894884950853,
+            "coordinator_pss_kib": 1.0090715362054499,
+            "coordinator_rss_kib": 1.020422422999217,
+            "p99_us": 0.9842320126802993,
+            "peer_cpu_ns_per_op": 1.0707479495504177,
+            "peer_pss_kib": 0.9717395487084813,
+            "peer_rss_kib": 0.9900146783982491,
+            "requests_per_second": 0.9484670916378435,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0436662189316501,
+            "service_pss_kib": 0.9860321165589786,
+            "service_rss_kib": 1.000949240914938,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.0438423218828936
+          },
+          "passed": false,
+          "valid": true
+        },
+        "ts-range-local": {
+          "failed_metrics": [
+            "service_cpu_ns_per_op",
+            "client_cpu_ns_per_op",
+            "p99_us"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.1607546384628527,
+            "client_pss_kib": 0.994404707619482,
+            "client_rss_kib": 0.9964733499033416,
+            "coordinator_cpu_ns_per_op": 1.0524900189576245,
+            "coordinator_pss_kib": 1.0199562891788303,
+            "coordinator_rss_kib": 1.0190151288333205,
+            "p99_us": 1.2097867991816849,
+            "requests_per_second": 0.9550963582450938,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0524900189576245,
+            "service_pss_kib": 1.0199562891788303,
+            "service_rss_kib": 1.0190151288333205,
+            "total_cpu_ns_per_op": 1.058943401487595
+          },
+          "passed": false,
+          "valid": true
+        }
+      },
+      "aa_cells": 10,
+      "ab": {
+        "mrange-large-irregular": {
+          "absolute_medians": {
+            "baseline": {
+              "client_cpu_ns_per_op": 55958.3235,
+              "client_pss_kib": 1430.0,
+              "client_rss_kib": 2060.0,
+              "coordinator_cpu_ns_per_op": 1835167.6184999999,
+              "coordinator_pss_kib": 13320.0,
+              "coordinator_rss_kib": 21446.0,
+              "p99_us": 3431.423,
+              "peer_cpu_ns_per_op": 247362.7375,
+              "peer_pss_kib": 17063.0,
+              "peer_rss_kib": 25176.0,
+              "requests_per_second": 472.93828402239535,
+              "response_bytes_per_op": 208770.0,
+              "service_cpu_ns_per_op": 2083248.8585,
+              "service_pss_kib": 30833.0,
+              "service_rss_kib": 46962.0,
+              "shard_connections_per_op": 1.0,
+              "shard_request_bytes_per_op": 166.0,
+              "shard_response_bytes_per_op": 33068.0,
+              "total_cpu_ns_per_op": 2140616.0470000003
+            },
+            "candidate": {
+              "client_cpu_ns_per_op": 58010.4135,
+              "client_pss_kib": 1428.0,
+              "client_rss_kib": 2058.0,
+              "coordinator_cpu_ns_per_op": 1882742.1255,
+              "coordinator_pss_kib": 11420.0,
+              "coordinator_rss_kib": 18176.0,
+              "p99_us": 4270.079,
+              "peer_cpu_ns_per_op": 275308.299,
+              "peer_pss_kib": 14385.0,
+              "peer_rss_kib": 21482.0,
+              "requests_per_second": 452.31654823894905,
+              "response_bytes_per_op": 208770.0,
+              "service_cpu_ns_per_op": 2158050.4245,
+              "service_pss_kib": 25435.0,
+              "service_rss_kib": 39684.0,
+              "shard_connections_per_op": 1.0,
+              "shard_request_bytes_per_op": 166.0,
+              "shard_response_bytes_per_op": 26698.0,
+              "total_cpu_ns_per_op": 2216060.8380000005
+            }
+          },
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.0511842920733838,
+            "client_pss_kib": 0.9986013986013986,
+            "client_rss_kib": 0.9990291262135922,
+            "coordinator_cpu_ns_per_op": 1.0267179756123073,
+            "coordinator_pss_kib": 0.8297876993537705,
+            "coordinator_rss_kib": 0.8491696516415971,
+            "p99_us": 1.3459925040988798,
+            "peer_cpu_ns_per_op": 1.1515357810143922,
+            "peer_pss_kib": 0.8541280127591332,
+            "peer_rss_kib": 0.8498090723276936,
+            "requests_per_second": 0.9540457862161291,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0411988921441488,
+            "service_pss_kib": 0.8413698984702942,
+            "service_rss_kib": 0.851609081691966,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 0.8073666384419983,
+            "total_cpu_ns_per_op": 1.0410587707124177
+          },
+          "pairs": [
+            {
+              "block": 0,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.0903971698121016,
+                "p99_us": 1.0669546612811587,
+                "requests_per_second": 0.9781250413541437,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.009119627470213,
+                "service_pss_kib": 0.8662759555093424,
+                "service_rss_kib": 0.8523853134626592,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 0.8073666384419983,
+                "total_cpu_ns_per_op": 1.0110369157883388
+              }
+            },
+            {
+              "block": 1,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.0627105676393769,
+                "p99_us": 1.382445214240136,
+                "requests_per_second": 0.8679046414284244,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.1309503213991914,
+                "service_pss_kib": 0.825453573457182,
+                "service_rss_kib": 0.8283347863993026,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 0.8073666384419983,
+                "total_cpu_ns_per_op": 1.1288381641392353
+              }
+            },
+            {
+              "block": 2,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.0338220939486498,
+                "p99_us": 1.5582388299556489,
+                "requests_per_second": 0.9348714536642669,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.0604397446248086,
+                "service_pss_kib": 0.8572862234834066,
+                "service_rss_kib": 0.8541444325862683,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 0.8073666384419983,
+                "total_cpu_ns_per_op": 1.059706155514736
+              }
+            },
+            {
+              "block": 3,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.0396580165073905,
+                "p99_us": 1.3095397939576234,
+                "requests_per_second": 0.9732201187679913,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.0219580396634889,
+                "service_pss_kib": 0.818883554551445,
+                "service_rss_kib": 0.8508328499212728,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 0.8073666384419983,
+                "total_cpu_ns_per_op": 1.0224113859100994
+              }
+            }
+          ],
+          "valid": true
+        },
+        "mrange-short-raw": {
+          "absolute_medians": {
+            "baseline": {
+              "client_cpu_ns_per_op": 14207.620200309706,
+              "client_pss_kib": 1022.0,
+              "client_rss_kib": 1652.0,
+              "coordinator_cpu_ns_per_op": 187734.02923509316,
+              "coordinator_pss_kib": 13110.0,
+              "coordinator_rss_kib": 21236.0,
+              "p99_us": 511.487,
+              "peer_cpu_ns_per_op": 80948.57142641422,
+              "peer_pss_kib": 18394.0,
+              "peer_rss_kib": 26452.0,
+              "requests_per_second": 4079.350196496699,
+              "response_bytes_per_op": 368.0,
+              "service_cpu_ns_per_op": 268682.60066150734,
+              "service_pss_kib": 31451.0,
+              "service_rss_kib": 47690.0,
+              "shard_connections_per_op": 1.0,
+              "shard_request_bytes_per_op": 162.0,
+              "shard_response_bytes_per_op": 348.0,
+              "total_cpu_ns_per_op": 282890.2208618171
+            },
+            "candidate": {
+              "client_cpu_ns_per_op": 15506.531731039137,
+              "client_pss_kib": 1016.0,
+              "client_rss_kib": 1646.0,
+              "coordinator_cpu_ns_per_op": 203310.28907722427,
+              "coordinator_pss_kib": 11206.0,
+              "coordinator_rss_kib": 17964.0,
+              "p99_us": 547.583,
+              "peer_cpu_ns_per_op": 93054.58369087777,
+              "peer_pss_kib": 15621.0,
+              "peer_rss_kib": 22352.0,
+              "requests_per_second": 3537.909736725561,
+              "response_bytes_per_op": 368.0,
+              "service_cpu_ns_per_op": 297258.5010603898,
+              "service_pss_kib": 26867.0,
+              "service_rss_kib": 40316.0,
+              "shard_connections_per_op": 1.0,
+              "shard_request_bytes_per_op": 162.0,
+              "shard_response_bytes_per_op": 348.0,
+              "total_cpu_ns_per_op": 312319.4358035555
+            }
+          },
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.0577344280784555,
+            "client_pss_kib": 0.9941291585127201,
+            "client_rss_kib": 0.9963680387409201,
+            "coordinator_cpu_ns_per_op": 1.0841962226874964,
+            "coordinator_pss_kib": 0.8279702581746102,
+            "coordinator_rss_kib": 0.8473507866350685,
+            "p99_us": 1.0120815949676372,
+            "peer_cpu_ns_per_op": 1.1630259977346467,
+            "peer_pss_kib": 0.842538427469574,
+            "peer_rss_kib": 0.8456579827152608,
+            "requests_per_second": 0.8836745753159122,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.10836801355417,
+            "service_pss_kib": 0.8359540645195123,
+            "service_rss_kib": 0.8496504171292532,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.1058242762147152
+          },
+          "pairs": [
+            {
+              "block": 0,
+              "ratios": {
+                "client_cpu_ns_per_op": 0.9888057324433076,
+                "p99_us": 1.011459912688233,
+                "requests_per_second": 0.9535782941101024,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.0405281962109092,
+                "service_pss_kib": 0.8640972969447976,
+                "service_rss_kib": 0.8506471389645777,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 1.0,
+                "total_cpu_ns_per_op": 1.038082938754788
+              }
+            },
+            {
+              "block": 1,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.5687060762155698,
+                "p99_us": 1.9638027978153236,
+                "requests_per_second": 0.7674457736272157,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.210950009511008,
+                "service_pss_kib": 0.8211367405397256,
+                "service_rss_kib": 0.825230067595081,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 1.0,
+                "total_cpu_ns_per_op": 1.22760114482468
+              }
+            },
+            {
+              "block": 2,
+              "ratios": {
+                "client_cpu_ns_per_op": 1.1266631237136033,
+                "p99_us": 1.012703277247041,
+                "requests_per_second": 0.813770856521722,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 1.1762078308974309,
+                "service_pss_kib": 0.8507713884992988,
+                "service_rss_kib": 0.85001245743709,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 1.0,
+                "total_cpu_ns_per_op": 1.1735656136746426
+              }
+            },
+            {
+              "block": 3,
+              "ratios": {
+                "client_cpu_ns_per_op": 0.9637185481123477,
+                "p99_us": 0.9453321221419688,
+                "requests_per_second": 1.0088791077943289,
+                "response_bytes_per_op": 1.0,
+                "service_cpu_ns_per_op": 0.9753187733554793,
+                "service_pss_kib": 0.8154265502806892,
+                "service_rss_kib": 0.8492883768214164,
+                "shard_connections_per_op": 1.0,
+                "shard_request_bytes_per_op": 1.0,
+                "shard_response_bytes_per_op": 1.0,
+                "total_cpu_ns_per_op": 0.9747554520523866
+              }
+            }
+          ],
+          "valid": true
+        }
+      },
+      "ab_cells": 2,
+      "all_unfavorable_median_directions": [
+        {
+          "candidate_over_baseline": 1.0577344280784555,
+          "metric": "client_cpu_ns_per_op",
+          "pair_ratios": [
+            0.9888057324433076,
+            1.5687060762155698,
+            1.1266631237136033,
+            0.9637185481123477
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.0841962226874964,
+          "metric": "coordinator_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0302809308064078,
+            1.1890692859400385,
+            1.138111514568585,
+            0.9868135216948187
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.0120815949676372,
+          "metric": "p99_us",
+          "pair_ratios": [
+            1.011459912688233,
+            1.9638027978153236,
+            1.012703277247041,
+            0.9453321221419688
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.1630259977346467,
+          "metric": "peer_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0637716121271852,
+            1.2622803833421083,
+            1.2666856475123467,
+            0.9507899268570589
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 0.8836745753159122,
+          "metric": "requests_per_second",
+          "pair_ratios": [
+            0.9535782941101024,
+            0.7674457736272157,
+            0.813770856521722,
+            1.0088791077943289
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.10836801355417,
+          "metric": "service_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0405281962109092,
+            1.210950009511008,
+            1.1762078308974309,
+            0.9753187733554793
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.1058242762147152,
+          "metric": "total_cpu_ns_per_op",
+          "pair_ratios": [
+            1.038082938754788,
+            1.22760114482468,
+            1.1735656136746426,
+            0.9747554520523866
+          ],
+          "workload": "mrange-short-raw"
+        },
+        {
+          "candidate_over_baseline": 1.0511842920733838,
+          "metric": "client_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0903971698121016,
+            1.0627105676393769,
+            1.0338220939486498,
+            1.0396580165073905
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 1.0267179756123073,
+          "metric": "coordinator_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0008884612194424,
+            1.1179122583303187,
+            1.0475636626115639,
+            1.0058722886130507
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 1.3459925040988798,
+          "metric": "p99_us",
+          "pair_ratios": [
+            1.0669546612811587,
+            1.382445214240136,
+            1.5582388299556489,
+            1.3095397939576234
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 1.1515357810143922,
+          "metric": "peer_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0704931068152888,
+            1.2272552957461282,
+            1.1558335706452407,
+            1.1472379913835438
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 0.9540457862161291,
+          "metric": "requests_per_second",
+          "pair_ratios": [
+            0.9781250413541437,
+            0.8679046414284244,
+            0.9348714536642669,
+            0.9732201187679913
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 1.0411988921441488,
+          "metric": "service_cpu_ns_per_op",
+          "pair_ratios": [
+            1.009119627470213,
+            1.1309503213991914,
+            1.0604397446248086,
+            1.0219580396634889
+          ],
+          "workload": "mrange-large-irregular"
+        },
+        {
+          "candidate_over_baseline": 1.0410587707124177,
+          "metric": "total_cpu_ns_per_op",
+          "pair_ratios": [
+            1.0110369157883388,
+            1.1288381641392353,
+            1.059706155514736,
+            1.0224113859100994
+          ],
+          "workload": "mrange-large-irregular"
+        }
+      ],
+      "raw_rows": 96,
+      "skipped_ab_workloads": [
+        "kv-get",
+        "ts-range-local",
+        "queryindex",
+        "mget",
+        "mrange-regular",
+        "mrange-aggregate",
+        "mrange-latest",
+        "mrange-large-regular"
+      ]
+    },
+    "mixed-v1": {
+      "aa": {
+        "mrange-large-irregular": {
+          "failed_metrics": [
+            "requests_per_second",
+            "service_cpu_ns_per_op",
+            "client_cpu_ns_per_op"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 1.1193291705683752,
+            "client_pss_kib": 1.0007002801120448,
+            "client_rss_kib": 1.0,
+            "coordinator_cpu_ns_per_op": 1.068466369878156,
+            "coordinator_pss_kib": 1.0393423506873192,
+            "coordinator_rss_kib": 1.017621261586931,
+            "p99_us": 1.106121172364959,
+            "peer_cpu_ns_per_op": 1.1326795348162748,
+            "peer_pss_kib": 1.0333542115891579,
+            "peer_rss_kib": 1.0078451513396605,
+            "requests_per_second": 0.9246356645928526,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0761754767592744,
+            "service_pss_kib": 1.0360486052106688,
+            "service_rss_kib": 1.0127246267288326,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.0773998218092888
+          },
+          "passed": false,
+          "valid": true
+        },
+        "mrange-large-regular": {
+          "failed_metrics": [
+            "client_cpu_ns_per_op"
+          ],
+          "paired_medians": {
+            "client_cpu_ns_per_op": 0.8445748965011967,
+            "client_pss_kib": 0.9984447900466563,
+            "client_rss_kib": 0.9989561586638831,
+            "coordinator_cpu_ns_per_op": 1.0137425136625926,
+            "coordinator_pss_kib": 1.0393423506873192,
+            "coordinator_rss_kib": 1.017621261586931,
+            "p99_us": 1.094793895341632,
+            "peer_cpu_ns_per_op": 1.0534519872253054,
+            "peer_pss_kib": 1.0322149988900189,
+            "peer_rss_kib": 1.0080024497017628,
+            "requests_per_second": 0.9671032293302286,
+            "response_bytes_per_op": 1.0,
+            "service_cpu_ns_per_op": 1.0212620840639977,
+            "service_pss_kib": 1.0353665373267447,
+            "service_rss_kib": 1.0128168184110167,
+            "shard_connections_per_op": 1.0,
+            "shard_request_bytes_per_op": 1.0,
+            "shard_response_bytes_per_op": 1.0,
+            "total_cpu_ns_per_op": 1.0161560205805293
+          },
+          "passed": false,
+          "valid": true
+        }
+      },
+      "aa_cells": 2,
+      "ab": {},
+      "ab_cells": 0,
+      "all_unfavorable_median_directions": [],
+      "raw_rows": 16,
+      "skipped_ab_workloads": [
+        "mrange-large-regular",
+        "mrange-large-irregular"
+      ]
+    }
+  },
+  "raw_evidence_state": "Retained in original execution output; persistent delivery pending completion of independent idle controls. No old CI artifact duplicated.",
+  "recorded_at_utc": "2026-12-11T15:59:43.758630+00:00",
+  "schema": "pr158.session-g.packed-closeout-summary.v1",
+  "study": "c847e20f48c6efda07362f6c823f10a352cf8e9f"
+}

@@ -7242,8 +7242,12 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 7049,
-      "sha256": "7c1a485830910624ce1431c956b38eb9685c601c60af23bd97314850e8e484ec"
+      "bytes": 6200,
+      "sha256": "d65b268f536a4f624e91a9759bb656fe7f026eebefd7bd9a5398de90be2c72e2"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream-ci.json": {
+      "bytes": 681,
+      "sha256": "650274af2cdd597e3d7f670dac6906c0eb957d4eb59d0266bf046751af539b3f"
     },
     "research/pr158-session-g-resume-20261211/hll-topk/followups-review.md": {
       "bytes": 8041,
@@ -7296,6 +7300,70 @@
     "research/pr158-session-g-resume-20261211/packed-controls/preflight.py": {
       "bytes": 5760,
       "sha256": "96ecc92d5e29131117f6afac593dc792b7f6ebb79d69e308b9065b0d522436b8"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/README.md": {
+      "bytes": 8431,
+      "sha256": "30ecb0d72e1a0df884b9a34567e6073b02730ec6c449df7463b77e3d0e67a2f3"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/contract.json": {
+      "bytes": 5010,
+      "sha256": "91b239c43b2cda3a0d1f48edb1949067a4c3d3bf2d418c41334e6214ff28847a"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/implementation-manifest.json": {
+      "bytes": 569,
+      "sha256": "02b4d9282ade2380f346eefffd86ddd7f66a28239964ad401b130671a786bef4"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/panel.py": {
+      "bytes": 17878,
+      "sha256": "76dc79b3b2779930ef18f8bf299d0e43f5efca862cee5ac5416aeb3cba3e2afb"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/preflight.json": {
+      "bytes": 4677,
+      "sha256": "041b203b2e7cff874d0529867360d6a6d19dd63a2330af24f5a366811bc805d3"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/preflight.log": {
+      "bytes": 72,
+      "sha256": "6d7aa3d2b6ecd4e23aac1be0aa58e4f97512a5fcd5e8019cd2e96e840891f9e8"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/preflight.py": {
+      "bytes": 11315,
+      "sha256": "4d8d02e699a1b49cd1975906da03e67fb327b4a766821bbc3f1f833f9549b755"
+    },
+    "research/pr158-session-g-resume-20261211/packed-idle-tcp-controls/static-review.json": {
+      "bytes": 1772,
+      "sha256": "c90794396d77d1c10654b9da9be45e1c0536ef0b183638c40360119ef73952b0"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/README.md": {
+      "bytes": 6890,
+      "sha256": "d8626ca3a2a1eb2854c27f86b9e9ec08124da71fd3e250cea9ad243eb02d163d"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/RESULT.md": {
+      "bytes": 2069,
+      "sha256": "1a75a35a0f231ffe42c405aecf985e93b50e2591bdf14080ca4c0e6946b4e8f3"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/input-schema.json": {
+      "bytes": 3028,
+      "sha256": "ea7a88fc537c1ab34ff27b0e35126f174e6dce9e23ed198a744578851707418b"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/main-closeout.md": {
+      "bytes": 5107,
+      "sha256": "63ecba2e03ceea10bcb18bf09e7c9409d703a5bac6173778294765fcf9289656"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/manifest-schema-precheck.json": {
+      "bytes": 3455,
+      "sha256": "58cd531f634ad11b532abaf5418e4df576c4efa497f07f4714fcc6e249768e88"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/summary.json": {
+      "bytes": 33144,
+      "sha256": "f37ff9230c146a6e6cd875f81aa1bf59b44c76d25585f03bdc5c0186bfb1d45b"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/untimed-transport-closeout.json": {
+      "bytes": 12556,
+      "sha256": "11d3e385dfa7f4c140cc03a580774fef8f768787b9346127b49937421fa2d593"
+    },
+    "research/pr158-session-g-resume-20261211/packed-review/verify.py": {
+      "bytes": 60479,
+      "sha256": "74f3721d2c1f30b6679e26259bbba8387d16c31d3f86266bf73d54ba62d7b039"
     },
     "research/pr158-session-g-resume-20261211/twa-capacity/README.md": {
       "bytes": 6094,

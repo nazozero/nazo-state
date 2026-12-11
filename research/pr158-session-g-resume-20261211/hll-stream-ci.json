@@ -1,0 +1,20 @@
+{
+  "conclusion": "success",
+  "correctness_job": {
+    "conclusion": "success",
+    "hll_test_names_independently_observed": 10,
+    "id": 150096949718
+  },
+  "head": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+  "optimized_and_native_service": "skipped by push event rule",
+  "recorded_at_utc": "2026-12-11T16:02:18.138371+00:00",
+  "release_job": {
+    "conclusion": "success",
+    "id": 150096950514,
+    "separate_hll_test_names_observed": 0
+  },
+  "run_id": 48817469548,
+  "schema": "pr158.session-g.hll-stream.ci-receipt.v1",
+  "scope": "CI correctness and release job success; not end-to-end performance or ten HLL tests under optimized profile",
+  "status": "completed"
+}

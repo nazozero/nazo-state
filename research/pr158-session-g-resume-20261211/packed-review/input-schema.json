@@ -1,0 +1,107 @@
+{
+  "aa_bounds_inclusive": {
+    "client_cpu_ns_per_op": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ],
+    "requests_per_second": [
+      0.95,
+      1.05
+    ],
+    "service_cpu_ns_per_op": [
+      0.95,
+      1.05
+    ],
+    "service_pss_kib": [
+      0.95,
+      1.05
+    ],
+    "service_rss_kib": [
+      0.95,
+      1.05
+    ]
+  },
+  "audited_harness_commit": "713a2bccf162bc90810b81d910f7ec45e80174b0",
+  "byte_repeats": 3,
+  "compatibility_cases": 28,
+  "contract_sha256": "b1a5db3abb21cdd05c26dc72c628263ab1d2ab5c2c408ee3c121dbb02cca0d4c",
+  "exit_codes": {
+    "0": "evidence integrity verified; no automatic adoption",
+    "1": "integrity check failed; inspect original evidence and checker schema",
+    "3": "controller incomplete; do not accept results"
+  },
+  "extra_paired_metrics": [
+    "response_bytes_per_op",
+    "shard_request_bytes_per_op",
+    "shard_response_bytes_per_op",
+    "shard_connections_per_op",
+    "client_rss_kib",
+    "client_pss_kib",
+    "total_cpu_ns_per_op",
+    "coordinator_cpu_ns_per_op",
+    "peer_cpu_ns_per_op",
+    "coordinator_rss_kib",
+    "peer_rss_kib",
+    "coordinator_pss_kib",
+    "peer_pss_kib"
+  ],
+  "fixed_aa_pairs": 4,
+  "fixed_ab_pairs": 4,
+  "full_real_data_validation": "not run while the study is in progress",
+  "harness_manifest_sha256": "c3f48544c83d82cdcae202315a008715ce4d9d97f7807c617aa7f41b05e7c8cb",
+  "input_must_be_complete": true,
+  "input_schemas": {
+    "contract": "pr158.session-g.native-ts-packed-contract.v1",
+    "full_build": "pr158.session-g.build.v1",
+    "off_build": "pr158.session-g.off-peer-build.v1",
+    "panel": "pr158.native-ts.packed-tcp-panel.v1",
+    "root": "pr158.session-g.native-ts.packed-cloud.v1",
+    "wire_build": "pr158.native-ts.wire-build.v1"
+  },
+  "pair_order": [
+    "AB",
+    "BA",
+    "BA",
+    "AB"
+  ],
+  "panels": {
+    "full": [
+      "kv-get",
+      "ts-range-local",
+      "queryindex",
+      "mget",
+      "mrange-regular",
+      "mrange-aggregate",
+      "mrange-latest",
+      "mrange-large-regular",
+      "mrange-short-raw",
+      "mrange-large-irregular"
+    ],
+    "mixed-v1": [
+      "mrange-large-regular",
+      "mrange-large-irregular"
+    ]
+  },
+  "preparation_validation": [
+    "AST parsing",
+    "synthetic four-pair median of ratios",
+    "zero and nonfinite denominators remain null",
+    "hash-pinned RESP reader preserves binary/null/error values",
+    "incomplete-root exits3 with zero experiment checks"
+  ],
+  "prepared_at_utc": "2026-12-11T15:41:37.027259+00:00",
+  "product_pins": {
+    "baseline": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+    "candidate": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+    "legacy": "fd4f648f7c6a4225071186e6448045717e7799e8",
+    "off-peer": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6"
+  },
+  "schema": "pr158.native-ts.packed-review-input-contract.v1",
+  "starts_product_processes": false,
+  "verifier_sha256": "74f3721d2c1f30b6679e26259bbba8387d16c31d3f86266bf73d54ba62d7b039",
+  "writes_only_review_output": true
+}
