@@ -1,0 +1,215 @@
+
+# crates/nazo-state-server/src/script.rs
+457:                 return;
+458:             }
+459:         };
+460:         match vm::Vm::new(cache.functions.bootstrap()).and_then(|vm| vm.compile(body)) {
+461:             Ok(_) => {
+462:                 cache.remember(&hash, source, true);
+463:                 bulk(out, Some(hash.as_bytes()));
+464:             }
+465:             Err(e) => err_text(
+563:         };
+564:         let result = vm::Vm::with_config(
+565:             cache.lua_config.clone(),
+566:             cache.functions.random(),
+567:             cache.functions.bootstrap(),
+568:         )
+569:         .and_then(|vm| {
+570:             let func = vm.compile(body)?;
+571:             Ok((vm, func))
+572:         });
+573:         match result {
+574:             Ok((vm, func)) => {
+575:                 let name = digest(code);
+576:                 if !from_cache {
+577:                     cache.remember(&name, code, false);
+
+# crates/nazo-state-server/src/script/library.rs
+50: #[derive(Default)]
+51: pub(super) struct VmCatalog(
+52:     std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
+53:     Arc<nazo_lua_libraries::Config>,
+54:     Arc<super::vm::Random>,
+55:     Bootstrap,
+56: );
+57: impl VmCatalog {
+58:     pub(super) fn bootstrap(&self) -> &Bootstrap {
+59:         &self.3
+60:     }
+61:     pub(super) fn random(&self) -> Arc<super::vm::Random> {
+62:         self.2.clone()
+63:     }
+64:     pub(super) fn counts(&self) -> (usize, usize) {
+65:         let cache = self.0.lock().unwrap();
+66:         cache.as_ref().map_or((0, 0), |(_, catalog)| {
+67:             (
+68:                 catalog.len(),
+69:                 catalog.values().map(|library| library.entries.len()).sum(),
+95: 
+96: fn parse(
+97:     source: &[u8],
+98:     config: Arc<nazo_lua_libraries::Config>,
+99:     random: Arc<super::vm::Random>,
+100:     bootstrap: &Bootstrap,
+101: ) -> Result<Arc<Library>, String> {
+102:     let i = source
+103:         .iter()
+104:         .position(|&b| b == b'\n')
+120:         return Err("Library names and function names can only contain letters, numbers, or underscores(_).".into());
+121:     }
+122:     let vm = Vm::with_config(config, random, bootstrap).map_err(|e| e.to_string())?;
+123:     let mut entries = Vec::new();
+124:     let mut funcs = Vec::new();
+125:     for r in vm.library(&source[i..]).map_err(|e| {
+257:                     a.at(a.len() - 1),
+258:                     cache.1.clone(),
+259:                     cache.random(),
+260:                     cache.bootstrap(),
+261:                 )?;
+262:                 let name = lib.name.clone();
+263:                 add(&mut next, lib, a.len() == 4)?;
+286:                 );
+287:                 }
+288:                 let incoming =
+289:                     deserialize(a.at(2), cache.1.clone(), cache.random(), cache.bootstrap())?;
+290:                 if policy.eq_ignore_ascii_case(b"FLUSH") {
+291:                     next.clear();
+292:                 }
+432: #[derive(Default)]
+433: pub(crate) struct Snapshot {
+434:     libraries: Catalog,
+435:     config: Arc<nazo_lua_libraries::Config>,
+436:     random: Arc<super::vm::Random>,
+437:     bootstrap: Bootstrap,
+438:     source_bytes: usize,
+439: }
+440: impl Snapshot {
+441:     pub(crate) fn load(&mut self, source: &[u8]) -> Result<(), String> {
+442:         self.source_bytes = self
+443:             .source_bytes
+449:             parse(
+450:                 source,
+451:                 self.config.clone(),
+452:                 self.random.clone(),
+453:                 &self.bootstrap,
+454:             )?,
+455:             false,
+456:         )
+537: fn deserialize(
+538:     bytes: &[u8],
+539:     config: Arc<nazo_lua_libraries::Config>,
+540:     random: Arc<super::vm::Random>,
+541:     bootstrap: &Bootstrap,
+542: ) -> Result<Catalog, String> {
+543:     let mut input = payload_body(bytes)?;
+544:     let mut out = Catalog::new();
+
+# crates/nazo-state-server/src/script/vm.rs
+16: };
+17: pub(super) use protected::Bootstrap;
+18: pub(super) use random::Random;
+19: use std::{io::Write, sync::Arc};
+123: impl Vm {
+124:     pub(super) fn new(bootstrap: &Bootstrap) -> VmResult<Self> {
+125:         Self::with_config(Arc::default(), Arc::default(), bootstrap)
+126:     }
+127:     pub(super) fn with_config(
+128:         config: Arc<nazo_lua_libraries::Config>,
+129:         random: Arc<Random>,
+130:         bootstrap: &Bootstrap,
+131:     ) -> VmResult<Self> {
+132:         memory_boundary(|| Self::create(config, random, bootstrap)).map_err(Into::into)
+133:     }
+134:     fn create(
+135:         config: Arc<nazo_lua_libraries::Config>,
+136:         random: Arc<Random>,
+137:         bootstrap: &Bootstrap,
+138:     ) -> Result<Self> {
+139:         let running = Arc::<super::Running>::default();
+140:         let stop = running.clone();
+141:         let mut runtime = omnilua::LuaRuntime::with_hooks_versioned(
+142:             omnilua::HostHooks::default(),
+143:             omnilua::LuaVersion::V51,
+144:         )?;
+145:         runtime.state_mut().global_mut().execution_observer = Some(Arc::new(move || {
+146:             stop.check().map_err(omnilua::LuaError::from)
+147:         }));
+308:         #[cfg(test)]
+309:         busy_tests::install(&lua, &base)?;
+310:         let (env, loading) = protected::install(&lua, &base, &api, bootstrap)?;
+311:         let functions = lua.with_memory_budget(|| Ok(BudgetBuffer::new()))?;
+312:         Ok(Self {
+313:             lua,
+536:                         let args = Args::from_spans(&data, &spans);
+537:                         self.running.check()?;
+538:                         let access = crate::commands::script_access(args, readonly);
+539:                         let valid_arity =
+540:                             crate::commands::acl_metadata(args).is_none_or(|(_, row)| {
+541:                                 let arity = row[1].as_i64().expect("command arity");
+542:                                 args.len() >= arity.unsigned_abs() as usize
+543:                                     && (arity < 0 || args.len() == arity as usize)
+544:                             });
+545:                         let mut reply = Vec::new();
+546:                         let mut rejected = true;
+547:                         #[cfg(feature = "replication")]
+548:                         let stale = admission.stale
+
+# crates/nazo-state-server/src/script/vm/api.rs
+9: pub(super) fn arguments(lua: &Lua, args: MultiValue) -> Result<CommandBytes> {
+10:     if args.is_empty() {
+11:         return Err(lua_error(
+12:             "ERR Please specify at least one argument for this redis lib call",
+13:         ));
+14:     }
+15:     if args.len() > crate::limits::MAX_COMMAND_ARGS {
+16:         return Err(lua_error("ERR invalid number of arguments to redis.call"));
+17:     }
+18:     let (mut data, mut spans) = (BudgetBuffer::new(), BudgetBuffer::new());
+19:     for arg in args {
+20:         let start = data.len();
+21:         let bytes = match arg {
+22:             Value::String(value) => value.as_budget_bytes()?,
+23:             value @ (Value::Integer(_) | Value::Number(_)) => {
+24:                 let tostring: LuaFunction = lua.globals().get("tostring")?;
+25:                 tostring
+26:                     .call::<_, super::LuaString>(value)?
+27:                     .as_budget_bytes()?
+28:             }
+29:             _ => {
+30:                 return Err(lua_error(
+31:                     "ERR Lua redis lib command arguments must be strings or integers",
+32:                 ));
+33:             }
+34:         };
+35:         if start.saturating_add(bytes.len()) > crate::resp::MAX_FRAME {
+36:             return Err(lua_error("ERR script command too large"));
+37:         }
+38:         data.extend_from_slice(&bytes);
+55:         "acl_check_cmd",
+56:         lua.create_function(|lua, args: MultiValue| {
+57:             let (data, spans) = arguments(lua, args)?;
+58:             let args = Args::from_spans(&data, &spans);
+59:             let (name, row) = crate::commands::acl_metadata(args)
+60:                 .ok_or_else(|| lua_error("ERR Invalid command passed to redis.acl_check_cmd()"))?;
+61:             // Unknown subcommands are not the container command. A missing
+62:             // subcommand still receives the container's own arity error.
+63:             if args.len() > 1 && !name.contains('|') {
+64:                 let prefix = format!("{name}|");
+65:                 if crate::commands::acl_commands()
+66:                     .range(prefix.clone()..)
+67:                     .next()
+68:                     .is_some_and(|(child, _)| child.starts_with(&prefix))
+69:                 {
+70:                     return Err(lua_error(
+71:                         "ERR Invalid command passed to redis.acl_check_cmd()",
+72:                     ));
+73:                 }
+74:             }
+75:             let arity = row[1].as_i64().expect("command arity");
+76:             if args.len() < arity.unsigned_abs() as usize
+77:                 || arity > 0 && args.len() != arity as usize
+78:             {
+79:                 return Err(lua_error(
+80:                     "ERR Wrong number of args for redis.acl_check_cmd()",
+81:                 ));

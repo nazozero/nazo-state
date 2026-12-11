@@ -1,0 +1,4 @@
+e08ec3a4984c6d04eddd08bce13f3b87a95b2f20:crates/nazo-lua-vm/src/debug.rs:1920:pub(crate) fn trace_exec(state: &mut LuaState, pc: u32) -> Result<i32, LuaError> {
+e08ec3a4984c6d04eddd08bce13f3b87a95b2f20:crates/nazo-lua-vm/src/state.rs:4181:    pub fn trace_exec(&mut self, _idx: CallInfoIdx, pc: u32) -> Result<bool, LuaError> {
+e08ec3a4984c6d04eddd08bce13f3b87a95b2f20:crates/nazo-lua-vm/src/state.rs:4182:        Ok(crate::debug::trace_exec(self, pc)? != 0)
+e08ec3a4984c6d04eddd08bce13f3b87a95b2f20:crates/nazo-lua-vm/src/vm.rs:1950:                    trap = state.trace_exec(ci, pc)?;

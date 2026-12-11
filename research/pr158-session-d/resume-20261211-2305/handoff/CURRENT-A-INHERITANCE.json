@@ -1,0 +1,673 @@
+{
+  "current": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "current_tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+  "pairs": {
+    "bootstrap": {
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "candidate": "1f3b0a9b364a73c8e0af93e94f136ab02427d8b7",
+      "rust_sources": [
+        {
+          "path": "crates/nazo-lua-runtime/src/bounded_dump.rs",
+          "added": "112",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "absent": true
+            },
+            "candidate": {
+              "blob_sha1": "ce74e213ba5495e6804a21216232a34d95f60333",
+              "bytes": 4951,
+              "sha256": "7b0d508bbe9ffc626b0d2dd22ded0bc37b13b356169b62962de5189ac55dd904"
+            },
+            "current": {
+              "blob_sha1": "ce74e213ba5495e6804a21216232a34d95f60333",
+              "bytes": 4951,
+              "sha256": "7b0d508bbe9ffc626b0d2dd22ded0bc37b13b356169b62962de5189ac55dd904"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-lua-runtime/src/bounded_dump_tests.rs",
+          "added": "134",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "absent": true
+            },
+            "candidate": {
+              "blob_sha1": "8d9c8d9d9363efd2af32cae12be860fc694d6d85",
+              "bytes": 5792,
+              "sha256": "d48e1b098b180f006dd53ab2da93a2f167898122dac0d39f5dc028926139e9e6"
+            },
+            "current": {
+              "blob_sha1": "8d9c8d9d9363efd2af32cae12be860fc694d6d85",
+              "bytes": 5792,
+              "sha256": "d48e1b098b180f006dd53ab2da93a2f167898122dac0d39f5dc028926139e9e6"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-lua-runtime/src/lib.rs",
+          "added": "4",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "blob_sha1": "255943c7f91e4c96d19fd34812fa48df186b5ec8",
+              "bytes": 279261,
+              "sha256": "dbf063eab75d58153c97aa96621c16a43fde128afd7f0adfb4ef0e3c4c9b66bd"
+            },
+            "candidate": {
+              "blob_sha1": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+              "bytes": 279317,
+              "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+            },
+            "current": {
+              "blob_sha1": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+              "bytes": 279317,
+              "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-lua-vm/src/dump.rs",
+          "added": "8",
+          "removed": "6",
+          "identities": {
+            "parent": {
+              "blob_sha1": "a1f7332ad25b951e306d975ef9fb879b404ca226",
+              "bytes": 20530,
+              "sha256": "20d4ff7f0667f6a878e69bb647deacd803a6761e36cec15ca0210488f1289950"
+            },
+            "candidate": {
+              "blob_sha1": "954aa657dcbeb6cd6f40b01fa15eee50d6066b1c",
+              "bytes": 20656,
+              "sha256": "23d29758d2e821f2275e6a4b97566e336d80e14703668824f39601ea84a7bfb5"
+            },
+            "current": {
+              "blob_sha1": "954aa657dcbeb6cd6f40b01fa15eee50d6066b1c",
+              "bytes": 20656,
+              "sha256": "23d29758d2e821f2275e6a4b97566e336d80e14703668824f39601ea84a7bfb5"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-state-server/src/script.rs",
+          "added": "10",
+          "removed": "6",
+          "identities": {
+            "parent": {
+              "blob_sha1": "93c38c6581a70ec21df1e6557de80b6449e6f36b",
+              "bytes": 29859,
+              "sha256": "b63030d57c891308d669d7c1b9946272d9b6ca87a3f1ae33adca786f52c1b974"
+            },
+            "candidate": {
+              "blob_sha1": "e2f406a83a3047e66477efc4bd839d9486131f4f",
+              "bytes": 29946,
+              "sha256": "e6910a826ad0d3aadd5c35d1d74402f1290fff53062fc3a6b5d78514df731388"
+            },
+            "current": {
+              "blob_sha1": "1c98aa0f29e19a88781cfca096880f2ac5cc1ab1",
+              "bytes": 30641,
+              "sha256": "4ee45308a07b9cb78b2707c1419b4450bb714ca928183bf68ca1c9e3ae318adf"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/library.rs",
+          "added": "31",
+          "removed": "7",
+          "identities": {
+            "parent": {
+              "blob_sha1": "1b7367ece1b893e36411c526ef5b4bcb3f14510c",
+              "bytes": 18432,
+              "sha256": "dd879bfdb376f5c12e5ce40e8b0f405f509c3a64063295998a0854c82be54298"
+            },
+            "candidate": {
+              "blob_sha1": "809884dddd0c77c1d2a75b74883274e0544e3169",
+              "bytes": 18961,
+              "sha256": "ecaa1e91c0995d147e9453815d4125c6ca9d189bae8eb8a9e5697fa9059aa740"
+            },
+            "current": {
+              "blob_sha1": "93bb9af6c64afe05be25640f26bae64dfa7b7ae1",
+              "bytes": 18959,
+              "sha256": "f296486624136b10527a7b832ed6296ee31f44a8a7a88762cd6fd65863653358"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/vm.rs",
+          "added": "11",
+          "removed": "5",
+          "identities": {
+            "parent": {
+              "blob_sha1": "5f0404042e6d32853c0ed4d4b607f09edeef2762",
+              "bytes": 46100,
+              "sha256": "f44e31ac82e73493882fcc75c6090c449e15c2eebb0a259cb0ff02fda3400ec3"
+            },
+            "candidate": {
+              "blob_sha1": "ee87ca63577d15b0f1fbdb0b850062b74ec47526",
+              "bytes": 46276,
+              "sha256": "8a6a3945a46d9c10052fc133347cd6b7c98b0ab7f55758bae5acb884983a2d94"
+            },
+            "current": {
+              "blob_sha1": "e3fb1f4027c15dfa4187b38f00e4cf1a53c99847",
+              "bytes": 47631,
+              "sha256": "2e9eb023e913b0a31d0b4bf619fb4c9ce2c5d4dff0e5b06dab2f1f035e46f1e3"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/vm/protected.rs",
+          "added": "124",
+          "removed": "5",
+          "identities": {
+            "parent": {
+              "blob_sha1": "29c1033ee1029ec55aea3ce80c2c46db7b182962",
+              "bytes": 4710,
+              "sha256": "11fa14616197ff17a63b0a81f293a3ae2c3241ae852aedb5a4ca87c298ffd35c"
+            },
+            "candidate": {
+              "blob_sha1": "a16dbdf90d1801d89816f56b6ae9fed55b86996a",
+              "bytes": 9244,
+              "sha256": "36233adcec17daa02af2775090c07fdde3770c25bc1a5b2d9d9f37c5253b00c0"
+            },
+            "current": {
+              "blob_sha1": "a16dbdf90d1801d89816f56b6ae9fed55b86996a",
+              "bytes": 9244,
+              "sha256": "36233adcec17daa02af2775090c07fdde3770c25bc1a5b2d9d9f37c5253b00c0"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        }
+      ],
+      "parent_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+      "candidate_tree": "1f67d4f3788487cf7e5eb237f1c05a6a53aabbc1"
+    },
+    "count_only_hook": {
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "candidate": "f4bedd2cedeb4b932cc24325eb7142fa1a4f3d0d",
+      "rust_sources": [
+        {
+          "path": "crates/nazo-lua-vm/src/debug.rs",
+          "added": "20",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "blob_sha1": "bd28a7cb979a493c02df8cea8ad5378117d5dc9b",
+              "bytes": 73184,
+              "sha256": "c3b30febc4f790e5b081e7ffdafafa9051e057d9799445eecac0dd18ceb4651c"
+            },
+            "candidate": {
+              "blob_sha1": "d8a10562a1099ab6006515eff18506d652db9156",
+              "bytes": 74058,
+              "sha256": "a173d701b32e62513a85852785d502968ac18c8be0aa498878e4b086adcbd37c"
+            },
+            "current": {
+              "blob_sha1": "d8a10562a1099ab6006515eff18506d652db9156",
+              "bytes": 74058,
+              "sha256": "a173d701b32e62513a85852785d502968ac18c8be0aa498878e4b086adcbd37c"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-lua-vm/src/state.rs",
+          "added": "1",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "blob_sha1": "ac8c98cdde3f20ee94c9ba8298585ac66d5877d3",
+              "bytes": 327918,
+              "sha256": "2a043a69afd5f81f9a1d0702a1bd422c09730331a6e2b0a4229c60838712e265"
+            },
+            "candidate": {
+              "blob_sha1": "dd6b14d7ccc199e55bfaaf979e1851ce9ac71663",
+              "bytes": 327932,
+              "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee"
+            },
+            "current": {
+              "blob_sha1": "dd6b14d7ccc199e55bfaaf979e1851ce9ac71663",
+              "bytes": 327932,
+              "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee"
+            }
+          },
+          "current_equals_candidate": true,
+          "current_equals_parent": false
+        }
+      ],
+      "parent_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+      "candidate_tree": "6e46856fb86ace47a510c4e40e8682a113f065ae"
+    },
+    "compact_metadata": {
+      "parent": "646642035c36eba606498fa7ecc3f091f1c7af98",
+      "candidate": "3275445c947e484031b6cca34f038b63c3541c50",
+      "rust_sources": [
+        {
+          "path": "crates/nazo-state-server/src/script/vm.rs",
+          "added": "2",
+          "removed": "2",
+          "identities": {
+            "parent": {
+              "blob_sha1": "5f0404042e6d32853c0ed4d4b607f09edeef2762",
+              "bytes": 46100,
+              "sha256": "f44e31ac82e73493882fcc75c6090c449e15c2eebb0a259cb0ff02fda3400ec3"
+            },
+            "candidate": {
+              "blob_sha1": "9930b733231a2a59a9200ddac54adecda41e3857",
+              "bytes": 46085,
+              "sha256": "212271d31bde6d1b912ed745220d84a2e26bf36d854cbde7ba29dd282abc1224"
+            },
+            "current": {
+              "blob_sha1": "e3fb1f4027c15dfa4187b38f00e4cf1a53c99847",
+              "bytes": 47631,
+              "sha256": "2e9eb023e913b0a31d0b4bf619fb4c9ce2c5d4dff0e5b06dab2f1f035e46f1e3"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": false
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/vm/api.rs",
+          "added": "6",
+          "removed": "13",
+          "identities": {
+            "parent": {
+              "blob_sha1": "33df3e32db9fec434027eddf788cdda740e4caa2",
+              "bytes": 5095,
+              "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+            },
+            "candidate": {
+              "blob_sha1": "dbc36449bc12d128dd6961872ddbe2d85085e60f",
+              "bytes": 4812,
+              "sha256": "b23091453aff0735a40f4a506b0f037df314c85a373588216805218e93d5f498"
+            },
+            "current": {
+              "blob_sha1": "33df3e32db9fec434027eddf788cdda740e4caa2",
+              "bytes": 5095,
+              "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": true
+        }
+      ],
+      "parent_tree": "756c36235e5520f71d9e19ea5fa7dedbeb9ee7f9",
+      "candidate_tree": "2d8d0655a0121a7c845c750d666d6a64736b7cda"
+    },
+    "borrowed_arguments": {
+      "parent": "a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7",
+      "candidate": "da4ba03a734aa79ebba27f974d9ea5832514dad0",
+      "rust_sources": [
+        {
+          "path": "crates/nazo-lua-runtime/src/lib.rs",
+          "added": "11",
+          "removed": "1",
+          "identities": {
+            "parent": {
+              "blob_sha1": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+              "bytes": 279317,
+              "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+            },
+            "candidate": {
+              "blob_sha1": "ee08b6ecad31780a10a35352f329f2d2759683d4",
+              "bytes": 279726,
+              "sha256": "4a07d457977273ed9d7b6ae811aa64126caa622178c56b26e2f431feceec82d4"
+            },
+            "current": {
+              "blob_sha1": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+              "bytes": 279317,
+              "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": true
+        },
+        {
+          "path": "crates/nazo-lua-runtime/src/string_view_tests.rs",
+          "added": "84",
+          "removed": "0",
+          "identities": {
+            "parent": {
+              "absent": true
+            },
+            "candidate": {
+              "blob_sha1": "5d4e7240ac64189acacb053406fdd8e4f911ece5",
+              "bytes": 3252,
+              "sha256": "68fe9c8652e6db93e1db3b73509364be318901cb9e33f6c020e18b2b8be017e7"
+            },
+            "current": {
+              "absent": true
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": true
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/vm/api.rs",
+          "added": "10",
+          "removed": "9",
+          "identities": {
+            "parent": {
+              "blob_sha1": "33df3e32db9fec434027eddf788cdda740e4caa2",
+              "bytes": 5095,
+              "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+            },
+            "candidate": {
+              "blob_sha1": "12e39de23827ae199e48d6887b545971a6f83959",
+              "bytes": 5097,
+              "sha256": "c40e818ea39ffda3df80156cc7b52566e1af72c64621f9e08fe5ff0d34480e85"
+            },
+            "current": {
+              "blob_sha1": "33df3e32db9fec434027eddf788cdda740e4caa2",
+              "bytes": 5095,
+              "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+            }
+          },
+          "current_equals_candidate": false,
+          "current_equals_parent": true
+        }
+      ],
+      "parent_tree": "af627f1f977c926233b355cf8191d1c655e929de",
+      "candidate_tree": "cb4b68bab484d5ec403def06fb8cbb0d0bea7df4"
+    }
+  },
+  "schema": "pr158.current-a-lua-inheritance.v1",
+  "checked_utc": "2026-12-11T20:26:42.886723+00:00",
+  "scope": "Four fixed Rust source deltas at exact e08 only; no compile/test/benchmark/new-run-result read",
+  "repository": "/workspace/scratch/62d50354bee5/nazo-state-d",
+  "native_content_hashes_verified": 27,
+  "pattern_checks": {
+    "bootstrap": {
+      "crates/nazo-state-server/src/script.rs": {
+        "parent": {
+          "Vm::new\\(cache.functions.bootstrap\\(\\)\\)": [],
+          "cache.functions.bootstrap\\(\\)": []
+        },
+        "candidate": {
+          "Vm::new\\(cache.functions.bootstrap\\(\\)\\)": [
+            445
+          ],
+          "cache.functions.bootstrap\\(\\)": [
+            445,
+            552
+          ]
+        },
+        "current": {
+          "Vm::new\\(cache.functions.bootstrap\\(\\)\\)": [
+            460
+          ],
+          "cache.functions.bootstrap\\(\\)": [
+            460,
+            567
+          ]
+        }
+      },
+      "crates/nazo-state-server/src/script/vm.rs": {
+        "parent": {
+          "new\\(bootstrap: &Bootstrap\\)": [],
+          "protected::install\\(&lua, &base, &api, bootstrap\\)": []
+        },
+        "candidate": {
+          "new\\(bootstrap: &Bootstrap\\)": [
+            124
+          ],
+          "protected::install\\(&lua, &base, &api, bootstrap\\)": [
+            310
+          ]
+        },
+        "current": {
+          "new\\(bootstrap: &Bootstrap\\)": [
+            124
+          ],
+          "protected::install\\(&lua, &base, &api, bootstrap\\)": [
+            310
+          ]
+        }
+      },
+      "crates/nazo-state-server/src/script/library.rs": {
+        "parent": {
+          "pub\\(super\\) fn bootstrap\\(&self\\) -> &Bootstrap": [],
+          "Vm::with_config\\(config, random, bootstrap\\)": [],
+          "bootstrap: Bootstrap": [],
+          "bootstrap: &Bootstrap": []
+        },
+        "candidate": {
+          "pub\\(super\\) fn bootstrap\\(&self\\) -> &Bootstrap": [
+            58
+          ],
+          "Vm::with_config\\(config, random, bootstrap\\)": [
+            122
+          ],
+          "bootstrap: Bootstrap": [
+            437
+          ],
+          "bootstrap: &Bootstrap": [
+            100,
+            541
+          ]
+        },
+        "current": {
+          "pub\\(super\\) fn bootstrap\\(&self\\) -> &Bootstrap": [
+            58
+          ],
+          "Vm::with_config\\(config, random, bootstrap\\)": [
+            122
+          ],
+          "bootstrap: Bootstrap": [
+            437
+          ],
+          "bootstrap: &Bootstrap": [
+            100,
+            541
+          ]
+        }
+      }
+    },
+    "compact_metadata": {
+      "crates/nazo-state-server/src/script/vm.rs": {
+        "parent": {
+          "commands::metadata::resolve": [],
+          "commands::acl_metadata\\(args\\)": [
+            519
+          ],
+          "row\\[1\\].as_i64\\(\\)": [
+            520
+          ]
+        },
+        "candidate": {
+          "commands::metadata::resolve": [
+            519
+          ],
+          "commands::acl_metadata\\(args\\)": [],
+          "row\\[1\\].as_i64\\(\\)": []
+        },
+        "current": {
+          "commands::metadata::resolve": [],
+          "commands::acl_metadata\\(args\\)": [
+            540
+          ],
+          "row\\[1\\].as_i64\\(\\)": [
+            541
+          ]
+        }
+      },
+      "crates/nazo-state-server/src/script/vm/api.rs": {
+        "parent": {
+          "commands::metadata::resolve": [],
+          "commands::acl_metadata\\(args\\)": [
+            59
+          ],
+          "metadata.arity": [],
+          "commands::acl_commands\\(\\)": [
+            65
+          ]
+        },
+        "candidate": {
+          "commands::metadata::resolve": [
+            59
+          ],
+          "commands::acl_metadata\\(args\\)": [],
+          "metadata.arity": [
+            68
+          ],
+          "commands::acl_commands\\(\\)": []
+        },
+        "current": {
+          "commands::metadata::resolve": [],
+          "commands::acl_metadata\\(args\\)": [
+            59
+          ],
+          "metadata.arity": [],
+          "commands::acl_commands\\(\\)": [
+            65
+          ]
+        }
+      }
+    },
+    "borrowed_arguments": {
+      "crates/nazo-lua-runtime/src/lib.rs": {
+        "parent": {
+          "pub fn with_bytes<R>": [],
+          "pub fn as_budget_bytes": [
+            2669
+          ]
+        },
+        "candidate": {
+          "pub fn with_bytes<R>": [
+            2676
+          ],
+          "pub fn as_budget_bytes": [
+            2669
+          ]
+        },
+        "current": {
+          "pub fn with_bytes<R>": [],
+          "pub fn as_budget_bytes": [
+            2669
+          ]
+        }
+      },
+      "crates/nazo-state-server/src/script/vm/api.rs": {
+        "parent": {
+          "\\.with_bytes\\(": [],
+          "\\.as_budget_bytes\\(": [
+            22,
+            27
+          ]
+        },
+        "candidate": {
+          "\\.with_bytes\\(": [
+            33
+          ],
+          "\\.as_budget_bytes\\(": []
+        },
+        "current": {
+          "\\.with_bytes\\(": [],
+          "\\.as_budget_bytes\\(": [
+            22,
+            27
+          ]
+        }
+      }
+    }
+  },
+  "sidecars": {
+    "bootstrap-defined-delta.patch": {
+      "bytes": 7641,
+      "sha256": "20e7b4d0388bc2a0f855767c6be469f59b4c656eeaf2e3e02d2092e26e3e79c6",
+      "paths": [
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/library.rs",
+        "crates/nazo-state-server/src/script/vm.rs"
+      ]
+    },
+    "count_only_hook-defined-delta.patch": {
+      "bytes": 2080,
+      "sha256": "db5196a6b367609d84dd49e0363109a28443e2351871f1420f8d05b150dedaa1",
+      "paths": [
+        "crates/nazo-lua-vm/src/debug.rs",
+        "crates/nazo-lua-vm/src/state.rs"
+      ]
+    },
+    "compact_metadata-defined-delta.patch": {
+      "bytes": 2823,
+      "sha256": "9cfbbb27d510dd0194710e1bf43bbda8957b9a04e6a65b01067ec4c477282b39",
+      "paths": [
+        "crates/nazo-state-server/src/script/vm.rs",
+        "crates/nazo-state-server/src/script/vm/api.rs"
+      ]
+    },
+    "borrowed_arguments-defined-delta.patch": {
+      "bytes": 2971,
+      "sha256": "253a6ea3f44e698ba928d1905fdf6100c82406e2c1763b597dcda8a228cb6525",
+      "paths": [
+        "crates/nazo-lua-runtime/src/lib.rs",
+        "crates/nazo-state-server/src/script/vm/api.rs"
+      ]
+    },
+    "bootstrap-current-library-adjustments.patch": {
+      "bytes": 1064,
+      "sha256": "fe32d0e650d0e377983a0a2d88fabbb5b320b6642d5a4d468456e3aae5163a5d"
+    },
+    "count-execution-wiring.txt": {
+      "bytes": 4120,
+      "sha256": "dc7b4d772f4fdbf1788308bd2179b3ca3d243f233d23675430cbbb5307956d07"
+    },
+    "current-call-sites.txt": {
+      "bytes": 9189,
+      "sha256": "78830534f6d8789599f9a7d7888adfe81e5caf62d01b4eecb1fccf7514594007"
+    },
+    "runtime-observer-sites.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "count-call-sites.txt": {
+      "bytes": 588,
+      "sha256": "a66d17e53800f26633284280f7569735120c40718d90397a33fc1159dc4c5385"
+    }
+  },
+  "decisions": {
+    "bootstrap": {
+      "status": "mechanism-present",
+      "whole_changed_rust_files_equal": 5,
+      "changed_rust_files": 8,
+      "basis": "core bounded dump, dumper and protected Bootstrap identical; all three adapted server files still pass the same owner Bootstrap through LOAD/Prepared/library/restore/Vm::create/install",
+      "combined_performance": "unknown/not tested here"
+    },
+    "count_only_hook": {
+      "status": "mechanism-present",
+      "whole_changed_rust_files_equal": 2,
+      "changed_rust_files": 2,
+      "basis": "both changed files identical; vm instruction trap still calls state.trace_exec then debug.trace_exec",
+      "combined_performance": "unknown/not tested here"
+    },
+    "compact_metadata": {
+      "status": "defined-lua-bridge-delta-absent",
+      "basis": "api.rs equals exact old parent; current Vm arity still resolves acl_metadata JSON row, not the candidate metadata::resolve/metadata.arity branch",
+      "scope_limit": "No claim that other native metadata mechanisms are absent",
+      "combined_performance": "unknown/not tested here"
+    },
+    "borrowed_arguments": {
+      "status": "defined-runtime-and-bridge-delta-absent",
+      "basis": "runtime lib.rs and server vm/api.rs equal the exact measurement parent; with_bytes callback API/use and string_view_tests absent",
+      "scope_limit": "No claim about unrelated zero-copy code elsewhere",
+      "combined_performance": "unknown/not tested here"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+diff --git a/crates/nazo-state-server/src/script/library.rs b/crates/nazo-state-server/src/script/library.rs
+index 809884dd..93bb9af6 100644
+--- a/crates/nazo-state-server/src/script/library.rs
++++ b/crates/nazo-state-server/src/script/library.rs
+@@ -4,6 +4,7 @@ use super::{
+     err_text,
+     vm::{Bootstrap, Vm},
+ };
++pub(crate) use crate::function_catalog::KEY as CATALOG;
+ use crate::{
+     engine::Engine,
+     resp::{self, Args, bulk, error},
+@@ -11,7 +12,6 @@ use crate::{
+ };
+ use nazo_state::Change;
+ use std::{borrow::Cow, collections::BTreeMap, io, sync::Arc};
+-pub(crate) const CATALOG: &[u8] = b"\xffFN";
+ pub(super) struct Library {
+     name: Vec<u8>,
+     source: Arc<[u8]>,
+@@ -424,7 +424,7 @@ fn list(c: &Catalog, a: Args<'_>, v: RespVersion, out: &mut Vec<u8>) {
+         }
+     }
+ }
+-use crate::replication::rdb::{crc64, length, lzf, take};
++use crate::rdb::{crc64, length, lzf, take};
+ 
+ /// An isolated catalog for full synchronization. Loading source may execute
+ /// library initialization, so both the VMs and codec settings must remain

@@ -56,6 +56,9 @@ c752 private correctness **CLOSED**, independentae76/run48836224319:857checks0fi
 
 ## Closed studies — inherit reports, no repeat
 
+Current-A inheritance **CLOSED**, `handoff/CURRENT-A-INHERITANCE.{md,json}` plus11smallsidecars: exacte08/tree882c9214,27uniquecontentobjects. Bootstrap5/8Rustfiles equalcandidate and3remaininginstancecallchains present; count-only debug/state exactlycandidate andVMtrap wired. Specifiedcompactmetadata bridge andborrowedarguments API/bridge remainoldparent; do not generalize toothermetadata/borrowingor inferwhy. `handoff/INHERITED-RESULTS-DRAFT.md` preserves5oldstagepositiveandnegative scopes/profiles, withcurrentAcolumn updatedfromthisproof. No newproduct/test/measurement.
+
+
 | Study | Disposition / main counterexample | Saved evidence |
 |---|---|---|
 | O(1)exact500LRU4d6→8124,leaf f53b; study8296/run48822051283 | **REJECT general adoption**.384AA+384AB,alloriginalAAgatespass. Independent12075source+38104560metrics0.21/32Tnegative,10cases6/6slower,none6/6faster;18CPUup/19P99up. Preserve positive cases. GETsourceunchanged; slowerGETtouched3.0–4.1MiBfewer samplebytes, soPSSdrop is notcache saving.192ABVeccapacitiesequal, FLUSH→500msidlePSSdelta0/all12arms perpath. | `cache-performance-audit/{metrics,source}/`:all32cases/284phases/full interpretation; d6c |
@@ -67,12 +70,15 @@ Oldcache/completion O3/off/debug0/CGU128 differs from currentnative study. Cold-
 
 ## Environment, save rules and next actions
 
+Actual **2026-12-11 20:26:48 UTC**:098 ordinaryCI **48866384284 completed success**,2actualsuccess/2ruleskips; selectedAPIrun/job/step receipt in `ordinary-ci-438/098-handoff-ci.json`. Source study lastchecked20:29:58 stillin_progress, newdataunread. G7633616584 independentlyreportsA PR e08 CI48845239833 failure withmacOScancelled/empty steps/log404; D didnotrepeatblockedlogaccess orclaimcause. G7633378634 bareLTO representation issue receivedDreply7633450062 withfrozenc13 evidence andscope distinction.
+
+
 Actual recovery check **2026-12-11 20:12:16 UTC**: cdd ordinaryCI **48863847279 completed success**,2actualsuccess/2originalruleskips; full selected run/job/step metadata in `ordinary-ci-438/cdd-recovery.json`. Original438 failure remains retained. Pre-result architecture and coverage drafts in `handoff/` consolidate existing proof; explicitly pending new demand study, no new product/reader source or experiment. Source study48854468538 last observed20:11:40 stillin_progress; no new artifact read.
 
 
 Actual additional check **2026-12-11 19:56:58 UTC**: original study48854468538 remainsin_progress, no new raw data read. Results-only ordinaryCI48862294061 has2source-identityfailures/2rule-skips, before Rust. Remediation is inventory-only; these failures are retained, not counted as product correctness failures or successful tests. Prospective launch/interpretation checklists were copied after peer read-only review; frozen readerbytes unchanged.
 
-Workspace `/workspace/scratch/62d50354bee5`. `d-results` is Dresultsbranch; latest published before this update **cdd5babee666c77f8c235eb63378703221f63dae**. `demand-corrected` is the **reuse** branch at2738, clean. New **`demand-reuse-audit-ci`** is independent local branch `research/pr158-session-d-demand-reuse-audit-20261211`, base2738, runtime/source/controls copied but **uncommitted/unpublished**, source-casefalse; do not launch. Native9-file sparse base was initialized from an empty --no-checkout index with read-tree; no user files changed. All frozen peer directories remain available, no large archive local.
+Workspace `/workspace/scratch/62d50354bee5`. `d-results` is Dresultsbranch; latest published before this update **0985659b0453b0b0700839cdbbb6a648296dfefd**. `demand-corrected` is the **reuse** branch at2738, clean. New **`demand-reuse-audit-ci`** is independent local branch `research/pr158-session-d-demand-reuse-audit-20261211`, base2738, runtime/source/controls copied but **uncommitted/unpublished**, source-casefalse; do not launch. Native9-file sparse base was initialized from an empty --no-checkout index with read-tree; no user files changed. All frozen peer directories remain available, no large archive local.
 
 Shared heavy lock busy; D owns none. Local only smallsource/metadata/lightcontrols; lastlocaldisk~0.67GiBfree, do not downloadlargeZIP/build/scanELFs locally. Actual product and big audits use isolatedActions. Raw evidence external, compactreports/receipts in Git. Native reads/fetch work; credentialless push uses direct individualUTF8 Gitblob tool-to-tool publication, asserts whole native tree, creates/leases D-only remote ref, thennativefetch/expected-old same-tree localref advance. No archives/base64/workdir migration through context. A/main/frozenpair stay untouched. Execution source-manifest updates are incremental; preserve absent sparse inherited entries. The results branch manifest was repaired incrementally after actual ordinary CI438 failed only on278 newly archived research inputs. All278 hashes/bytes were independently matched to native438 blobs;2474 inherited entries were preserved. Original failure log and exact repair receipt are in `ordinary-ci-438/`. New evidence/checkpoint files are explicitly inventoried; no product or frozen measurement source changed.
 

@@ -1,0 +1,113 @@
+[
+  {
+    "path": "crates/nazo-state-server/src/script.rs",
+    "pattern": "Vm::new\\(cache.functions.bootstrap\\(\\)\\)",
+    "lines": [
+      460
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script.rs",
+    "pattern": "let result = vm::Vm::with_config\\(",
+    "lines": [
+      564
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "pub\\(super\\) struct VmCatalog",
+    "lines": [
+      51
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "fn parse\\(",
+    "lines": [
+      96
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "Vm::with_config\\(config, random, bootstrap\\)",
+    "lines": [
+      122
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "cache.bootstrap\\(\\)",
+    "lines": [
+      260,
+      289
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "pub\\(crate\\) struct Snapshot",
+    "lines": [
+      433
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "&self.bootstrap",
+    "lines": [
+      453
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/library.rs",
+    "pattern": "^fn deserialize\\(",
+    "lines": [
+      537
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm.rs",
+    "pattern": "use protected::Bootstrap",
+    "lines": [
+      17
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm.rs",
+    "pattern": "pub\\(super\\) fn new\\(bootstrap",
+    "lines": [
+      124
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm.rs",
+    "pattern": "protected::install\\(&lua",
+    "lines": [
+      310
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm.rs",
+    "pattern": "let valid_arity",
+    "lines": [
+      539
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm.rs",
+    "pattern": "set_execution_observer",
+    "lines": []
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm/api.rs",
+    "pattern": "pub\\(super\\) fn arguments",
+    "lines": [
+      9
+    ]
+  },
+  {
+    "path": "crates/nazo-state-server/src/script/vm/api.rs",
+    "pattern": "\"acl_check_cmd\"",
+    "lines": [
+      55
+    ]
+  }
+]

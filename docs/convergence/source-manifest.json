@@ -7322,8 +7322,8 @@
       "sha256": "2a9da4acb022977888d69f9a5d861e4f0eab8ea44361851f3d3b8b0d341bf49b"
     },
     "research/pr158-session-d/resume-20261211-2305/CHECKPOINT.md": {
-      "bytes": 16436,
-      "sha256": "6ad48417ef0af43fed605be9dc6956a93e681970511c8b78c36ef45e99fd60b5"
+      "bytes": 17529,
+      "sha256": "61e4b8c9b090d7fd9e4a0cf6c57424d0c23a905ff10f2245204a6303db8ad6a3"
     },
     "research/pr158-session-d/resume-20261211-2305/architecture/ENGINE_COST_REVIEW.md": {
       "bytes": 14967,
@@ -7801,9 +7801,65 @@
       "bytes": 7204,
       "sha256": "48ed77773f9c5ed889091db478af5a75d87376ae9861ba8a6265195802ef09ed"
     },
+    "research/pr158-session-d/resume-20261211-2305/handoff/CURRENT-A-INHERITANCE.json": {
+      "bytes": 23739,
+      "sha256": "41b99bdf3820e55c49014db91a5134774e7c2981d16a15ad236337270d67da8f"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/CURRENT-A-INHERITANCE.md": {
+      "bytes": 4673,
+      "sha256": "5fe610a07a951effef419e4840ae51b2037cec1492bc1d0c3ad57de2f34e0f8b"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/INHERITED-RESULTS-DRAFT.md": {
+      "bytes": 6131,
+      "sha256": "b0c76aa7bf1cc6aae0805591316a27750c38833e3a0d17c36277b84a2a49d3ef"
+    },
     "research/pr158-session-d/resume-20261211-2305/handoff/SCOPE-AND-LIMITS-DRAFT.md": {
       "bytes": 5457,
       "sha256": "f777c668608fff1568f472c537fa08e63ef1f54297df5c404033f2a02418ec47"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/bootstrap-current-library-adjustments.patch": {
+      "bytes": 1064,
+      "sha256": "fe32d0e650d0e377983a0a2d88fabbb5b320b6642d5a4d468456e3aae5163a5d"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/bootstrap-defined-delta.patch": {
+      "bytes": 7641,
+      "sha256": "20e7b4d0388bc2a0f855767c6be469f59b4c656eeaf2e3e02d2092e26e3e79c6"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/borrowed_arguments-defined-delta.patch": {
+      "bytes": 2971,
+      "sha256": "253a6ea3f44e698ba928d1905fdf6100c82406e2c1763b597dcda8a228cb6525"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/compact_metadata-defined-delta.patch": {
+      "bytes": 2823,
+      "sha256": "9cfbbb27d510dd0194710e1bf43bbda8957b9a04e6a65b01067ec4c477282b39"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/count-call-sites.txt": {
+      "bytes": 588,
+      "sha256": "a66d17e53800f26633284280f7569735120c40718d90397a33fc1159dc4c5385"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/count-execution-wiring.txt": {
+      "bytes": 4120,
+      "sha256": "dc7b4d772f4fdbf1788308bd2179b3ca3d243f233d23675430cbbb5307956d07"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/count_only_hook-defined-delta.patch": {
+      "bytes": 2080,
+      "sha256": "db5196a6b367609d84dd49e0363109a28443e2351871f1420f8d05b150dedaa1"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/current-call-sites.json": {
+      "bytes": 2300,
+      "sha256": "d758c0c4bf52075535fd92395f77831255221379dc6cfeab90d93c59a1442342"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/current-call-sites.txt": {
+      "bytes": 9189,
+      "sha256": "78830534f6d8789599f9a7d7888adfe81e5caf62d01b4eecb1fccf7514594007"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/initial-files.json": {
+      "bytes": 10146,
+      "sha256": "03a85967aa057f18013aecf69cad375ef027714c19cf4a413b21c63438d954b5"
+    },
+    "research/pr158-session-d/resume-20261211-2305/handoff/current-a-inheritance/runtime-observer-sites.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "research/pr158-session-d/resume-20261211-2305/on-demand-audit/c752-native-gate/REPORT.md": {
       "bytes": 4472,
@@ -8448,6 +8504,10 @@
     "research/pr158-session-d/resume-20261211-2305/on-demand-study/reuse-publication.json": {
       "bytes": 4134,
       "sha256": "8084ef477e1c3e76b784ffec39d8d19edba720a38cdd5e54a1c8b71ab3f639fc"
+    },
+    "research/pr158-session-d/resume-20261211-2305/ordinary-ci-438/098-handoff-ci.json": {
+      "bytes": 7595,
+      "sha256": "b7dbd91782e75b2df822752c112398c70aeb06ba48b3165d6b387af94ea21977"
     },
     "research/pr158-session-d/resume-20261211-2305/ordinary-ci-438/cdd-recovery.json": {
       "bytes": 7676,

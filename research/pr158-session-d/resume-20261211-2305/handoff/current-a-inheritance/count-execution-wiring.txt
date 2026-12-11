@@ -1,0 +1,79 @@
+# crates/nazo-lua-vm/src/state.rs
+1963:     /// drained back to the parent stack, then parked empty.
+1964:     pub resume_flush_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<(StackIdx, LuaValue)>>,
+1965: }
+1966: 
+1967: /// `LUA_MASKCOUNT` (`1 << LUA_HOOKCOUNT`) — the count-hook event mask the
+1968: /// sandbox arms on every thread to drive per-interval budget enforcement.
+1969: const SANDBOX_COUNT_MASK: u8 = 1 << 3;
+1970: 
+1971: /// Sandbox trip code: not tripped.
+1972: pub const SANDBOX_TRIP_NONE: u8 = 0;
+1973: /// Sandbox trip code: the instruction budget reached zero.
+1974: pub const SANDBOX_TRIP_INSTRUCTIONS: u8 = 1;
+1975: /// Sandbox trip code: GC-tracked memory exceeded the configured ceiling.
+1976: pub const SANDBOX_TRIP_MEMORY: u8 = 2;
+1977: 
+1978: /// Per-runtime sandbox budget, shared by every thread (main + coroutines) via
+1979: /// the `Rc<RefCell<GlobalState>>` they all hold. Every field is a `Cell` so the
+1980: /// VM can charge the budget through the shared `Ref` it borrows in the
+1981: /// count-hook path — no `&mut` and no write-borrow on the hot path.
+1982: /// `interval == 0` means inactive; in that case the VM never sets the
+1983: /// count-hook mask, so there is zero overhead.
+1984: #[derive(Default)]
+1985: pub struct SandboxLimits {
+1986:     /// Count-hook interval in instructions; `0` = sandbox inactive.
+1987:     pub interval: std::cell::Cell<i32>,
+1988:     /// Whether an instruction budget is enforced.
+1989:     pub instr_limited: std::cell::Cell<bool>,
+1990:     /// Instructions left before the budget trips.
+1991:     pub instr_remaining: std::cell::Cell<u64>,
+1992:     /// Configured instruction limit, retained so `reset` can refill.
+1993:     pub instr_limit: std::cell::Cell<u64>,
+1994:     /// GC-byte ceiling; `None` = no memory limit.
+1995:     pub mem_limit: std::cell::Cell<Option<usize>>,
+1996:     /// One of the `SANDBOX_TRIP_*` codes.
+1997:     pub tripped: std::cell::Cell<u8>,
+1998:     /// Sticky once a limit trips: the abort is *uncatchable*. While set,
+1999:     /// `pcall`/`xpcall`/`coroutine.resume` re-raise the trip error instead of
+2000:     /// swallowing it, so untrusted code cannot defeat the budget by catching
+2001:     /// it in a loop. Cleared only by [`LuaState::sandbox_reset`].
+2002:     pub aborting: std::cell::Cell<bool>,
+2003: }
+2004: 
+2005: impl GlobalState {
+2006:     pub fn poll_execution(&self) -> Result<(), LuaError> {
+2007:         if let Some(observer) = &self.execution_observer {
+2008:             if let Err(err) = observer() { self.sandbox.aborting.set(true); return Err(err); }
+2009:         }
+2010:         if let Some(control) = &self.execution_control {
+2011:             if let Err(err) = control() { self.sandbox.aborting.set(true); return Err(err); }
+2012:         }
+2013:         Ok(())
+2014:     }
+2015:     /// True while a sandbox instruction/memory budget is active on this runtime.
+2016:     pub fn sandbox_active(&self) -> bool {
+2017:         self.sandbox.interval.get() != 0
+
+# crates/nazo-lua-vm/src/vm.rs
+1937:             let code: &[Instruction] = &cl.proto.code;
+1938:             let constants = &cl.proto.k;
+1939:             // pc is an index into proto.code (u32)
+1940:             let mut pc: u32 = state.call_info[ci_slot].saved_pc();
+1941: 
+1942:             if trap {
+1943:                 trap = state.trace_call(ci)?;
+1944:             }
+1945:             let mut base: StackIdx = state.call_info[ci.as_usize()].func + 1;
+1946: 
+1947:             // ── Main dispatch loop ──────────────────────────────────────────
+1948:             'dispatch: loop {
+1949:                 if trap {
+1950:                     trap = state.trace_exec(ci, pc)?;
+1951:                     base = state.ci_base(ci); // updatebase
+1952:                 }
+1953:                 let i: Instruction = code[pc as usize];
+1954:                 pc += 1;
+1955:                 let op = i.opcode();
+1956:                 #[cfg(feature = "opcode-profile")]
+1957:                 crate::opcode_profile::record(op);
