@@ -65,6 +65,7 @@ impl Executor {
 
     pub(crate) fn dispatch(
         &self,
+        clients: &crate::client::Registry,
         connection: Connection,
         permit: Option<Permit>,
         slot: usize,
@@ -78,14 +79,22 @@ impl Executor {
             completed,
             wake,
         };
-        self.sender
-            .get()
-            .ok_or(io::ErrorKind::NotConnected)?
-            .try_send(task)
-            .map_err(|error| {
-                self.busy.store(false, Ordering::Release);
-                io::Error::other(error.to_string())
-            })
+        let Some(sender) = self.sender.get() else {
+            drop(task);
+            self.release(clients);
+            return Err(io::ErrorKind::NotConnected.into());
+        };
+        match sender.try_send(task) {
+            Ok(()) => Ok(()),
+            Err(rejected) => {
+                let error = io::Error::other(rejected.to_string());
+                // The rejected task owns its socket and admission permit.
+                // Return them before reopening admission and waking waiters.
+                drop(rejected);
+                self.release(clients);
+                Err(error)
+            }
+        }
     }
 }
 
