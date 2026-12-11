@@ -499,6 +499,47 @@ fn scripts_select_temporarily_and_accept_wide_command_arguments() {
 #[path = "support/family_contract.rs"]
 mod family_contract;
 
+#[path = "support/lua_command_metadata_contract.rs"]
+mod lua_command_metadata_contract;
+
+#[test]
+fn lua_command_metadata_preserves_embedded_errors_acl_and_write_prefix() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut connection = runtime.connect(version);
+        lua_command_metadata_contract::check(version, |arguments| {
+            connection.command(arguments).unwrap()
+        });
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let directory = std::env::temp_dir().join(format!(
+            "nazo-lua-metadata-contract-{}-{version:?}",
+            std::process::id(),
+        ));
+        std::fs::create_dir(&directory).unwrap();
+        {
+            let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+            check(&EmbeddedCommands::write(&write), version);
+            let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+            check(&EmbeddedCommands::sync(&sync), version);
+        }
+        for sync in [false, true] {
+            let reply = if sync {
+                let store = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+                EmbeddedCommands::sync(&store).connect(version)
+                    .command(&[b"GET", b"lua-meta:before-error"]).unwrap()
+            } else {
+                let store = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+                EmbeddedCommands::write(&store).connect(version)
+                    .command(&[b"GET", b"lua-meta:before-error"]).unwrap()
+            };
+            assert_eq!(reply, b"$4\r\nkept\r\n");
+        }
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}
+
 #[test]
 fn family_arity_errors_transactions_lua_and_catalog_keep_their_embedded_contract() {
     fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
