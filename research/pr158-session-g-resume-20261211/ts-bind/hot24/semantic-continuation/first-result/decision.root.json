@@ -1,0 +1,58 @@
+{
+  "all_Hot_complete": false,
+  "all_observed_gates_complete": true,
+  "at_utc": "2026-12-11T21:08:39.401157+00:00",
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "candidate_status": "HOLD; do not deliver for production integration",
+  "cold_status": "Stopped without execution under the original stopping clause; unverified, not passed or failed",
+  "continuation_ledger": {
+    "bytes": 99986661,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/reads.jsonl",
+    "sha256": "ef930d0bccbf4a0c6775eadbe7f5386208ebc2e1ddc903be63cd3a0a21146d3e"
+  },
+  "continuation_report": {
+    "bytes": 2428498,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/report.json",
+    "sha256": "69eed7950343eed2bb3673239f74fa78be2424d481b4950242327f3d6e5a43de"
+  },
+  "decision_owner": "G/root; A retains final integration ownership",
+  "eligible_AB_counterexamples_inherited_without_recalculation": [
+    {
+      "adverse": {
+        "p99_us": 1.1619086573482857
+      },
+      "cell": 11,
+      "phase": "ab"
+    },
+    {
+      "adverse": {
+        "p99_us": 1.1553887647612227
+      },
+      "cell": 21,
+      "phase": "ab"
+    }
+  ],
+  "frozen_P99_upper_ratio": 1.15,
+  "original_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "original_run": 48856166807,
+  "original_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "publication_before_execution": "f50654ef6a03c2446d094c838526d49c1204362f",
+  "reason": "Both observed AB P99 counterexamples now have the original source, semantic, own-AA, sampling and global lifecycle gates. These violations suffice to withhold this exact candidate under its frozen Hot contract; an additional cold facet cannot remove the observed violations. No inference is made about cold behavior or other candidates.",
+  "schema": "session-g.ts-hot.root-stop-decision.v1",
+  "scope_boundaries": [
+    "The final continuation closes observed semantics and global gates only; it does not replace either earlier failed first audit.",
+    "All 540 original numerical observations and all small adverse medians remain unchanged.",
+    "The 3 skipped AB cells remain unknown; no all-Hot pass or global Pareto claim is made.",
+    "The four Native controls are untimed functional controls, not new native throughput or persistent-reopen measurements.",
+    "WAL successful bodies were deleted by the original runner; source-bound receipts and original ACK/reopen evidence remain, with no independent body hash or power-loss claim.",
+    "No product rerun, cold experiment, merge or new PR is authorized by this decision."
+  ],
+  "stopping_clause": "A confirmed disqualifying correctness/resource/hot result can terminate not-yet-executed facets. Record each unexecuted facet as unverified; no claim from omitted work.",
+  "unexecuted_AB_cells": [
+    15,
+    16,
+    17
+  ],
+  "unexecuted_AB_observation_slots": 36
+}

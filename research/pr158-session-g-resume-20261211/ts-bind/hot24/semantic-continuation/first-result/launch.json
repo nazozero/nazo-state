@@ -1,0 +1,31 @@
+{
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "environment": {
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+    "GIT_NO_LAZY_FETCH": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "first_failure_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+  "first_supplement_report_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+  "freeze": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/semantic-continuation-freeze-v1.json",
+    "sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2"
+  },
+  "launcher": {
+    "bytes": 6615,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_semantic_continuation_first.py",
+    "sha256": "63331ad1a2de572654799de8d3f9db49c8daab789241bb9bd7d9528bd6af5d7e"
+  },
+  "metrics_recomputed": false,
+  "original_first_report_overwritten": false,
+  "original_head": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "original_run": 48856166807,
+  "product_execution": false,
+  "publication": "f50654ef6a03c2446d094c838526d49c1204362f",
+  "schema": "session-g.ts-hot.semantic-continuation-first-launch.v1",
+  "started_at": "2026-12-11T21:04:03.317279+00:00"
+}

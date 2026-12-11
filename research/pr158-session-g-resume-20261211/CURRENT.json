@@ -12,202 +12,172 @@
       "scope": "prior A accepted;28validAB,2SyncKVunknown"
     }
   },
-  "active_ts_binding": {
-    "all_thread_checks": 138117,
-    "all_thread_run": 48844910011,
-    "all_thread_scope": "4arity-error tasks;full requested allocations,not physical memory or valid network workload;positive local deltas and residual280/88B preserved",
-    "audit_launcher": {
-      "actual_reader_executed": true,
-      "first_output_directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first",
-      "path": "ts-bind/hot24/full-reader/launch_original_first.py",
-      "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699",
-      "source_availability": "2722 cached bodies not rehashed;29needed blobs+9helpers exist;no new source digest produced"
-    },
-    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
-    "caller_resource_checks": 41871,
-    "caller_resource_run": 48833474090,
-    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-    "candidate_status": "HOLD;Source/8ELF aliases and288KV functional closed;thin remaining semantics/global continuation frozen, not executed",
-    "cold": "proposal only;disabled;only consider if original stopping contract permits;no warm substitute",
-    "cold_feasibility": "Existing network driver always warms at least one query;must not use for true-cold. Existing sampler is already all-thread process CPU clock;light owned-child11checks validate this host only. No cold execution.",
-    "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
-    "first_actual_audit": {
-      "aa_skips": [
-        15,
-        16,
-        17
-      ],
-      "aa_stages": 24,
-      "ab_stages": 21,
-      "all_members_verified": 110562,
-      "arithmetic_errors": 0,
-      "checks": 2118873,
-      "conditional_p99_adverses": {
-        "TCP Sync KV SET": 1.161908657,
-        "two-node Write large-irregular MRANGE": 1.155388765
-      },
-      "directory": "ts-bind/hot24/first-result",
-      "first_exit": 1,
-      "metric_valid_observations": 540,
-      "original_artifact_id": 16564281902,
-      "original_artifact_sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8",
-      "report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
-      "source_cache_sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a",
-      "source_diagnostic": "necessary narrow original3members confirms bare -C linker-plugin-lto actual=yes omitted only by producer equals-only summary; raw opts/cfg/features identical; first failure retained",
-      "unknown": [
-        "complete compiler/ELF source binding",
-        "functional semantics/durability",
-        "final global process schedule/classification"
-      ]
-    },
-    "first_input_prefix_checks": 11209,
-    "first_input_prefix_scope": "13cachedoriginalmembers,0build/ELF/AA/AB,51uncompleted;no ZIP reopen",
-    "full_outer": {
-      "delivery_sha256": "cc8b1c71eb3d10f93c13def0d1204b7bf51d0055ecf706b53243b1e0ea47eb6f",
-      "directory": "ts-bind/hot24/full-reader",
-      "first_pure_focused_models_by_author": [
-        18,
-        25,
-        17
-      ],
-      "freeze_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
-      "identity_sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe",
-      "no_actual_hot_artifact_read": false,
-      "status": "first actual audit preserved; necessary representation-only source adapter and gate-only continuation being reviewed"
-    },
-    "hot_job": 150234400138,
-    "hot_last_status": "completed/success; all job steps observed2026-12-11T20:05:35Z; raw CI success is not independent acceptance",
-    "hot_prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
-    "hot_run": 48856166807,
-    "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
-    "input_only_failed_runs": [
-      48851457700,
-      48853300568
-    ],
-    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
-    "metrics_reader_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
-    "numeric_simple_reader": {
-      "RESP_sha256": "d107ab5edfabbce3d42041712be3e02ed501986d890f7392df21e0dae326844e",
-      "actual_first_response_rows_checked": 1024,
-      "directory": "ts-bind/hot24/numeric-simple-reader",
-      "focused_first_controls": 13,
-      "freeze_sha256": "3fd5eb0a031da1071141c55017fe9d15535dc79e650c3d4b79814b821ec13d0c",
-      "functional_sha256": "cd986ee8bf64b8737f88ef20a614801828e71000b03705199421399aba8f196c",
-      "producer_Native_controls_were_run": true,
-      "reader_guards": 4147,
-      "status": "minimal marker+static import published1453356;13first focused controls complete;real remaining semantics not yet executed",
-      "uncompleted_scope": "their independent4Native audits plus remainingoracle/252TS/global"
-    },
-    "oracle_diagnostic": {
-      "bytes": 572362,
-      "directory": "ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic",
-      "fact": "first TS.RANGE timestamp1700000000000/value RESP2 +1.25 with exact fixturef64bits;decoder supports+, sample marker gate omitted it",
-      "members": 3,
-      "reader_fix_and_semantic_continuation": "reader fix frozen/reviewed;thin semantic-only continuation in preparation;not executed",
-      "receipt_sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d",
-      "scope": "first sample representation only;not full oracle/252TS acceptance"
-    },
-    "ordinary_jobs": "16success/2original push skips",
-    "ordinary_run": 48835111480,
-    "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
-    "semantic_continuation": {
-      "absent_slots_unknown": 36,
-      "actual_executed": false,
-      "adoption_authorized": false,
-      "directory": "ts-bind/hot24/semantic-continuation",
-      "first_models": {
-        "read_boundary": 18,
-        "restore": 14
-      },
-      "freeze_sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2",
-      "product_rerun": false,
-      "reviewers": [
-        "HLL",
-        "TWA",
-        "execution",
-        "root"
-      ],
-      "runtime_map_sha256": "ea42e37b920cf80b34b7e51429045c5d8f58b37546d9998edb9786e37e68089f",
-      "scope": "only unfinished oracle,4Native control audits,252TS andoriginal global schedule;inherit closedSource/8ELF/3472commands/288KV/540math"
-    },
-    "source_adapter": {
-      "directory": "ts-bind/hot24/compiler-view-adapter",
-      "focused_first_controls": 10,
-      "freeze_sha256": "5ce163def6bf475d727085c0d38a00cd88b6f40c3a45e3379f02ac29efa1074c",
-      "positive_controls": 2,
-      "required_rejections": 8,
-      "source_sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a",
-      "status": "actual first supplement closed source on both arms and8aliases/7bodies;first compiler representation failure retained"
-    },
-    "unfinished_gates_supplement": {
-      "absent_AB_slots_still_unknown": 36,
-      "actual_supplement_executed": true,
-      "coordinator_control_assertions": 2391,
-      "coordinator_sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89",
-      "directory": "ts-bind/hot24/unfinished-gates-supplement",
-      "evidence_scope": "inherit first original110562member/7body hashes,2751source cache,540math;new only unfinished source/function/global schedule and exact original command member bindings",
-      "first_component_controls": 21,
-      "first_coordinator_controls": 22,
-      "first_result": {
-        "KV_functional_completed": 288,
-        "Native_control_audits_not_completed": 4,
-        "TS_functional_unresolved": 252,
-        "derived_eligible_adverses": [],
-        "directory": "ts-bind/hot24/unfinished-gates-supplement/first-result",
-        "first_error": "standalone oracle sample numeric reply",
-        "logical_ELF_aliases": 8,
-        "new_checks": 335125,
-        "read_ledger_sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06",
-        "report_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
-        "selected_original_bytes_read": 20515678,
-        "selected_original_members_read": 4516,
-        "source_arms": 2,
-        "source_cache_new_entries": 0,
-        "unique_ELF_bodies": 7
-      },
-      "freeze_sha256": "465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6",
-      "original_numbers_changed": false,
-      "publication": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
-      "status": "first execution exit1 without timeout;failure preserved;source complete,TS semantics/global incomplete"
-    }
-  },
   "anchors": {
-    "last_pr_read_utc": "2026-12-11T19:53:15Z",
-    "latest_head_ci_observation": "e08 Engine48845239833 failure:18success+maccancelled/empty steps/log404;causeunknown;distinct success runs retained",
+    "checkpoint_history_before_compaction": "f50654ef6a03c2446d094c838526d49c1204362f",
+    "last_pr_and_ci_read_utc": "2026-12-11 21:09:16 UTC",
     "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
     "pr_head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
-    "prior_results_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+    "pr_state": "open draft unmerged",
+    "prospective_runtime_publication": "f50654ef6a03c2446d094c838526d49c1204362f",
     "results_branch": "research/pr158-session-g-resume-results-20261211"
   },
-  "closed_do_not_rerun": [
-    "old HLL restored/endpoints studies",
-    "TopK Cow7529:201557checks;missed frozen primary5/5/15percent gates;HOLD",
-    "TWA5f4:PSS counterexamples retained;HOLD",
-    "capacity8c10:PSS counterexamples retained;HOLD",
-    "Gorilla word IOc7f:rejected",
-    "Native packed8c6:354441checks;19AB including7sameELFcontrols,17unknown;HOLD"
+  "closed_candidates": [
+    {
+      "evidence": "topk-cow/HANDOFF.md",
+      "name": "TopK Cow",
+      "product": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+      "status": "HOLD; frozen primary5/5/15gain gates missed;10AA/10AB;remaining28unexecuted"
+    },
+    {
+      "evidence": "twa-capacity/twa-capacity-closeout.json",
+      "name": "TWA",
+      "product": "5f4e63e692ee553e4019dde6493ab9e94262e5cc",
+      "scope": "independent study recipe, not complete parent-tree inheritance",
+      "status": "HOLD; paired PSS adverse retained"
+    },
+    {
+      "evidence": "twa-capacity/twa-capacity-closeout.json",
+      "name": "encoding capacity",
+      "product": "8c10ea01c39e34a34d4f0cc6b14e63a73745cc7b",
+      "scope": "independent study recipe",
+      "status": "HOLD; ordinary KV paired PSS adverse retained;7unknown"
+    },
+    {
+      "name": "Gorilla word IO",
+      "product": "c7f2beee91768bf0b73d5db8ad3ca2fc528ab753",
+      "status": "rejected original candidate; throughput/CPU adverse"
+    },
+    {
+      "evidence": "hll-topk/followups-summary.json",
+      "name": "old HLL/TopK probes",
+      "status": "HOLD; inherited counterexamples and missing cells preserved"
+    },
+    {
+      "evidence": "packed-review/RESULT.md",
+      "name": "Native packed",
+      "product": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+      "status": "HOLD;19AB including7sameELF controls;17unknown;354441checks"
+    }
   ],
-  "coordination": {
-    "A_comment_latest_G": 7634197159,
-    "local_execution": "light reads/hashes/Python CPU6-8;shared heavy.lock released;real builds/services/measurement isolatedCI",
-    "native_shared_ABI_request": 7630619640,
-    "native_status": "feasibility delivered;A/C caller ACL/snapshot/double budgets/owned buffer and peer ABI coordination pending;no new measured codec claim"
+  "closed_ts_binding": {
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "candidate_status": "HOLD; no production integration; cold stopped unverified under original rule",
+    "cold_status": "stopped;unverified",
+    "cold_was_executed": false,
+    "eligible_AB_adverse": [
+      {
+        "cell": 11,
+        "directional_adverse_pairs": 4,
+        "p99_ratio": 1.1619086573482857,
+        "scope": "TCP Sync KV SET",
+        "threshold_adverse_pairs": 3,
+        "total_pairs": 6
+      },
+      {
+        "cell": 21,
+        "directional_adverse_pairs": 4,
+        "p99_ratio": 1.1553887647612227,
+        "scope": "two-node Write MRANGE large irregular",
+        "threshold_adverse_pairs": 3,
+        "total_pairs": 6
+      }
+    ],
+    "final_semantic_continuation": {
+      "all_Hot_complete": false,
+      "all_observed_gates_complete": true,
+      "at_utc": "2026-12-11 21:04:03\u201321:06:25 UTC",
+      "attempts": 1,
+      "child_lifetimes": 1673,
+      "directory": "ts-bind/hot24/semantic-continuation/first-result",
+      "exit_code": 0,
+      "inherited_KV": 288,
+      "ledger_sha256": "ef930d0bccbf4a0c6775eadbe7f5386208ebc2e1ddc903be63cd3a0a21146d3e",
+      "new_TS": 252,
+      "observations": 540,
+      "original_commands": 1736,
+      "product_or_metrics_rerun": false,
+      "recovery_index_canonical_sha256": "1e56ed7ac6b9bf1d8d7b155cfde74148d9ec6d580fa465e0eae66d4e21b75355",
+      "report_sha256": "69eed7950343eed2bb3673239f74fa78be2424d481b4950242327f3d6e5a43de",
+      "summary": "summary.first.v2.json",
+      "summary_sha256": "2ddabfb9516ac6d436b324183ede299b21bda4ef2837a2e5e844159af61303c0",
+      "untimed_Native_controls": 4,
+      "verification_errors": 0
+    },
+    "first_failures_retained": {
+      "cause_scope": "producer compiler summary representation then sample RESP2+ marker; exact minimal readers published separately",
+      "first_supplement_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+      "original_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+    },
+    "hot_job": 150234400138,
+    "hot_run": 48856166807,
+    "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "limits": [
+      "Original adverse pair direction mixed; no all-six regression or new statistical-significance claim.",
+      "Native4are untimed functional controls,no persistent reopen.",
+      "Successful original WAL bodies deleted byrunner;receipt/ACKreopen proof only,no extra independent hash or power-loss claim.",
+      "All original smaller adverse medians andAAcontrol drift retained."
+    ],
+    "original_artifact": {
+      "bytes": 516496450,
+      "download_count": 1,
+      "id": 16564281902,
+      "rearchived": false,
+      "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8"
+    },
+    "original_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "profile": "Rust1.100.0 default release O3/thin/debug1/CGU1,full service features",
+    "resource_proofs": {
+      "allthread_run": 48844910011,
+      "allthread_scope": "7b\u21920a;4arity-error tasks;instrumented ELF;fixture/libtest allocation scope retained;not global zero-overhead proof",
+      "caller_run": 48833474090,
+      "caller_scope": "7b\u21928ca;caller-only requested bytes;not physical memory or legal query"
+    },
+    "root_decision_sha256": "c2a2fe05815c952c85f19800c27e8350c3d9d7e248325c39cc686e8d157c0176",
+    "semantic_freeze_sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2",
+    "unknown_AB_cells": [
+      15,
+      16,
+      17
+    ],
+    "unknown_AB_slots": 36
+  },
+  "current_head_verification": {
+    "latest_CI": "current-head/final-e08-recon.json",
+    "native_twelve_blobs": "native-chunk-feasibility/e08-source-inheritance.json",
+    "original_PR_engine": "48845239833 failure;18success+macOS150195710522cancelled;empty steps/log404;causeunknown;separate3success runs do not replace it",
+    "source_identity": "current-head/e08-g-leaf-blobs.json"
   },
   "environment": {
-    "cleanup": "424 closed G Cargo non-executable intermediate files removed;35 ELF files preserved;all source/raw/artifacts retained",
-    "last_available_bytes": 2150887424,
-    "reclaimed_bytes": 577581056,
-    "record": "environment-management.json",
-    "source_worktrees_trimmed": false
+    "heavy_lock": "released",
+    "local_execution": "light CPU6-8 only;heavy builds/services/benchmarks isolatedCI",
+    "raw_evidence": "Original CI artifacts andexistingexternal files;no redundant archive/download/source migration",
+    "research_worktree": "/workspace/scratch/024e410a9d99/nazo-state-g-results"
   },
-  "evidence_index": "CHECKPOINT.md;current-head/;ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
+  "remaining_shared_dependency": {
+    "evidence": "native-chunk-feasibility/HANDOFF.md",
+    "latest_read_utc": "2026-12-11 21:09:16 UTC",
+    "name": "Native encoded-chunk successor",
+    "needed": [
+      "peerABI/version/fallback",
+      "caller ACL andconsistent snapshot",
+      "compressed/logical double budgets",
+      "bounded owned buffer andguard release beforeI/O"
+    ],
+    "requests": [
+      7630619640,
+      7632710221
+    ],
+    "status": "concrete feasibility delivered;not implemented or measured;A/C contract decision outstanding"
+  },
   "resume_steps": [
-    "Publish exact semantic-continuation freeze70060c07 and verify same native Git tree.",
-    "Execute launcher63331 once onCPU6-8;do not invoke previous launchers or rerun closed gates.",
-    "Retain every prior andnew failure;only eligible AB adverse withremaining gates complete may trigger original cold stopping rule.",
-    "Publish small first result andfinal compact checkpoint;A alone integrates;Native peer ABI/ACL/snapshot/budgets requireA/C decision."
+    "Read this compact state andCHECKPOINT first;follow only the specific small evidence entry needed.",
+    "Do not rerun closed HLL/TopK/TWA/capacity/packed/binding experiments,original readers,or cold for this candidate.",
+    "A owns final integrated default-profile acceptance and resolution ofcurrent CI cancellation.",
+    "Only afterA/C resolve the concrete Native contract,form a new independent candidate andpredeclared experiment;all prior counterexamples remain.",
+    "No new PR or G merge of#158."
   ],
-  "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T21:03:03.996670+00:00"
+  "schema": "session-g.resume-state.v3",
+  "updated_at_utc": "2026-12-11 21:12:17 UTC"
 }

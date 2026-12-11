@@ -1,0 +1,414 @@
+{
+  "AA_instability_preserved": [
+    {
+      "cell": {
+        "facet": "distributed-hot",
+        "mode": "memory",
+        "surface": "tcp-two-nodes",
+        "timed_commands_per_sample": 1,
+        "workload": "mrange-aggregate"
+      },
+      "index": 15,
+      "ratios": {
+        "coordinator_pss_kib": 1.0565186030768712
+      }
+    },
+    {
+      "cell": {
+        "facet": "distributed-hot",
+        "mode": "memory",
+        "surface": "tcp-two-nodes",
+        "timed_commands_per_sample": 1,
+        "workload": "mrange-latest"
+      },
+      "index": 16,
+      "ratios": {
+        "coordinator_pss_kib": 0.9369782205148058,
+        "peer_pss_kib": 1.0569169195584682,
+        "peer_rss_kib": 1.0660702135937048,
+        "service_rss_kib": 1.0633434250133038,
+        "total_rss_kib": 1.058561813729312
+      }
+    },
+    {
+      "cell": {
+        "facet": "distributed-hot",
+        "mode": "memory",
+        "surface": "tcp-two-nodes",
+        "timed_commands_per_sample": 1,
+        "workload": "mrange-large-regular"
+      },
+      "index": 17,
+      "ratios": {
+        "p99_us": 0.7686498939084434
+      }
+    }
+  ],
+  "AA_is_control_quality_not_candidate_attribution": true,
+  "all_Hot_complete": false,
+  "all_frozen_hot_gates_passed": false,
+  "all_observed_gates_complete": true,
+  "all_small_adverse_and_drift_locations": {
+    "JSON_pointer_pattern": "/numeric/all48_stage_entries_and_all_small_adverse_medians/{cell_index}/{aa|ab}",
+    "bytes": 54710,
+    "old_outer_gate_flags_are_historical": "Use this new observed-evidence result for eligibility; the original first-summary null flags remain unchanged.",
+    "pair_details_remain_at": "original8305 report /metrics/cells/{cell_index}/stages/{aa|ab}/recomputed; no new arithmetic",
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/summary.first.json",
+    "published_commit": "555ef36c52aef2cde81039501261da0846d9e918",
+    "scope": "all24 cells and both AA/AB; includes every directionally unfavorable median even below threshold, allAA drift, and original threshold entries",
+    "sha256": "83b25d0e314c6a2824d1f6d7a5044c101e83eb0d402ee38ccce6934ab4af5728"
+  },
+  "at_utc": "2026-12-11T21:09:14.359847+00:00",
+  "audit_verified": true,
+  "checks_by_scope": {
+    "coordinator": 7731,
+    "evidence": 1592850,
+    "functional": 59906406,
+    "global_fetch_metadata": 0,
+    "restored_metadata": 5462
+  },
+  "continuation_publication": "f50654ef6a03c2446d094c838526d49c1204362f",
+  "eligible_AB_adverse": [
+    {
+      "cell": {
+        "facet": "idle-kv",
+        "mode": "sync",
+        "surface": "tcp",
+        "timed_commands_per_sample": 2,
+        "workload": "kv-set"
+      },
+      "directional_adverse_count_from_stored_list": 4,
+      "fully_eligible_now": true,
+      "index": 11,
+      "inherited_directional_adverse_pair_entries": [
+        {
+          "pair": 0,
+          "ratio": 3.0220299112574187
+        },
+        {
+          "pair": 1,
+          "ratio": 1.2126047192434262
+        },
+        {
+          "pair": 3,
+          "ratio": 1.1112125954531453
+        },
+        {
+          "pair": 4,
+          "ratio": 1.8066128722444348
+        }
+      ],
+      "inherited_p99_median_ratio": 1.1619086573482857,
+      "inherited_six_p99_ratios": [
+        3.0220299112574187,
+        1.2126047192434262,
+        0.517843226380999,
+        1.1112125954531453,
+        1.8066128722444348,
+        0.8660047463114311
+      ],
+      "inherited_threshold_adverse_pair_entries": [
+        {
+          "pair": 0,
+          "ratio": 3.0220299112574187
+        },
+        {
+          "pair": 1,
+          "ratio": 1.2126047192434262
+        },
+        {
+          "pair": 4,
+          "ratio": 1.8066128722444348
+        }
+      ],
+      "new_evidence_qualification_pointer": "/eligible_adverse_cells/0",
+      "numerical_fields_recomputed": false,
+      "original_pointer": "/metrics/cells/11/stages/ab/recomputed",
+      "original_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+      "pairs": 6,
+      "phase": "ab",
+      "threshold_adverse_count_from_stored_list": 3,
+      "unchanged_P99_limit": 1.15
+    },
+    {
+      "cell": {
+        "facet": "distributed-hot",
+        "mode": "write",
+        "surface": "tcp-two-nodes",
+        "timed_commands_per_sample": 1,
+        "workload": "mrange-large-irregular"
+      },
+      "directional_adverse_count_from_stored_list": 4,
+      "fully_eligible_now": true,
+      "index": 21,
+      "inherited_directional_adverse_pair_entries": [
+        {
+          "pair": 1,
+          "ratio": 1.38317770459992
+        },
+        {
+          "pair": 2,
+          "ratio": 1.3987442658550617
+        },
+        {
+          "pair": 3,
+          "ratio": 1.2738013437748872
+        },
+        {
+          "pair": 4,
+          "ratio": 1.0369761857475581
+        }
+      ],
+      "inherited_p99_median_ratio": 1.1553887647612227,
+      "inherited_six_p99_ratios": [
+        0.6911763852982011,
+        1.38317770459992,
+        1.3987442658550617,
+        1.2738013437748872,
+        1.0369761857475581,
+        0.7021275976827621
+      ],
+      "inherited_threshold_adverse_pair_entries": [
+        {
+          "pair": 1,
+          "ratio": 1.38317770459992
+        },
+        {
+          "pair": 2,
+          "ratio": 1.3987442658550617
+        },
+        {
+          "pair": 3,
+          "ratio": 1.2738013437748872
+        }
+      ],
+      "new_evidence_qualification_pointer": "/eligible_adverse_cells/1",
+      "numerical_fields_recomputed": false,
+      "original_pointer": "/metrics/cells/21/stages/ab/recomputed",
+      "original_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+      "pairs": 6,
+      "phase": "ab",
+      "threshold_adverse_count_from_stored_list": 3,
+      "unchanged_P99_limit": 1.15
+    }
+  ],
+  "exit_code": 0,
+  "finished_at": "2026-12-11T21:06:25.331046+00:00",
+  "first_and_only_actual_semantic_continuation": true,
+  "freeze_sha256": "70060c07b477a3b8be245216819e18208e6427e3d78c0379689a04376a3ff7a2",
+  "global_schedule": {
+    "actual_child_lifetimes": 1673,
+    "build_untimed_timing_separation_verified": true,
+    "command_roster": {
+      "classified_commands": 1736,
+      "complete_for_observed": true,
+      "observed_commands": 1736,
+      "unclassified_commands": [],
+      "validated_fetches": []
+    },
+    "cross_stage_order_verified": true,
+    "full540intervals_pointer": "/schedule/observation_lifetimes/intervals",
+    "observation_lifetimes": {
+      "clock_scope": "aware UTC process family bounds; no UTC/monotonic subtraction",
+      "coverage_expected": true,
+      "observed_observations": 540,
+      "unknown": [],
+      "verified_for_observed": true
+    },
+    "present_numeric_stages": 45,
+    "present_stage_unknowns": []
+  },
+  "inherited_closed_scope": {
+    "KV_process_metadata_restored": 720,
+    "Source_ELF_KV_or_metrics_reexecuted": false,
+    "command_member_bindings": 3472,
+    "logical_ELF_aliases": 8,
+    "numerical_observations": 540,
+    "ordinary_KV_semantic_observations": 288,
+    "original_commands": 1736,
+    "source_arms": 2,
+    "unique_actual_ELF_bodies": 7
+  },
+  "interpretation_limits": [
+    "The61,512,449 checks include repeated detailed original sample/response/metadata assertions and are not61million independent experiments.",
+    "P99 exceeds the original median limit in two eligible AB cells. Each has4of6directionally adverse original ratios and3of6above the1.15limit; do not claim allsixpair regressions or a new statistical significance result.",
+    "ThreeAA-unstable cells legitimately skipped their own AB; whole-Hot completion remainsfalse even though all540executed observation gates are now complete."
+  ],
+  "interpretation_revision": "Clarify Native controls as untimed/persistent_reopen=false and bind separately recorded root decision; no original data, gate, numerical value, error or eligibility changed.",
+  "large_report_and_ledger_not_rearchived": true,
+  "new_completed_semantic_scope": {
+    "Native_control_audits": [
+      {
+        "complete": true,
+        "directory": "untimed/native-baseline-0",
+        "not_performance": true,
+        "persistent_reopen": false
+      },
+      {
+        "complete": true,
+        "directory": "untimed/native-baseline-1",
+        "not_performance": true,
+        "persistent_reopen": false
+      },
+      {
+        "complete": true,
+        "directory": "untimed/native-candidate-0",
+        "not_performance": true,
+        "persistent_reopen": false
+      },
+      {
+        "complete": true,
+        "directory": "untimed/native-candidate-1",
+        "not_performance": true,
+        "persistent_reopen": false
+      }
+    ],
+    "Native_controls_already_executed_by_original_producer": true,
+    "Native_scope": "Four original untimed functional controls, no persistent reopen, no new performance or persistence measurement.",
+    "all_observed_complete_including_inherited_KV": 540,
+    "deferred_TS": 0,
+    "functional_errors": [],
+    "new_TS_attempted": 252,
+    "new_TS_complete": 252,
+    "standalone_oracle": {
+      "complete": true,
+      "exact_series": 24,
+      "finite_point_cohorts": 16,
+      "not_performance": true,
+      "queries": 8,
+      "source_arm": "baseline"
+    },
+    "untimed_gate": true
+  },
+  "original_head": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "original_job": 150234400138,
+  "original_numeric_counts_preserved": {
+    "declared_cells": 24,
+    "declared_observation_slots": 576,
+    "declared_stages": 48,
+    "metric_valid_observations": 540,
+    "numeric_aa_stable_cells": 21,
+    "present_ab_cells": 21,
+    "present_observations": 540,
+    "sampling_valid_observations": 540,
+    "skipped_ab_cells": 3
+  },
+  "original_prior_attempts_immutable": {
+    "first_supplement": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+    "original_audit": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "original_run": 48856166807,
+  "persistence_boundary": "Actual ACK-close/SIGKILL/reopen and original WAL size/hash/stat receipts; successfully deleted original store bodies are unavailable, no extra independent WAL-body hash or power-loss proof.",
+  "prior_interpretation_draft": {
+    "bytes": 13673,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/summary.first.json",
+    "sha256": "7511b4a4f386997346ff99197a090534993701e2fc9949a418ed83ffc541f711"
+  },
+  "profile_boundary": "Exact7b\u21920a; Rust1.100.0, actual default release O3/thin/debug1/CGU1, complete service feature profile. This result does not replace or aggregate earlier O3/off/CGU128 experiments.",
+  "read_inheritance": {
+    "closed_KV_semantics_reread": false,
+    "command_identity_recomputed": false,
+    "inherited_command_dictionary_uses": 1906,
+    "local_oracle_members": [
+      "untimed/oracle/snapshots/verify-samples-helper.capture.json",
+      "untimed/oracle/snapshots/verify-samples-helper.request.bin",
+      "untimed/oracle/snapshots/verify-samples-helper.response.bin"
+    ],
+    "magic_values_inherited": 7,
+    "new_magic_streams": 0
+  },
+  "read_scope": {
+    "archive_sha_recomputed_now": false,
+    "closed_histograms_reread": false,
+    "diagnostic_local_semantic_reads": 3,
+    "exact_derived_command_members": 0,
+    "full_ELF_bodies_rehashed_now": false,
+    "ledger_events": 204430,
+    "member_failures": {},
+    "new_original_member_bytes": 941182513,
+    "new_original_member_streams": 100421,
+    "new_semantic_full_proofs": 100424,
+    "whole_members_rescanned": false
+  },
+  "recovery_index_identity": {
+    "canonical_JSON_SHA256": "1e56ed7ac6b9bf1d8d7b155cfde74148d9ec6d580fa465e0eae66d4e21b75355",
+    "canonical_format": "sort_keys=True,separators=(comma,colon),allow_nan=False,UTF8; no new standalone copy",
+    "containing_report": {
+      "bytes": 2428498,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/report.json",
+      "sha256": "69eed7950343eed2bb3673239f74fa78be2424d481b4950242327f3d6e5a43de"
+    },
+    "functional_processes": 1673,
+    "json_pointer": "/recovery_index",
+    "source_command_keys": 17
+  },
+  "retained_outputs": {
+    "launch.json": {
+      "bytes": 1299,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/launch.json",
+      "sha256": "ace28699ff028faafe7bb87886959eec5150e3606bde8745adee19cd34dd94d1"
+    },
+    "reads.jsonl": {
+      "bytes": 99986661,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/reads.jsonl",
+      "sha256": "ef930d0bccbf4a0c6775eadbe7f5386208ebc2e1ddc903be63cd3a0a21146d3e"
+    },
+    "report.json": {
+      "bytes": 2428498,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/report.json",
+      "sha256": "69eed7950343eed2bb3673239f74fa78be2424d481b4950242327f3d6e5a43de"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 1031,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/stdout.log",
+      "sha256": "f4ea8d86219547ac87dd70d70c37de4ade9cb4e0012e100ab472ed070472e8d1"
+    }
+  },
+  "root_decision": {
+    "basis": "Original f429 predeclared adverse-stop clause; eligible AB11 andAB21 threshold failures. No new threshold, rerun or numerical selection.",
+    "candidate": "HOLD",
+    "cold_acceptance_unknown": true,
+    "cold_stopped": true,
+    "cold_was_executed": false,
+    "product_handoff_for_integration": false,
+    "requested_after_completion": "small evidence handoff and interpretation review only"
+  },
+  "root_decision_receipt": {
+    "bytes": 3032,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/decision.root.json",
+    "sha256": "c2a2fe05815c952c85f19800c27e8350c3d9d7e248325c39cc686e8d157c0176"
+  },
+  "schema": "session-g.ts-hot.semantic-continuation-first-summary.v1",
+  "started_at": "2026-12-11T21:04:03.327694+00:00",
+  "timed_out": false,
+  "total_new_evidence_checks": 61512449,
+  "unexecuted_original_AB_slots": 36,
+  "unexecuted_original_AB_stages": [
+    15,
+    16,
+    17
+  ],
+  "unresolved_all_Hot_scopes": [
+    {
+      "cell": 15,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    },
+    {
+      "cell": 16,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    },
+    {
+      "cell": 17,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    }
+  ],
+  "verification_errors": []
+}

@@ -1,0 +1,46 @@
+{
+  "at_utc": "2026-12-11T21:10:59.235299+00:00",
+  "blocking_findings": [],
+  "conclusion": "No correction required to the v2 handoff or Root decision. Retain HOLD and the documented unverified cold stop; do not report all-Hot acceptance.",
+  "continuation_publication": "f50654ef6a03c2446d094c838526d49c1204362f",
+  "findings": [
+    "The small completed summary records exit 0, no verification errors, 252 newly completed TS plus 288 inherited KV observations, all observed process/global gates closed. This establishes evidence completeness for the 540 executed observations, not a pass of every performance threshold or completion of all 576 planned slots.",
+    "all_observed_gates_complete=true and all_Hot_complete/all_frozen_hot_gates_passed=false are correctly distinguished. AA cells 15/16/17 remain control-quality failures; their 36 AB slots were not executed and remain unknown. No absent value was filled in or attributed to the candidate.",
+    "AB11 (TCP/Sync/KV SET) and AB21 (two nodes/Write/MRANGE large irregular) now have complete original source, semantics, sampling, own-AA and global eligibility. Their inherited P99 median ratios 1.1619086573482857 and 1.1553887647612227 exceed the original 1.15 bound. Each has 4/6 directionally adverse pairs and 3/6 above that bound. The handoff correctly avoids a six-of-six regression or statistical-significance claim; no median or ratio was recalculated for this review.",
+    "Root HOLD and cold-stop are consistent with the exact original stopping clause, which permits termination of unexecuted facets after a confirmed disqualifying Hot result. Cold remains unexecuted and unverified, neither passed nor failed. A retains final integration ownership; this exact 7b-to-0a result does not evaluate the current combined PR head.",
+    "The four Native controls are explicitly untimed, already executed by the producer and persistent_reopen=false. Other original ACK/SIGKILL/reopen and WAL size/hash/stat evidence is not expanded into independent WAL-body rehashing or power-loss guarantees. The profile remains Rust 1.100.0 default O3/thin/debug1/CGU1 with the complete service features; earlier off/CGU128 results are not pooled.",
+    "Both historical failed audit reports remain identified by immutable hashes. All smaller adverse medians and AA drift retain the precise original 83b25d0e summary location/hash; new eligibility does not replace its historical null flags. Large original report and ledger identities are referenced without another archive, read or hash pass. The 61,512,449 count is correctly described as assertions rather than independent experiments."
+  ],
+  "necessary_corrections": [],
+  "original_contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+  "review_type": "One bounded interpretation review of the completed first continuation; not another evidence audit.",
+  "reviewed_inputs": {
+    "HANDOFF.first.v2.md": {
+      "bytes": 5934,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/HANDOFF.first.v2.md",
+      "sha256": "24da830e52e39cf600d86854aba4397947e677cfccc97587bb518de030e3b2cb"
+    },
+    "decision.root.json": {
+      "bytes": 3032,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/decision.root.json",
+      "sha256": "c2a2fe05815c952c85f19800c27e8350c3d9d7e248325c39cc686e8d157c0176"
+    },
+    "summary.first.v2.json": {
+      "bytes": 14796,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-semantic-continuation-first/summary.first.v2.json",
+      "sha256": "2ddabfb9516ac6d436b324183ede299b21bda4ef2837a2e5e844159af61303c0"
+    }
+  },
+  "reviewer": "/root/hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.final-interpretation-review.v1",
+  "validation_limits": {
+    "full_report_or_ledger_read_or_rehashed": false,
+    "metrics_recomputed": false,
+    "numerical_and_raw_proof_scope": "Inherited from the completed audited chain and its small identity handoff; this receipt adds interpretation review only.",
+    "original_ZIP_read": false,
+    "original_running_outputs_modified": false,
+    "reviewed_material": "Original stopping text, small summary/handoff and their v2 clarification delta, plus Root decision only.",
+    "source_or_ELF_or_KV_gates_repeated": false,
+    "tests_or_product_or_experiments_run": false
+  }
+}

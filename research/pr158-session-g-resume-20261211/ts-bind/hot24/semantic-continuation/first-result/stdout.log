@@ -1,0 +1,11 @@
+{"stage": "remaining_TS_audit", "attempted": 24, "complete": 24, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 48, "complete": 48, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 72, "complete": 72, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 96, "complete": 96, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 120, "complete": 120, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 144, "complete": 144, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 168, "complete": 168, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 192, "complete": 192, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 216, "complete": 216, "errors": 0}
+{"stage": "remaining_TS_audit", "attempted": 240, "complete": 240, "errors": 0}
+{"audit_verified": true, "total_new_checks": 61512449, "executed_outer_gates_count": 540, "executed_observations_outer_gates_complete": true, "complete_hot_evidence": false, "all_frozen_hot_gates_passed": false, "verification_errors": []}
