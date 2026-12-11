@@ -31,7 +31,7 @@
     },
     ".github/workflows/session-e-ordinary.yml": {
       "bytes": 2837,
-      "sha256": "25ab6dc0d1601aeae29ef20e89947aff257c3177f32f50963ee65dbccf1ba500"
+      "sha256": "a86d294723c160199acd6eb829a5d731a8b0b6c0134da6477a5ac983143e151d"
     },
     ".github/workflows/session-e-study.yml": {
       "bytes": 2580,
@@ -7129,6 +7129,10 @@
       "bytes": 19800,
       "sha256": "b8d78d2aca4a04431eb37500345ae5068ed39f753c21a05a62beb2c65949321c"
     },
+    "research/pr158-session-e-20261211/README-ordinary-execution.md": {
+      "bytes": 3246,
+      "sha256": "02b765b84e99cf8d12f010750d7ce0e5ea2a43d584dcd580e227535e07b44b87"
+    },
     "research/pr158-session-e-20261211/README-ordinary-workflow.md": {
       "bytes": 1519,
       "sha256": "d6b223a2268abfc08862c981932d868d6a7c3acd03873e3ef5f941bf0e64faec"
@@ -7288,6 +7292,10 @@
     "research/pr158-session-e-20261211/native_driver.rs": {
       "bytes": 32793,
       "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b"
+    },
+    "research/pr158-session-e-20261211/ordinary-source-gate.json": {
+      "bytes": 8414,
+      "sha256": "1e9fbb1beedf5851987721349ce8875676396f82fdd6cea0932cfe229ca7bd22"
     },
     "research/pr158-session-e-20261211/ordinary-study-static-v1/capability-study-hooks.patch": {
       "bytes": 15002,

@@ -41,7 +41,7 @@ jobs:
       - name: Build exact sources and run serial A/A and A/B panels
         run: >-
           python3 research/pr158-session-e-20261211/ordinary_study.py
-          --ref 07a1ad5e3d4621da5670b8f2b277a92c38d5a213
+          --ref ef94acbc0f3a0d877c6518db33ef724d8eb6852d
           --repo "$GITHUB_WORKSPACE"
           --output "$RUNNER_TEMP/pr158-session-e-ordinary"
           --cargo "$(rustup which --toolchain 1.100.0 cargo)"
