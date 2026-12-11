@@ -7242,16 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 26820,
-      "sha256": "9c11001d4b03187f5a9292bfb21016cae3457678cde12f934fc4c94d20bb113a"
+      "bytes": 28281,
+      "sha256": "c09d155b0437f28278767751952b1950305b3a5b4516d78001560f2101db75af"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 8586,
-      "sha256": "2679436032d33bca0e2881359fad90ab98da3dc2ce52d161181979496cbef801"
+      "bytes": 10021,
+      "sha256": "85767b14135f967d26f6797c6ddbc5425473a18e595eda904030e89cffe648ca"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -8117,6 +8117,34 @@
       "bytes": 8534,
       "sha256": "f25851577f73f89e76a8d50e6cae69a524be5c3e28e9232e954249f93afd4203"
     },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/HANDOFF.first.md": {
+      "bytes": 4079,
+      "sha256": "ddfb428e35198b48714f4195d5189be2bb72e31ba1b5f82620d1c3d57066eb1c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/completion.json": {
+      "bytes": 3306,
+      "sha256": "ec7a703277c6f3d420299a9b316bb508729a734a0202df3a84477b897d97c936"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/first-result-delivery.json": {
+      "bytes": 3089,
+      "sha256": "8be547a276e529cfc4f22d8b30e9fe8b6a73a153397e253e4dab209266c5749c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/launch.json": {
+      "bytes": 1168,
+      "sha256": "3b4b4274dedec4a3babbdd7a90b5ec2082495c72114440c78bb57dc5e1cc5824"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/stdout.log": {
+      "bytes": 2314,
+      "sha256": "0bc49eba5ce35b9d3f8c9fecd2c559782a1f8ca5464217c7e9fe600fa73108be"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/summary.first.json": {
+      "bytes": 28035,
+      "sha256": "707145345ae7595634545b98bbf9748ad45714aee318e23c15e05f87212c3a0c"
+    },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_gate_overlay_v1.py": {
       "bytes": 10300,
       "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
@@ -8140,6 +8168,30 @@
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/launch_supplement_first.py": {
       "bytes": 6490,
       "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/README.md": {
+      "bytes": 2169,
+      "sha256": "0e25b970cf5d17709dafc593e048a1f77b389c8f6d1755de5040265e103280cd"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/diagnose_first.py": {
+      "bytes": 6756,
+      "sha256": "71c63fcde949942c5f92f74fcc039e05016ea1baee8146744a38a41729b0a8c4"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/diagnostic-delivery.json": {
+      "bytes": 2367,
+      "sha256": "166b535accb6aaa8783c89bf695f98de1e4e0808aeba272498aa643933905790"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/diagnostic-first.json": {
+      "bytes": 3936,
+      "sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/read-plan.json": {
+      "bytes": 1704,
+      "sha256": "0ed7d023d84c5bd4b8959e50b4bfdc21123a7838c127198114f29226363d1b96"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/reads.jsonl": {
+      "bytes": 2587,
+      "sha256": "eb6edc6ab2b1f22b8ba48f91b81417c78f206a1bfc570088cdffcf44f0987c8c"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/static-review-hll-supplement-chain-v1.json": {
       "bytes": 9387,

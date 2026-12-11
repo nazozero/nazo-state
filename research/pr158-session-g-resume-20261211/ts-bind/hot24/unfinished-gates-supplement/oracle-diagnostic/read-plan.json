@@ -1,0 +1,36 @@
+{
+  "actual_data_read": false,
+  "archive": {
+    "bytes": 516496450,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+    "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8",
+    "sha_scope": "inherited original download and full-audit proof; not rehashed"
+  },
+  "at_utc": "2026-12-11T20:44:26.223063+00:00",
+  "max_members": 3,
+  "max_uncompressed_body_bytes": 572362,
+  "members": [
+    {
+      "bytes": 6236,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.capture.json",
+      "sha256": "bf33fda82696e2cf3168548e7430f4bd07c5aca37f92d735eabfcf9fe8665101",
+      "supplement_ledger_complete_line": 136
+    },
+    {
+      "bytes": 1280,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.request.bin",
+      "sha256": "74f95ac80250814f18bb0a0ba09f8f4cfcd9ad0df229f67d8408ad86f89acc91",
+      "supplement_ledger_complete_line": 138
+    },
+    {
+      "bytes": 564846,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.response.bin",
+      "sha256": "21a305feabec5378cd1edc098193337a18bc5ef92799c0d74158fe45e7c39f66",
+      "supplement_ledger_complete_line": 140
+    }
+  ],
+  "reason": "Locate actual first sample numeric reply and its exact helper request/capture association; previously verified bodies were not retained by the supplemental reader. No source/ELF/metrics/inventory reread.",
+  "schema": "session-g.ts-hot.oracle-minimal-read-plan.v1",
+  "supplement_ledger_sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06",
+  "supplement_report_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+}

@@ -27,7 +27,7 @@
     "caller_resource_checks": 41871,
     "caller_resource_run": 48833474090,
     "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-    "candidate_status": "HOLD; first actual Hot audit exit1 at compiler summary representation; no adoption; functional/source/lifecycle continuation pending",
+    "candidate_status": "HOLD;source/8ELF aliases complete;288KV functional proved;oracle numeric marker and252TS/global gates remain incomplete",
     "cold": "proposal only;disabled;only consider if original stopping contract permits;no warm substitute",
     "cold_feasibility": "Existing network driver always warms at least one query;must not use for true-cold. Existing sampler is already all-thread process CPU clock;light owned-child11checks validate this host only. No cold execution.",
     "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
@@ -86,6 +86,15 @@
     ],
     "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
     "metrics_reader_sha256": "045ba3976490ae60c5010beadcf0add87343a02afe711e2211d8c79cb55d61d7",
+    "oracle_diagnostic": {
+      "bytes": 572362,
+      "directory": "ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic",
+      "fact": "first TS.RANGE timestamp1700000000000/value RESP2 +1.25 with exact fixturef64bits;decoder supports+, sample marker gate omitted it",
+      "members": 3,
+      "reader_fix_and_semantic_continuation": "being prepared;not executed",
+      "receipt_sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d",
+      "scope": "first sample representation only;not full oracle/252TS acceptance"
+    },
     "ordinary_jobs": "16success/2original push skips",
     "ordinary_run": 48835111480,
     "runtime_freeze_sha256": "9922fb6a580abdfd3952f88578e168ca95ad89a1fd44a14d8afe53194fe27705",
@@ -100,15 +109,34 @@
     },
     "unfinished_gates_supplement": {
       "absent_AB_slots_still_unknown": 36,
+      "actual_supplement_executed": true,
       "coordinator_control_assertions": 2391,
       "coordinator_sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89",
       "directory": "ts-bind/hot24/unfinished-gates-supplement",
       "evidence_scope": "inherit first original110562member/7body hashes,2751source cache,540math;new only unfinished source/function/global schedule and exact original command member bindings",
       "first_component_controls": 21,
       "first_coordinator_controls": 22,
+      "first_result": {
+        "KV_functional_completed": 288,
+        "Native_controls_not_executed": 4,
+        "TS_functional_unresolved": 252,
+        "derived_eligible_adverses": [],
+        "directory": "ts-bind/hot24/unfinished-gates-supplement/first-result",
+        "first_error": "standalone oracle sample numeric reply",
+        "logical_ELF_aliases": 8,
+        "new_checks": 335125,
+        "read_ledger_sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06",
+        "report_sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a",
+        "selected_original_bytes_read": 20515678,
+        "selected_original_members_read": 4516,
+        "source_arms": 2,
+        "source_cache_new_entries": 0,
+        "unique_ELF_bodies": 7
+      },
       "freeze_sha256": "465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6",
       "original_numbers_changed": false,
-      "status": "frozen and reviewed;actual supplement not yet executed"
+      "publication": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+      "status": "first execution exit1 without timeout;failure preserved;source complete,TS semantics/global incomplete"
     }
   },
   "anchors": {
@@ -128,7 +156,7 @@
     "Native packed8c6:354441checks;19AB including7sameELFcontrols,17unknown;HOLD"
   ],
   "coordination": {
-    "A_comment_latest_G": 7633616584,
+    "A_comment_latest_G": 7634197159,
     "local_execution": "light reads/hashes/Python CPU6-8;shared heavy.lock released;real builds/services/measurement isolatedCI",
     "native_shared_ABI_request": 7630619640,
     "native_status": "feasibility delivered;A/C caller ACL/snapshot/double budgets/owned buffer and peer ABI coordination pending;no new measured codec claim"
@@ -143,11 +171,11 @@
   "evidence_index": "CHECKPOINT.md;current-head/;ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
   "resume_steps": [
-    "Publish/native-fetch the exact supplemental freeze465bd6f6,then execute one launch_supplement_first.py against that exact publication.",
-    "Supplement only unfinished gates;preserve firstfailed8305 and540closed numbers;no automatic retry or additional product execution.",
-    "If complete observed source/function/schedule establishes AB11/21 adverse,apply original stopping rule and leave cold/unexecutedAB explicitly unverified.",
-    "Compact checkpoint and deliver accepted leaves,all negative/unknown scopes and latestCI cancellation to A;A alone integrates."
+    "Retain e444 first supplemental failure and572362B targeted3member oracle diagnostic.",
+    "Freeze/publish minimal RESP sample marker support plus only functional-import variant;preserve timestamps/finite/f64bits/raw gates.",
+    "Continue only unfinished oracle/4Native/252TS/global lifecycle;inherit Source/ELF/3472commands/288KV/540numbers;never rerun previous launchers.",
+    "Apply original stopping rule only after qualifying AB adverse evidence;all unexecuted facets remain unknown;A alone integrates."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T20:41:32.529621+00:00"
+  "updated_at_utc": "2026-12-11T20:47:40.479818+00:00"
 }

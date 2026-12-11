@@ -1,0 +1,1214 @@
+{
+  "at_utc": "2026-12-11T20:43:39.106376+00:00",
+  "audit_verified": false,
+  "boundary": {
+    "adopt": false,
+    "all_frozen_hot_gates_passed": false,
+    "cold_authorized": false,
+    "complete_all_executed_functional_gates": false,
+    "first_full_audit_overwritten": false,
+    "global_schedule_finished": false,
+    "numerical_metrics_recomputed": false,
+    "product_reexecuted": false,
+    "source_gate_finished": true
+  },
+  "checks": {
+    "coordinator": 7813,
+    "evidence": 273394,
+    "functional": 34431,
+    "native_git": 18927,
+    "source": 560
+  },
+  "decision": "HOLD: no further experiment or adoption authorized by this supplemental audit",
+  "eligible_adverse_cells": [],
+  "exit_code": 1,
+  "finish": "2026-12-11T20:42:22.426648+00:00",
+  "first_and_only_supplement": true,
+  "functional": {
+    "attempted": 540,
+    "complete": 288,
+    "error_groups": [
+      {
+        "count": 1,
+        "error": "ValueError('sample numeric reply')",
+        "first_directory": "untimed"
+      },
+      {
+        "count": 252,
+        "error": "ValueError('standalone original baseline oracle required before distributed observations')",
+        "first_directory": "cells/12/aa/pair-0-0-candidate"
+      }
+    ],
+    "incomplete": 252,
+    "native_untimed_controls_completed": 0,
+    "oracle_complete": false,
+    "scope": "288 ordinary KV observations (cells00-11) passed local semantic/process/reopen gates. 252 distributed observations remain incomplete after required standalone baseline oracle failed.",
+    "untimed_gate": false
+  },
+  "global": {
+    "all_48_stage_gate_patches": [
+      {
+        "cell": 0,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 0,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 1,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 1,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 2,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 2,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 3,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 3,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 4,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 4,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 5,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 5,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 6,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 6,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 7,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 7,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 8,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 8,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 9,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 9,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 10,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 10,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 11,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 11,
+        "independent_complete": true,
+        "outer_gates": true,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "cell": 12,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 12,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 13,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 13,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 14,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 14,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 15,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 15,
+        "independent_complete": false,
+        "outer_gates": null,
+        "phase": "ab",
+        "present": false,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 16,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 16,
+        "independent_complete": false,
+        "outer_gates": null,
+        "phase": "ab",
+        "present": false,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 17,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 17,
+        "independent_complete": false,
+        "outer_gates": null,
+        "phase": "ab",
+        "present": false,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 18,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 18,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 19,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 19,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 20,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 20,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 21,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 21,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 22,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 22,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 23,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "aa",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "cell": 23,
+        "independent_complete": false,
+        "outer_gates": false,
+        "phase": "ab",
+        "present": true,
+        "same_elf_outer_verified": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "complete": false,
+    "executed_stage_proofs": {
+      "complete": false,
+      "original_present_stages": 45,
+      "unresolved_present_stages": [
+        {
+          "cell": 12,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 12,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 13,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 13,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 14,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 14,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 15,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 16,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 17,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 18,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 18,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 19,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 19,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 20,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 20,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 21,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 21,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 22,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 22,
+          "outer_gates": false,
+          "phase": "ab"
+        },
+        {
+          "cell": 23,
+          "outer_gates": false,
+          "phase": "aa"
+        },
+        {
+          "cell": 23,
+          "outer_gates": false,
+          "phase": "ab"
+        }
+      ]
+    },
+    "inherited_command_bindings": {
+      "bound_member_references": 3472,
+      "commands": 1736,
+      "scope": "exact original JSON member SHA/size via inherited bytes or necessary selected stream; no command-union or stderr rescan"
+    },
+    "verification_errors": [
+      {
+        "failures": 253,
+        "scope": "new_functional"
+      },
+      {
+        "error": "ValueError('AB is supported by its own independently complete functional/source/AA gate')",
+        "scope": "new_global_schedule"
+      }
+    ]
+  },
+  "inherited_AA_unstable_cells": [
+    15,
+    16,
+    17
+  ],
+  "inherited_missing_AB_slots": 36,
+  "inherited_negative_cells": [
+    {
+      "adverse": {
+        "p99_us": 1.1619086573482857
+      },
+      "cell": 11,
+      "phase": "ab"
+    },
+    {
+      "adverse": {
+        "coordinator_pss_kib": 1.0565186030768712
+      },
+      "cell": 15,
+      "phase": "aa"
+    },
+    {
+      "adverse": {
+        "peer_pss_kib": 1.0569169195584682,
+        "peer_rss_kib": 1.0660702135937048,
+        "service_rss_kib": 1.0633434250133038,
+        "total_rss_kib": 1.058561813729312
+      },
+      "cell": 16,
+      "phase": "aa"
+    },
+    {
+      "adverse": {
+        "p99_us": 1.1553887647612227
+      },
+      "cell": 21,
+      "phase": "ab"
+    }
+  ],
+  "inherited_numeric_counts": {
+    "declared_cells": 24,
+    "declared_observation_slots": 576,
+    "declared_stages": 48,
+    "metric_valid_observations": 540,
+    "numeric_aa_stable_cells": 21,
+    "present_ab_cells": 21,
+    "present_observations": 540,
+    "sampling_valid_observations": 540,
+    "skipped_ab_cells": 3
+  },
+  "necessary_next_step": "Preserve this first failure. If parent authorizes bounded diagnosis, inspect only the standalone oracle sample numeric representation and its exact original member identities. Do not patch/retry, rerun metrics/product, or reinterpret incomplete TS observations as functional failures.",
+  "new_read_scope": {
+    "archive_sha_recomputed_now": false,
+    "closed_histograms_reread": false,
+    "diagnostic_local_semantic_reads": 2,
+    "exact_derived_command_members": 3472,
+    "full_ELF_bodies_rehashed_now": false,
+    "ledger_events": 12962,
+    "member_failures": {},
+    "new_original_member_bytes": 20515678,
+    "new_original_member_streams": 4516,
+    "new_semantic_full_proofs": 4518,
+    "whole_members_rescanned": false
+  },
+  "original_first_report": {
+    "basis": "unchanged original first-audit receipt; not reread for freeze",
+    "bytes": 20312006,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+    "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "original_head": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "original_run": 48856166807,
+  "retained_original_outputs": {
+    "launch.json": {
+      "bytes": 1168,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/launch.json",
+      "sha256": "3b4b4274dedec4a3babbdd7a90b5ec2082495c72114440c78bb57dc5e1cc5824"
+    },
+    "reads.jsonl": {
+      "bytes": 6554534,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl",
+      "sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06"
+    },
+    "report.json": {
+      "bytes": 738881,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+      "sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 2314,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stdout.log",
+      "sha256": "0bc49eba5ce35b9d3f8c9fecd2c559782a1f8ca5464217c7e9fe600fa73108be"
+    }
+  },
+  "retry": false,
+  "schema": "session-g.ts-hot.supplement-first-result-summary.v1",
+  "source": {
+    "actual_elf_aliases": 8,
+    "actual_elf_bodies": 7,
+    "aliases": {
+      "baseline/commands-driver": {
+        "bytes": 254787160,
+        "role": "commands-driver",
+        "sha256": "ca9039c3812e3b09d8a8c45bbc091bab29f0cea6e70988fe691ad3af3d9be0a6",
+        "source_arm": "baseline"
+      },
+      "baseline/native-driver": {
+        "bytes": 51144168,
+        "role": "native-driver",
+        "sha256": "2aa7b3af999952df11d97efd015a75a7103e51f4d68a9146098f42cb2357e15f",
+        "source_arm": "baseline"
+      },
+      "baseline/network-driver": {
+        "bytes": 2520712,
+        "role": "network-driver",
+        "sha256": "beb5d67943bd3c93314cdee0f5b38829c85623e12e0909e6a146fe37c17c5efe",
+        "source_arm": "baseline"
+      },
+      "baseline/server": {
+        "bytes": 355445592,
+        "role": "server",
+        "sha256": "888070cb89e997d8bd6860409165aba350785562b117089328da99bcfd3bda04",
+        "source_arm": "baseline"
+      },
+      "baseline/wire-driver": {
+        "bytes": 3017160,
+        "role": "wire-driver",
+        "sha256": "73b7f2ee476500dae4b490e23d23091216f0a9de8016f1e5d9f9167f3ec3d298",
+        "source_arm": "baseline"
+      },
+      "candidate/commands-driver": {
+        "bytes": 254795904,
+        "role": "commands-driver",
+        "sha256": "72c72b6ecbe658146ad7bef5124d780288a57c5fe79236272c10500a310923ec",
+        "source_arm": "candidate"
+      },
+      "candidate/native-driver": {
+        "bytes": 51144168,
+        "role": "native-driver",
+        "sha256": "2aa7b3af999952df11d97efd015a75a7103e51f4d68a9146098f42cb2357e15f",
+        "source_arm": "candidate"
+      },
+      "candidate/server": {
+        "bytes": 355416784,
+        "role": "server",
+        "sha256": "89a58ea6d4c0fe3194fdfe6d0a487526b47841530c56db3dd69631076833f4e9",
+        "source_arm": "candidate"
+      }
+    },
+    "baseline": {
+      "actual_rlib_bodies_archived": false,
+      "complete": true,
+      "sha": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "source_files": 2691,
+      "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+    },
+    "candidate": {
+      "actual_rlib_bodies_archived": false,
+      "complete": true,
+      "sha": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "source_files": 2699,
+      "tree": "b41bcea0478c1f4f5d6b47a397b7eed027243897"
+    },
+    "complete": true,
+    "full_body_hashes_inherited": true,
+    "new_body_prefixes": 7,
+    "profile_scope": "Rust 1.100.0; actual default release O3/thin/debug1/CGU1; exact original compiler/cfg/features/output binding verified, producer equals-only summary independently reconstructed",
+    "source_digest_cache": {
+      "inherited": 2751,
+      "new_cache_written": false,
+      "newly_hashed": 0,
+      "retained": 2751
+    }
+  },
+  "start": "2026-12-11T20:42:16.643217+00:00",
+  "supplement_ledger": {
+    "bytes": 6554534,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl",
+    "sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06"
+  },
+  "supplement_publication": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+  "supplement_report": {
+    "bytes": 738881,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+    "sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+  },
+  "timed_out": false,
+  "total_new_checks": 335125,
+  "unresolved_cells": [
+    {
+      "cell": 12,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 12,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 13,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 13,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 14,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 14,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 15,
+      "phase": "aa",
+      "reason": "aa_numerically_unstable"
+    },
+    {
+      "cell": 15,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    },
+    {
+      "cell": 16,
+      "phase": "aa",
+      "reason": "aa_numerically_unstable"
+    },
+    {
+      "cell": 16,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    },
+    {
+      "cell": 17,
+      "phase": "aa",
+      "reason": "aa_numerically_unstable"
+    },
+    {
+      "cell": 17,
+      "phase": "ab",
+      "reason": "unresolved_numeric_or_sampling"
+    },
+    {
+      "cell": 18,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 18,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 19,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 19,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 20,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 20,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 21,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 21,
+      "phase": "ab",
+      "reason": "numerically_valid_adverse"
+    },
+    {
+      "cell": 22,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 22,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    },
+    {
+      "cell": 23,
+      "phase": "aa",
+      "reason": "aa_numerically_stable"
+    },
+    {
+      "cell": 23,
+      "phase": "ab",
+      "reason": "numerically_valid_no_declared_adverse"
+    }
+  ]
+}

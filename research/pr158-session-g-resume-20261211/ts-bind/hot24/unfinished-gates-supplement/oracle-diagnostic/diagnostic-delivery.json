@@ -1,0 +1,43 @@
+{
+  "actual_complete_audit_retried": false,
+  "actual_reader_modified": false,
+  "at_utc": "2026-12-11T20:45:51.695401+00:00",
+  "destination_prefix": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic",
+  "file_count": 5,
+  "files": [
+    {
+      "bytes": 1704,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/read-plan.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/read-plan.json",
+      "sha256": "0ed7d023d84c5bd4b8959e50b4bfdc21123a7838c127198114f29226363d1b96"
+    },
+    {
+      "bytes": 6756,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/diagnose_first.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/diagnose_first.py",
+      "sha256": "71c63fcde949942c5f92f74fcc039e05016ea1baee8146744a38a41729b0a8c4"
+    },
+    {
+      "bytes": 3936,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/diagnostic-first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/diagnostic-first.json",
+      "sha256": "a139d0dff2e349e9f64cd57db3b04f69e69f84347eaabc6da7dc8b025303336d"
+    },
+    {
+      "bytes": 2587,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/reads.jsonl",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/reads.jsonl",
+      "sha256": "eb6edc6ab2b1f22b8ba48f91b81417c78f206a1bfc570088cdffcf44f0987c8c"
+    },
+    {
+      "bytes": 2169,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/oracle-diagnostic/README.md",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/README.md",
+      "sha256": "0e25b970cf5d17709dafc593e048a1f77b389c8f6d1755de5040265e103280cd"
+    }
+  ],
+  "original_member_bodies_not_rearchived": true,
+  "schema": "session-g.ts-hot.oracle-diagnostic-delivery.v1",
+  "scope": "first raw reply representation diagnosis only; original failure and unknowns preserved",
+  "total_bytes": 17152
+}

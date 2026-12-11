@@ -1,0 +1,76 @@
+{
+  "acceptance_interpreted_by_launcher": false,
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+    "--freeze",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-freeze-v1.json",
+    "--freeze-sha256",
+    "465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+    "--ledger",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl"
+  ],
+  "coordinator_exit_code": 1,
+  "coordinator_pid": 6,
+  "coordinator_started": true,
+  "coordinator_started_at": "2026-12-11T20:42:16.643217+00:00",
+  "environment": {
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+    "GIT_NO_LAZY_FETCH": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "finished_at": "2026-12-11T20:42:22.426648+00:00",
+  "first_failure_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+  "freeze": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-freeze-v1.json",
+    "sha256": "465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6"
+  },
+  "launcher": {
+    "bytes": 6490,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_supplement_first.py",
+    "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+  },
+  "metrics_recomputed": false,
+  "original_first_report_overwritten": false,
+  "original_head": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "original_run": 48856166807,
+  "product_execution": false,
+  "publication": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+  "retained_outputs": {
+    "launch.json": {
+      "bytes": 1168,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/launch.json",
+      "sha256": "3b4b4274dedec4a3babbdd7a90b5ec2082495c72114440c78bb57dc5e1cc5824"
+    },
+    "reads.jsonl": {
+      "bytes": 6554534,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl",
+      "sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06"
+    },
+    "report.json": {
+      "bytes": 738881,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+      "sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 2314,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stdout.log",
+      "sha256": "0bc49eba5ce35b9d3f8c9fecd2c559782a1f8ca5464217c7e9fe600fa73108be"
+    }
+  },
+  "schema": "session-g.ts-hot.unfinished-gates-first-launch.v1",
+  "started_at": "2026-12-11T20:42:16.632890+00:00",
+  "timed_out": false
+}

@@ -1,0 +1,61 @@
+{
+  "attempts": 1,
+  "decision": "HOLD",
+  "destination_prefix": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result",
+  "exit_code": 1,
+  "file_count": 6,
+  "files": [
+    {
+      "bytes": 1168,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/launch.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/launch.json",
+      "sha256": "3b4b4274dedec4a3babbdd7a90b5ec2082495c72114440c78bb57dc5e1cc5824"
+    },
+    {
+      "bytes": 3306,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/completion.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/completion.json",
+      "sha256": "ec7a703277c6f3d420299a9b316bb508729a734a0202df3a84477b897d97c936"
+    },
+    {
+      "bytes": 2314,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/stdout.log",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stdout.log",
+      "sha256": "0bc49eba5ce35b9d3f8c9fecd2c559782a1f8ca5464217c7e9fe600fa73108be"
+    },
+    {
+      "bytes": 0,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/stderr.log",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 28035,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/summary.first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/summary.first.json",
+      "sha256": "707145345ae7595634545b98bbf9748ad45714aee318e23c15e05f87212c3a0c"
+    },
+    {
+      "bytes": 4079,
+      "destination": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/first-result/HANDOFF.first.md",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/HANDOFF.first.md",
+      "sha256": "ddfb428e35198b48714f4195d5189be2bb72e31ba1b5f82620d1c3d57066eb1c"
+    }
+  ],
+  "first_full_audit_unchanged": true,
+  "frozen_publication": "cf3b91e817bfa842074a90d912e4318fabb7bbc4",
+  "retained_not_rearchived": {
+    "reads.jsonl": {
+      "bytes": 6554534,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/reads.jsonl",
+      "sha256": "328728e855e533e8681c948124c95409e90129700d183a6c1143dad2dc4eee06"
+    },
+    "report.json": {
+      "bytes": 738881,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first/report.json",
+      "sha256": "e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a"
+    }
+  },
+  "schema": "session-g.ts-hot.supplement-first-result-delivery.v1",
+  "total_bytes": 38902
+}

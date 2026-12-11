@@ -1,0 +1,25 @@
+{"stage": "supplement_source_arm", "arm": "baseline", "complete": true}
+{"stage": "supplement_source_arm", "arm": "candidate", "complete": true}
+{"stage": "supplement_functional", "attempted_observations": 24, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 48, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 72, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 96, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 120, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 144, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 168, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 192, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 216, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 240, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 264, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 288, "errors": 1}
+{"stage": "supplement_functional", "attempted_observations": 312, "errors": 25}
+{"stage": "supplement_functional", "attempted_observations": 336, "errors": 49}
+{"stage": "supplement_functional", "attempted_observations": 360, "errors": 73}
+{"stage": "supplement_functional", "attempted_observations": 384, "errors": 97}
+{"stage": "supplement_functional", "attempted_observations": 408, "errors": 121}
+{"stage": "supplement_functional", "attempted_observations": 432, "errors": 145}
+{"stage": "supplement_functional", "attempted_observations": 456, "errors": 169}
+{"stage": "supplement_functional", "attempted_observations": 480, "errors": 193}
+{"stage": "supplement_functional", "attempted_observations": 504, "errors": 217}
+{"stage": "supplement_functional", "attempted_observations": 528, "errors": 241}
+{"audit_verified": false, "total_new_checks": 335125, "executed_outer_gates_count": 288, "executed_observations_outer_gates_complete": false, "complete_hot_evidence": false, "all_frozen_hot_gates_passed": false, "verification_errors": [{"scope": "new_functional", "failures": 253}, {"scope": "new_global_schedule", "error": "ValueError('AB is supported by its own independently complete functional/source/AA gate')"}]}

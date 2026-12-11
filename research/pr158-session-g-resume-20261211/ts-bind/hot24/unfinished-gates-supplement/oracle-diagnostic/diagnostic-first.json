@@ -1,0 +1,100 @@
+{
+  "complete": true,
+  "data_reads": [
+    {
+      "bytes": 6236,
+      "first_supplement_ledger_line": 136,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.capture.json",
+      "original_CRC_checked_now": true,
+      "original_EOF_now": true,
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/original/untimed/oracle/snapshots/verify-samples-helper.capture.json",
+      "sha256": "bf33fda82696e2cf3168548e7430f4bd07c5aca37f92d735eabfcf9fe8665101",
+      "zip_crc32": 3180789070
+    },
+    {
+      "bytes": 1280,
+      "first_supplement_ledger_line": 138,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.request.bin",
+      "original_CRC_checked_now": true,
+      "original_EOF_now": true,
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/original/untimed/oracle/snapshots/verify-samples-helper.request.bin",
+      "sha256": "74f95ac80250814f18bb0a0ba09f8f4cfcd9ad0df229f67d8408ad86f89acc91",
+      "zip_crc32": 1933734192
+    },
+    {
+      "bytes": 564846,
+      "first_supplement_ledger_line": 140,
+      "member": "untimed/oracle/snapshots/verify-samples-helper.response.bin",
+      "original_CRC_checked_now": true,
+      "original_EOF_now": true,
+      "retained": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-oracle-diagnostic-first/original/untimed/oracle/snapshots/verify-samples-helper.response.bin",
+      "sha256": "21a305feabec5378cd1edc098193337a18bc5ef92799c0d74158fe45e7c39f66",
+      "zip_crc32": 2649338964
+    }
+  ],
+  "diagnosis": "Original first value is a RESP simple-string numeric payload. Frozen framing decodes it, but frozen sample_range's marker whitelist rejects it before float/finiteness/bit comparison. Only this precise first sample and unchanged original sequence boundaries were diagnosed; the standalone oracle and downstream TS evidence remain incomplete.",
+  "diagnostic_source_sha256": "71c63fcde949942c5f92f74fcc039e05016ea1baee8146744a38a41729b0a8c4",
+  "finished_at": "2026-12-11T20:45:09.452882+00:00",
+  "first_reply": {
+    "first_error_location": "hot_resp_v1.py:150 via hot_functional_v1.py:211/251",
+    "first_timestamp": {
+      "expected_u64": 1700000000000,
+      "marker": ":",
+      "payload_ascii": "1700000000000"
+    },
+    "first_value": {
+      "actual_f64_le_hex": "000000000000f43f",
+      "expected_f64_le_hex": "000000000000f43f",
+      "marker": "+",
+      "payload_ascii": "1.25",
+      "payload_type": "bytes",
+      "python_float_finite": true
+    },
+    "frozen_sample_range_error": "ValueError('sample numeric reply')",
+    "helper_row": {
+      "request_bytes": 50,
+      "request_offset": 0,
+      "response_end": 27655,
+      "response_parse_complete": true,
+      "response_start": 0
+    },
+    "old_numeric_allowed_markers": [
+      "$",
+      "=",
+      ",",
+      ":"
+    ],
+    "request_byte_interval": [
+      0,
+      50
+    ],
+    "request_words": [
+      "TS.RANGE",
+      "g:regular:0",
+      "-",
+      "+"
+    ],
+    "response_byte_interval": [
+      0,
+      27655
+    ],
+    "response_shape": {
+      "marker": "*",
+      "rows": 1024
+    }
+  },
+  "original_archive": {
+    "bytes": 516496450,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+    "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8",
+    "sha_scope": "inherited original download and full-audit proof; not rehashed"
+  },
+  "original_first_or_supplement_report_modified": false,
+  "read_plan_sha256": "0ed7d023d84c5bd4b8959e50b4bfdc21123a7838c127198114f29226363d1b96",
+  "schema": "session-g.ts-hot.oracle-first-diagnostic.v1",
+  "source_ELF_or_metrics_reverified": false,
+  "started_at": "2026-12-11T20:45:08.702935+00:00",
+  "total_original_body_bytes": 572362,
+  "whole_archive_hash_recomputed": false,
+  "whole_member_scan": false
+}

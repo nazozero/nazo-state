@@ -156,3 +156,11 @@ Source adapter e2cbd99f先公开；补审freeze **465bd6f678c2f8ebd096e6f5b0b0f6
 所有present stage外门完整且收尾成功才保留完整标签；后续失败撤回eligible反面，原negative不删。只有AB反面可归因候选；AA15/16/17未执行的36个AB slots仍未知。实际补审尚未执行，唯一launcher要求已公开freeze精确匹配、CPU6–8和独占新输出目录。
 
 当前e08新核查：HLL4/TopKcache1个blob与accepted leaf逐字相同；Cow/TWA/容量/binding相关源码/测试仍为父版，packed.rs不存在。Native相关12个blob仍与7b相同。小收据见current-head及native-chunk-feasibility。另原PR Engine48845239833实际failure=18成功+mac150195710522取消；steps空、一次日志404/BlobNotFound，原因未知，未触发重跑。同SHA其他原成功不覆盖此失败/取消；已向A评论7633616584。
+
+## 首补审真实结果与时序数值表示断点
+
+cf3b91e公开冻结后，唯一补审20:42:16–20:42:22UTC执行，exit1、无timeout，新增335,125检查。两臂来源/编译器与8逻辑alias、7实体ELF关联完成；2751源码cache继承且0新hash，3472命令成员精确绑定。新增必要原成员读取4516个/20,515,678B，7魔数前缀；没有全ELF/hash或hist/metrics重读。首report e4444c33a8b65b346f2815482980ae6705e2f472a8dbaebd8dc94ab830b4479a（738,881B）、ledger328728e8（6,554,534B）原位保留，小交付在unfinished-gates-supplement/first-result。
+
+288普通KV观测功能通过；standalone oracle 首个样本在数值回复marker门失败，尚未执行float/finite/bits检查。4 Native controls未执行，252 TS观测因缺oracle保持未知，最终全局排程尚未闭合；所有派生eligible反面已撤回。原540数值、3跳过AB及36缺位不变。
+
+必要窄诊断仅3原成员572,362B，SHA/size/CRC/EOF与前ledger精确一致。首查询TS.RANGE g:regular:0 - +有1024行，首timestamp1700000000000，数值是RESP2 simple string +1.25，其f64 bits000000000000f43f等于冻结fixture。原decoder能解码+，sample_range白名单漏+；原7b与0a同blob的numeric/sample输出代码亦明确使用+。这是首样本表示缺口，不代表全oracle/252TS已经通过。原失败不改写；将只修新reader该marker并续查未完成语义/排程，Source/ELF/288KV/540数值不重跑。
