@@ -1,0 +1,42 @@
+name: PR158 prepare new Zero R4 R2 source from actual audited artifacts
+on:
+  push:
+    branches: [research/pr158-zero-r4-source-preparation-r2]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse reviewed preparation and export sources only
+        run: python3 -B -c 'import ast,pathlib; p=pathlib.Path("tools/research/pr158_zero_r4_source_preparation_r2"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob("*.py")]'
+      - name: Read fixed completed normal audit artifact
+        env:
+          ARTIFACT_READ_TOKEN: ${{ github.token }}
+        run: python3 -B tools/research/pr158_zero_r4_source_preparation_r2/download.py --id 16583180977 --run 48899969344 --head f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a --bytes 2483407 --sha256 a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29 --output "${RUNNER_TEMP}/normal-evidence"
+      - name: Bind exact actual audit and prepare unchanged 1377-cell source kit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/research/pr158_zero_r4_source_preparation_r2/prepare.py --audit "${RUNNER_TEMP}/normal-evidence/archive/review.json" --audit-sha256 8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927 --output "${RUNNER_TEMP}/zero-r4-r2-source"
+      - name: Export complete generated text bytes for root review
+        run: python3 -B tools/research/pr158_zero_r4_source_preparation_r2/export_sources.py "${RUNNER_TEMP}/zero-r4-r2-source"
+      - name: Expose actual preparation status
+        if: always()
+        run: python3 -B tools/research/pr158_zero_r4_source_preparation_r2/show_status.py "${RUNNER_TEMP}/zero-r4-r2-source"
+      - name: Preserve preparation and all generated sources
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-zero-r4-r2-source-preparation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/zero-r4-r2-source/
+            ${{ runner.temp }}/zero-r4-r2-source.preparation.json
+            ${{ runner.temp }}/normal-evidence/acquisition.json
+          if-no-files-found: error
+          retention-days: 30

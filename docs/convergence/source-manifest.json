@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15275,
+      "sha256": "d19a8cbade40a0bad8037ebb4709dd6ce54f8569d00c3788ce71489388da39ed"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-zero-r4-source-preparation-r2.yml": {
+      "bytes": 2319,
+      "sha256": "d3a0ae787693a98147d83e805ed169b00d0952796813b7a306cc9ec5994337bc"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10816,6 +10820,46 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/PLAN.md": {
+      "bytes": 7653,
+      "sha256": "e9094177d1c46061bc4a08dd6da3f09224ea33b3f57fa4fc2e3a03dba75ff2e4"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/export_sources.py": {
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/prepare.py": {
+      "bytes": 25993,
+      "sha256": "79af7f4f49acc951ea680c6ad07b5f75df570a8ffd96537d6c3a67cf622b9cec"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/root-source-review.json": {
+      "bytes": 3223,
+      "sha256": "f750393ae79891e86b10113c33178e28dbd0bdcbedd673f2dc0ec3fa9378465d"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/show_status.py": {
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/source-lock.json": {
+      "bytes": 18779,
+      "sha256": "34e3ff2f0c01e564ea3ae92a28b12b9685f68d87922490eb6e7c58ce338ca814"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/superseded/prepare.py": {
+      "bytes": 25993,
+      "sha256": "707638a23562b03618036a8c80c620931018d9d2a73e2781714afa831f42be41"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/superseded/source-lock.json": {
+      "bytes": 17751,
+      "sha256": "eaf3194dabe5516c95a0fc6e113d0419df40f568d2167ec0b053d9dba30be720"
+    },
+    "tools/research/pr158_zero_r4_source_preparation_r2/superseded/source-receipt.pending.json": {
+      "bytes": 5600,
+      "sha256": "65242d48a20d04de8abc94948055013965f4de02d75cb2ee20fd5a727409656c"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

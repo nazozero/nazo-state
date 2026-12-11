@@ -1,0 +1,62 @@
+{
+  "schema": "pr158-root-zero-r4-source-preparation-review-r2",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "files": {
+    "prepare.py": {
+      "bytes": 25993,
+      "sha256": "79af7f4f49acc951ea680c6ad07b5f75df570a8ffd96537d6c3a67cf622b9cec"
+    },
+    "source-lock.json": {
+      "bytes": 18779,
+      "sha256": "34e3ff2f0c01e564ea3ae92a28b12b9685f68d87922490eb6e7c58ce338ca814"
+    },
+    "PLAN.md": {
+      "bytes": 7653,
+      "sha256": "e9094177d1c46061bc4a08dd6da3f09224ea33b3f57fa4fc2e3a03dba75ff2e4"
+    },
+    "download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "export_sources.py": {
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52"
+    },
+    "show_status.py": {
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290"
+    },
+    "superseded/prepare.py": {
+      "bytes": 25993,
+      "sha256": "707638a23562b03618036a8c80c620931018d9d2a73e2781714afa831f42be41"
+    },
+    "superseded/source-lock.json": {
+      "bytes": 17751,
+      "sha256": "eaf3194dabe5516c95a0fc6e113d0419df40f568d2167ec0b053d9dba30be720"
+    },
+    "superseded/source-receipt.pending.json": {
+      "bytes": 5600,
+      "sha256": "65242d48a20d04de8abc94948055013965f4de02d75cb2ee20fd5a727409656c"
+    }
+  },
+  "normal_actual": {
+    "helper": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+    "run": 48899969344,
+    "job": 150388185581,
+    "artifact": 16583180977,
+    "review": {
+      "bytes": 956858,
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+    },
+    "complete": true,
+    "scope": "All three fixed pairs completed; preparer selects only zero roles and binds eight actual small records each. Lua-body/Memory results do not become Zero measurements."
+  },
+  "source_review": "Root read all 460 lines of the original preparer. Peer found original lock supplied target strings where replacement pairs were required. Before any preparation execution, fixed lock supplies the 13 exact Worker-to-preserved-R1 replacement pairs; all unrelated lock JSON fields are identical. Fixed prepare reverses byte-exactly to original on replacing only LOCK_SHA. Original failed static source revision remains under superseded/; it was never executed. The actual preparer additionally recomputes every exact overlay, ordinary identity roster and all 1377 orders, then only parses Python without importing any runner.",
+  "scope": "Only source preparation and source-byte export. No compiler, product, benchmark, Git API mutation, new PR or merge. Generated workflow remains a plain source file until independent root review and a later explicit research publication.",
+  "execution_status": "Prospective Python parsing and preparation, not completed by this source review.",
+  "export": "Exact generated UTF-8 bytes in bounded base64 log chunks plus GitHub artifact; every path, source pin and full reconstructed hash must be rechecked by root. No credentials or environment file exported.",
+  "workflow": {
+    "bytes": 2319,
+    "sha256": "d3a0ae787693a98147d83e805ed169b00d0952796813b7a306cc9ec5994337bc"
+  }
+}
