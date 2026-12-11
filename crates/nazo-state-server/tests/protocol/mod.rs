@@ -1,3 +1,4 @@
+mod lua;
 mod probabilistic_capability;
 mod search;
 mod sentinel;

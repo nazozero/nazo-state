@@ -74,35 +74,39 @@ pub(super) fn run<E: Engine>(
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
-    let script_completions = std::sync::Arc::<script::work::Completions>::default();
+    let mut script_completions = None::<std::sync::Arc<script::work::Completions>>;
+    let mut scripts_in_flight = 0usize;
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
             return Ok(());
         }
         let now = Instant::now();
-        for finished in script_completions.take() {
-            let index = finished.slot;
-            let peer = finished.connection;
-            debug_assert!(peers[index].is_none());
-            if !matches!(finished.result, Ok(true)) {
-                free.push(index);
-                continue;
-            }
-            if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
-                free.push(index);
-                if !resource_pressure(&error) {
-                    return Err(error);
+        if scripts_in_flight != 0 {
+            for finished in script_completions.as_ref().unwrap().take() {
+                scripts_in_flight -= 1;
+                let index = finished.slot;
+                let peer = finished.connection;
+                debug_assert!(peers[index].is_none());
+                if !matches!(finished.result, Ok(true)) {
+                    free.push(index);
+                    continue;
                 }
-                continue;
+                if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
+                    free.push(index);
+                    if !resource_pressure(&error) {
+                        return Err(error);
+                    }
+                    continue;
+                }
+                if let Some(at) = peer.session.wait_deadline() {
+                    pubsub.deadlines.insert((at, index));
+                }
+                if peer.ready_work() {
+                    schedule(index, 0, &mut pending, &mut queued, &mut ready);
+                }
+                peers[index] = Some((peer, finished.permit));
             }
-            if let Some(at) = peer.session.wait_deadline() {
-                pubsub.deadlines.insert((at, index));
-            }
-            if peer.ready_work() {
-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
-            }
-            peers[index] = Some((peer, finished.permit));
         }
         waiters.clients.tick(now);
         waiters.primary.flush_getack(&waiters.clients);
@@ -269,9 +273,14 @@ pub(super) fn run<E: Engine>(
                     peer,
                     permit,
                     index,
-                    script_completions.clone(),
+                    script_completions
+                        .get_or_insert_with(Default::default)
+                        .clone(),
                     wake,
                 )?;
+                // A worker can finish and release its claim while this ready
+                // list is still running, allowing another handoff this turn.
+                scripts_in_flight += 1;
                 continue;
             }
             if peer.interests() != before
