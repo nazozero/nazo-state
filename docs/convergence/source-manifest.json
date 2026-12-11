@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-bootstrap-ci-measure-r1.yml": {
+      "bytes": 2375,
+      "sha256": "a1f47c4753ec283be4e1644745ad66ce586d360e86dd119226ff31912b2f2b70"
+    },
     ".github/workflows/pr158-service-artifacts-ubuntu2404.yml": {
       "bytes": 2815,
       "sha256": "3acce96ee66d269150ec7a70137158525b23f22973ae1031245c5b27004192a4"
@@ -9724,6 +9728,34 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/PLAN.md": {
+      "bytes": 6995,
+      "sha256": "9c252014f009216fdcf6e657d72a265e7054d45405ab41f19ab34a2c15a371fa"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/cases.json": {
+      "bytes": 4266,
+      "sha256": "6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/ci-measure.py": {
+      "bytes": 25740,
+      "sha256": "13747f73d0f2408982294946aa024b7eeb2e9cd8ad1ef30a9d11ecacd25cde9a"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/r3-required-hashes.json": {
+      "bytes": 1186,
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/references/import-o3-reset2.py": {
+      "bytes": 4389,
+      "sha256": "d5d5d17d6df2b3913984fc673d8ac13a6e0077969d23f7fbb6cc0d09c3b1b176"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/references/relocate-o3-reset2.py": {
+      "bytes": 2547,
+      "sha256": "ddd84cdf456b32a8fe8c7125814206c5b83af6c63479f53a8a0f5d20d04c864b"
+    },
+    "tools/research/pr158_bootstrap_ci_measure_r1/source-receipt.json": {
+      "bytes": 2854,
+      "sha256": "a375a22ff548cb751e7b2109191c098d732c569edc9bd26d4506553740e1e687"
     },
     "tools/research/pr158_service_build_r3/PLAN.md": {
       "bytes": 16855,

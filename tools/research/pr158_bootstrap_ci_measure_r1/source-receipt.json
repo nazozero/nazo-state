@@ -1,0 +1,73 @@
+{
+  "schema": "pr158-bootstrap-ci-measure-source-r1",
+  "source_only": true,
+  "helper_executed": false,
+  "product_executed": false,
+  "compiled": false,
+  "performance_accepted": false,
+  "publication_base": "bf6e5fc93d5319d31448ca280ddca039ebcfb3fd",
+  "publication_branch": "research/pr158-bootstrap-measure-reset2-r1",
+  "publication_directory": "tools/research/pr158_bootstrap_ci_measure_r1",
+  "workflow_path": ".github/workflows/pr158-bootstrap-ci-measure-r1.yml",
+  "role_order": [
+    "p0",
+    "c0",
+    "p1"
+  ],
+  "cells": 144,
+  "blocks": 3,
+  "cases": 16,
+  "case_sha256": "6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005",
+  "sources": {
+    "parent": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+    "candidate": "ce3f284a4deaa62acdb82c5ff1a81b51150357c2"
+  },
+  "actual_new_CI_identity": "To be captured by the future job; this is not a local replay",
+  "checks": {
+    "AST_parse_only": true,
+    "workflow_JSON_parse": true,
+    "fourteen_r3_source_hashes_match": true,
+    "two_exact_download_run_ids": true,
+    "three_roles_times_sixteen_cases_times_three_blocks": true,
+    "pinned_runner_and_server_helper_no_nested_session_creation_in_source": true
+  },
+  "limits": [
+    "No helper/classifier/product/benchmark execution occurred during source preparation.",
+    "Original R3 timer/driver/workloads unchanged; only import, path views, supervision and evidence publication are new.",
+    "Dynamic logical affinity masks differ from previous local 4+4; do not pool host configurations.",
+    "Original R3 phase values/protocol/histograms retained, not original /proc text.",
+    "Unknown cleanup is receipt-only; no live output is hashed as stable.",
+    "All completed/adverse/partial records retained; independent analysis and any acceptance remain pending."
+  ],
+  "independent_peer": "pending",
+  "files": {
+    "PLAN.md": {
+      "bytes": 6995,
+      "sha256": "9c252014f009216fdcf6e657d72a265e7054d45405ab41f19ab34a2c15a371fa"
+    },
+    "cases.json": {
+      "bytes": 4266,
+      "sha256": "6cf49319a6852f8f430c2aebaf0bdad0cf728bdf3658864b7266e9f63985c005"
+    },
+    "ci-measure.py": {
+      "bytes": 25740,
+      "sha256": "13747f73d0f2408982294946aa024b7eeb2e9cd8ad1ef30a9d11ecacd25cde9a"
+    },
+    "pr158-bootstrap-ci-measure-r1.yml": {
+      "bytes": 2375,
+      "sha256": "a1f47c4753ec283be4e1644745ad66ce586d360e86dd119226ff31912b2f2b70"
+    },
+    "r3-required-hashes.json": {
+      "bytes": 1186,
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    "references/import-o3-reset2.py": {
+      "bytes": 4389,
+      "sha256": "d5d5d17d6df2b3913984fc673d8ac13a6e0077969d23f7fbb6cc0d09c3b1b176"
+    },
+    "references/relocate-o3-reset2.py": {
+      "bytes": 2547,
+      "sha256": "ddd84cdf456b32a8fe8c7125814206c5b83af6c63479f53a8a0f5d20d04c864b"
+    }
+  }
+}

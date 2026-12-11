@@ -1,0 +1,78 @@
+{
+  "name": "PR158 Bootstrap fresh CI-host measurement reset2 r1",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-bootstrap-measure-reset2-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-bootstrap-measure-reset2-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Checkout exact workflow source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download exact parent O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48792679516,
+            "name": "pr158-o3-ubuntu2404-head-48792679516",
+            "path": "artifacts/head"
+          }
+        },
+        {
+          "name": "Download exact Bootstrap O3 artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ github.token }}",
+            "repository": "${{ github.repository }}",
+            "run-id": 48801968337,
+            "name": "pr158-o3-bootstrap-head-48801968337",
+            "path": "artifacts/bootstrap"
+          }
+        },
+        {
+          "name": "Measure fixed 144-cell Memory panel on this new CI host",
+          "run": "python3 tools/research/pr158_bootstrap_ci_measure_r1/ci-measure.py --repository \"$GITHUB_WORKSPACE\" --artifacts artifacts --private ci-private --output ci-results",
+          "if": "always() && !cancelled()"
+        },
+        {
+          "name": "Preserve original successful and failed evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-bootstrap-ci-measure-reset2-r1-${{ github.run_id }}",
+            "path": "ci-results",
+            "if-no-files-found": "warn",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
