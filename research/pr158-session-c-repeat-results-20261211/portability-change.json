@@ -1,0 +1,33 @@
+{
+  "schema": "session-c-repeat-portability-check-v1",
+  "original_checker": {
+    "path": "independent_recheck.original.py",
+    "sha256": "516fc0990b46012e3fee8d5a4204631668e1bc577f7672b804960b955476a495"
+  },
+  "portable_checker": {
+    "path": "independent_recheck.py",
+    "sha256": "8c3a3835af0fad5d1c73660323f8843797280d2418243c76b124de40b53dfe5e"
+  },
+  "changes": [
+    "Replace fixed archive/output scratch paths with required --archives and --output arguments.",
+    "Add a nonzero exit on any collected integrity-check error; all parsing, checks, arithmetic and report schema are unchanged."
+  ],
+  "actual_validation": {
+    "restore_original_archives": true,
+    "archive_bytes_total": 24378952,
+    "archives": 3,
+    "chunks": 8,
+    "zip_member_extraction": false,
+    "product_execution": false,
+    "benchmark_rerun": false,
+    "portable_checker_exit_code": 0,
+    "report_byte_equal": true,
+    "report_sha256": "2bf116afd2c3015a339735dc0c72b5fc0ec29b92202db1b1131c8794ba40f70e",
+    "checks": 2011192,
+    "errors": 0,
+    "measured_windows": 504,
+    "aa_ab_pairs": 252,
+    "durable_reopens": 96
+  },
+  "report": "evidence/independent-recheck.json"
+}

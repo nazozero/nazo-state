@@ -1,0 +1,24 @@
+{
+  "scope": "prepared source and shared correctness oracle; no builds, executions, TCP, or performance measurements",
+  "base": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "inherited_tests_commit": "f8b1f20333d3e535996a6b93324d32ba67ac94cd",
+  "inherited_harness_sha256": "27c438ba690e8ed0c68c4d65f06bb5f35dd3b8709c620dd24d440cef78b874dd",
+  "inherited_test_names": [
+    "check_partial_array_writes",
+    "partial_array_writes_own_exactly_the_unsent_frame",
+    "partial_array_writes_preserve_protocols_across_inline_directory_limit"
+  ],
+  "changes_to_inherited_helper": "count exactly one write_vectored for success and all error cases; additionally assert fatal errors emitted no bytes",
+  "files_sha256": {
+    "additional_oracles.rs": "d5469eff082b48c739ec6066794810c20e62190e13aa2a9c29fca1f51b57df54",
+    "candidate-lib.rs": "767ae258b350a3d6d5ed36f80289544ebb1c7636672344ed651efc88cbe49295",
+    "common-oracle.patch": "439f44358021f729533535543424e0dec75e9f60bfe575ad6711fab15a285ee7",
+    "common_oracle.rs": "8b5d50748fc3fb75e57b6c329c095a9dec4b13c6870b2e4edcb1ba6da24f2e96",
+    "parent_send_large_array.rs": "b078b795ffc40911c0a5c89eec5109c7cb5e39e264d290aafb0595d8e0659a97",
+    "production.patch": "8d4bb81ea08c06bc40832fbf042625dbd71dc253c1849123c85abf1a37db44e9",
+    "send_large_array.rs": "eacfa3f759ef9e368a499ab7177fc97fc5208dd7c5cc5c0eb865f12d62412c24"
+  },
+  "common_tests": 4,
+  "parent_send_sha256": "b078b795ffc40911c0a5c89eec5109c7cb5e39e264d290aafb0595d8e0659a97",
+  "candidate_send_sha256": "eacfa3f759ef9e368a499ab7177fc97fc5208dd7c5cc5c0eb865f12d62412c24"
+}

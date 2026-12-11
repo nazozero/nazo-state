@@ -1,0 +1,9 @@
+
+running 4 tests
+test array_oracles::partial_array_writes_own_exactly_the_unsent_frame ... ok
+test array_oracles::partial_array_writes_preserve_adjacent_framing ... ok
+test array_oracles::partial_array_writes_preserve_frames_with_limited_iovec_writes ... ok
+test array_oracles::partial_array_writes_preserve_protocols_across_inline_directory_limit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s
+

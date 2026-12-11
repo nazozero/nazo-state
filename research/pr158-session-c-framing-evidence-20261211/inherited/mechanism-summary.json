@@ -1,0 +1,226 @@
+{
+  "scope": "extracted function mechanism; no TCP performance measurement",
+  "execution_exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "checks": [
+    "560 measured mechanism rows match general directory formula",
+    "every row preserves offered = accepted + owned pending",
+    "both arms: unlimited-write n>0 keeps exactly 2 allocations and no realloc; n0 keeps 1 allocation",
+    "all None directory counts remain n+1"
+  ],
+  "dense_full_send": [
+    {
+      "n": 0,
+      "parent_pieces": 1,
+      "candidate_pieces": 1,
+      "parent_requested_bytes": 16,
+      "candidate_requested_bytes": 16,
+      "parent_allocations": 1,
+      "candidate_allocations": 1
+    },
+    {
+      "n": 1,
+      "parent_pieces": 4,
+      "candidate_pieces": 4,
+      "parent_requested_bytes": 88,
+      "candidate_requested_bytes": 88,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 4,
+      "parent_pieces": 13,
+      "candidate_pieces": 10,
+      "parent_requested_bytes": 304,
+      "candidate_requested_bytes": 256,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 8,
+      "parent_pieces": 25,
+      "candidate_pieces": 18,
+      "parent_requested_bytes": 592,
+      "candidate_requested_bytes": 480,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 9,
+      "parent_pieces": 28,
+      "candidate_pieces": 20,
+      "parent_requested_bytes": 664,
+      "candidate_requested_bytes": 536,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 16,
+      "parent_pieces": 49,
+      "candidate_pieces": 34,
+      "parent_requested_bytes": 1168,
+      "candidate_requested_bytes": 928,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 256,
+      "parent_pieces": 769,
+      "candidate_pieces": 514,
+      "parent_requested_bytes": 18448,
+      "candidate_requested_bytes": 14368,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 340,
+      "parent_pieces": 1021,
+      "candidate_pieces": 682,
+      "parent_requested_bytes": 24496,
+      "candidate_requested_bytes": 19072,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 341,
+      "parent_pieces": 1024,
+      "candidate_pieces": 684,
+      "parent_requested_bytes": 24568,
+      "candidate_requested_bytes": 19128,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 342,
+      "parent_pieces": 1027,
+      "candidate_pieces": 686,
+      "parent_requested_bytes": 24640,
+      "candidate_requested_bytes": 19184,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 400,
+      "parent_pieces": 1201,
+      "candidate_pieces": 802,
+      "parent_requested_bytes": 28816,
+      "candidate_requested_bytes": 22432,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 511,
+      "parent_pieces": 1534,
+      "candidate_pieces": 1024,
+      "parent_requested_bytes": 36808,
+      "candidate_requested_bytes": 28648,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    },
+    {
+      "n": 512,
+      "parent_pieces": 1537,
+      "candidate_pieces": 1026,
+      "parent_requested_bytes": 36880,
+      "candidate_requested_bytes": 28704,
+      "parent_allocations": 2,
+      "candidate_allocations": 2
+    }
+  ],
+  "dense_iov_limit_1024": [
+    {
+      "n": 1,
+      "wire_bytes": 140,
+      "parent_pending_bytes": 0,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 88,
+      "candidate_requested_bytes": 88
+    },
+    {
+      "n": 340,
+      "wire_bytes": 46246,
+      "parent_pending_bytes": 0,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 24496,
+      "candidate_requested_bytes": 19072
+    },
+    {
+      "n": 341,
+      "wire_bytes": 46382,
+      "parent_pending_bytes": 0,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 24568,
+      "candidate_requested_bytes": 19128
+    },
+    {
+      "n": 342,
+      "wire_bytes": 46518,
+      "parent_pending_bytes": 136,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 24776,
+      "candidate_requested_bytes": 19184
+    },
+    {
+      "n": 400,
+      "wire_bytes": 54406,
+      "parent_pending_bytes": 8024,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 36840,
+      "candidate_requested_bytes": 22432
+    },
+    {
+      "n": 511,
+      "wire_bytes": 69502,
+      "parent_pending_bytes": 23120,
+      "candidate_pending_bytes": 0,
+      "parent_requested_bytes": 59928,
+      "candidate_requested_bytes": 28648
+    },
+    {
+      "n": 512,
+      "wire_bytes": 69638,
+      "parent_pending_bytes": 23256,
+      "candidate_pending_bytes": 130,
+      "parent_requested_bytes": 60136,
+      "candidate_requested_bytes": 28834
+    }
+  ],
+  "none_controls": [
+    {
+      "n": 1,
+      "parent_pieces": 2,
+      "candidate_pieces": 2,
+      "parent_requested_bytes": 88,
+      "candidate_requested_bytes": 88
+    },
+    {
+      "n": 8,
+      "parent_pieces": 9,
+      "candidate_pieces": 9,
+      "parent_requested_bytes": 592,
+      "candidate_requested_bytes": 480
+    },
+    {
+      "n": 400,
+      "parent_pieces": 401,
+      "candidate_pieces": 401,
+      "parent_requested_bytes": 28816,
+      "candidate_requested_bytes": 22432
+    },
+    {
+      "n": 512,
+      "parent_pieces": 513,
+      "candidate_pieces": 513,
+      "parent_requested_bytes": 36880,
+      "candidate_requested_bytes": 28704
+    }
+  ]
+}

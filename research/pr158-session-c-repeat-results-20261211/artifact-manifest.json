@@ -1,0 +1,102 @@
+{
+  "schema": "session-c-repeat-original-zips-chunk-manifest-v1",
+  "run_id": 48774323348,
+  "chunk_bytes": 4194304,
+  "note": "These are sequential byte slices of the original ZIPs; ZIP members were neither extracted nor recompressed.",
+  "archives": [
+    {
+      "variant": "tracking-isolated",
+      "artifact_id": 16520048222,
+      "filename": "session-c-repeat-tracking-isolated-48774323348-1.zip",
+      "bytes": 8976352,
+      "sha256": "3dafb7232df15fd6fc37d2daa14c5c70e7442ffb438003cee44c05a632c5ac49",
+      "git_blob_sha": "04352ab2c7b698dea552527c049ad9b754665af4",
+      "parts": [
+        {
+          "order": 1,
+          "path": "archives/session-c-repeat-tracking-isolated-48774323348-1.zip.part001",
+          "offset": 0,
+          "bytes": 4194304,
+          "sha256": "a241b2cdcd36b6818a95b5454f5d844d0b7efb160947056d350193a87360713b",
+          "git_blob_sha": "2de1e749b2db05247598c11b90f5bb34db0b5ef9"
+        },
+        {
+          "order": 2,
+          "path": "archives/session-c-repeat-tracking-isolated-48774323348-1.zip.part002",
+          "offset": 4194304,
+          "bytes": 4194304,
+          "sha256": "d5b3fddfaeaec4e0b484956390dca44e579973095b69a4b6ade3e388d9f31fe8",
+          "git_blob_sha": "d6ccacdf138c42af8f8a8b76f7f4e3e2666e08d3"
+        },
+        {
+          "order": 3,
+          "path": "archives/session-c-repeat-tracking-isolated-48774323348-1.zip.part003",
+          "offset": 8388608,
+          "bytes": 587744,
+          "sha256": "08ed63b16475d4c327d1a555229269a795b4949daeb4db45828105a65768933a",
+          "git_blob_sha": "6f668bca1a692e23dda7c3129d8747bcdc7e745b"
+        }
+      ]
+    },
+    {
+      "variant": "tracking-two-reactor-smt",
+      "artifact_id": 16520028160,
+      "filename": "session-c-repeat-tracking-two-reactor-smt-48774323348-1.zip",
+      "bytes": 8666266,
+      "sha256": "0d443cd0d7a3090dcce6ce964cff452b9d593951c2e1f5b0404ecef13a52e9bf",
+      "git_blob_sha": "45aae48858b6b70c02ed6c1314cc22cbf5b792ae",
+      "parts": [
+        {
+          "order": 1,
+          "path": "archives/session-c-repeat-tracking-two-reactor-smt-48774323348-1.zip.part001",
+          "offset": 0,
+          "bytes": 4194304,
+          "sha256": "234ad0747b8feaa004b0b556714dd7a6ef7625edfd2cb5daf8b7e4ae3c76fd01",
+          "git_blob_sha": "e0034d81ce632428d0815c14f8d7fca4d69ecaf8"
+        },
+        {
+          "order": 2,
+          "path": "archives/session-c-repeat-tracking-two-reactor-smt-48774323348-1.zip.part002",
+          "offset": 4194304,
+          "bytes": 4194304,
+          "sha256": "c6220cc84ecc69d97b126d9a31290034f3b754e633685070ee3f6b4ccd818d09",
+          "git_blob_sha": "5fa43f129f1d055b6b2179faa8cc36779053f040"
+        },
+        {
+          "order": 3,
+          "path": "archives/session-c-repeat-tracking-two-reactor-smt-48774323348-1.zip.part003",
+          "offset": 8388608,
+          "bytes": 277658,
+          "sha256": "013d58bc84bd3e02e64839305e750b2111ae7ea2ae5f65090f9c7abb40e0f4c1",
+          "git_blob_sha": "34fb4d8384e81a5a28a17268137d5f6dbe0f252c"
+        }
+      ]
+    },
+    {
+      "variant": "array-isolated",
+      "artifact_id": 16519794405,
+      "filename": "session-c-repeat-array-isolated-48774323348-1.zip",
+      "bytes": 6736334,
+      "sha256": "899b78b505797a533c26a3190accb8e94a1580080730176de315759d9fb6d9a2",
+      "git_blob_sha": "12c783093422a686c57492dd8f19091578f9ecf3",
+      "parts": [
+        {
+          "order": 1,
+          "path": "archives/session-c-repeat-array-isolated-48774323348-1.zip.part001",
+          "offset": 0,
+          "bytes": 4194304,
+          "sha256": "6083488831ba2007672b6b35c819670f71e94608700658a1bb38a1c75d102d29",
+          "git_blob_sha": "2722c530b022cc927a63bfd6ca8e7aea9e468df2"
+        },
+        {
+          "order": 2,
+          "path": "archives/session-c-repeat-array-isolated-48774323348-1.zip.part002",
+          "offset": 4194304,
+          "bytes": 2542030,
+          "sha256": "639fc279c35ae13da4a896093ab9b31a4cdbdc91861bd5dcd8f3cae3838aa842",
+          "git_blob_sha": "fe3971ab100be97fc1ccbc1b42321caf1f37d736"
+        }
+      ]
+    }
+  ]
+}

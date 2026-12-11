@@ -1,0 +1,53 @@
+{
+  "schema": "session-c-repeat-smoke-counter-boundary-v1",
+  "source_archive": "session-c-repeat-tracking-isolated-48774323348-1.zip",
+  "original_audit_status": "integrity_errors",
+  "original_audit_checks": 837939,
+  "original_findings": [
+    {
+      "category": "integrity",
+      "message": "nonpositive/nonfinite metric",
+      "evidence": "runs/baseline-smoke/runs.jsonl:6"
+    },
+    {
+      "category": "integrity",
+      "message": "nonpositive/nonfinite metric",
+      "evidence": "runs/candidate-smoke/runs.jsonl:3"
+    }
+  ],
+  "raw_smoke_observations": [
+    {
+      "source": "runs/baseline-smoke/runs.jsonl:6",
+      "functional_only": true,
+      "role": "baseline_b",
+      "case": "self-tcp4-p16-resp2",
+      "commands": 64,
+      "batches": 4,
+      "server_cpu_before_ns": 8438294,
+      "server_cpu_after_ns": 8438294,
+      "server_cpu_delta_ns": 0,
+      "wall_seconds": 0.000242906,
+      "all_client_final_state_passed": true,
+      "minimum_batches_met": true,
+      "time_target_met": false,
+      "reporting_gates_passed": true
+    },
+    {
+      "source": "runs/candidate-smoke/runs.jsonl:3",
+      "functional_only": true,
+      "role": "candidate_a",
+      "case": "peer-tcp4-p16-resp2",
+      "commands": 64,
+      "batches": 4,
+      "server_cpu_before_ns": 7977441,
+      "server_cpu_after_ns": 7977441,
+      "server_cpu_delta_ns": 0,
+      "wall_seconds": 0.000204088,
+      "all_client_final_state_passed": true,
+      "minimum_batches_met": true,
+      "time_target_met": false,
+      "reporting_gates_passed": true
+    }
+  ],
+  "interpretation": "The original checker required every metric to be positive even for functional-only smoke. Raw server CPU boundaries are equal in these two short smoke rows. They remain functional observations, never performance samples. Original failures and source bytes are preserved. The portable independent checker covers the 504 timed windows and does not claim these 36 functional-smoke windows as performance."
+}
