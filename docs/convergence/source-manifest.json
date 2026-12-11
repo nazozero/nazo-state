@@ -642,8 +642,8 @@
       "sha256": "5829806b4896e34b58ee1bc52ebe577c2ae4200ff165389dafdfbc6beccbad10"
     },
     "crates/nazo-state-server/examples/lua_path_bench/completion.rs": {
-      "bytes": 12730,
-      "sha256": "59b903d8ccbdd5975a10b2ad8d53d6a30b380d1b7cf39e18b716cf6e3d1bee5c"
+      "bytes": 13400,
+      "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075"
     },
     "crates/nazo-state-server/examples/lua_path_bench/evalsha.rs": {
       "bytes": 4285,
@@ -1804,6 +1804,38 @@
     "docs/convergence/lua-completion-count-controls/source-proof.json": {
       "bytes": 304,
       "sha256": "4c1f10fc67864e49e261303e9360f48fcdf55a397aaf9c0b8881631e6c8e2b9e"
+    },
+    "docs/convergence/lua-completion-count-maintenance/completion-controls.stderr": {
+      "bytes": 116,
+      "sha256": "138698c126447036d61a488ff1c3040a4d0f4b9a4c8d01f1e654ec76963df600"
+    },
+    "docs/convergence/lua-completion-count-maintenance/completion-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-count-maintenance/inherited-controls.stderr": {
+      "bytes": 123,
+      "sha256": "7f2cf24f43d4ef83831d74a2541b7c76958113e0e09a45de8577f0614b98f88d"
+    },
+    "docs/convergence/lua-completion-count-maintenance/inherited-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-count-maintenance/original-clippy-job-150082534950.log": {
+      "bytes": 129955,
+      "sha256": "8ee715c089a3ae3d9149c0dd573574109495437d94b7be91f0208f1986b6642a"
+    },
+    "docs/convergence/lua-completion-count-maintenance/receipt.json": {
+      "bytes": 2131,
+      "sha256": "8f15c0e415f972920fe2158679cbc754fb0dbf5da693faa923591fa7e32edbc8"
+    },
+    "docs/convergence/lua-completion-count-maintenance/source-diff-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-count-maintenance/source-diff-check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "docs/convergence/lua-completion-count-performance.md": {
       "bytes": 6769,

@@ -1,0 +1,58 @@
+{
+  "scope": "research driver signature maintenance only; original measured study is unchanged",
+  "parent_remote_commit": "9a43a86c39b691f3a05aa5b045ea42990ca7da20",
+  "parent_tree": "424c6569c4afef0609e722bdc09ea4508885edf8",
+  "branch": "research/pr158-session-d-completion-study-maint-20261211",
+  "raw_failed_run": 48813408436,
+  "raw_failed_job": 150082534950,
+  "observed_failure": "clippy::too_many_arguments: lane has 8 arguments, threshold 7; exit 101",
+  "fix": "Move the four unchanged shared run inputs into LaneContext; lane now has five parameters. No phase/timing/response/CPU/body changes.",
+  "original_clippy_log": {
+    "path": "docs/convergence/lua-completion-count-maintenance/original-clippy-job-150082534950.log",
+    "bytes": 129955,
+    "sha256": "8ee715c089a3ae3d9149c0dd573574109495437d94b7be91f0208f1986b6642a",
+    "retained_utf8_characters": 129953,
+    "original_ANSI_BOM_and_newlines_preserved": true
+  },
+  "original_performance_run": 48813408572,
+  "original_performance_ref_changed": false,
+  "performance_workflow_matches_maintenance_branch": false,
+  "protocol_unchanged": true,
+  "protocol_sha256": "4233fc837443d70f524c37b610a5451b605ecc1f47a5d965386fa8779d535ae1",
+  "checks": [
+    {
+      "name": "completion-controls",
+      "command": [
+        "python",
+        "tools/redis_compat/test_lua_completion_study.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "inherited-controls",
+      "command": [
+        "python",
+        "tools/redis_compat/test_lua_evalsha_study.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "source-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "crates/nazo-state-server/examples/lua_path_bench/completion.rs"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "product_compile_run_locally": false,
+  "product_load_run_locally": false,
+  "claims": [
+    "Old ordinary CI failure remains failure",
+    "No runtime benefit or equivalent machine code is inferred from this source-only driver shape change",
+    "New normal CI will establish Clippy status after separate publication"
+  ]
+}

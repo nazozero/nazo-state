@@ -75,16 +75,26 @@ impl Drop for LaneGuard {
     }
 }
 
+struct LaneContext {
+    start: Instant,
+    options: Options,
+    barrier: Arc<Barrier>,
+    enough: Arc<AtomicUsize>,
+}
+
 fn lane(
     mut tcp: Tcp,
     encoded: Vec<u8>,
     lua: bool,
     counter: i64,
-    start: Instant,
-    options: Options,
-    barrier: Arc<Barrier>,
-    enough: Arc<AtomicUsize>,
+    context: LaneContext,
 ) -> io::Result<(Tcp, LaneReport, i64)> {
+    let LaneContext {
+        start,
+        options,
+        barrier,
+        enough,
+    } = context;
     let bit = if lua { 2 } else { 1 };
     let mut guard = LaneGuard {
         enough: enough.clone(),
@@ -217,14 +227,40 @@ pub(super) fn run(options: &Options) -> io::Result<Value> {
         let b = barrier.clone();
         let e = enough.clone();
         let o = options.clone();
-        std::thread::spawn(move || lane(ordinary, get, false, 0, start, o, b, e))
+        std::thread::spawn(move || {
+            lane(
+                ordinary,
+                get,
+                false,
+                0,
+                LaneContext {
+                    start,
+                    options: o,
+                    barrier: b,
+                    enough: e,
+                },
+            )
+        })
     };
     let lua_thread = {
         let b = barrier.clone();
         let e = enough.clone();
         let o = options.clone();
         let initial = 1 + options.warmup_samples as i64;
-        std::thread::spawn(move || lane(lua, eval, true, initial, start, o, b, e))
+        std::thread::spawn(move || {
+            lane(
+                lua,
+                eval,
+                true,
+                initial,
+                LaneContext {
+                    start,
+                    options: o,
+                    barrier: b,
+                    enough: e,
+                },
+            )
+        })
     };
     barrier.wait();
     // Join both launched lanes before propagating a panic. LaneGuard signals
