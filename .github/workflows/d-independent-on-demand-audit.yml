@@ -1,0 +1,72 @@
+name: D independent on-demand evidence audit
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-independent-evidence-audit-20261211
+    paths:
+      - .github/workflows/d-independent-on-demand-audit.yml
+      - tools/redis_compat/independent_evidence_audit/fetch_artifact.py
+      - tools/redis_compat/independent_evidence_audit/on_demand.py
+      - tools/redis_compat/independent_evidence_audit/test_on_demand.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: d-independent-on-demand-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit-original-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check lightweight reader controls and fetch immutable Git objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/independent-on-demand-audit"
+          python3 -m unittest discover -s tools/redis_compat/independent_evidence_audit -p test_on_demand.py -v > "$RUNNER_TEMP/independent-on-demand-audit/controls.log" 2>&1
+          git fetch --no-tags --depth=3 origin c75287c813c0bd89055128c993192cf76de910c5 f7ca67585c30881278bb97f2153fb146707bac0a > "$RUNNER_TEMP/independent-on-demand-audit/git-fetch.stdout" 2> "$RUNNER_TEMP/independent-on-demand-audit/git-fetch.stderr"
+      - name: Download and hash the frozen original ZIP without forwarding the token
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/independent_evidence_audit/fetch_artifact.py --case on-demand --output "$RUNNER_TEMP/on-demand-original"
+      - name: Independently audit source, two ELF bodies, and original positive and negative outcomes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/independent_evidence_audit/on_demand.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --candidate c75287c813c0bd89055128c993192cf76de910c5 \
+            --tree 51d8cd635cafd775f97609b33b158a21bdb2473c \
+            --evidence "$RUNNER_TEMP/on-demand-original/unpacked/on-demand-resource-evidence" \
+            --provenance "$RUNNER_TEMP/on-demand-original/provenance.json" \
+            --output "$RUNNER_TEMP/independent-on-demand-audit" \
+            > "$RUNNER_TEMP/independent-on-demand-audit/audit.stdout" \
+            2> "$RUNNER_TEMP/independent-on-demand-audit/audit.stderr"
+      - name: Retain the small independent receipt and unchanged producer receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-on-demand-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/independent-on-demand-audit/**
+            ${{ runner.temp }}/on-demand-original/provenance.json
+            ${{ runner.temp }}/on-demand-original/source-run.json
+            ${{ runner.temp }}/on-demand-original/source-artifact.json
