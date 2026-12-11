@@ -16,8 +16,8 @@ def fields(port, section):
         request(port, "INFO", section)[1]).decode().splitlines() if ":" in line)
 
 
-def process(stack, cmd, directory):
-    log = stack.enter_context((directory / (Path(cmd[0]).name + ".log")).open("ab"))
+def process(stack, cmd, directory, *, log_name=None):
+    log = stack.enter_context((directory / (log_name or Path(cmd[0]).name + ".log")).open("ab"))
     proc = subprocess.Popen(cmd, cwd=directory, stdout=log, stderr=log)
     def stop():
         if proc.poll() is None:

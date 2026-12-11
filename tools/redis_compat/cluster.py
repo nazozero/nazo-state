@@ -1,15 +1,71 @@
 #!/usr/bin/env python3
 """Exercise three persistent Nazo nodes with the official Redis Cluster CLI."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
+import traceback
 from replica import process
 from topology import free_port, wait_for, request
 from wire import Connection
+
+
+@contextmanager
+def reverse_failover_receipt(root, ports, master, replica, *,
+                             stage="reverse manual failover role convergence"):
+    """Retain the failed wait before fixture cleanup, without replacing it."""
+    try:
+        yield
+    except Exception as original:
+        def capture(read):
+            try:
+                return {"value": read()}
+            except Exception as error:
+                return {"exception_type": type(error).__name__, "message": str(error)}
+
+        def log_tail(path):
+            with path.open("rb") as log:
+                log.seek(0, 2)
+                log.seek(max(0, log.tell() - 65536))
+                return log.read().decode(errors="replace")
+
+        # Failure collection is best effort. In particular an unavailable node,
+        # unreadable log, or failed stderr writer must not hide the original wait.
+        try:
+            receipt = {
+                "event": "cluster-failover-exception",
+                "stage": stage,
+                "master_port": master,
+                "replica_port": replica,
+                "exception_type": type(original).__name__,
+                "message": str(original),
+                "traceback": "".join(traceback.format_exception(original)),
+                "observations": [],
+            }
+            for port in (replica, master):
+                for command in (("ROLE",), ("INFO", "REPLICATION")):
+                    receipt["observations"].append({
+                        "port": port, "command": command,
+                        **capture(lambda: request(port, *command)),
+                    })
+            for port in ports:
+                for command in (("CLUSTER", "INFO"), ("CLUSTER", "NODES")):
+                    receipt["observations"].append({
+                        "port": port, "command": command,
+                        **capture(lambda: request(port, *command)),
+                    })
+            receipt["logs"] = capture(lambda: [
+                {"name": path.name, **capture(lambda: log_tail(path))}
+                for path in sorted(root.glob("*.log"))
+            ])
+            print(json.dumps(receipt), file=sys.stderr, flush=True)
+        except Exception:
+            pass
+        raise
 
 
 def run(candidate, cli, reference=None):
@@ -160,7 +216,7 @@ def failover(candidate, cli, reference=None, master_index=0):
             else:
                 cmd = [candidate, f"127.0.0.1:{port}", "12", str(directory), "sync", *common]
             commands.append(cmd)
-            processes.append(process(stack, cmd, root))
+            processes.append(process(stack, cmd, root, log_name=f"node-{i}-generation-0.log"))
             wait_for(lambda: request(port, "PING") == ["+", "PONG"])
         created = subprocess.run(
             [cli, "--cluster", "create", *[f"127.0.0.1:{p}" for p in ports[:3]],
@@ -224,7 +280,8 @@ def failover(candidate, cli, reference=None, master_index=0):
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15,
         )
         assert checked.returncode == 0, checked.stdout.decode()
-        processes[master_index] = process(stack, commands[master_index], root)
+        processes[master_index] = process(stack, commands[master_index], root,
+                                          log_name=f"node-{master_index}-generation-1.log")
         wait_for(lambda: request(master, "PING") == ["+", "PONG"])
         wait_for(lambda: request(master, "ROLE")[1][0] == ["$", b"slave".hex()], 15)
         returned = Connection(master)
@@ -271,10 +328,13 @@ def failover(candidate, cli, reference=None, master_index=0):
                 return False
 
             # Redis ignores MFSTART until its cluster view names the sender as its replica.
-            wait_for(redis_knows_replica)
-            assert request(ports[3], "CLUSTER", "FAILOVER") == ["+", "OK"]
-            wait_for(lambda: request(ports[3], "ROLE")[1][0] == ["$", b"master".hex()]
-                     and request(master, "ROLE")[1][0] == ["$", b"slave".hex()], 15)
+            with reverse_failover_receipt(root, ports, master, ports[3],
+                                           stage="Redis replica topology readiness"):
+                wait_for(redis_knows_replica)
+            with reverse_failover_receipt(root, ports, master, ports[3]):
+                assert request(ports[3], "CLUSTER", "FAILOVER") == ["+", "OK"]
+                wait_for(lambda: request(ports[3], "ROLE")[1][0] == ["$", b"master".hex()]
+                         and request(master, "ROLE")[1][0] == ["$", b"slave".hex()], 15)
             assert request(ports[3], "GET", key) == ["$", b"manual".hex()]
         return {"nodes": 4, "reference_voters": int(reference is not None), "initial_master": "Redis" if master_index == 2 else "Nazo",
                 "real_psync_and_wait_before_failure": True, "readonly_replica_read": True,

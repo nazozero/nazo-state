@@ -45,3 +45,11 @@ Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下�
 本提交增加可选阶段 JSONL：记录实现、模式、协议、最后阶段与原异常栈；workflow 同时归档 stderr。成功结果 JSON、执行顺序、等待时限与成功判定不变。3 项针对性验证通过，包括真实 loopback RESP3 握手失败、异常记录写入失败时保持原异常、成功结果字节/顺序/退出码不变。源码 SHA、AST 等价检查和原始测试日志见 `replication-offset-observability.json`。
 
 随后远端新增 `316e64eb`：Replica 握手在 FULLRESYNC 与 RDB 长度头之间接收 Redis keepalive 空行。本修正已接在该提交之后，保留这段新历史。新增真实 socket oracle 验证无空行、单空行、混合多个空行三种握手，确认快照前 keepalive 不进入后续复制流 offset；旧 a40e375 在两个含空行子场景准确失败，合并后 4 项验证全部通过。它证明该握手缺陷及修正，不据此推断缺失原始日志的 CI 根因；独立记录见 `replication-offset-integration.json`。
+
+## Cluster 切换失败诊断
+
+`316e64eb` 的 Redis CI 在最后由 Nazo 副本发起的反向手动切换中超时；该运行的 ACK 步骤已通过，Linux/macOS/Windows 正确性也通过，Release 后来被新提交取消，不能写作通过。单次冻结 e4 Release + Redis 8.12 诊断完整通过相同分支，但不能解释先前 CI 的失败。
+
+远端 `cbc1078` 在发出最后 FAILOVER 前新增 Redis 集群拓扑已识别该副本的就绪条件；`9466152` 修正 Search catalog fixture 的 client/bus 端口选择。两项历史均保留。前者的提交描述报告了就绪竞态；本目录的独立诊断未复现原 CI 失败，不把作者描述替代为已核验根因。
+
+本次仅补齐失败现场：对新增拓扑就绪等待和原反向切换等待分别记录原异常栈；逐项读取双方 ROLE/INFO replication 及四节点 CLUSTER INFO/NODES，并在 fixture 清理前保存各节点各次启动日志尾部。某个节点、日志或 stderr 写入失败均不替换原异常。所有原请求、断言、等待时限和成功 JSON 保持不变；5 项 Python oracle 通过，包含实际 wait_for 超时、记录故障及真实子进程日志隔离。源码 SHA、原始日志和 AST 对照见 `cluster-failure-observability.json`。这不代替真实 Cluster 场景通过或全局验收。

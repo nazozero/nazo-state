@@ -1674,8 +1674,12 @@
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
-      "bytes": 5625,
-      "sha256": "06564e58d512aa6a9d84ccf1b660237031a5df1aa300a5b7886ac152cb5d2e81"
+      "bytes": 6957,
+      "sha256": "5c05dedd81c02a5f2b28323c36f87e7e54f954fecc1219c8ac41566d06fa8865"
+    },
+    "docs/convergence/pr158-resume-20261211/cluster-failure-observability.json": {
+      "bytes": 4052,
+      "sha256": "3d8c744ef509a53cbaa0e31eca226218918cd4afa94951aef7a2c77cc15c1755"
     },
     "docs/convergence/pr158-resume-20261211/effects-test-scope-clippy.json": {
       "bytes": 1836,
@@ -8798,8 +8802,8 @@
       "sha256": "0710327a529ec3b0c4b563ace0535b3e7eebe02c83abf80562b480ccda0d6073"
     },
     "tools/redis_compat/cluster.py": {
-      "bytes": 18414,
-      "sha256": "a0ebbd420f16c550ed49756dffb8813e5345d84f5c54b0feba7ea7f2e68d093f"
+      "bytes": 21090,
+      "sha256": "cef83ce903ce3762fb6f04dea30b6526d94ac57c679028e013880e20c5c29fff"
     },
     "tools/redis_compat/cluster_asm_boundary.py": {
       "bytes": 7080,
@@ -9130,8 +9134,8 @@
       "sha256": "7fda57aec420906f19b67567d4caaef9cb2163ae81f17efd85de9eb69f283024"
     },
     "tools/redis_compat/replica.py": {
-      "bytes": 9523,
-      "sha256": "c2516174d7de6336a03ecd2b01610ebf4eaeea765d41d9fa307b7a3b199a4243"
+      "bytes": 9553,
+      "sha256": "bd7b085d171f951c7f80c5e83114b1da98acf9c7908174fa63384a93e0eeb026"
     },
     "tools/redis_compat/replication_busy.py": {
       "bytes": 8930,
@@ -9424,6 +9428,10 @@
     "tools/redis_compat/suggestions.py": {
       "bytes": 7700,
       "sha256": "cc70b2e3e01efc0f6602aaf4c65dcbd5246939bd68f92769e70d3e0f8428853d"
+    },
+    "tools/redis_compat/test_cluster_failure_receipts.py": {
+      "bytes": 6255,
+      "sha256": "517bb8b1bb0d5ce732aea6d64b40d8d0d2be473e9e6d415d7388e70f7b4fcf7e"
     },
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 5217,
