@@ -1486,8 +1486,8 @@
       "sha256": "befc99b996bd5d38e90f3fd0d8aa1e75a6d75e68f1cc7d1e28544b1a7f707cc6"
     },
     "crates/nazo-state-server/tests/search_catalog_expiry.rs": {
-      "bytes": 20138,
-      "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53"
+      "bytes": 20151,
+      "sha256": "da2c24d68650bbf5025c29e3276cd876aec8b93d00d9d760a1f23a6aafb1e5d0"
     },
     "crates/nazo-state-server/tests/search_catalog_raw.rs": {
       "bytes": 18057,
@@ -7230,8 +7230,12 @@
       "sha256": "a71d88b4d32a971a7aafd8ff8fea584b866c352333658a512983ad8381866b8c"
     },
     "research/pr158-session-e-20261211/expired-scope-v1/README.md": {
-      "bytes": 3526,
-      "sha256": "d8a5edeb88c2d3978f606420e17542e7398586b24da5bb6d34c6c9178a6ce6cd"
+      "bytes": 4788,
+      "sha256": "a86255407d5b610adb9ac3445af82303fb8d526e59805dea98b35bed049ed0b2"
+    },
+    "research/pr158-session-e-20261211/expired-scope-v1/first-ci-failure.json": {
+      "bytes": 593,
+      "sha256": "3b72ccc93232f35ffcf4cf834cb57b6c7054d834ea921fad3558d760db6448ad"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

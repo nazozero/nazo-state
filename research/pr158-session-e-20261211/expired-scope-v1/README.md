@@ -35,7 +35,7 @@ present before this fix. It covers direct/MULTI/EVAL/MULTI-EVAL, Native whole-sc
 atomic rejection, callback failure, real source reclamation as an existing
 lookup side effect, physical catalog reclamation, FLUSH within one scope,
 ordinary expired DEL/UNLINK controls, and Write/Sync close-and-reopen after flush.
-Its SHA256 is `15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53`.
+The initial5ca source SHA256 was `15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53`; its compile failure and corrected identity are recorded below.
 
 Five private overlay tests additionally cover initial absence, deadline-only
 metadata edits, expired predecessor/delete/put/delete, flush/recreation, and
@@ -56,3 +56,24 @@ candidate, and this candidate, under core-off/service-off and core-on/service-of
 The original build failures remain retained. Runtime outcomes are pending; local
 evidence is limited to formatting, source/whitespace checks and independent
 static review. No new throughput, P99, CPU or memory result is claimed here.
+
+
+## First actual CI and test-only correction
+
+Product source5ca ran CI48770178402. The release-correctness job passed, but
+the correctness job stopped at step18 while compiling the complete service
+suite with JSON and Search disabled. The new public oracle passed a
+`Change<Cow<[u8]>>` to `TransactionEdit::from`, whose contract accepts
+`Change<Vec<u8>>`; compiler E0277 at the replacement fixture prevented this
+test binary from running. No runtime result for any new15 tests is claimed
+from that run. Later full reduced/union gates were skipped. The full raw
+correctness log SHA256 is
+`c0d12dde68f36d30b92f7d3b2d6acb812107900ca3b57fbfb49e369c82ae0632`.
+
+The follow-up adds `.into_owned()` only to the new test's encoded replacement
+value. Production paths, semantics, expected results and the other oracle
+cases remain unchanged. Corrected public source SHA256: `da2c24d68650bbf5025c29e3276cd876aec8b93d00d9d760a1f23a6aafb1e5d0`.
+The same corrected source must be applied to every role in the shared
+parent/raw_fix/scope_fix comparison. This enables execution; it does not
+turn the preserved original build failure into a product counterexample or
+a passed correctness result.
