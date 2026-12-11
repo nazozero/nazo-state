@@ -1,0 +1,68 @@
+name: Session B independent ring position study
+
+on:
+  push:
+    branches: [research/pr158-session-b-position-benchmark-20261211]
+    paths:
+      - 'tools/research/pr158_session_b_position/ci_study.py'
+      - 'tools/research/pr158_session_b_position/build.py'
+      - 'tools/research/pr158_session_b_position/run_native.py'
+      - 'tools/research/pr158_session_b_position/native_probe.rs'
+      - 'tools/research/pr158_session_b_position/run_tcp.py'
+      - 'tools/research/pr158_session_b_position/tcp_probe.py'
+      - 'tools/research/pr158_session_b_position/wire_probe.rs'
+      - 'tools/research/pr158_session_b_position/wire_measure.py'
+      - 'tools/research/pr158_session_b_position/session-b-position-study.yml'
+      - '.github/workflows/session-b-position-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-b-position-study
+  cancel-in-progress: false
+
+jobs:
+  paired-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build immutable sources and run serial paired panels
+        run: >-
+          python3 tools/research/pr158_session_b_position/ci_study.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-b-study"
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve complete text evidence on success and failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-b-position-study-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-b-study/**/*.json
+            ${{ runner.temp }}/pr158-session-b-study/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-b-study/**/*.log
+            ${{ runner.temp }}/pr158-session-b-study/**/*.txt
+            ${{ runner.temp }}/pr158-session-b-study/**/*.stdout
+            ${{ runner.temp }}/pr158-session-b-study/**/*.stderr
+            ${{ runner.temp }}/pr158-session-b-study/commands/**/stdout
+            ${{ runner.temp }}/pr158-session-b-study/commands/**/stderr
+            ${{ runner.temp }}/pr158-session-b-study/harness/**
+            !${{ runner.temp }}/pr158-session-b-study/worktrees/**
+            !${{ runner.temp }}/pr158-session-b-study/private-target/**
+            !${{ runner.temp }}/pr158-session-b-study/**/deps/**

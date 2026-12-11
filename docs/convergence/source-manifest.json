@@ -29,6 +29,10 @@
       "bytes": 2763,
       "sha256": "265f72660c940cbbb6b63f1a99b3ab17884c183cf4f2eac3cfa0b827ae422963"
     },
+    ".github/workflows/session-b-position-study.yml": {
+      "bytes": 2764,
+      "sha256": "53cb17dd545981a90df8e75a19adfba314a122aa6a325b4aa32ff33aab6cf67d"
+    },
     ".github/workflows/session-b-skip-batch-study.yml": {
       "bytes": 2741,
       "sha256": "9fa4dff2a68aae8ecdbb70d01923c691a3347642703b9aac986995f782f94a54"
@@ -9810,6 +9814,46 @@
       "sha256": "592ed6a8f9d72c2d64bd5e0eb74b71787580ce6b0b707e43df2e0dd0959fae17"
     },
     "tools/research/pr158_session_b_followup/wire_probe.rs": {
+      "bytes": 11663,
+      "sha256": "b515c880f57dc13e93b4938fb814faaa26cef417967f6071a7d46b80190ee047"
+    },
+    "tools/research/pr158_session_b_position/README.md": {
+      "bytes": 7190,
+      "sha256": "9bab772f5f088340d1e94f82c77c72dc9ecc8dba1d53ef866206589f21f4fd4f"
+    },
+    "tools/research/pr158_session_b_position/build.py": {
+      "bytes": 13293,
+      "sha256": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd"
+    },
+    "tools/research/pr158_session_b_position/ci_study.py": {
+      "bytes": 30330,
+      "sha256": "4fadcc760eda288836a15a58fea8aede770b4b16b49abb270543afd7bf597a81"
+    },
+    "tools/research/pr158_session_b_position/native_probe.rs": {
+      "bytes": 31805,
+      "sha256": "d9a6b5e55ba1f2dedaa87197c7fb02a7411de176c4a3e7b3742d137c5627c9f4"
+    },
+    "tools/research/pr158_session_b_position/run_native.py": {
+      "bytes": 21340,
+      "sha256": "5db3425fe8af22e86c8c1cc758025fcb32c673a9537dcbc791d4851f26630614"
+    },
+    "tools/research/pr158_session_b_position/run_tcp.py": {
+      "bytes": 29856,
+      "sha256": "ccd2586beff220c094b6cac56ec85c105e37a9ea882a49c358a5c6bee0c27053"
+    },
+    "tools/research/pr158_session_b_position/session-b-position-study.yml": {
+      "bytes": 2764,
+      "sha256": "53cb17dd545981a90df8e75a19adfba314a122aa6a325b4aa32ff33aab6cf67d"
+    },
+    "tools/research/pr158_session_b_position/tcp_probe.py": {
+      "bytes": 48342,
+      "sha256": "5c9f21c2eef2d3925da496286ea85f066fb530c8647756e2301eabd47e31c8df"
+    },
+    "tools/research/pr158_session_b_position/wire_measure.py": {
+      "bytes": 20847,
+      "sha256": "592ed6a8f9d72c2d64bd5e0eb74b71787580ce6b0b707e43df2e0dd0959fae17"
+    },
+    "tools/research/pr158_session_b_position/wire_probe.rs": {
       "bytes": 11663,
       "sha256": "b515c880f57dc13e93b4938fb814faaa26cef417967f6071a7d46b80190ee047"
     },
