@@ -73,7 +73,7 @@ pub(super) fn run(
         keys.dedup();
         let source = keys.binary_search(&a.at(2)).unwrap();
         let target = keys.binary_search(&a.at(1)).unwrap();
-        let size = engine.commit_commands(&keys, |entries| {
+        let size = engine.indexed_commit(&keys, |entries| {
             let rows = selection.rows(entries[source].map(|entry| entry.value))?;
             let size = rows.len();
             let mut edits: Vec<nazo_state::TransactionEdit> =
