@@ -320,6 +320,51 @@ def verify_codegen(row, log, filename=None):
             "defaults": "omitted debuginfo=0 and lto=off are rustc defaults"}
 
 
+def warm_catalog_aa_decision(summary, protocol):
+    """Fail closed before A/B unless every prospective warm A/A case passes."""
+    require(summary.get("valid") is True, "warm catalog A/A evidence is invalid")
+    panels = summary.get("panels", [])
+    require(len(panels) == 1, "warm catalog A/A requires exactly one Memory panel")
+    panel = panels[0]
+    require(panel.get("comparison") == "A/A" and panel.get("valid") is True
+        and panel.get("catalog_state") == protocol["catalog_state"], "wrong warm catalog A/A panel")
+    expected = {(path, mode, workload) for path in protocol["paths"]
+        for mode in protocol["modes"] for workload in protocol["workloads"]}
+    cells = len(expected) * protocol["blocks_per_panel"] * 2
+    require(cells == protocol["expected_aa_cells"] and cells * 2 == protocol["expected_measured_cells"],
+        "warm catalog declared totals are inconsistent")
+    require(panel.get("planned_cells") == panel.get("observed_cells") == cells,
+        "warm catalog A/A cell count differs from the declaration")
+    cases = panel.get("cases", [])
+    observed = [(case.get("path"), case.get("mode"), case.get("workload")) for case in cases]
+    require(len(observed) == len(expected) and set(observed) == expected,
+        "warm catalog A/A case inventory differs from the declaration")
+    failed = []
+    for key, case in zip(observed, cases):
+        require(case.get("valid") is True and case.get("catalog_state") == protocol["catalog_state"],
+            "invalid warm catalog A/A case")
+        gate = case.get("aa_attribution_gate", {})
+        require(gate.get("panel_valid") is True and type(gate.get("passed")) is bool,
+            "warm catalog A/A gate has no whole-panel integrity proof")
+        metrics = gate.get("metrics", {})
+        passed = True
+        for metric, (lower, upper) in protocol["aa_bounds_peer_over_parent"].items():
+            item = metrics.get(metric, {})
+            median = item.get("median_peer_over_parent")
+            require(item.get("lower") == lower and item.get("upper") == upper
+                and type(median) in (int, float) and math.isfinite(median),
+                "warm catalog A/A metric is missing or its bounds changed")
+            within = lower <= median <= upper
+            require(item.get("passed") is within, "warm catalog A/A metric gate is inconsistent")
+            passed = passed and within
+        require(gate["passed"] is passed, "warm catalog A/A case gate is inconsistent")
+        if not passed:
+            failed.append(dict(zip(("path", "mode", "workload"), key)))
+    return {"passed": not failed, "aa_cells": cells, "aa_cases": len(expected),
+        "failed_cases": failed, "ab_allowed": not failed,
+        "policy": "all declared warm A/A cases must pass before any A/B cell; no retries or threshold changes"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, required=True, help="existing local CI clone containing both commits")
@@ -334,6 +379,8 @@ def main():
     parser.add_argument("--toolchain-bin", type=Path, help="installed Rust 1.100.0 bin; otherwise rustup which is used")
     parser.add_argument("--features", default=FEATURES, help="explicit server capabilities; Cargo defaults stay enabled")
     parser.add_argument("--metadata-oracle-gate", action="store_true", help="run both shared metadata public oracles on each role before performance")
+    parser.add_argument("--catalog-state", choices=("as-is", "public-command"), default="as-is",
+        help="public-command selects the separate, frozen warm catalog study; as-is preserves the inherited protocol")
     parser.add_argument("--blocks", type=int, default=3)
     parser.add_argument("--seconds", type=float, default=0.5)
     parser.add_argument("--min-samples", type=int, default=1000)
@@ -359,6 +406,20 @@ def main():
             and set(durable_workloads) <= ALLOWED_WORKLOADS, "invalid durable workloads")
     require(set(FEATURES.split(",")) <= set(args.features.split(",")), "full server capabilities must stay enabled")
     require(not args.metadata_oracle_gate or args.label == "metadata", "metadata oracle gate requires label metadata")
+    catalog_protocol = None
+    catalog_protocol_path = Path(__file__).with_name("warm_catalog_protocol.json")
+    if args.catalog_state == "public-command":
+        catalog_protocol = json.loads(catalog_protocol_path.read_text())
+        require(catalog_protocol["schema"] == "pr158.lua-warm-command-catalog.v1", "wrong warm catalog protocol")
+        require(args.parent == catalog_protocol["parent_commit"] and args.candidate == catalog_protocol["candidate_commit"]
+            and args.label == catalog_protocol["label"] and args.catalog_state == catalog_protocol["catalog_state"],
+            "warm catalog production pair/state differs from the predeclared protocol")
+        require(modes == catalog_protocol["modes"] and workloads == catalog_protocol["workloads"]
+            and args.blocks == catalog_protocol["blocks_per_panel"] and args.seconds == catalog_protocol["seconds_per_cell"]
+            and args.min_samples == catalog_protocol["min_samples_per_cell"] and args.warmup_samples == catalog_protocol["warmup_samples"]
+            and args.seed == catalog_protocol["seed"], "warm catalog case/duration/order protocol differs")
+        require(args.features == catalog_protocol["explicit_features"] and PROFILE == catalog_protocol["profile"]
+            and args.metadata_oracle_gate is catalog_protocol["metadata_oracle_gate"], "warm catalog feature/profile/oracle protocol differs")
     runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve()
     require(runner_temp.is_dir(), "RUNNER_TEMP must exist")
     allowed = sorted(os.sched_getaffinity(0))
@@ -367,7 +428,8 @@ def main():
     repo = args.repository.resolve()
     for commit in (args.parent, args.candidate):
         require(git(repo, "rev-parse", commit + "^{commit}").decode().strip() == commit, f"missing commit {commit}")
-    work = (args.work or runner_temp / ("pr158-lua-" + args.label)).resolve()
+    suffix = "-warm-catalog" if catalog_protocol else ""
+    work = (args.work or runner_temp / ("pr158-lua-" + args.label + suffix)).resolve()
     out = args.output.resolve()
     require(work.is_relative_to(runner_temp) and work != runner_temp, "workspace must be a private RUNNER_TEMP child")
     require(not work.exists() and not out.exists(), "workspace/output already exists; raw evidence is never overwritten")
@@ -403,6 +465,7 @@ def main():
             PATH=str(toolchain) + os.pathsep + env.get("PATH", ""))
         manifest = {"schema": "pr158.lua-remote-ci.v1", "status": "running", "started": now(),
             "label": args.label, "parent_commit": args.parent, "candidate_commit": args.candidate,
+            "catalog_state": args.catalog_state, "catalog_protocol": catalog_protocol,
             "source_directory": str(source), "target_directory_during_each_build": str(target),
             "workspace": str(work), "lock": str(lock_path), "runner": list(platform.uname()),
             "affinity": allowed, "server_cpus": server_cpus, "driver_cpus": driver_cpus,
@@ -410,12 +473,15 @@ def main():
             "builder_sha256": sha(__file__), "removed_environment_names": sorted(removed),
             "environment": {key: env[key] for key in env if key.startswith(("CARGO_", "RUST"))},
             "profile_scope": "runtime O3/LTO off/debug0/CGU128; host/build variants retained separately",
-            "startup_scope": "embedded public construction/connect/PING probe and TCP spawn-to-ready; cold command follows prepare; no page-cache eviction",
+            "startup_scope": ("no standalone embedded startup panel; attached TCP spawn-to-ready precedes public COMMAND and is diagnostic only; workload cold follows COMMAND then prepare"
+                if catalog_protocol else "embedded public construction/connect/PING probe and TCP spawn-to-ready; cold command follows prepare; no page-cache eviction"),
             "path_contract": {"embedded_shards": 4, "tcp_connection_limit": 32, "tcp_shards": None,
                 "tcp_shards_scope": "server default; not directly observed; positional 32 is connection limit",
                 "embedded_api": "command",
                 "comparison": "within each path; cross-path deltas include server default topology and API differences"},
             "raw_scope": "all measurement/build logs, histograms, server stdout/stderr and startup evidence; driver-managed temporary WAL directories are not archived"}
+        if catalog_protocol:
+            manifest["warm_catalog_ab_started"] = False
 
         def save():
             write_json(out / "manifest.json", manifest)
@@ -456,6 +522,8 @@ def main():
             for origin, name in ((args.driver_source, "lua_path_bench.rs"), (args.runner_source, "lua_research.py"),
                                  (args.analyzer_source, "lua_research_analyze.py")):
                 shutil.copyfile(origin.resolve(), common / name)
+            if catalog_protocol:
+                shutil.copyfile(catalog_protocol_path, common / "warm_catalog_protocol.json")
             (common / "lua_startup_probe.rs").write_text(STARTUP_SOURCE)
             (common / "rustc-wrapper.py").write_text(RUSTC_WRAPPER)
             (common / "rustc-wrapper.py").chmod(0o755)
@@ -478,6 +546,9 @@ def main():
                 require(shutil.disk_usage(work).free >= 2 * 1024 ** 3, "less than 2 GiB free; no cache or evidence is deleted")
                 run(role + "/checkout", ["git", "checkout", "--detach", "--force", commit], source)
                 require(not git(source, "status", "--porcelain=v1", "--untracked-files=all"), "checkout is not clean")
+                if catalog_protocol:
+                    require(sha(source / "crates/nazo-state-server/src/commands/catalog.json")
+                        == catalog_protocol["preprocessing"]["source_catalog_sha256"], "warm catalog source inventory changed")
                 build_dir = out / role
                 build_env = env.copy()
                 build_env["PR158_RUSTC_LOG"] = str(build_dir / "rustc-invocations.jsonl")
@@ -586,11 +657,15 @@ def main():
             require(manifest["builds"]["parent"]["cargo_lock_sha256"] == manifest["builds"]["candidate"]["cargo_lock_sha256"],
                 "Cargo.lock differs; dependency attribution needs a separate protocol")
             manifest["features_profiles_dependency_identity_equal"] = True
+            if catalog_protocol:
+                manifest["actual_artifact_signatures"] = {role: signatures(rows) for role, rows in all_rows.items()}
             save()
 
             # Optional excluded-runtime correctness gates can be inserted here
             # by the workflow integration, before any performance observation.
             panels = []
+            catalog_replies = []
+            warm_catalog_ab_allowed = True
             cases = []
             if "memory" in modes:
                 cases.append(("memory", "memory", args.workloads))
@@ -598,30 +673,33 @@ def main():
             if durable_modes:
                 cases.append(("durable", durable_modes, args.durable_workloads))
             for panel, aa in (("aa", True), ("ab", False)):
+                if catalog_protocol and not aa:
+                    require(warm_catalog_ab_allowed, "A/B entered without warm catalog A/A permission")
                 check_binaries()
                 roles = {"parent": manifest["builds"]["parent"],
                          "peer": manifest["builds"]["parent" if aa else "candidate"]}
-                startup = out / (panel + "-embedded-startup")
-                startup.mkdir()
-                with (startup / "runs.jsonl").open("w") as raw:
-                    index = 0
-                    for mode in modes:
-                        for repeat in range(args.startup_samples):
-                            order = ("parent", "peer") if repeat % 2 == 0 else ("peer", "parent")
-                            for role in order:
-                                data = work / "startup-data" / panel / f"cell-{index:04d}"
-                                data.mkdir(parents=True)
-                                stdout = run(f"{panel}-embedded-startup/cell-{index:04d}", ["taskset", "-c", server_cpus,
-                                    roles[role]["executables"]["startup"]["path"], mode, str(data)], work, timeout=120)
-                                result = json.loads(stdout.read_text())
-                                require(result.get("status") == "ok" and result.get("ping_verified") is True
-                                    and result.get("lua_used") is False and result.get("mode") == mode, "startup oracle failed")
-                                record = {"cell": index, "repeat": repeat, "mode": mode, "role": role,
-                                    "comparison": "A/A" if aa else "A/B", "result": result,
-                                    "binary_sha256": roles[role]["executables"]["startup"]["sha256"]}
-                                raw.write(json.dumps(record) + "\n")
-                                raw.flush()
-                                index += 1
+                if not catalog_protocol:
+                    startup = out / (panel + "-embedded-startup")
+                    startup.mkdir()
+                    with (startup / "runs.jsonl").open("w") as raw:
+                        index = 0
+                        for mode in modes:
+                            for repeat in range(args.startup_samples):
+                                order = ("parent", "peer") if repeat % 2 == 0 else ("peer", "parent")
+                                for role in order:
+                                    data = work / "startup-data" / panel / f"cell-{index:04d}"
+                                    data.mkdir(parents=True)
+                                    stdout = run(f"{panel}-embedded-startup/cell-{index:04d}", ["taskset", "-c", server_cpus,
+                                        roles[role]["executables"]["startup"]["path"], mode, str(data)], work, timeout=120)
+                                    result = json.loads(stdout.read_text())
+                                    require(result.get("status") == "ok" and result.get("ping_verified") is True
+                                        and result.get("lua_used") is False and result.get("mode") == mode, "startup oracle failed")
+                                    record = {"cell": index, "repeat": repeat, "mode": mode, "role": role,
+                                        "comparison": "A/A" if aa else "A/B", "result": result,
+                                        "binary_sha256": roles[role]["executables"]["startup"]["sha256"]}
+                                    raw.write(json.dumps(record) + "\n")
+                                    raw.flush()
+                                    index += 1
                 for group, group_modes, group_workloads in cases:
                     name = panel + "-" + group
                     panels.append(out / name)
@@ -639,24 +717,55 @@ def main():
                         "--warmup-samples", str(args.warmup_samples), "--paths", "embedded,tcp", "--modes", group_modes,
                         "--workloads", group_workloads, "--server-cpus", server_cpus, "--driver-cpus", driver_cpus,
                         "--seed", str(args.seed)]
+                    if catalog_protocol:
+                        command += ["--catalog-state", args.catalog_state]
                     if aa:
                         command.append("--aa")
+                    elif catalog_protocol:
+                        manifest["warm_catalog_ab_started"] = True
+                        save()
                     run(name + "-panel", command, work)
                     for raw in (out / name / "runs.jsonl").read_text().splitlines():
                         result = json.loads(raw)["result"]
                         require(result["seconds"] >= result["requested_seconds"], "measured duration below requested duration")
+                        if catalog_protocol:
+                            prime = result.get("catalog_prime", {})
+                            require(result.get("catalog_state") == args.catalog_state and prime.get("verified") is True
+                                and prime.get("position") == catalog_protocol["preprocessing"]["position"]
+                                and prime.get("requests") == catalog_protocol["preprocessing"]["requests"], "warm catalog preprocessing missing")
+                            for field in ("top_level_commands", "total_rows_including_subcommands", "row_fields", "inventory_sha1"):
+                                require(prime.get(field) == catalog_protocol["preprocessing"][field], "warm catalog inventory verification differs")
+                            catalog_replies.append((prime["command_reply_bytes"], prime["command_reply_sha1"]))
                     check_binaries()
+                if catalog_protocol and aa:
+                    run("aa-analysis", [sys.executable, str(common / "lua_research_analyze.py"), *map(str, panels),
+                        "--output", str(out / "aa-analysis")], work)
+                    decision = warm_catalog_aa_decision(json.loads((out / "aa-analysis/summary.json").read_text()), catalog_protocol)
+                    manifest.update(warm_catalog_aa_decision=decision, warm_catalog_ab_started=False)
+                    warm_catalog_ab_allowed = decision["ab_allowed"]
+                    save()
+                    if not warm_catalog_ab_allowed:
+                        break
+            if catalog_protocol:
+                expected_cells = catalog_protocol["expected_measured_cells"] if warm_catalog_ab_allowed else catalog_protocol["expected_aa_cells"]
+                require(len(catalog_replies) == expected_cells, "warm catalog panel is incomplete")
+                require(len(set(catalog_replies)) == 1, "COMMAND replies differ across warm cells or roles")
+                manifest["catalog_verification"] = {"verified_cells": len(catalog_replies),
+                    "command_reply_bytes": catalog_replies[0][0], "command_reply_sha1": catalog_replies[0][1],
+                    "same_reply_all_roles_and_cells": True, "position": catalog_protocol["preprocessing"]["position"]}
+                save()
             run("analysis", [sys.executable, str(common / "lua_research_analyze.py"), *map(str, panels),
                 "--output", str(out / "analysis")], work)
             require(all(sha(common / name) == expected for name, expected in manifest["common_files"].items()), "common source changed")
             check_binaries()
-            manifest.update(status="complete", finished=now(), panel_order=[panel.name for panel in panels],
+            status = "inconclusive" if catalog_protocol and not warm_catalog_ab_allowed else "complete"
+            manifest.update(status=status, finished=now(), panel_order=[panel.name for panel in panels],
                 startup_quantile_claim=False, frozen_binaries_unchanged=True)
             save()
             inventory = {str(path.relative_to(out)): {"sha256": sha(path), "bytes": path.stat().st_size}
                 for path in out.rglob("*") if path.is_file()}
             write_json(out / "evidence-sha256.json", inventory)
-            print(json.dumps({"status": "complete", "output": str(out)}), flush=True)
+            print(json.dumps({"status": status, "output": str(out)}), flush=True)
             return 0
         except BaseException as error:
             manifest.update(status="failed", failed_at=now(), error=repr(error), traceback=traceback.format_exc())

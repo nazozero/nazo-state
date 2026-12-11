@@ -1,0 +1,70 @@
+name: Session D warm COMMAND catalog study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-warm-catalog-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-warm-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  warm-catalog:
+    name: Lua metadata with full public COMMAND priming
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      PARENT_SHA: 646642035c36eba606498fa7ecc3f091f1c7af98
+      CANDIDATE_SHA: 3275445c947e484031b6cca34f038b63c3541c50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the frozen source and fetch the exact production pair
+        shell: bash
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA" "$CANDIDATE_SHA"
+          git cat-file -e "$PARENT_SHA^{commit}"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+          rustup toolchain install 1.100.0 --profile minimal
+          python3 tools/source_manifest.py check
+          python3 -m unittest discover -s tools/redis_compat -p test_lua_warm_catalog.py -v
+      - name: Build both full-capability roles and run the new state factor serially
+        shell: bash
+        run: |
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent "$PARENT_SHA" --candidate "$CANDIDATE_SHA" --label metadata \
+            --catalog-state public-command --metadata-oracle-gate \
+            --output "$RUNNER_TEMP/lua-warm-catalog-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory --workloads fcall_calls,fcall_acl,fcall_loop,get \
+            --blocks 6 --seconds 1.5 --min-samples 1000 --warmup-samples 32 --seed 15804
+      - name: Retain all raw evidence, failures, source identities and signatures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-warm-catalog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-warm-catalog-evidence/**
+            !${{ runner.temp }}/lua-warm-catalog-evidence/parent/server
+            !${{ runner.temp }}/lua-warm-catalog-evidence/parent/driver
+            !${{ runner.temp }}/lua-warm-catalog-evidence/parent/startup
+            !${{ runner.temp }}/lua-warm-catalog-evidence/candidate/server
+            !${{ runner.temp }}/lua-warm-catalog-evidence/candidate/driver
+            !${{ runner.temp }}/lua-warm-catalog-evidence/candidate/startup
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14

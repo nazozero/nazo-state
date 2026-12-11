@@ -21,6 +21,10 @@
       "bytes": 3999,
       "sha256": "f1c5fd8890b32c52a1968a8370e0abd04fd4c63abb92b98085b1d7f82cabf5c1"
     },
+    ".github/workflows/lua-warm-catalog-d.yml": {
+      "bytes": 3053,
+      "sha256": "1558a9f7acfa053f4fee7fb92421e6f47663b83da80a9e088a202814c50b9b7e"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -622,8 +626,8 @@
       "sha256": "449d688d5b056e3f465c5c3465bdeaf552bd10e188f00113b2e69f54bc663818"
     },
     "crates/nazo-state-server/examples/lua_path_bench.rs": {
-      "bytes": 35567,
-      "sha256": "6325a2fd29a99f6ae849387e17a157492403a4825875919c0efaf800d22c6a86"
+      "bytes": 40635,
+      "sha256": "9861943794300473acf2a8585071dc780d146a7700133e95df5bdee818167116"
     },
     "crates/nazo-state-server/examples/windows_payload.rs": {
       "bytes": 10488,
@@ -1740,6 +1744,10 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-warm-command-catalog-study.md": {
+      "bytes": 8924,
+      "sha256": "aa5ed13db729b8ddb3670e5577370aaf9f3e33350bf87b70d1b785e9d08866bb"
     },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,
@@ -7181,6 +7189,14 @@
       "bytes": 7846,
       "sha256": "62c1b4c2da26b8b8628259d4f32fdfeee1ad5010a7e20746dc0f7de5811b215d"
     },
+    "research/pr158-session-d/warm-catalog-legacy-reanalysis.json": {
+      "bytes": 1014,
+      "sha256": "5dbf95bc882bc980f4287e5224a454b2ca0d91752657e579a94a41f99353f2fd"
+    },
+    "research/pr158-session-d/warm-catalog-review-20261211.md": {
+      "bytes": 4346,
+      "sha256": "6b9ad9864c38baf49ef796b2528790db20f5b1052b040aa6ec2a4c91e422c250"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9218,20 +9234,20 @@
       "sha256": "243aeac2e6179641b1189e8325d451733331e2f04f11379b3e1991b91f5b49cd"
     },
     "tools/redis_compat/lua_remote_ci.py": {
-      "bytes": 39174,
-      "sha256": "168037697c84e8dc35c09d6c3e1826e3289f41a3fdd01160165a4fe425e22942"
+      "bytes": 47569,
+      "sha256": "9c622c2acd82be9c4d54f10b9c51241f5f96888901f03a988f2d44426371721f"
     },
     "tools/redis_compat/lua_replication.py": {
       "bytes": 10090,
       "sha256": "68ea88178f9113436cb74d39ff78222edf3c14a456f524cf9e64555016bc0e96"
     },
     "tools/redis_compat/lua_research.py": {
-      "bytes": 12619,
-      "sha256": "42d53407784eaf123a3ee18c630b5bc29ff816bf4cc0b652d588577219122caa"
+      "bytes": 12952,
+      "sha256": "48fdf7e78ff5540da2076d2e87ec3e8e2ff43a2a81e1b0dbfdca7f7771a50fd8"
     },
     "tools/redis_compat/lua_research_analyze.py": {
-      "bytes": 30337,
-      "sha256": "46726540d0535a0135e73519303e4aa4aa338092b2b093db70593267d9603696"
+      "bytes": 33735,
+      "sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a"
     },
     "tools/redis_compat/lua_runtime.py": {
       "bytes": 7006,
@@ -9388,6 +9404,10 @@
     "tools/redis_compat/replication_snapshot.py": {
       "bytes": 6079,
       "sha256": "e722e63529365f2b1cf0c4ccbb1c354aacbb5f7fa71cbe366c18b3f214139cfa"
+    },
+    "tools/redis_compat/review_lua_warm_catalog_legacy.py": {
+      "bytes": 4944,
+      "sha256": "139a9b244def4fd789f0164ed00dff11ff4588ad57e3f257cc7eaa41f93f965a"
     },
     "tools/redis_compat/scenarios.py": {
       "bytes": 13051,
@@ -9669,6 +9689,10 @@
       "bytes": 5217,
       "sha256": "cb99bbdaffe406a57a4e9e9c87af27fdee33d8c282048fe9021f91d140286932"
     },
+    "tools/redis_compat/test_lua_warm_catalog.py": {
+      "bytes": 7019,
+      "sha256": "5b5420eb16bd4bce0f759ed9b1ab7166b385838b5ce09613eb98f7c9872f4db9"
+    },
     "tools/redis_compat/test_replication_offset_receipts.py": {
       "bytes": 8764,
       "sha256": "5ee34821b0803d0d6403df4ad707298869f6be32c53f983a2ed42abad2335696"
@@ -9732,6 +9756,10 @@
     "tools/redis_compat/vector_rdb.py": {
       "bytes": 13310,
       "sha256": "06d7a033eeae1fb34519799e0b8637ae426eaefdeeb1e36686ed84987fae8351"
+    },
+    "tools/redis_compat/warm_catalog_protocol.json": {
+      "bytes": 4682,
+      "sha256": "156b03df1cf61d5a1112baa799505baff582ca187f3e0d8b1fb92448964f32ef"
     },
     "tools/redis_compat/wire.py": {
       "bytes": 4088,

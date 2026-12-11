@@ -31,6 +31,7 @@ use nazo_state_server::{
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use std::{
+    collections::BTreeMap,
     io::{self, Read, Write},
     net::TcpStream,
     path::PathBuf,
@@ -63,6 +64,7 @@ struct Options {
     key: Vec<u8>,
     data_root: PathBuf,
     embedded_api: String,
+    catalog_state: String,
     label: Option<String>,
 }
 
@@ -81,6 +83,7 @@ impl Options {
             key: b"pr158:d:lua_path_bench:counter".to_vec(),
             data_root: std::env::temp_dir(),
             embedded_api: "command".into(),
+            catalog_state: "as-is".into(),
             label: None,
         };
         let mut args = std::env::args().skip(1);
@@ -91,7 +94,8 @@ impl Options {
                      --workload eval_const|eval_loop|evalsha_loop|fcall_const|fcall_catalog|fcall_loop|fcall_calls|fcall_acl|fcall_bytes_small|fcall_bytes_large|fcall_gc|get \
                      [--addr HOST:PORT --pid PID] [--seconds N] [--min-samples N] \
                      [--warmup-samples N] [--shards N] [--embedded-api command|request] \
-                     [--data-root DIRECTORY] [--key KEY] [--label LABEL]"
+                     [--data-root DIRECTORY] [--key KEY] [--label LABEL] \
+                     [--catalog-state as-is|public-command]"
                 );
                 std::process::exit(0);
             }
@@ -117,6 +121,7 @@ impl Options {
                 "--key" => options.key = value.into_bytes(),
                 "--data-root" => options.data_root = PathBuf::from(value),
                 "--embedded-api" => options.embedded_api = value,
+                "--catalog-state" => options.catalog_state = value,
                 "--label" => options.label = Some(value),
                 _ => return Err(invalid(format!("unknown option {flag}"))),
             }
@@ -124,8 +129,11 @@ impl Options {
         if !matches!(options.path.as_str(), "embedded" | "tcp")
             || !matches!(options.mode.as_str(), "memory" | "write" | "sync")
             || !matches!(options.embedded_api.as_str(), "command" | "request")
+            || !matches!(options.catalog_state.as_str(), "as-is" | "public-command")
         {
-            return Err(invalid("invalid path, mode, or embedded API"));
+            return Err(invalid(
+                "invalid path, mode, embedded API, or catalog state",
+            ));
         }
         if !matches!(
             options.workload.as_str(),
@@ -429,6 +437,125 @@ fn expect_binary_reply(reply: &[u8], expected: &[u8]) -> io::Result<()> {
     }
 }
 
+fn catalog_value(value: &Frame<'_>) -> bool {
+    match value {
+        Frame::Bulk(_) | Frame::Simple(_) | Frame::Integer(_) => true,
+        Frame::Array(values) => values.iter().all(catalog_value),
+        _ => false,
+    }
+}
+
+fn catalog_entries(
+    rows: &[Frame<'_>],
+    parent: Option<&str>,
+    entries: &mut BTreeMap<String, i64>,
+) -> io::Result<()> {
+    for value in rows {
+        let Frame::Array(row) = value else {
+            return Err(mismatch("COMMAND row is not an array"));
+        };
+        let [
+            Frame::Bulk(display),
+            Frame::Integer(arity),
+            Frame::Array(flags),
+            Frame::Integer(_),
+            Frame::Integer(_),
+            Frame::Integer(_),
+            Frame::Array(categories),
+            Frame::Array(tips),
+            Frame::Array(specs),
+            Frame::Array(children),
+        ] = row.as_slice()
+        else {
+            return Err(mismatch(
+                "COMMAND row does not contain all ten typed fields",
+            ));
+        };
+        let display = std::str::from_utf8(display).map_err(mismatch)?;
+        let name = display.to_ascii_lowercase();
+        let family_valid = parent.map_or(!name.contains('|'), |parent| {
+            name.strip_prefix(parent)
+                .is_some_and(|suffix| suffix.starts_with('|') && suffix.len() > 1)
+        });
+        if name.is_empty()
+            || !name.is_ascii()
+            || *arity == 0
+            || !family_valid
+            || !flags
+                .iter()
+                .chain(categories)
+                .all(|value| matches!(value, Frame::Simple(_)))
+            || !tips.iter().all(|value| matches!(value, Frame::Bulk(_)))
+            || !specs.iter().all(catalog_value)
+            || entries.insert(name.clone(), *arity).is_some()
+        {
+            return Err(mismatch(
+                "COMMAND row identity, fields, or family is invalid",
+            ));
+        }
+        catalog_entries(children, Some(&name), entries)?;
+    }
+    Ok(())
+}
+
+fn prime_catalog(
+    options: &Options,
+    request: &mut impl FnMut(&[&[u8]], &[u8]) -> RequestResult,
+) -> io::Result<Value> {
+    if options.catalog_state == "as-is" {
+        return Ok(Value::Null);
+    }
+    // Public native introspection constructs the rich OnceLock catalog. This
+    // complete request/validation precedes prepare, cold, warmup and all steady
+    // timing/CPU/RSS observations; the existing workloads are unchanged.
+    let started = Instant::now();
+    let reply = command(request, &[b"COMMAND"])?;
+    let Frame::Array(rows) = frame(&reply)? else {
+        return Err(mismatch("full COMMAND did not return a RESP2 array"));
+    };
+    let mut entries = BTreeMap::new();
+    catalog_entries(&rows, None, &mut entries)?;
+    let mut inventory = Sha1::new();
+    for (name, arity) in &entries {
+        inventory.update(name.as_bytes());
+        inventory.update(b"\0");
+        inventory.update(arity.to_string().as_bytes());
+        inventory.update(b"\n");
+    }
+    let inventory_sha1 = format!("{:x}", inventory.finalize());
+    // Frozen full-capability source inventory for the predeclared production
+    // pair. Names are case-normalized because public module display names can
+    // be uppercase. A partial or reduced-capability catalog must fail here.
+    if rows.len() != 461
+        || entries.len() != 693
+        || inventory_sha1 != "326c3a7eb5eadcc8f8d4844da85fd9f16af088f1"
+    {
+        return Err(mismatch(
+            "COMMAND inventory differs from the frozen full catalog",
+        ));
+    }
+    expect_integer(
+        &command(request, &[b"COMMAND", b"COUNT"])?,
+        rows.len() as i64,
+    )?;
+    Ok(json!({
+        "schema": "pr158.command-catalog-prime.v1",
+        "verified": true,
+        "requests": [["COMMAND"], ["COMMAND", "COUNT"]],
+        "position": "before_prepare_cold_and_warmup",
+        "top_level_commands": rows.len(),
+        "total_rows_including_subcommands": entries.len(),
+        "row_fields": 10,
+        "inventory_sha1": inventory_sha1,
+        "inventory_format": "sorted lowercase name + NUL + signed decimal arity + LF",
+        "command_reply_bytes": reply.len(),
+        "command_reply_sha1": format!("{:x}", Sha1::digest(&reply)),
+        "command_count_verified": true,
+        "preprocessing_seconds": started.elapsed().as_secs_f64(),
+        "scope": "public COMMAND and COUNT plus validation; outside setup/cold/warmup/steady timing; parsed reply and inventory dropped before prepare; connection buffers and allocator may retain capacity"
+    }))
+}
+
 fn prepare(
     options: &Options,
     request: &mut impl FnMut(&[&[u8]], &[u8]) -> RequestResult,
@@ -548,6 +675,7 @@ fn measure(
     let identity = process_start(target_pid)?;
     let target_clock = ProcessClock::for_pid(target_pid)?;
     let driver_clock = ProcessClock::for_pid(driver_pid)?;
+    let catalog_prime = prime_catalog(options, &mut request)?;
     let setup_started = Instant::now();
     let command = prepare(options, &mut request)?;
     let args: Vec<_> = command.iter().map(Vec::as_slice).collect();
@@ -643,6 +771,8 @@ fn measure(
         "mode_verified": options.path == "embedded",
         "mode_source": if options.path == "embedded" { "constructed native store" } else { "caller-declared external server; not inferred from INFO" },
         "workload": options.workload,
+        "catalog_state": options.catalog_state,
+        "catalog_prime": catalog_prime,
         "embedded_api": if options.path == "embedded" { Some(options.embedded_api.as_str()) } else { None },
         "protocol": "RESP2",
         "connections": 1,

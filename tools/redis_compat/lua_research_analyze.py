@@ -32,6 +32,16 @@ BRIDGE_PAIR_FIELDS = (
     "internal_acl_checks_per_command", "binary_payload_bytes", "binary_payload_pattern",
     "binary_reply_verification", "internal_set_get_per_command",
 )
+CATALOG_STATES = ("as-is", "public-command")
+CATALOG_PRIME_CONTRACT = {
+    "schema": "pr158.command-catalog-prime.v1", "verified": True,
+    "requests": [["COMMAND"], ["COMMAND", "COUNT"]],
+    "position": "before_prepare_cold_and_warmup", "top_level_commands": 461,
+    "total_rows_including_subcommands": 693, "row_fields": 10,
+    "inventory_sha1": "326c3a7eb5eadcc8f8d4844da85fd9f16af088f1",
+    "inventory_format": "sorted lowercase name + NUL + signed decimal arity + LF",
+    "command_count_verified": True,
+}
 AA_BOUNDS = {"commands_per_second": (0.95, 1.05), "cpu_ns_per_op": (0.95, 1.05), "p99_us": (0.85, 1.15)}
 METRICS = (
     "commands_per_second", "p50_us", "p99_us", "max_us", "cpu_ns_per_op",
@@ -125,6 +135,25 @@ def cpu_measurement(result, samples, owner):
     return per_op
 
 
+def catalog_contract(result, state):
+    require(state in CATALOG_STATES, "unknown planned catalog state")
+    require(result.get("catalog_state", "as-is") == state, "driver catalog state differs from plan")
+    prime = result.get("catalog_prime")
+    if state == "as-is":
+        require(prime is None, "as-is driver unexpectedly declares COMMAND preprocessing")
+        return {"catalog_state": state}
+    require(isinstance(prime, dict), "missing public COMMAND preprocessing evidence")
+    for key, value in CATALOG_PRIME_CONTRACT.items():
+        require(type(prime.get(key)) is type(value) and prime[key] == value,
+                f"COMMAND preprocessing contract mismatch: {key}")
+    integer(prime.get("command_reply_bytes"), "COMMAND reply bytes", 1)
+    fingerprint = prime.get("command_reply_sha1")
+    require(isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{40}", fingerprint), "invalid COMMAND reply fingerprint")
+    number(prime.get("preprocessing_seconds"), "COMMAND preprocessing seconds")
+    return {"catalog_state": state, "catalog_prime": {key: prime[key]
+        for key in (*CATALOG_PRIME_CONTRACT, "command_reply_bytes", "command_reply_sha1")}}
+
+
 def analyze_cell(record, line, panel, plan):
     cell = {"line": line, "cell": record.get("cell"), "errors": [], "measurements": {}}
     result = record.get("result")
@@ -146,6 +175,10 @@ def analyze_cell(record, line, panel, plan):
         require(result.get("schema") == "pr158.lua-path-bench.v1", "unsupported driver schema")
         require(result.get("status") == "ok", f"driver status={result.get('status')!r}: {result.get('error')}")
         require(all(result.get(key) == expected[key] for key in CASE_FIELDS), "driver case differs from plan")
+        state = expected.get("catalog_state", "as-is")
+        require(record.get("catalog_state", "as-is") == state, "record catalog state differs from plan")
+        cell["catalog_state"] = state
+        cell["contract"].update(catalog_contract(result, state))
         require(result.get("label") == expected["role"], "driver label differs from role")
         require(all(key in result for key in PAIR_FIELDS), "driver is missing runtime/request contract fields")
         stdout = panel / f"cell-{index:04d}" / "driver.stdout"
@@ -250,7 +283,7 @@ def all_rounds(values):
 
 def analyze_panel(directory):
     directory = Path(directory).resolve()
-    out = {"directory": str(directory), "errors": [], "cells": [], "cases": []}
+    out = {"directory": str(directory), "catalog_state": "as-is", "errors": [], "cells": [], "cases": []}
     metadata, plan = {}, []
     try:
         metadata, plan = read_json(directory / "metadata.json"), read_json(directory / "plan.json")
@@ -259,11 +292,16 @@ def analyze_panel(directory):
         require(type(metadata.get("aa")) is bool, "metadata.aa must be a boolean")
         require(isinstance(plan, list) and plan, "plan must be a nonempty list")
         blocks = integer(metadata["arguments"]["blocks"], "blocks", 1)
+        state = metadata["arguments"].get("catalog_state", "as-is")
+        require(state in CATALOG_STATES, "invalid panel catalog state")
+        out["catalog_state"] = state
+        require(metadata.get("catalog_state", "as-is") == out["catalog_state"], "metadata catalog states differ")
         for index, cell in enumerate(plan):
             require(isinstance(cell, dict), f"plan[{index}] is not an object")
             require(type(cell.get("block")) is int and 0 <= cell["block"] < blocks, f"plan[{index}] invalid block")
             require(cell.get("role") in ("parent", "peer"), f"plan[{index}] invalid role")
             require(all(isinstance(cell.get(key), str) and cell[key] for key in CASE_FIELDS), f"plan[{index}] invalid case")
+            require(cell.get("catalog_state", "as-is") == out["catalog_state"], f"plan[{index}] catalog state differs from panel")
         requested = []
         for field in ("paths", "modes", "workloads"):
             value = metadata["arguments"][field]
@@ -312,6 +350,12 @@ def analyze_panel(directory):
                         by_index[index]["valid"] = False
     except OSError as error:
         out["errors"].append(f"runs.jsonl: {error}")
+    if out["catalog_state"] == "public-command":
+        proofs = [cell.get("contract", {}).get("catalog_prime") for cell in out["cells"] if cell["valid"]]
+        fingerprints = {(prime["command_reply_bytes"], prime["command_reply_sha1"])
+                        for prime in proofs if isinstance(prime, dict)}
+        if len(fingerprints) != 1 or any(prime is None for prime in proofs):
+            out["errors"].append("public COMMAND replies differ across cells/roles or no valid proof exists")
     out["source_files"] = {}
     for name in ("metadata.json", "plan.json", "runs.jsonl", "complete.json"):
         path = directory / name
@@ -341,7 +385,7 @@ def analyze_panel(directory):
                 and all(isinstance(expected.get(key), str) for key in CASE_FIELDS)):
             groups[tuple(expected[key] for key in CASE_FIELDS)][expected["block"]][expected["role"]].append(index)
     for key, rounds in sorted(groups.items()):
-        case = {**dict(zip(CASE_FIELDS, key)), "pairs": [], "all_rounds": {}, "errors": []}
+        case = {**dict(zip(CASE_FIELDS, key)), "catalog_state": out["catalog_state"], "pairs": [], "all_rounds": {}, "errors": []}
         expected_blocks = list(range(metadata.get("arguments", {}).get("blocks", 0))) if provenance_valid else sorted(rounds)
         for block in expected_blocks:
             positions = rounds.get(block, {})
@@ -418,6 +462,7 @@ def markdown(summary):
         lines += [f"## {comparison}", ""]
         for panel in panels:
             lines += [f"### {panel['directory']}", "",
+                      f"Catalog state: **{panel['catalog_state']}**. Missing legacy state means as-is, not proof of a never-materialized catalog.", "",
                       f"Evidence checks: **{'valid' if panel['valid'] else 'INVALID / INCOMPLETE'}**; "
                       f"{panel['observed_cells']} observed / {panel['planned_cells']} planned cells.", ""]
             for error in panel["errors"]:
@@ -452,14 +497,35 @@ def markdown(summary):
             "Every A/B case is retained even when its matching A/A gate fails. "
             "A 10,000-command floor is reported for every cell; it never relaxes the A/A gate "
             "and meeting it alone does not establish stable P99.", "",
-            "| Path | Mode | Workload | A/A attribution | All A/B cells >= 10,000 samples |",
-            "|---|---|---|---|---|"]
+            "| Catalog state | Path | Mode | Workload | A/A attribution | All A/B cells >= 10,000 samples |",
+            "|---|---|---|---|---|---|"]
         for case in summary["attribution_cases"]:
-            lines.append(f"| {case['path']} | {case['mode']} | {case['workload']} | "
+            lines.append(f"| {case['catalog_state']} | {case['path']} | {case['mode']} | {case['workload']} | "
                 f"{'passed' if case['aa_attribution_passed'] else 'diagnostic only'} | "
                 f"{case['p99_reporting']['all_cells_meet_count_floor']} |")
         lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def matching_attribution(panels):
+    calibrations = defaultdict(list)
+    for panel in panels:
+        if panel["comparison"] == "A/A":
+            for case in panel["cases"]:
+                calibrations[(case["catalog_state"], *tuple(case[key] for key in CASE_FIELDS))].append(case["aa_attribution_gate"])
+    attribution = []
+    for panel in panels:
+        if panel["comparison"] != "A/B":
+            continue
+        for case in panel["cases"]:
+            matches = calibrations.get((case["catalog_state"], *tuple(case[key] for key in CASE_FIELDS)), [])
+            gate = matches[0] if len(matches) == 1 else None
+            attribution.append({**{key: case[key] for key in CASE_FIELDS},
+                "catalog_state": case["catalog_state"],
+                "aa_attribution_passed": gate is not None and gate["passed"], "aa_gate": gate,
+                "matching_aa_cases": len(matches), "p99_reporting": case["p99_reporting"],
+                "meaning": "failed or missing A/A marks this A/B case diagnostic; never subtract A/A or delete adverse pairs"})
+    return attribution
 
 
 def main():
@@ -471,22 +537,7 @@ def main():
     if len(set(paths)) != len(paths):
         parser.error("each panel must be supplied only once")
     panels = [analyze_panel(path) for path in paths]
-    calibrations = defaultdict(list)
-    for panel in panels:
-        if panel["comparison"] == "A/A":
-            for case in panel["cases"]:
-                calibrations[tuple(case[key] for key in CASE_FIELDS)].append(case["aa_attribution_gate"])
-    attribution = []
-    for panel in panels:
-        if panel["comparison"] != "A/B":
-            continue
-        for case in panel["cases"]:
-            matches = calibrations.get(tuple(case[key] for key in CASE_FIELDS), [])
-            gate = matches[0] if len(matches) == 1 else None
-            attribution.append({**{key: case[key] for key in CASE_FIELDS},
-                "aa_attribution_passed": gate is not None and gate["passed"], "aa_gate": gate,
-                "matching_aa_cases": len(matches), "p99_reporting": case["p99_reporting"],
-                "meaning": "failed or missing A/A marks this A/B case diagnostic; never subtract A/A or delete adverse pairs"})
+    attribution = matching_attribution(panels)
     summary = {
         "schema": "pr158.lua-paired-analysis.v1", "analyzed_at": datetime.now(timezone.utc).isoformat(),
         "analyzer_sha256": digest(__file__), "valid": all(panel["valid"] for panel in panels),
@@ -495,7 +546,7 @@ def main():
         "methods": {"quantile": "nearest rank ceil(N * p / 100), all exact histogram counts",
                     "cpu": "raw after - before in nanoseconds, divided by acknowledged commands (not internal INCRs)",
                     "ratio": "peer / parent within one planned case and block",
-                    "aggregation": "equal-weight paired ratios within each panel/case; no pooling across panels or A/A and A/B",
+                    "aggregation": "equal-weight paired ratios within each panel/case; no pooling across panels or A/A and A/B; catalog state is part of A/A matching",
                     "missing": "retain invalid/missing pairs; suppress all-round statistics if any ratio is unavailable",
                     "float_check": {"relative_tolerance": REL_TOL, "absolute_tolerance": ABS_TOL}},
         "attribution_cases": attribution,

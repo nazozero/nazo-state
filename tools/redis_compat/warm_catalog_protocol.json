@@ -1,0 +1,93 @@
+{
+  "schema": "pr158.lua-warm-command-catalog.v1",
+  "declared_date": "2026-12-11",
+  "status": "prospective protocol; no observations asserted",
+  "tool_base_commit": "bcd3fba3f9ddb2ffa1e3641206637f02e3bab0be",
+  "parent_commit": "646642035c36eba606498fa7ecc3f091f1c7af98",
+  "candidate_commit": "3275445c947e484031b6cca34f038b63c3541c50",
+  "label": "metadata",
+  "catalog_state": "public-command",
+  "paths": [
+    "embedded",
+    "tcp"
+  ],
+  "modes": [
+    "memory"
+  ],
+  "workloads": [
+    "fcall_calls",
+    "fcall_acl",
+    "fcall_loop",
+    "get"
+  ],
+  "panels": [
+    "aa",
+    "ab"
+  ],
+  "blocks_per_panel": 6,
+  "seconds_per_cell": 1.5,
+  "min_samples_per_cell": 1000,
+  "warmup_samples": 32,
+  "cold_samples": 1,
+  "seed": 15804,
+  "expected_measured_cells": 192,
+  "order": "unchanged seeded case shuffle; alternate AB/BA per canonical case; exactly three AB and three BA in each panel/case",
+  "explicit_features": "sentinel,vector,timeseries,probabilistic",
+  "cargo_defaults_enabled": true,
+  "actual_feature_scope": "record all compiler-artifact features and profiles, Cargo.lock, dependency signatures and rustc invocations; both exact production commits keep Lua unconditionally enabled and default JSON enabled",
+  "profile": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+  },
+  "toolchain": "Rust/Cargo 1.100.0; Python 3.12",
+  "metadata_oracle_gate": true,
+  "embedded_startup_panels": false,
+  "tcp_startup_scope": "retain the original spawn-to-ready diagnostic attached to each TCP cell; it precedes COMMAND priming and is not a warm-state performance result or an additional measured cell",
+  "preprocessing": {
+    "requests": [
+      [
+        "COMMAND"
+      ],
+      [
+        "COMMAND",
+        "COUNT"
+      ]
+    ],
+    "position": "before_prepare_cold_and_warmup",
+    "interface": "same public EmbeddedCommands connection or same TCP connection used by the workload; no internal metadata API",
+    "row_fields": 10,
+    "top_level_commands": 461,
+    "total_rows_including_subcommands": 693,
+    "source_catalog_sha256": "1eed09b6b73a31de605a0ec224de23da58a9193259cda446d9bc60b1c90ea24c",
+    "inventory_sha1": "326c3a7eb5eadcc8f8d4844da85fd9f16af088f1",
+    "inventory_format": "sorted lowercase name + NUL + signed decimal arity + LF",
+    "checks": "full RESP2 frame; every row has all ten typed fields; family identities, uniqueness, nested fields, frozen complete name/arity inventory and public COUNT agree; record full response byte length and SHA1",
+    "timing": "preprocessing and validation occur before all setup/cold/warmup/steady timing and steady process CPU/RSS/PSS samples",
+    "catalog_scope": "rich COMMAND catalog OnceLock, not COMMAND DOCS documentation OnceLock; buffers/allocator are also primed"
+  },
+  "aa_bounds_peer_over_parent": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_op": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "attribution": "Before A/B, require whole-panel A/A evidence integrity and every one of the eight case-wise median gates. Any performance gate failure retains all 96 A/A cells, marks the study inconclusive, and prevents every A/B cell. No retries, threshold changes, A/A subtraction, adverse-observation removal, or warm calibration applied to the old experiment.",
+  "p99_min_samples_reporting_floor": 10000,
+  "p99_scope": "below the floor report observed P99 only; meeting the floor alone does not establish a stable tail; no gate relaxation",
+  "memory_scope": "record original RSS/PSS and raw latency capacity; embedded includes the complete driver; COMMAND response buffers, proof record and allocator retention are not separately measured or subtracted; no exact catalog allocation or process-wide RSS-saving claim",
+  "relationship_to_original": "new prospective public COMMAND catalog-state factor only; original 384-cell metadata study and all its A/A failures/adverse controls remain authoritative evidence for their original state; no pooled estimates or replacement",
+  "execution": "one independent hosted runner, serial builds/gates/panels and per-runner inherited lock; no same-runner concurrent workload; same absolute paths and frozen ELF/hash checks",
+  "failures": "Retain raw incomplete, failed and adverse evidence with always-upload; stop on correctness, identity or catalog verification failure. A complete but nonpassing A/A performance panel returns an explicit inconclusive receipt and never starts A/B.",
+  "expected_aa_cells": 96
+}

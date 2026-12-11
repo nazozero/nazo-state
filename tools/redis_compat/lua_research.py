@@ -104,6 +104,7 @@ def main():
     parser.add_argument("--seconds", type=float, default=1)
     parser.add_argument("--min-samples", type=int, default=1000)
     parser.add_argument("--warmup-samples", type=int, default=32)
+    parser.add_argument("--catalog-state", choices=("as-is", "public-command"), default="as-is")
     parser.add_argument("--paths", default="embedded,tcp")
     parser.add_argument("--modes", default="memory")
     parser.add_argument("--workloads", default="eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_calls,fcall_gc,get")
@@ -153,6 +154,7 @@ def main():
         args.data_root.mkdir(parents=True, exist_ok=True)
         metadata = {
             "schema": "pr158.lua-paired-run.v1", "started": now(), "aa": args.aa,
+            "catalog_state": args.catalog_state,
             "roles": roles, "arguments": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
             "hostname": platform.node(), "uname": list(platform.uname()),
             "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
@@ -178,7 +180,8 @@ def main():
             for path, mode, workload in shuffled:
                 ordinal = canonical_ordinal[(path, mode, workload)]
                 ordered = ["parent", "peer"] if (block + ordinal) % 2 == 0 else ["peer", "parent"]
-                plan.extend({"block": block, "path": path, "mode": mode, "workload": workload, "role": role} for role in ordered)
+                plan.extend({"block": block, "path": path, "mode": mode, "workload": workload,
+                             "catalog_state": args.catalog_state, "role": role} for role in ordered)
         (args.output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
         with (args.output / "runs.jsonl").open("w") as raw:
             for index, cell in enumerate(plan):
@@ -192,6 +195,8 @@ def main():
                            "--workload", cell["workload"], "--seconds", str(args.seconds), "--min-samples", str(args.min_samples),
                            "--warmup-samples", str(args.warmup_samples), "--data-root", str(args.data_root),
                            "--label", cell["role"]]
+                if args.catalog_state != "as-is":
+                    command += ["--catalog-state", args.catalog_state]
                 server_command = None
                 try:
                     if cell["path"] == "tcp":

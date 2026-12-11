@@ -1,0 +1,20 @@
+{
+  "schema": "pr158.lua-warm-catalog-legacy-review.v1",
+  "created_utc": "2026-12-11T13:02:57.567806+00:00",
+  "checks": {
+    "all_384_original_cells_reanalyzed": true,
+    "all_original_panels_valid": true,
+    "every_panel_cell_contract_histogram_derived_metric_pair_statistic_and_gate_unchanged": true,
+    "every_original_attribution_result_unchanged": true,
+    "new_legacy_label_is_only_as_is": true
+  },
+  "passed": true,
+  "original_archive_sha256": "2cb519eb86a9c3755734377e09b71ca498aa51f69ba7e90166a3b4b7871091a9",
+  "previous_summary_sha256": "e364f972bd076f211c6b063cdd4b1b648929d2e899410a1cb292604cd236bc99",
+  "review_script_sha256": "139a9b244def4fd789f0164ed00dff11ff4588ad57e3f257cc7eaa41f93f965a",
+  "analyzer_sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a",
+  "observed_cells": 384,
+  "aa_passed": 15,
+  "aa_cases": 16,
+  "scope": "immutable ZIP reads only; no product build, request or benchmark; only added catalog_state=as-is labels are removed for equality"
+}
