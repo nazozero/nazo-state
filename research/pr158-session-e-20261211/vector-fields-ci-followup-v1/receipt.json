@@ -1,0 +1,30 @@
+{
+  "original_commit": "691a6d3d994041728e4b0f8ba3968b62448ce457",
+  "run": 48762519406,
+  "correctness_job": 149905808622,
+  "conclusion": "failure",
+  "failure_kind": "Clippy fixed-chunk array recommendation in newly added test",
+  "full_log_sha256": "ca20ae7a6f22610fe6b425a7532f99c1e8f14842b21c523457666c297b38f8f6",
+  "full_log_bytes": 129481,
+  "excerpt_ansi_stripped": [
+    "2026-12-11T10:20:17.9533009Z error: using `chunks_exact` with a constant chunk size",
+    "2026-12-11T10:20:17.9548166Z    --> src/native/search/vector_fields_tests.rs:133:30",
+    "2026-12-11T10:20:17.9549292Z     |",
+    "2026-12-11T10:20:17.9550352Z 133 | ...                   .chunks_exact(2)",
+    "2026-12-11T10:20:17.9570107Z     |                        ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0.iter()`",
+    "2026-12-11T10:20:17.9571320Z     |",
+    "2026-12-11T10:20:17.9582712Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks",
+    "2026-12-11T10:20:17.9598869Z     = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`",
+    "2026-12-11T10:20:17.9632764Z     = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`",
+    "2026-12-11T10:20:17.9650281Z ",
+    "2026-12-11T10:20:18.6005334Z error: could not compile `nazo-state` (lib test) due to 1 previous error",
+    "2026-12-11T10:20:18.6007039Z warning: build failed, waiting for other jobs to finish...",
+    "2026-12-11T10:20:21.8993031Z ##[error]Process completed with exit code 101.",
+    "2026-12-11T10:20:21.9158937Z ##[group]Run actions/upload-artifact@v4",
+    "2026-12-11T10:20:21.9159285Z with:",
+    "2026-12-11T10:20:21.9159521Z   name: dependencies-48762519406-1"
+  ],
+  "fix": "Use as_chunks::<2>().0.iter() in the independent JSON coordinate fixture; no production code, inputs, expectations or assertions changed.",
+  "new_test_source_sha256": "6432bc441df53ab4316163745102621e749894bd4797711bbe9803b676de5377",
+  "scope": "No functional test or performance acceptance yet"
+}

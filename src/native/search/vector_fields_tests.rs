@@ -130,7 +130,9 @@ fn write_document(
                 let value = match field.kind {
                     FieldKind::Vector(_) => Value::Array(
                         coordinates(i, shift, schema.source)
-                            .chunks_exact(2)
+                            .as_chunks::<2>()
+                            .0
+                            .iter()
                             .map(|row| Value::Array(row.iter().copied().map(Value::from).collect()))
                             .collect(),
                     ),

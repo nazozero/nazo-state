@@ -101,3 +101,14 @@ Clippy assertions_on_constants counterexample on another candidate. The earlier
 source/patch hashes are retained under before-constant-assert-adjustment. New
 types and byte literals were statically reviewed for routine lints; Clippy itself
 was not run here.
+
+## Actual first CI and test-only follow-up
+
+The first published source 691a6d3d994041728e4b0f8ba3968b62448ce457 ran
+workflow 48762519406. Correctness stopped at Clippy
+`chunks_exact_to_as_chunks` in the new JSON fixture, before tests executed.
+The follow-up uses `as_chunks::<2>().0.iter()` with the same coordinates,
+expected values and assertions. No production code changes. The original log
+hash/excerpt and new test source hash are retained in
+`../vector-fields-ci-followup-v1/receipt.json`; earlier v2 source manifests
+continue to identify their original pre-follow-up versions.

@@ -7161,6 +7161,10 @@
       "bytes": 35710,
       "sha256": "24b85cf27e46ae148c69150f909124a43a977828b0d5edad82ab219779bd8f30"
     },
+    "research/pr158-session-e-20261211/vector-fields-ci-followup-v1/receipt.json": {
+      "bytes": 2107,
+      "sha256": "8f66c3080a14735dec627468881eca4fa3691c73f006390f6f7afd86dd39ad53"
+    },
     "research/pr158-session-e-20261211/vector-fields-layout-v1/compile.stderr": {
       "bytes": 458,
       "sha256": "80e0decf53f850ffe869e41b3a39372ad94170e7e30d54660331f9246ae8f4a6"
@@ -7210,8 +7214,8 @@
       "sha256": "428a969d8a65c2c582e5de6f3e229ce1f7477688bb5c3c1a4912311645ac0781"
     },
     "research/pr158-session-e-20261211/vector-fields-v2/README.md": {
-      "bytes": 6073,
-      "sha256": "47825bc9e8916b8c27e85b7fa2c80f5426d39a54a0f501e22bf0cb79de8de72f"
+      "bytes": 6659,
+      "sha256": "7d7a5359251b67849cdde0a743a25a0110ea45e3929f4787da95e5ba2a9c9ab5"
     },
     "research/pr158-session-e-20261211/vector-fields-v2/before-constant-assert-adjustment/production-and-tests.patch": {
       "bytes": 26392,
@@ -8706,8 +8710,8 @@
       "sha256": "5cf0028a40c94704aec332aa7f90c154c070bcb03de8e229bc432c2f86e3a5fd"
     },
     "src/native/search/vector_fields_tests.rs": {
-      "bytes": 18478,
-      "sha256": "c7a9649ffbd25dee7824e756b3899f9dcc34a8791076ce299e8ddb7beba5b3e1"
+      "bytes": 18546,
+      "sha256": "6432bc441df53ab4316163745102621e749894bd4797711bbe9803b676de5377"
     },
     "src/native/search/vector_score_tests.rs": {
       "bytes": 5646,
