@@ -1,0 +1,26 @@
+{
+  "source": "Session E CI experiment protocol, read for the fixed A/A validity gate only; no large harness copied",
+  "files": [
+    {
+      "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/ci_study.py",
+      "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
+    },
+    {
+      "path": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211/README-ci.md",
+      "sha256": "54c7433452f159ddf088529e78fb32250c0bd3f5d494a3bb0414214b9569a02c"
+    }
+  ],
+  "protocol": {
+    "aa_pairs": 2,
+    "ab_pairs": 4,
+    "statistic": "per-case median of paired A2/A1 ratios",
+    "inclusive_bounds": {
+      "commands_per_second": [0.95, 1.05],
+      "cpu_ns_per_command": [0.95, 1.05],
+      "p99_us": [0.85, 1.15]
+    },
+    "missing_zero_nonfinite": "fail",
+    "boundary": "all A/A cells complete; evaluate and retain gate before starting any A/B fixture",
+    "failure": "stop A/B; preserve evidence; no automatic retries, threshold adjustments, trimming or A/A bias subtraction"
+  }
+}

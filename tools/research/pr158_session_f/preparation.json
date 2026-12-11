@@ -1,0 +1,78 @@
+{
+  "prepared_utc_clock_tool": "2026-12-11 10:29:01 UTC",
+  "measured_base": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "state": "Prepared only; no cargo/rustc/server/workflow execution, commit or push by the child agent",
+  "static_checks": {
+    "scope": "Static parsing, patch applicability and source isolation only; no cargo/rustc/server/workflow execution",
+    "shared_runner_bytes_match": true,
+    "python_ast_and_whitespace": "passed",
+    "workflow_yaml": "passed",
+    "git_checks": [
+      {
+        "command": [
+          "git",
+          "apply",
+          "--check",
+          "tools/research/pr158_session_f/cluster-health.patch"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "git",
+          "diff",
+          "--exit-code",
+          "--",
+          "src",
+          "crates",
+          "Cargo.toml",
+          "Cargo.lock"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "unit_receipts": {
+      "static-checks": {
+        "path": "/workspace/scratch/7762e8fd4970/validation/cluster-perf-receipts/static-checks.json",
+        "sha256": "c3c8331c61b519d25e26aa4cba54e06ee126e0a35cb067b7bfa058894a185cde",
+        "tests_run": 25,
+        "failures": 0,
+        "errors": 0
+      },
+      "ci-layout-static-checks": {
+        "path": "/workspace/scratch/7762e8fd4970/validation/cluster-perf-receipts/ci-layout-static-checks.json",
+        "sha256": "9ee4dd0d91e422a62570ebcd900a0be5a63ce1214af3d46687563d505ec8f8cc",
+        "tests_run": 25,
+        "failures": 0,
+        "errors": 0
+      }
+    }
+  },
+  "files": {
+    "tools/research/pr158_session_f/README.md": "2d4ec6cda6f57e7f94aa8c908524b39e1a496faf364e22781a98c581b1068955",
+    "tools/research/pr158_session_f/build-origin.json": "0c7b82aa9f67f17f10ea2e3e6d9d5d56458134d8271d98b2e228ab3b2947654e",
+    "tools/research/pr158_session_f/build_full.py": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd",
+    "tools/research/pr158_session_f/cluster-health.patch": "f6ac9919fcdaab12930b46fff70fd769ad1781c51de9f1e89cea3461af9978ee",
+    "tools/research/pr158_session_f/cluster_perf.py": "03f96767df211990b077f1997b72fd497fd0153d6e7b7a64d98ffe708dd47316",
+    "tools/research/pr158_session_f/cluster_perf_receipts.py": "a3c011286c6c10cad049814d0e78a8e7e467c8c96906c5d0e5de167d58ef29e8",
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": "62c8c48f24c4270ae129a0c263527e6df28d93b74178ec655d59d2a8ff925d86",
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": "dd2fd758f585316b40c343318b9844ca412daa6c88832b2b91d61256d2aaa136",
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": "6b3cff742e4a6ff3129fac6a7c14695744a9dd1d267d96d50ac6065ae4c1527e",
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_with_five_primaries.log": "acecbb861f113531d13238889a2373463fd36b0cd4d22060f5a9cc0174c65558",
+    "tools/research/pr158_session_f/prior-correctness/candidate/original-results.json": "0a9d842f38ebac83d612364acdac8f1a8cb0155b8bbcbb4eb4350740e1a4d723",
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": "c1537625dac79142e2e347e92f1f50ad514f2933a48a8eef17a07bf3a3d7a198",
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": "1971e8b0371da3618b64fa9dec9072eb2e35c5ce101d4dabe352db2dadf239a8",
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": "951c5ac22e253f19505517602ee4cf55f0551e77ce350ab1b1596c5266584ad5",
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_with_five_primaries.log": "16802f5bd08c56493822acd04359bdf0eaed64d9381cd282e48586db5c4189ea",
+    "tools/research/pr158_session_f/prior-correctness/parent/original-results.json": "08edf3c56316ff7fb3501328b52340af4998e729c3abf384080e5fee7c5b95ab",
+    "tools/research/pr158_session_f/prior-correctness.json": "5ff72caecc48a70c7b925322e5b1f018b741d96c388a158f391e60121346eaa2",
+    "tools/research/pr158_session_f/protocol-origin.json": "9a76d9257a2ecf97749fd0e5fd44e1a07615a05ca95817ebeed8961ef9b51cc6",
+    "tools/research/pr158_session_f/run_health_ci.py": "158d950361e5c89aa0bf871a24b3777ae79d737020add3448ccef8abed89ceec",
+    "tools/research/pr158_session_f/static_checks.py": "8dcfd85bde8647f2a3bee9c8c2e84e94d63556b456b59f810d784d1a4e3b4dab",
+    ".github/workflows/pr158-session-f-health.yml": "06fe5c2c0c387bafaa24c8d5a507ef54b9a6ca99260999b497d09f70dd0c408c"
+  }
+}

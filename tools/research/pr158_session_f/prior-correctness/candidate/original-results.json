@@ -1,0 +1,399 @@
+{
+  "variant": "candidate",
+  "started_utc": "2026-12-11 09:41:04 UTC",
+  "binary": "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+  "binary_sha256": "882495e404d769a2d982206c6189e6b423df9fe42d4657faad9abea3e854c27f",
+  "groups": [
+    "cluster-save",
+    "sentinel-timeout",
+    "primary-owner",
+    "role-admission",
+    "cluster-health"
+  ],
+  "results": [
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.03916388299967366,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_prepare_failure_fences_routing.log",
+      "output_sha256": "50f72a588d49f102a0c98ddc565d72e3a9a792372d52e86560278d0ce19a4ccd"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0723367419996066,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_rename_failure_fences_routing.log",
+      "output_sha256": "fb9b2bba903e42eab8f72a1b6995874beb89bf57f02276197563a5282a5a4536"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.09970767599997998,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__private_configuration_prepare_failure_preserves_live_routing.log",
+      "output_sha256": "082036a09f3b4b287cfc24257fb0d58d95147c7cbbcbc75e437230149d2da02a"
+    },
+    {
+      "group": "cluster-save",
+      "test": "cluster::pending_tests::shared_configuration_save_publishes_before_success",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::pending_tests::shared_configuration_save_publishes_before_success",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.04244660800031852,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__pending_tests__shared_configuration_save_publishes_before_success.log",
+      "output_sha256": "602427b22d18c014c0fb98796c9bbb73105214c2c16a9c48b00644172f4b45e5"
+    },
+    {
+      "group": "sentinel-timeout",
+      "test": "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.011799503000020195,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "sentinel__monitor__timeout_tests__promoted_timeout_keeps_committed_topology_and_reopen_agreement.log",
+      "output_sha256": "2a932b484e3599453d7a789b986e119ddc3c6b8eecfdc502a60a7f74d4c11934"
+    },
+    {
+      "group": "sentinel-timeout",
+      "test": "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.008103460000256746,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "sentinel__monitor__timeout_tests__promoted_timeout_save_failure_preserves_durable_recovery_target.log",
+      "output_sha256": "a78d79c1e2a429d63f053411e2f4628a1f7cef561f55388b3bcd47cb15c389a8"
+    },
+    {
+      "group": "sentinel-timeout",
+      "test": "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.007285836999926687,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "sentinel__monitor__timeout_tests__unpromoted_timeout_aborts_without_publishing_candidate.log",
+      "output_sha256": "03f1a86143afa7602845d8abca6739ab30afedd7509e59310bdb6b6d2efdb475"
+    },
+    {
+      "group": "sentinel-timeout",
+      "test": "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.007608943999912299,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "sentinel__monitor__timeout_tests__promoted_reconfiguration_completes_before_timeout.log",
+      "output_sha256": "79ad31ebd55abf6fc0c7b2f33aa3c6e518abe44e88c6c4ad9be6714ed64078d2"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.004070868999860977,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__normal_worker_exit_releases_registration_ack_and_client.log",
+      "output_sha256": "450b72750f04cb5f1470d375f4fc93b76d7c96a9cff724ead515b2464905a190"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0029103179999765416,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__spawn_failure_releases_registration_ack_and_client.log",
+      "output_sha256": "07fecee94eff172de050c0022c3225acea9e0a159222b5ca1f9364932b0c1795"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::worker_unwind_releases_registration_ack_and_client",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::primary::tests::worker_unwind_releases_registration_ack_and_client",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0035454460003165877,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__worker_unwind_releases_registration_ack_and_client.log",
+      "output_sha256": "0200132b06460b807f564ff32cdc20656250f35b3500e86d212f9613470d31a7"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.005927919999976439,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered.log",
+      "output_sha256": "74a8452c258cee46871efb2b3649e8a21758c6fc582f48f7b660dd9703075f32"
+    },
+    {
+      "group": "primary-owner",
+      "test": "replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.008862924999903043,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__primary__tests__partial_rdb_only_stays_registered_until_its_transport_exits.log",
+      "output_sha256": "20b4318beebdd129ed9cc49d6bc8bfeb9c701d5e646698e0069911577eab2f5e"
+    },
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0075222180003038375,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__direct_role_changes_wait_for_an_admitted_write_to_publish.log",
+      "output_sha256": "87652e00c99fa86b59b1c80da400cfb8aa6893b379d03b1bf9e4c3a2becae30f"
+    },
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.014504803000363609,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__exec_role_changes_wait_for_an_admitted_write_to_publish.log",
+      "output_sha256": "17710d8fedc3ff58401a3eac8b656c65376accd4a71d2627a8552b56825eac57"
+    },
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.016017575000205397,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__ordinary_reads_keep_nonexclusive_replication_admission.log",
+      "output_sha256": "4df12174a26e876c0a91a192fc5a7ec8b151a0c4180ab0af854d6ee648e1d510"
+    },
+    {
+      "group": "cluster-health",
+      "test": "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.918186316000174,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log",
+      "output_sha256": "dd2fd758f585316b40c343318b9844ca412daa6c88832b2b91d61256d2aaa136"
+    },
+    {
+      "group": "cluster-health",
+      "test": "cluster::health_tests::health_matches_reference_with_five_primaries",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::health_tests::health_matches_reference_with_five_primaries",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.7787346040004195,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__health_tests__health_matches_reference_with_five_primaries.log",
+      "output_sha256": "acecbb861f113531d13238889a2373463fd36b0cd4d22060f5a9cc0174c65558"
+    },
+    {
+      "group": "cluster-health",
+      "test": "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.012325185999998212,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log",
+      "output_sha256": "62c8c48f24c4270ae129a0c263527e6df28d93b74178ec655d59d2a8ff925d86"
+    },
+    {
+      "group": "cluster-health",
+      "test": "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.11021620199971949,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log",
+      "output_sha256": "6b3cff742e4a6ff3129fac6a7c14695744a9dd1d267d96d50ac6065ae4c1527e"
+    }
+  ],
+  "complete": true,
+  "passed": 20,
+  "failed": 0,
+  "all_match_expected": true
+}

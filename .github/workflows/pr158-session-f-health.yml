@@ -1,0 +1,61 @@
+name: Session F paired Cluster health experiment
+
+on:
+  push:
+    branches: [research/pr158-session-f-cluster-health-20261211]
+    paths:
+      - 'tools/research/pr158_session_f/*.py'
+      - 'tools/research/pr158_session_f/*.patch'
+      - 'tools/research/pr158_session_f/build-origin.json'
+      - 'tools/research/pr158_session_f/protocol-origin.json'
+      - '.github/workflows/pr158-session-f-health.yml'
+  workflow_dispatch:
+    inputs:
+      clients:
+        description: 'Client counts; all runs explicitly record constrained-runner CPU sharing'
+        type: choice
+        options: ['1,4', '1,2', '1']
+        default: '1,4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-cluster-health
+  cancel-in-progress: false
+
+jobs:
+  serial-pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      F_CLIENTS: ${{ inputs.clients || '1,4' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build and measure serially on one runner
+        timeout-minutes: 52
+        run: |
+          python3 -B tools/research/pr158_session_f/run_health_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --work-root "$RUNNER_TEMP/pr158-f-health-work" \
+            --output "$RUNNER_TEMP/pr158-f-health-results" \
+            --clients "$F_CLIENTS" \
+            --total-timeout 3000 --build-timeout 1200 --measurement-timeout 900
+      - name: Retain original manifests, logs, hashes and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-health-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-f-health-results
+            !${{ runner.temp }}/pr158-f-health-results/builds/**/deps/**
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 3

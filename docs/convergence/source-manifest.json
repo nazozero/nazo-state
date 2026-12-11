@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-session-f-health.yml": {
+      "bytes": 2042,
+      "sha256": "06fe5c2c0c387bafaa24c8d5a507ef54b9a6ca99260999b497d09f70dd0c408c"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9656,6 +9660,90 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_f/README.md": {
+      "bytes": 8269,
+      "sha256": "2d4ec6cda6f57e7f94aa8c908524b39e1a496faf364e22781a98c581b1068955"
+    },
+    "tools/research/pr158_session_f/build-origin.json": {
+      "bytes": 429,
+      "sha256": "0c7b82aa9f67f17f10ea2e3e6d9d5d56458134d8271d98b2e228ab3b2947654e"
+    },
+    "tools/research/pr158_session_f/build_full.py": {
+      "bytes": 13293,
+      "sha256": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd"
+    },
+    "tools/research/pr158_session_f/cluster-health.patch": {
+      "bytes": 1683,
+      "sha256": "f6ac9919fcdaab12930b46fff70fd769ad1781c51de9f1e89cea3461af9978ee"
+    },
+    "tools/research/pr158_session_f/cluster_perf.py": {
+      "bytes": 49556,
+      "sha256": "03f96767df211990b077f1997b72fd497fd0153d6e7b7a64d98ffe708dd47316"
+    },
+    "tools/research/pr158_session_f/cluster_perf_receipts.py": {
+      "bytes": 18450,
+      "sha256": "a3c011286c6c10cad049814d0e78a8e7e467c8c96906c5d0e5de167d58ef29e8"
+    },
+    "tools/research/pr158_session_f/preparation.json": {
+      "bytes": 5075,
+      "sha256": "622d91221d9f2b957dd05d0ba1fac2dcfbb5bee2269b7b9f0bd89a401303ad29"
+    },
+    "tools/research/pr158_session_f/prior-correctness.json": {
+      "bytes": 7869,
+      "sha256": "5ff72caecc48a70c7b925322e5b1f018b741d96c388a158f391e60121346eaa2"
+    },
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": {
+      "bytes": 214,
+      "sha256": "62c8c48f24c4270ae129a0c263527e6df28d93b74178ec655d59d2a8ff925d86"
+    },
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": {
+      "bytes": 209,
+      "sha256": "dd2fd758f585316b40c343318b9844ca412daa6c88832b2b91d61256d2aaa136"
+    },
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": {
+      "bytes": 207,
+      "sha256": "6b3cff742e4a6ff3129fac6a7c14695744a9dd1d267d96d50ac6065ae4c1527e"
+    },
+    "tools/research/pr158_session_f/prior-correctness/candidate/cluster__health_tests__health_matches_reference_with_five_primaries.log": {
+      "bytes": 194,
+      "sha256": "acecbb861f113531d13238889a2373463fd36b0cd4d22060f5a9cc0174c65558"
+    },
+    "tools/research/pr158_session_f/prior-correctness/candidate/original-results.json": {
+      "bytes": 15916,
+      "sha256": "0a9d842f38ebac83d612364acdac8f1a8cb0155b8bbcbb4eb4350740e1a4d723"
+    },
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": {
+      "bytes": 214,
+      "sha256": "c1537625dac79142e2e347e92f1f50ad514f2933a48a8eef17a07bf3a3d7a198"
+    },
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": {
+      "bytes": 209,
+      "sha256": "1971e8b0371da3618b64fa9dec9072eb2e35c5ce101d4dabe352db2dadf239a8"
+    },
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": {
+      "bytes": 207,
+      "sha256": "951c5ac22e253f19505517602ee4cf55f0551e77ce350ab1b1596c5266584ad5"
+    },
+    "tools/research/pr158_session_f/prior-correctness/parent/cluster__health_tests__health_matches_reference_with_five_primaries.log": {
+      "bytes": 194,
+      "sha256": "16802f5bd08c56493822acd04359bdf0eaed64d9381cd282e48586db5c4189ea"
+    },
+    "tools/research/pr158_session_f/prior-correctness/parent/original-results.json": {
+      "bytes": 3395,
+      "sha256": "08edf3c56316ff7fb3501328b52340af4998e729c3abf384080e5fee7c5b95ab"
+    },
+    "tools/research/pr158_session_f/protocol-origin.json": {
+      "bytes": 1072,
+      "sha256": "9a76d9257a2ecf97749fd0e5fd44e1a07615a05ca95817ebeed8961ef9b51cc6"
+    },
+    "tools/research/pr158_session_f/run_health_ci.py": {
+      "bytes": 21105,
+      "sha256": "158d950361e5c89aa0bf871a24b3777ae79d737020add3448ccef8abed89ceec"
+    },
+    "tools/research/pr158_session_f/static_checks.py": {
+      "bytes": 25198,
+      "sha256": "8dcfd85bde8647f2a3bee9c8c2e84e94d63556b456b59f810d784d1a4e3b4dab"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

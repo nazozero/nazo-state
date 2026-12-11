@@ -1,0 +1,177 @@
+{
+  "scope": "Inherited health common-oracle results from earlier local parent/candidate libtest binaries. Not tests of the new CI performance ELF bytes.",
+  "artifacts": [
+    {
+      "role": "parent",
+      "original_receipt": "/workspace/scratch/7762e8fd4970/validation/parent-health/results.json",
+      "retained_receipt": "prior-correctness/parent/original-results.json",
+      "receipt_sha256": "08edf3c56316ff7fb3501328b52340af4998e729c3abf384080e5fee7c5b95ab",
+      "binary": "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+      "binary_sha256": "7923f60224f1568721d9857ea55e72684f7b74da5b3a6e2d79a769d730365c6c",
+      "health_tests": [
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+            "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 1.3063924230000339,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log",
+          "output_sha256": "1971e8b0371da3618b64fa9dec9072eb2e35c5ce101d4dabe352db2dadf239a8"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_with_five_primaries",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+            "cluster::health_tests::health_matches_reference_with_five_primaries",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 1.0162295410000297,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_with_five_primaries.log",
+          "output_sha256": "16802f5bd08c56493822acd04359bdf0eaed64d9381cd282e48586db5c4189ea"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+            "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.014002262999838422,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log",
+          "output_sha256": "c1537625dac79142e2e347e92f1f50ad514f2933a48a8eef17a07bf3a3d7a198"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/parent-libtest",
+            "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.1353677870001775,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log",
+          "output_sha256": "951c5ac22e253f19505517602ee4cf55f0551e77ce350ab1b1596c5266584ad5"
+        }
+      ]
+    },
+    {
+      "role": "candidate",
+      "original_receipt": "/workspace/scratch/7762e8fd4970/validation/candidate-oracles/results.json",
+      "retained_receipt": "prior-correctness/candidate/original-results.json",
+      "receipt_sha256": "0a9d842f38ebac83d612364acdac8f1a8cb0155b8bbcbb4eb4350740e1a4d723",
+      "binary": "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+      "binary_sha256": "882495e404d769a2d982206c6189e6b423df9fe42d4657faad9abea3e854c27f",
+      "health_tests": [
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+            "cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.918186316000174,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log",
+          "output_sha256": "dd2fd758f585316b40c343318b9844ca412daa6c88832b2b91d61256d2aaa136"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_with_five_primaries",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+            "cluster::health_tests::health_matches_reference_with_five_primaries",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.7787346040004195,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_with_five_primaries.log",
+          "output_sha256": "acecbb861f113531d13238889a2373463fd36b0cd4d22060f5a9cc0174c65558"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+            "cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.012325185999998212,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log",
+          "output_sha256": "62c8c48f24c4270ae129a0c263527e6df28d93b74178ec655d59d2a8ff925d86"
+        },
+        {
+          "group": "cluster-health",
+          "test": "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+          "command": [
+            "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+            "cluster::health_tests::health_matches_reference_during_slot_and_role_transitions",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "seconds": 0.11021620199971949,
+          "passed": true,
+          "expected_passed": true,
+          "matches_expected": true,
+          "output": "cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log",
+          "output_sha256": "6b3cff742e4a6ff3129fac6a7c14695744a9dd1d267d96d50ac6065ae4c1527e"
+        }
+      ]
+    }
+  ]
+}
