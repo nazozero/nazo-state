@@ -141,3 +141,19 @@ same upstream and a live source, and still fails the designated assertion only
 after complete cleanup. Revoked workers are awaited by their exit event, with a
 failure deadline but no sleep or timing-based ordering. The original two exact
 test names, wire chains, cleanup obligations and parent predictions are retained.
+
+## Terminal cancellation after an earlier panic
+
+The cold leaf recovers poisoned apply/state guards only to advance epoch and
+remove/close the old transport. It does not clear either poison bit; normal
+business locks retain their existing behavior. This avoids a second panic when
+an owner uses the cancellation leaf on an unwind/error exit, without claiming
+that partially updated replication state is safe to resume.
+
+Candidate-only control
+`replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning`
+deliberately poisons both locks on an isolated thread, then verifies cancellation,
+unchanged role/resume metadata, both poison bits still set, the old client marked
+closed and actual TCP peer EOF. This is a synthetic poisoned-lock control with
+real owned sockets, separate from the real-runtime common counterexample. It is
+registered but has not been executed locally.
