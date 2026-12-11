@@ -405,7 +405,11 @@ impl ByteStore {
         if entries.windows(2).any(|w| w[0].key == w[1].key) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
         }
-        let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
+        let mut tables: Vec<_> = self
+            .shards
+            .iter()
+            .map(|s| s.table.write(&self.totals))
+            .collect();
         let mut obsolete = Vec::new();
         for table in &tables {
             table.visit_rows(|(key, _, _, _)| {
@@ -470,8 +474,18 @@ impl ByteStore {
     }
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
-    pub(crate) fn write_table(&self, id: usize) -> &super::TableLock {
-        &self.shards[id].table
+    pub(crate) fn write_table(&self, id: usize) -> super::TableWrite<'_> {
+        self.shards[id].table.write(&self.totals)
+    }
+
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    pub(crate) fn try_write_table(&self, id: usize) -> Option<super::TableWrite<'_>> {
+        self.shards[id].table.try_write(&self.totals)
+    }
+
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    pub(crate) fn table_is_locked_exclusive(&self, id: usize) -> bool {
+        self.shards[id].table.is_locked_exclusive()
     }
 
     pub fn prepare_read<'a>(&'a self, key: &'a [u8]) -> BytePreparedRead<'a> {
@@ -598,8 +612,8 @@ impl ByteStore {
         }
         let [a, b] = routes.map(|r| r.1);
         let low_id = a.min(b);
-        let mut low = self.shards[low_id].table.write();
-        let mut high = (a != b).then(|| self.shards[a.max(b)].table.write());
+        let mut low = self.shards[low_id].table.write(&self.totals);
+        let mut high = (a != b).then(|| self.shards[a.max(b)].table.write(&self.totals));
         let mut now = None;
         let rows = std::array::from_fn::<_, 2, _>(|i| {
             let (hash, shard) = routes[i];
@@ -846,7 +860,7 @@ impl ByteStore {
         let mut pending = None;
         if let [key] = keys {
             let route = self.write_route(key);
-            let mut table = self.shards[route.1].table.write();
+            let mut table = self.shards[route.1].table.write(&self.totals);
             let (bucket, entry) = table.locate(route.0, key, Instant::now).unzip();
             let expired = u64::from(bucket.is_some() && entry.flatten().is_none());
             let protected = entry.flatten().is_some_and(|row| row.no_evict);
@@ -886,7 +900,7 @@ impl ByteStore {
         let mut positions = SmallVec::<[usize; 4]>::from_elem(0, keys.len());
         for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
             let pos = locks.len();
-            locks.push(self.shards[routes[group[0]].1].table.write());
+            locks.push(self.shards[routes[group[0]].1].table.write(&self.totals));
             for &i in group {
                 positions[i] = pos;
             }
@@ -968,7 +982,7 @@ impl ByteStore {
     ) -> io::Result<Option<Vec<u8>>> {
         let (h, shard) = self.write_route(key);
         let s = &self.shards[shard];
-        let mut table = s.table.write();
+        let mut table = s.table.write(&self.totals);
         let located = table.locate(h, key, Instant::now);
         let live = located.is_some_and(|(_, e)| e.is_some());
         let no_evict = located.and_then(|(_, e)| e).is_some_and(|row| row.no_evict);

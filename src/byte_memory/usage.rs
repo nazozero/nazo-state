@@ -3,10 +3,7 @@ use super::Table;
 use parking_lot::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
 use std::{
     ops::{Deref, DerefMut},
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -68,13 +65,11 @@ impl Totals {
 
 pub(crate) struct TableLock {
     inner: RwLock<Table>,
-    totals: Arc<Totals>,
 }
 impl TableLock {
-    pub(super) fn new(totals: Arc<Totals>) -> Self {
+    pub(super) fn new() -> Self {
         Self {
             inner: RwLock::new(Table::default()),
-            totals,
         }
     }
     pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
@@ -94,30 +89,30 @@ impl TableLock {
     pub(crate) fn is_locked_exclusive(&self) -> bool {
         self.inner.is_locked_exclusive()
     }
-    pub(crate) fn write(&self) -> TableWrite<'_> {
+    pub(super) fn write<'a>(&'a self, totals: &'a Totals) -> TableWrite<'a> {
         let guard = self.inner.write();
         let before = guard.memory_usage();
         TableWrite {
             guard,
-            totals: &self.totals,
+            totals,
             before,
         }
     }
-    pub(crate) fn try_write(&self) -> Option<TableWrite<'_>> {
+    pub(super) fn try_write<'a>(&'a self, totals: &'a Totals) -> Option<TableWrite<'a>> {
         let guard = self.inner.try_write()?;
         let before = guard.memory_usage();
         Some(TableWrite {
             guard,
-            totals: &self.totals,
+            totals,
             before,
         })
     }
-    pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
+    pub(super) fn get_mut<'a>(&'a mut self, totals: &'a Totals) -> TableEdit<'a> {
         let table = self.inner.get_mut();
         let before = table.memory_usage();
         TableEdit {
             table,
-            totals: &self.totals,
+            totals,
             before,
         }
     }

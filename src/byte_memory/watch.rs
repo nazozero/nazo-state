@@ -237,7 +237,7 @@ impl ByteStore {
     #[doc(hidden)]
     pub fn observe_keys(&self, observer: &Arc<KeyObserver>) {
         for shard in &self.shards {
-            shard.table.write().watches.observe(observer);
+            shard.table.write(&self.totals).watches.observe(observer);
         }
     }
 
@@ -250,7 +250,7 @@ impl ByteStore {
         let mut positions = vec![0; keys.len()];
         for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
             let position = locks.len();
-            locks.push(self.shards[routes[group[0]].1].table.write());
+            locks.push(self.shards[routes[group[0]].1].table.write(&self.totals));
             for &i in group {
                 positions[i] = position;
             }

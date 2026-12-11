@@ -195,7 +195,11 @@ impl ByteStore {
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
-        let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
+        let mut tables: Vec<_> = self
+            .shards
+            .iter()
+            .map(|s| s.table.write(&self.totals))
+            .collect();
         let views: Vec<_> = tables.iter().map(|table| &**table).collect();
         let read = Locked {
             store: self,

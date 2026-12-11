@@ -146,7 +146,7 @@ impl ByteStore {
         if previous.len() != self.shards.len() {
             for shard in &self.shards {
                 if shard.table.read().watches.index_epoch() == 0 {
-                    shard.table.write().watches.track_index();
+                    shard.table.write(&self.totals).watches.track_index();
                 }
             }
         }

@@ -25,7 +25,7 @@ impl ByteStore {
         let mut result = None;
         let mut retired = None;
         let route = self.write_route(key);
-        let mut table = self.shards[route.1].table.write();
+        let mut table = self.shards[route.1].table.write(&self.totals);
         let located = table.locate(route.0, key, Instant::now);
         let bucket = located.map(|(bucket, _)| bucket);
         let entry = located.and_then(|(_, entry)| entry);

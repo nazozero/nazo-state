@@ -34,7 +34,7 @@ impl ByteStore {
         at: Option<Instant>,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> R {
-        let mut table = self.shards[self.shard_id(hash)].table.write();
+        let mut table = self.shards[self.shard_id(hash)].table.write(&self.totals);
         let at = at.unwrap_or_else(Instant::now);
         let located = table.locate(hash, key, clock::fixed(&at));
         let mut retired = None;
@@ -225,7 +225,7 @@ impl ByteStore {
         let mut positions = vec![0; keys.len()];
         for group in routes.chunk_by(|a, b| a.0 == b.0) {
             let position = guards.len();
-            guards.push(self.shards[group[0].0].table.write());
+            guards.push(self.shards[group[0].0].table.write(&self.totals));
             for row in group {
                 positions[row.1] = position;
             }

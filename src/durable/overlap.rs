@@ -139,7 +139,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         mut frame: Vec<u8>,
     ) -> io::Result<()> {
         let (hash, id) = self.inner.write_route(key);
-        let native = self.inner.write_table(id);
+        let native = &self.inner;
         let slot = &self.put_lanes[id];
         let direct = if slot
             .get()
@@ -147,7 +147,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         {
             None
         } else {
-            native.try_write()
+            native.try_write_table(id)
         };
         if direct.is_none()
             && let Some(_slot) = original.try_group_slot()
@@ -159,7 +159,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .map(drop);
         }
         // A full coordinator never delays admission to an unrelated shard.
-        let mut table = direct.unwrap_or_else(|| native.write());
+        let mut table = direct.unwrap_or_else(|| native.write_table(id));
         #[cfg(feature = "search")]
         if self.search_cache().matches(key) {
             drop(table);
@@ -188,15 +188,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         let (hash, id) = self.inner.write_route(&key);
         let lane = self.put_lanes[id].get_or_init(|| Box::new(Lane::new()));
-        let native = self.inner.write_table(id);
+        let native = &self.inner;
         let direct = if lane.slow.load(Ordering::Acquire) {
             None
         } else {
-            native.try_write().or_else(|| {
+            native.try_write_table(id).or_else(|| {
                 // Distinct keys waiting for one shard cannot share this writer's flush.
                 // Readers do not publish a writer hint; preserve concurrent preparation there.
-                (native.is_locked_exclusive() && lane.writer_hint.load(Ordering::Relaxed) != hash)
-                    .then(|| native.write())
+                (native.table_is_locked_exclusive(id)
+                    && lane.writer_hint.load(Ordering::Relaxed) != hash)
+                    .then(|| native.write_table(id))
             })
         };
         let Some(mut table) = direct else {
@@ -259,7 +260,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         (hash, id): (u64, usize),
         prepare: impl FnOnce() -> io::Result<Put>,
     ) -> io::Result<Option<Vec<u8>>> {
-        let native = self.inner.write_table(id);
+        let native = &self.inner;
         let lane = preparing.lane;
         let put = prepare()?;
         let reply = Arc::new(Mutex::new(None));
@@ -287,7 +288,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 q.reserved += 1;
                 drop(q);
                 let _lead = Lead(lane);
-                let table = native.write();
+                let table = native.write_table(id);
                 if matches!(self.journal, Committer::Parallel(_)) {
                     lane.writer_hint.store(hash, Ordering::Relaxed);
                 }

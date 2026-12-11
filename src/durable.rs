@@ -2224,7 +2224,7 @@ mod tests {
             fn drop(&mut self) {
                 let (_, id) = self.0.write_route(b"existing");
                 assert!(
-                    self.0.write_table(id).try_write().is_some(),
+                    self.0.try_write_table(id).is_some(),
                     "rejected user output was destroyed under the shard guard"
                 );
             }

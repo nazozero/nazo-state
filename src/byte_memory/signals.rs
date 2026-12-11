@@ -70,10 +70,18 @@ impl Signals {
 impl super::ByteStore {
     pub(crate) fn change_signal(&self, key: Arc<[u8]>) -> Arc<ChangeSignal> {
         let (_, shard) = self.write_route(&key);
-        self.shards[shard].table.write().signals.register(key)
+        self.shards[shard]
+            .table
+            .write(&self.totals)
+            .signals
+            .register(key)
     }
     pub(crate) fn forget_signal(&self, key: &[u8], signal: &Arc<ChangeSignal>) {
         let (_, shard) = self.write_route(key);
-        self.shards[shard].table.write().signals.forget(key, signal);
+        self.shards[shard]
+            .table
+            .write(&self.totals)
+            .signals
+            .forget(key, signal);
     }
 }

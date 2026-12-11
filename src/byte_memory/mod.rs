@@ -146,14 +146,14 @@ impl ByteStore {
                 + 4 * std::mem::size_of::<usize>(),
         );
         Self {
-            totals: totals.clone(),
+            totals,
             access: Default::default(),
             reclaim_pending: AtomicBool::new(false),
             #[cfg(feature = "search")]
             search: Default::default(),
             shards: (0..n)
                 .map(|_| Shard {
-                    table: TableLock::new(totals.clone()),
+                    table: TableLock::new(),
                     short_deadline: AtomicU64::new(NEVER),
                     long_deadline: AtomicU64::new(NEVER),
                 })
@@ -185,7 +185,7 @@ impl ByteStore {
         let mut guards: Vec<_> = self
             .shards
             .iter()
-            .map(|shard| shard.table.write())
+            .map(|shard| shard.table.write(&self.totals))
             .collect();
         self.access.set(config);
         for table in &mut guards {
@@ -317,13 +317,19 @@ impl ByteStore {
         let table = &self.shards[self.shard_id(h)].table;
         let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
             let owned = into_owned(value);
-            table.write().exchange_heap(&self.hash, h, key, owned)
+            table
+                .write(&self.totals)
+                .exchange_heap(&self.hash, h, key, owned)
         } else if key.len() > table::SHORT_KEY && can_pack(&value) {
             // Reuse an owned payload when the key fits exactly or needs only bounded growth.
             let packed = table::Packed::from_value(key, into_owned(value));
-            table.write().exchange_packed(&self.hash, h, key, packed)
+            table
+                .write(&self.totals)
+                .exchange_packed(&self.hash, h, key, packed)
         } else {
-            table.write().exchange(&self.hash, h, key, value.as_ref())
+            table
+                .write(&self.totals)
+                .exchange(&self.hash, h, key, value.as_ref())
         };
         if live {
             detached_value(key.len(), old)
@@ -338,7 +344,7 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let (changed, retired) = self.shards[self.shard_id(h)]
             .table
-            .write()
+            .write(&self.totals)
             .replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
         drop(retired);
         changed
@@ -422,7 +428,10 @@ impl ByteStore {
     /// so that retaining the returned value need not retain the key's storage.
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
         let h = self.hash.hash_bytes(key);
-        let (value, retired) = self.shards[self.shard_id(h)].table.write().take(h, key);
+        let (value, retired) = self.shards[self.shard_id(h)]
+            .table
+            .write(&self.totals)
+            .take(h, key);
         drop(retired);
         detached_value(key.len(), value)
     }
@@ -434,7 +443,7 @@ impl ByteStore {
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
         let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
+        let mut table = self.shards[self.shard_id(h)].table.write(&self.totals);
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(None);
         };
@@ -466,7 +475,7 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
         let retired = {
-            let mut t = s.table.write();
+            let mut t = s.table.write(&self.totals);
             let old = t.upsert(&self.hash, h, key, val, at);
             #[cfg(feature = "search")]
             self.note_search_catalog(key, Some(val));
@@ -482,7 +491,7 @@ impl ByteStore {
         self.note_search_catalog(key, value);
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, at);
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         match value {
             Some(bytes) => {
                 table.upsert(&self.hash, hash, key, bytes, at);
@@ -497,7 +506,7 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         let bucket = table.find(hash, key).ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor")
         })?;
@@ -513,7 +522,7 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
             Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
             _ => {
@@ -536,7 +545,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         let Some((bucket, Some(entry))) = table.locate(hash, key, clock::fixed(&mono)) else {
             return Ok(false);
         };
@@ -567,7 +576,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         let (bucket, Some(entry)) =
             table
                 .locate(hash, key, clock::fixed(&mono))
@@ -610,7 +619,7 @@ impl ByteStore {
         mono: Instant,
     ) -> io::Result<()> {
         let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
+        let mut table = self.shards[shard].table.get_mut(&self.totals);
         let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
             Some((bucket, Some(entry))) if entry.expires_at == expires_at => bucket,
             _ => {
@@ -744,7 +753,7 @@ impl ByteStore {
     ) -> io::Result<R> {
         let h = self.hash.hash_bytes(key);
         let s = &self.shards[self.shard_id(h)];
-        let mut t = s.table.write();
+        let mut t = s.table.write(&self.totals);
         let (out, at, retired) = t.update(&self.hash, h, key, f, replace_heap, put);
         #[cfg(feature = "search")]
         if key == crate::native::search::order::CATALOG {
@@ -767,7 +776,7 @@ impl ByteStore {
         let mut overflow = Vec::new();
         let mut pending = Some(edit);
         let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.write();
+        let mut table = self.shards[shard].table.write(&self.totals);
         let Some((bucket, Some(entry))) = table.locate(hash, key, Instant::now) else {
             return Ok(false);
         };
@@ -808,7 +817,7 @@ impl ByteStore {
 
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
+        let mut table = self.shards[self.shard_id(h)].table.write(&self.totals);
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return Ok(false);
         };
@@ -831,7 +840,7 @@ impl ByteStore {
     ) -> Result<R, E> {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
-        let mut table = shard.table.write();
+        let mut table = shard.table.write(&self.totals);
         let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
             return f(None).map(|(_, r)| r);
         };
@@ -882,7 +891,7 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
-        let mut t = shard.table.write();
+        let mut t = shard.table.write(&self.totals);
         if !t.expire_if(hash, key, at, accept) {
             return Ok(false);
         }
@@ -900,7 +909,7 @@ impl ByteStore {
     ) -> io::Result<[Option<Vec<u8>>; 2]> {
         let hashes = keys.map(|key| self.hash.hash_bytes(key));
         let [a, b] = hashes.map(|hash| self.shard_id(hash));
-        let mut first = self.shards[a.min(b)].table.write();
+        let mut first = self.shards[a.min(b)].table.write(&self.totals);
         if a == b {
             let mut context = prepare()?;
             return Ok([
@@ -908,7 +917,7 @@ impl ByteStore {
                 edit(&mut context, 1, &mut first, hashes[1]),
             ]);
         }
-        let mut second = self.shards[a.max(b)].table.write();
+        let mut second = self.shards[a.max(b)].table.write(&self.totals);
         let mut context = prepare()?;
         let (left, right) = if a < b {
             (&mut first, &mut second)
@@ -998,7 +1007,7 @@ impl ByteStore {
             1 => {
                 let key = key(0);
                 let (hash, id) = self.write_route(key);
-                let mut table = self.shards[id].table.write();
+                let mut table = self.shards[id].table.write(&self.totals);
                 let mut context = prepare()?;
                 let old = edit(&mut context, 0, &mut table, hash);
                 drop(table);
@@ -1039,7 +1048,11 @@ impl ByteStore {
         let mut retired = Vec::new();
         let mut tables = [const { None }; N];
         for (slot, group) in tables.iter_mut().zip(groups()) {
-            *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
+            *slot = Some(
+                self.shards[(group[0] >> 8) as usize]
+                    .table
+                    .write(&self.totals),
+            );
         }
         let mut context = prepare()?;
         for (table, group) in tables.iter_mut().zip(groups()) {
@@ -1174,7 +1187,7 @@ impl ByteStore {
     /// Heap-backed payloads retain their allocations and all deadlines are preserved.
     pub fn shrink_to_fit(&self) {
         for shard in &self.shards {
-            shard.table.write().shrink_to_fit(&self.hash);
+            shard.table.write(&self.totals).shrink_to_fit(&self.hash);
         }
     }
 
@@ -1209,8 +1222,8 @@ impl ByteStore {
             let due = short <= tick || s.long_deadline.load(Ordering::Acquire) <= tick;
             let reclaim_short = off == reclaim && short > tick && short != NEVER;
             let mut t = if due {
-                s.table.write()
-            } else if reclaim_short && let Some(t) = s.table.try_write() {
+                s.table.write(&self.totals)
+            } else if reclaim_short && let Some(t) = s.table.try_write(&self.totals) {
                 t
             } else {
                 continue;

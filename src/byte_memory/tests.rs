@@ -631,12 +631,22 @@ fn recurring_long_key_expiry_cannot_starve_short_deadline_reclamation() {
     for i in 1..1024u32 {
         assert!(db.expire(&i.to_be_bytes(), None).unwrap());
     }
-    assert!(db.shards[0].table.write().reclaim_idle_deadlines());
+    assert!(
+        db.shards[0]
+            .table
+            .write(&db.totals)
+            .reclaim_idle_deadlines()
+    );
     for _ in 0..2 {
         db.put(&[42; 17], b"long", Some(Instant::now())).unwrap();
         assert_eq!(db.sweep_budget(1).removed, 1);
     }
-    assert!(!db.shards[0].table.write().reclaim_idle_deadlines());
+    assert!(
+        !db.shards[0]
+            .table
+            .write(&db.totals)
+            .reclaim_idle_deadlines()
+    );
     assert_eq!(db.expiration(&0u32.to_be_bytes()), Some(Some(future)));
 }
 
@@ -838,11 +848,15 @@ fn checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints() 
         assert_eq!(tables.len(), 4);
         for shard in &db.shards {
             assert!(shard.table.try_read().is_some());
-            assert!(shard.table.try_write().is_none());
+            assert!(shard.table.try_write(&db.totals).is_none());
             assert!(shard.table.try_upgradable_read().is_none());
         }
     });
-    assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
+    assert!(
+        db.shards
+            .iter()
+            .all(|s| s.table.try_write(&db.totals).is_some())
+    );
 }
 
 #[test]
@@ -917,12 +931,16 @@ fn snapshot_routes_across_bitmap_words_preserve_values_and_guards() {
             assert_eq!(*value, expected);
         }
         for id in shards {
-            assert!(db.shards[id].table.try_write().is_none());
+            assert!(db.shards[id].table.try_write(&db.totals).is_none());
         }
-        assert!(db.shards[42].table.try_write().is_some());
+        assert!(db.shards[42].table.try_write(&db.totals).is_some());
     })
     .unwrap();
-    assert!(db.shards.iter().all(|s| s.table.try_write().is_some()));
+    assert!(
+        db.shards
+            .iter()
+            .all(|s| s.table.try_write(&db.totals).is_some())
+    );
 }
 
 #[test]
