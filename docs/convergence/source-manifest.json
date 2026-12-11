@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-b-expiry-study.yml": {
+      "bytes": 2815,
+      "sha256": "d5a8bb6a80ce6b313a10736a65b33fdd1de46b8f90b387584f0158ea950ebd2a"
+    },
     ".github/workflows/session-b-study.yml": {
       "bytes": 2632,
       "sha256": "2a785cd4b2f884a2bd69ddd045a26a3df6d1f386d0bdeb44bfb7ce70d371a7ee"
@@ -9722,6 +9726,46 @@
       "sha256": "592ed6a8f9d72c2d64bd5e0eb74b71787580ce6b0b707e43df2e0dd0959fae17"
     },
     "tools/research/pr158_session_b/wire_probe.rs": {
+      "bytes": 11663,
+      "sha256": "b515c880f57dc13e93b4938fb814faaa26cef417967f6071a7d46b80190ee047"
+    },
+    "tools/research/pr158_session_b_expiry/README.md": {
+      "bytes": 8091,
+      "sha256": "c9978d7428ba7cfa45bdf60eba6c2730941eb2ff32868be8ebdb4440c3fce26b"
+    },
+    "tools/research/pr158_session_b_expiry/build.py": {
+      "bytes": 13293,
+      "sha256": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd"
+    },
+    "tools/research/pr158_session_b_expiry/ci_study.py": {
+      "bytes": 26744,
+      "sha256": "def1c473943effd387beade4893223254f3e3d90ce31119782f85dad6ccfe8c5"
+    },
+    "tools/research/pr158_session_b_expiry/native_probe.rs": {
+      "bytes": 35941,
+      "sha256": "4c83b2743280d00c8cb10c119f66503fc58b8eb0d7d3c0428fe8ee247106ce7c"
+    },
+    "tools/research/pr158_session_b_expiry/run_native.py": {
+      "bytes": 21729,
+      "sha256": "67d3935448604396227908cdf2b2c6ba9aa1e7914e4c9f06576d908b3d89548b"
+    },
+    "tools/research/pr158_session_b_expiry/run_tcp.py": {
+      "bytes": 30348,
+      "sha256": "300627057b1b43957ca39e37e0bd8306e29efdee007ae2744c7888964ff58ad6"
+    },
+    "tools/research/pr158_session_b_expiry/session-b-expiry-study.yml": {
+      "bytes": 2815,
+      "sha256": "d5a8bb6a80ce6b313a10736a65b33fdd1de46b8f90b387584f0158ea950ebd2a"
+    },
+    "tools/research/pr158_session_b_expiry/tcp_probe.py": {
+      "bytes": 57242,
+      "sha256": "b6543e3cf7b5517f4c979f74d5ae11eba5249e85ff0bd05fbf95e05dacdcd511"
+    },
+    "tools/research/pr158_session_b_expiry/wire_measure.py": {
+      "bytes": 20847,
+      "sha256": "592ed6a8f9d72c2d64bd5e0eb74b71787580ce6b0b707e43df2e0dd0959fae17"
+    },
+    "tools/research/pr158_session_b_expiry/wire_probe.rs": {
       "bytes": 11663,
       "sha256": "b515c880f57dc13e93b4938fb814faaa26cef417967f6071a7d46b80190ee047"
     },
