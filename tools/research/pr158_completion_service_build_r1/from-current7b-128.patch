@@ -1,0 +1,512 @@
+--- successful-current7b128/PLAN.md
++++ completion-default-r1/PLAN.md
+@@ -1,157 +1,81 @@
+-# Exact current-head normal service build, revision 1
++# d349 common / completion: normal checked-in release artifacts, r1
+ 
+-## Purpose and source boundary
++This source-only package prepares two independent artifact-build jobs. It does not run a product, correctness test, allocation observer, workload or benchmark. Root reviews and publishes it. No candidate is accepted or merged by a successful build.
+ 
+-This is an artifact-only build helper for product commit
+-`7b434a55b2d6718453ed5857234efed7c9eda8cb`, tree
+-`a3c943e2e5a95b24196718f14f611f824f8caddf`.
+-It rejects every other product head/tree and dirty or subsequently changed source.
+-It makes one normal Cargo invocation for the full service library and server
+-binary, then links unchanged ordinary and Lua drivers against that exact normal
+-library closure. It does not edit the product, run tests, start a server, or run a
+-workload. This packet has only been inspected statically; all actual build and
+-execution results remain pending.
++## Exact pair
+ 
+-The predecessor is the restored and separately reviewed
+-`lua-workload-reconstruction-r4-reset2-r1` bundle. Only `PLAN.md`, `build.py`, and
+-`common.py` differ. The eleven other members of its fourteen-file source set are
+-byte-identical, including all Rust/script/workload code. The helper retains the
+-existing Rust driver protocol version; its new build identity is
+-`single-normal-cargo-current-7b434-r1`.
++| Role | Remote source commit | Exact Git tree |
++|---|---|---|
++| parent | `ccc32529f1aac052365e6124f513c040d8d9c7ea` | `aee6346a0875bde387e03df6e0795bc0b0681b0f` |
++| completion | `4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7` | `f244193c8e700daf7a49a8c9872335916d0e4e6b` |
+ 
+-## The exact full-service closure
++The parent is the common-oracle child of `d34931731a2aeb5585c93c7d323a76c079c8ea8c`. Its only changes from d349 are appended tests in the existing `#[cfg(test)]` work-tests module and source-manifest metadata. It is named by its real identity, not presented as a d349, ff77, or main artifact. The same test file is present in both arms. The candidate changes reactor completion ownership plus source-manifest metadata; it does not contain the independent worker/affinity candidate.
+ 
+-The source Cargo files define these sorted first-party normal artifact features:
++The equivalent local source commits used for preparation are `6a887d740973d8dacb6f7e02e6a35b882c8dd6c4` and `601e878cc252e328dd77d9c3f4fdec7b4accfe04`. Their actual tree OIDs match the recorded remote publication trees above. The remote commit objects were not locally available at the initial lookup; the exact remote IDs come from root's immutable publication receipt. CI independently checks both its actual HEAD and tree before building.
+ 
+-| Producer | Required actual Cargo features |
+-| --- | --- |
+-| `nazo_state_server` | cluster, default, json, lua, probabilistic, replication, search, sentinel, timeseries, vector |
+-| `nazo_state` | fixed-clock, json, key-watch, persistence, probabilistic, replication, search, timeseries, vector |
++No third role or placeholder is accepted. A frozen independent worker/affinity candidate can be added only in a later separately reviewed revision.
+ 
+-The service depends on Native with `default-features = false`; the core has no
+-`default` marker in this build. This is the actual service feature union, not a
+-standalone Native `--all-features` or Native-default diagnostic. Cargo artifacts,
+-not a source inference alone, must prove these arrays during the actual build.
++## Checked-in default CGU1, not the old service128 diagnostic
+ 
+-The reader accepts only this exact current source and this exact helper source
+-set. It does not normalize away Lua, Cluster, Replication, Search or any other
+-feature marker. Every dependency target/profile/feature variant and its
+-multiplicity remains in the comparison contract. The previous R3/R4 whitelist
+-for older product sources is deliberately absent. Reusing an older reference
+-requires its own reader/manifest and an explicit comparison boundary.
++This package derives from the normal full-service builder that completed run 48839094609 for 7b. That previous build used an explicit **service CGU128** override. Its implementation, flags, ownership handling, five-link sequence and source identities are retained as historical provenance. Its artifacts are not reused or relabelled as this pair.
+ 
+-## Compiler and build contract
++The new package uses the exact checked-in release profile:
+ 
+-The helper checks the actual rustc version contains compiler commit
+-`0ef1bc386059596dada8fb65b50425aab2ea637a` (Rust 1.100).
+-The exact source release profile is `debug = 1`, `lto = "thin"`,
+-`codegen-units = 1`. The one normal invocation is:
++- Rust 1.100.0, compiler commit `0ef1bc386059596dada8fb65b50425aab2ea637a`.
++- O3, ThinLTO, debuginfo 1, codegen-units 1 for both core and service.
++- Cargo jobs 1; no CPU-specific target specialization.
++- **No `profile.release.package.nazo-state-server.codegen-units=128` override.**
++- Manifest profile is `release`, with `service_codegen_units=1` and `service_codegen_override_applied=false`.
++- Builder kind is `single-normal-cargo-completion-d349-default-r1`.
++
++Each arm runs one normal Cargo service build:
+ 
+ ```text
+-cargo build --release --offline --locked --message-format=json-render-diagnostics
+-  -p nazo-state-server --lib --bin nazo-state-server
+-  --config profile.release.package.nazo-state-server.codegen-units=128
++cargo build --release --offline --locked --message-format=json-render-diagnostics \
++  -p nazo-state-server --lib --bin nazo-state-server -vv
+ ```
+ 
+-The service CGU128 override is explicit. Core and other ordinary packages retain
+-the checked-in CGU1 profile. This is not a measurement of the default service
+-CGU1 publication build cost. No `target-cpu`, instruction-set specialization,
+-profile relaxation, LTO relaxation, or test-library substitution is introduced.
+-Driver links retain O3, ThinLTO, debug1, CGU1, edition2024.
++The added `-vv` records actual rustc commands. It changes Cargo verbosity, not product source, compiler configuration or workload. The builder retains and validates exactly one fresh core-lib, service-lib and service-bin invocation, each with O3 / CGU1 / debuginfo1. It rejects CPU target specialization, enabled release checks and abort-on-panic overrides. For library ThinLTO inputs it accepts Cargo's link-time bitcode command; the service binary must explicitly use ThinLTO. The complete parsed argv and original stderr hash are saved in `normal-rustc-contract.json` and the normal build manifest. This parser is source-reviewed preparation only until the real CI build succeeds.
+ 
+-All repository-local packages found in actual locked Cargo metadata are cleaned
+-before the one normal build. Every resulting local artifact must report
+-`fresh = false`. Registry cache reuse remains allowed and recorded. The helper
+-checks source paths, normal/non-test profiles, selected library/bin cardinality,
+-features, server provenance, and source cleanliness. It captures every normal
+-`.rlib`/`.so` path with SHA256 and size before linking and rechecks the whole
+-closure before and after each driver link. Distinct dependency variants are not
+-collapsed by a coarse producer key.
++The project release profile, core Cargo manifest, service Cargo manifest and Cargo.lock are byte-identical across 7b, d349 and both new arms. The normal full service features remain exact:
+ 
+-## Frozen inputs and outputs
++- Native: `fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector`.
++- Service lib/bin: `cluster,default,json,lua,probabilistic,replication,search,sentinel,timeseries,vector`.
+ 
+-`--frozen-harness` must point to the restored original performance harness. All
+-five files in `frozen-originals.json` must match, including original driver SHA256
+-`3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6`.
+-The current product's tools directory must not be presumed equivalent.
++Native has no artificial `default` marker in this service dependency closure. No marker is erased during comparison.
+ 
+-The unchanged Lua driver SHA256 is
+-`9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66`.
+-Its scripts and cases remain unchanged. Five direct driver links are made:
++## Normal build and five driver links
+ 
+-| Output | Driver source and dependency |
+-| --- | --- |
+-| control-native-driver | original ordinary driver; exact normal Native rlib |
+-| control-wire-driver | original ordinary driver; wire-only client |
+-| control-commands-driver | original ordinary driver; exact normal Native/service rlibs |
+-| wire-driver | unchanged Lua driver; wire-only client |
+-| commands-driver | unchanged Lua driver; exact normal Native/service rlibs |
++Before the one Cargo build, the inherited builder obtains locked offline metadata and cleans every repository-local package in its owned target. Every repository-local compiler-artifact must be fresh. Both source roles use the same CI checkout path `source`, target path `build-target`, helper path and command selection, in separate hosted jobs.
+ 
+-`server` is a verified copy of the actual Cargo server executable.
+-`normal-build.json` preserves the normal closure and actual compiler/Cargo data;
+-`controls-manifest.json` describes the ordinary Native/TCP/TCP4/Commands/request
+-artifacts; `manifest.json` describes Lua artifacts; `preclean.json`,
+-`execution.json`, and all actual stdout/stderr streams preserve provenance and
+-failures. A failure cannot turn an incomplete build into an accepted bundle.
++After the normal service lib/bin build, the exact captured core/service rlibs are used for five links, in the existing order:
+ 
+-An example root-controlled invocation after dependency preparation is:
++1. Original ordinary Native driver.
++2. Original ordinary wire driver.
++3. Original ordinary Commands/request driver.
++4. Existing Lua wire driver.
++5. Existing Lua Commands/request driver.
+ 
+-```text
+-python3 recovery/current-service-build-r1/build.py
+-  --repo /path/to/exact-current-product
+-  --target-dir /path/to/owned-normal-target
+-  --output /path/to/fresh-build-evidence
+-  --frozen-harness /path/to/restored-original-pr158-performance
+-  --jobs 1 --timeout 3600
+-```
++The original ordinary driver remains SHA256 `3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6`; the Lua driver and all workload/script bytes are unchanged. All direct links retain their original O3/CGU1/ThinLTO/debug1 flags. No executable is run after linking. Normal dependency bytes are captured before and after each link; stale local producers, closure changes and unknown source identity cause failure.
+ 
+-The target and evidence paths must be outside the product source and disjoint
+-from each other. The target lock is retained. Optional `--compile-cpus` changes
+-only scheduling and is recorded. Compiler environment sanitization is inherited
+-from R4. The caller prepares the exact toolchain/dependencies; this packet does
+-not acquire credentials, download arbitrary product code, or install packages.
++The top manifest, ordinary controls manifest, preclean receipt, raw Cargo stream, raw compiler stderr, compiler-argument contract, stage logs and every executable are preserved by the outer artifact wrapper. `common.py` accepts only this exact source pair, this exact fourteen-file source set, these full feature rosters, and the new default-release profile. It does not accept the historical128 artifacts as a default-release comparison.
+ 
+-## Owned processes and artifact collection
++The copied `run.py` remains part of the established fourteen-file driver source identity; this artifact workflow does not call it. Any later TCP measurement must use the separately reviewed explicit-connection-budget adapter and a new measured-artifact plan. This package itself establishes no latency, throughput, memory or lifecycle result.
+ 
+-Each actual stage has its own process group, is recorded before spawn, and is
+-waited. The small safety delta to R4 never signals an already-reaped leader's old
+-PID/group number. Only an unreaped owned child may receive the cleanup signal;
+-after wait the helper only checks group absence. Unknown quiescence fails the
+-stage and stops all subsequent artifact hashing/copying. The absence helpers are
+-byte-identical to the reviewed bootstrap CI R2 supervisor.
++## Ownership, CI and failure retention
+ 
+-The outer CI artifact wrapper must account for these nested stage groups. If the
+-helper is forcibly killed or any stage has unknown PID/wait/quiescence state, it
+-must retain only its top-level failure receipt, not hash/tar possibly active
+-build outputs. A successful compile followed by a validation failure remains a
+-failure with its original logs. This packet does not claim adversarial PID
+-namespace guarantees or global host quiescence.
++Each role has its own Ubuntu24.04 job, Cargo target and process groups. A matching dependency cache may be restored, but all repository-local producers are still explicitly cleaned and required fresh. The outer timeout remains 70 minutes within a 90-minute job; each inner stage has its inherited 60-minute timeout. There is no fallback to CGU128, no retry with different flags, and no timeout-driven claim of release acceptance.
+ 
+-## Measurement and reuse boundaries
++The outer wrapper is a narrow derivative of the successfully executed 32bb wrapper. The unsupported main-builder branches are removed. The supported full-helper nested-process cleanup, signal escalation, after-reap absence checks and quiescent-only archival retain their prior semantics. Unknown ownership, missing stage identities, failed cleanup or forced killing prevents hashing or archiving potentially live build output. Top-level failure receipts remain available.
+ 
+-The copied `run.py` is retained only to preserve the existing fourteen-file
+-source identity. Its inherited server launcher has the old connection-budget
+-limitation. **Do not use that runner to launch current TCP measurements.** Use a
+-separately versioned, reviewed measurement adapter with explicit
+-`max(client_count + 1, len(server_cpus))` connection limit and full exit/cleanup
+-records. The existing `unified-measure-r1` ordinary adapter is such a distinct
+-source artifact; any new Lua adapter must recognize this new exact build schema
+-without weakening its identity/feature checks.
++The workflow retains an identical copy inside the helper directory **and** at `.github/workflows/pr158-completion-service-artifacts-r1.yml`. The wrapper checks both copies and every frozen source pin before starting a build. The deployment manifest lists every required destination.
+ 
+-Current source confirms that the positional second server argument is
+-`CONNECTION_LIMIT`, not worker count. Admission independently chooses
+-`min(available_parallelism, limit)` workers. Four measured clients plus a
+-readiness connection require the explicit budget; CPU masks and concurrency
+-must not be silently changed to manufacture success.
++Locked dependency fetch stays a separate recorded CI step. The build-wrapper step uses `always() && !cancelled()` so a failed prerequisite can still produce a concrete failure receipt when the helper itself is available. No failed prior artifact is converted into a completed manifest.
+ 
+-Main commit `6b95449d493b72690265a5ec23ec0c7dcad1bf8e` has no matching Lua or
+-EmbeddedCommands capability. A previously verified main ordinary artifact can
+-be reused only with its original source/build/host/path provenance explicitly
+-retained. Such reuse is not a fresh same-path source-only contrast. Main has no
+-invented Lua comparison. This current build does not inherit any ff77-era
+-performance, old rejected candidates, or lost raw results.
++## Resource feasibility and remaining gate
+ 
+-Future runs must retain actual raw histograms and process samples, use matched
+-Memory/Write/Sync acknowledgment contracts, preserve all negative controls and
+-adverse results, and describe P99 as batch latency. None of those runs, or any
+-performance acceptance, has occurred as part of preparing this source packet.
++During preparation, root supplied new evidence that a separate default-profile global run completed its normal full build/correctness stage, including a Sync job's 12m51s build/correctness phase. That corrects the earlier uncertainty about whether a default-CGU1 attempt is feasible in this CI environment. It is not evidence that either new completion arm has built or passed: root is separately auditing that run's artifact/source/flags.
++
++The successful 7b CGU128 record was independently read for historical scope: normal Cargo stage 788.354144769 seconds, complete artifact build 1083.335633856 seconds. Those128 durations are not a prediction of CGU1 resource cost. This new pair still requires its own real fresh default-profile CI run, exact compiler-argument/feature checks, independent correctness evidence, and later performance/lifecycle validation.
++
++The existing d349 standard `release-correctness` workflow explicitly uses `SERVICE_CGU=...128`; its name alone is not proof of a default-CGU1 full-service gate. This package now supplies the distinct default-CGU1 artifact attempt requested by root. Any error, signal, resource failure or parser rejection will remain a failed/incomplete artifact with original evidence.
+--- successful-current7b128/build.py
++++ completion-default-r1/build.py
+@@ -9,6 +9,7 @@
+ import os
+ from pathlib import Path
+ import shutil
++import shlex
+ import signal
+ import subprocess
+ import time
+@@ -18,8 +19,7 @@
+                     frozen, hashes, write_json)
+ 
+ EXPECTED_FEATURES = {'nazo_state_server': ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector'], 'nazo_state': ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']}
+-EXPECTED_HEAD = '7b434a55b2d6718453ed5857234efed7c9eda8cb'
+-EXPECTED_TREE = 'a3c943e2e5a95b24196718f14f611f824f8caddf'
++EXPECTED_SOURCES = {'ccc32529f1aac052365e6124f513c040d8d9c7ea': 'aee6346a0875bde387e03df6e0795bc0b0681b0f', '4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7': 'f244193c8e700daf7a49a8c9872335916d0e4e6b'}
+ DRIVER_FLAGS = ['-C', 'opt-level=3', '-C', 'codegen-units=1', '-C', 'lto=thin',
+                 '-C', 'debuginfo=1', '--edition=2024']
+ 
+@@ -59,6 +59,66 @@
+     if len(outputs) != 1:
+         raise ValueError('expected one rlib filename for ' + name)
+     return outputs[0]
++
++
++def normal_rustc_contract(path):
++    """Retain actual Cargo -vv first-party rustc argv; never execute parsed text."""
++    commands = []
++    for line in Path(path).read_text().splitlines():
++        line = line.strip()
++        if not (line.startswith('Running `') and line.endswith('`')):
++            continue
++        words = shlex.split(line[len('Running `'):-1])
++        starts = [index for index, word in enumerate(words)
++                  if '=' not in word and Path(word).name == 'rustc']
++        if len(starts) != 1:
++            continue
++        argv = words[starts[0]:]
++        if '--crate-name' not in argv or '--crate-type' not in argv:
++            continue
++        name = argv[argv.index('--crate-name') + 1]
++        kind = argv[argv.index('--crate-type') + 1]
++        if (name, kind) not in (('nazo_state', 'lib'), ('nazo_state_server', 'lib'),
++                                ('nazo_state_server', 'bin')):
++            continue
++        options = []
++        index = 1
++        while index < len(argv):
++            word = argv[index]
++            if word == '-C':
++                index += 1
++                options.append(argv[index])
++            elif word.startswith('-C'):
++                options.append(word[2:])
++            index += 1
++        by_name = {}
++        for option in options:
++            key, separator, value = option.partition('=')
++            by_name.setdefault(key, []).append(value if separator else True)
++        for key, value in (('opt-level', '3'), ('codegen-units', '1'), ('debuginfo', '1')):
++            if by_name.get(key) != [value]:
++                raise ValueError('normal rustc flags differ for ' + name + '/' + kind + ': ' + key)
++        if any(key in by_name for key in ('target-cpu', 'target-feature')):
++            raise ValueError('normal rustc command specializes the product CPU')
++        for key in ('debug-assertions', 'overflow-checks'):
++            if key in by_name and by_name[key] not in (['off'], ['no'], ['false']):
++                raise ValueError('normal rustc release checks changed: ' + key)
++        if 'panic' in by_name and by_name['panic'] != ['unwind']:
++            raise ValueError('normal rustc panic/unwind contract changed')
++        if kind == 'bin':
++            valid_lto = by_name.get('lto') == ['thin']
++        else:
++            # Cargo emits link-time bitcode for rlibs, then ThinLTO at the binary.
++            valid_lto = (by_name.get('lto') == ['thin'] or
++                         (by_name.get('linker-plugin-lto') == [True] and 'lto' not in by_name))
++        if not valid_lto:
++            raise ValueError('normal rustc ThinLTO/rlib bitcode contract differs')
++        commands.append(dict(crate_name=name, crate_type=kind, argv=argv,
++                             codegen_options=options, checked_in_release_cgu1=True))
++    if sorted((item['crate_name'], item['crate_type']) for item in commands) != [
++            ('nazo_state', 'lib'), ('nazo_state_server', 'bin'), ('nazo_state_server', 'lib')]:
++        raise ValueError('Cargo verbose log lacks the exact three fresh normal first-party rustc commands')
++    return commands
+ 
+ 
+ def cargo_stream(path):
+@@ -125,8 +185,8 @@
+         if not pins or not set(pins) <= os.sched_getaffinity(0):
+             parser.error('compile CPUs must be nonempty and within current affinity')
+     before = original.identity(repo)
+-    if before['head'] != EXPECTED_HEAD or before['head_tree'] != EXPECTED_TREE:
+-        parser.error('expected exact current7b434 product head/tree')
++    if before['head'] not in EXPECTED_SOURCES or before['head_tree'] != EXPECTED_SOURCES[before['head']]:
++        parser.error('expected exact d349-common or completion product head/tree')
+     if before['dirty']:
+         parser.error('commit the measured source first; dirty source is not accepted')
+     release = tomllib.loads((repo / 'Cargo.toml').read_text())['profile']['release']
+@@ -143,7 +203,7 @@
+             environment.pop(name)
+     cargo, rustc = environment.get('CARGO', 'cargo'), environment.get('RUSTC', 'rustc')
+     source_hashes = hashes()
+-    receipt = dict(version=VERSION, builder_kind='single-normal-cargo-current-7b434-r1',
++    receipt = dict(version=VERSION, builder_kind='single-normal-cargo-completion-d349-default-r1',
+                    complete=False, source=before, source_hashes=source_hashes,
+                    repository=str(repo), target_dir=str(target),
+                    compile_affinity=pins, affinity_is_scheduling_only=True,
+@@ -247,8 +307,7 @@
+             write_json(output / 'preclean.json', preclean)
+             command = [cargo, 'build', '--release', '--offline', '--locked',
+                        '--message-format=json-render-diagnostics',
+-                       '-p', 'nazo-state-server', '--lib', '--bin', 'nazo-state-server',
+-                       '--config', 'profile.release.package.nazo-state-server.codegen-units=128']
++                       '-p', 'nazo-state-server', '--lib', '--bin', 'nazo-state-server', '-vv']
+             normal_path = execute('normal', command, 'normal.jsonl')
+             receipt['normal_cargo_exit0'] = True
+             save()
+@@ -288,19 +347,25 @@
+             shutil.copy2(server_source, output / 'server')
+             if identify(output / 'server') != server_identity or identify(server_source) != server_identity:
+                 raise ValueError('server identity changed while freezing its copy')
++            actual_rustc_commands = normal_rustc_contract(output / 'normal.stderr')
++            write_json(output / 'normal-rustc-contract.json', dict(complete=True,
++                source=before, checked_in_release_profile=release, service_codegen_override_applied=False,
++                commands=actual_rustc_commands, stderr_sha256=digest(output / 'normal.stderr')))
+             compiler_env = {key: value for key, value in environment.items()
+                             if key.startswith('CARGO_PROFILE_') or key in (
+                                 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'RUSTC_BOOTSTRAP',
+                                 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER',
+                                 'CARGO_BUILD_TARGET', 'CARGO_TARGET_DIR', 'CARGO_BUILD_JOBS',
+                                 'CARGO_INCREMENTAL')}
+-            base = dict(complete=True, builder_kind='single-normal-cargo-current-7b434-r1',
++            base = dict(complete=True, builder_kind='single-normal-cargo-completion-d349-default-r1',
+                         original_builder_executed=False, source=before, repository=str(repo),
+-                        profile='ci-release', checked_in_release_profile=release,
+-                        service_codegen_units=128, native_only=False,
++                        profile='release', checked_in_release_profile=release,
++                        service_codegen_units=1, service_codegen_override_applied=False, native_only=False,
+                         rustc=rustc_version, cargo=cargo_version, environment=compiler_env,
+                         wrapper_sha256=None, driver_source_sha256=digest(args.frozen_harness / 'driver.rs'),
+                         artifacts={'normal': rows}, normal_libraries=normal_libraries,
++                        normal_rustc_contract=actual_rustc_commands,
++                        normal_rustc_contract_sha256=digest(output / 'normal-rustc-contract.json'),
+                         local_producer_artifacts=local_rows,
+                         normal_command=command, normal_stream_sha256=digest(normal_path),
+                         normal_stderr_sha256=digest(output / 'normal.stderr'),
+@@ -352,7 +417,7 @@
+                                            if Path(command[-1]).name.startswith('control-')])
+             write_json(output / 'controls-manifest.json', base_controls)
+             manifest = dict(version=VERSION, complete=True,
+-                            builder_kind='single-normal-cargo-current-7b434-r1',
++                            builder_kind='single-normal-cargo-completion-d349-default-r1',
+                             base=base, base_manifest_path=str(output / 'normal-build.json'),
+                             base_manifest_sha256=digest(output / 'normal-build.json'),
+                             preclean_receipt_path=str(output / 'preclean.json'),
+--- successful-current7b128/common.py
++++ completion-default-r1/common.py
+@@ -11,10 +11,9 @@
+            'summary.py', 'driver.rs', 'read.lua', 'write_read.lua', 'set_value.lua', 'compute.lua', 'library.lua',
+            'panel.json', 'smoke.json')
+ 
+-CURRENT_BUILDER = 'single-normal-cargo-current-7b434-r1'
+-CURRENT_HEAD = '7b434a55b2d6718453ed5857234efed7c9eda8cb'
+-CURRENT_TREE = 'a3c943e2e5a95b24196718f14f611f824f8caddf'
+-COMPATIBILITY_POLICY = 'exact-current-7b434-full-service-no-feature-normalization-r1'
++CURRENT_BUILDER = 'single-normal-cargo-completion-d349-default-r1'
++CURRENT_SOURCES = {'ccc32529f1aac052365e6124f513c040d8d9c7ea': 'aee6346a0875bde387e03df6e0795bc0b0681b0f', '4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7': 'f244193c8e700daf7a49a8c9872335916d0e4e6b'}
++COMPATIBILITY_POLICY = 'exact-completion-d349-default-pair-no-feature-normalization-r1'
+ SERVER_FEATURES = ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector']
+ NATIVE_FEATURES = ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']
+ NORMAL_PROFILE = dict(opt_level='3', debuginfo=1, debug_assertions=False,
+@@ -61,18 +60,19 @@
+ def source_contract(manifest):
+     kind = manifest.get('builder_kind')
+     if kind != CURRENT_BUILDER:
+-        raise ValueError('only this exact current-head normal builder is accepted')
++        raise ValueError('only this exact d349-common/completion normal builder is accepted')
+     if manifest['source_hashes'] != hashes():
+         raise ValueError('unrecognized or changed exact helper source set')
+     base = manifest['base']
+     source = base['source']
+-    if (source['head'] != CURRENT_HEAD or source['head_tree'] != CURRENT_TREE
++    if (source['head'] not in CURRENT_SOURCES or source['head_tree'] != CURRENT_SOURCES[source['head']]
+             or base.get('builder_kind') != kind or base.get('complete') is not True
+             or source['dirty'] is not False or source['untracked']
+-            or base['profile'] != 'ci-release' or base['native_only'] is not False
++            or base['profile'] != 'release' or base['native_only'] is not False
+             or base['checked_in_release_profile'] != {'debug': 1, 'lto': 'thin', 'codegen-units': 1}
+-            or base['service_codegen_units'] != 128):
+-        raise ValueError('current normal full build identity/profile contract differs')
++            or base['service_codegen_units'] != 1
++            or base['service_codegen_override_applied'] is not False):
++        raise ValueError('d349-common/completion normal full build identity/profile contract differs')
+     return kind, SERVER_FEATURES
+ 
+ 
+--- successful-current7b128/ci-build.py
++++ completion-default-r1/ci-build.py
+@@ -50,20 +50,20 @@
+     parser = argparse.ArgumentParser()
+     for name in ['repo', 'harness', 'target', 'output']:
+         parser.add_argument('--' + name, required=True, type=Path)
+-    parser.add_argument('--role', required=True, choices=['main', 'head', 'lua'])
++    parser.add_argument('--role', required=True, choices=['parent', 'completion'])
+     parser.add_argument('--expected-head', required=True)
+     args = parser.parse_args()
+     repo, harness, target, out = (getattr(args, name).resolve()
+                                  for name in ['repo', 'harness', 'target', 'output'])
+     out.mkdir(parents=True, exist_ok=False)
+     artifact = out / 'build'
+-    record = dict(schema='pr158-ci-current-service-build-r1', role=args.role,
++    record = dict(schema='pr158-ci-completion-default-service-build-r1', role=args.role,
+                   expected_head=args.expected_head, actual_head=None, compiler=None,
+                   platform=platform.uname()._asdict(), complete=False,
+                   product_benchmarks_executed=False, started_unix=time.time(),
+                   top_timeout_seconds=TOP_TIMEOUT,
+                   full_stage_timeout_seconds=FULL_STAGE_TIMEOUT,
+-                  source_contract='O3 ThinLTO debug1; Native CGU1, service CGU128, jobs1; no RUSTFLAGS or target-cpu specialization.',
++                  source_contract='Checked-in release O3 ThinLTO debug1; Native CGU1 and service CGU1, jobs1; no codegen override, RUSTFLAGS or target-cpu specialization.',
+                   command=None, spawn_attempted=False, owned_process_group=None, exit_code=None, timed_out=False,
+                   error=None, signals=[], cleanup=None, build_artifacts_quiescent=False)
+     child = None
+@@ -90,7 +90,23 @@
+         head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'],
+                                        text=True, timeout=60).strip()
+         record['actual_head'] = head
++        expected_products = {
++            'parent': ('ccc32529f1aac052365e6124f513c040d8d9c7ea', 'aee6346a0875bde387e03df6e0795bc0b0681b0f'),
++            'completion': ('4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7', 'f244193c8e700daf7a49a8c9872335916d0e4e6b'),
++        }
++        record['actual_tree'] = subprocess.check_output(
++            ['git', '-C', str(repo), 'rev-parse', 'HEAD^{tree}'], text=True, timeout=60).strip()
++        assert (head, record['actual_tree']) == expected_products[args.role]
+         assert head == args.expected_head
++        source_root = harness / 'tools/research/pr158_completion_service_build_r1'
++        pins_path = source_root / 'source-pins.json'
++        source_pins = json.loads(pins_path.read_text())
++        assert source_pins and all(sha(source_root / name) == row['sha256']
++            and (source_root / name).stat().st_size == row['bytes'] for name, row in source_pins.items())
++        workflow_name = 'pr158-completion-service-artifacts-r1.yml'
++        assert sha(source_root / workflow_name) == sha(harness / '.github/workflows' / workflow_name)
++        record['source_pins_sha256'] = sha(pins_path)
++        record['actual_source_pins'] = source_pins
+         assert not subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain'],
+                                            text=True, timeout=60).strip()
+         actual_rustc = subprocess.check_output(['rustc', '-Vv'], text=True, timeout=60)
+@@ -104,16 +120,11 @@
+         assert 'VERSION_ID="24.04"' in runtime['os_release']
+         assert '2.39' in runtime['glibc'].splitlines()[0]
+         original = harness / 'tools/redis_compat/pr158_performance'
+-        helper = harness / 'tools/research/pr158_current_service_build_r1'
+-        if args.role == 'main':
+-            command = [sys.executable, str(original / 'build.py'), '--repo', str(repo),
+-                       '--output', str(artifact), '--target-dir', str(target),
+-                       '--profile', 'ci-release', '--jobs', '1']
+-        else:
+-            command = [sys.executable, str(helper / 'build.py'), '--repo', str(repo),
+-                       '--output', str(artifact), '--target-dir', str(target),
+-                       '--frozen-harness', str(original), '--jobs', '1',
+-                       '--timeout', str(FULL_STAGE_TIMEOUT)]
++        helper = harness / 'tools/research/pr158_completion_service_build_r1'
++        command = [sys.executable, str(helper / 'build.py'), '--repo', str(repo),
++                   '--output', str(artifact), '--target-dir', str(target),
++                   '--frozen-harness', str(original), '--jobs', '1',
++                   '--timeout', str(FULL_STAGE_TIMEOUT)]
+         record['command'] = command
+         record['harness_head'] = subprocess.check_output(
+             ['git', '-C', str(harness), 'rev-parse', 'HEAD'], text=True, timeout=60).strip()
+@@ -165,22 +176,12 @@
+                     child.wait()
+                     cleanup['waited'] = True
+                 record['exit_code'] = child.returncode
+-                if args.role == 'main':
+-                    # The original builder does not create child sessions. Once
+-                    # its leader is reaped, only observe the old PG number: do not
+-                    # signal it, because a disappeared ID may have been reused.
+-                    # A remaining group makes cleanup unproved and disables any
+-                    # build/log/ELF archival; no global process scan is attempted.
+-                    states = absent_after_wait([child.pid])
+-                    cleanup['group_absence'] = states
+-                    cleanup['nested_cleanup_proven'] = cleanup['waited'] and all(v is False for v in states.values())
+-                    cleanup['proof_scope'] = 'Original builder: all compiler children remain in its newly owned process group.'
+-                elif cleanup['waited'] and child.returncode >= 0 and int(signal.SIGKILL) not in cleanup['signals_sent']:
++                if cleanup['waited'] and child.returncode >= 0 and int(signal.SIGKILL) not in cleanup['signals_sent']:
+                     # The stopped helper alone writes this small receipt. Do not
+                     # read/hash any ELF or live log before this proof succeeds.
+                     path = artifact / 'execution.json'
+                     execution = json.loads(path.read_text())
+-                    assert execution['builder_kind'] == 'single-normal-cargo-current-7b434-r1'
++                    assert execution['builder_kind'] == 'single-normal-cargo-completion-d349-default-r1'
+                     assert execution['source']['head'] == record['actual_head']
+                     assert execution['repository'] == str(repo) and execution['target_dir'] == str(target)
+                     stages = execution['stages']
+@@ -217,7 +218,7 @@
+             try:
+                 manifest = json.loads((artifact / 'manifest.json').read_text())
+                 assert manifest['complete']
+-                source = manifest['source'] if args.role == 'main' else manifest['base']['source']
++                source = manifest['base']['source']
+                 assert source['head'] == record['actual_head'] and not source['dirty']
+                 record['manifest_sha256'] = sha(artifact / 'manifest.json')
+                 record['complete'] = True

@@ -1,0 +1,98 @@
+{
+  "name": "PR158 d349 common/completion checked-in default CGU1 full-service artifacts r1",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "research/pr158-completion-service-artifacts-r1"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "ccc32529f1aac052365e6124f513c040d8d9c7ea"
+            },
+            {
+              "role": "completion",
+              "sha": "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7"
+            }
+          ]
+        }
+      },
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "${{ matrix.sha }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "workspaces": "source -> ../build-target",
+            "key": "pr158-service-ubuntu2404-completion-d349-default-cgu1-r1"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "name": "Build exact checked-in default CGU1 normal service closure",
+          "run": "python3 harness/tools/research/pr158_completion_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'",
+          "if": "always() && !cancelled()"
+        },
+        {
+          "name": "Retain exact artifacts and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-o3-completion-d349-default-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  },
+  "concurrency": {
+    "group": "pr158-completion-service-artifacts-r1",
+    "cancel-in-progress": false
+  }
+}

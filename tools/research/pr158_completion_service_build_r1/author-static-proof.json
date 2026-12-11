@@ -1,0 +1,119 @@
+{
+  "AST_parse_only": true,
+  "acceptance": "none",
+  "changed_original_fourteen_files": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "common_module_is_cfg_test": true,
+  "compiler_executions": 0,
+  "d349_to_common_paths": [
+    "crates/nazo-state-server/src/script/work_tests.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "default_profile_external_report": {
+    "meaning": "Allows prioritizing an actual fresh default-CGU1 attempt; does not prove this pair passed.",
+    "run_id": 48827667082,
+    "source": "Root report, not independently re-read by this agent"
+  },
+  "eleven_unchanged_driver_workload_files": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "five_link_loop_and_driver_flags": "retained; full diff supplied",
+  "full_helper_nested_cleanup_AST_equal_after_builder_kind_rename": true,
+  "helper_imports_or_runs": 0,
+  "independent_peer": "pending; root reviews before execution",
+  "inner_owned_helpers_byte_equal": {
+    "cargo_stream": true,
+    "execute": true,
+    "group_exists": true,
+    "identify": true,
+    "interrupted": true,
+    "library": true,
+    "library_files": true,
+    "save": true,
+    "wait_absent": true
+  },
+  "legacy_unsupported_main_branches_removed": true,
+  "new_actual_compiler_contract_checker": "three first-party rustc argv with O3/CGU1/debug1, ThinLTO or library linker-plugin bitcode, no CPU specialization or changed panic/release-check flags; source only until actual CI",
+  "normal_Cargo_verbose_only_addition": "-vv",
+  "original_success_scope": {
+    "ci_record_sha256": "c6487cc480fae67489796c9c94be8977099b797f27b573ffc26edf841daaaf30",
+    "normal_Cargo_seconds": 788.354144769,
+    "outer_seconds": 1083.335633856,
+    "run_id": 48839094609,
+    "service_codegen_units": 128,
+    "source": "7b434a55b2d6718453ed5857234efed7c9eda8cb"
+  },
+  "outer_owned_helpers_byte_equal": {
+    "absent_after_wait": true,
+    "atomic_json": true,
+    "group_exists": true,
+    "sha": true
+  },
+  "preparation_corrections": [
+    {
+      "kind": "read-only git object lookup",
+      "outcome": "remote ccc/4b commits absent locally; local equivalents exist with exact matching trees. No object invented."
+    },
+    {
+      "kind": "source path lookup",
+      "outcome": "engine.yml not present; actual existing workflow ci.yml read and SERVICE_CGU128 confirmed."
+    },
+    {
+      "kind": "author source transformer",
+      "outcome": "first legacy-main branch removal attempt raised StopIteration because second arm is elif, before write; second attempt handled both AST shapes and parsed successfully."
+    },
+    {
+      "kind": "priority change before source freeze",
+      "outcome": "initial unfrozen128 derivative superseded by root directive to checked-in defaultCGU1. No128 version was frozen, executed or published."
+    }
+  ],
+  "product_executions": 0,
+  "profile": "checked-in release O3 ThinLTO debug1 coreCGU1 serviceCGU1",
+  "schema": "pr158-completion-default-service-author-static-proof-r1",
+  "service128_Cargo_override_removed": true,
+  "source_inputs_equal": {
+    "601e878cc252e328dd77d9c3f4fdec7b4accfe04": {
+      "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+      "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",
+      "crates/nazo-state-server/Cargo.toml": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "6a887d740973d8dacb6f7e02e6a35b882c8dd6c4": {
+      "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+      "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",
+      "crates/nazo-state-server/Cargo.toml": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb": {
+      "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+      "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",
+      "crates/nazo-state-server/Cargo.toml": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "d34931731a2aeb5585c93c7d323a76c079c8ea8c": {
+      "Cargo.lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+      "Cargo.toml": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5",
+      "crates/nazo-state-server/Cargo.toml": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    }
+  },
+  "source_pair_publication": {
+    "base": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+    "candidate": "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+    "candidate_branch": "research/pr158-lua-completions-current-r2",
+    "candidate_tree": "f244193c8e700daf7a49a8c9872335916d0e4e6b",
+    "common": "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+    "common_branch": "research/pr158-lua-completions-common-current-r2",
+    "common_tree": "aee6346a0875bde387e03df6e0795bc0b0681b0f",
+    "pr158_updated": false
+  }
+}

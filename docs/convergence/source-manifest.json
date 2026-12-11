@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15283,
+      "sha256": "862ffc6ed36b9cb0f08c2509122e75d8bc974efd1919258d1c2f97379f44f83a"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-completion-service-artifacts-r1.yml": {
+      "bytes": 2980,
+      "sha256": "7f0b34fc3039b80d05946a88d96995b6b9ed2509d268026ef926e8bbd45af0e1"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,98 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_completion_service_build_r1/PLAN.md": {
+      "bytes": 8718,
+      "sha256": "93b9170e539497e4a5ed89d2514a5b36f332f400450fa34f8f07587faea04868"
+    },
+    "tools/research/pr158_completion_service_build_r1/author-static-proof.json": {
+      "bytes": 5116,
+      "sha256": "948cfe7f12972763e3c83482bc6cde31085f4fb393bf2424f2fd40fb489833e9"
+    },
+    "tools/research/pr158_completion_service_build_r1/build.py": {
+      "bytes": 26180,
+      "sha256": "fde66dac466380836e9058ee578414bdbd8447e1747e37ee3e8fb7c5a8cea511"
+    },
+    "tools/research/pr158_completion_service_build_r1/ci-build.py": {
+      "bytes": 14044,
+      "sha256": "9ee14d563d6f0babfa2b2c040b89fc70fd3eb839bb9036759170d8e9130ec56d"
+    },
+    "tools/research/pr158_completion_service_build_r1/common.py": {
+      "bytes": 10622,
+      "sha256": "fdc83a8588ad0f7e24f65f29a75ba2f5fe6554a998317a32d4c03026d6bda1ca"
+    },
+    "tools/research/pr158_completion_service_build_r1/compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "tools/research/pr158_completion_service_build_r1/deployment.json": {
+      "bytes": 3402,
+      "sha256": "1328285f2950be4277ac9d8ef8f1c3051834b7fe221cce61d60fbcd6bb74c484"
+    },
+    "tools/research/pr158_completion_service_build_r1/driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "tools/research/pr158_completion_service_build_r1/from-current7b-128.patch": {
+      "bytes": 37105,
+      "sha256": "d7059f837e8bf987f03916bbd5fb16accfef789aca36ddbb0402eb39d76622a5"
+    },
+    "tools/research/pr158_completion_service_build_r1/frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "tools/research/pr158_completion_service_build_r1/library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "tools/research/pr158_completion_service_build_r1/panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "tools/research/pr158_completion_service_build_r1/pr158-completion-service-artifacts-r1.yml": {
+      "bytes": 2980,
+      "sha256": "7f0b34fc3039b80d05946a88d96995b6b9ed2509d268026ef926e8bbd45af0e1"
+    },
+    "tools/research/pr158_completion_service_build_r1/products.json": {
+      "bytes": 713,
+      "sha256": "e2cac35ad2d24cec34c52c9a68b7404b5c0e7a301b45826f3959eff50d2294f3"
+    },
+    "tools/research/pr158_completion_service_build_r1/read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "tools/research/pr158_completion_service_build_r1/root-source-review.json": {
+      "bytes": 1672,
+      "sha256": "ea267b09e658797ae6c573f4e1b8269b6fc834529c4229670942c86ecf76e7e2"
+    },
+    "tools/research/pr158_completion_service_build_r1/run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "tools/research/pr158_completion_service_build_r1/set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "tools/research/pr158_completion_service_build_r1/smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "tools/research/pr158_completion_service_build_r1/source-pins.json": {
+      "bytes": 2536,
+      "sha256": "adf2ada51a3f9ec8a3be792b9eabc397aec6ae430bcf52e4650ca71dd101dadf"
+    },
+    "tools/research/pr158_completion_service_build_r1/source-receipt.json": {
+      "bytes": 4151,
+      "sha256": "c5a4ac5fd489b529c8917e05031734774eaf67d43b8aeaee25ad8df653f2dc0e"
+    },
+    "tools/research/pr158_completion_service_build_r1/summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/research/pr158_completion_service_build_r1/write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

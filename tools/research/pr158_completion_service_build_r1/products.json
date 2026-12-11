@@ -1,0 +1,24 @@
+{
+  "base": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "full_profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "roles": {
+    "completion": {
+      "head": "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "local_equivalent": "601e878cc252e328dd77d9c3f4fdec7b4accfe04",
+      "tree": "f244193c8e700daf7a49a8c9872335916d0e4e6b"
+    },
+    "parent": {
+      "head": "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "local_equivalent": "6a887d740973d8dacb6f7e02e6a35b882c8dd6c4",
+      "tree": "aee6346a0875bde387e03df6e0795bc0b0681b0f"
+    }
+  },
+  "worker_role_present": false
+}

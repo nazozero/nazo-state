@@ -1,0 +1,38 @@
+{
+  "schema": "pr158-completion-default-service-root-source-review-r1",
+  "source_receipt_sha256": "c5a4ac5fd489b529c8917e05031734774eaf67d43b8aeaee25ad8df653f2dc0e",
+  "actual_previous_default_cargo_log_used": "global-default-memory-inherited-r1/records/commands/029-cargo-candidate.stderr",
+  "actual_three_first_party_default_rustc_argv_parsed_successfully": true,
+  "new_default_profile": "checked-in O3 ThinLTO debug1 core/service CGU1; no service override",
+  "only_supported_exact_parent_and_completion_sources": true,
+  "all_twenty_source_pins_and_twenty_three_deploy_rows_checked": true,
+  "eleven_unchanged_workload_members": [
+    "frozen-originals.json",
+    "driver.rs",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "same_stage_owned_execution_and_after_reap_absence": true,
+  "source_cleaning_feature_freshness_and_closure_identity_checks_preserved": true,
+  "driver_links_unchanged_five": true,
+  "both_workflow_copies_required": true,
+  "no_product_executed_during_peer": true,
+  "actual_pair_builds": 0,
+  "performance_acceptance": false,
+  "remaining": [
+    "Actual default normal artifacts for both exact source arms",
+    "Independent artifact closure/profiles/ELF verification",
+    "Paired full-feature lifecycle and end-to-end measurement before adoption"
+  ],
+  "helper_only_ci_filter": {
+    "branch": "research/pr158-completion-service-artifacts-r1",
+    "reason": "Do not duplicate product correctness jobs for artifact-only tooling; separately published exact common/product branches retain all product gates."
+  }
+}
