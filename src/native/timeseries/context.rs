@@ -245,6 +245,16 @@ impl Context {
             None
         }
     }
+    pub(super) const fn encoded_len(&self) -> usize {
+        match self {
+            Self::Extrema { .. } => 16,
+            Self::TimeWeighted(_) => 80,
+            Self::Single { .. }
+            | Self::First { .. }
+            | Self::Average { .. }
+            | Self::Variance { .. } => 24,
+        }
+    }
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         let mut emit = |word: u64| out.extend(word.to_le_bytes());
         match *self {

@@ -295,7 +295,7 @@ impl<'a> TimeSeries<'a> {
         })
     }
     pub fn encode(&self) -> io::Result<Vec<u8>> {
-        let mut out = self.header(self.len, self.last, self.payload_bytes())?;
+        let mut out = self.header(self.len, self.last, self.encoded_len()?)?;
         out.extend(
             u32::try_from(self.chunks.len())
                 .map_err(io::Error::other)?
@@ -305,6 +305,47 @@ impl<'a> TimeSeries<'a> {
             chunk.encode(&mut out)?;
         }
         Ok(out)
+    }
+    fn encoded_len(&self) -> io::Result<usize> {
+        // Fixed metadata, the sample count and the chunk count. Chunk capacity
+        // is only metadata: reserve for initialized bytes, including a short
+        // imported tail, rather than for each chunk's declared capacity.
+        let mut size = 44usize;
+        let mut add = |bytes: usize| -> io::Result<()> {
+            size = size
+                .checked_add(bytes)
+                .ok_or_else(|| invalid("collection too large"))?;
+            Ok(())
+        };
+        if self.last.is_some() {
+            add(16)?;
+        }
+        for &(key, value) in &self.meta.labels {
+            add(8)?;
+            add(key.len())?;
+            add(value.len())?;
+        }
+        if !self.meta.rules.is_empty() {
+            add(4)?;
+            for rule in &self.meta.rules {
+                add(48)?; // Two lengths, then five u64 fields.
+                add(rule.dest.len())?;
+                add(rule.aggregation.len())?;
+                add(rule.state.context.encoded_len())?;
+            }
+        }
+        if let Some(source) = self.meta.source {
+            add(12)?; // Source length and the latest timestamp marker.
+            add(source.len())?;
+            if self.meta.latest.is_some() {
+                add(8)?;
+            }
+        }
+        for chunk in &self.chunks {
+            add(if chunk.compressed { 84 } else { 28 })?;
+            add(chunk.data().len())?;
+        }
+        Ok(size)
     }
     fn with_payload(&self) -> io::Result<Vec<u8>> {
         self.encode()
@@ -431,9 +472,9 @@ impl<'a> TimeSeries<'a> {
     pub fn samples(&self) -> impl Iterator<Item = io::Result<Sample>> + '_ {
         self.chunks.iter().flat_map(Chunk::samples)
     }
-    fn header(&self, len: usize, last: Option<Sample>, payload_size: usize) -> io::Result<Vec<u8>> {
+    fn header(&self, len: usize, last: Option<Sample>, capacity: usize) -> io::Result<Vec<u8>> {
         let meta = &self.meta;
-        let mut out = Vec::with_capacity(64 + payload_size);
+        let mut out = Vec::with_capacity(capacity);
         out.extend([super::ESC, TAG]);
         out.extend(meta.retention.to_le_bytes());
         out.extend(meta.chunk_size.to_le_bytes());
@@ -613,5 +654,175 @@ impl<B: NativeBackend> Native<B> {
             let n = view.delete(from, to)?;
             Ok((if n == 0 { Change::Keep } else { Change::set(view.encode()?) }, n))
         })
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::*;
+    use std::borrow::Cow;
+
+    // Freeze the previous reservation policy while using the unchanged wire
+    // encoders. The candidate changes capacity, not encoded field contents.
+    fn previous_encode(series: &TimeSeries<'_>) -> io::Result<Vec<u8>> {
+        let mut out = series.header(series.len, series.last, 64 + series.payload_bytes())?;
+        out.extend(
+            u32::try_from(series.chunks.len())
+                .map_err(io::Error::other)?
+                .to_le_bytes(),
+        );
+        for chunk in &series.chunks {
+            chunk.encode(&mut out)?;
+        }
+        Ok(out)
+    }
+
+    fn check_capacity(series: &TimeSeries<'_>) -> io::Result<()> {
+        let size = series.encoded_len()?;
+        let encoded = series.encode()?;
+        assert_eq!(encoded, previous_encode(series)?);
+        // with_capacity(size) guarantees at least size bytes. Equal planned
+        // and written lengths mean no append can grow the initial allocation.
+        assert_eq!(size, encoded.len());
+        Ok(())
+    }
+
+    #[test]
+    fn encoded_capacity_covers_labels_rules_and_source_states() -> io::Result<()> {
+        let long_label = vec![b'v'; 1_001];
+        for compressed in [false, true] {
+            for op in [
+                None,
+                Some(b"sum".as_slice()),
+                Some(b"count"),
+                Some(b"first"),
+                Some(b"last"),
+                Some(b"min"),
+                Some(b"max"),
+                Some(b"range"),
+                Some(b"avg"),
+                Some(b"var.p"),
+                Some(b"std.s"),
+                Some(b"twa"),
+            ] {
+                for labels in [false, true] {
+                    for source in 0..3 {
+                        let mut series = TimeSeries::empty();
+                        series.meta.compressed = compressed;
+                        series.chunks = vec![Chunk::new(48, compressed)];
+                        series.append((13, -0.))?;
+                        series.append((29, f64::from_bits(1)))?;
+                        if labels {
+                            series.meta.labels = vec![(b"", b""), (b"label", &long_label)];
+                        }
+                        if let Some(op) = op {
+                            let mut context = Context::new(op)?;
+                            context.set_bounds(0, 100);
+                            context.append(op, (13, 1.25));
+                            context.append(op, (29, -0.));
+                            let mut encoded_context = Vec::new();
+                            context.encode(&mut encoded_context);
+                            assert_eq!(context.encoded_len(), encoded_context.len());
+                            series.meta.rules = vec![Rule {
+                                dest: b"destination",
+                                aggregation: op,
+                                width: 100,
+                                align: 7,
+                                first: 13,
+                                state: OpenBucket {
+                                    start: Some(0),
+                                    valid: true,
+                                    context,
+                                },
+                            }];
+                        }
+                        match source {
+                            1 => series.meta.source = Some(b""),
+                            2 => {
+                                series.meta.source = Some(b"source");
+                                series.meta.latest = Some((1 << 53, f64::INFINITY));
+                            }
+                            _ => {}
+                        }
+                        check_capacity(&series)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn encoded_capacity_uses_initialized_chunks_including_imported_tails() -> io::Result<()> {
+        for compressed in [false, true] {
+            let mut series = TimeSeries::empty();
+            series.meta.compressed = compressed;
+            series.chunks = vec![Chunk::new(1 << 20, compressed)];
+            check_capacity(&series)?;
+            assert!(series.encoded_len()? < 256);
+            for i in 0..17u64 {
+                let mut chunk = Chunk::new(48 + 8 * i, compressed);
+                chunk.append_growing((i * 100, i as f64))?;
+                chunk.append_growing((i * 100 + 1, -(i as f64)))?;
+                if i == 0 {
+                    series.chunks.clear();
+                }
+                series.chunks.push(chunk);
+                series.refresh();
+                check_capacity(&series)?;
+            }
+
+            // Import accepts initialized byte slices shorter than a u64 word
+            // boundary. Capacity metadata remains 1 MiB and is not allocated.
+            let mut header = [
+                1 << 20,
+                1,
+                0,
+                1.25f64.to_bits(),
+                99,
+                99,
+                0,
+                1.25f64.to_bits(),
+                32,
+                32,
+            ];
+            let data = if compressed {
+                vec![0xa5; 7]
+            } else {
+                header[8] = 0;
+                header[9] = 0;
+                let mut data = Vec::new();
+                data.extend(99u64.to_le_bytes());
+                data.extend(1.25f64.to_le_bytes());
+                data.extend([0xa5; 3]);
+                data
+            };
+            series.chunks = vec![Chunk::from_parts(compressed, header, Cow::Owned(data))?];
+            series.refresh();
+            check_capacity(&series)?;
+            assert!(series.encoded_len()? < 256);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn capacity_planning_keeps_existing_count_errors_and_header_encoding() -> io::Result<()> {
+        let mut series = TimeSeries::empty();
+        if let Ok(oversize) = usize::try_from(u64::from(u32::MAX) + 1) {
+            series.len = oversize;
+            let old = previous_encode(&series).unwrap_err();
+            let new = series.encode().unwrap_err();
+            assert_eq!(new.kind(), old.kind());
+            assert_eq!(new.to_string(), old.to_string());
+        }
+
+        series.len = 0;
+        series.meta.latest = Some((u64::MAX, f64::NAN));
+        check_capacity(&series)?; // latest is encoded only with a source.
+        series.last = Some((u64::MAX, f64::NEG_INFINITY));
+        check_capacity(&series)?; // The encoder does not validate cached last.
+        series.chunks.clear();
+        check_capacity(&series)?; // Preserve the encoder's existing behavior.
+        Ok(())
     }
 }
