@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15285,
+      "sha256": "3241406619e3dfb45ed5bd201a4aaebee4a0e7a408c18e2a457665a47ce3f82c"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
