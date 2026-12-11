@@ -2,7 +2,7 @@ name: PR158 observed-owner exact-source correctness
 
 on:
   push:
-    branches: ['research/pr158-a-observed-owner-*']
+    branches: ['research/pr158-a-observed-owner-*', 'research/pr158-a-owner-corrected-20261211']
     paths: ['tools/research/pr158_observed_owner/frozen-pair.json']
   workflow_dispatch:
 

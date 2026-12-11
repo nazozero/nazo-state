@@ -1,0 +1,23 @@
+{
+  "base": "5e8c32034265a12b35a156f99495fdf901088594",
+  "branch": "research/pr158-a-owner-corrected-20261211",
+  "commits": [
+    {
+      "local": "8d0304d9e0b9fcd694e49ac222b0691721ab9196",
+      "parent": "5e8c32034265a12b35a156f99495fdf901088594",
+      "remote": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "tree": "ab027c27e52e498aec1a7ab249a4bcc3b5ae7a06"
+    },
+    {
+      "local": "2920d03ead6933daeb8fff54aab26b0f12497870",
+      "parent": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+      "remote": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "tree": "1d541b060ad7697a20bd76bddab23be7e8f0980e"
+    }
+  ],
+  "exact_product_delta_unchanged": true,
+  "performance_accepted": false,
+  "prior_failed_run": 48812144945,
+  "runtime_passed": false,
+  "schema": 1
+}

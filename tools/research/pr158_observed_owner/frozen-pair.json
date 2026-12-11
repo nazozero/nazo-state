@@ -1,18 +1,18 @@
 {
   "schema": "pr158-observed-owner-pair-v1",
-  "status": "not-frozen",
+  "status": "ready",
   "profile": "test",
   "base": {
-    "sha": null,
-    "tree": null
+    "sha": "5e8c32034265a12b35a156f99495fdf901088594",
+    "tree": "b8075183b5b20546d1d93374c7363a1d9ecf60c0"
   },
   "parent": {
-    "sha": null,
-    "tree": null
+    "sha": "8d74bc7f29a14ecb51203c5e14297300d0f29631",
+    "tree": "ab027c27e52e498aec1a7ab249a4bcc3b5ae7a06"
   },
   "candidate": {
-    "sha": null,
-    "tree": null
+    "sha": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+    "tree": "1d541b060ad7697a20bd76bddab23be7e8f0980e"
   },
-  "note": "Root fills published commit IDs and independently verified complete tree IDs for this unexecuted pair on actual published base 5e8c32034265a12b35a156f99495fdf901088594, including the inherited embedded/TCP Lua-dependent fixture expectation correction. Local migration IDs are not remote fetch assumptions."
+  "note": "Correct the shared E0308 unit-returning encoder and two formatting observations equally in both arms. Prior run 48812144945 remains six failures and zero tests. Product delta unchanged; ordinary test correctness only, no performance acceptance."
 }

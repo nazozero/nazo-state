@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-observed-owner.yml": {
-      "bytes": 2650,
-      "sha256": "07332ac813d9ae352272fec0af814a2b881b2a41e45f379f0b8fb5716e35d722"
+      "bytes": 2695,
+      "sha256": "588d98e719abc833d783671559f02ae8c790eedf804094d884603eaeccb8fdc0"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10730,8 +10730,8 @@
       "sha256": "c3f302365219f235a7bc66e7c282cb3a601d65f763fd835509e4662638632657"
     },
     "tools/research/pr158_observed_owner/frozen-pair.json": {
-      "bytes": 573,
-      "sha256": "bf5107e89db28876b18cfdda1e2c984ca9f72da07aab2bc8efa8c54b6a59c898"
+      "bytes": 735,
+      "sha256": "e576c96a9673b42be6ffdd6ccd9c22084c969f38d1fb47d227c97051703e141d"
     },
     "tools/research/pr158_observed_owner/gate.py": {
       "bytes": 23449,
@@ -10740,6 +10740,10 @@
     "tools/research/pr158_observed_owner/prior-run-48812144945.json": {
       "bytes": 4024,
       "sha256": "7a71916498168d246d87b67652e20ae4bf2ce6493c7a96e8a975f133562fbb1e"
+    },
+    "tools/research/pr158_observed_owner/publication.json": {
+      "bytes": 782,
+      "sha256": "90b86ee00f67dc04bf73d5fd3dab64d0e71aee9fc85339eeca8a1d7fe561de74"
     },
     "tools/research/pr158_observed_owner/test_gate.py": {
       "bytes": 5863,
