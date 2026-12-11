@@ -7109,6 +7109,114 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-c-resp3-reuse-20261211/README.md": {
+      "bytes": 1115,
+      "sha256": "9028eb27a906ba7b5f6f03272c923bc8757e8e001c5876df49b895a686e2f9e4"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/analyze_errors.py": {
+      "bytes": 3841,
+      "sha256": "6261b0e4ec4e51644b4f646d59fa5e66606e0749343420b6efcfc3733f8f91e9"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/analyze_layout.py": {
+      "bytes": 3998,
+      "sha256": "3ef1d4b4f14090253b1a6b6b3b2161c005cc38b13593d75926a776fe7daa8928"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/error_drop_tail.rs": {
+      "bytes": 2202,
+      "sha256": "0028008ba1e403eeeba8266ccd43e773d625c17bd9297a0dcfe237dd7cfc9528"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/analyze_ledger.py": {
+      "bytes": 6406,
+      "sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/cross-manifest.json": {
+      "bytes": 7170,
+      "sha256": "a2e24b3935e652c8bb5bd27c3e46917ced23bc03fc6740faa7d75fe543ea0a11"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/cross_source_tests.rs": {
+      "bytes": 11493,
+      "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/harness.rs": {
+      "bytes": 269,
+      "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/limits.rs": {
+      "bytes": 350,
+      "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/manifest.json": {
+      "bytes": 4692,
+      "sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/mechanism_probe.rs": {
+      "bytes": 14871,
+      "sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/reference_codec.rs": {
+      "bytes": 33889,
+      "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/resp.rs": {
+      "bytes": 16012,
+      "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/resp/inline.rs": {
+      "bytes": 5255,
+      "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/resp/quoted.rs": {
+      "bytes": 2330,
+      "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-cross-v2/resp_codec.rs": {
+      "bytes": 48418,
+      "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/frozen-manifest.json": {
+      "bytes": 2238,
+      "sha256": "a7353a0fa3024adf11514af769019a585caec724d0278d48631158968355735d"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/inherited_gate.py": {
+      "bytes": 18297,
+      "sha256": "5c026620a4d7699000f760c23f7789d4c158b02f89c12e3b5bed9e90dc32a32a"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/layout_extension.rs": {
+      "bytes": 1924,
+      "sha256": "1d9642f7154eac3de0f32d3c3fb4d71a769f84a7208066b59c52985762ca8ffd"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/layout_tail.rs": {
+      "bytes": 3895,
+      "sha256": "4038d1e17b50b80c3c48c68261e34d443991921f1067f14d3be5c0483cbd66f1"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/prepare_layout.py": {
+      "bytes": 4798,
+      "sha256": "862e048f3d37ae7132cb9b576dc55ebd991f30e9438165b1bac23708c648723a"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/run_reuse.py": {
+      "bytes": 24273,
+      "sha256": "b7957c2b0daf6137e9e26234229c5718e4803c87dc5b245dd4729021e4b02c80"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/variants.json": {
+      "bytes": 874,
+      "sha256": "1a26849b33d39790c46d381611f988d2f90de240e5ce775152377233ff350a14"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/variants/shrunk/resp_codec.rs": {
+      "bytes": 48997,
+      "sha256": "bc28fbdc4c420ddb0288f6438815218ff77302cc097542096f03431f165cb2ea"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/variants/shrunk/source-vs-3226.patch": {
+      "bytes": 2830,
+      "sha256": "663df5faee40da36ef95cd9ecdd923fcef0592b562ef98593eaf8486b18690c2"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/variants/unshrunk/resp_codec.rs": {
+      "bytes": 48735,
+      "sha256": "c405d9d17fb9b58e69280a645fd33ff49337d460605a971a6fe7378155b24045"
+    },
+    "research/pr158-session-c-resp3-reuse-20261211/variants/unshrunk/source-vs-3226.patch": {
+      "bytes": 2563,
+      "sha256": "c7b54257d9dd67ac6a399adfc546532295c9d9337495617b1bef4c2eef23a704"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"

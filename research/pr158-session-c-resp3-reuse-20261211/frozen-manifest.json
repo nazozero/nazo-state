@@ -1,0 +1,73 @@
+{
+  "schema": "session-c-resp3-gate-frozen-v1",
+  "source": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2",
+  "product": "3226f1cd42d45da09893312179d9f5096c01143a",
+  "product_tree": "34deb721fd539a0c54bb236e97d85bad09725465",
+  "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "parent_tree": "c91a238e945668baa3a291efc6ee47609bcacc4b",
+  "files": [
+    {
+      "path": "analyze_ledger.py",
+      "size": 6406,
+      "sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f"
+    },
+    {
+      "path": "cross_source_tests.rs",
+      "size": 11493,
+      "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9"
+    },
+    {
+      "path": "mechanism_probe.rs",
+      "size": 14871,
+      "sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc"
+    },
+    {
+      "path": "harness.rs",
+      "size": 269,
+      "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec"
+    },
+    {
+      "path": "resp_codec.rs",
+      "size": 48418,
+      "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185"
+    },
+    {
+      "path": "reference_codec.rs",
+      "size": 33889,
+      "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722"
+    },
+    {
+      "path": "resp.rs",
+      "size": 16012,
+      "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33"
+    },
+    {
+      "path": "limits.rs",
+      "size": 350,
+      "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11"
+    },
+    {
+      "path": "resp/inline.rs",
+      "size": 5255,
+      "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467"
+    },
+    {
+      "path": "resp/quoted.rs",
+      "size": 2330,
+      "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243"
+    },
+    {
+      "path": "manifest.json",
+      "size": 4692,
+      "sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59"
+    },
+    {
+      "path": "cross-manifest.json",
+      "size": 7170,
+      "sha256": "a2e24b3935e652c8bb5bd27c3e46917ced23bc03fc6740faa7d75fe543ea0a11"
+    }
+  ],
+  "executed_compile": false,
+  "executed_tests": false,
+  "executed_probe": false
+}
