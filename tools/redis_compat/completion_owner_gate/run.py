@@ -45,6 +45,29 @@ def codegen(words):
     return flags, sorted(features)
 
 
+def parse_cargo_output(stdout):
+    # Cargo -vv interleaves prefixed build-script output with its JSON messages.
+    # Keep the existing completion_count_gate.read_artifacts JSON-object rule,
+    # but reject unrecognized non-JSON output and a missing/failed terminal.
+    messages = []
+    verbose_lines = blank_lines = 0
+    for number, line in enumerate(stdout.splitlines(), 1):
+        if line.lstrip().startswith('{'):
+            messages.append(json.loads(line))
+        elif re.fullmatch(r'\[[A-Za-z0-9_-]+ v?[0-9][^\]\r\n]*\](?: .*)?', line):
+            verbose_lines += 1
+        elif not line.strip():
+            blank_lines += 1
+        else:
+            raise ValueError(f'unrecognized non-JSON Cargo stdout at line {number}')
+    finished = [row for row in messages if row.get('reason') == 'build-finished']
+    if len(finished) != 1 or finished[0].get('success') is not True or messages[-1] is not finished[0]:
+        raise ValueError('Cargo output lacks one successful terminal build-finished message')
+    return ([row for row in messages if row.get('reason') == 'compiler-artifact'],
+        {'JSON_messages': len(messages), 'prefixed_build_script_lines': verbose_lines,
+         'blank_lines': blank_lines, 'build_finished': finished[0]})
+
+
 def validate_exact(stdout):
     named = re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)\s*$', stdout, re.MULTILINE)
     running = re.findall(r'^running (\d+) tests?\s*$', stdout, re.MULTILINE)
@@ -137,7 +160,7 @@ def run(args):
             'crates/nazo-state-server/src/script/work.rs', 'crates/nazo-state-server/src/script/owner_tests.rs')}
         build = command('build', ['cargo', 'test', '-p', 'nazo-state-server', '--lib', '--release', '--locked',
             '--features', 'sentinel,vector,timeseries,probabilistic', '--no-run', '--message-format=json', '-vv'], timeout=1800)
-        artifacts = [row for line in build.splitlines() if (row := json.loads(line)).get('reason') == 'compiler-artifact']
+        artifacts, receipt['Cargo_stdout_classification'] = parse_cargo_output(build)
         save(out / 'cargo-artifacts.json', artifacts)
         found = [row for row in artifacts if row['target']['name'] == 'nazo_state_server' and row['target']['kind'] == ['lib'] and row['profile']['test'] and row.get('executable')]
         if len(found) != 1 or sorted(found[0]['features']) != FEATURES:

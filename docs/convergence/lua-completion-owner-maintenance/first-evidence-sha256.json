@@ -1,0 +1,74 @@
+{
+  "build.stderr": {
+    "bytes": 464753,
+    "sha256": "2d4166809b66a8c248d5cea1ad670db75d94435af28d116252809366ac0f1aa8"
+  },
+  "build.stdout": {
+    "bytes": 3306814,
+    "sha256": "6da16442c247da6a453961119b3ab188d3381912f1000a717216f5da076fd690"
+  },
+  "cargo-version.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "cargo-version.stdout": {
+    "bytes": 37,
+    "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+  },
+  "receipt.json": {
+    "bytes": 6786,
+    "sha256": "8e027ad2689a73a1388d62f3350f258ab2673ceb8070d4faabc4af7a9b38df63"
+  },
+  "rustc-version.stderr": {
+    "bytes": 175,
+    "sha256": "8a013a7f22e3a9e3a7f397c83d77ba319a1f29ea47963062993317ee95a20038"
+  },
+  "rustc-version.stdout": {
+    "bytes": 198,
+    "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+  },
+  "source-boundary.json": {
+    "bytes": 1175,
+    "sha256": "bdccdb6f17a49af029476333e52b94774b87abcbac504e7003ef00596e63ea1c"
+  },
+  "source-boundary.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source-boundary.stdout": {
+    "bytes": 1057,
+    "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
+  },
+  "source-diff.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source-diff.stdout": {
+    "bytes": 81606,
+    "sha256": "08e27b7862c4a50c43b01f90f491280a6b466efc484c7575bdf4a46979e9a19b"
+  },
+  "source-manifest-before.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source-manifest-before.stdout": {
+    "bytes": 56,
+    "sha256": "6ef1267615724bbd1365044352b497fdcb6efbce6f45941ca471fed48e0ea29e"
+  },
+  "source-sha.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source-sha.stdout": {
+    "bytes": 41,
+    "sha256": "50db1c089e0940b25ca6c938ab49de239a10c2148ac534ad977a7e8882779ad4"
+  },
+  "source-tree.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source-tree.stdout": {
+    "bytes": 41,
+    "sha256": "2b8e54c29e8fcf0f26c1dc5bd872acf58ac22043435e92e32935983bd71908fb"
+  }
+}

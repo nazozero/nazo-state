@@ -1,0 +1,17 @@
+{
+  "artifact_id": 16544176804,
+  "files": {
+    "first-build.stderr": {
+      "bytes": 464753,
+      "path": "/workspace/scratch/62d50354bee5/completion-owner-evidence-audit/first-build.stderr",
+      "sha256": "2d4166809b66a8c248d5cea1ad670db75d94435af28d116252809366ac0f1aa8"
+    },
+    "first-build.stdout": {
+      "bytes": 3306814,
+      "path": "/workspace/scratch/62d50354bee5/completion-owner-evidence-audit/first-build.stdout",
+      "sha256": "6da16442c247da6a453961119b3ab188d3381912f1000a717216f5da076fd690"
+    }
+  },
+  "run_id": 48821253991,
+  "zip_sha256": "07a4166e5c7b39300234307d979a11b2942bba70f610fd56a605467196d7d202"
+}

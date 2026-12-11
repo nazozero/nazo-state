@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - research/pr158-session-d-completion-owner-oracle-20261211
+      - research/pr158-session-d-completion-owner-maint-20261211
   workflow_dispatch:
 
 permissions:

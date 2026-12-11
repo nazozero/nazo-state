@@ -2,8 +2,8 @@
   "convergence_main": "5498d2ee9c779de99644a19342225681ce82d7e4",
   "files": {
     ".gitattributes": {
-      "bytes": 414,
-      "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
+      "bytes": 522,
+      "sha256": "3513c9b1dea7658debdece1646aaab81c547347c4fcaeacbf30f8ccf3f303fa3"
     },
     ".github/workflows/ci.yml": {
       "bytes": 8321,
@@ -14,8 +14,8 @@
       "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d"
     },
     ".github/workflows/d-completion-owner-correctness.yml": {
-      "bytes": 2056,
-      "sha256": "6abd14a1cc064ab415fbeb8060366270da171cf6fbac1abafb744a012ffe895c"
+      "bytes": 2121,
+      "sha256": "6592d037cde190a4b31a399228d79c89a5d1feb7152f83f1f7352294c96eaffd"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -1790,6 +1790,86 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "docs/convergence/lua-completion-owner-controls/source-boundary.stdout": {
+      "bytes": 1057,
+      "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/README.md": {
+      "bytes": 2941,
+      "sha256": "fcdc119c4fc5b3834fe9b4bcafd19197298ff1ce61b6db5bfe34949a120ffdb1"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/controls.stderr": {
+      "bytes": 4032,
+      "sha256": "4b0db301f3bbe4e22377d2f586ca3fc5f292370a9c3f2a49e4c13da116a07c40"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/diff-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/diff-check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-artifact-provenance.json": {
+      "bytes": 976,
+      "sha256": "162f64c784c2f4f8917eac7df266383d9a7e89cb971151909384a102d46bc716"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-evidence-sha256.json": {
+      "bytes": 2359,
+      "sha256": "963717513d2f99a9fc0cae68adc2026ed5eb5f89d18e4e5a4e10f9d6b5b8cdb0"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-failure-audit.json": {
+      "bytes": 1894,
+      "sha256": "f61b3bd4731ec77140881417613f365ada408bbfba523bbcd02a87748a620d0b"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-job-150110387745.log": {
+      "bytes": 35542,
+      "sha256": "f50cd921ae8623dd362f482ef2f39c47560d276b7a49448fd112f928f80cccdd"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-offline-build-validation.json": {
+      "bytes": 456,
+      "sha256": "b0e97cceeddbf78f66df6aa92bd96beb8b5e26c342bb0d360577c0856aefa2a3"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/first-receipt.json": {
+      "bytes": 6786,
+      "sha256": "8e027ad2689a73a1388d62f3350f258ab2673ceb8070d4faabc4af7a9b38df63"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/gate-help.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/gate-help.stdout": {
+      "bytes": 278,
+      "sha256": "9fe21ecdde9c5149f1b89136b1033a2754b73f5eb5c11ab985ef994dfb5dfd40"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/maintenance-controls.stderr": {
+      "bytes": 4032,
+      "sha256": "4b0db301f3bbe4e22377d2f586ca3fc5f292370a9c3f2a49e4c13da116a07c40"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/maintenance-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/maintenance-receipt.json": {
+      "bytes": 4067,
+      "sha256": "7174c39777ceacfc5c1e499bfc654246ceb03277bdc0f2593532d9e1b7975a93"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/original-build-log-locations.json": {
+      "bytes": 642,
+      "sha256": "46457a8a4e90858f9ceefee564564385c1dc1656fa31b593dea6ada3b454cafc"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/source-boundary.json": {
+      "bytes": 1175,
+      "sha256": "bdccdb6f17a49af029476333e52b94774b87abcbac504e7003ef00596e63ea1c"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/source-boundary.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-completion-owner-maintenance/source-boundary.stdout": {
       "bytes": 1057,
       "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
     },
@@ -9082,16 +9162,16 @@
       "sha256": "3f8027a2adc0fbec13e7da3266655f1649570afed69e8746fd4b405ad879f943"
     },
     "tools/redis_compat/completion_owner_gate/run.py": {
-      "bytes": 12377,
-      "sha256": "f634d42bcbf7a342adc83725b82c9a7edf83c053c73f5e4e0ae1f5c4a0f800b1"
+      "bytes": 13603,
+      "sha256": "113a40af0fe121e66aaa22b8a2c92286c94ae062584b246cf535e7b7502c1d5c"
     },
     "tools/redis_compat/completion_owner_gate/source_boundary.py": {
       "bytes": 5805,
       "sha256": "f2f64d0abce9a8bb93c5abe6826123513b9393599f5695346bdfcf5a819cafbb"
     },
     "tools/redis_compat/completion_owner_gate/test_controls.py": {
-      "bytes": 6391,
-      "sha256": "e8504d03c12e260e2b334dcbb81b7afc10627799859ac623f51342350d7de5e5"
+      "bytes": 8419,
+      "sha256": "aa45f9aeea43ca19408e266b027fa407a9cd66395c4123e5cc4f395000f59024"
     },
     "tools/redis_compat/config_transactions.py": {
       "bytes": 8082,

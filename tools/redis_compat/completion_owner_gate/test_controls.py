@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from run import EXACT, codegen, validate_exact
+from run import EXACT, codegen, parse_cargo_output, validate_exact
 from source_boundary import erase
 
 
@@ -147,6 +147,43 @@ class SourceControls(unittest.TestCase):
         flags, features = codegen(['rustc', '-C', 'opt-level=3', '-Clto=off', '-Ccodegen-units=128', '--cfg', 'feature="default"'])
         self.assertEqual(flags, {'opt-level': '3', 'lto': 'off', 'codegen-units': '128'})
         self.assertEqual(features, ['default'])
+
+
+class CargoOutputControls(unittest.TestCase):
+    def test_real_verbose_build_script_prefix_is_classified(self):
+        source = '[quote 1.0.47] cargo:rerun-if-changed=build.rs\n' + json.dumps({'reason': 'compiler-artifact', 'target': {'name': 'example'}}) + '\n' + json.dumps({'reason': 'build-finished', 'success': True}) + '\n'
+        artifacts, receipt = parse_cargo_output(source)
+        self.assertEqual(artifacts, [{'reason': 'compiler-artifact', 'target': {'name': 'example'}}])
+        self.assertEqual(receipt['prefixed_build_script_lines'], 1)
+        self.assertEqual(receipt['JSON_messages'], 2)
+
+    def test_malformed_JSON_is_not_discarded(self):
+        with self.assertRaises(json.JSONDecodeError):
+            parse_cargo_output('{"reason": broken}\n{"reason":"build-finished","success":true}\n')
+
+    def test_indented_malformed_JSON_is_not_discarded(self):
+        with self.assertRaises(json.JSONDecodeError):
+            parse_cargo_output(' {"reason": broken}\n{"reason":"build-finished","success":true}\n')
+
+    def test_unrecognized_non_JSON_is_not_discarded(self):
+        with self.assertRaises(ValueError):
+            parse_cargo_output('truncated compiler output\n{"reason":"build-finished","success":true}\n')
+
+    def test_missing_build_finished_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_cargo_output('[quote 1.0.47] cargo:rerun-if-changed=build.rs\n')
+
+    def test_failed_build_finished_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_cargo_output('{"reason":"build-finished","success":false}\n')
+
+    def test_duplicate_build_finished_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_cargo_output('{"reason":"build-finished","success":true}\n' * 2)
+
+    def test_nonterminal_build_finished_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_cargo_output('{"reason":"build-finished","success":true}\n{"reason":"compiler-artifact"}\n')
 
 
 if __name__ == '__main__':

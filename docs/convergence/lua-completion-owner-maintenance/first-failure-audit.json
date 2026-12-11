@@ -1,0 +1,70 @@
+{
+  "ELF_body_uploaded": false,
+  "ZIP_members": 21,
+  "actual_unit_test_artifacts": [
+    {
+      "executable": "/home/runner/work/_temp/completion-owner-target/release/build/nazo-state-server/a2ea030696675729/out/nazo_state_server-a2ea030696675729",
+      "features": [
+        "default",
+        "probabilistic",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "name": "nazo_state_server",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      }
+    }
+  ],
+  "all_JSON_object_lines_parsed": true,
+  "archive_bytes": 181666,
+  "archive_sha256": "07a4166e5c7b39300234307d979a11b2942bba70f610fd56a605467196d7d202",
+  "build_finished": [
+    {
+      "reason": "build-finished",
+      "success": true
+    }
+  ],
+  "cargo_JSON_messages": 1183,
+  "cargo_artifacts": 162,
+  "command_names": [
+    "source-sha",
+    "source-tree",
+    "source-diff",
+    "source-manifest-before",
+    "source-boundary",
+    "rustc-version",
+    "cargo-version",
+    "build"
+  ],
+  "dedicated_exact_command_executed": false,
+  "dedicated_list_command_executed": false,
+  "error": "JSONDecodeError('Expecting value: line 1 column 2 (char 1)')",
+  "first_non_JSON": [
+    [
+      4,
+      "[quote 1.0.47] cargo:rerun-if-changed=build.rs"
+    ],
+    [
+      5,
+      "[proc-macro2 1.0.107] cargo:rustc-check-cfg=cfg(fuzzing)"
+    ]
+  ],
+  "inventory_files_rehashed": 18,
+  "last_command": {
+    "exit_code": 0,
+    "finished": "2026-12-11T16:11:04.742277+00:00",
+    "name": "build",
+    "started": "2026-12-11T16:07:26.199376+00:00",
+    "timed_out": false
+  },
+  "non_JSON_stdout_lines": 182,
+  "scope": "Original run failure is post-build evidence parser failure; no dedicated exact was invoked.",
+  "source_sha": "bf7a18166e8f6473c1b9050f80024cac82bc8401",
+  "status": "failed"
+}

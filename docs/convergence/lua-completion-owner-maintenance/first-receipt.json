@@ -1,0 +1,188 @@
+{
+  "base": "d5d228eece661e71526b4154a62ac390d3458260",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)\n",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:25.011336+00:00",
+      "name": "source-sha",
+      "started": "2026-12-11T16:07:25.009578+00:00",
+      "stderr": "source-sha.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-sha.stdout",
+      "stdout_sha256": "50db1c089e0940b25ca6c938ab49de239a10c2148ac534ad977a7e8882779ad4",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:25.013030+00:00",
+      "name": "source-tree",
+      "started": "2026-12-11T16:07:25.011577+00:00",
+      "stderr": "source-tree.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-tree.stdout",
+      "stdout_sha256": "2b8e54c29e8fcf0f26c1dc5bd872acf58ac22043435e92e32935983bd71908fb",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--binary",
+        "d5d228eece661e71526b4154a62ac390d3458260",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:25.020765+00:00",
+      "name": "source-diff",
+      "started": "2026-12-11T16:07:25.013234+00:00",
+      "stderr": "source-diff.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-diff.stdout",
+      "stdout_sha256": "08e27b7862c4a50c43b01f90f491280a6b466efc484c7575bdf4a46979e9a19b",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:25.285510+00:00",
+      "name": "source-manifest-before",
+      "started": "2026-12-11T16:07:25.021272+00:00",
+      "stderr": "source-manifest-before.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-manifest-before.stdout",
+      "stdout_sha256": "6ef1267615724bbd1365044352b497fdcb6efbce6f45941ca471fed48e0ea29e",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/redis_compat/completion_owner_gate/source_boundary.py",
+        "--repository",
+        "/home/runner/work/nazo-state/nazo-state",
+        "--output",
+        "/home/runner/work/_temp/completion-owner-evidence/source-boundary.json"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:25.350026+00:00",
+      "name": "source-boundary",
+      "started": "2026-12-11T16:07:25.286033+00:00",
+      "stderr": "source-boundary.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "source-boundary.stdout",
+      "stdout_sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "rustc",
+        "-vV"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:26.166693+00:00",
+      "name": "rustc-version",
+      "started": "2026-12-11T16:07:25.350444+00:00",
+      "stderr": "rustc-version.stderr",
+      "stderr_sha256": "8a013a7f22e3a9e3a7f397c83d77ba319a1f29ea47963062993317ee95a20038",
+      "stdout": "rustc-version.stdout",
+      "stdout_sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "cargo",
+        "-V"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:07:26.198840+00:00",
+      "name": "cargo-version",
+      "started": "2026-12-11T16:07:26.167079+00:00",
+      "stderr": "cargo-version.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "cargo-version.stdout",
+      "stdout_sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--release",
+        "--locked",
+        "--features",
+        "sentinel,vector,timeseries,probabilistic",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exit_code": 0,
+      "finished": "2026-12-11T16:11:04.742277+00:00",
+      "name": "build",
+      "started": "2026-12-11T16:07:26.199376+00:00",
+      "stderr": "build.stderr",
+      "stderr_sha256": "2d4166809b66a8c248d5cea1ad670db75d94435af28d116252809366ac0f1aa8",
+      "stdout": "build.stdout",
+      "stdout_sha256": "6da16442c247da6a453961119b3ab188d3381912f1000a717216f5da076fd690",
+      "timed_out": false
+    }
+  ],
+  "error": "JSONDecodeError('Expecting value: line 1 column 2 (char 1)')",
+  "exact": "script::work::owner_tests::pending_count_drains_two_real_completions_after_owner_gap",
+  "profile_environment": {
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "schema": "pr158.completion-owner-exact.v1",
+  "scope": "New cfg(test) unit-test ELF, not an original e87/d5 performance ELF; one batch2 case only.",
+  "source_sha": "bf7a18166e8f6473c1b9050f80024cac82bc8401",
+  "source_tree": "aaed58c780edecc2e0132d9a626277815054d43b",
+  "sources": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3466,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 1734,
+      "sha256": "4cbc6e3ce736e7f151f2f180851504a3da40f9a9cb91bde1118a523b3502d3e2"
+    },
+    "crates/nazo-state-server/src/reactor.rs": {
+      "bytes": 17323,
+      "sha256": "15941997be1a43a76dca543941b35eb33f5da70e3565afaa67301d8ed2a2aa54"
+    },
+    "crates/nazo-state-server/src/script/owner_tests.rs": {
+      "bytes": 17824,
+      "sha256": "b89d566f2bc25853149417389ef85e59dfaababac717155c69b670fcfe93e9c2"
+    },
+    "crates/nazo-state-server/src/script/work.rs": {
+      "bytes": 6200,
+      "sha256": "09d76d2071d55b5700617339a52ff1c44416e0727f50bf5f841a80a52c9259a5"
+    }
+  },
+  "status": "failed"
+}

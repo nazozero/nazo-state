@@ -1,0 +1,15 @@
+{
+  "JSON_messages": 1183,
+  "actual_runtime_libraries_checked": 3,
+  "actual_rustc_test_commands": 1,
+  "actual_test_ELF_body_available": false,
+  "actual_unit_test_artifacts": 1,
+  "blank_lines": 0,
+  "build_finished": {
+    "reason": "build-finished",
+    "success": true
+  },
+  "list_or_exact_executed": false,
+  "prefixed_build_script_lines": 182,
+  "scope": "Read-only replay of original build metadata; no product execution or invented ELF body."
+}

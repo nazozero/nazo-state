@@ -1,0 +1,128 @@
+{
+  "Rust_product_test_sources_changed": false,
+  "branch": "research/pr158-session-d-completion-owner-maint-20261211",
+  "commands": [
+    {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/redis_compat/completion_owner_gate",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "elapsed_seconds": 0.114768,
+      "exit_code": 0,
+      "name": "controls",
+      "stderr": {
+        "bytes": 4032,
+        "sha256": "4b0db301f3bbe4e22377d2f586ca3fc5f292370a9c3f2a49e4c13da116a07c40"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "tools/redis_compat/completion_owner_gate/source_boundary.py",
+        "--repository",
+        ".",
+        "--output",
+        "/workspace/scratch/62d50354bee5/completion-owner-maint/docs/convergence/lua-completion-owner-maintenance/source-boundary.json"
+      ],
+      "elapsed_seconds": 0.064298,
+      "exit_code": 0,
+      "name": "source-boundary",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1057,
+        "sha256": "e37030b9672357daed1b24f1c2b75a44c39d96eb8adcb4a515c53da5ea088d0c"
+      }
+    },
+    {
+      "argv": [
+        "python",
+        "tools/redis_compat/completion_owner_gate/run.py",
+        "--help"
+      ],
+      "elapsed_seconds": 0.064175,
+      "exit_code": 0,
+      "name": "gate-help",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 278,
+        "sha256": "9fe21ecdde9c5149f1b89136b1033a2754b73f5eb5c11ab985ef994dfb5dfd40"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "elapsed_seconds": 0.164481,
+      "exit_code": 0,
+      "name": "diff-check",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "fixture_source_sha256": "b89d566f2bc25853149417389ef85e59dfaababac717155c69b670fcfe93e9c2",
+  "local_Rust_compile_or_product_run": false,
+  "new_O3_exact_run": false,
+  "original_build_success": true,
+  "original_exact_invoked": false,
+  "original_failed_run": 48821253991,
+  "original_job_log_git_blob_sha256": "f50cd921ae8623dd362f482ef2f39c47560d276b7a49448fd112f928f80cccdd",
+  "parent": "bf7a18166e8f6473c1b9050f80024cac82bc8401",
+  "passed": true,
+  "python_controls_passed": 32,
+  "raw_failed_build_reparsed": {
+    "JSON_messages": 1183,
+    "actual_runtime_libraries_checked": 3,
+    "actual_rustc_test_commands": 1,
+    "actual_test_ELF_body_available": false,
+    "actual_unit_test_artifacts": 1,
+    "blank_lines": 0,
+    "build_finished": {
+      "reason": "build-finished",
+      "success": true
+    },
+    "list_or_exact_executed": false,
+    "prefixed_build_script_lines": 182,
+    "scope": "Read-only replay of original build metadata; no product execution or invented ELF body."
+  },
+  "raw_job_log_preservation": "One exact .gitattributes path retains original bytes and original trailing spaces; the original log is not rewritten.",
+  "schema": "pr158.owner-mixed-Cargo-stdout-maintenance.v1",
+  "source_files": {
+    ".github/workflows/d-completion-owner-correctness.yml": {
+      "bytes": 2121,
+      "sha256": "6592d037cde190a4b31a399228d79c89a5d1feb7152f83f1f7352294c96eaffd"
+    },
+    "tools/redis_compat/completion_owner_gate/run.py": {
+      "bytes": 13603,
+      "sha256": "113a40af0fe121e66aaa22b8a2c92286c94ae062584b246cf535e7b7502c1d5c"
+    },
+    "tools/redis_compat/completion_owner_gate/test_controls.py": {
+      "bytes": 8419,
+      "sha256": "aa45f9aeea43ca19408e266b027fa407a9cd66395c4123e5cc4f395000f59024"
+    }
+  }
+}
