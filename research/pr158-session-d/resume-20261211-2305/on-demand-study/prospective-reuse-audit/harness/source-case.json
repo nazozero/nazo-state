@@ -1,0 +1,19 @@
+{
+  "schema": "pr158.demand-reuse-audit-source-case.v1",
+  "frozen": false,
+  "repository": "nazozero/nazo-state",
+  "run_id": 48854468538,
+  "head_sha": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "head_branch": "research/pr158-session-d-demand-reuse-20261211",
+  "artifact_name": "exact-native-lua-demand-reuse-lifecycle",
+  "artifact_id": "UNFROZEN",
+  "archive_bytes": "UNFROZEN",
+  "archive_sha256": "UNFROZEN",
+  "source_conclusion": "UNFROZEN",
+  "run_attempt": "UNFROZEN",
+  "download_limits": {
+    "maximum_expanded_bytes": 12884901888,
+    "maximum_members": 100000,
+    "minimum_free_after_extract_bytes": 1073741824
+  }
+}

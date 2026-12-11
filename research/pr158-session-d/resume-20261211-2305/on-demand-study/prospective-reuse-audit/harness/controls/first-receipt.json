@@ -1,0 +1,28 @@
+{
+  "returncode": 0,
+  "wall_seconds": 0.42881703800048854,
+  "inputs": {
+    "fetch_demand_reuse_artifact.py": {
+      "bytes": 14609,
+      "sha256": "b375e180ffb99c6ec2d9844a4c32008251c8b9365f2514e391da95e52b3293d4"
+    },
+    "finish_demand_reuse_audit.py": {
+      "bytes": 11892,
+      "sha256": "f86a5a2701aa9be3fe47f234ca341ad32c410117cb474b0603517da61a8f2bf8"
+    },
+    "source-case.json": {
+      "bytes": 637,
+      "sha256": "aa3f91a3ff4e4f717e7f6d94993525bbb3ac0beab8df5d9ade9685ce413ce552"
+    },
+    "test_fetch_demand_reuse_artifact.py": {
+      "bytes": 13707,
+      "sha256": "f308475b759406fffaa2107809620f92d1d2386dff1912f2c67eb32a261c0bf8"
+    },
+    "test_finish_demand_reuse_audit.py": {
+      "bytes": 10804,
+      "sha256": "cb18445c1acaca8e0fc6e92bdc01dfba349067feb05b93449ffb8265a2532c45"
+    }
+  },
+  "real_network": false,
+  "product_execution": false
+}

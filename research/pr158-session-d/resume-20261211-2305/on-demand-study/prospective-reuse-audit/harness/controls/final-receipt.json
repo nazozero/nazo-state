@@ -1,0 +1,89 @@
+{
+  "compiler_execution": false,
+  "final.stderr": {
+    "bytes": 6068,
+    "sha256": "7294c893d3ce717f3330e5fd85ae09d8f218d345e42d9edecad992128b6ea9db"
+  },
+  "final.stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "inputs": {
+    "README.md": {
+      "bytes": 8336,
+      "sha256": "3545d6e0c37fd8273c4e6b3be225dae212cd66463213871852436170b50e7961"
+    },
+    "d-independent-demand-reuse-audit.yml": {
+      "bytes": 9136,
+      "sha256": "554fecdc7a5357d60425737f3abcf1fdf26d97ccd6aee8d059bdcd2c130c1851"
+    },
+    "fetch_demand_reuse_artifact.py": {
+      "bytes": 14609,
+      "sha256": "b375e180ffb99c6ec2d9844a4c32008251c8b9365f2514e391da95e52b3293d4"
+    },
+    "finish_demand_reuse_audit.py": {
+      "bytes": 12068,
+      "sha256": "a67ed50bba716f1a10ebcd12e2b2bc63b5fef8f687b852559855f491165c0ca8"
+    },
+    "source-case.json": {
+      "bytes": 637,
+      "sha256": "aa3f91a3ff4e4f717e7f6d94993525bbb3ac0beab8df5d9ade9685ce413ce552"
+    },
+    "test_fetch_demand_reuse_artifact.py": {
+      "bytes": 13707,
+      "sha256": "f308475b759406fffaa2107809620f92d1d2386dff1912f2c67eb32a261c0bf8"
+    },
+    "test_finish_demand_reuse_audit.py": {
+      "bytes": 10804,
+      "sha256": "cb18445c1acaca8e0fc6e92bdc01dfba349067feb05b93449ffb8265a2532c45"
+    }
+  },
+  "inputs_unchanged": true,
+  "original_artifact_read": false,
+  "product_execution": false,
+  "real_network": false,
+  "returncode": 0,
+  "schema": "pr158.demand-reuse-audit-harness-controls.v1",
+  "shell_syntax_checks": [
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "case"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "controls"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "git"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "download"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "source"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "metrics"
+    },
+    {
+      "returncode": 0,
+      "stderr": "",
+      "step": "Require both actual readers to verify the same complete or AA-inconclusive input"
+    }
+  ],
+  "source_case_frozen": false,
+  "status": "passed",
+  "tests": 36,
+  "wall_seconds": 0.45445687899882614,
+  "workflow_yaml_parsed": true
+}

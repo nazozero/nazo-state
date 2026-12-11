@@ -1,0 +1,11 @@
+{
+  "status": "prospective-source-frozen-awaiting-real-artifact",
+  "study_head": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "study_run": 48854468538,
+  "actual_new_result_read": false,
+  "handoff": {
+    "bytes": 1214,
+    "sha256": "4e0d9ea5e1fa42c73229be39c2ae53e1d21bac1f6ca25f132fb8afc3649e0507"
+  },
+  "remaining": "Root native-copy frozen sources; isolated complete artifact source+metrics audit after actual metadata freeze; no local large download/product execution"
+}

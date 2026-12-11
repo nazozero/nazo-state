@@ -1,0 +1,51 @@
+{
+  "schema": "pr158.demand-reuse-source-controls.v1",
+  "scope": "prospective synthetic controls only; no new-run results/product/server/compiler",
+  "finished_utc": "2026-12-11T19:27:55.394884+00:00",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "demand-reuse-source-audit",
+    "-p",
+    "test_demand_reuse_source.py",
+    "-v"
+  ],
+  "returncode": 0,
+  "wall_ns": 524072499,
+  "inputs": {
+    "demand_reuse_source.py": {
+      "bytes": 66688,
+      "sha256": "15f92c4e525cb372e65f3728ad1e5b6f50eea2eb15ddec2ff899da94448c041f"
+    },
+    "demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    },
+    "demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    },
+    "test_demand_reuse_source.py": {
+      "bytes": 32835,
+      "sha256": "e6e11b6510a769447e7f3fd54540cd1ec04f047f4a7c94367d5ca7d897ec8af1"
+    }
+  },
+  "inputs_unchanged": true,
+  "AST_parsed": [
+    "demand_reuse_source.py",
+    "demand_source.py",
+    "demand_compiled_gate.py",
+    "test_demand_reuse_source.py"
+  ],
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "bytes": 7736,
+    "sha256": "1bf1963d5adce2b236c2acbe557b24b9effb98e25e4ab9bcb4ee94ed5e6bc319"
+  }
+}

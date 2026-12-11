@@ -1,0 +1,49 @@
+{
+  "scope": "native fixed Git inputs only; no new execution artifact read",
+  "checked_utc": "2026-12-11T19:28:31.299364+00:00",
+  "trees": {
+    "2738c1de0b52c206a9b7ccc928464f9f62fbaa47": "b8cf4c4ac9c9ff987ac93c67d2a1a9d8b37b4518",
+    "f7ca67585c30881278bb97f2153fb146707bac0a": "08034138594034b3429e3634ae51eeb338bf970a",
+    "c75287c813c0bd89055128c993192cf76de910c5": "51d8cd635cafd775f97609b33b158a21bdb2473c"
+  },
+  "gate_sources": {
+    "demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    },
+    "demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    }
+  },
+  "original_Rust_sources": {
+    "lua_path_bench.rs": {
+      "bytes": 44226,
+      "sha256": "12879af48b81ac7efb046725e9cec5b3fff6726563f379412da1315909663559"
+    },
+    "lua_path_bench/cache.rs": {
+      "bytes": 29923,
+      "sha256": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85"
+    },
+    "lua_path_bench/completion.rs": {
+      "bytes": 13400,
+      "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075"
+    },
+    "lua_path_bench/demand.rs": {
+      "bytes": 24193,
+      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96"
+    },
+    "lua_path_bench/demand/observe.rs": {
+      "bytes": 7703,
+      "sha256": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65"
+    },
+    "lua_path_bench/demand/pulse.rs": {
+      "bytes": 9427,
+      "sha256": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5"
+    },
+    "lua_path_bench/evalsha.rs": {
+      "bytes": 4285,
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
+    }
+  }
+}

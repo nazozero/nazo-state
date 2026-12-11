@@ -1,0 +1,99 @@
+{
+  "actual_archive_downloaded": false,
+  "actual_case_frozen": false,
+  "actual_readers_executed": false,
+  "control_exit": 0,
+  "control_files": [
+    "test_fetch_demand_reuse_artifact.py",
+    "test_finish_demand_reuse_audit.py"
+  ],
+  "control_receipt": "controls/post-review-receipt.json",
+  "control_tests": 36,
+  "directory": "/workspace/scratch/62d50354bee5/demand-reuse-audit-harness",
+  "files": {
+    "README.md": {
+      "bytes": 8336,
+      "sha256": "3545d6e0c37fd8273c4e6b3be225dae212cd66463213871852436170b50e7961"
+    },
+    "controls/final-receipt.json": {
+      "bytes": 2330,
+      "sha256": "79b8eb4f571d2063976caa1bb87b831b64e4591f1fdd2329ed48341fdf0719ca"
+    },
+    "controls/final.stderr": {
+      "bytes": 6068,
+      "sha256": "7294c893d3ce717f3330e5fd85ae09d8f218d345e42d9edecad992128b6ea9db"
+    },
+    "controls/final.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "controls/first-receipt.json": {
+      "bytes": 884,
+      "sha256": "8990de9e306723a153b55d933c452cf926e3540ae88c2cd67600e9e33496c645"
+    },
+    "controls/first.stderr": {
+      "bytes": 6068,
+      "sha256": "5b26b21ccae4979850a8bc8995afc72a9de703582f915e5bc976a18465e21460"
+    },
+    "controls/first.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "controls/post-review-receipt.json": {
+      "bytes": 2636,
+      "sha256": "c52d77fce19de08742a0b6a943ac0a00b28176748c4f5eba063b63e3cb042c4b"
+    },
+    "controls/post-review.stderr": {
+      "bytes": 6068,
+      "sha256": "3169522a5ba7218c469992151084b704510f9e62405707c03d9b5113d382fe1f"
+    },
+    "controls/post-review.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "d-independent-demand-reuse-audit.yml": {
+      "bytes": 9365,
+      "sha256": "e83195b58e7ba5b770b414c427effca8138eb6029e4e53378e24c4112b32d215"
+    },
+    "fetch_demand_reuse_artifact.py": {
+      "bytes": 14609,
+      "sha256": "b375e180ffb99c6ec2d9844a4c32008251c8b9365f2514e391da95e52b3293d4"
+    },
+    "finish_demand_reuse_audit.py": {
+      "bytes": 12068,
+      "sha256": "a67ed50bba716f1a10ebcd12e2b2bc63b5fef8f687b852559855f491165c0ca8"
+    },
+    "source-case.json": {
+      "bytes": 637,
+      "sha256": "aa3f91a3ff4e4f717e7f6d94993525bbb3ac0beab8df5d9ade9685ce413ce552"
+    },
+    "test_fetch_demand_reuse_artifact.py": {
+      "bytes": 13707,
+      "sha256": "f308475b759406fffaa2107809620f92d1d2386dff1912f2c67eb32a261c0bf8"
+    },
+    "test_finish_demand_reuse_audit.py": {
+      "bytes": 10804,
+      "sha256": "cb18445c1acaca8e0fc6e92bdc01dfba349067feb05b93449ffb8265a2532c45"
+    }
+  },
+  "inputs_unchanged": true,
+  "original_head": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "original_run": 48854468538,
+  "peer_source_review": "Independent source author reviewed only CLI/provenance/output-directory/step-outcome handoff; no blocker. Joint CLI stdout/stderr/exit retention suggestion applied; previous receipt retained.",
+  "pending_root_action": "Freeze source-case identity fields from actual completed original run/artifact API metadata, copy peer frozen readers and this harness into one native Git audit branch, update source manifest and publish once. No run is started by this handoff.",
+  "prospective_limits": {
+    "maximum_expanded_bytes": 12884901888,
+    "maximum_members": 100000,
+    "minimum_free_after_extract_bytes": 1073741824
+  },
+  "repository_target": "tools/redis_compat/independent_evidence_audit/demand_reuse_harness",
+  "runtime_files": [
+    "fetch_demand_reuse_artifact.py",
+    "finish_demand_reuse_audit.py",
+    "source-case.json"
+  ],
+  "schema": "pr158.demand-reuse-audit-harness-handoff.v1",
+  "status": "final-source-freeze",
+  "workflow_file": "d-independent-demand-reuse-audit.yml",
+  "workflow_target": ".github/workflows/d-independent-demand-reuse-audit.yml"
+}

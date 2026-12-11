@@ -1,0 +1,36 @@
+{
+  "schema": "pr158.demand-reuse-source-handoff.v1",
+  "status": "prospective-source-frozen-awaiting-real-artifact",
+  "study_head": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "run_id": 48854468538,
+  "actual_new_result_read": false,
+  "files": {
+    "demand_reuse_source.py": {
+      "bytes": 66688,
+      "sha256": "15f92c4e525cb372e65f3728ad1e5b6f50eea2eb15ddec2ff899da94448c041f"
+    },
+    "test_demand_reuse_source.py": {
+      "bytes": 32835,
+      "sha256": "e6e11b6510a769447e7f3fd54540cd1ec04f047f4a7c94367d5ca7d897ec8af1"
+    },
+    "demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    },
+    "demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    }
+  },
+  "controls": {
+    "tests": 56,
+    "passed": true,
+    "returncode": 0,
+    "receipt": {
+      "bytes": 1485,
+      "sha256": "4231a0a2790784dd0c2ea287f7c96beea6ebd20117162b075b88846d5e2728ff"
+    }
+  },
+  "dependencies": "Python stdlib and two unchanged independent gate modules; fixed native Git reads only",
+  "receipt_schema": "pr158.independent-demand-reuse-source-audit.v1"
+}

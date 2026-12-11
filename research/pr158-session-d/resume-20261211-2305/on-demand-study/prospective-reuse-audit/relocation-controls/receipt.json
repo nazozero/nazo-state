@@ -1,0 +1,247 @@
+{
+  "schema": "pr158.demand-reuse-relocated-readers-controls.v1",
+  "checked_utc": "2026-12-11T19:37:31.399439+00:00",
+  "status": "passed",
+  "source_run": 48854468538,
+  "source_head": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "total_tests": 134,
+  "suites": [
+    {
+      "name": "harness",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "/workspace/scratch/62d50354bee5/demand-reuse-audit-ci/tools/redis_compat/independent_evidence_audit/demand_reuse_harness",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 36,
+      "expected": 36,
+      "seconds": 0.46579901600125595
+    },
+    {
+      "name": "source",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "/workspace/scratch/62d50354bee5/demand-reuse-audit-ci/tools/redis_compat/independent_evidence_audit",
+        "-p",
+        "test_demand_reuse_source.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 56,
+      "expected": 56,
+      "seconds": 0.5156219769996824
+    },
+    {
+      "name": "metrics",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "/workspace/scratch/62d50354bee5/demand-reuse-audit-ci/tools/redis_compat/independent_evidence_audit/demand_reuse_metrics",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 42,
+      "expected": 42,
+      "seconds": 2.0203947119989607
+    }
+  ],
+  "source_inputs": {
+    "tools/redis_compat/independent_evidence_audit/demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/HANDOFF.json": {
+      "bytes": 3972,
+      "sha256": "937b62ca8070f4dc8d73f765ae2104558a320e6cd61362d35ecb23f9e5aa7971"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/README.md": {
+      "bytes": 8336,
+      "sha256": "3545d6e0c37fd8273c4e6b3be225dae212cd66463213871852436170b50e7961"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/final-receipt.json": {
+      "bytes": 2330,
+      "sha256": "79b8eb4f571d2063976caa1bb87b831b64e4591f1fdd2329ed48341fdf0719ca"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/final.stderr": {
+      "bytes": 6068,
+      "sha256": "7294c893d3ce717f3330e5fd85ae09d8f218d345e42d9edecad992128b6ea9db"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/final.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/first-receipt.json": {
+      "bytes": 884,
+      "sha256": "8990de9e306723a153b55d933c452cf926e3540ae88c2cd67600e9e33496c645"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/first.stderr": {
+      "bytes": 6068,
+      "sha256": "5b26b21ccae4979850a8bc8995afc72a9de703582f915e5bc976a18465e21460"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/first.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/post-review-receipt.json": {
+      "bytes": 2636,
+      "sha256": "c52d77fce19de08742a0b6a943ac0a00b28176748c4f5eba063b63e3cb042c4b"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/post-review.stderr": {
+      "bytes": 6068,
+      "sha256": "3169522a5ba7218c469992151084b704510f9e62405707c03d9b5113d382fe1f"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/controls/post-review.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/fetch_demand_reuse_artifact.py": {
+      "bytes": 14609,
+      "sha256": "b375e180ffb99c6ec2d9844a4c32008251c8b9365f2514e391da95e52b3293d4"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/finish_demand_reuse_audit.py": {
+      "bytes": 12068,
+      "sha256": "a67ed50bba716f1a10ebcd12e2b2bc63b5fef8f687b852559855f491165c0ca8"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/source-case.json": {
+      "bytes": 637,
+      "sha256": "aa3f91a3ff4e4f717e7f6d94993525bbb3ac0beab8df5d9ade9685ce413ce552"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/test_fetch_demand_reuse_artifact.py": {
+      "bytes": 13707,
+      "sha256": "f308475b759406fffaa2107809620f92d1d2386dff1912f2c67eb32a261c0bf8"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_harness/test_finish_demand_reuse_audit.py": {
+      "bytes": 10804,
+      "sha256": "cb18445c1acaca8e0fc6e92bdc01dfba349067feb05b93449ffb8265a2532c45"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/DESIGN.md": {
+      "bytes": 5881,
+      "sha256": "11d50f58cf6d564f53e9df3a0da60ba0e2630b03574f19f0f60433ba5870454e"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/HANDOFF.json": {
+      "bytes": 6073,
+      "sha256": "6e35cb7127641babae164204530789a1b602620fed4a2edc2118594ad29c6595"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/STATE.md": {
+      "bytes": 3164,
+      "sha256": "92ce1249a5843f0db0ec08deba6ad01ff94c123ba8269b562b06acb230bca2e7"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/audit_demand_metrics.py": {
+      "bytes": 13156,
+      "sha256": "15cc1cb8efc07fb150f9a56016b865e390f09d4e585072f7d38efc12fe771957"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/envelope-1.stderr": {
+      "bytes": 106,
+      "sha256": "91d78accde73ad71d07ae2dff64ea2d1cbd08aa8f3eb625b8aa202783506ac20"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/envelope-1.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/final-receipt.json": {
+      "bytes": 2248,
+      "sha256": "170370728536887f564dddee4b49e080c76807c827bd3ea123534527f1eed1d0"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/final.stderr": {
+      "bytes": 6594,
+      "sha256": "162a0d8e553b1604c4f833c203cf4e20c2c49e12174c062ced732ee58f5da2da"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/final.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/first.stderr": {
+      "bytes": 122,
+      "sha256": "aebf7d4c683d4a411cb81fe7b7d88126fc021d448a1a622d4b0903ed796e2e75"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/first.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/integrated-1.stderr": {
+      "bytes": 106,
+      "sha256": "5c90bec80da6587724f664d7f181ed6bbcd35588da01e6176a5cedb3077a8a50"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/controls/integrated-1.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/fixtures/first-driver.json": {
+      "bytes": 4074,
+      "sha256": "7e5def0b3a8883c3ec1cc0ca5b3fdd2075811fcd6c5514d9c30318a847daadcf"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/fixtures/first-partial-row.jsonl": {
+      "bytes": 8742,
+      "sha256": "a11cbd359127639dc47f3f35e22e60ba815c739b2cc116df265faa500a1e0f7c"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/frozen-inputs.json": {
+      "bytes": 1174,
+      "sha256": "d7bb0096a9dffefc36bcf6d7f83846e618b40bcb69aa681360f87dfdfbf073cc"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/initial-first-cell-regression.json": {
+      "bytes": 4129,
+      "sha256": "bb18683154d4ff3d37f874f1d1f18052c42a64d9340d667233e62870e1733dbb"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/metrics.py": {
+      "bytes": 41506,
+      "sha256": "d9fcdd82ba8e3bf7353f3f0cf6e17006045a41b6099c6d30643ab4ce4a6dc6aa"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/panel.py": {
+      "bytes": 21446,
+      "sha256": "8a82c63f1277f252a0cfdfc859c156974807d517b6effa7501a2cb3d031f97f3"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/protocol.json": {
+      "bytes": 14342,
+      "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/test_metrics.py": {
+      "bytes": 39027,
+      "sha256": "4d2c577716e422b073294dfd51baa9cfef69c5e908779474cd3c776a022dff81"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_reuse_source.py": {
+      "bytes": 66688,
+      "sha256": "15f92c4e525cb372e65f3728ad1e5b6f50eea2eb15ddec2ff899da94448c041f"
+    },
+    "tools/redis_compat/independent_evidence_audit/demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    },
+    "tools/redis_compat/independent_evidence_audit/test_demand_compiled_gate.py": {
+      "bytes": 22061,
+      "sha256": "c06fe53d24a2a2f873da76ef8bb263ab70e449b19788ebc5e67dda4d1b568358"
+    },
+    "tools/redis_compat/independent_evidence_audit/test_demand_reuse_source.py": {
+      "bytes": 32835,
+      "sha256": "e6e11b6510a769447e7f3fd54540cd1ec04f047f4a7c94367d5ca7d897ec8af1"
+    },
+    "tools/redis_compat/independent_evidence_audit/test_demand_source.py": {
+      "bytes": 5200,
+      "sha256": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9"
+    },
+    ".github/workflows/d-independent-demand-reuse-audit.yml": {
+      "bytes": 9365,
+      "sha256": "e83195b58e7ba5b770b414c427effca8138eb6029e4e53378e24c4112b32d215"
+    }
+  },
+  "source_inputs_unchanged": true,
+  "new_original_result_read": false,
+  "actual_readers_executed": false,
+  "product_executed": false,
+  "original_artifact_downloaded": false
+}

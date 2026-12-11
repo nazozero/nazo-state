@@ -1,0 +1,14 @@
+.......F.................................
+======================================================================
+FAIL: test_replaced_actual_elf_path_rejected (test_demand_reuse_source.CommandControls.test_replaced_actual_elf_path_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/62d50354bee5/demand-reuse-source-audit/test_demand_reuse_source.py", line 319, in test_replaced_actual_elf_path_rejected
+    with self.assertRaises(audit.InvalidEvidence):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidEvidence not raised
+
+----------------------------------------------------------------------
+Ran 41 tests in 0.226s
+
+FAILED (failures=1)

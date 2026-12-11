@@ -1,0 +1,43 @@
+{
+  "scope": "synthetic controls only; no new-run data/product/server/compiler",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "demand-reuse-source-audit",
+    "-p",
+    "test_demand_reuse_source.py",
+    "-v"
+  ],
+  "returncode": 0,
+  "wall_ns": 381768238,
+  "inputs": {
+    "demand_reuse_source.py": {
+      "bytes": 65939,
+      "sha256": "c4b76a69923b2057345fcc109435c44543e33dc46352057f9cf840d8616c9e4f"
+    },
+    "demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    },
+    "demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    },
+    "test_demand_reuse_source.py": {
+      "bytes": 31542,
+      "sha256": "f5f20ec8765ff8cc6a9f156096d99030b21b48fde033dd41f4fea9b356deebb9"
+    }
+  },
+  "inputs_unchanged": true,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "bytes": 7195,
+    "sha256": "b6511889766cc42926e85aa04bd521fa3c48b1b4af15a152745e65081a7c17b7"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "canonical_protocol_sha256": "36d61da03bdc14f3827687b8d34282173dbc319417ca6b4a49e282bf813a8cfd",
+  "common_driver_sources": {
+    "lua_path_bench.rs": "12879af48b81ac7efb046725e9cec5b3fff6726563f379412da1315909663559",
+    "lua_path_bench/cache.rs": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85",
+    "lua_path_bench/completion.rs": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075",
+    "lua_path_bench/demand.rs": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96",
+    "lua_path_bench/demand/observe.rs": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65",
+    "lua_path_bench/demand/pulse.rs": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5",
+    "lua_path_bench/evalsha.rs": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
+  },
+  "no_product_execution": true,
+  "raw_protocol_sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719",
+  "scope": "native Git extraction of compact immutable protocol/hash inputs only",
+  "study_head": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "study_tree": "653aa1efce9faac6f3ee02dad00109a9cbda3939"
+}
