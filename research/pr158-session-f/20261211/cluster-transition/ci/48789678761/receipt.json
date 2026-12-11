@@ -1,0 +1,62 @@
+{
+  "schema": "pr158-f-transition-ci-failure/v1",
+  "observed_utc": "2026-12-11T13:15:46Z",
+  "source_sha": "c07d219daed0c08dc26f6ba7087898e7d849355b",
+  "source_tree": "108dd7909d2f994ab04beead4db76582230abfa1",
+  "run_id": 48789678761,
+  "job_id": 149999108197,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48789678761",
+  "conclusion": "failure",
+  "failed_step": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+  "first_error": {
+    "code": "E0308",
+    "path": "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs",
+    "line": 340,
+    "expected": "Option<Vec<u8>>",
+    "found": "Option<Cow<'_, [u8]>>"
+  },
+  "raw_log": {
+    "filename": "correctness-149999108197.log",
+    "bytes": 129294,
+    "sha256": "c1f7d4ec77b356d106732176f1398275252c138323d208755d6f145a33ce12ee"
+  },
+  "retained_xz": {
+    "filename": "correctness-149999108197.log.xz",
+    "bytes": 18108,
+    "sha256": "5e2f8d956bb04e14a3c000293331003774c04be294f0da85cb4ae70bbd0d4f5e",
+    "decoded_bytes_identical": true
+  },
+  "jobs_snapshot": {
+    "filename": "jobs-observed.json",
+    "bytes": 6861,
+    "sha256": "ffa6fc7566e737b04b986c43a3e59070bc44e0db013eb0420ecff11faaca0eab"
+  },
+  "runtime_tests_executed_in_failed_job": false,
+  "passed_preceding_steps": [
+    "source identity",
+    "pure Rust dependency audit",
+    "rustfmt"
+  ],
+  "skipped_tests_and_capability_steps": [
+    "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+    "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+    "Run cargo +1.100.0 test --workspace --all-features --locked",
+    "Check the disabled Sentinel capability on real TCP connections",
+    "Check the disabled Vector capability on TCP and embedded commands",
+    "Check the disabled TimeSeries capability on TCP and embedded commands",
+    "Check the disabled Probabilistic capability on TCP and embedded commands",
+    "Check the combined reduced capability boundary",
+    "Check acceptance tools"
+  ],
+  "release_status_at_observation": "in_progress (ThinLTO build); no result inferred",
+  "revision": {
+    "path": "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs",
+    "before_sha256": "1a109803ccfc2bdd65b335b64ddcde2067bd089509fe2241cdc093792b083174",
+    "after_sha256": "7de9ed2488e2089b2b397ed2eb6eac50a129c362add895798fed12e1139fb810",
+    "replacement": ".into_owned() on the expected native encoded bytes only",
+    "sole_source_change_verified": true,
+    "production_changed": false,
+    "assertions_relaxed": false,
+    "local_compile_or_database_run": false
+  }
+}

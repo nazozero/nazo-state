@@ -670,8 +670,8 @@
       "sha256": "d4bbaf4aeca0efd0b42e54ab82012ab2b407cceace25b9a2b33018e2ef789d45"
     },
     "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
-      "bytes": 25275,
-      "sha256": "1a109803ccfc2bdd65b335b64ddcde2067bd089509fe2241cdc093792b083174"
+      "bytes": 25288,
+      "sha256": "7de9ed2488e2089b2b397ed2eb6eac50a129c362add895798fed12e1139fb810"
     },
     "crates/nazo-state-server/src/cluster/bus/launch_tests.rs": {
       "bytes": 6605,
@@ -7194,8 +7194,20 @@
       "sha256": "9ca00c9896bf4e29dd06b239c71a2d6dda3250e2f15b7f1f31bc8d25e437b694"
     },
     "research/pr158-session-f/20261211/cluster-transition/README.md": {
-      "bytes": 4157,
-      "sha256": "0cc1807915203012b280c2367b80ba71897adb41e560995034f2f0bc85fa4ca3"
+      "bytes": 5491,
+      "sha256": "148c3c2e1aac496905552d9acff5751b7baab0f659da0ef4896675edb6fd7e67"
+    },
+    "research/pr158-session-f/20261211/cluster-transition/ci/48789678761/correctness-149999108197.log.xz": {
+      "bytes": 18108,
+      "sha256": "5e2f8d956bb04e14a3c000293331003774c04be294f0da85cb4ae70bbd0d4f5e"
+    },
+    "research/pr158-session-f/20261211/cluster-transition/ci/48789678761/jobs-observed.json": {
+      "bytes": 6861,
+      "sha256": "ffa6fc7566e737b04b986c43a3e59070bc44e0db013eb0420ecff11faaca0eab"
+    },
+    "research/pr158-session-f/20261211/cluster-transition/ci/48789678761/receipt.json": {
+      "bytes": 2616,
+      "sha256": "ce9a96f0fb0d65b9dbc9a8379572ee1b8b5aceeb53bf02315ec3bc121f01a362"
     },
     "research/pr158-session-f/20261211/common/README.md": {
       "bytes": 1723,

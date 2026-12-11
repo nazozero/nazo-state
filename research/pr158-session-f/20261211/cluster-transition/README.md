@@ -6,6 +6,28 @@ checkpoint has source/format review only; its own CI must complete before it
 is accepted. No old-failure reproduction or local compiler/performance run was
 performed during this continuation.
 
+## First production CI and minimal test-type correction
+
+The exact first product commit `c07d219daed0c08dc26f6ba7087898e7d849355b`
+ran [CI 48789678761](https://github.com/nazozero/nazo-state/actions/runs/48789678761).
+Its correctness job `149999108197` passed source identity, pure Rust dependency
+audit and formatting, then failed while Clippy compiled the service lib tests.
+The sole compiler diagnostic was E0308 at `demotion_tests.rs:340`: the actual
+stored-value observation is `Option<Vec<u8>>`, while the expected native encoding
+returns `Option<Cow<'_, [u8]>>`. No runtime or capability tests ran in that job.
+
+The follow-up changes only the expected encoding to `.into_owned()`. It keeps
+the exact expected bytes and all admission, ordering, role and failure
+assertions. Product code is byte-identical. Local rustfmt and diff checks passed;
+no local Rust compilation or database test was run. The revised commit needs its
+own actual CI result.
+
+`ci/48789678761/` retains the entire failed job log as lossless XZ, the observed
+job/step API snapshot and a receipt with raw/XZ/source hashes. Decoding the XZ
+was checked byte-for-byte against the complete returned log. The original job
+remains failed. Its release job was still building when this failure receipt
+was recorded; no release outcome is inferred from this receipt.
+
 ## Product changes
 
 - A background topology observation that changes locally served or imported

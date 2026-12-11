@@ -337,7 +337,7 @@ fn admitted_writer(history_active: bool, peer: u8, promote: bool, update: bool) 
     assert_eq!(reply, b"+OK\r\n");
     assert_eq!(
         Engine::get(&*fixture.db, KEY, |row| row.map(<[u8]>::to_vec)).unwrap(),
-        Some(nazo_state::native::encode_string(VALUE))
+        Some(nazo_state::native::encode_string(VALUE).into_owned())
     );
     assert!(
         boundary_observed,
