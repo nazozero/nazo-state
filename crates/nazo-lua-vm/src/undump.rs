@@ -53,8 +53,6 @@ const LUAC_FORMAT: u8 = 0;
 
 const LUA_SIGNATURE: &[u8] = b"\x1bLua";
 
-const MAX_SHORT_LEN: usize = 40;
-
 // ── Constant-pool type tags (from lobject.h makevariant) ───────────────────
 //
 // These are the byte values written by ldump.c into the constants array.
@@ -217,16 +215,15 @@ fn load_string_n(
     }
     let size = raw_size - 1;
 
-    // Read the raw bytes regardless of short/long distinction.
-    let mut buf = vec![0u8; size];
-
-    if size <= MAX_SHORT_LEN {
-        load_block(s, &mut buf)?;
+    let ts = if let Some(bytes) = s.z.read_if_buffered(size) {
+        s.state.intern_str(bytes)?
     } else {
+        // Preserve streaming reader calls and errors when the string spans
+        // chunks. The destination string always owns its own heap payload.
+        let mut buf = vec![0u8; size];
         load_block(s, &mut buf)?;
-    }
-
-    let ts = s.state.intern_str(&buf)?;
+        s.state.intern_str(&buf)?
+    };
     if v55 {
         s.saved_strings.push(ts.clone());
     }

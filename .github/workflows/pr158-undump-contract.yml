@@ -1,0 +1,66 @@
+name: PR158 streamed bytecode string comparison
+
+on:
+  push:
+    branches: [research/pr158-undump-borrowed-string-reset2-r1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: parent
+            source: ecc219c3ac731ec582cef2215370fdd118ef38c0
+          - role: candidate
+            source: ${{ github.sha }}
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+      CARGO_PROFILE_DEV_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source
+          cache-on-failure: true
+      - name: Verify complete source identity
+        working-directory: source
+        run: python3 tools/source_manifest.py check
+      - name: Check streamed strings and destination heap budgets
+        working-directory: source
+        run: |
+          mkdir -p target/undump-contract
+          git rev-parse HEAD > target/undump-contract/source-head.txt
+          git rev-parse HEAD^{tree} > target/undump-contract/source-tree.txt
+          rustc +1.100.0 -vV > target/undump-contract/compiler.txt
+          cargo +1.100.0 test -p nazo-state-server --all-features --test lua_runtime --locked undump_contract:: -- --nocapture --test-threads=1 2>&1 | tee target/undump-contract/test.log
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path('target/undump-contract/test.log').read_text()
+          for name in ('complete_and_streamed_binary_strings_keep_values_and_reader_order', 'truncated_binary_readers_preserve_their_error_and_stop_at_the_required_prefix', 'loaded_long_strings_still_charge_the_destination_heap_and_recover'):
+              assert f'test undump_contract::{name} ... ok' in text
+          assert 'test result: ok. 3 passed; 0 failed; 0 ignored;' in text
+          PY
+      - name: Retain both success and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-undump-contract-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source/target/undump-contract
+          if-no-files-found: warn
+          retention-days: 30
