@@ -6,6 +6,12 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+// A permission names the exact election checked by its caller. TAKEOVER is
+// deliberately separate from a quorum-authorized promotion.
+pub(super) enum Promotion {
+    Quorum(u64),
+    Takeover(u64),
+}
 pub(crate) struct Pause {
     cluster: Arc<Cluster>,
     poll_at: Instant,
@@ -83,12 +89,35 @@ impl Cluster {
             votes.insert(sender.to_owned());
         }
     }
-    pub(super) fn promote(&self) -> io::Result<()> {
+    pub(super) fn promote(&self, permission: Promotion) -> io::Result<()> {
         let source = self.state_source();
         let mut state = source.lock().unwrap();
-        let Some((epoch, _, _)) = state.election.take() else {
+        let (expected_epoch, require_quorum) = match permission {
+            Promotion::Quorum(epoch) => (epoch, true),
+            Promotion::Takeover(epoch) => (epoch, false),
+        };
+        let Some((epoch, votes, _)) = state.election.as_ref() else {
             return Ok(());
         };
+        if *epoch != expected_epoch || *epoch < state.epoch {
+            return Ok(());
+        }
+        if require_quorum {
+            // Membership can change after progress made its decision. Count
+            // only voters still eligible in the same view used for quorum.
+            let granted = votes
+                .iter()
+                .filter(|id| {
+                    state.nodes.get(*id).is_some_and(|node| {
+                        node.master.is_none() && node.slots.iter().any(|byte| *byte != 0)
+                    })
+                })
+                .count();
+            if granted < state.quorum() {
+                return Ok(());
+            }
+        }
+        let (epoch, _, _) = state.election.take().unwrap();
         let Some(master) = state
             .own
             .master
@@ -169,7 +198,7 @@ impl Cluster {
         let promote = state
             .election
             .as_ref()
-            .is_some_and(|(_, votes, _)| votes.len() >= quorum);
+            .and_then(|(epoch, votes, _)| (votes.len() >= quorum).then_some(*epoch));
         drop(state);
         for id in failed {
             bus::broadcast(self, 3, id.as_bytes(), false)?;
@@ -177,8 +206,10 @@ impl Cluster {
         if request {
             bus::broadcast(self, 5, &[], manual_ready)?;
         }
-        if promote {
-            self.promote()?;
+        if let Some(epoch) = promote {
+            #[cfg(test)]
+            super::election_tests::after_progress_decision();
+            self.promote(Promotion::Quorum(epoch))?;
         }
         Ok(())
     }

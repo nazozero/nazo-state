@@ -1,5 +1,7 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
+#[cfg(test)]
+mod election_tests;
 pub(crate) mod failover;
 mod pending;
 #[cfg(test)]
@@ -1317,7 +1319,7 @@ impl Cluster {
             s.election = Some((epoch, BTreeSet::new(), Instant::now()));
             if takeover {
                 drop(s);
-                self.promote()?;
+                self.promote(failover::Promotion::Takeover(epoch))?;
             } else {
                 self.save(&mut s)?;
                 drop(s);

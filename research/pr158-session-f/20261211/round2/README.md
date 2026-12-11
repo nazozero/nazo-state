@@ -7,3 +7,7 @@ Both roles use the same four test-file bytes. The common parent produced 11 pass
 ## Direct SAVECONFIG
 
 Direct SAVECONFIG rewrites an unchanged, already published routing image. A failed preparation or rename now returns an error while leaving routing available and allowing a retry. Shared topology mutation failures still fence, and SAVECONFIG cannot clear an existing fence. EXEC retains its separate prepare/native-commit/publish boundary; storage rejection rolls back, while postcommit publication failure keeps the existing conservative fence, including a SAVE-only transaction. Eight real Session/RESP2/RESP3/native Search/filesystem oracles: parent six pass/two expected assertion failures; candidate eight pass.
+
+## Election-specific promotion authorization
+
+The decision to promote now carries its exact election epoch. Under the state lock, promotion verifies that the same election is still installed, its epoch is not older than the current global epoch, and its votes still constitute the current eligible slot-owning primary quorum. TAKEOVER is a distinct explicit permission with an exact epoch. A progress decision can no longer consume a replacement FORCE election or votes invalidated by role/slot/membership changes. Nine real state/persistence/native-data tests: parent three passing controls/six prescribed failures; candidate nine pass. This is not a proof of joint-consensus membership changes or arbitrary network partitions.
