@@ -466,8 +466,8 @@
       "sha256": "6b37ef2397763e8ab2e3262226ef7fdcb9d6a504aa698314f2b30aeb3de6f0e7"
     },
     "crates/nazo-lua-vm/src/debug.rs": {
-      "bytes": 73184,
-      "sha256": "c3b30febc4f790e5b081e7ffdafafa9051e057d9799445eecac0dd18ceb4651c"
+      "bytes": 74058,
+      "sha256": "a173d701b32e62513a85852785d502968ac18c8be0aa498878e4b086adcbd37c"
     },
     "crates/nazo-lua-vm/src/do_.rs": {
       "bytes": 61688,
@@ -494,8 +494,8 @@
       "sha256": "0773fce4b4b545e906f37d6fbdfb11ad8da086170b7605c1cdcb615300e2fab9"
     },
     "crates/nazo-lua-vm/src/state.rs": {
-      "bytes": 327918,
-      "sha256": "2a043a69afd5f81f9a1d0702a1bd422c09730331a6e2b0a4229c60838712e265"
+      "bytes": 327932,
+      "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee"
     },
     "crates/nazo-lua-vm/src/string.rs": {
       "bytes": 1843,

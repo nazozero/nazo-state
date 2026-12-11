@@ -4177,6 +4177,7 @@ impl LuaState {
     }
     /// returning `bool` for the trap flag. `_idx` is unused for the same reason
     /// as `trace_call`; `pc` is the 0-based index of the next instruction.
+    #[inline]
     pub fn trace_exec(&mut self, _idx: CallInfoIdx, pc: u32) -> Result<bool, LuaError> {
         Ok(crate::debug::trace_exec(self, pc)? != 0)
     }

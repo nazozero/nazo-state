@@ -1916,7 +1916,27 @@ pub(crate) fn trace_call(state: &mut LuaState) -> Result<i32, LuaError> {
 /// the 0-based index of the NEXT instruction (same semantic as `savedpc`);
 /// after incrementing for reference (`pc++` in C), it equals the
 /// next-instruction index.
+#[inline]
 pub(crate) fn trace_exec(state: &mut LuaState, pc: u32) -> Result<i32, LuaError> {
+    // A count-only trap usually has no event to deliver. Keep precisely the
+    // same saved-pc/countdown effects as the early return below, without a
+    // call into the debug event machinery for every metered instruction.
+    // Read the mask and count afresh: a hook may change either, and each
+    // coroutine owns its own countdown. Event delivery, line hooks, disabled
+    // hooks and count-hook yield resumption stay on the complete path.
+    if state.allowhook
+        && state.hook_mask() & (LUA_MASKLINE | LUA_MASKCOUNT) == LUA_MASKCOUNT
+        && state.hook_count() > 1
+    {
+        let ci_idx = state.current_ci_idx();
+        state.get_ci_mut(ci_idx).set_saved_pc(pc + 1);
+        state.hookcount -= 1;
+        return Ok(1);
+    }
+    trace_exec_event(state, pc)
+}
+
+fn trace_exec_event(state: &mut LuaState, pc: u32) -> Result<i32, LuaError> {
     let ci_idx = state.current_ci_idx();
     let ci = state.get_ci(ci_idx).clone();
 
