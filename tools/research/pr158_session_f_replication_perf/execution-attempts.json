@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-12-11T15:52:04.345365+00:00",
+  "first_attempt": {
+    "study": "9a055e56af697487f5048dc92e2cb66c64343154",
+    "run": 48815681613,
+    "outcome": "failed after parent Cargo exit0 while decoding Cargo-vv build-script stdout; AA0/AB0",
+    "artifact": 16539997228,
+    "artifact_bytes": 140208,
+    "artifact_sha256": "c87a4d82c71398f5944a143942603f544b80c457dcb55b1321b133b14bbb5e26",
+    "native_evidence": "e1dd318381bdb57a1242662475e06a0bbda60183"
+  },
+  "correction": "2cd50c4bbcfafd564dfe92076dc89b6b3a684f06",
+  "scope": "Classify only explicit crate-semver build-script lines and retain them; all other invalid Cargo messages fail. Actual build/source/profile/fresh gates unchanged.",
+  "next_attempt": "Execute unchanged frozen products and8-case plan after build-harness repair; no measured result is retried or discarded.",
+  "plan_sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1",
+  "product_pair": [
+    "b266f875110e982443b9a03512973e52739253b2",
+    "03faf3de748948bbdf0a33b5de83edbedd969618"
+  ]
+}

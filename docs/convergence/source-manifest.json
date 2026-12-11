@@ -9973,6 +9973,10 @@
       "bytes": 22273,
       "sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143"
     },
+    "tools/research/pr158_session_f_replication_perf/execution-attempts.json": {
+      "bytes": 1065,
+      "sha256": "2919b669e36b47d1c6d63e0009f87c25b63d6f0dc6b587a64c470ee3b79a6f46"
+    },
     "tools/research/pr158_session_f_replication_perf/parser-controls/20261211-cargo-verbose.json": {
       "bytes": 2491,
       "sha256": "37b38f05e6f9c04387ca2fd8dcae0fa71b1cc72bbe52b448a31c81bff2cd2e1f"
