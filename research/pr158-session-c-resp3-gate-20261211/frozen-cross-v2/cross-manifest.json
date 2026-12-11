@@ -1,0 +1,145 @@
+{
+  "label": "cross-source-candidate",
+  "source_head": "3226f1cd42d45da09893312179d9f5096c01143a",
+  "source_worktree_status": "",
+  "snapshots": [
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp_codec.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp_codec.rs",
+      "size": 48418,
+      "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp.rs",
+      "size": 16012,
+      "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/limits.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/limits.rs",
+      "size": 350,
+      "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp/inline.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp/inline.rs",
+      "size": 5255,
+      "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp/quoted.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp/quoted.rs",
+      "size": 2330,
+      "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243",
+      "complete_file": true
+    }
+  ],
+  "harness_sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec",
+  "compiler_path": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+  "core_build_receipt": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/manifest.json",
+  "core_build_receipt_sha256": "9cf29f71b12667ce83f0dc9b5cd0f569e6e0fae2b73d48bfb37fa69d6614e524",
+  "core_build_source_head": "9e426c48db70d85ffaf9a74dccb7d412cedb6b8c",
+  "core_rlib": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+    "sha256": "8beaea70653939f9a173d865f4989817fee0a4da2511251b172c1aff8783f1f5",
+    "origin": "/tmp/nazo-state-c-target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib",
+    "features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "verified_sha256": "8beaea70653939f9a173d865f4989817fee0a4da2511251b172c1aff8783f1f5"
+  },
+  "dependency_directory": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps",
+  "compiler_recorded_for_core": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "--crate-name",
+    "resp_module_review",
+    "--test",
+    "-C",
+    "opt-level=0",
+    "-C",
+    "debuginfo=0",
+    "--extern",
+    "nazo_state=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+    "-L",
+    "dependency=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/harness.rs",
+    "-o",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/cross-tests"
+  ],
+  "list_command": [
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/cross-tests",
+    "--list"
+  ],
+  "test_command": [
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/cross-tests",
+    "--test-threads=1",
+    "--nocapture"
+  ],
+  "executed_compile": false,
+  "executed_tests": false,
+  "limits": [
+    "Only five complete product modules are compiled in this harness.",
+    "DecimalI64 and native::format_float use the frozen real core rlib; no stubs.",
+    "The test modules use opt-level=0; the reused core was built with its recorded profile.",
+    "The other dependency files are referenced in place, not independently rehashed here.",
+    "This harness does not compile Connection, run TCP, or establish service performance.",
+    "Cross-source tests retain the complete original parent codec implementation, including original Encoder.",
+    "Probe allocator is confined to its own executable and not present in the module test executable or product.",
+    "Probe peak measures live requested allocation layout bytes, not RSS, allocator usable sizes or internal realloc overlap.",
+    "Probe starts with creating the exceptional decoder Box and ends after both alternate and decoder are dropped; raw input and stdout are outside counting.",
+    "Full input and prefix-fed input are both observed; no throughput, latency or CPU performance inference is supported.",
+    "Ordinary GET is an API call control: a real normal request does not enter this fallback path."
+  ],
+  "module_only_preparation_manifest_sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59",
+  "reference_source": "/workspace/scratch/8dd9d871cc6a/nazo-state-c-parent",
+  "reference_codec": {
+    "source": "/workspace/scratch/8dd9d871cc6a/nazo-state-c-parent/crates/nazo-state-server/src/resp_codec.rs",
+    "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/reference_codec.rs",
+    "bytes": 33889,
+    "git_blob": "63c6e6266b23ae9cf009fc846a521e8fca86528b",
+    "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722",
+    "complete_file": true
+  },
+  "cross_source_tests_sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9",
+  "mechanism_probe_sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc",
+  "analyze_ledger_sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f",
+  "probe_compile_command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "--crate-name",
+    "resp3_mechanism",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "debuginfo=0",
+    "-C",
+    "lto=off",
+    "-C",
+    "codegen-units=128",
+    "--extern",
+    "nazo_state=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+    "-L",
+    "dependency=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/mechanism_probe.rs",
+    "-o",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/mechanism-probe"
+  ],
+  "probe_run_command": [
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/mechanism-probe"
+  ],
+  "executed_probe": false
+}

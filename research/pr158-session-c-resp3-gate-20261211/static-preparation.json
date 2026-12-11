@@ -1,0 +1,131 @@
+{
+  "schema": "session-c-resp3-gate-static-preparation-v1",
+  "status": "prepared_for_independent_review",
+  "python_syntax_checked": true,
+  "frozen_files": [
+    {
+      "path": "analyze_ledger.py",
+      "sha256": "a9ff1800f8abc2a57e918682fe20f2af1dbfa3e51118e7147f86bc352e20309f",
+      "matches": true
+    },
+    {
+      "path": "cross_source_tests.rs",
+      "sha256": "7c647700938d455afe86c29ad6e0771c0528bb86ec9c1a92755efa716ae727b9",
+      "matches": true
+    },
+    {
+      "path": "mechanism_probe.rs",
+      "sha256": "eb2332f29b1899ae6b2f4204ec737fcfdafc5b4205eafff297bb545cb8e707bc",
+      "matches": true
+    },
+    {
+      "path": "harness.rs",
+      "sha256": "a598bb7f1dab17ab1599b58e4d1e16900b9d7d1d3fa30a615689fc3b728e34ec",
+      "matches": true
+    },
+    {
+      "path": "resp_codec.rs",
+      "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185",
+      "matches": true
+    },
+    {
+      "path": "reference_codec.rs",
+      "sha256": "42e7970e1568c9269cca8ad8c8af92840d7da2494f70a996798fe6df5a7bf722",
+      "matches": true
+    },
+    {
+      "path": "resp.rs",
+      "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+      "matches": true
+    },
+    {
+      "path": "limits.rs",
+      "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11",
+      "matches": true
+    },
+    {
+      "path": "resp/inline.rs",
+      "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467",
+      "matches": true
+    },
+    {
+      "path": "resp/quoted.rs",
+      "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243",
+      "matches": true
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "77ce8ffa0aa7f959c76b04d577284586920f05a7b0d71a470c13b362d6ac9d59",
+      "matches": true
+    },
+    {
+      "path": "cross-manifest.json",
+      "sha256": "a2e24b3935e652c8bb5bd27c3e46917ced23bc03fc6740faa7d75fe543ea0a11",
+      "matches": true
+    }
+  ],
+  "cases": [
+    "ordinary-get-call-control",
+    "attribute-get",
+    "argument-attributes-get",
+    "streamed-get",
+    "chunked-get",
+    "mixed-get",
+    "attribute-n65",
+    "streamed-n65",
+    "chunked-n65",
+    "attribute-n513",
+    "streamed-n513",
+    "chunked-n513",
+    "attribute-n4096",
+    "streamed-n4096",
+    "chunked-n4096",
+    "mixed-n4096",
+    "attribute-n65-key65536",
+    "attribute-n513-key1048576",
+    "attribute-n4096-key1048576",
+    "streamed-exact-max-args",
+    "attribute-max-minus-one-args",
+    "attribute-max-args-item-limit"
+  ],
+  "case_count": 22,
+  "rows_declared": 264,
+  "paired_paths": 44,
+  "workflow_jobs": 1,
+  "workflow_timeout_minutes": 20,
+  "runner_budget_seconds": 960,
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "core_profile": "Cargo dev O0, debug0, LTO false, CGU128, debug assertions true, incremental off, jobs2",
+  "module_profile": "rustc test O0/debug0/LTOoff/CGU128",
+  "probe_profile": "rustc O3/debug0/LTOoff/CGU128",
+  "production_compile_executed": false,
+  "module_tests_executed": false,
+  "probe_executed": false,
+  "published": false,
+  "gate_runner_sha256": "da595a01438394c0df1489b4d05e9ead9abda730b5c1722425ed81d80dd4f4c4",
+  "workflow_sha256": "ee6844a25b6f455190adea006b870153b7ef39ea3e327e0b92d977e5cc7dd521",
+  "limits": [
+    "Static preparation only; runner has not been executed.",
+    "No source CI, actual cargo JSON feature evidence, compiler output or allocation observation is claimed yet.",
+    "Runner semantic review and all actual gates remain pending root."
+  ],
+  "dependency_paths": "Actual Cargo compiler-artifact filenames, frozen copies with hash collision check; no layout assumption",
+  "preflight_blocker_resolved": "artifact-layout-review.json",
+  "root_review": {
+    "expected_actual_test_count": 26,
+    "complete_parent_and_candidate_modules": true,
+    "cargo_artifact_directories_not_assumed": true,
+    "runner_sha256": "5c026620a4d7699000f760c23f7789d4c158b02f89c12e3b5bed9e90dc32a32a",
+    "compiled": false,
+    "executed": false
+  }
+}

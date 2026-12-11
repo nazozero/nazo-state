@@ -1,0 +1,9 @@
+{
+  "schema": "resp3-gate-preflight-artifact-layout-v1",
+  "status": "static_blocker_found_before_execution",
+  "runner_sha256": "31f73b8f101d20b6ba4cbae45f8c9a0ce403b91df72968eb2bfc9e34a69e04a1",
+  "observed_layout_from_root_review": "target/release/build/nazo-state/<hash>/out/libnazo_state-<hash>.rlib",
+  "problem": "Inferring debug/deps or <rlib parent>/deps is invalid for the repository observed Cargo 1.100 layout. It would fail after a valid core build and is a harness failure, not a product counterexample.",
+  "required_fix": "Use actual compiler-artifact filenames; freeze needed rlib/rmeta/shared/static library files with exact hashes, require source paths inside the new target directory, and reject filename collisions unless hashes match.",
+  "executed_runner": false
+}

@@ -1,0 +1,101 @@
+{
+  "label": "cross-source-candidate",
+  "source_head": "3226f1cd42d45da09893312179d9f5096c01143a",
+  "source_worktree_status": "",
+  "snapshots": [
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp_codec.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp_codec.rs",
+      "size": 48418,
+      "sha256": "685d3f59416f710b0f800f87ad9d9d7af1499c9c34f0112750b58be7af498185",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp.rs",
+      "size": 16012,
+      "sha256": "1f91466332bd98e355426205d0760024c7362ff6787fd469eef590517051ef33",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/limits.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/limits.rs",
+      "size": 350,
+      "sha256": "51fc2422826ca38d8228d753237c554428fcc181a5bb088b64b1464662379f11",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp/inline.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp/inline.rs",
+      "size": 5255,
+      "sha256": "f8e7e4b9ec7dcc29d6b98762722b5521568e40c869822fa65993e9d65f7e4467",
+      "complete_file": true
+    },
+    {
+      "source": "/workspace/scratch/17c12cd5c779/nazo-state-c-resp3/crates/nazo-state-server/src/resp/quoted.rs",
+      "snapshot": "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/resp/quoted.rs",
+      "size": 2330,
+      "sha256": "ac3b26691b6c484137067c012741a0d87a0c4bed446e063a947404f8344ce243",
+      "complete_file": true
+    }
+  ],
+  "harness_sha256": "5adc7c3d7dce3b6fb2737c6b1062850e50b7e2650134d5332fb3b5f3c28134b2",
+  "compiler_path": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+  "core_build_receipt": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/manifest.json",
+  "core_build_receipt_sha256": "9cf29f71b12667ce83f0dc9b5cd0f569e6e0fae2b73d48bfb37fa69d6614e524",
+  "core_build_source_head": "9e426c48db70d85ffaf9a74dccb7d412cedb6b8c",
+  "core_rlib": {
+    "path": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+    "sha256": "8beaea70653939f9a173d865f4989817fee0a4da2511251b172c1aff8783f1f5",
+    "origin": "/tmp/nazo-state-c-target/release/build/nazo-state/257fbc457c4897a4/out/libnazo_state-257fbc457c4897a4.rlib",
+    "features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "verified_sha256": "8beaea70653939f9a173d865f4989817fee0a4da2511251b172c1aff8783f1f5"
+  },
+  "dependency_directory": "/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps",
+  "compiler_recorded_for_core": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "--crate-name",
+    "resp_module_review",
+    "--test",
+    "-C",
+    "opt-level=0",
+    "-C",
+    "debuginfo=0",
+    "--extern",
+    "nazo_state=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps/libnazo_state-257fbc457c4897a4.rlib",
+    "-L",
+    "dependency=/workspace/scratch/8dd9d871cc6a/builds/tracking-o3-v1/deps",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/harness.rs",
+    "-o",
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/module-tests"
+  ],
+  "list_command": [
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/module-tests",
+    "--list"
+  ],
+  "test_command": [
+    "/workspace/scratch/17c12cd5c779/resp3-checks/cross-v2/module-tests",
+    "--test-threads=1",
+    "--nocapture"
+  ],
+  "executed_compile": false,
+  "executed_tests": false,
+  "limits": [
+    "Only five complete product modules are compiled in this harness.",
+    "DecimalI64 and native::format_float use the frozen real core rlib; no stubs.",
+    "The test modules use opt-level=0; the reused core was built with its recorded profile.",
+    "The other dependency files are referenced in place, not independently rehashed here.",
+    "This harness does not compile Connection, run TCP, or establish service performance."
+  ]
+}
