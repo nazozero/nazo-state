@@ -1,0 +1,26 @@
+{
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_models_v1.py",
+    "--coordinator",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+    "--coordinator-sha256",
+    "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89",
+    "--source-contract",
+    "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-coordinator-models-first.json"
+  ],
+  "at_utc": "2026-12-11T20:34:48.115043+00:00",
+  "closed_models_rerun": false,
+  "exit_code": 0,
+  "finished_at_utc": "2026-12-11T20:34:48.230220+00:00",
+  "model_sha256": "741cd832d29053f0c597a1f5bd43fb03587af2e98976e87fbc882a38091e31d3",
+  "product_executed": false,
+  "real_report_or_artifact_read": false
+}

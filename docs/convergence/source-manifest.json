@@ -7242,20 +7242,28 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 25136,
-      "sha256": "5f8d74457d4646de8648a46adaf3a49c1783f47dc43194cebe4772456bb738d7"
+      "bytes": 26820,
+      "sha256": "9c11001d4b03187f5a9292bfb21016cae3457678cde12f934fc4c94d20bb113a"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 7616,
-      "sha256": "36137b93f135a288c2e06db3f2b934b7e2213b5917ed8fa754a6192366452e3f"
+      "bytes": 8586,
+      "sha256": "2679436032d33bca0e2881359fad90ab98da3dc2ce52d161181979496cbef801"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
       "sha256": "65d2c4dcee922eec61ef03f3456ee7c35d0fcdaf3518a1540d4e493bece7ed77"
+    },
+    "research/pr158-session-g-resume-20261211/current-head/e08-20261211T2023.json": {
+      "bytes": 3065,
+      "sha256": "db795e431c9752ef45cd9aab480dd7c6f1ba2d0a4207bab93376a4b12bfd38da"
+    },
+    "research/pr158-session-g-resume-20261211/current-head/e08-g-leaf-blobs.json": {
+      "bytes": 8065,
+      "sha256": "ee5c6101bd9a5f640d9ada7202378b72021b7409c0a069b03fe1f29ef4eb889e"
     },
     "research/pr158-session-g-resume-20261211/environment-management.json": {
       "bytes": 1266,
@@ -7352,6 +7360,10 @@
     "research/pr158-session-g-resume-20261211/native-chunk-feasibility/HANDOFF.md": {
       "bytes": 8100,
       "sha256": "8c0078965f20bbc5a8dc7136625af930e56b062608d90e5281475a9e82984a2e"
+    },
+    "research/pr158-session-g-resume-20261211/native-chunk-feasibility/e08-source-inheritance.json": {
+      "bytes": 3294,
+      "sha256": "2792aa1a2390bd4ab2d8c2c4fba35e647ca5ff8afecdb1d00a3bde0b88e3fed0"
     },
     "research/pr158-session-g-resume-20261211/native-chunk-feasibility/receipt.json": {
       "bytes": 546,
@@ -8100,6 +8112,90 @@
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/publication-and-original-failure.json": {
       "bytes": 4251,
       "sha256": "b8a6677abc798f2de3886193c0a0e165b3bc48d8480104cf3036cd0e3e47c9c3"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/README.supplement.md": {
+      "bytes": 8534,
+      "sha256": "f25851577f73f89e76a8d50e6cae69a524be5c3e28e9232e954249f93afd4203"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_gate_overlay_v1.py": {
+      "bytes": 10300,
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_coordinator_models_v1.py": {
+      "bytes": 14583,
+      "sha256": "741cd832d29053f0c597a1f5bd43fb03587af2e98976e87fbc882a38091e31d3"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_coordinator_v1.py": {
+      "bytes": 21467,
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/hot_supplement_models_v1.py": {
+      "bytes": 17782,
+      "sha256": "ab917e106df36b0cf02c8deecf025813ebf8ee84627357dbc8e3ec46ee8bfb2b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/launch_supplement_first.py": {
+      "bytes": 6490,
+      "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/static-review-hll-supplement-chain-v1.json": {
+      "bytes": 9387,
+      "sha256": "3c9d064e6b179fd5e0baf6315c169e9b3c28975a8c436d217c2be7343bb4ba19"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/static-review-root-supplement-final-v1.json": {
+      "bytes": 3586,
+      "sha256": "27ad745b6f108d20cf6cfef93a7e7e35cf95add04de4ef7e6aed366f54185132"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/static-review-twa-supplement-coordinator-v1.json": {
+      "bytes": 8087,
+      "sha256": "ebfefc66c80aced589d950bfabc3af596a1830431b148a1f7d55530e6681cff8"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-component-models-first.json": {
+      "bytes": 4947,
+      "sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-components-freeze-v1.json": {
+      "bytes": 5092,
+      "sha256": "c89334d699f26491032c336831d6258edb0b3bcd0b1c5ed89f54e564c9b7e69a"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-models-first-completion.json": {
+      "bytes": 1099,
+      "sha256": "bf4f2f80aefba4ab96f8cc938d7cc29fd98b7545effe25cda69903f8f6da08f4"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-models-first-launch.json": {
+      "bytes": 1024,
+      "sha256": "8aff031d95a98fd69295478c89e21569ef2eae7df574f88ad347176f703cc7b2"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-models-first.json": {
+      "bytes": 6682,
+      "sha256": "b02c086d3705ebc4c4aec0cee9691ae4f97673c081d4879f5a4188c180e2f535"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-models-first.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-models-first.stdout.log": {
+      "bytes": 71,
+      "sha256": "3e57ed5606cfc576ee93791eaaa29780af0cc549b8b4a8e0dbd44bd387bdd25d"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-coordinator-status-member-bindings.diff": {
+      "bytes": 8303,
+      "sha256": "3a9cec2154324bf2e602f0eb4607b2ea4ef9f93455e9b9186d755938c71626d5"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-delivery-v1.json": {
+      "bytes": 11725,
+      "sha256": "2090d69d7a5f9ed9ba4924276c5c6df3dc8dec3320106a1f40e9b4b9fb422176"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-freeze-v1.json": {
+      "bytes": 12216,
+      "sha256": "465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-read-limits.json": {
+      "bytes": 2211,
+      "sha256": "f6e74fedb856520ed9315d01ccb50632e3199f78fedf3ab436f719c0f1c6a041"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/resources-audit/first-failure-closeout.json": {
       "bytes": 8145,

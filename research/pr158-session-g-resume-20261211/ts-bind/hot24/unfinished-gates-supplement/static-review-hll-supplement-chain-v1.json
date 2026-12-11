@@ -1,0 +1,132 @@
+{
+  "actual_supplement_executed_by_reviewer": false,
+  "adopt": false,
+  "at_utc": "2026-12-11T20:38:40.472785+00:00",
+  "blocking_findings": [],
+  "closed_findings": [
+    {
+      "closure": "present_stage_proofs requires the exact original stage roster, unchanged present/absent flags and true outer gates for every executed stage. This result is a necessary term in executed_observations_outer_gates_complete.",
+      "id": "present-outer-proof-status"
+    },
+    {
+      "closure": "invalidate_on_error runs in finalization after evidence close. It clears audit/completion flags and eligible_adverse_cells while preserving the original negative list and other diagnostic evidence.",
+      "id": "late-failure-derived-eligibility"
+    },
+    {
+      "closure": "Source preflight completion and every inherited original command launch/completion are bound through SupplementalEvidence.json to exact original member SHA and size before schedule reuse. If canonical reconstruction cannot prove identical original bytes, the necessary original member is read and checked; unknown dictionaries are not silently accepted.",
+      "id": "complete-command-member-provenance"
+    }
+  ],
+  "critical_chain_observations": [
+    "The exact first report8305, diagnostic3b5a, inventoryce95, identity01cb, native digest cache81cb and unchanged f429 contract are bound. Only the first source-view representation failure is eligible for this supplement.",
+    "The coordinator inherits only completed study/auth/helper/preflight proof fields. It explicitly rejects inheriting completed arm or ELF claims from the failed first run; both arm build receipts and finish are checked with adapter8dcc. No build or product execution is performed by these reader methods.",
+    "The same original artifact namespace is sealed. Full original archive/member SHA and CRC proofs are inherited; newly read semantic members are checked against the restored original inventory. Whole-inventory scans, closed histogram rereads and full ELF body reads are forbidden.",
+    "Seven exact content-addressed bodies permit a single four-byte prefix read each; prefixes are cached. The ledger distinguishes inherited identities, exact derived command JSON, local diagnostic bytes, new semantic streams and new body prefixes. Failed attempts are not retried.",
+    "Functional68cc validates the existing oracle, four Native controls and only the originally present observation slots. All576 frozen slots are retained; the36 absent slots cannot be fabricated as executions. Every timed process role receives a concrete completion/PID/full-body identity association before a source gate may become true.",
+    "The overlay deep-copies first metrics and changes only enumerated outer-proof fields. A numeric projection equality guard protects every original ratio, median, threshold, count, histogram summary, negative and absent state. The coordinator additionally checks the whole first metrics object canonical hash remains unchanged.",
+    "The old outer9702 schedule receives newly verified per-observation gates, exact original command bindings and unchanged terminal state. All unresolved proof states remain unresolved; same-client or same-ELF labels never waive a metric or process proof.",
+    "Candidate-attributable eligible_adverse_cells now requires phase=ab and independently complete new gates. AA adverse results remain in preserved_negative_cells as control/stability evidence and are not independently attributed to the candidate.",
+    "Any selected semantic read failure, source error, functional error, schedule error, missing present-stage proof or final close failure prevents a successful global completion claim. No further experiment or adoption is authorized."
+  ],
+  "first_pass_identity": {
+    "cache_sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a",
+    "diagnostic_sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9",
+    "inventory_sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04",
+    "original_failure_is_retained": true,
+    "report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "first_report_modified": false,
+  "focused_receipts": {
+    "authorship_boundary": "These two model sets were authored/run by the component/coordinator authors; this independent reviewer read the actual code and saved receipts. The earlier adapter10 models were authored/run by this reviewer and are separately recorded.",
+    "components21": {
+      "bytes": 4947,
+      "sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe"
+    },
+    "coordinator22": {
+      "bytes": 6682,
+      "sha256": "b02c086d3705ebc4c4aec0cee9691ae4f97673c081d4879f5a4188c180e2f535"
+    },
+    "coordinator_guard_assertions": 2391,
+    "reviewer_reran_either_suite": false
+  },
+  "launcher_review": [
+    "Requires fresh fixed first-supplement output paths, exact CPU6-8, a full native Git publication SHA and byte-identical published/local freeze.",
+    "Checks current module, Python dependency and launcher hashes before starting the coordinator. Uses a separate process session, records exit/timeout/stdout/stderr/report/ledger identities, and refuses overwrite or automatic retry.",
+    "Does not interpret coordinator exit0 as product or performance acceptance."
+  ],
+  "limits": [
+    "Current archive namespace/size and during-use stat are checked; the full archive SHA and whole-member CRC/hash pass are inherited from the pinned earlier proof, not recomputed. This is not a new complete archive-integrity pass.",
+    "28 returned uncompressed ELF prefix bytes do not measure the underlying compressed IO/decompression amount. Raw binaries are not recopied persistently; finite text/JSON caches and parsed objects still consume memory.",
+    "Launcher kills the process group when the coordinator is still running. The frozen Git helpers are synchronous and no normal background path was found; this is not an additional group-emptiness proof after an already exited leader.",
+    "This review did not read the original ZIP, large first report/inventory, metrics, WAL or ELF bodies. Only the earlier separately documented small retained compiler diagnostic was read and narrowly checked.",
+    "Actual supplemental output has not been executed or accepted by this review. Original numerical negatives and unresolved AA/AB states remain scientific limits, regardless of the supplemental tool exit code."
+  ],
+  "metrics_recomputed": false,
+  "models_rerun_in_this_review": false,
+  "product_executed": false,
+  "ready_for_frozen_published_supplement": true,
+  "requires_exact_reviewed_closure_in_published_freeze": true,
+  "review_scope": [
+    "Read complete 340-line SupplementalEvidence and 156-line gate overlay at their frozen hashes.",
+    "Read complete initial 308-line coordinator2fb and complete final status/member-binding delta to2b9; read the complete launcher e19.",
+    "Earlier independent review d8c1c038 covers the minimal compiler-view adapter8dcc and its10 focused first cases; that result is inherited, not rerun.",
+    "Read the21 component and22 coordinator focused first receipts. No models were executed in this final chain review, and no broad reader suite was reopened."
+  ],
+  "reviewed_module_bindings": {
+    "hot_gate_overlay_v1.py": {
+      "bytes": 10300,
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "hot_source_view_v2.py": {
+      "bytes": 32674,
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    },
+    "hot_supplement_coordinator_v1.py": {
+      "bytes": 21467,
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "launch_supplement_first.py": {
+      "bytes": 6490,
+      "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+    }
+  },
+  "reviewer": "session G / hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.supplement-chain-independent-review.v1",
+  "status": "frozen_component_and_coordinator_static_review_complete",
+  "supporting_freeze_and_diff": {
+    "static-review-hll-source-view-v2.json": {
+      "bytes": 5889,
+      "sha256": "d8c1c0381ff82ffb7cee79d676d850f3486b1bf0e2c866b81711586906b2b3cc"
+    },
+    "supplement-components-freeze-v1.json": {
+      "bytes": 5092,
+      "sha256": "c89334d699f26491032c336831d6258edb0b3bcd0b1c5ed89f54e564c9b7e69a"
+    },
+    "supplement-coordinator-status-member-bindings.diff": {
+      "bytes": 8303,
+      "sha256": "3a9cec2154324bf2e602f0eb4607b2ea4ef9f93455e9b9186d755938c71626d5"
+    }
+  },
+  "unchanged_reader_dependencies": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_functional_v1.py": {
+      "bytes": 38800,
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "hot_outer_v1.py": {
+      "bytes": 28886,
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "hot_resp_v1.py": {
+      "bytes": 9791,
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    }
+  }
+}

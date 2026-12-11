@@ -1,0 +1,133 @@
+--- a/hot_supplement_coordinator_v1.py
++++ b/hot_supplement_coordinator_v1.py
+@@ -71,9 +71,10 @@
+     source.report.update({key: copy.deepcopy(old[key]) for key in fields})
+     source.helpers = copy.deepcopy(old["inherited_helpers"])
+     row = first["commands"]["original_commands"]["source-preflight-command"]
+-    check(row["started"] and row["finished"] and row["completion"]["exit_code"] == 0,
++    completion = evidence.json("source-preflight-command/completion.json")
++    check(completion == row["completion"] and row["started"] and row["finished"] and completion["exit_code"] == 0,
+           "source preflight process was actually closed in first pass")
+-    source.commands["source-preflight-command"] = copy.deepcopy(row["completion"])
++    source.commands["source-preflight-command"] = completion
+     source.report["inherited_proofs"] = dict(first_report_sha256=FIRST_SHA,
+         fields=list(fields), source_preflight_command="source-preflight-command",
+         original_failure=copy.deepcopy(first["verification_errors"]),
+@@ -124,6 +125,7 @@
+                   untimed_gate=False, newly_checked_scope="functional semantics and actual process/ELF binding")
+     report["functional"] = result
+     try:
++        evidence.phase = "functional/untimed"
+         result["oracle"] = functional.oracle_control()
+         original_rows = []
+         for arm in ("baseline", "candidate"):
+@@ -144,6 +146,7 @@
+     refs = {}
+     plan = source.cfg["measurement"]
+     for i, phase, pair, position, role, folder, arm in present_roster(first_metrics, plan, check):
++        evidence.phase = "functional/" + folder
+         ref = dict(source_arm=arm, independent_functional_gate=None, source_gate=None)
+         refs[folder] = ref
+         try:
+@@ -172,6 +175,42 @@
+     return functional, refs
+ 
+ 
++def present_stage_proofs(first_metrics, receipt, check):
++    expected = {(cell["index"], phase): stage["present"] for cell in first_metrics["cells"]
++                for phase, stage in cell["stages"].items()}
++    rows = receipt["stage_gate_patches"]
++    actual = {(row["cell"], row["phase"]): row for row in rows}
++    check(len(actual) == len(rows) and set(actual) == set(expected),
++          "all original stage proof slots remain present exactly once")
++    check(all(actual[key]["present"] is present for key, present in expected.items()),
++          "new stage gate preserves original executed versus absent state")
++    present = [key for key, value in expected.items() if value]
++    unresolved = [dict(cell=key[0], phase=key[1], outer_gates=actual[key]["outer_gates"])
++                  for key in present if actual[key]["outer_gates"] is not True]
++    return dict(original_present_stages=len(present), unresolved_present_stages=unresolved,
++                complete=bool(present) and not unresolved)
++
++
++def invalidate_on_error(report):
++    if report["verification_errors"]:
++        report.update(audit_verified=False, complete_hot_evidence=False, all_frozen_hot_gates_passed=False,
++                      executed_observations_outer_gates_complete=False, eligible_adverse_cells=[])
++
++
++def bind_original_commands(evidence, check):
++    commands = evidence.first_report["commands"]
++    records = commands["original_commands"]
++    for folder, row in records.items():
++        check(row["started"] and row["finished"], "original complete command remains closed")
++        for field, suffix in (("launch", "command.json"), ("completion", "completion.json")):
++            actual = evidence.json(folder + "/" + suffix)
++            check(actual == row[field], "inherited command dictionary matches exact original member identity")
++    check(len(records) == commands["started_count"] == commands["completed_count"] and not commands["failures"],
++          "all original command starts and completions have exact member bindings")
++    return commands, dict(commands=len(records), bound_member_references=2 * len(records),
++                          scope="exact original JSON member SHA/size via inherited bytes or necessary selected stream; no command-union or stderr rescan")
++
++
+ def run_gates(evidence, objects, identity, modules, report, check):
+     first = evidence.first_report
+     original_metrics_hash = sha(canonical(first["metrics"]))
+@@ -180,8 +219,10 @@
+     functional, refs = None, {}
+     try:
+         for arm in ("baseline", "candidate"):
++            evidence.phase = "source/" + arm
+             source.build(arm)
+             print(json.dumps({"stage": "supplement_source_arm", "arm": arm, "complete": True}), flush=True)
++        evidence.phase = "source/finish"
+         source.finish()
+     except Exception as error:
+         source.report["unknown"].append(repr(error))
+@@ -196,13 +237,18 @@
+                                     unknown="source/compiler/ELF remains unfinished; no semantic fallback")
+     overlay = modules["overlay"].gate_overlay(first["metrics"], refs, source_complete=source.report["complete"])
+     report["gate_overlay"] = overlay["receipt"]
++    stage_proofs = present_stage_proofs(first["metrics"], overlay["receipt"], check)
++    report["executed_stage_proofs"] = stage_proofs
+     check(sha(canonical(first["metrics"])) == original_metrics_hash,
+           "complete first numerical report remains byte-canonically unchanged")
+     report["inherited_numeric_canonical_sha256"] = original_metrics_hash
+     if source.report["complete"] and functional is not None:
+         try:
++            evidence.phase = "global-schedule"
++            bound_commands, command_receipt = bind_original_commands(evidence, check)
++            report["inherited_command_bindings"] = command_receipt
+             report["schedule"] = modules["outer"].schedule(evidence, source, functional,
+-                overlay["metrics_for_schedule"], first["commands"], first["original_terminal_state"], check)
++                overlay["metrics_for_schedule"], bound_commands, first["original_terminal_state"], check)
+         except Exception as error:
+             report["verification_errors"].append(dict(scope="new_global_schedule", error=repr(error)))
+     evidence_report = evidence.report()
+@@ -211,6 +257,7 @@
+     report["new_gate_checks"] = dict(source=source.checks, functional=0 if functional is None else functional.checks)
+     completed = (not report["verification_errors"] and source.report["complete"]
+                  and report["functional"].get("untimed_gate") is True and "schedule" in report
++                 and stage_proofs["complete"]
+                  and report["functional"].get("observed_complete") == first["metrics"]["counts"]["present_observations"])
+     report["executed_observations_outer_gates_complete"] = completed
+     report["executed_outer_gates_count"] = report["functional"].get("observed_complete", 0)
+@@ -220,7 +267,7 @@
+     report["preserved_negative_cells"] = copy.deepcopy(first["metrics"]["negative_cells"])
+     report["unresolved_cells"] = copy.deepcopy(overlay["receipt"]["unresolved_cells"])
+     report["eligible_adverse_cells"] = ([x for x in report["preserved_negative_cells"]
+-        if overlay["metrics_for_schedule"]["cells"][x["cell"]]["stages"][x["phase"]]["recomputed"]["independent_complete"]]
++        if x["phase"] == "ab" and overlay["metrics_for_schedule"]["cells"][x["cell"]]["stages"][x["phase"]]["recomputed"]["independent_complete"]]
+         if completed else [])
+     report["complete_hot_evidence"] = completed and not report["unresolved_cells"]
+     report["all_frozen_hot_gates_passed"] = report["complete_hot_evidence"] and not report["preserved_negative_cells"]
+@@ -291,9 +338,7 @@
+         report["checks"] = dict(counts, evidence=0 if evidence is None else evidence.checks,
+                                 **report.get("new_gate_checks", {}))
+         report["total_new_checks"] = sum(report["checks"].values())
+-        if report["verification_errors"]:
+-            report.update(audit_verified=False, complete_hot_evidence=False, all_frozen_hot_gates_passed=False,
+-                          executed_observations_outer_gates_complete=False)
++        invalidate_on_error(report)
+         report["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+         args.output.parent.mkdir(parents=True, exist_ok=True)
+         with args.output.open("x") as stream:

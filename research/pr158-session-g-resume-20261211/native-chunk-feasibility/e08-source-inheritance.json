@@ -1,0 +1,86 @@
+{
+  "all_equal": true,
+  "at_utc": "2026-12-11T20:22:11.403299+00:00",
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "current": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "files": [
+    {
+      "base_blob": "34ae3bba4ac4ee83708ec4c6ef3be6d6d2082a80",
+      "current_blob": "34ae3bba4ac4ee83708ec4c6ef3be6d6d2082a80",
+      "equal": true,
+      "path": "src/native/timeseries/chunk.rs"
+    },
+    {
+      "base_blob": "7dedea1eca0875705f2204207b8e954d3a403cfd",
+      "current_blob": "7dedea1eca0875705f2204207b8e954d3a403cfd",
+      "equal": true,
+      "path": "src/native/timeseries.rs"
+    },
+    {
+      "base_blob": "d26f39354546e7b61f177b53eccaed23e19ddb4e",
+      "current_blob": "d26f39354546e7b61f177b53eccaed23e19ddb4e",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/commands/timeseries.rs"
+    },
+    {
+      "base_blob": "d8e59182b8e9f48cee27e238324bd183f3e48361",
+      "current_blob": "d8e59182b8e9f48cee27e238324bd183f3e48361",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/commands/timeseries/query.rs"
+    },
+    {
+      "base_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "current_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "equal": true,
+      "path": "crates/nazo-state-server/Cargo.toml"
+    },
+    {
+      "base_blob": "98f9e5589e8877f50877b2d8e0394ce8d209958d",
+      "current_blob": "98f9e5589e8877f50877b2d8e0394ce8d209958d",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/session/route.rs"
+    },
+    {
+      "base_blob": "c7e2a7cabfbdaba32e38dfb2825c31d2dd6ca9fa",
+      "current_blob": "c7e2a7cabfbdaba32e38dfb2825c31d2dd6ca9fa",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/timeseries_cluster/query.lua"
+    },
+    {
+      "base_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+      "current_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/timeseries_cluster.rs"
+    },
+    {
+      "base_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+      "current_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+      "equal": true,
+      "path": "src/native/mod.rs"
+    },
+    {
+      "base_blob": "b761be4231e984ebf4b0091034c7c0533bb6f6ef",
+      "current_blob": "b761be4231e984ebf4b0091034c7c0533bb6f6ef",
+      "equal": true,
+      "path": "src/byte_memory/scan.rs"
+    },
+    {
+      "base_blob": "a66815896c8e94d47fbc657bd8a7b8c24becb35d",
+      "current_blob": "a66815896c8e94d47fbc657bd8a7b8c24becb35d",
+      "equal": true,
+      "path": "src/byte_memory/transaction.rs"
+    },
+    {
+      "base_blob": "6dbce8ae41dd1fc8980951b7d714ec398dcf41f2",
+      "current_blob": "6dbce8ae41dd1fc8980951b7d714ec398dcf41f2",
+      "equal": true,
+      "path": "crates/nazo-state-server/src/database.rs"
+    }
+  ],
+  "method": "native Git object IDs only; no source body rehash, build, product execution or archive read",
+  "no_new_product_candidate": true,
+  "pending_comment": 7630619640,
+  "schema": "session-g.native-ts.e08-source-inheritance.v1",
+  "scope": "Inherits only the earlier static Native/selection/ownership feasibility for these exact blobs. Does not establish current whole-program behavior, performance or shared peer-ABI adoption.",
+  "shared_protocol_resolved": false
+}

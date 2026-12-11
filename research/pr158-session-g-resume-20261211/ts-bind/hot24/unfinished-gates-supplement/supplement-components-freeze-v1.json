@@ -1,0 +1,68 @@
+{
+  "at_utc": "2026-12-11T20:29:21.524267+00:00",
+  "author": "/root/twa_capacity_closeout",
+  "binary_call_graph_review": {
+    "failed_attempts": "Any unavailable/second uncached binary semantic read fails with an explicit member event; no gate is skipped to save IO.",
+    "reader_sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6",
+    "scope": "Previously fully reviewed Functional.capture reads each concrete request/response path once; snapshot helper sequence paths differ from individual DUMP/RANGE paths; oracle response/snapshot bytes are retained in Functional.oracle and used directly, not reread; each transport repetition uses unique connection/public paths; timed inputs are distinct paths. Text JSON/log reads may repeat from cache. Source body aliases use the cached four-byte prefix, not a second stream."
+  },
+  "diagnostic_sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9",
+  "files": {
+    "hot_gate_overlay_v1.py": {
+      "bytes": 10300,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_gate_overlay_v1.py",
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "hot_supplement_models_v1.py": {
+      "bytes": 17782,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_models_v1.py",
+      "sha256": "ab917e106df36b0cf02c8deecf025813ebf8ee84627357dbc8e3ec46ee8bfb2b"
+    },
+    "supplement-component-models-first.json": {
+      "bytes": 4947,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-component-models-first.json",
+      "sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe"
+    },
+    "supplement-read-limits.json": {
+      "bytes": 2211,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-read-limits.json",
+      "sha256": "f6e74fedb856520ed9315d01ccb50632e3199f78fedf3ab436f719c0f1c6a041"
+    }
+  },
+  "first_report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+  "first_source_cache_sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a",
+  "interfaces": {
+    "SupplementalEvidence": "keyword-only first_report_path, first_report_sha256, diagnostic_path, diagnostic_sha256, inventory_sha256, ledger_path; optional archive_path, max_new_members, max_new_bytes. Exposes first_report/original_inventory/diagnostic/names/read/json/body/report/close and phase label. inventory/verify_remaining are forbidden.",
+    "gate_overlay": "gate_overlay(first_metrics, refs, *, source_complete: bool) -> {metrics_for_schedule, receipt}; refs require verified_process_elfs for every actual timed process role before source proof promotion."
+  },
+  "limits": {
+    "inherited_body_bytes": 1277127480,
+    "magic_io_boundary": "28 returned uncompressed bytes is not a physical compressed IO/decompression measure",
+    "max_new_bytes": 962304377,
+    "max_new_members": 110554,
+    "maximum_returned_magic_bytes": 28,
+    "meaning": "closed non-inventory/non-ELF original member universe ceilings, not actual or necessarily needed reads",
+    "sealed_body_count": 7
+  },
+  "original_artifact_opened_during_preparation": false,
+  "original_inventory_sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04",
+  "preserved_result_boundaries": [
+    "First full inventory/SHA/CRC and complete member hashes are inherited; current archive namespace/size and during-use stat are newly checked, not a second complete archive hash.",
+    "First 540 numerical/sampling results, hist summaries, individual ratios, medians, negative cells, and 36 absent slots remain unchanged.",
+    "AA15/16/17 absent AB stages remain unresolved; successful observed gates do not imply all_frozen_hot_gates_passed.",
+    "Equal-client ELF does not establish equal full execution. Every timed role needs a verified actual completion/member/PID/body association.",
+    "No execution authorization or adoption is produced."
+  ],
+  "real_supplement_executed": false,
+  "retention": {
+    "in_memory": "Necessary JSON/text is cached within the finite original member namespace; nontext semantic binaries are not cached after return, except oracle bytes held by the unchanged functional reader. Parsed-object overhead and peak RSS are not claimed to be zero or precisely bounded by raw-byte counts.",
+    "persistent": "Only access ledger and reports; no new copy of original .bin files or ELF bodies. Original unique ZIP remains the source."
+  },
+  "schema": "session-g.ts-hot.supplement-components-freeze.v1",
+  "status": "source and 21 focused synthetic controls frozen; independent review and publication required before original supplemental audit"
+}

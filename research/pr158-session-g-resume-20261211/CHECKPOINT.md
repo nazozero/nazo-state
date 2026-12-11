@@ -146,3 +146,13 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 新Sources8dccb7fe只改actual_compiler末尾：从同一完整原argv独立重建producer原等号-only摘要，再与原summary逐项精确比较；完整actual last-effective map、裸flag真实含义、默认profile/features/source/body/路径/进程门全部不动。1301B精确diff、freeze5ce163de、诊断3成员原计划/收据和模型均在ts-bind/hot24/compiler-view-adapter；23MB inventory及原manifest/JSON仅外部hash/path，不重复存。
 
 HLL独立窄审d8c1c038、root2e6bd42c无adapter阻断。10个必要定向控制首次通过（2正、8必须拒），不是重新执行全读者或产品。旧6c6b和首失败83057878均原样保留。补审Evidence/overlay/coordinator还在终审，实际补审未启动；不得以本适配宣布source/ELF/功能/性能完成。三格原AB跳过始终未验证；0a仍HOLD，cold未执行。
+
+## 必要外层补审的独立冻结
+
+Source adapter e2cbd99f先公开；补审freeze **465bd6f678c2f8ebd096e6f5b0b0f6f22d5da0581d0605e6a6918359416eb2a6** 在ts-bind/hot24/unfinished-gates-supplement。Evidence58893/overlaya9e/coordinator2b9/launchere19，完整依赖引用原公开文件；20文件162,901B。HLL3c9d、TWAebfefc66、Root27ad无静态阻断。组件21例、coordinator22例/2391断言各首次通过，不重跑已闭合模型。
+
+仅继承首report8305内已闭合study/2751sourcecache、110562全成员/7完整bodyhash和540数值；补未完成source/function/global排程。3472个原command成员路径/SHA/size按原字典精确重建或必要单成员补读；不是新union扫描。7个实体仅最多新读28个返回魔数字节，不宣称等同物理IO。原非ELF成员宇宙只是读取上限，具体新读逐项记ledger，禁止全扫/全ELFhash/重算metric。
+
+所有present stage外门完整且收尾成功才保留完整标签；后续失败撤回eligible反面，原negative不删。只有AB反面可归因候选；AA15/16/17未执行的36个AB slots仍未知。实际补审尚未执行，唯一launcher要求已公开freeze精确匹配、CPU6–8和独占新输出目录。
+
+当前e08新核查：HLL4/TopKcache1个blob与accepted leaf逐字相同；Cow/TWA/容量/binding相关源码/测试仍为父版，packed.rs不存在。Native相关12个blob仍与7b相同。小收据见current-head及native-chunk-feasibility。另原PR Engine48845239833实际failure=18成功+mac150195710522取消；steps空、一次日志404/BlobNotFound，原因未知，未触发重跑。同SHA其他原成功不覆盖此失败/取消；已向A评论7633616584。

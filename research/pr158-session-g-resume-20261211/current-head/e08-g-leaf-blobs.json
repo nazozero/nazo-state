@@ -1,0 +1,185 @@
+{
+  "at_utc": "2026-12-11T20:27:16.510744+00:00",
+  "head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "method": "native Git object identity only; no builds, performance reruns or original-artifact reads",
+  "no_combined_performance_acceptance": true,
+  "observations": [
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "ffa97e019daf2e1e9532ebc1be581ddcba9fbe05",
+          "head_equals_leaf": true,
+          "head_equals_parent": false,
+          "leaf_blob": "ffa97e019daf2e1e9532ebc1be581ddcba9fbe05",
+          "parent_blob": "6845f500ff5f77002aa2070fc3866f71bd3ae288",
+          "path": "src/native/hyperloglog.rs"
+        },
+        {
+          "head_blob": "6cf1a4ce4d2a0f058789d9e48e6f2676d08fd7b8",
+          "head_equals_leaf": true,
+          "head_equals_parent": false,
+          "leaf_blob": "6cf1a4ce4d2a0f058789d9e48e6f2676d08fd7b8",
+          "parent_blob": null,
+          "path": "src/native/hyperloglog/count.rs"
+        },
+        {
+          "head_blob": "ea8e23fb53d1b06187107dab0ca89e57bc2400e1",
+          "head_equals_leaf": true,
+          "head_equals_parent": false,
+          "leaf_blob": "ea8e23fb53d1b06187107dab0ca89e57bc2400e1",
+          "parent_blob": null,
+          "path": "src/native/hyperloglog/tests.rs"
+        },
+        {
+          "head_blob": "9925c6f47673931624bc15d18d35609d2066b18c",
+          "head_equals_leaf": true,
+          "head_equals_parent": false,
+          "leaf_blob": "9925c6f47673931624bc15d18d35609d2066b18c",
+          "parent_blob": null,
+          "path": "src/native/hyperloglog/tests/parent_3207.rs"
+        }
+      ],
+      "commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+      "name": "hll_stream",
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "5305bdf99ce6205b907a393ce981e1c98a09bced",
+          "head_equals_leaf": true,
+          "head_equals_parent": false,
+          "leaf_blob": "5305bdf99ce6205b907a393ce981e1c98a09bced",
+          "parent_blob": "0e06c58305d3f67fb738c44e42e171f7a637db7e",
+          "path": "src/native/probabilistic/topk.rs"
+        }
+      ],
+      "commit": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+      "name": "topk_cache",
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "5305bdf99ce6205b907a393ce981e1c98a09bced",
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "0f4a17afd940c62ecd02145cc83d82cf5e1724fc",
+          "parent_blob": "5305bdf99ce6205b907a393ce981e1c98a09bced",
+          "path": "src/native/probabilistic/topk.rs"
+        },
+        {
+          "head_blob": null,
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "7025bfaf3d9c77f71c1a5d75985ea2bcc7bd3c08",
+          "parent_blob": null,
+          "path": "src/native/probabilistic/topk/cow_tests.rs"
+        },
+        {
+          "head_blob": null,
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "052e72774681c2a1c6c4ea8a9520e8b8bb030e69",
+          "parent_blob": null,
+          "path": "src/native/probabilistic/topk/cow_tests/parent_6f3.rs"
+        }
+      ],
+      "commit": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+      "name": "topk_cow",
+      "parent": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "4d81e5a4f1c82f01a1cbfc66cb0c299596717cc0",
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "9ab7b44ddbfb06f7473cffd1bed365b9f8651c5f",
+          "parent_blob": "4d81e5a4f1c82f01a1cbfc66cb0c299596717cc0",
+          "path": "src/native/timeseries/aggregate.rs"
+        }
+      ],
+      "commit": "5f4e63e692ee553e4019dde6493ab9e94262e5cc",
+      "name": "twa",
+      "parent": "6f3e7a0807aafeb78c6c3f14b57a4218d0695649",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "7dedea1eca0875705f2204207b8e954d3a403cfd",
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "10c7e89fd2342735a9ea040ed0b8ee248bb50cff",
+          "parent_blob": "7dedea1eca0875705f2204207b8e954d3a403cfd",
+          "path": "src/native/timeseries.rs"
+        },
+        {
+          "head_blob": "fb99a64e9b5c44f0c7fbc5a8ad32d7e4c62845b4",
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "d87e905c2adca9cb8ec3c924ea97fb388010f754",
+          "parent_blob": "fb99a64e9b5c44f0c7fbc5a8ad32d7e4c62845b4",
+          "path": "src/native/timeseries/context.rs"
+        }
+      ],
+      "commit": "8c10ea01c39e34a34d4f0cc6b14e63a73745cc7b",
+      "name": "capacity",
+      "parent": "c7f2beee91768bf0b73d5db8ad3ca2fc528ab753",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": null,
+          "head_equals_leaf": false,
+          "head_equals_parent": false,
+          "leaf_blob": "b8c6fc51a12fe2b4481602cdb285e1e1831e53d0",
+          "parent_blob": "62dc1a08002adbdf2801920c54eeb1c32b1357be",
+          "path": "crates/nazo-state-server/src/timeseries_cluster/native/packed.rs"
+        }
+      ],
+      "commit": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+      "name": "native_packed",
+      "parent": "32c41db1c9b5c63bdc20eeb99dc938c3c74a96f4",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    },
+    {
+      "changed_source_and_test_files": [
+        {
+          "head_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "86b5ebb96136850da0d1253d2d251e0510d37eb7",
+          "parent_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+          "path": "crates/nazo-state-server/src/timeseries_cluster.rs"
+        },
+        {
+          "head_blob": null,
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "fa2f14bad0e58c9ea793409aadc0a0fc807f8280",
+          "parent_blob": null,
+          "path": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs"
+        },
+        {
+          "head_blob": null,
+          "head_equals_leaf": false,
+          "head_equals_parent": true,
+          "leaf_blob": "501d9216e3042d62d38d75b9eaf11cc9ee64ab20",
+          "parent_blob": null,
+          "path": "crates/nazo-state-server/src/timeseries_cluster/binding_contract_tests.rs"
+        }
+      ],
+      "commit": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+      "name": "ts_binding",
+      "parent": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "scope": "exact changed blobs only; native_packed8c is final formatting leaf, not an exhaustive range comparison; experimental recipes/derived trees remain as previously frozen"
+    }
+  ],
+  "schema": "session-g.current-pr-leaf-source-observation.v1"
+}

@@ -1,0 +1,94 @@
+{
+  "at_utc": "2026-12-11T20:39:06.780333+00:00",
+  "authorship_boundary": {
+    "authored_hot_producer": true,
+    "authored_supplement_coordinator_or_launcher": false,
+    "authored_supplemental_Evidence_and_gate_overlay": true,
+    "statement": "This independent review covers execution_recon coordinator/launcher and their calls into previously frozen readers. It does not independently certify my own Evidence/overlay implementations; those have separate HLL/root reviews."
+  },
+  "blocking_findings": [],
+  "closed_findings": [
+    {
+      "closure": "source-preflight completion goes through Evidence.json for its exact original member. bind_original_commands links every original folder launch/completion to that same identity-checked API and checks complete original counts before schedule. For the real first roster this is 1736 commands and 3472 member references; the count is not a claim of 3472 new ZIP streams. Exact JSON writer roundtrip normally proves derived identity, with only a necessary original-member fallback when serialization cannot prove it.",
+      "id": "exact-inherited-command-members"
+    },
+    {
+      "closure": "present_stage_proofs preserves every original present/absent stage flag, requires the exact stage roster, and prevents completed observed status unless every actually executed stage has true outer gates from the independent overlay.",
+      "id": "executed-outer-completion"
+    },
+    {
+      "closure": "Any source/function/schedule/selected-member/final-close error is retained and invalidate_on_error clears audit_verified, both complete flags, executed-observation completeness and eligible_adverse_cells. Original numerical negative_cells remain intact.",
+      "id": "late-failure-retraction"
+    },
+    {
+      "closure": "Only an executed AB stage with independent outer completeness can enter eligible_adverse_cells, and only after all observed required outer scopes finish. AA instability remains a control-quality result. The three skipped AB stages and 36 absent slots remain unresolved; no whole-panel pass is manufactured.",
+      "id": "adverse-attribution"
+    }
+  ],
+  "files": {
+    "hot_supplement_coordinator_v1.py": {
+      "bytes": 21467,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "launch_supplement_first.py": {
+      "bytes": 6490,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_supplement_first.py",
+      "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+    },
+    "supplement-components-freeze-v1.json": {
+      "bytes": 5092,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-components-freeze-v1.json",
+      "sha256": "c89334d699f26491032c336831d6258edb0b3bcd0b1c5ed89f54e564c9b7e69a"
+    },
+    "supplement-coordinator-models-first.json": {
+      "bytes": 6682,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-coordinator-models-first.json",
+      "sha256": "b02c086d3705ebc4c4aec0cee9691ae4f97673c081d4879f5a4188c180e2f535"
+    },
+    "supplement-coordinator-status-member-bindings.diff": {
+      "bytes": 8303,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-coordinator-status-member-bindings.diff",
+      "sha256": "3a9cec2154324bf2e602f0eb4607b2ea4ef9f93455e9b9186d755938c71626d5"
+    }
+  },
+  "limits": [
+    "Current archive full SHA/CRC is inherited from the pinned first proof. Supplemental Evidence freshly checks namespace, sizes, during-use stat and each newly read semantic member; the seven body-prefix reads do not constitute a new full ELF hash or CRC pass.",
+    "Launcher killpg cleanup applies when the coordinator is still live. Frozen native Git calls are synchronous/bounded; no normal background descendant path was found. This is not an additional observed group-emptiness proof.",
+    "The component IO bounds describe the closed non-ELF member universe, not actual necessary or completed reads. Four returned magic bytes per body do not measure physical compressed IO.",
+    "No original ZIP was opened and no real supplemental audit was executed during this review. Existing reported numerical outcomes are inherited facts awaiting unfinished source/function association, not new measurements."
+  ],
+  "next_action": "Root/execution may complete prospective full freeze and publication using the independent HLL/root component reviews; only then launch the one separate supplemental audit. This review itself authorizes neither adoption nor any further performance experiment.",
+  "read_scope": {
+    "coordinator": "Original 2fb logic plus complete 3a9 change set and final 2b9 main/finally; all current control-flow sections covered.",
+    "inherited_readers": "Functional68cc, Outer9702 and original RESP0bb had already been reviewed. Their algorithms and gates are unchanged. Source compiler-view 8dcc has a separate HLL/root review.",
+    "launcher": "Complete 123-line e19 source.",
+    "pure_model_receipt": "Read and SHA-bound first 22-case/2391-assertion coordinator receipt; not rerun, not presented as real artifact evidence."
+  },
+  "reviewer": "/root/twa_capacity_closeout",
+  "schema": "session-g.ts-hot.supplement-coordinator-static-review.v1",
+  "status": "complete; no remaining static blocker in reviewed coordinator/launcher scope",
+  "validation": {
+    "component_own_focused_first_run": {
+      "cases": 21,
+      "receipt_sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe",
+      "scope": "author tests for my two components; independent review belongs to HLL/root"
+    },
+    "coordinator_focused_assertions_reported": 2391,
+    "coordinator_focused_cases_reported": 22,
+    "coordinator_models_rerun_by_reviewer": false,
+    "original_zip_read_by_reviewer": false,
+    "product_run": false,
+    "real_supplement_run": false
+  },
+  "verified_observations": [
+    "Only first study/auth/helper/path scopes are restored from the exact pinned failed report; empty unfinished builds/aliases are required. Both product arm builds and finish are subsequently verified using existing source digests, exact original compiler inputs and actual retained ELF linkage.",
+    "Exact identity01cb, active89db, original contractf429, first8305, diagnostic3b5a, inventoryce95 and source-cache81cb pins are enforced; original representation failure is preserved as inherited history.",
+    "No old full audit, audit_metrics, inventory, verify_remaining or whole ELF hash function is called. Original metrics are canonically checked unchanged before/after gate binding; source.new_entries must remain zero.",
+    "Only the 540 actually present observations from the exact frozen 576-slot roster undergo new functional checks. The separate baseline oracle and four Native function controls precede them. Failed/unfinished scopes remain explicit errors or unknown.",
+    "Each timed process role proof comes from an already verified Functional.processes completion; PID, complete binary identity, role directory and exact completion member digest are passed to the overlay. Reopen processes remain separately verified and are not substituted for timed roles.",
+    "Global schedule is the frozen Outer9702 implementation, consuming the new gate-only metrics view plus exact identity-bound inherited commands and original terminal state.",
+    "Launcher refuses any preexisting first-output member, verifies exact published native-Git freeze bytes, its own body and every frozen module/dependency, requires CPU6-8, disables lazy fetch, and preserves logs/result/ledger under a separate output directory.",
+    "Launcher starts one coordinator session with an 1800-second timeout; no automatic retry or product execution is present. It hashes only retained supplemental outputs after execution, not the original archive/ELF/histogram corpus."
+  ]
+}

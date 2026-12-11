@@ -1,0 +1,62 @@
+{
+  "actual_supplement_executed_by_review": false,
+  "at_utc": "2026-12-11T20:39:00.467165+00:00",
+  "blocking_findings": [],
+  "files": {
+    "hot_gate_overlay_v1.py": {
+      "bytes": 10300,
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "hot_supplement_coordinator_v1.py": {
+      "bytes": 21467,
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "launch_supplement_first.py": {
+      "bytes": 6490,
+      "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+    },
+    "supplement-component-models-first.json": {
+      "bytes": 4947,
+      "sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe"
+    },
+    "supplement-components-freeze-v1.json": {
+      "bytes": 5092,
+      "sha256": "c89334d699f26491032c336831d6258edb0b3bcd0b1c5ed89f54e564c9b7e69a"
+    },
+    "supplement-coordinator-models-first.json": {
+      "bytes": 6682,
+      "sha256": "b02c086d3705ebc4c4aec0cee9691ae4f97673c081d4879f5a4188c180e2f535"
+    },
+    "supplement-coordinator-status-member-bindings.diff": {
+      "bytes": 8303,
+      "sha256": "3a9cec2154324bf2e602f0eb4607b2ea4ef9f93455e9b9186d755938c71626d5"
+    }
+  },
+  "preservation": [
+    "First failed report83057878, original frozen readers, raw product study/contract and all540 arithmetic observations remain unchanged.",
+    "No audit_metrics, whole inventory rescan, fullELF body rehash, Rust build, product execution, benchmark retry or original ZIP download.",
+    "Three absentAB stages and36 slots remain unknown. Entire Hot evidence/all frozen gates cannot be called passed merely because observed gates close.",
+    "Read limits are closed-universe ceilings;28 magic bytes are returned bytes, not physical IO; text/JSON cache is bounded but nonzero.",
+    "Launcher requires public native-Git freeze equality, exact module/dependency/launcher hashes, CPU6-8, exclusive outputs and one process attempt; no automatic retry."
+  ],
+  "product_adopted": false,
+  "ready_for_prospective_freeze": true,
+  "resolved_findings": [
+    "Every present stage must have true outer gates before executed-observation completion.",
+    "Any later/close error clears eligible_adverse_cells and all acceptance/completion flags; original negatives are preserved.",
+    "All1736 inherited original commands bind3472 exact member references through original path/SHA/size serialization proof or a necessary selected read before global scheduling; source preflight is also bound.",
+    "Only fully eligible phase=ab negatives can be candidate adverse conclusions; AA drift remains stability evidence."
+  ],
+  "review_scope": [
+    "Read full original coordinator2fb and complete final delta3a9; read complete launchere19 and overlaya9e.",
+    "Read Evidence initialization mapping/cache, command derivation, semantic read, JSON, body-prefix, report and close implementation; rely additionally on HLL full-component independent review.",
+    "Read component freeze, one-read binary call-graph statement and first21-control receipt; inspect first22 coordinator controls summary/2391 assertions. No repeat model runs.",
+    "Read frozen original metrics outer-completion formula and schedule control flow; final overlay only changes explicit source/function proof fields."
+  ],
+  "reviewer": "session G / root",
+  "schema": "session-g.ts-hot.root-supplement-static-review.v1"
+}

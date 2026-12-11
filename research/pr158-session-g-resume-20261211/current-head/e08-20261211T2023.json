@@ -1,0 +1,122 @@
+{
+  "cancelled_job_log": {
+    "attempts": 1,
+    "error_code": "NOT_FOUND",
+    "http_status": 404,
+    "job": 150195710522,
+    "not_retried": true,
+    "storage_code": "BlobNotFound"
+  },
+  "cancelled_job_steps": [],
+  "head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 150195710174,
+      "name": "optimized-correctness"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710335,
+      "name": "native-service (windows-latest)"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710503,
+      "name": "Capability without-replication"
+    },
+    {
+      "conclusion": "cancelled",
+      "id": 150195710522,
+      "name": "native-service (macos-latest)"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710660,
+      "name": "release-correctness"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710671,
+      "name": "correctness"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710677,
+      "name": "Capability without-lua"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710709,
+      "name": "Capability minimal"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710711,
+      "name": "Capability without-json"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710734,
+      "name": "Capability core-search-union"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710760,
+      "name": "Capability without-vector"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710777,
+      "name": "Replication feature union and strict API absence"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710780,
+      "name": "Capability without-search"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710782,
+      "name": "Capability without-probabilistic"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710831,
+      "name": "Capability without-cluster"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195710883,
+      "name": "Capability without-timeseries"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195711000,
+      "name": "Capability without-json-and-search"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195711015,
+      "name": "Capability default"
+    },
+    {
+      "conclusion": "success",
+      "id": 150195711162,
+      "name": "Capability without-sentinel"
+    }
+  ],
+  "observed_at_utc": "2026-12-11 20:23:42 UTC",
+  "rerun_requested": false,
+  "run": {
+    "attempt": 1,
+    "conclusion": "failure",
+    "created_at": "2026-12-11T18:15:15Z",
+    "event": "pull_request",
+    "id": 48845239833,
+    "status": "completed",
+    "updated_at": "2026-12-11T19:04:31Z"
+  },
+  "schema": "session-g.current-pr-head-ci-observation.v1",
+  "scope": "The run is failure, 18 jobs success and macOS cancelled with zero returned steps. Cause remains unknown. This does not invalidate or overwrite distinct successful runs at this same SHA, and those successful runs do not repair this original outcome."
+}

@@ -1,0 +1,236 @@
+{
+  "assertion_count": 2391,
+  "case_count": 22,
+  "cases": [
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "restore-closed-only-no-original-mutation",
+      "passed": true,
+      "result": {
+        "closed_pipeline_rerun": false,
+        "inherited_fields": 11
+      }
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "supplement inherits the exact original published identity",
+      "expected": "reject",
+      "name": "wrong-original-identity",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "first study proof closed; no uncompleted arm/compiler proof is inherited",
+      "expected": "reject",
+      "name": "study-was-not-closed",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "first study proof closed; no uncompleted arm/compiler proof is inherited",
+      "expected": "reject",
+      "name": "unfinished-arm-cannot-be-inherited",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "only the preserved exact representation failure is resumed",
+      "expected": "reject",
+      "name": "unexpected-old-failure",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "source preflight process was actually closed in first pass",
+      "expected": "reject",
+      "name": "preflight-missing-finish",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "source configuration is the unchanged exact original Git contract",
+      "expected": "reject",
+      "name": "wrong-source-contract-body",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "all-576-preserved-only-540-selected",
+      "passed": true,
+      "result": {
+        "absent": 36,
+        "declared": 576,
+        "present": 540
+      }
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "all frozen 576 original observation slots retained",
+      "expected": "reject",
+      "name": "absent-slot-cannot-disappear",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "unique first observation slot",
+      "expected": "reject",
+      "name": "duplicate-slot-cannot-replace-missing",
+      "passed": true
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "original numeric slot identity matches unchanged actual source roster",
+      "expected": "reject",
+      "name": "different-source-arm-cannot-fill-slot",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "actual-role-proof/commands",
+      "passed": true,
+      "result": {
+        "roles": [
+          "embedded"
+        ],
+        "surface": "commands"
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "actual-role-proof/native",
+      "passed": true,
+      "result": {
+        "roles": [
+          "embedded"
+        ],
+        "surface": "native"
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "actual-role-proof/tcp",
+      "passed": true,
+      "result": {
+        "roles": [
+          "client",
+          "service"
+        ],
+        "surface": "tcp"
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "actual-role-proof/tcp-two-nodes",
+      "passed": true,
+      "result": {
+        "roles": [
+          "client",
+          "coordinator",
+          "peer"
+        ],
+        "surface": "tcp-two-nodes"
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "source-failure-keeps-outer-scope-unknown",
+      "passed": true,
+      "result": {
+        "first_failure_retained": true,
+        "function_or_schedule_executed": false
+      }
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "complete first numerical report remains byte-canonically unchanged",
+      "expected": "reject",
+      "name": "gate-overlay-cannot-mutate-first-numbers",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "all-present-outer-stage-proofs-required",
+      "passed": true,
+      "result": {
+        "complete": true,
+        "original_present_stages": 2,
+        "unresolved_present_stages": []
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "present-AB-unknown-not-promoted",
+      "passed": true,
+      "result": {
+        "complete": false,
+        "original_present_stages": 2,
+        "unresolved_present_stages": [
+          {
+            "cell": 0,
+            "outer_gates": null,
+            "phase": "ab"
+          }
+        ]
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "late-close-error-retracts-derived-eligibility",
+      "passed": true,
+      "result": {
+        "eligibility_retracted": true,
+        "original_negative_retained": true
+      }
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "exact-original-command-member-bindings",
+      "passed": true,
+      "result": {
+        "bound_member_references": 2,
+        "commands": 1,
+        "scope": "exact original JSON member SHA/size via inherited bytes or necessary selected stream; no command-union or stderr rescan"
+      }
+    },
+    {
+      "actual": "semantic_rejection",
+      "error": "inherited command dictionary matches exact original member identity",
+      "expected": "reject",
+      "name": "changed-command-member-cannot-inherit-proof",
+      "passed": true
+    }
+  ],
+  "closed_model_suites_rerun": false,
+  "coordinator": {
+    "bytes": 21467,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+    "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+  },
+  "model": {
+    "bytes": 14583,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_models_v1.py",
+    "sha256": "741cd832d29053f0c597a1f5bd43fb03587af2e98976e87fbc882a38091e31d3"
+  },
+  "original_artifact_read": false,
+  "passed": true,
+  "product_executed": false,
+  "real_original_report_read": false,
+  "schema": "session-g.ts-hot.coordinator-focused-models.v1",
+  "source_contract": {
+    "bytes": 17959,
+    "path": "/workspace/scratch/024e410a9d99/nazo-state-g-ts-hot-study/research/pr158-session-g/ts-bind-hot-study-20261211/contract.json",
+    "sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6"
+  },
+  "source_contract_scope": "unchanged source f429, no actual performance input"
+}

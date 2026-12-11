@@ -1,0 +1,168 @@
+{
+  "components": {
+    "hot_gate_overlay_v1.py": {
+      "bytes": 10300,
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "hot_supplement_evidence_v1.py": {
+      "bytes": 21040,
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "hot_supplement_models_v1.py": {
+      "bytes": 17782,
+      "sha256": "ab917e106df36b0cf02c8deecf025813ebf8ee84627357dbc8e3ec46ee8bfb2b"
+    }
+  },
+  "failures": [],
+  "model_count": 21,
+  "models": [
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "derived-command-local-cache-single-magic-semantic-read",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "unprovable-serialization-requires-exact-original-read",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "full body reads are forbidden in this supplement",
+      "name": "full-body-read-forbidden",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "closed histogram arithmetic is not reread",
+      "name": "closed-histogram-read-forbidden",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "supplement inherits the pinned first inventory; no new global inventory pass",
+      "name": "global-inventory-pass-forbidden",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "supplement cannot repeat the closed whole-member scan",
+      "name": "remaining-member-scan-forbidden",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "inherited original member identity exists",
+      "name": "body-prefix-closed-whitelist",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "bounded supplemental member/byte budget",
+      "name": "new-read-byte-budget-enforced",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "new semantic bytes exactly match original inventory",
+      "name": "new-semantic-SHA-mismatch-is-not-inherited-success",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "one necessary semantic read, including failed attempts",
+      "name": "failed-member-cannot-be-retried",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "one necessary semantic read, including failed attempts",
+      "name": "binary-semantic-body-is-not-retained-or-reread",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "540-complete-gates-preserve-36-absent-and-all-numbers",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "missing-new-proof-stays-unknown",
+      "passed": true
+    },
+    {
+      "actual": "accept",
+      "expected": "accept",
+      "name": "same-client-alone-cannot-promote-all-process-source",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "unfinished global source proof cannot promote an observation",
+      "name": "unfinished-global-source-cannot-promote-stage",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "actual process proof matches both original measured PID phases",
+      "name": "wrong-actual-PID-rejected",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "actual complete ELF identity matches both inherited process samples",
+      "name": "wrong-actual-ELF-rejected",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "actual complete ELF size matches both inherited process samples",
+      "name": "wrong-actual-size-rejected",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "actual process receipt belongs to exact observation role",
+      "name": "wrong-completion-member-scope-rejected",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "unexecuted observation cannot receive a successful proof",
+      "name": "unexecuted-AB-cannot-acquire-proof",
+      "passed": true
+    },
+    {
+      "actual": "reject",
+      "expected": "reject",
+      "message": "new proof references contain no undeclared observation",
+      "name": "undeclared-proof-reference-rejected",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "prior_metrics_recomputed": false,
+  "product_executed": false,
+  "pure_synthetic": true,
+  "real_original_artifact_read": false,
+  "schema": "session-g.ts-hot.supplement-component-models.v1"
+}

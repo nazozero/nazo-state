@@ -1,0 +1,54 @@
+{
+  "at_utc": "2026-12-11T20:23:53.785043+00:00",
+  "body_members": [
+    {
+      "bytes": 51144168,
+      "path": "bodies/2aa7b3af999952df11d97efd015a75a7103e51f4d68a9146098f42cb2357e15f",
+      "sha256": "2aa7b3af999952df11d97efd015a75a7103e51f4d68a9146098f42cb2357e15f"
+    },
+    {
+      "bytes": 254795904,
+      "path": "bodies/72c72b6ecbe658146ad7bef5124d780288a57c5fe79236272c10500a310923ec",
+      "sha256": "72c72b6ecbe658146ad7bef5124d780288a57c5fe79236272c10500a310923ec"
+    },
+    {
+      "bytes": 3017160,
+      "path": "bodies/73b7f2ee476500dae4b490e23d23091216f0a9de8016f1e5d9f9167f3ec3d298",
+      "sha256": "73b7f2ee476500dae4b490e23d23091216f0a9de8016f1e5d9f9167f3ec3d298"
+    },
+    {
+      "bytes": 355445592,
+      "path": "bodies/888070cb89e997d8bd6860409165aba350785562b117089328da99bcfd3bda04",
+      "sha256": "888070cb89e997d8bd6860409165aba350785562b117089328da99bcfd3bda04"
+    },
+    {
+      "bytes": 355416784,
+      "path": "bodies/89a58ea6d4c0fe3194fdfe6d0a487526b47841530c56db3dd69631076833f4e9",
+      "sha256": "89a58ea6d4c0fe3194fdfe6d0a487526b47841530c56db3dd69631076833f4e9"
+    },
+    {
+      "bytes": 2520712,
+      "path": "bodies/beb5d67943bd3c93314cdee0f5b38829c85623e12e0909e6a146fe37c17c5efe",
+      "sha256": "beb5d67943bd3c93314cdee0f5b38829c85623e12e0909e6a146fe37c17c5efe"
+    },
+    {
+      "bytes": 254787160,
+      "path": "bodies/ca9039c3812e3b09d8a8c45bbc091bab29f0cea6e70988fe691ad3af3d9be0a6",
+      "sha256": "ca9039c3812e3b09d8a8c45bbc091bab29f0cea6e70988fe691ad3af3d9be0a6"
+    }
+  ],
+  "max_new_bytes": 962304377,
+  "max_new_members": 110554,
+  "maximum_new_body_magic_returned_bytes": 28,
+  "original_file_entries_excluding_inventory": 110561,
+  "original_inventory": {
+    "bytes": 23366843,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/original/inventory.json",
+    "sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04"
+  },
+  "purpose": "closed inventory IO ceilings, not measurement or acceptance thresholds",
+  "real_ZIP_opened": false,
+  "schema": "session-g.ts-hot.supplement-read-limits.v1",
+  "sealed_body_count": 7,
+  "sealed_body_full_bytes_inherited": 1277127480
+}

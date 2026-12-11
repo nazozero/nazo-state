@@ -1,0 +1,256 @@
+{
+  "acceptance": {
+    "AA_unstable_cells_preserved": [
+      15,
+      16,
+      17
+    ],
+    "all_hot_pass_authorized": false,
+    "candidate": "HOLD",
+    "cold_or_new_experiment_authorized": false,
+    "eligible_adverse_requires": "phase=ab and complete new source/function/global gates; any later error retracts eligibility",
+    "missing_36_slots_remain_missing": true,
+    "numeric_AB_adverse_cells_preserved": [
+      11,
+      21
+    ]
+  },
+  "actual_supplement_executed": false,
+  "adopt": false,
+  "at_utc": "2026-12-11T20:40:13.032792+00:00",
+  "authorship": {
+    "HLL": "independent inherited chain and source adapter review",
+    "TWA": "independent coordinator review; authored producer and supplement components; those components independently reviewed by HLL/root",
+    "coordinator_launcher": "/root/execution_recon",
+    "evidence_overlay": "/root/twa_capacity_closeout",
+    "root": "final incremental reviewer and publisher"
+  },
+  "closed_inherited_scope": {
+    "AA_stages": 24,
+    "AB_stages": 21,
+    "absent_AB_slots": 36,
+    "complete_body_bytes": 1277127480,
+    "complete_body_hashes": 7,
+    "declared_slots": 576,
+    "first_report_modified": false,
+    "inventory_files_excluding_inventory": 110561,
+    "numeric_values_modified": false,
+    "numerical_observations": 540,
+    "original_command_records": 1736,
+    "source_digests": 2751,
+    "whole_archive_members": 110562
+  },
+  "component_freeze": {
+    "bytes": 5092,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-components-freeze-v1.json",
+    "sha256": "c89334d699f26491032c336831d6258edb0b3bcd0b1c5ed89f54e564c9b7e69a"
+  },
+  "inputs": {
+    "diagnostic": {
+      "bytes": 3876,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-compiler-diagnostic-first/diagnostic-receipt.json",
+      "sha256": "3b5af71bc8976f023b45db79446bc5d3c5c9d73836e47ab31f089d7999dd40d9"
+    },
+    "first_report": {
+      "basis": "unchanged original first-audit receipt; not reread for freeze",
+      "bytes": 20312006,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+      "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+    },
+    "identity": {
+      "bytes": 2866,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/study-identity-89db-first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/study-identity-89db-first.json",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe"
+    },
+    "inventory_sha256": "ce951625d0b2037b992caeb604b1816c4b69e640d305946a557e8e6164ce3b04",
+    "repo": "/workspace/scratch/024e410a9d99/nazo-state-g",
+    "source_cache": {
+      "basis": "unchanged first-output receipt, 2751 entries; not reread for freeze",
+      "bytes": 369513,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+      "sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a"
+    }
+  },
+  "launcher": {
+    "bytes": 6490,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_supplement_first.py",
+    "sha256": "e19deea89eba85466dcda1cc918b68dfc206239a74287c878b51b32f92f92d2d"
+  },
+  "metrics_recomputed": false,
+  "models": {
+    "components": {
+      "cases": 21,
+      "first_receipt": {
+        "bytes": 4947,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-component-models-first.json",
+        "sha256": "29cac5c3b2d93978e51e0b70b017fc1c2851f83a66e08a77f83c449aac4a9bbe"
+      },
+      "real_data_read": false,
+      "source": {
+        "bytes": 17782,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_models_v1.py",
+        "sha256": "ab917e106df36b0cf02c8deecf025813ebf8ee84627357dbc8e3ec46ee8bfb2b"
+      }
+    },
+    "coordinator": {
+      "assertions": 2391,
+      "cases": 22,
+      "first_receipt": {
+        "bytes": 6682,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-coordinator-models-first.json",
+        "sha256": "b02c086d3705ebc4c4aec0cee9691ae4f97673c081d4879f5a4188c180e2f535"
+      },
+      "real_data_read": false,
+      "source": {
+        "bytes": 14583,
+        "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_models_v1.py",
+        "sha256": "741cd832d29053f0c597a1f5bd43fb03587af2e98976e87fbc882a38091e31d3"
+      }
+    }
+  },
+  "modules": {
+    "coordinator": {
+      "bytes": 21467,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_coordinator_v1.py",
+      "sha256": "2b9a50338143038677ba3285be63c2f5c6efd2d26ee5ebb36e1c2eb95acd4a89"
+    },
+    "evidence": {
+      "bytes": 21040,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_supplement_evidence_v1.py",
+      "sha256": "58893f332b91bf1f742875e187c5c1bffcb33ea33e2ebf155bab73bc50badf21"
+    },
+    "functional": {
+      "bytes": 38800,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_functional_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_functional_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "68ccf24ccc7a968a0b355a12fe9249483df70b1baeb7be241683a2eeba3da3b6"
+    },
+    "objects": {
+      "bytes": 6839,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/all-thread-audit/outer-native-objects.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+      "published_commit": "fa9d306cf567d8a1f3760d714e2657986e4d7b78",
+      "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+    },
+    "outer": {
+      "bytes": 28886,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_outer_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "970200bb4993eda0d0ee9598bebc73bbf419d9c681d135cb4101e72f0c7f03c7"
+    },
+    "overlay": {
+      "bytes": 10300,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_gate_overlay_v1.py",
+      "sha256": "a9e0f7074793829f09b83c352fb8173353be617725e3606a8383ac528ae64b46"
+    },
+    "source": {
+      "bytes": 32674,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/compiler-view-adapter/hot_source_view_v2.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_view_v2.py",
+      "published_commit": "e2cbd99fe34ec6f5e352c31468252d5603cd4ffa",
+      "sha256": "8dccb7fe63500228c22776dc3176e491a1eb8922e1f692f00959f66c1375ab3a"
+    }
+  },
+  "new_scope": [
+    "both product arm compiler/source/actual ELF aliases using already verified source digests",
+    "seven ELF magic prefixes; complete body hashes inherited",
+    "four Native controls, standalone transport oracle, and all 540 present functional/process observations",
+    "3472 exact original launch/completion member-identity bindings",
+    "unchanged global schedule and full 576-slot unknown-preserving roster"
+  ],
+  "old_unexecuted_coordinator": {
+    "bytes": 18732,
+    "findings": "Present stage proof completeness; late-error eligibility retraction; exact original command-member linkage. No actual old-version run and no additional broad model rerun.",
+    "minimum_diff": {
+      "bytes": 8303,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-coordinator-status-member-bindings.diff",
+      "sha256": "3a9cec2154324bf2e602f0eb4607b2ea4ef9f93455e9b9186d755938c71626d5"
+    },
+    "sha256": "2fbf57fa854f38f3d7ad4187a328a3ff9e6fd21f139f0f91867ffe3ad7eecc66"
+  },
+  "outputs": {
+    "automatic_retry": false,
+    "directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-unfinished-gates-first",
+    "names": [
+      "launch.json",
+      "completion.json",
+      "stdout.log",
+      "stderr.log",
+      "report.json",
+      "reads.jsonl"
+    ],
+    "overwrite": false
+  },
+  "product_execution": false,
+  "publication_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/unfinished-gates-supplement/supplement-freeze-v1.json",
+  "python_dependencies": {
+    "hot_evidence_v1": {
+      "bytes": 10375,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/prefix-reader/hot_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "published_commit": "6fda1ed39d0c4e5d7533d1f10c7998afd930acd2",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_resp_v1": {
+      "bytes": 9791,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_resp_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_resp_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "0bb00ffc2bfafde42ddb2a8736f429f786acfeb1cedd79982c983f469a896aed"
+    },
+    "hot_source_v1": {
+      "bytes": 32265,
+      "git_path": "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/hot_source_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_source_v1.py",
+      "published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+      "sha256": "6c6bb85181fdfde6ab77e23c93af0231caf2fcd9cab1d71837c95faefc763057"
+    }
+  },
+  "read_limits": {
+    "bytes": 2211,
+    "max_new_bytes": 962304377,
+    "max_new_members": 110554,
+    "max_returned_body_magic_bytes": 28,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/supplement-read-limits.json",
+    "sha256": "f6e74fedb856520ed9315d01ccb50632e3199f78fedf3ab436f719c0f1c6a041"
+  },
+  "readme": {
+    "bytes": 8534,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/README.supplement.md",
+    "sha256": "f25851577f73f89e76a8d50e6cae69a524be5c3e28e9232e954249f93afd4203"
+  },
+  "ready_for_actual_supplement": true,
+  "reviews": {
+    "static-review-hll-supplement-chain-v1.json": {
+      "bytes": 9387,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-supplement-chain-v1.json",
+      "sha256": "3c9d064e6b179fd5e0baf6315c169e9b3c28975a8c436d217c2be7343bb4ba19"
+    },
+    "static-review-root-supplement-final-v1.json": {
+      "bytes": 3586,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-root-supplement-final-v1.json",
+      "sha256": "27ad745b6f108d20cf6cfef93a7e7e35cf95add04de4ef7e6aed366f54185132"
+    },
+    "static-review-twa-supplement-coordinator-v1.json": {
+      "bytes": 8087,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-twa-supplement-coordinator-v1.json",
+      "sha256": "ebfefc66c80aced589d950bfabc3af596a1830431b148a1f7d55530e6681cff8"
+    }
+  },
+  "schema": "session-g.ts-hot.unfinished-gates-supplement-freeze.v1",
+  "status": "Prospective freeze complete with empty remaining blockers. Root native publication and explicit one-shot launch authorization still precede actual read.",
+  "study": {
+    "active": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+    "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "job": 150234400138,
+    "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
+    "prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
+    "run": 48856166807
+  }
+}
