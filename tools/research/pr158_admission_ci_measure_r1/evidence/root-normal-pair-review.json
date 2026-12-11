@@ -1,0 +1,211 @@
+{
+  "complete": true,
+  "equal_normal_feature_closure": true,
+  "roles": {
+    "admission": {
+      "acquisition_sha256": "2159f83dcb03e4ac7482167861195c47e5909054be461fc055f275dc9849fdf3",
+      "actual_features": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "bin"
+        }
+      ],
+      "archive": {
+        "archive_policy": "quiescent_build_and_logs",
+        "bytes": 200717849,
+        "complete": true,
+        "role": "admission",
+        "sha256": "c4b311aac4210693473748ccd5bc38e87c4fd345de624a9b4ea3eb4ad21e23c8"
+      },
+      "archive_expires_at": "2027-01-10T22:10:22Z",
+      "archive_retention": "Exact original GitHub Actions artifact at the recorded ID and expiration; no additional local copy. Full original ZIP and every nested body are read and hashed in this acquisition. Small evidence and immutable body identities remain local.",
+      "artifact_id": 16574369053,
+      "binaries": {
+        "commands-driver": {
+          "bytes": 254413704,
+          "sha256": "ea7a19bb1595f3dd50f0e64b7a3853c7f6e19831de2ae8cc7808ef20c3cb6e79"
+        },
+        "control-commands-driver": {
+          "bytes": 254515080,
+          "sha256": "b90ba6403cf86ec92baa2c9a30169ee31224a7dcc454fc41f7c3a0f729a1f2f4"
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+        },
+        "server": {
+          "bytes": 355544288,
+          "sha256": "dd5aa14ebd3184bd366aa38024df3b05e5923ac5669f2cc60742ef4dcf6ce41a"
+        },
+        "wire-driver": {
+          "bytes": 2640960,
+          "sha256": "b3486f7135e537a1960ee15150e0bf3de0ca427e4714430d92ff843799d32498"
+        }
+      },
+      "controls_manifest_sha256": "fea9c19b333a6d1f822313aeae26a5d0f3150227ce399064e1097ba0ad357230",
+      "distinct_feature_contract_entries": 147,
+      "fresh_local_producers": 14,
+      "head": "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "inventory_sha256": "1add34580f721c7d9dd68b43dafe2dad2887e11934e2d501b846b11cbeb96766",
+      "manifest_sha256": "1cd6e37b8524402ca743732c166ac8aa6ec33cf081d7e2363ceca66254cd2f23",
+      "member_verification_sha256": "977f98342bd95a3ef89e4e3a325e00fac97ff2bc1c621260a7dc227e4cc1315c",
+      "normal_artifacts": 163,
+      "normal_libraries": 138,
+      "rustc_contract_sha256": "ca483bb2f1ecf50c96912bd34aa3c6e5dd8867a3239259aa6ba387af50e2a16e",
+      "successful_stages": 10,
+      "tree": "c364cd0dd784c4e203f24eaecb0b6c735acc139d",
+      "verbose_build_output_lines": 182
+    },
+    "parent": {
+      "acquisition_sha256": "42de480b9e54450bb261069171caa7cd92f2c7db20bc7d9136e5ae3d29230280",
+      "actual_features": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "bin"
+        }
+      ],
+      "archive": {
+        "archive_policy": "quiescent_build_and_logs",
+        "bytes": 200710236,
+        "complete": true,
+        "role": "parent",
+        "sha256": "cd08c127532474d8735882030033cfcf0d3204b118d91bdc6bb8fee05af3c532"
+      },
+      "archive_expires_at": "2027-01-10T22:06:08Z",
+      "archive_retention": "Exact original GitHub Actions artifact at the recorded ID and expiration; no additional local copy. Full original ZIP and every nested body are read and hashed in this acquisition. Small evidence and immutable body identities remain local.",
+      "artifact_id": 16574251773,
+      "binaries": {
+        "commands-driver": {
+          "bytes": 254408368,
+          "sha256": "7a9c609627f1853a671b4cdc74f1731771b3114d28b9860bd1a957b88fa7ac73"
+        },
+        "control-commands-driver": {
+          "bytes": 254509736,
+          "sha256": "fc3745fe39f5788419e72edfd3ea69c6411a1c0615d27f2f01b456648aac1e35"
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+        },
+        "server": {
+          "bytes": 355530952,
+          "sha256": "f3b312810a85087ba4247481dc8ef15a9becf614695c640e746d55e63eee07e6"
+        },
+        "wire-driver": {
+          "bytes": 2640960,
+          "sha256": "b3486f7135e537a1960ee15150e0bf3de0ca427e4714430d92ff843799d32498"
+        }
+      },
+      "controls_manifest_sha256": "0a5cc32f684d3ba301f2824e357f2591b860405684890f0f24d5fe0d00099643",
+      "distinct_feature_contract_entries": 147,
+      "fresh_local_producers": 14,
+      "head": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "inventory_sha256": "769ca06e6383f4c0a570aee2185648011b3387259e490ae7d69cde87cdfbd33e",
+      "manifest_sha256": "bb80ede1acbae1847c2e160463e552e8dabe5d09ee6016e67fa6dcc19a62973e",
+      "member_verification_sha256": "c108155ac11b47035593436f10c2d21e4f18edf25e3e2ca6b434a0cc890b90a6",
+      "normal_artifacts": 163,
+      "normal_libraries": 138,
+      "rustc_contract_sha256": "41aa45eb99bbdd20e35c19488ca5ae7ddbfbb839f7f722fcd0500a1113bbe164",
+      "successful_stages": 10,
+      "tree": "6953a83216733b544dfe80acae2cbf00c867d031",
+      "verbose_build_output_lines": 182
+    }
+  },
+  "run_id": 48882257590,
+  "schema": "pr158-admission-default-pair-root-review-r1",
+  "scope": "Offline source/build/record consistency and streamed ELF identities. No new product execution or performance acceptance. Dependency rlib identities are producer records, not separately materialized bodies."
+}

@@ -1,0 +1,97 @@
+{
+  "artifact_pin_values": {
+    "admission": {
+      "archive_bytes": 200717849,
+      "archive_sha256": "c4b311aac4210693473748ccd5bc38e87c4fd345de624a9b4ea3eb4ad21e23c8",
+      "artifact_id": 16574369053,
+      "manifest_sha256": "1cd6e37b8524402ca743732c166ac8aa6ec33cf081d7e2363ceca66254cd2f23",
+      "ordinary_manifest_sha256": "fea9c19b333a6d1f822313aeae26a5d0f3150227ce399064e1097ba0ad357230",
+      "zip_bytes": 200725853,
+      "zip_sha256": "55c8fbed43d8bb9f44bf71ca322ac7633e8b3b0767574b204d60e0397039ed94"
+    },
+    "parent": {
+      "archive_bytes": 200710236,
+      "archive_sha256": "cd08c127532474d8735882030033cfcf0d3204b118d91bdc6bb8fee05af3c532",
+      "artifact_id": 16574251773,
+      "manifest_sha256": "bb80ede1acbae1847c2e160463e552e8dabe5d09ee6016e67fa6dcc19a62973e",
+      "ordinary_manifest_sha256": "0a5cc32f684d3ba301f2824e357f2591b860405684890f0f24d5fe0d00099643",
+      "zip_bytes": 200718218,
+      "zip_sha256": "2e00c37de9e49ff097d0c48c3c8950f39a19e8d1ad85c6fac2fd274623fc5e7b"
+    }
+  },
+  "builder": "admission-turn-service-build-r1",
+  "description": "Admission bounded-turn R3",
+  "label": "admission",
+  "package": "pr158_admission_ci_measure_r1",
+  "roles": {
+    "admission": {
+      "archive_role": "admission",
+      "artifact": "pr158-o3-admission-turn-e08-default-admission-48882257590",
+      "builder_kind": "single-normal-cargo-admission-turn-e08-default-r1",
+      "ci_wrapper_sha256": "4fdbb0fd797f38feced44b9682245f561d8fdae7eda2214f4701767dd850607c",
+      "harness": "38ab53102b92da2d397ab198125e3b01d85820a8",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48882257590,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "tree": "c364cd0dd784c4e203f24eaecb0b6c735acc139d"
+    },
+    "parent": {
+      "archive_role": "parent",
+      "artifact": "pr158-o3-admission-turn-e08-default-parent-48882257590",
+      "builder_kind": "single-normal-cargo-admission-turn-e08-default-r1",
+      "ci_wrapper_sha256": "4fdbb0fd797f38feced44b9682245f561d8fdae7eda2214f4701767dd850607c",
+      "harness": "38ab53102b92da2d397ab198125e3b01d85820a8",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48882257590,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "tree": "6953a83216733b544dfe80acae2cbf00c867d031"
+    }
+  },
+  "root_review": "admission-default-pair-root-review-r1.json",
+  "tag": "admission",
+  "workflow": "pr158-admission-measure-r1.yml"
+}

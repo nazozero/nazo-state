@@ -1,0 +1,10 @@
+{
+  "lua": {
+    "run.py": "35ee05a45ca8c8e7e9b97045d45380e20b06bce7b368120089ab5865f8029092",
+    "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+  },
+  "ordinary": {
+    "run.py": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd",
+    "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+  }
+}

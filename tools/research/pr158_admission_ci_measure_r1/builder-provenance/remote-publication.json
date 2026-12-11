@@ -1,0 +1,10 @@
+{
+  "schema": "pr158-root-remote-publication",
+  "repository": "nazozero/nazo-state",
+  "branch": "research/pr158-admission-turn-service-artifacts-r1",
+  "commit": "38ab53102b92da2d397ab198125e3b01d85820a8",
+  "tree": "d919460eef6e8a4b9e5d349f424a5d8ad3d1da9c",
+  "parent": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "run_id": 48882257590,
+  "production_adopted": false
+}

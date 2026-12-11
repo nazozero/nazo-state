@@ -1,0 +1,286 @@
+{
+  "schema": "pr158-nested-service-archive-stream-integrity-r1",
+  "complete": true,
+  "outer": [
+    {
+      "path": "artifact-parent.archive.json",
+      "bytes": 193,
+      "sha256": "2af1c4ba56b75e3030e219ac059a1c3dad20c84dc32b7a1bcc9eb8bb0216f792",
+      "crc32": 3506147208,
+      "crc_verified": true
+    },
+    {
+      "path": "artifact-parent/ci-execution.json",
+      "bytes": 7325,
+      "sha256": "b55608fad5f932d9e01234ed7fc176624e565c6f17bae2a44166736564c5cd78",
+      "crc32": 547810970,
+      "crc_verified": true
+    },
+    {
+      "path": "artifact-parent.tar.gz",
+      "bytes": 200710236,
+      "sha256": "cd08c127532474d8735882030033cfcf0d3204b118d91bdc6bb8fee05af3c532",
+      "crc32": 1350568639,
+      "crc_verified": true
+    }
+  ],
+  "inner": [
+    {
+      "path": "parent/build/cargo-metadata.json",
+      "bytes": 727840,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/cargo-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/cargo-version.stdout",
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/commands-driver",
+      "bytes": 254408368,
+      "sha256": "7a9c609627f1853a671b4cdc74f1731771b3114d28b9860bd1a957b88fa7ac73",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/commands-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/commands-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-commands-driver",
+      "bytes": 254509736,
+      "sha256": "fc3745fe39f5788419e72edfd3ea69c6411a1c0615d27f2f01b456648aac1e35",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/control-commands-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-commands-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-native-driver",
+      "bytes": 51112560,
+      "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/control-native-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-native-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-wire-driver",
+      "bytes": 2639368,
+      "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/control-wire-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/control-wire-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/controls-manifest.json",
+      "bytes": 356133,
+      "sha256": "0a5cc32f684d3ba301f2824e357f2591b860405684890f0f24d5fe0d00099643",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/execution.json",
+      "bytes": 69830,
+      "sha256": "918753f924e38ab944ee167019db8fb2e09d9e784ea506a92ca313dc32c5b460",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/local-preclean.stderr",
+      "bytes": 5075,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/local-preclean.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/manifest.json",
+      "bytes": 473026,
+      "sha256": "bb80ede1acbae1847c2e160463e552e8dabe5d09ee6016e67fa6dcc19a62973e",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/metadata.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/normal-build.json",
+      "bytes": 317199,
+      "sha256": "de6d42afa434c268fbf973aa1dde7c0a02e5a4bafd328dc4685e6d35989b0963",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/normal-rustc-contract.json",
+      "bytes": 58177,
+      "sha256": "41aa45eb99bbdd20e35c19488ca5ae7ddbfbb839f7f722fcd0500a1113bbe164",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/normal.jsonl",
+      "bytes": 162905,
+      "sha256": "468bbb9f90d9161482b44fae6c2d8e7a0d80369512f62c833177740e4086ee7b",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/normal.stderr",
+      "bytes": 1186786,
+      "sha256": "4d99cab71878d1923096d393cb742c73b54817e55eb858d588fb70ed9a6148b2",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/preclean.json",
+      "bytes": 5862,
+      "sha256": "51047cee125d67c9feacadbb408a6558746f6a9b238c0b444e27b29a79858582",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/rustc-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/rustc-version.stdout",
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/server",
+      "bytes": 355530952,
+      "sha256": "f3b312810a85087ba4247481dc8ef15a9becf614695c640e746d55e63eee07e6",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/wire-driver",
+      "bytes": 2640960,
+      "sha256": "b3486f7135e537a1960ee15150e0bf3de0ca427e4714430d92ff843799d32498",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "parent/build/wire-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build/wire-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/build-driver.stdout",
+      "bytes": 76,
+      "sha256": "d33c6e05b1a1754cec6febe7d01f80cdf1ed4354fcb0bb18b203896996440027",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/ci-execution.json",
+      "bytes": 7325,
+      "sha256": "b55608fad5f932d9e01234ed7fc176624e565c6f17bae2a44166736564c5cd78",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "parent/inventory.json",
+      "bytes": 5699,
+      "sha256": "769ca06e6383f4c0a570aee2185648011b3387259e490ae7d69cde87cdfbd33e",
+      "kind": "evidence",
+      "materialized": true
+    }
+  ],
+  "elapsed_seconds": 3.278238990002137,
+  "elf_members": 6,
+  "materialized_inner_bytes": 3376168,
+  "total_inner_bytes": 924218112,
+  "scope": "All ZIP CRCs, outer member SHA256, tar paths and complete inner bodies verified. ELF/ar bodies hashed without materialization. Build/profile/source/performance validation is separate. No product executed."
+}

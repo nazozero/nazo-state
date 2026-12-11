@@ -1,0 +1,26 @@
+{
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "full_profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "independent_pair": true,
+  "roles": {
+    "admission": {
+      "head": "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "local_equivalent": "2f4253e17b2fd4082cb753eef8b50dfc146f45b4",
+      "tree": "c364cd0dd784c4e203f24eaecb0b6c735acc139d"
+    },
+    "parent": {
+      "head": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "local_equivalent": "171bcde004ad324292e02e90a79b2973cc2cbcd7",
+      "tree": "6953a83216733b544dfe80acae2cbf00c867d031"
+    }
+  },
+  "source_packet": "admission-turn-source-r3",
+  "stacked_candidates": false
+}

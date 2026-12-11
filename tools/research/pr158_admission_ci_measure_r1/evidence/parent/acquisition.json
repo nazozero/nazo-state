@@ -1,0 +1,28 @@
+{
+  "schema": "pr158-memory-only-archive-acquisition-r1",
+  "artifact": {
+    "id": 16574251773,
+    "name": "pr158-o3-admission-turn-e08-default-parent-48882257590",
+    "size_in_bytes": 200718218,
+    "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16574251773",
+    "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16574251773/zip",
+    "expired": false,
+    "created_at": "2026-12-11T22:06:13Z",
+    "expires_at": "2027-01-10T22:06:08Z",
+    "updated_at": "2026-12-11T22:06:13Z",
+    "digest": "sha256:2e00c37de9e49ff097d0c48c3c8950f39a19e8d1ad85c6fac2fd274623fc5e7b",
+    "workflow_run": {
+      "id": 48882257590,
+      "repository_id": 1475592348,
+      "head_repository_id": 1475592348,
+      "head_branch": "research/pr158-admission-turn-service-artifacts-r1",
+      "head_sha": "38ab53102b92da2d397ab198125e3b01d85820a8"
+    }
+  },
+  "zip_bytes": 200718218,
+  "zip_sha256": "2e00c37de9e49ff097d0c48c3c8950f39a19e8d1ad85c6fac2fd274623fc5e7b",
+  "complete": true,
+  "archive_materialized": false,
+  "archive_retention": "Exact original GitHub Actions artifact at the recorded ID and expiration; no additional local copy. Full original ZIP and every nested body are read and hashed in this acquisition. Small evidence and immutable body identities remain local.",
+  "elapsed_download_seconds": 20.51000302399916
+}

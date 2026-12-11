@@ -1,0 +1,56 @@
+{
+  "measured_samples": 0,
+  "not_a_new_body_rehash": true,
+  "products": {
+    "admission": {
+      "acquisition": {
+        "bytes": 1395,
+        "sha256": "2159f83dcb03e4ac7482167861195c47e5909054be461fc055f275dc9849fdf3"
+      },
+      "actual_body_verifier": "root acquisition; this author rechecked only small identity records against the frozen builder sources and root review",
+      "archive_receipt": {
+        "bytes": 196,
+        "sha256": "5cbadb835413bea6ab5a36e56edac406c272ec8305178c69fe1cad4645dca920"
+      },
+      "ci_execution": {
+        "bytes": 7326,
+        "sha256": "1c96a00f15f60bab829a1c40f1126f8bb194c8b00a76a51698596fed9f89283c"
+      },
+      "expires_at": "2027-01-10T22:10:22Z",
+      "original_zip_materialized_locally": false,
+      "records_directory": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/admission-default-candidate-artifact-r1",
+      "stream_member_verification": {
+        "bytes": 9160,
+        "sha256": "977f98342bd95a3ef89e4e3a325e00fac97ff2bc1c621260a7dc227e4cc1315c"
+      }
+    },
+    "parent": {
+      "acquisition": {
+        "bytes": 1391,
+        "sha256": "42de480b9e54450bb261069171caa7cd92f2c7db20bc7d9136e5ae3d29230280"
+      },
+      "actual_body_verifier": "root acquisition; this author rechecked only small identity records against the frozen builder sources and root review",
+      "archive_receipt": {
+        "bytes": 193,
+        "sha256": "2af1c4ba56b75e3030e219ac059a1c3dad20c84dc32b7a1bcc9eb8bb0216f792"
+      },
+      "ci_execution": {
+        "bytes": 7325,
+        "sha256": "b55608fad5f932d9e01234ed7fc176624e565c6f17bae2a44166736564c5cd78"
+      },
+      "expires_at": "2027-01-10T22:06:08Z",
+      "original_zip_materialized_locally": false,
+      "records_directory": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/admission-default-parent-artifact-r1",
+      "stream_member_verification": {
+        "bytes": 9041,
+        "sha256": "c108155ac11b47035593436f10c2d21e4f18edf25e3e2ca6b434a0cc890b90a6"
+      }
+    }
+  },
+  "root_review": {
+    "bytes": 7594,
+    "sha256": "5129b70b1b3393479bcfccedc0501723ae5d75aff41cf8f0625a0ee2aee331bc",
+    "source_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/admission-default-pair-root-review-r1.json"
+  },
+  "schema": "pr158-admission-measurement-binding-provenance-r1"
+}

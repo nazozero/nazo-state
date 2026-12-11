@@ -1,0 +1,7 @@
+{
+  "role": "admission",
+  "complete": true,
+  "archive_policy": "quiescent_build_and_logs",
+  "sha256": "c4b311aac4210693473748ccd5bc38e87c4fd345de624a9b4ea3eb4ad21e23c8",
+  "bytes": 200717849
+}

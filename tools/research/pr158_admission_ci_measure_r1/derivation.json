@@ -1,0 +1,96 @@
+{
+  "base_kit": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/worker-ci-measure-r1",
+  "base_remote_publication": {
+    "PR_branch_updated": false,
+    "artifact_run_id": 48870209774,
+    "branch": "research/pr158-worker-default-measure-r1",
+    "cells": 1377,
+    "commit": "6ae8cb892183c7caa97c1909ab978b647961c16c",
+    "pair_source_base": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+    "parent": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "performance_accepted": false,
+    "schema": "pr158-worker-default-measure-publication-r1",
+    "tree": "65ac7c84091f3e2bd655107ea2c04fd903326a12"
+  },
+  "base_source_pins": {
+    "bytes": 9674,
+    "sha256": "fd18fc3f516e56d79d9517f81235f19261a3bccf8541086c738cae0257364a2e"
+  },
+  "builder": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/admission-turn-service-build-r1",
+  "builder_publication": {
+    "branch": "research/pr158-admission-turn-service-artifacts-r1",
+    "commit": "38ab53102b92da2d397ab198125e3b01d85820a8",
+    "parent": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "production_adopted": false,
+    "repository": "nazozero/nazo-state",
+    "run_id": 48882257590,
+    "schema": "pr158-root-remote-publication",
+    "tree": "d919460eef6e8a4b9e5d349f424a5d8ad3d1da9c"
+  },
+  "exact_executable_replacements": {
+    "artifact_import.py": [
+      [
+        "Exact default-CGU1 common/worker-affinity artifacts;",
+        "Exact default-CGU1 common/admission artifacts;"
+      ],
+      [
+        "pr158-worker-default-artifact-pins-r1",
+        "pr158-admission-default-artifact-pins-r1"
+      ],
+      [
+        "pr158-ci-worker-affinity-default-service-build-r1",
+        "pr158-ci-admission-turn-default-service-build-r1"
+      ]
+    ],
+    "ci-measure.py": [
+      [
+        "exact default-CGU1 worker-affinity R3 pair",
+        "exact default-CGU1 Admission bounded-turn R3 pair"
+      ],
+      [
+        "pr158-worker-default-measure-execution-r1",
+        "pr158-admission-default-measure-execution-r1"
+      ],
+      [
+        "f602aeb3 common parent / 80aaf7fc lazy worker with runtime-affinity capture; R3 oracle correction",
+        "d504efec common parent / dff1b5af bounded admission turn R3; independent e08 source pair"
+      ],
+      [
+        "worker measurement wrapper received signal ",
+        "admission measurement wrapper received signal "
+      ],
+      [
+        "pr158-worker-measure-r1.yml",
+        "pr158-admission-measure-r1.yml"
+      ],
+      [
+        "'c0': 'worker'",
+        "'c0': 'admission'"
+      ],
+      [
+        "pr158-worker-default-job-plan-r1",
+        "pr158-admission-default-job-plan-r1"
+      ],
+      [
+        "Exact fresh default-CGU1 full-service Worker R3 pair; no Completion, CGU128 or old-D inheritance",
+        "Exact fresh default-CGU1 full-service Admission bounded-turn R3 pair; independent e08 candidate, no stacked Worker/Completion/CGU128 inheritance"
+      ]
+    ],
+    "lua/run.py": [
+      [
+        "pr158-worker-default-lua-explicit-connection-runner-r1",
+        "pr158-admission-default-lua-explicit-connection-runner-r1"
+      ]
+    ],
+    "verify_lua.py": [
+      [
+        "pr158-worker-default-lua-explicit-connection-runner-r1",
+        "pr158-admission-default-lua-explicit-connection-runner-r1"
+      ]
+    ]
+  },
+  "not_inherited": "Worker affinity oracle gate/proof is not a dependency or evidence for these products. Historical Completion/Worker failures remain in original immutable kits, not relabeled as new results.",
+  "schema": "pr158-admission-measurement-source-derivation-r1",
+  "source_only": true,
+  "source_only_scope": "Static copy/JSON/AST/hash. No helper import, Cargo, product, timing or publication."
+}

@@ -1,0 +1,174 @@
+{
+  "schema": "pr158-ci-admission-turn-default-service-build-r1",
+  "role": "parent",
+  "expected_head": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+  "actual_head": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "platform": {
+    "system": "Linux",
+    "node": "ip-10-0-137-240",
+    "release": "7.0.0-1018-aws",
+    "version": "#19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026",
+    "machine": "x86_64",
+    "processor": "x86_64"
+  },
+  "complete": true,
+  "product_benchmarks_executed": false,
+  "started_unix": 1797025517.9422567,
+  "top_timeout_seconds": 4200,
+  "full_stage_timeout_seconds": 3600,
+  "source_contract": "Checked-in release O3 ThinLTO debug1; Native CGU1 and service CGU1, jobs1; no codegen override, RUSTFLAGS or target-cpu specialization.",
+  "command": [
+    "/usr/bin/python3",
+    "/home/runner/work/nazo-state/nazo-state/harness/tools/research/pr158_admission_turn_service_build_r1/build.py",
+    "--repo",
+    "/home/runner/work/nazo-state/nazo-state/source",
+    "--output",
+    "/home/runner/work/nazo-state/nazo-state/artifact-parent/build",
+    "--target-dir",
+    "/home/runner/work/nazo-state/nazo-state/build-target",
+    "--frozen-harness",
+    "/home/runner/work/nazo-state/nazo-state/harness/tools/redis_compat/pr158_performance",
+    "--jobs",
+    "1",
+    "--timeout",
+    "3600"
+  ],
+  "spawn_attempted": true,
+  "owned_process_group": 2623,
+  "exit_code": 0,
+  "timed_out": false,
+  "error": null,
+  "signals": [],
+  "cleanup": {
+    "helper_started": true,
+    "waited": true,
+    "signals_sent": [],
+    "group_absence": {
+      "2623": false,
+      "2633": false,
+      "2639": false,
+      "2644": false,
+      "2655": false,
+      "2661": false,
+      "4531": false,
+      "4667": false,
+      "4705": false,
+      "4875": false,
+      "4913": false
+    },
+    "nested_cleanup_proven": true,
+    "nested_cleanup_may_need_review": false,
+    "helper_execution_sha256": "918753f924e38ab944ee167019db8fb2e09d9e784ea506a92ca313dc32c5b460",
+    "proof_scope": "Reaped full helper; every captured stage was waited and each owned process group is absent. No global process scan/kill."
+  },
+  "build_artifacts_quiescent": true,
+  "actual_tree": "6953a83216733b544dfe80acae2cbf00c867d031",
+  "source_pins_sha256": "88dae79752d16e3164b9710b0a0a1d5c4debf10eafa9cb3c95f2fd463ef04638",
+  "actual_source_pins": {
+    "PLAN.md": {
+      "bytes": 7953,
+      "sha256": "1a2fd28fbfc85fc4f5f190a7eb3179690959fb6b451ee45f359d36d083557bc7"
+    },
+    "author-static-proof.json": {
+      "bytes": 9017,
+      "sha256": "291dbd3d79d4c8be017925b3d80e4dd9f28f5f891bc53271105c1d23c0f2a0e0"
+    },
+    "build.py": {
+      "bytes": 26192,
+      "sha256": "586fb50b61f2ba5b9b67b2611464c618891d59758130407c8f138ecbb806074c"
+    },
+    "ci-build.py": {
+      "bytes": 14061,
+      "sha256": "4fdbb0fd797f38feced44b9682245f561d8fdae7eda2214f4701767dd850607c"
+    },
+    "common.py": {
+      "bytes": 10634,
+      "sha256": "32cb8bd62baefe7c347a91f5adf75af31ae071a61568d8030bb45f924e9b99c2"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "deployment.json": {
+      "bytes": 4124,
+      "sha256": "721a469f9c5f2d4c51075e92501f2488f7caa54d5728fb3976e6c220cd7ba7a3"
+    },
+    "derivation.json": {
+      "bytes": 3303,
+      "sha256": "49733c5ac53a3d90551360bf0ea65828a7c8a47e63c16cc2424431b2d3c0b0c8"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "engine-ci.yml": {
+      "bytes": 15287,
+      "sha256": "061a71db528d871a544aebf755dbfa3a0abda8d1c8b2974c94f1dffa47d762ad"
+    },
+    "from-completion-service-build-r1.patch": {
+      "bytes": 14434,
+      "sha256": "b13f61cb396f70d26c6138a969f0a0e96b68f647615ea1b10f2326d063b87091"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "pr158-admission-turn-service-artifacts-r1.yml": {
+      "bytes": 3000,
+      "sha256": "d9342d0905b2095f78a7a25a011c4cb9a72ff6e85740d76ea81d121028641f66"
+    },
+    "product-publication.json": {
+      "bytes": 715,
+      "sha256": "4a8af54350dc3fca2830b2af73fc1d8742eac8eb9f030a19be3e6c55b0d161f6"
+    },
+    "products.json": {
+      "bytes": 786,
+      "sha256": "750c7cd22fe1655326536b73574cc7cb0945b4e3c05ceb4283d821a750fa3f38"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "system_runtime": {
+    "os_release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+    "glibc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nWritten by Roland McGrath and Ulrich Drepper.\n",
+    "linker": "GNU ld (GNU Binutils for Ubuntu) 2.42\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) a later version.\nThis program has absolutely no warranty.\n"
+  },
+  "harness_head": "38ab53102b92da2d397ab198125e3b01d85820a8",
+  "ci_wrapper_sha256": "4fdbb0fd797f38feced44b9682245f561d8fdae7eda2214f4701767dd850607c",
+  "original_builder_sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+  "service_builder_sha256": "586fb50b61f2ba5b9b67b2611464c618891d59758130407c8f138ecbb806074c",
+  "manifest_sha256": "bb80ede1acbae1847c2e160463e552e8dabe5d09ee6016e67fa6dcc19a62973e",
+  "elapsed_seconds": 1244.4761172469998,
+  "archive_policy": "quiescent_build_and_logs"
+}
