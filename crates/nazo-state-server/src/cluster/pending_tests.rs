@@ -117,6 +117,37 @@ impl Fixture {
             .id
             .clone()
     }
+    fn set_config_path(&mut self, path: PathBuf) -> PathBuf {
+        std::mem::replace(
+            &mut Arc::get_mut(self.waiters.cluster.as_mut().unwrap())
+                .unwrap()
+                .file,
+            path,
+        )
+    }
+    fn transfer(&self, db: &impl Engine, out: &mut Vec<u8>) -> io::Result<()> {
+        let target = slot(KEY).to_string();
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        for argument in [
+            b"CLUSTER".as_slice(),
+            b"SETSLOT",
+            target.as_bytes(),
+            b"NODE",
+            self.peer.as_bytes(),
+        ] {
+            let start = bytes.len();
+            bytes.extend_from_slice(argument);
+            spans.push((start, bytes.len()));
+        }
+        assert!(self.cluster().command(
+            db,
+            crate::resp::Args::from_spans(&bytes, &spans),
+            RespVersion::Resp2,
+            out,
+        )?);
+        Ok(())
+    }
     fn queue(&self, db: &impl Engine, connection: &mut Session) {
         let target = slot(KEY).to_string();
         let mut out = Vec::new();
@@ -454,6 +485,127 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     );
     assert_eq!(fixture.prepared(), 0);
     Engine::get(&store, KEY, |value| assert!(value.is_none())).unwrap();
+}
+
+#[test]
+fn shared_configuration_prepare_failure_fences_routing() {
+    let mut fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    // A missing configuration parent rejects the real create_new call, before
+    // rename is possible. Preserve the last committed image for comparison.
+    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+    let original = fixture.set_config_path(missing);
+    let mut out = Vec::new();
+    let error = fixture.transfer(&store, &mut out).unwrap_err();
+    fixture.set_config_path(original);
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert!(
+        out.is_empty(),
+        "a failed save must not acknowledge the transfer"
+    );
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(
+        fixture.cluster().routing_fenced(),
+        "shared routing changed before the configuration image could be prepared"
+    );
+    fixture.assert_search_fenced(&store);
+    assert!(
+        fixture
+            .cluster()
+            .save(&mut fixture.cluster().state.lock().unwrap())
+            .is_err(),
+        "repairing the path must not silently resume unpublished routing"
+    );
+}
+
+#[test]
+fn shared_configuration_rename_failure_fences_routing() {
+    let fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    let target = fixture.cluster().file.clone();
+    let saved = fixture.directory.join("previous.conf");
+    std::fs::rename(&target, &saved).unwrap();
+    std::fs::create_dir(&target).unwrap();
+    let mut out = Vec::new();
+    assert!(fixture.transfer(&store, &mut out).is_err());
+    // The prepared file could not replace a directory. Restoring the last
+    // committed path must leave the failed shared-state transition fenced.
+    std::fs::remove_dir(&target).unwrap();
+    std::fs::rename(&saved, &target).unwrap();
+    assert!(
+        out.is_empty(),
+        "a failed save must not acknowledge the transfer"
+    );
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(
+        fixture.cluster().routing_fenced(),
+        "shared routing changed even though rename did not publish its image"
+    );
+    fixture.assert_search_fenced(&store);
+}
+
+#[test]
+fn private_configuration_prepare_failure_preserves_live_routing() {
+    let mut fixture = Fixture::new();
+    let store = store();
+    let previous = fixture.image();
+    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+    let original = fixture.set_config_path(missing);
+    let mut connection = session(&fixture.waiters);
+    fixture.queue(&store, &mut connection);
+    let mut out = Vec::new();
+    let error = command(
+        &store,
+        &mut connection,
+        &fixture.waiters,
+        &[b"EXEC"],
+        &mut out,
+    )
+    .unwrap_err();
+    fixture.set_config_path(original);
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert!(out.is_empty());
+    assert_eq!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.own);
+    assert!(!fixture.cluster().routing_fenced());
+    Engine::get(&store, KEY, |value| {
+        assert_eq!(value, Some(b"retained".as_slice()))
+    })
+    .unwrap();
+}
+
+#[test]
+fn shared_configuration_save_publishes_before_success() {
+    let fixture = Fixture::new();
+    let store = Memory::new(4);
+    let previous = fixture.image();
+    let mut out = Vec::new();
+    fixture.transfer(&store, &mut out).unwrap();
+    assert_eq!(out, crate::resp::OK);
+    assert_ne!(fixture.image(), previous);
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.owner(), fixture.peer);
+    assert!(!fixture.cluster().routing_fenced());
+    let saved: serde_json::Value = serde_json::from_slice(&fixture.image()).unwrap();
+    let peer = saved["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|node| node["id"] == fixture.peer)
+        .unwrap();
+    assert!(
+        peer["slots"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(slot(KEY)))
+    );
 }
 
 #[test]

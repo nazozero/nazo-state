@@ -662,8 +662,8 @@
       "sha256": "b793b0dae0e9eadb0fd2a18fb6a4ffcd3090ee18d84d37290c76d06529afc6fe"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 54690,
-      "sha256": "581b68f02262d0d97fa52a2485d4773081743c69ce1043b03bfc45ffa1f54190"
+      "bytes": 54847,
+      "sha256": "2477e235b5efb7d0d948c7a64a3f5ee0572fc255ce397d4b08eb84eae4aff4de"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
       "bytes": 23269,
@@ -686,8 +686,8 @@
       "sha256": "a7d5b99d1ce251b11612905641e41e76da1f67385acfea5493e3897b86deda28"
     },
     "crates/nazo-state-server/src/cluster/pending_tests.rs": {
-      "bytes": 17956,
-      "sha256": "6eeb7a3fc1e5a63ffebcb27e1e685255b074b0d3b54f29318e09dd0ea34f2686"
+      "bytes": 23173,
+      "sha256": "94c1538de5d769c996069571a38b183ab820555936e6872cf8a6e50fe0953f1d"
     },
     "crates/nazo-state-server/src/cluster/slot_tests.rs": {
       "bytes": 4982,
@@ -7116,6 +7116,54 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-f/20261211/cluster-save/README.md": {
+      "bytes": 584,
+      "sha256": "5aef009765b4bd220531431398a5be75e170ea12f71ae098cf2361cb91e8a43f"
+    },
+    "research/pr158-session-f/20261211/cluster-save/candidate/cluster__pending_tests__private_configuration_prepare_failure_preserves_live_routing.log": {
+      "bytes": 211,
+      "sha256": "082036a09f3b4b287cfc24257fb0d58d95147c7cbbcbc75e437230149d2da02a"
+    },
+    "research/pr158-session-f/20261211/cluster-save/candidate/cluster__pending_tests__shared_configuration_prepare_failure_fences_routing.log": {
+      "bytes": 202,
+      "sha256": "50f72a588d49f102a0c98ddc565d72e3a9a792372d52e86560278d0ce19a4ccd"
+    },
+    "research/pr158-session-f/20261211/cluster-save/candidate/cluster__pending_tests__shared_configuration_rename_failure_fences_routing.log": {
+      "bytes": 201,
+      "sha256": "fb9b2bba903e42eab8f72a1b6995874beb89bf57f02276197563a5282a5a4536"
+    },
+    "research/pr158-session-f/20261211/cluster-save/candidate/cluster__pending_tests__shared_configuration_save_publishes_before_success.log": {
+      "bytes": 201,
+      "sha256": "602427b22d18c014c0fb98796c9bbb73105214c2c16a9c48b00644172f4b45e5"
+    },
+    "research/pr158-session-f/20261211/cluster-save/candidate/results.json": {
+      "bytes": 3221,
+      "sha256": "dc2d4b31e11798589c788ecaa62443443a4df2d76ababb32dd8bb78114de15e6"
+    },
+    "research/pr158-session-f/20261211/cluster-save/parent/cluster__pending_tests__private_configuration_prepare_failure_preserves_live_routing.log": {
+      "bytes": 211,
+      "sha256": "bcb7c38f0f24e8b0cd69ea1577ad5164eb368f0168cae532a06de2f81e2a6683"
+    },
+    "research/pr158-session-f/20261211/cluster-save/parent/cluster__pending_tests__shared_configuration_prepare_failure_fences_routing.log": {
+      "bytes": 625,
+      "sha256": "286e4c2503f0d48313ad1e480410966738305265dab11c5b3a468340b0134628"
+    },
+    "research/pr158-session-f/20261211/cluster-save/parent/cluster__pending_tests__shared_configuration_rename_failure_fences_routing.log": {
+      "bytes": 618,
+      "sha256": "629ac5299fba26fb4beb7fbc0bd292bd5571a17dd231318e953cc80a6e5e1344"
+    },
+    "research/pr158-session-f/20261211/cluster-save/parent/cluster__pending_tests__shared_configuration_save_publishes_before_success.log": {
+      "bytes": 201,
+      "sha256": "75d5fb4113ce6f7c01b043918818ae96cf55a9ef3fb1a54d205ab59f61f7fd78"
+    },
+    "research/pr158-session-f/20261211/cluster-save/parent/results.json": {
+      "bytes": 3216,
+      "sha256": "f2afc419ff7c730b15f382b7998c3ebb727cddcb6bb34f305ce59dedc4f7eb9c"
+    },
+    "research/pr158-session-f/20261211/cluster-save/published-files.json": {
+      "bytes": 243,
+      "sha256": "9ca00c9896bf4e29dd06b239c71a2d6dda3250e2f15b7f1f31bc8d25e437b694"
     },
     "research/pr158-session-f/20261211/common/README.md": {
       "bytes": 1723,
