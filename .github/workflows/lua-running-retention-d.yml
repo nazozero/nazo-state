@@ -1,0 +1,59 @@
+name: Lua running detail lifetime controls
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-running-retention-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lua-running-retention-d-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  running-detail-correctness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CANDIDATE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the exact toolchain and checked-out candidate
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/lua-running-retention-setup"
+          python3 -c 'import os, re, sys; assert sys.version_info[:2] == (3, 12); assert re.fullmatch(r"[0-9a-f]{40}", os.environ["CANDIDATE_SHA"])'
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+          git cat-file -e "$CANDIDATE_SHA^{tree}"
+          git show --no-patch --format=fuller "$CANDIDATE_SHA" > "$RUNNER_TEMP/lua-running-retention-setup/candidate.txt"
+          rustup toolchain install 1.100.0 --profile minimal 2>&1 | tee "$RUNNER_TEMP/lua-running-retention-setup/toolchain.log"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/lua-running-retention-setup/source-manifest.json"
+      - name: Candidate oracles and production-only lifetime negative controls
+        shell: bash
+        run: |
+          python3 tools/redis_compat/running_details/run_running_negative.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --candidate "$CANDIDATE_SHA" \
+            --protocol-dir "$GITHUB_WORKSPACE/tools/redis_compat/running_details" \
+            --build-timeout 1200 \
+            --output "$RUNNER_TEMP/lua-running-retention-evidence"
+      - name: Retain all raw control evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-running-retention-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-running-retention-evidence
+            ${{ runner.temp }}/lua-running-retention-setup
+          if-no-files-found: warn
+          retention-days: 30

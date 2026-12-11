@@ -17,6 +17,10 @@
       "bytes": 591,
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
+    ".github/workflows/lua-running-retention-d.yml": {
+      "bytes": 2350,
+      "sha256": "3dbc1acbd44ee73039b7dccdc42180dec244af4189438aceb62839ef36437d83"
+    },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
@@ -9320,6 +9324,26 @@
     "tools/redis_compat/replication_snapshot.py": {
       "bytes": 6079,
       "sha256": "e722e63529365f2b1cf0c4ccbb1c354aacbb5f7fa71cbe366c18b3f214139cfa"
+    },
+    "tools/redis_compat/running_details/README.md": {
+      "bytes": 5558,
+      "sha256": "d47c82e28b2418f8f57eccb264e1e3a306bab053d15c32768c78fb713e9437c8"
+    },
+    "tools/redis_compat/running_details/protocol.json": {
+      "bytes": 5676,
+      "sha256": "e1d9edd751089fbdb46d685a7c6e97cfc4c85185b711239ba2488c627ddacd87"
+    },
+    "tools/redis_compat/running_details/retain_completed_details.patch": {
+      "bytes": 923,
+      "sha256": "9f018c87e2a8da883878d0ec5aed559902ea5bd50adb3e578d1f2bc5943bb311"
+    },
+    "tools/redis_compat/running_details/run_running_negative.py": {
+      "bytes": 20797,
+      "sha256": "9329490b050f92b0149f2159226c1428104092c94a235565a78796977f6942b4"
+    },
+    "tools/redis_compat/running_details/skip_stats_recheck.patch": {
+      "bytes": 742,
+      "sha256": "ac20c1cf825ba127316cb3915d37cca13c6c4ff6a9ce1d7ea4ea325491279977"
     },
     "tools/redis_compat/scenarios.py": {
       "bytes": 13051,

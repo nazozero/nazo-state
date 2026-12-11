@@ -1,0 +1,120 @@
+{
+  "schema": "pr158.running-details-negative-protocol.v1",
+  "status": "source_only_no_build_or_test_execution",
+  "candidate_commit": "ecb8075ce240e5e366933171d52a6552449103ac",
+  "production_commit": "fe20e24b04b1c6467472cdaf5530f530286eec94",
+  "parent_commit": "1f3b0a9b364a73c8e0af93e94f136ab02427d8b7",
+  "ownership_model": "Persistent library VM/upvalues; FCALL-only retirement of completed host details after the original final phase swap.",
+  "files": {
+    "crates/nazo-state-server/src/script.rs": {
+      "sha256": "b67b0de9adc911e7f52be85c8a9f93db782d040147af27810794239799aa2a50",
+      "bytes": 30901
+    },
+    "crates/nazo-state-server/src/script/running_tests.rs": {
+      "sha256": "73c42204e2881f384029dae8ca3e6b7f960dc3c1f490a9a5a98bf8e29d6b34d7",
+      "bytes": 10083
+    },
+    "Cargo.toml": {
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17",
+      "bytes": 3466
+    },
+    "Cargo.lock": {
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+      "bytes": 37011
+    },
+    "rust-toolchain.toml": {
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "bytes": 87
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "sha256": "4cbc6e3ce736e7f151f2f180851504a3da40f9a9cb91bde1118a523b3502d3e2",
+      "bytes": 1734
+    },
+    "crates/nazo-state-server/src/script/vm.rs": {
+      "sha256": "8a6a3945a46d9c10052fc133347cd6b7c98b0ab7f55758bae5acb884983a2d94",
+      "bytes": 46276
+    },
+    "crates/nazo-state-server/src/script/library.rs": {
+      "sha256": "ecaa1e91c0995d147e9453815d4125c6ca9d189bae8eb8a9e5697fa9059aa740",
+      "bytes": 18961
+    },
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "sha256": "05d6aaae52be9dbae1199c9c50d9e400491951d2827bce0370e22c15368879bb",
+      "bytes": 36588
+    },
+    "crates/nazo-state-server/src/script/vm/busy_tests.rs": {
+      "sha256": "d6389a0e0bd3a43fab2479cb11123d35eae82e8da441e2efb1b5782378a51351",
+      "bytes": 4462
+    },
+    "crates/nazo-state-server/src/embedded/patch_tests.rs": {
+      "sha256": "6b1eaef7bc9706b9d4ffeeb732585a4d0e1daae2f2b5d582317b4dd68c5ee07e",
+      "bytes": 5691
+    },
+    "crates/nazo-state-server/src/embedded/native_persistence_tests.rs": {
+      "sha256": "94b7ee827d5895fe7d130a7ede2da34e1a7b626fa8157d4753a9f524f63636e5",
+      "bytes": 6840
+    }
+  },
+  "test_source": "crates/nazo-state-server/src/script/running_tests.rs",
+  "protected_hooks": [
+    {
+      "file": "crates/nazo-state-server/src/script.rs",
+      "text": "            #[cfg(test)]\n            running_tests::before_stats_details();",
+      "sha256": "c7920cefe93cb9f0c3090c54b878c1c9b38ab3af92c9b26e044ae51f19170060"
+    }
+  ],
+  "positive_tests": [
+    "script::running_tests::completed_fcall_releases_each_library_command_and_preserves_binary_upvalues",
+    "script::running_tests::function_stats_rechecks_completion_before_reading_retired_command",
+    "script::vm::busy_tests::busy_scripts_let_watch_observe_only_later_mutations_and_remain_killable",
+    "embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes",
+    "embedded::native_persistence_tests::lua_network_propagation_flags_never_suppress_native_wal_recovery"
+  ],
+  "reused_existing_gates": [
+    "script::vm::busy_tests::busy_scripts_let_watch_observe_only_later_mutations_and_remain_killable",
+    "embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes",
+    "embedded::native_persistence_tests::lua_network_propagation_flags_never_suppress_native_wal_recovery"
+  ],
+  "cases": [
+    {
+      "name": "retain_completed_details",
+      "production_path": "crates/nazo-state-server/src/script.rs",
+      "patch": "retain_completed_details.patch",
+      "patch_sha256": "9f018c87e2a8da883878d0ec5aed559902ea5bd50adb3e578d1f2bc5943bb311",
+      "candidate_sha256": "b67b0de9adc911e7f52be85c8a9f93db782d040147af27810794239799aa2a50",
+      "negative_sha256": "2869d8da806c5e41b70fd19f5c6910cab23c7db96f7c932a27641ca050c4fa89",
+      "test": "script::running_tests::completed_fcall_releases_each_library_command_and_preserves_binary_upvalues",
+      "expected_panic_lines": [
+        111
+      ],
+      "expected_marker": "finished-fcall-retained-host-owners",
+      "description": "Remove only the host-detail release body; the previous completed command remains owned."
+    },
+    {
+      "name": "skip_stats_recheck",
+      "production_path": "crates/nazo-state-server/src/script.rs",
+      "patch": "skip_stats_recheck.patch",
+      "patch_sha256": "ac20c1cf825ba127316cb3915d37cca13c6c4ff6a9ce1d7ea4ea325491279977",
+      "candidate_sha256": "b67b0de9adc911e7f52be85c8a9f93db782d040147af27810794239799aa2a50",
+      "negative_sha256": "82e0dd610a32d40f35f975ff8aa818cb77f105a8eb22818c146954cae3ba5670",
+      "test": "script::running_tests::function_stats_rechecks_completion_before_reading_retired_command",
+      "expected_panic_lines": [
+        257
+      ],
+      "expected_marker": "finished-stats-serialized-retired-command",
+      "description": "Remove only the phase check after acquiring RunDetails; completion may have retired that command."
+    }
+  ],
+  "remote_contract": {
+    "rust": "1.100.0",
+    "python": "3.12",
+    "features": "all",
+    "profile": "O0 functional libtest; debug1; LTO off; CGU128",
+    "same_source_and_target_paths": true,
+    "serial_builds_and_exact_tests": true,
+    "test_process_timeout_seconds": 45,
+    "workflow_minutes": 25,
+    "performance_claim": false
+  },
+  "additional_integration_gate": "Full candidate CI and existing real-socket lua_busy.py FCALL STATS/KILL contract."
+}

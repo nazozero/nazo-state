@@ -1,0 +1,15 @@
+diff --git a/crates/nazo-state-server/src/script.rs b/crates/nazo-state-server/src/script.rs
+--- a/crates/nazo-state-server/src/script.rs
++++ b/crates/nazo-state-server/src/script.rs
+@@ -235,11 +235,6 @@
+             #[cfg(test)]
+             running_tests::before_stats_details();
+             let details = running.1.lock().unwrap();
+-            // Completion can retire the command after the first phase check.
+-            // A snapshot must either own the live details or skip that run.
+-            if running.0.load(std::sync::atomic::Ordering::Acquire) == 3 {
+-                continue;
+-            }
+             library::header(out, v, 2);
+             bulk(out, Some(b"running_script"));
+             library::header(out, v, 3);
