@@ -175,3 +175,20 @@ shutdown followed by a later successful shutdown can be observed without treatin
 the earlier callback's exit as the later callback's completion. The existing
 single-worker receiver checks still require exactly one receiver view and exit.
 This remains pre-execution registration; no result is claimed.
+
+## Completed FULLRESYNC common case
+
+`replication::follower::shutdown_tests::connected::shutdown_after_fullresync_revokes_receiver`
+serves an actual RDB snapshot produced from a separate native Memory store, with
+replication ID `1111111111111111111111111111111111111111` and starting offset 37.
+It completes PING/REPLCONF/PSYNC, waits for the replica's exact offset-37 ACK,
+checks its registered client and connected metadata, and reads the installed
+snapshot value through the real service before issuing SHUTDOWN NOW. Thus this
+case covers a completed full synchronization rather than the earlier silent-PING
+connecting phase. The unchanged exit chain is predicted to fail with
+`F_SHUTDOWN_CONNECTED_RECEIVER_RETAINED` only after receiver/source/peer cleanup.
+
+The controlled peer can send a later SET plus GETACK and require the exact full
+owned-stream ACK offset; this provides the subsequent failed-SAVE recovery gate.
+It does not run an independent database implementation or synthesize storage
+application. This source has not been executed locally.

@@ -24,6 +24,9 @@ const RECEIVER: &str = "nazo-replica";
 const SHUTDOWN: &str = "nazo-shutdown";
 const LUA: &str = "nazo-lua";
 
+#[path = "follower_shutdown_connected_tests.rs"]
+mod connected;
+
 #[derive(Clone, Debug, Default, serde::Serialize)]
 struct Counts {
     entered: usize,
