@@ -62,6 +62,8 @@ jobs:
           if-no-files-found: warn
 
   optimized-correctness:
+    # Feature branches run this once in the PR, alongside the fast push checks.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -74,8 +76,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-      - name: Test optimized workspace without per-test link-time optimization
-        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked --jobs 2 --config "$SERVICE_CGU" --config 'profile.release.lto="off"'
+      - name: Test optimized workspace without per-test LTO or debug symbols
+        run: >-
+          python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features
+          --release --locked --jobs 2 --config "$SERVICE_CGU"
+          --config 'profile.release.lto="off"' --config profile.release.debug=0
 
   release-correctness:
     runs-on: ubuntu-latest
