@@ -1,0 +1,58 @@
+{
+  "adopt": false,
+  "at_utc": "2026-12-11T20:09:20.465924+00:00",
+  "files": [
+    {
+      "bytes": 4186,
+      "name": "HANDOFF.first.md",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/HANDOFF.first.md",
+      "sha256": "da1c80f23223881eac051c195967cfedfc7e5c783f153d697d4d90dcc96547b1"
+    },
+    {
+      "bytes": 54710,
+      "name": "summary.first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/summary.first.json",
+      "sha256": "83b25d0e314c6a2824d1f6d7a5044c101e83eb0d402ee38ccce6934ab4af5728"
+    },
+    {
+      "bytes": 2642,
+      "name": "launch.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/launch.json",
+      "sha256": "f9ec625bc463a22a9635eb0cd32264d56d25845e95342872cf0c53ddf4b2c082"
+    },
+    {
+      "bytes": 4089,
+      "name": "completion.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/completion.json",
+      "sha256": "076dd429eb44cfdb10f4ab999a1493544c3a0a0b8684566bfbb55834a2dba1d1"
+    },
+    {
+      "bytes": 749,
+      "name": "stdout.log",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stdout.log",
+      "sha256": "6b104d90237539106540e4f9f081e21a19e7e9eb4478a50e1745acfdacb8bc78"
+    },
+    {
+      "bytes": 0,
+      "name": "stderr.log",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "first_exit": 1,
+  "first_result_preserved": true,
+  "no_raw_archive_repack": true,
+  "report_external": {
+    "bytes": 20312006,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+    "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+  },
+  "schema": "session-g.ts-hot.first-failed-audit-small-delivery.v1",
+  "source_cache_external": {
+    "bytes": 369513,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+    "sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a"
+  },
+  "state": "HOLD; source/compiler-view gate incomplete; functional and final whole-schedule gate unknown; numerical adverses conditional",
+  "total_bytes": 66376
+}

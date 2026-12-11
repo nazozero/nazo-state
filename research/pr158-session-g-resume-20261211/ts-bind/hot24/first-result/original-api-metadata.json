@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16564281902/zip",
+      "created_at": "2026-12-11T20:02:18Z",
+      "digest": "sha256:e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8",
+      "expired": false,
+      "expires_at": "2027-01-10T20:00:59Z",
+      "id": 16564281902,
+      "name": "session-g-ts-bind-hot24-default-release-48856166807",
+      "size_in_bytes": 516496450,
+      "updated_at": "2026-12-11T20:02:18Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16564281902",
+      "workflow_run": {
+        "head_branch": "research/pr158-session-g-ts-hot-study-20261211",
+        "head_repository_id": 1475592348,
+        "head_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+        "id": 48856166807,
+        "repository_id": 1475592348
+      }
+    }
+  ]
+}

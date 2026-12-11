@@ -1,0 +1,14 @@
+{
+  "archive_members_not_read": true,
+  "artifact_api_digest_matched": true,
+  "artifact_id": 16564281902,
+  "at_utc": "2026-12-11T20:05:31.414632+00:00",
+  "bytes": 516496450,
+  "download_started_at_utc": "2026-12-11T20:04:43.726215+00:00",
+  "downloaded_once": true,
+  "head_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "job": 150234400138,
+  "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+  "run": 48856166807,
+  "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8"
+}

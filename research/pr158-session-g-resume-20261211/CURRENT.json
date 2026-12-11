@@ -17,7 +17,7 @@
     "all_thread_run": 48844910011,
     "all_thread_scope": "4arity-error tasks;full requested allocations,not physical memory or valid network workload;positive local deltas and residual280/88B preserved",
     "audit_launcher": {
-      "actual_reader_executed": false,
+      "actual_reader_executed": true,
       "first_output_directory": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first",
       "path": "ts-bind/hot24/full-reader/launch_original_first.py",
       "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699",
@@ -27,10 +27,39 @@
     "caller_resource_checks": 41871,
     "caller_resource_run": 48833474090,
     "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-    "candidate_status": "unadopted;ordinary CI passed,resources privately verified;hot/cold end-to-end pending",
+    "candidate_status": "HOLD; first actual Hot audit exit1 at compiler summary representation; no adoption; functional/source/lifecycle continuation pending",
     "cold": "proposal only;disabled;only consider if original stopping contract permits;no warm substitute",
     "cold_feasibility": "Existing network driver always warms at least one query;must not use for true-cold. Existing sampler is already all-thread process CPU clock;light owned-child11checks validate this host only. No cold execution.",
     "contract_sha256": "f4295bb1dfc0665bbbe9d33c5c9f2d68fddea5fe34b09ebda70010aa5d7265c6",
+    "first_actual_audit": {
+      "aa_skips": [
+        15,
+        16,
+        17
+      ],
+      "aa_stages": 24,
+      "ab_stages": 21,
+      "all_members_verified": 110562,
+      "arithmetic_errors": 0,
+      "checks": 2118873,
+      "conditional_p99_adverses": {
+        "TCP Sync KV SET": 1.161908657,
+        "two-node Write large-irregular MRANGE": 1.155388765
+      },
+      "directory": "ts-bind/hot24/first-result",
+      "first_exit": 1,
+      "metric_valid_observations": 540,
+      "original_artifact_id": 16564281902,
+      "original_artifact_sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8",
+      "report_sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8",
+      "source_cache_sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a",
+      "source_diagnostic": "necessary narrow original3members confirms bare -C linker-plugin-lto actual=yes omitted only by producer equals-only summary; raw opts/cfg/features identical; first failure retained",
+      "unknown": [
+        "complete compiler/ELF source binding",
+        "functional semantics/durability",
+        "final global process schedule/classification"
+      ]
+    },
     "first_input_prefix_checks": 11209,
     "first_input_prefix_scope": "13cachedoriginalmembers,0build/ELF/AA/AB,51uncompleted;no ZIP reopen",
     "full_outer": {
@@ -43,11 +72,11 @@
       ],
       "freeze_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
       "identity_sha256": "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe",
-      "no_actual_hot_artifact_read": true,
-      "status": "final frozen and peer reviewed,no static blockers;awaiting first actual artifact audit"
+      "no_actual_hot_artifact_read": false,
+      "status": "first actual audit preserved; necessary representation-only source adapter and gate-only continuation being reviewed"
     },
     "hot_job": 150234400138,
-    "hot_last_status": "in_progress observed2026-12-11T19:58:29Z;frozen24plan active,no build or measurement completion inferred",
+    "hot_last_status": "completed/success; all job steps observed2026-12-11T20:05:35Z; raw CI success is not independent acceptance",
     "hot_prepared": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
     "hot_run": 48856166807,
     "hot_study": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
@@ -92,11 +121,11 @@
   "evidence_index": "CHECKPOINT.md and ts-bind/hot24;originalCI artifacts and already persisted evidence are not rearchived",
   "identity": "G: TimeSeries and Probabilistic; A owns final integration; no new PR or merge",
   "resume_steps": [
-    "Use published frozen full Hot outer for first original artifact audit;no extra broad tests or data-dependent threshold changes.",
-    "Observe current run48856166807;download original artifact once when ready;single-stream original data with frozen readers;preserve failed/unknown/adverse values.",
-    "Use original stopping rule to decide conditional cold;never change thresholds or turn unknown into passed.",
-    "Update compact checkpoint and deliver final verified leaf/negative boundaries to A."
+    "Publish and retain the first failed audit without rewriting its outcome.",
+    "Review/freeze the minimal compiler-summary representation adapter; preserve full actual effective-codegen gates.",
+    "Supplement only unfinished source/function/global lifecycle gates, inheriting verified member hashes and metric results; no full rescan, ELF rehash or numeric recomputation.",
+    "Apply original stopping rule; keep cold unverified if candidate is disqualified. Deliver accepted leaf and all retained negative/unknown scopes to A."
   ],
   "schema": "pr158.session-g.current-checkpoint.v1",
-  "updated_at_utc": "2026-12-11T19:59:45.600302+00:00"
+  "updated_at_utc": "2026-12-11T20:15:46.195433+00:00"
 }

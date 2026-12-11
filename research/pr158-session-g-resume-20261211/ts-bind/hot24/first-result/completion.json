@@ -1,0 +1,91 @@
+{
+  "acceptance_interpreted_by_launcher": false,
+  "affinity": [
+    6,
+    7,
+    8
+  ],
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_outer_v1.py",
+    "--identity",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/study-identity-89db-first.json",
+    "--identity-sha256",
+    "01cb274cff8733c27891dec5fc9452455b163bb203ea244c90975acf79ede0fe",
+    "--download-receipt",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/original-download-receipt.json",
+    "--download-sha256",
+    "eee32704c66a5d8677560742d19b562e0f21c2ca55f11df1ae78a8c8750d1735",
+    "--api-metadata",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/original-api-metadata.json",
+    "--api-sha256",
+    "71ba9f3196557dde99b89dc3b40587e8c82ec01785624c626387c6887620196c",
+    "--repo",
+    "/workspace/scratch/024e410a9d99/nazo-state-g",
+    "--source-cache",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-source-digests-first.json",
+    "--source-cache-sha256",
+    "8b89d6a897611dc6d63a3a4ad4d5d9740131bf295b1c770cc93860ff2c04f699",
+    "--objects-helper",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+    "--metrics-module",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-preparation/audit-preparation/hot_metrics_v1.py",
+    "--cache-output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+    "--output",
+    "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json"
+  ],
+  "at_utc": "2026-12-11T20:06:03.966375+00:00",
+  "cwd": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation",
+  "environment": {
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/workspace/scratch/024e410a9d99/g-ts-source-audit.git/objects",
+    "GIT_NO_LAZY_FETCH": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "finished_at_utc": "2026-12-11T20:06:56.178907+00:00",
+  "frozen_reader_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
+  "launcher": {
+    "bytes": 7433,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/launch_original_first.py",
+    "sha256": "d3bebf62b74303865bc660b1e7b91a30c8ac7d2bf51e719269d762d725faa699"
+  },
+  "measurements_rerun": false,
+  "original_head": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+  "original_job": 150234400138,
+  "original_run": 48856166807,
+  "product_execution": false,
+  "reader_exit_code": 1,
+  "reader_pid": 5,
+  "reader_published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+  "reader_started": true,
+  "reader_started_at": "2026-12-11T20:06:03.969530+00:00",
+  "retained_outputs": {
+    "launch.json": {
+      "bytes": 2642,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/launch.json",
+      "sha256": "f9ec625bc463a22a9635eb0cd32264d56d25845e95342872cf0c53ddf4b2c082"
+    },
+    "report.json": {
+      "bytes": 20312006,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+      "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+    },
+    "source-digests.json": {
+      "bytes": 369513,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+      "sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 749,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stdout.log",
+      "sha256": "6b104d90237539106540e4f9f081e21a19e7e9eb4478a50e1745acfdacb8bc78"
+    }
+  },
+  "schema": "session-g.ts-hot.original-first-launch.v1",
+  "timed_out": false
+}

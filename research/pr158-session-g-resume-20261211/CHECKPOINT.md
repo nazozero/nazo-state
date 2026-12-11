@@ -128,3 +128,15 @@ Coordinator alignment实测8不变；**Waiters alignment未打印仍unknown**。
 完整读者093aa7f已先行公开。一次性launcher d3bebf62及计划/源可用性收据随本提交保存：2722缓存blob不重hash，29必要新blob及9helper本地type/size存在，未fetch；只AST/静态核过launcher，没有调用读者、模型或第三轮原件。唯一首审输出为g-results/ts-bind-hot-original-first，必须保留首launch/completion/stdout/stderr/report/cache，不自动重试。
 
 19:58:29UTC原run48856166807仍在冻结24格步骤中。接收前发现共享盘空间紧张，已仅移除G已闭合Cargo cache中424个非执行rlib/rmeta/d，回收577,581,056B，35个ELF全部原位保留；完整cache删除因未匹配一个ELF而在删除前中止。当前约2GiB可用，原源码、raw、原CI包、已保存证据均未动；未稀疏化或迁移任何worktree。完整清理清单留外部文件，仅小摘要及SHA见environment-management.json。
+
+## Hot24 首次实际独立审计：失败保留，未采纳
+
+原run48856166807/job150234400138已completed/success，20:05:35UTC观察全部步骤成功。唯一原artifact16564281902，516,496,450B，SHA e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8；API metadata/digest及一次下载收据见ts-bind/hot24/first-result，原包不重复下载或归档。
+
+预先公开读者首次实际执行20:06:03–20:06:56UTC，exit1、无timeout，2,118,873 checks。110,562原成员全部一次EOF/CRC/size/hash完成；源码cache2751=2722继承+29新。完整首report 20,312,006B/SHA83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8，外部保留；本提交只交付首摘要、原始launch/completion/log及定位，不重装大证据。
+
+唯一首阻断：producer compiler view与独立actual argv解析的map不一致。完整两臂compiler/8逻辑ELF关联未完成；7实体ELF的body hash已验证但尚非完整source-bound。功能与最终全排程门未运行，不算通过。原命令1736 start/1736 completion、0进程失败不替代隔离验收。
+
+数值层0算术错误，540有效观测、24AA/21AB。AA15 coordinator PSS1.056518603；AA16 coordinator PSS0.936978221且其他peer/total RSS/PSS越界；AA17 P990.768649894，原规则均只跳本格AB。条件数值负面：AB11 TCP Sync KV SET P991.161908657；AB21 two-node Write large-irregular MRANGE P991.155388765，均超1.15。来源/功能尚未完成，暂不称完整性能否决；所有小幅不利median及逐对值完整保留。
+
+20:14UTC窄诊断只必要补取3成员23,590,945B（包括原inventory索引），没有重扫其110561指向body、ELF或数值。baseline/core确实含裸-C linker-plugin-lto，真实effective=yes，原producer仅带等号视图缺该键；原opts/cfg/features相同。首失败不改写。后续仅允许独立最小表示适配，并补未完成来源/功能/全局生命周期门，继承首次hash与数值，不重跑产品、整个审计或已闭合指标。candidate仍HOLD；cold未启用。

@@ -7242,16 +7242,16 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 22157,
-      "sha256": "d88ded4aca9e563d986627e096e9051c026f2a59188cc4d3a859b63ea2f2c7ec"
+      "bytes": 24211,
+      "sha256": "06479d4a12ae387cc1b9bd4cdeaaf34b18b9adc7b86e28ef4bccc85a06ae08f5"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
       "bytes": 7020,
       "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/CURRENT.json": {
-      "bytes": 5773,
-      "sha256": "7f49d3c59435a998351a62618513aac4e66b2c647a32fef8bea8d26f5715158c"
+      "bytes": 7096,
+      "sha256": "63c56dd732b4a00464203fbd7d449a0d17d729a09f792217d320df80b6de5cea"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7668,6 +7668,42 @@
     "research/pr158-session-g-resume-20261211/ts-bind/first-study-static-review.json": {
       "bytes": 2467,
       "sha256": "ad2b9f262f15b762de9734cad4feeec4474483bcc48f64a60a684e8c964f03ac"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/HANDOFF.first.md": {
+      "bytes": 4186,
+      "sha256": "da1c80f23223881eac051c195967cfedfc7e5c783f153d697d4d90dcc96547b1"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/completion.json": {
+      "bytes": 4089,
+      "sha256": "076dd429eb44cfdb10f4ab999a1493544c3a0a0b8684566bfbb55834a2dba1d1"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/first-result-delivery.json": {
+      "bytes": 2361,
+      "sha256": "6b89b09b6aa5ea002f7e521948adc051f99b2df12d495f2358ebbef92bb8758b"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/launch.json": {
+      "bytes": 2642,
+      "sha256": "f9ec625bc463a22a9635eb0cd32264d56d25845e95342872cf0c53ddf4b2c082"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/original-api-metadata.json": {
+      "bytes": 897,
+      "sha256": "71ba9f3196557dde99b89dc3b40587e8c82ec01785624c626387c6887620196c"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/original-download-receipt.json": {
+      "bytes": 585,
+      "sha256": "eee32704c66a5d8677560742d19b562e0f21c2ca55f11df1ae78a8c8750d1735"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/stdout.log": {
+      "bytes": 749,
+      "sha256": "6b104d90237539106540e4f9f081e21a19e7e9eb4478a50e1745acfdacb8bc78"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/hot24/first-result/summary.first.json": {
+      "bytes": 54710,
+      "sha256": "83b25d0e314c6a2824d1f6d7a5044c101e83eb0d402ee38ccce6934ab4af5728"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/hot24/full-reader/README.full-reader.md": {
       "bytes": 8705,

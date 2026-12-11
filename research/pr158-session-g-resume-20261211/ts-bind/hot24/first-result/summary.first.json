@@ -1,0 +1,1389 @@
+{
+  "adopt": false,
+  "artifact": {
+    "artifact_id": 16564281902,
+    "bytes": 516496450,
+    "head_sha": "89db6ef49da2953918b285b357b24cb4c4d3a13b",
+    "job": 150234400138,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original/session-g-ts-bind-hot24-default-release-48856166807.zip",
+    "run": 48856166807,
+    "sha256": "e86994ed5b56cca516c1f1719df46439da9c2e97b28aa1b949363965c2b07ff8"
+  },
+  "at_utc": "2026-12-11T20:08:36.299232+00:00",
+  "audit_verified": false,
+  "checks": {
+    "evidence": 1040128,
+    "functional": 0,
+    "metrics": 1053908,
+    "native_git": 24629,
+    "outer": 8,
+    "source": 200
+  },
+  "complete_hot_evidence": false,
+  "completion_receipt": {
+    "bytes": 4089,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/completion.json",
+    "sha256": "076dd429eb44cfdb10f4ab999a1493544c3a0a0b8684566bfbb55834a2dba1d1"
+  },
+  "decision": "HOLD; complete original performance eligibility is unknown, independent numerical negatives and AA skips retained",
+  "errors": [
+    {
+      "error": "ValueError('producer compiler view agrees with independent original argv parse')",
+      "scope": "source_or_build"
+    }
+  ],
+  "exit_code": 1,
+  "freeze_sha256": "61bbd0271c5091fdf1921735e1e7f6a4fe384e7fb9b0eb06c3467c4aceb532a4",
+  "functional": {
+    "executed": false,
+    "reason": "source gate failed first; no fallback to producer valid flags"
+  },
+  "inventory": {
+    "files": 110561,
+    "members": 110562,
+    "scope": {
+      "compressed_archive_hash_independently_verified": true,
+      "every_member_streamed_to_EOF_once": true,
+      "original_archive_reopened": false,
+      "zip_crc_checked_by_stream": true
+    },
+    "verified_members": 110562
+  },
+  "job": 150234400138,
+  "next_step": "Preserve this first failure. Statically compare producer effective-codegen summary semantics with independent argv parser; original actual compiler receipt is not retained in the serialized report, so any necessary narrow original-member reread or corrected continuation requires root coordination and cannot be called the first audit.",
+  "no_ZIP_reopened": true,
+  "no_parser_modified_or_automatic_retry": true,
+  "numeric": {
+    "AA_unstable": [
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-aggregate"
+        },
+        "index": 15,
+        "ratios": {
+          "coordinator_pss_kib": 1.0565186030768712
+        }
+      },
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-latest"
+        },
+        "index": 16,
+        "ratios": {
+          "coordinator_pss_kib": 0.9369782205148058,
+          "peer_pss_kib": 1.0569169195584682,
+          "peer_rss_kib": 1.0660702135937048,
+          "service_rss_kib": 1.0633434250133038,
+          "total_rss_kib": 1.058561813729312
+        }
+      },
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-regular"
+        },
+        "index": 17,
+        "ratios": {
+          "p99_us": 0.7686498939084434
+        }
+      }
+    ],
+    "AB_conditional_adverse": [
+      {
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "sync",
+          "surface": "tcp",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "fully_eligible": false,
+        "index": 11,
+        "ratios": {
+          "p99_us": 1.1619086573482857
+        },
+        "reason": "original source/compiler/ELF and functional gate incomplete"
+      },
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "write",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-irregular"
+        },
+        "fully_eligible": false,
+        "index": 21,
+        "ratios": {
+          "p99_us": 1.1553887647612227
+        },
+        "reason": "original source/compiler/ELF and functional gate incomplete"
+      }
+    ],
+    "all48_stage_entries_and_all_small_adverse_medians": [
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9936973859291268,
+            "cpu_ns_per_command": 1.0063961765174898,
+            "p99_us": 1.0050448430493275
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[0].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9847148822508393,
+            "cpu_ns_per_command": 1.0155286419244938,
+            "p99_us": 1.0274103761142328
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[0].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "memory",
+          "surface": "commands",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 0
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9911748435601243,
+            "cpu_ns_per_command": 1.0089246074729405,
+            "p99_us": 1.0365145411157832,
+            "pss_kib": 1.0082366141995402,
+            "rss_kib": 1.0090635640570564
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[1].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9925111654636143,
+            "cpu_ns_per_command": 1.007559471016651
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[1].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "memory",
+          "surface": "commands",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 1
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9809468693576531,
+            "cpu_ns_per_command": 1.0194705938186455,
+            "p99_us": 1.0499150249388565
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[2].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.9942919685551891,
+            "cpu_ns_per_command": 1.004618287915144,
+            "p99_us": 1.0001102212535693,
+            "rss_kib": 1.0013274574392421
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[2].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "write",
+          "surface": "commands",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 2
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[3].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[3].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "write",
+          "surface": "commands",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 3
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[4].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[4].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "sync",
+          "surface": "commands",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 4
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "commands_per_second": 0.977112721688699,
+            "cpu_ns_per_command": 1.0046976731095283,
+            "p99_us": 1.0819702231712118
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[5].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "p99_us": 1.0823986840481863,
+            "pss_kib": 1.007729852375208,
+            "rss_kib": 1.0103778459482065
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[5].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "sync",
+          "surface": "commands",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 5
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[6].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.000125307911768
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[6].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "memory",
+          "surface": "tcp",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 6
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.0020725441951988,
+            "client_rss_kib": 1.0019676552180223,
+            "commands_per_second": 0.9964524406308992,
+            "p99_us": 1.0031578159331513,
+            "service_cpu_ns_per_command": 1.0046245168315235,
+            "total_cpu_ns_per_command": 1.004391008884665,
+            "total_rss_kib": 1.0011348188568447
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[7].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.0006561591978533,
+            "client_pss_kib": 1.0039316258757165,
+            "client_rss_kib": 1.004583711611842,
+            "p99_us": 1.0014001049206707,
+            "service_pss_kib": 1.0236651159877581,
+            "service_rss_kib": 1.0196621714448706,
+            "total_cpu_ns_per_command": 1.0001433822468409,
+            "total_pss_kib": 1.0221102627201382,
+            "total_rss_kib": 1.0174007423260132
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[7].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "memory",
+          "surface": "tcp",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 7
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.0030154861502294,
+            "commands_per_second": 0.9924090328581248,
+            "p99_us": 1.0063194652093688,
+            "service_cpu_ns_per_command": 1.0023567107441396,
+            "service_pss_kib": 1.0145785826712461,
+            "service_rss_kib": 1.0120905713693666,
+            "total_cpu_ns_per_command": 1.002666575493373,
+            "total_pss_kib": 1.0115829644462113,
+            "total_rss_kib": 1.0077297903677294
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[8].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.007657084160746,
+            "commands_per_second": 0.9930330197601956,
+            "p99_us": 1.0327065222006533,
+            "service_cpu_ns_per_command": 1.007239962556075,
+            "service_rss_kib": 1.0015701263783106,
+            "total_cpu_ns_per_command": 1.007435977033941,
+            "total_rss_kib": 1.0007387150110472
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[8].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "write",
+          "surface": "tcp",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 8
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0004461932360507,
+            "commands_per_second": 0.9999944519529413,
+            "p99_us": 1.0000150986207397,
+            "service_pss_kib": 1.0459267233046876,
+            "service_rss_kib": 1.0423759860655266,
+            "total_pss_kib": 1.0404830421584008,
+            "total_rss_kib": 1.0334231455377778
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[9].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.0035552841347428,
+            "client_pss_kib": 1.0073665880238174,
+            "client_rss_kib": 1.0039198576463744,
+            "p99_us": 1.0042100701162413,
+            "service_cpu_ns_per_command": 1.0014275487201065,
+            "total_cpu_ns_per_command": 1.0025630994445272
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[9].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "write",
+          "surface": "tcp",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 9
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0043335253202335,
+            "client_rss_kib": 1.002621209288153
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[10].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0030280658187634,
+            "client_rss_kib": 1.001969384244926,
+            "service_pss_kib": 1.0314059262884676,
+            "service_rss_kib": 1.0285985531207165,
+            "total_pss_kib": 1.029298695523978,
+            "total_rss_kib": 1.0225336874815942
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[10].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "sync",
+          "surface": "tcp",
+          "timed_commands_per_sample": 1,
+          "workload": "kv-get"
+        },
+        "index": 10
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0064972805042638,
+            "commands_per_second": 0.9973732991268645,
+            "p99_us": 1.0156294885479396,
+            "service_pss_kib": 1.0052333325379985,
+            "service_rss_kib": 1.0043634114951199,
+            "total_pss_kib": 1.0046654032801976,
+            "total_rss_kib": 1.0021434407185135
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[11].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_command": 1.0125136837941864,
+            "commands_per_second": 0.98943432877641,
+            "p99_us": 1.1619086573482857,
+            "service_cpu_ns_per_command": 1.0171786160740013,
+            "service_pss_kib": 1.0032739377633306,
+            "service_rss_kib": 1.0060942259438714,
+            "total_cpu_ns_per_command": 1.016401021067617,
+            "total_pss_kib": 1.0024922371723357,
+            "total_rss_kib": 1.0034507021605554
+          },
+          "conclusion": "numerically_valid_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[11].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {
+            "p99_us": 1.1619086573482857
+          }
+        },
+        "cell": {
+          "facet": "idle-kv",
+          "mode": "sync",
+          "surface": "tcp",
+          "timed_commands_per_sample": 2,
+          "workload": "kv-set"
+        },
+        "index": 11
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0418172444557405,
+            "coordinator_cpu_ns_per_op": 1.0234485199842918,
+            "coordinator_pss_kib": 1.0049086853980098,
+            "coordinator_rss_kib": 1.0041115151774611,
+            "p99_us": 1.071104475907506,
+            "peer_cpu_ns_per_op": 1.015830335154777,
+            "peer_pss_kib": 1.0003241235477147,
+            "peer_rss_kib": 1.0057698386738565,
+            "requests_per_second": 0.9839708478424551,
+            "service_cpu_ns_per_op": 1.0169067910161704,
+            "service_pss_kib": 1.002901525935831,
+            "service_rss_kib": 1.0052413944718233,
+            "total_cpu_ns_per_op": 1.0172816828892157,
+            "total_pss_kib": 1.0019778680762639,
+            "total_rss_kib": 1.0044601151658958
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[12].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "coordinator_cpu_ns_per_op": 1.001906684450531,
+            "p99_us": 1.0227484718388724
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[12].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "queryindex"
+        },
+        "index": 12
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[13].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_rss_kib": 1.0007153075822603,
+            "coordinator_cpu_ns_per_op": 1.0029852198138576,
+            "peer_pss_kib": 1.032162855130852,
+            "peer_rss_kib": 1.010358589649763
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[13].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mget"
+        },
+        "index": 13
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0007917656373713,
+            "client_rss_kib": 1.0006657789613849,
+            "p99_us": 1.000753777731278,
+            "peer_pss_kib": 1.005966452397608
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[14].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0085450059182635,
+            "coordinator_cpu_ns_per_op": 1.007083148133869
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[14].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-regular"
+        },
+        "index": 14
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_pss_kib": 1.0018921475875118,
+            "client_rss_kib": 1.0007142857142857,
+            "coordinator_pss_kib": 1.0565186030768712,
+            "coordinator_rss_kib": 1.012746951569757,
+            "service_rss_kib": 1.0052066379905313,
+            "total_rss_kib": 1.0048959850889398
+          },
+          "conclusion": "aa_numerically_unstable",
+          "numeric_aa_stable": false,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {
+            "coordinator_pss_kib": 1.0565186030768712
+          },
+          "pair_details": "original report metrics.cells[15].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {
+            "coordinator_pss_kib": 1.0565186030768712
+          }
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "unresolved_numeric_or_sampling",
+          "numeric_aa_stable": null,
+          "numeric_complete": false,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[15].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": false,
+          "sampling_complete": false,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-aggregate"
+        },
+        "index": 15
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "peer_cpu_ns_per_op": 1.0069162053172585,
+            "peer_pss_kib": 1.0569169195584682,
+            "peer_rss_kib": 1.0660702135937048,
+            "requests_per_second": 0.9933991949088261,
+            "service_cpu_ns_per_op": 1.0057568782100517,
+            "service_pss_kib": 1.0258255324028118,
+            "service_rss_kib": 1.0633434250133038,
+            "total_cpu_ns_per_op": 1.0057674026691754,
+            "total_pss_kib": 1.0245009201766946,
+            "total_rss_kib": 1.058561813729312
+          },
+          "conclusion": "aa_numerically_unstable",
+          "numeric_aa_stable": false,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {
+            "coordinator_pss_kib": 0.9369782205148058,
+            "peer_pss_kib": 1.0569169195584682,
+            "peer_rss_kib": 1.0660702135937048,
+            "service_rss_kib": 1.0633434250133038,
+            "total_rss_kib": 1.058561813729312
+          },
+          "pair_details": "original report metrics.cells[16].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {
+            "peer_pss_kib": 1.0569169195584682,
+            "peer_rss_kib": 1.0660702135937048,
+            "service_rss_kib": 1.0633434250133038,
+            "total_rss_kib": 1.058561813729312
+          }
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "unresolved_numeric_or_sampling",
+          "numeric_aa_stable": null,
+          "numeric_complete": false,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[16].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": false,
+          "sampling_complete": false,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-latest"
+        },
+        "index": 16
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "peer_pss_kib": 1.0161627174498769
+          },
+          "conclusion": "aa_numerically_unstable",
+          "numeric_aa_stable": false,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {
+            "p99_us": 0.7686498939084434
+          },
+          "pair_details": "original report metrics.cells[17].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {},
+          "conclusion": "unresolved_numeric_or_sampling",
+          "numeric_aa_stable": null,
+          "numeric_complete": false,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[17].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": false,
+          "sampling_complete": false,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-regular"
+        },
+        "index": 17
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0150833236820007,
+            "client_pss_kib": 1.0018993352326686,
+            "client_rss_kib": 1.0007153075822603,
+            "coordinator_cpu_ns_per_op": 1.0188588711572188,
+            "coordinator_pss_kib": 1.0202771793058456,
+            "coordinator_rss_kib": 1.0162572582837885,
+            "p99_us": 1.0361522076932559,
+            "peer_cpu_ns_per_op": 1.005402724069171,
+            "peer_rss_kib": 1.0020161935555805,
+            "requests_per_second": 0.9902257679507791,
+            "service_cpu_ns_per_op": 1.0074530893135538,
+            "service_rss_kib": 1.0072629053408493,
+            "total_cpu_ns_per_op": 1.007598303832181,
+            "total_rss_kib": 1.0070195250226956
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[18].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "coordinator_rss_kib": 1.0031670379486959,
+            "p99_us": 1.006013172480324,
+            "peer_pss_kib": 1.004973943548232,
+            "peer_rss_kib": 1.0085637733958839,
+            "service_pss_kib": 1.009787274904435,
+            "service_rss_kib": 1.0080529331971175,
+            "total_pss_kib": 1.0092719045035672,
+            "total_rss_kib": 1.0074214750890105
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[18].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-short-raw"
+        },
+        "index": 18
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0090637719285986,
+            "client_pss_kib": 1.001368925393566,
+            "client_rss_kib": 1.0006242197253434,
+            "coordinator_pss_kib": 1.0247087382845823,
+            "coordinator_rss_kib": 1.0083861590043226,
+            "service_pss_kib": 1.0118692622437884,
+            "service_rss_kib": 1.005421835402771,
+            "total_pss_kib": 1.0112054173175253,
+            "total_rss_kib": 1.0050310930222484
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[19].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0164777268808853,
+            "coordinator_cpu_ns_per_op": 1.0164341553494198,
+            "p99_us": 1.0244761476168427,
+            "peer_pss_kib": 1.0133154776137334,
+            "peer_rss_kib": 1.0088615287774996,
+            "requests_per_second": 0.9910992325376085,
+            "service_cpu_ns_per_op": 1.0083918709870239,
+            "total_cpu_ns_per_op": 1.0086150535062224
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[19].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-irregular"
+        },
+        "index": 19
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.013888731080636,
+            "coordinator_pss_kib": 1.0172790296769567,
+            "peer_pss_kib": 1.018010232838987,
+            "requests_per_second": 0.9992930485828183,
+            "service_cpu_ns_per_op": 1.000224871212219,
+            "service_pss_kib": 1.0193464418964533,
+            "total_cpu_ns_per_op": 1.00069602689688,
+            "total_pss_kib": 1.0186515192261298
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[20].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0058173409994566,
+            "client_pss_kib": 1.0018993352326686,
+            "client_rss_kib": 1.0014306151645207,
+            "coordinator_cpu_ns_per_op": 1.008232262818904,
+            "coordinator_pss_kib": 1.0251774463718935,
+            "coordinator_rss_kib": 1.0019860486443979,
+            "p99_us": 1.0385629024705099,
+            "peer_cpu_ns_per_op": 1.0043400273387317,
+            "peer_pss_kib": 1.0018077244285204,
+            "requests_per_second": 0.9974385387305498,
+            "service_cpu_ns_per_op": 1.0056267653762085,
+            "service_pss_kib": 1.0121283211438263,
+            "total_cpu_ns_per_op": 1.0054908465199441,
+            "total_pss_kib": 1.012016595019406,
+            "total_rss_kib": 1.0001345977118958
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[20].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "write",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-short-raw"
+        },
+        "index": 20
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "coordinator_pss_kib": 1.0038187540349037,
+            "coordinator_rss_kib": 1.0026656146320372,
+            "peer_rss_kib": 1.0002549252964117,
+            "service_rss_kib": 1.0044767680229916,
+            "total_rss_kib": 1.00407844121972
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[21].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0230968303586776,
+            "client_pss_kib": 1.002737850787132,
+            "client_rss_kib": 1.0012476611218522,
+            "coordinator_cpu_ns_per_op": 1.0290367239086344,
+            "coordinator_pss_kib": 1.025222834491864,
+            "p99_us": 1.1553887647612227,
+            "peer_cpu_ns_per_op": 1.004246536508306,
+            "peer_pss_kib": 1.002079066849482,
+            "requests_per_second": 0.9784266525181448,
+            "service_cpu_ns_per_op": 1.022801732352531,
+            "service_pss_kib": 1.0080427634112898,
+            "total_cpu_ns_per_op": 1.0237879590686856,
+            "total_pss_kib": 1.0076757252630344
+          },
+          "conclusion": "numerically_valid_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[21].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {
+            "p99_us": 1.1553887647612227
+          }
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "write",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-irregular"
+        },
+        "index": 21
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "coordinator_cpu_ns_per_op": 1.0036312175619928,
+            "p99_us": 1.068214326468746,
+            "peer_cpu_ns_per_op": 1.0017344347169859,
+            "peer_rss_kib": 1.002694328826255,
+            "service_cpu_ns_per_op": 1.0009766413699424,
+            "service_pss_kib": 1.0005748497575142,
+            "service_rss_kib": 1.00250897711772,
+            "total_cpu_ns_per_op": 1.0003050170285213,
+            "total_pss_kib": 1.0005501081662524,
+            "total_rss_kib": 1.002308621643515
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[22].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_rss_kib": 1.0007153075822603,
+            "coordinator_cpu_ns_per_op": 1.0181719105217262,
+            "p99_us": 1.047504363524645,
+            "peer_cpu_ns_per_op": 1.0046642808829742,
+            "peer_pss_kib": 1.0117993072004718,
+            "requests_per_second": 0.9924125017905763,
+            "service_cpu_ns_per_op": 1.0077963112209556,
+            "service_pss_kib": 1.0046935583301067,
+            "total_cpu_ns_per_op": 1.0078762404503465,
+            "total_pss_kib": 1.0044855112163644
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[22].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "sync",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-short-raw"
+        },
+        "index": 22
+      },
+      {
+        "aa": {
+          "all_directionally_unfavorable_medians": {
+            "client_rss_kib": 1.0006242197253434,
+            "coordinator_pss_kib": 1.0473140653369704,
+            "coordinator_rss_kib": 1.002406803364903,
+            "p99_us": 1.0483655617608931,
+            "peer_cpu_ns_per_op": 1.0015009156119763
+          },
+          "conclusion": "aa_numerically_stable",
+          "numeric_aa_stable": true,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": {},
+          "pair_details": "original report metrics.cells[23].stages.aa.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "ab": {
+          "all_directionally_unfavorable_medians": {
+            "client_cpu_ns_per_op": 1.0298029440710503,
+            "client_rss_kib": 1.0006242197253434,
+            "coordinator_cpu_ns_per_op": 1.0215743989812123,
+            "p99_us": 1.067531323987376,
+            "peer_cpu_ns_per_op": 1.0057080908076665,
+            "peer_pss_kib": 1.014180660927852,
+            "requests_per_second": 0.9841848356456857,
+            "service_cpu_ns_per_op": 1.0154683690114812,
+            "service_pss_kib": 1.0004127449352578,
+            "total_cpu_ns_per_op": 1.0157036891611084,
+            "total_pss_kib": 1.0004299030155606
+          },
+          "conclusion": "numerically_valid_no_declared_adverse",
+          "numeric_aa_stable": null,
+          "numeric_complete": true,
+          "outer_gates": null,
+          "outside_two_sided_AA_limits": null,
+          "pair_details": "original report metrics.cells[23].stages.ab.recomputed preserves every ratio, threshold_adverse_pairs and directional_adverse_pairs",
+          "present": true,
+          "sampling_complete": true,
+          "threshold_adverse": {}
+        },
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "sync",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-irregular"
+        },
+        "index": 23
+      }
+    ],
+    "all_role_sampling_valid_observations": 540,
+    "all_stage_outer_gates_unknown": true,
+    "arithmetic_errors": 0,
+    "counts": {
+      "declared_cells": 24,
+      "declared_observation_slots": 576,
+      "declared_stages": 48,
+      "metric_valid_observations": 540,
+      "numeric_aa_stable_cells": 21,
+      "present_ab_cells": 21,
+      "present_observations": 540,
+      "sampling_valid_observations": 540,
+      "skipped_ab_cells": 3
+    },
+    "source_function_eligible_observations": 0
+  },
+  "original_commands": {
+    "complete_global_lifetime_and_classification_verified": false,
+    "completions": 1736,
+    "process_failure_count": 0,
+    "starts": 1736
+  },
+  "original_first_outputs": {
+    "launch.json": {
+      "bytes": 2642,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/launch.json",
+      "sha256": "f9ec625bc463a22a9635eb0cd32264d56d25845e95342872cf0c53ddf4b2c082"
+    },
+    "report.json": {
+      "bytes": 20312006,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/report.json",
+      "sha256": "83057878b5571f0c94e8951830d6358f3f4386f6badfc4029eba1a3952c3dbf8"
+    },
+    "source-digests.json": {
+      "bytes": 369513,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/source-digests.json",
+      "sha256": "81cb1a4271e92f192c0d8aa3fe942ff117aee40a7ff607aa73d533b96ddc346a"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 749,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-original-first/stdout.log",
+      "sha256": "6b104d90237539106540e4f9f081e21a19e7e9eb4478a50e1745acfdacb8bc78"
+    }
+  },
+  "original_state": {
+    "complete": true,
+    "skipped": [
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-aggregate"
+        },
+        "cell_index": 15,
+        "exact_aa_path": "cells/15/aa/result.json",
+        "no_rerun": true,
+        "not_verified": true,
+        "phase": "ab",
+        "status": "skipped_own_aa_unstable_or_unknown"
+      },
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-latest"
+        },
+        "cell_index": 16,
+        "exact_aa_path": "cells/16/aa/result.json",
+        "no_rerun": true,
+        "not_verified": true,
+        "phase": "ab",
+        "status": "skipped_own_aa_unstable_or_unknown"
+      },
+      {
+        "cell": {
+          "facet": "distributed-hot",
+          "mode": "memory",
+          "surface": "tcp-two-nodes",
+          "timed_commands_per_sample": 1,
+          "workload": "mrange-large-regular"
+        },
+        "cell_index": 17,
+        "exact_aa_path": "cells/17/aa/result.json",
+        "no_rerun": true,
+        "not_verified": true,
+        "phase": "ab",
+        "status": "skipped_own_aa_unstable_or_unknown"
+      }
+    ],
+    "status": "complete_with_inconclusive_cells",
+    "uncompleted": []
+  },
+  "reader_published_commit": "093aa7f628523065bcfc16f678f722653498c97e",
+  "run": 48856166807,
+  "schema": "session-g.ts-hot.original-first-audit-summary.v1",
+  "source": {
+    "actual_ELF_magic_alias_source_binding_verified": false,
+    "completed_arm_build_bindings": 0,
+    "declared_logical_ELF_aliases": 8,
+    "full_source_build_gate": false,
+    "independently_bound_logical_ELF_aliases": 0,
+    "observed_archive_body_members": 7,
+    "original_source_cache": {
+      "new": 29,
+      "previous": 2722,
+      "total": 2751
+    },
+    "study_files": 2760,
+    "study_verified": true
+  },
+  "timed_out": false,
+  "total_checks": 2118873
+}

@@ -1,0 +1,3 @@
+{"stage": "native_Git_source_digest", "new_blobs": 29, "cached_blobs": 2722, "lazy_fetch_disabled": true, "stream_deadline_seconds": 90}
+{"stage": "native_Git_source_digest_complete", "new_blobs": 29, "total_cached_blobs": 2751}
+{"audit_verified": false, "total_checks": 2118873, "observed_counts": {"build_processes": 2, "actual_ELF_members": 7, "original_measured_launches": 540, "original_AA_stage_launches": 24, "original_AB_stage_launches": 21}, "complete_hot_evidence": false, "all_frozen_hot_gates_passed": false, "decision": "HOLD: preserved adverse, unknown, incomplete, or failed evidence", "verification_errors": [{"scope": "source_or_build", "error": "ValueError('producer compiler view agrees with independent original argv parse')"}]}
