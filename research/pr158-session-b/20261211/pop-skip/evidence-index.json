@@ -1,0 +1,24 @@
+{
+  "allocation_cells": 12,
+  "analysis_complete": true,
+  "archive_bytes": 2505812,
+  "archive_format": "tar.xz",
+  "archive_sha256": "127daa3c63c44867d5b5078c3af4e82b15d145cc75f6670881a607f3b2bd091a",
+  "archived_files": 2819,
+  "artifact": 16515441000,
+  "correctness_exercises": 6,
+  "interpretation": "Original bounded release data; no AA subtraction, no automatic acceptance, all negative/capped cells retained.",
+  "job": 149913526972,
+  "original_files": 2809,
+  "original_zip_bytes": 9508827,
+  "original_zip_sha256": "0cde5a7b117900dc3f583f10f2dcc16dd8b16a77cbb9bd3d65d62dbefdd792ea",
+  "performance_cells": 1380,
+  "run": 48764764701,
+  "source_ref_order": [
+    "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+    "9282c53e288455277cdcaee80ec9246690f9c3bf",
+    "ab91cbfbacecb87ceab32cf4c63e83002dab3a88"
+  ],
+  "summary_recomputations": 22,
+  "workflow_head": "842b5bf006f5b744da26f079663ae3074ea21950"
+}

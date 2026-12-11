@@ -7121,6 +7121,18 @@
       "bytes": 5849,
       "sha256": "4ab0057b80da68f5947652eafdea4865ce87fba73455ef8c8cda0029cc5a980f"
     },
+    "research/pr158-session-b/20261211/pop-skip/README.md": {
+      "bytes": 11786,
+      "sha256": "074ab5c02dbfec72dadc370b554742e98e8ec5e77800d012f180cf235c1ce612"
+    },
+    "research/pr158-session-b/20261211/pop-skip/evidence-index.json": {
+      "bytes": 914,
+      "sha256": "06a3584b419a716d017802085034c59d7a1fb9605e793bd5f8681e97c08b3573"
+    },
+    "research/pr158-session-b/20261211/pop-skip/evidence.tar.xz": {
+      "bytes": 2505812,
+      "sha256": "127daa3c63c44867d5b5078c3af4e82b15d145cc75f6670881a607f3b2bd091a"
+    },
     "research/pr158-session-b/20261211/preflight-and-ci.tar.gz": {
       "bytes": 182467,
       "sha256": "c4b5bb536bd95882f75152b1c7a820156722cde7ca92a1ae89a88c403e50032c"
