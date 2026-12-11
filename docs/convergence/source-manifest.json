@@ -1022,8 +1022,12 @@
       "sha256": "bc6c5144363da022208cd02d497ab8395961e0118988a6906d9098b8c875520b"
     },
     "crates/nazo-state-server/src/memory.rs": {
-      "bytes": 12934,
-      "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
+      "bytes": 12971,
+      "sha256": "69701935eb9dd14155d396d05c175c4784c9ea3e0b8de256dc0bf95199460278"
+    },
+    "crates/nazo-state-server/src/memory/put_routing_tests.rs": {
+      "bytes": 15758,
+      "sha256": "6bf35f8cadf237dc001c883dc9b77bbd4dfdf82b31bf6c4ea4d947a775411a78"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
       "bytes": 2462,
