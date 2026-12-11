@@ -1,0 +1,9 @@
+{
+  "branch": "research/pr158-session-f-modularity-perf-20261211",
+  "source": "b266f875110e982443b9a03512973e52739253b2",
+  "workflow": ".github/workflows/pr158-session-f-modularity-perf.yml",
+  "workflow_sha256": "ce0901177a51347d7c1c617a0c6bb4198b23a0136dc7d83256c00443b8e6f26e",
+  "job": "same-source-serial",
+  "auth_scope": "contents:read",
+  "publication": "Root review followed by explicit branch push; preparation starts no job"
+}

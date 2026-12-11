@@ -1,0 +1,54 @@
+{
+  "schema": "pr158-f-modularity-protocol-v1",
+  "origin_health_harness": "7411d47f631994b5248470fb3f216ed2519fe898",
+  "origin_measured_run": 48771154880,
+  "base": "b266f875110e982443b9a03512973e52739253b2",
+  "aa_pairs": 6,
+  "ab_pairs": 6,
+  "surfaces": [
+    "standalone"
+  ],
+  "clients": [
+    1,
+    4
+  ],
+  "workloads": [
+    "get",
+    "mixed50"
+  ],
+  "pipeline": 16,
+  "keys_per_client": 64,
+  "value_bytes": 32,
+  "milliseconds": 1000,
+  "max_milliseconds": 5000,
+  "min_pooled_batches": 1000,
+  "max_batches": 1000000,
+  "connection_limit": 128,
+  "capacity_connections": 5,
+  "capacity_ping_rounds": 2,
+  "inclusive_bounds": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "gate_statistic": "per-case median paired A2/A1; failure stops before any AB fixture; no retry/trim/drift subtraction",
+  "expected_cells": 96,
+  "inherited_function_ast_sha256": {
+    "measure": "7c1c0412859265780fd4d660c60c7ab85148c93774c446d6b7cbca44c900abc4",
+    "sampled_nodes": "6eac7078e00bb2f8a0c9563455dfb767132a67a3884b4fdf1624a5c1fddaf518",
+    "load_histogram": "a1f47c0f253050ed1bbc9147c4dd08549cff67dd6b9160626f03101ac914f162",
+    "connection_capacity": "33db267115606df205cf71b17290667826f19278dd06cdfcad0195fff00c80ac",
+    "stop_child": "6b17d31a4c0eab20d7bc4336937a2744d31f0d66e337bf706742c65b2c2068d3",
+    "summarize": "7c65ba46216bdca78b17af632b05222a5a2e9c71506f17ebafc16112761d7681"
+  },
+  "scope": "Same-source compile-time feature selection only. No performance result is present in this preparation bundle."
+}

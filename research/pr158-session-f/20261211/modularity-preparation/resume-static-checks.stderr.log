@@ -1,0 +1,35 @@
+test_aa_failure_runs_no_ab_cells_and_keeps_evidence (__main__.StaticChecks.test_aa_failure_runs_no_ab_cells_and_keeps_evidence) ... ok
+test_aa_missing_duplicate_nonfinite_zero_and_ab_rows_rejected (__main__.StaticChecks.test_aa_missing_duplicate_nonfinite_zero_and_ab_rows_rejected) ... ok
+test_aa_original_inclusive_bounds_unchanged (__main__.StaticChecks.test_aa_original_inclusive_bounds_unchanged) ... ok
+test_actual_cargo_feature_receipt_contradiction_rejected (__main__.StaticChecks.test_actual_cargo_feature_receipt_contradiction_rejected) ... ok
+test_capacity128_five_held_two_pings_and_all_closed (__main__.StaticChecks.test_capacity128_five_held_two_pings_and_all_closed) ... ok
+test_capacity_observed_wrong_limit_and_io_failures_retained (__main__.StaticChecks.test_capacity_observed_wrong_limit_and_io_failures_retained) ... ok
+test_cargo_json_corruption_rejected (__main__.StaticChecks.test_cargo_json_corruption_rejected) ... ok
+test_cleanup_terminate_wait_and_kill_wait_on_timeout (__main__.StaticChecks.test_cleanup_terminate_wait_and_kill_wait_on_timeout) ... ok
+test_cluster_surface_rejected_before_any_reservation_or_process (__main__.StaticChecks.test_cluster_surface_rejected_before_any_reservation_or_process) ... ok
+test_each_arm_single_server_capacity_before_yield_and_cleanup (__main__.StaticChecks.test_each_arm_single_server_capacity_before_yield_and_cleanup) ... ok
+test_exact_full_reduced_pair_accepted (__main__.StaticChecks.test_exact_full_reduced_pair_accepted) ... ok
+test_external_dependency_profile_feature_or_hash_drift_rejected (__main__.StaticChecks.test_external_dependency_profile_feature_or_hash_drift_rejected) ... ok
+test_feature_flags_must_match_exact_arm (__main__.StaticChecks.test_feature_flags_must_match_exact_arm) ... ok
+test_frozen_input_bytes_are_verified_before_build (__main__.StaticChecks.test_frozen_input_bytes_are_verified_before_build) ... ok
+test_full_rejects_disabled_distributed_capability (__main__.StaticChecks.test_full_rejects_disabled_distributed_capability) ... ok
+test_gate_uses_median_ratios_not_ratio_of_medians (__main__.StaticChecks.test_gate_uses_median_ratios_not_ratio_of_medians) ... ok
+test_measure_capacity_cleanup_ast_match_measured_health (__main__.StaticChecks.test_measure_capacity_cleanup_ast_match_measured_health) ... ok
+test_native_feature_manifests_match_fixed_selection (__main__.StaticChecks.test_native_feature_manifests_match_fixed_selection) ... ok
+test_original_driver_and_helpers_byte_identical (__main__.StaticChecks.test_original_driver_and_helpers_byte_identical) ... ok
+test_profile_env_and_production_artifact_negatives (__main__.StaticChecks.test_profile_env_and_production_artifact_negatives) ... ok
+test_reduced_preserves_every_other_default_local_feature (__main__.StaticChecks.test_reduced_preserves_every_other_default_local_feature) ... ok
+test_reduced_rejects_any_distributed_capability_or_default_marker (__main__.StaticChecks.test_reduced_rejects_any_distributed_capability_or_default_marker) ... ok
+test_schedule_is_aa6_ab6_four_standalone_cases_balanced (__main__.StaticChecks.test_schedule_is_aa6_ab6_four_standalone_cases_balanced) ... ok
+test_server_and_dependency_byte_corruption_rejected (__main__.StaticChecks.test_server_and_dependency_byte_corruption_rejected) ... ok
+test_shared_wire_compiler_identity_and_actual_bytes (__main__.StaticChecks.test_shared_wire_compiler_identity_and_actual_bytes) ... ok
+test_source_change_between_arms_is_rejected (__main__.StaticChecks.test_source_change_between_arms_is_rejected) ... ok
+test_source_identity_and_cleanliness_rejected (__main__.StaticChecks.test_source_identity_and_cleanliness_rejected) ... ok
+test_swapped_roles_rejected (__main__.StaticChecks.test_swapped_roles_rejected) ... ok
+test_wire_profile_strict_and_no_implicit_extern (__main__.StaticChecks.test_wire_profile_strict_and_no_implicit_extern) ... ok
+test_workflow_cannot_trigger_old_branch (__main__.StaticChecks.test_workflow_cannot_trigger_old_branch) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.113s
+
+OK

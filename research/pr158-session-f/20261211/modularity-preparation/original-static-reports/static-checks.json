@@ -1,0 +1,8 @@
+{
+  "scope": "Synthetic Python and source/AST/receipt checks only; no compiler/server/wire workload executed",
+  "tests_run": 30,
+  "successful": true,
+  "failures": 0,
+  "errors": 0,
+  "failure_details": []
+}

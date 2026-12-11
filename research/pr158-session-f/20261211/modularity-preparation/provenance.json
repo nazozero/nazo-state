@@ -1,0 +1,51 @@
+{
+  "actual_time_utc": "2026-12-11 12:55:54 UTC",
+  "clock_source": "clock tool",
+  "limitations": [
+    "No Embedded performance result.",
+    "No Write/Sync performance or durability result.",
+    "No separate per-module cost attribution.",
+    "No reuse or multiplication of health performance ratios.",
+    "No A combined-source/default-feature regression conclusion."
+  ],
+  "measurement_source": "b266f875110e982443b9a03512973e52739253b2",
+  "measurement_source_tree": "fdb8ed7628d349d3f605cf721b0860a52cf4f99a",
+  "original_bundle": {
+    "bytes": 33540,
+    "path": "modularity-perf-bundle.tar.xz",
+    "sha256": "67cb98a60559168c3a2d5093461a4f82d5d2ca4e55311da5ec84c6df10b34cdd"
+  },
+  "original_preparation_scripts": {
+    "prepare_ci.py": "7dde004b61b36887a38fa0698c1cb9ff88e203de4814cf72687ce35e1d19c87f",
+    "prepare_sources.py": "e43360698e392c5eeaedcc07b23cf6a45a37e919e178670cba28ec9ea9b18f79",
+    "write_metadata.py": "0352c3897478cc78d76fe6df0d6c6841638413116a2dd6807922e97c23d3d885"
+  },
+  "original_static_reports": {
+    "static-checks-v1-failed.json": {
+      "bytes": 852,
+      "sha256": "5fb2d73e6d8418d734f098bd8e47d1a4b43d6ad6ec09ab56a2b7e4b3bdb66a84"
+    },
+    "static-checks.json": {
+      "bytes": 210,
+      "sha256": "e12951187c549ba11a7e92eb370dadb35fa880d728058bebea48f054544b5b31"
+    },
+    "static-checks.stderr.log": {
+      "bytes": 4089,
+      "sha256": "0c2148d3ed88d11f53fc4f1d9b7e199c83ec1c60c5997001153ca8b26eaa84df"
+    },
+    "static-checks.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "performance_samples": 0,
+  "prepared_protocol": "same-source standalone TCP native Memory; GET/MIX50 x C1/C4; AA6 then AB6; 96 cells",
+  "previous_remote_state": {
+    "branch": "research/pr158-session-f-modularity-perf-20261211",
+    "branch_read": "404",
+    "workflow_runs_total_count": 0
+  },
+  "runtime_executed_in_preparation": false,
+  "schema": "pr158-f-modularity-preparation-continuation-v1",
+  "source_manifest_note": "Not regenerated in sparse worktree. Root must update from complete staged Git blobs, retaining all absent-on-disk source entries."
+}

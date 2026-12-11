@@ -1,0 +1,10 @@
+{
+  "scope": "Synthetic Python and source/AST/receipt checks only; no compiler/server/wire workload executed",
+  "tests_run": 27,
+  "successful": false,
+  "failures": 1,
+  "errors": 0,
+  "failure_details": [
+    "test_aa_failure_runs_no_ab_cells_and_keeps_evidence (__main__.StaticChecks.test_aa_failure_runs_no_ab_cells_and_keeps_evidence): Traceback (most recent call last):\n  File \"/workspace/scratch/7762e8fd4970/validation/modularity-perf/bundle/tools/research/pr158_session_f_modularity_perf/modularity_static_checks.py\", line 246, in test_aa_failure_runs_no_ab_cells_and_keeps_evidence\n    self.assertEqual(seen,['aa']*48);self.assertEqual(len((output/'runs.jsonl').read_text().splitlines()),48)\n                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0 != 48\n"
+  ]
+}

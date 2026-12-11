@@ -1,0 +1,50 @@
+name: Session F same-source modularity performance
+
+on:
+  push:
+    branches: [research/pr158-session-f-modularity-perf-20261211]
+    paths:
+      - 'tools/research/pr158_session_f_modularity_perf/**'
+      - '.github/workflows/pr158-session-f-modularity-perf.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-modularity-perf
+  cancel-in-progress: false
+
+jobs:
+  same-source-serial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build both capability selections and measure standalone serially
+        timeout-minutes: 52
+        run: |
+          python3 -B tools/research/pr158_session_f_modularity_perf/modularity_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --work-root "$RUNNER_TEMP/pr158-f-modularity-work" \
+            --output "$RUNNER_TEMP/pr158-f-modularity-results" \
+            --clients 1,4 --total-timeout 3000 --build-timeout 1200 --measurement-timeout 900
+      - name: Retain all successful or failed experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr158-f-modularity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pr158-f-modularity-results
+            !${{ runner.temp }}/pr158-f-modularity-results/builds/**/deps/**
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 3

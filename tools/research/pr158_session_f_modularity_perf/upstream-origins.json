@@ -1,0 +1,27 @@
+{
+  "cluster_perf.py": {
+    "git": "7411d47f631994b5248470fb3f216ed2519fe898",
+    "path": "tools/research/pr158_session_f/cluster_perf.py",
+    "sha256": "8749be1ceca5a56d97028ae2ab4947e6752f87d330ffcb96ae1db22a4886a4cc"
+  },
+  "cluster_perf_receipts.py": {
+    "git": "7411d47f631994b5248470fb3f216ed2519fe898",
+    "path": "tools/research/pr158_session_f/cluster_perf_receipts.py",
+    "sha256": "a3c011286c6c10cad049814d0e78a8e7e467c8c96906c5d0e5de167d58ef29e8"
+  },
+  "build_full.py": {
+    "git": "7411d47f631994b5248470fb3f216ed2519fe898",
+    "path": "tools/research/pr158_session_f/build_full.py",
+    "sha256": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd"
+  },
+  "run_health_ci.py": {
+    "git": "7411d47f631994b5248470fb3f216ed2519fe898",
+    "path": "tools/research/pr158_session_f/run_health_ci.py",
+    "sha256": "158d950361e5c89aa0bf871a24b3777ae79d737020add3448ccef8abed89ceec"
+  },
+  "static_checks.py": {
+    "git": "7411d47f631994b5248470fb3f216ed2519fe898",
+    "path": "tools/research/pr158_session_f/static_checks.py",
+    "sha256": "13f03ca9ad199b66df3b2f1ba189f98eb494cbbc0fa14df3733107fd77aa22a5"
+  }
+}

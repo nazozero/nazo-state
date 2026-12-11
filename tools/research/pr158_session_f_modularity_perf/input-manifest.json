@@ -1,0 +1,18 @@
+{
+  "schema": "pr158-f-modularity-inputs-v1",
+  "base": "b266f875110e982443b9a03512973e52739253b2",
+  "files": {
+    ".github/workflows/pr158-session-f-modularity-perf.yml": "ce0901177a51347d7c1c617a0c6bb4198b23a0136dc7d83256c00443b8e6f26e",
+    "tools/research/pr158_session_f_modularity_perf/README.md": "2287b861e9622222ad6ea8df4814ac1ed527d3d1d98c02c8d5e6dce6dcda8007",
+    "tools/research/pr158_session_f_modularity_perf/modularity_build.py": "f26c357a5c2b6a6141b324305a5067c2cd1f02ca86b28bbae51b45bfdef3bdc6",
+    "tools/research/pr158_session_f_modularity_perf/modularity_ci.py": "addbb0bec3589ee6bb16adb9173df18956ad58a57a39c937f76212c54ebbd6c7",
+    "tools/research/pr158_session_f_modularity_perf/modularity_contract.py": "429743147f34d042a1c910c30715bc734014f8134bc8b3c33541188c57481792",
+    "tools/research/pr158_session_f_modularity_perf/modularity_perf.py": "7f63a8de05c1988af12f0904465c6ba1bd5dcce84c4843046b17b359be98ea65",
+    "tools/research/pr158_session_f_modularity_perf/modularity_receipts.py": "608e5298f2315f91d082444fce649570e4f3c61f73a026bbbb57ffe0b767f5ff",
+    "tools/research/pr158_session_f_modularity_perf/modularity_static_checks.py": "2002130165c9a2a39ff2f22f61e3b85f83528bc090727724cfaec2e7bcf4bea0",
+    "tools/research/pr158_session_f_modularity_perf/protocol-origin.json": "25a10c9234858a89499a021595b5fa273f401b60670a7580e57f5c7bedeb6235",
+    "tools/research/pr158_session_f_modularity_perf/upstream-origins.json": "9da0e1daac8f1ca206552eda6cf71315157a32aaa0c60aa32c2201c1d2dae412",
+    "tools/research/pr158_session_f_modularity_perf/workflow-contract.json": "208ff869c6644151df33059927980fbdd2f90ae60674c67ec77cf9bb480d5960"
+  },
+  "excluded": "input-manifest.json itself; Git commit and CI inputs.json bind its bytes"
+}
