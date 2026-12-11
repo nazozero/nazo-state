@@ -11,6 +11,9 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "incarnation_tests.rs"]
+mod incarnation_tests;
+#[cfg(test)]
 #[path = "peer_identity_tests.rs"]
 mod peer_identity_tests;
 #[cfg(test)]
@@ -59,12 +62,78 @@ impl Peer {
         Ok(self.command.as_mut().unwrap())
     }
 }
+#[derive(Default)]
+struct Group {
+    incarnation: u64,
+    peers: BTreeMap<Address, Peer>,
+    asked: Option<Instant>,
+}
+
+impl Group {
+    fn node_peer(&mut self, owner: &Master, node: &Instance) -> &mut Peer {
+        self.peers
+            .entry(node.address.clone())
+            .or_insert_with(|| Peer::new(&owner.auth_user, &owner.auth_pass))
+    }
+}
+
+#[derive(Default)]
+struct Worker {
+    groups: BTreeMap<String, Group>,
+}
+
+impl Worker {
+    fn group(&mut self, name: &str, owner: &Master) -> &mut Group {
+        let group = self.groups.entry(name.into()).or_default();
+        if group.incarnation != owner.incarnation {
+            *group = Group {
+                incarnation: owner.incarnation,
+                ..Group::default()
+            };
+        }
+        group
+    }
+
+    fn round(&mut self, this: &Sentinel, state: &State) {
+        for (name, m) in &state.masters {
+            if !this.owns_monitor(name, m) {
+                continue;
+            }
+            // Probe timers and authenticated transports belong to one
+            // monitored name, even when another name uses this address.
+            let group = self.group(name, m);
+            let mut keep = std::collections::BTreeSet::new();
+            for node in std::iter::once(&m.node).chain(m.replicas.values()) {
+                keep.insert(node.address.clone());
+                let peer = group.node_peer(m, node);
+                poll_node(this, state, name, m, node, peer);
+            }
+            let peers = &mut group.peers;
+            let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
+            if due(group.asked, ask_period) {
+                group.asked = Some(Instant::now());
+                check_quorum(this, name, m, peers, &mut keep);
+            } else {
+                keep.extend(m.sentinels.values().map(|n| n.address.clone()));
+            }
+            advance_owned(this, name, m, peers);
+            peers.retain(|address, _| keep.contains(address));
+        }
+        // Dropping a removed monitor closes every transport it owned.
+        let live = this.state.lock().unwrap();
+        self.groups.retain(|name, group| {
+            live.masters
+                .get(name)
+                .is_some_and(|master| master.incarnation == group.incarnation)
+        });
+    }
+}
+
 pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
     thread::Builder::new()
         .name("nazo-sentinel".into())
         .spawn(move || {
-            let mut groups = BTreeMap::<String, BTreeMap<Address, Peer>>::new();
-            let mut asks = BTreeMap::<String, Instant>::new();
+            let mut worker = Worker::default();
             let mut previous = SystemTime::now();
             loop {
                 let Some(this) = weak.upgrade() else {
@@ -90,31 +159,7 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     }
                     s.clone()
                 };
-                for (name, m) in &state.masters {
-                    // Probe timers and authenticated transports belong to one
-                    // monitored name, even when another name uses this address.
-                    let peers = groups.entry(name.clone()).or_default();
-                    let mut keep = std::collections::BTreeSet::new();
-                    for node in std::iter::once(&m.node).chain(m.replicas.values()) {
-                        keep.insert(node.address.clone());
-                        let peer = peers
-                            .entry(node.address.clone())
-                            .or_insert_with(|| Peer::new(&m.auth_user, &m.auth_pass));
-                        poll_node(&this, &state, name, m, node, peer);
-                    }
-                    let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
-                    if asks.get(name).is_none_or(|at| elapsed(*at) >= ask_period) {
-                        asks.insert(name.clone(), Instant::now());
-                        check_quorum(&this, name, peers, &mut keep);
-                    } else {
-                        keep.extend(m.sentinels.values().map(|n| n.address.clone()));
-                    }
-                    advance(&this, name, peers);
-                    peers.retain(|address, _| keep.contains(address));
-                }
-                // Dropping a removed monitor closes every transport it owned.
-                groups.retain(|name, _| state.masters.contains_key(name));
-                asks.retain(|name, _| state.masters.contains_key(name));
+                worker.round(&this, &state);
                 this.scripts.tick(
                     state.debug["SCRIPT-MAX-RUNTIME"],
                     state.debug["SCRIPT-RETRY-DELAY"],
@@ -131,7 +176,24 @@ fn due(at: Option<Instant>, period: u64) -> bool {
 fn timeout(m: &Master) -> Duration {
     Duration::from_millis((m.down_after / 5).clamp(20, 200))
 }
+struct NodeObservation {
+    answer: Option<String>,
+    health: Option<bool>,
+}
+
 fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance, peer: &mut Peer) {
+    let observed = observe_node(this, s, name, m, node, peer);
+    apply_node_observation(this, s, name, m, node, observed);
+}
+
+fn observe_node(
+    this: &Sentinel,
+    s: &State,
+    name: &str,
+    m: &Master,
+    node: &Instance,
+    peer: &mut Peer,
+) -> NodeObservation {
     let ping_period = s.debug["PING-PERIOD"].min(m.down_after.max(50));
     let need_ping = due(peer.ping, ping_period);
     let info_period = if m.failover.is_some() || m.node.down_since.is_some() {
@@ -189,7 +251,7 @@ fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance
                     peer.activity = Some(Instant::now());
                 }
                 for msg in messages {
-                    this.hello(&msg)
+                    this.hello_from_monitor(s, name, &msg)
                 }
             }
             Err(_) => peer.subscription = None,
@@ -205,7 +267,7 @@ fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance
         peer.subscription = None;
     }
     if due(peer.publish, s.debug["PUBLISH-PERIOD"]) {
-        let hello = this.hello_message(name);
+        let hello = this.hello_message_for_monitor(name, Some(m));
         if let Some(hello) = hello {
             let result = peer
                 .connect(&node.address, &m.auth_user, &m.auth_pass, timeout(m))
@@ -218,10 +280,25 @@ fn poll_node(this: &Sentinel, s: &State, name: &str, m: &Master, node: &Instance
             peer.publish = Some(Instant::now());
         }
     }
+    NodeObservation { answer, health }
+}
+
+fn apply_node_observation(
+    this: &Sentinel,
+    s: &State,
+    name: &str,
+    owner: &Master,
+    node: &Instance,
+    observed: NodeObservation,
+) {
+    let NodeObservation { answer, health } = observed;
     let mut state = this.state.lock().unwrap();
     let Some(current) = state.masters.get_mut(name) else {
         return;
     };
+    if current.incarnation != owner.incarnation {
+        return;
+    }
     let is_master = current.node.address == node.address;
     let n = if is_master {
         &mut current.node
@@ -341,12 +418,27 @@ fn parse_info(text: &str) -> BTreeMap<&str, &str> {
         .collect()
 }
 impl Sentinel {
+    fn owns_monitor(&self, name: &str, owner: &Master) -> bool {
+        self.state
+            .lock()
+            .unwrap()
+            .masters
+            .get(name)
+            .is_some_and(|current| current.incarnation == owner.incarnation)
+    }
+    #[cfg(test)]
     fn hello_message(&self, name: &str) -> Option<String> {
+        self.hello_message_for_monitor(name, None)
+    }
+    fn hello_message_for_monitor(&self, name: &str, owner: Option<&Master>) -> Option<String> {
         if self.unsynced.load(std::sync::atomic::Ordering::Acquire) {
             return None;
         }
         let s = self.state.lock().unwrap();
         let m = s.masters.get(name)?;
+        if owner.is_some_and(|owner| owner.incarnation != m.incarnation) {
+            return None;
+        }
         let ip = if s.config["announce-ip"].is_empty() {
             self.address.ip().to_string()
         } else {
@@ -371,7 +463,13 @@ impl Sentinel {
             m.config_epoch
         ))
     }
+    fn hello_from_monitor(&self, observed: &State, owner: &str, raw: &[u8]) {
+        self.receive_hello(raw, Some((observed, owner)));
+    }
     pub(super) fn hello(&self, raw: &[u8]) {
+        self.receive_hello(raw, None);
+    }
+    fn receive_hello(&self, raw: &[u8], source: Option<(&State, &str)>) {
         let Ok(raw) = std::str::from_utf8(raw) else {
             return;
         };
@@ -403,6 +501,21 @@ impl Sentinel {
             return;
         };
         let mut s = self.state.lock().unwrap();
+        if let Some((observed, owner)) = source {
+            // A subscription can carry another monitored name's HELLO. Retain
+            // that routing, but bind both source and destination to this round.
+            for name in [owner, p[4]] {
+                let Some(previous) = observed.masters.get(name) else {
+                    return;
+                };
+                if s.masters
+                    .get(name)
+                    .is_none_or(|current| current.incarnation != previous.incarnation)
+                {
+                    return;
+                }
+            }
+        }
         if p[2] == s.id {
             return;
         }
@@ -483,6 +596,7 @@ fn this_event_switch(this: &Sentinel, name: &str, m: &Master, old: &Address, lea
 fn check_quorum(
     this: &Sentinel,
     name: &str,
+    owner: &Master,
     peers: &mut BTreeMap<Address, Peer>,
     keep: &mut std::collections::BTreeSet<Address>,
 ) {
@@ -491,8 +605,27 @@ fn check_quorum(
         let Some(m) = state.masters.get(name) else {
             return;
         };
+        if m.incarnation != owner.incarnation {
+            return;
+        }
         (state.clone(), m.clone())
     };
+    let observed = observe_quorum(&s, &m, peers, keep);
+    apply_quorum_observation(this, name, &m, observed);
+}
+
+struct QuorumObservation {
+    down: usize,
+    votes: usize,
+    replies: Vec<(String, bool, String, u64)>,
+}
+
+fn observe_quorum(
+    s: &State,
+    m: &Master,
+    peers: &mut BTreeMap<Address, Peer>,
+    keep: &mut std::collections::BTreeSet<Address>,
+) -> QuorumObservation {
     let mut down = usize::from(m.node.down_since.is_some());
     let mut votes = usize::from(
         m.voted_for == s.id && m.vote_epoch == m.failover.as_ref().map_or(0, |f| f.epoch),
@@ -515,7 +648,7 @@ fn check_quorum(
                 &node.address,
                 &s.config["sentinel-user"],
                 &s.config["sentinel-pass"],
-                timeout(&m),
+                timeout(m),
             )
             .and_then(|link| {
                 link.command(&[
@@ -546,6 +679,19 @@ fn check_quorum(
         }
         replies.push((id.clone(), good, voted_for, vote_epoch));
     }
+    QuorumObservation {
+        down,
+        votes,
+        replies,
+    }
+}
+
+fn apply_quorum_observation(this: &Sentinel, name: &str, m: &Master, observed: QuorumObservation) {
+    let QuorumObservation {
+        down,
+        votes,
+        replies,
+    } = observed;
     let mut state = this.state.lock().unwrap();
     if state.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;
@@ -553,7 +699,7 @@ fn check_quorum(
     let Some(current) = state.masters.get_mut(name) else {
         return;
     };
-    if current.node.address != m.node.address {
+    if current.incarnation != m.incarnation || current.node.address != m.node.address {
         return;
     }
     for (id, good, leader, epoch) in replies {
@@ -720,11 +866,14 @@ fn complete_observed_failover(current: &mut Master, observed: &Failover) -> Opti
     Some(old_address)
 }
 
-fn finish_failover(this: &Sentinel, name: &str, observed: &Failover) {
+fn finish_failover(this: &Sentinel, name: &str, owner: &Master, observed: &Failover) {
     let mut state = this.state.lock().unwrap();
     let Some(current) = state.masters.get_mut(name) else {
         return;
     };
+    if current.incarnation != owner.incarnation {
+        return;
+    }
     let Some(old_address) = complete_observed_failover(current, observed) else {
         return;
     };
@@ -735,12 +884,23 @@ fn finish_failover(this: &Sentinel, name: &str, observed: &Failover) {
     let _ = this.save(&state);
 }
 
+#[cfg(test)]
 fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
+    let owner = this.state.lock().unwrap().masters.get(name).cloned();
+    if let Some(owner) = owner {
+        advance_owned(this, name, &owner, peers);
+    }
+}
+
+fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeMap<Address, Peer>) {
     let (s, m) = {
         let state = this.state.lock().unwrap();
         let Some(m) = state.masters.get(name) else {
             return;
         };
+        if m.incarnation != owner.incarnation {
+            return;
+        }
         (state.clone(), m.clone())
     };
     if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
@@ -776,11 +936,12 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
         // Promotion is already durable. The deadline bounds reconfiguration,
         // and cannot turn that committed decision back into an aborted vote.
         if f.promoted {
-            finish_failover(this, name, &f);
+            finish_failover(this, name, &m, &f);
             return;
         }
         let mut state = this.state.lock().unwrap();
         if let Some(current) = state.masters.get_mut(name)
+            && current.incarnation == m.incarnation
             && abort_observed_failover(current, &f)
         {
             this.event(
@@ -804,6 +965,7 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
             if follow(peers, &m, &f.target, None).is_ok() {
                 let mut state = this.state.lock().unwrap();
                 if let Some(current) = state.masters.get_mut(name)
+                    && current.incarnation == m.incarnation
                     && let Some(next) = current.failover.as_mut()
                     && next.epoch == f.epoch
                 {
@@ -821,6 +983,9 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
             let Some(current) = state.masters.get_mut(name) else {
                 return;
             };
+            if current.incarnation != m.incarnation {
+                return;
+            }
             let Some(next) = current.failover.as_mut() else {
                 return;
             };
@@ -870,6 +1035,6 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
         }
     }
     if pending == 0 || elapsed(f.started) > s.debug["SLAVE-RECONF-TIMEOUT"] {
-        finish_failover(this, name, &f);
+        finish_failover(this, name, &m, &f);
     }
 }

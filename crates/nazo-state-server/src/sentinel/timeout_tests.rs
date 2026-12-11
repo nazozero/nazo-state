@@ -93,6 +93,7 @@ impl Fixture {
         slave.master = Some(old.clone());
         slave.link_up = true;
         let m = Master {
+            incarnation: 1,
             node: node(old.clone(), "master"),
             quorum: 1,
             down_after: 60_000,
@@ -137,6 +138,7 @@ impl Fixture {
             last_attempt: Some(now),
         };
         let mut state = State {
+            incarnation_counter: 1,
             id: "a".repeat(40),
             epoch: 7,
             masters: [("group".into(), m)].into_iter().collect(),

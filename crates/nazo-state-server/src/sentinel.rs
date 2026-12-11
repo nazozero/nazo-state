@@ -186,6 +186,8 @@ impl Instance {
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Master {
+    #[serde(skip)]
+    incarnation: u64,
     node: Instance,
     quorum: usize,
     down_after: u64,
@@ -259,6 +261,8 @@ impl Master {
 
 #[derive(Clone, Serialize, Deserialize)]
 struct State {
+    #[serde(skip)]
+    incarnation_counter: u64,
     id: String,
     epoch: u64,
     masters: BTreeMap<String, Master>,
@@ -269,9 +273,31 @@ struct State {
     #[serde(skip)]
     simulation: u8,
 }
+impl State {
+    fn next_incarnation(&mut self) -> io::Result<u64> {
+        self.incarnation_counter = self
+            .incarnation_counter
+            .checked_add(1)
+            .ok_or_else(|| io::Error::other("Sentinel monitor identity exhausted"))?;
+        Ok(self.incarnation_counter)
+    }
+
+    fn initialize_incarnations(&mut self) -> io::Result<()> {
+        for master in self.masters.values_mut() {
+            self.incarnation_counter = self
+                .incarnation_counter
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("Sentinel monitor identity exhausted"))?;
+            master.incarnation = self.incarnation_counter;
+        }
+        Ok(())
+    }
+}
+
 impl Default for State {
     fn default() -> Self {
         Self {
+            incarnation_counter: 0,
             id: crate::identity::new(),
             epoch: 0,
             masters: BTreeMap::new(),
@@ -374,6 +400,7 @@ impl Sentinel {
             Err(e) if e.kind() == io::ErrorKind::NotFound => State::default(),
             Err(e) => return Err(e),
         };
+        state.initialize_incarnations()?;
         for m in state.masters.values_mut() {
             if let Some(target) = m.promoted_address.take() {
                 let promoted = m
@@ -738,7 +765,15 @@ impl Sentinel {
                         resp::error(out, "-ERR Invalid IP address or hostname specified");
                         return true;
                     };
+                    let incarnation = match s.next_incarnation() {
+                        Ok(incarnation) => incarnation,
+                        Err(error) => {
+                            resp::error(out, &format!("-ERR {error}"));
+                            return true;
+                        }
+                    };
                     let m = Master {
+                        incarnation,
                         node: Instance::new(address),
                         quorum: quorum as usize,
                         down_after: s.debug["DEFAULT-DOWN-AFTER"],
