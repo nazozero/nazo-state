@@ -171,6 +171,152 @@ class BudgetAndEvidenceControls(unittest.TestCase):
                 ci.private_gate(path, p)
 
 
+class IndependentAuditControls(unittest.TestCase):
+    def fixtures(self):
+        normal={'sha256':'c'*64,'bytes':1234,'actual_codegen':{'flags':{'lto':'thin'}}}
+        negative={'sha256':'d'*64,'bytes':1250,'actual_codegen':{'flags':{'lto':'thin'}}}
+        producer={'sha256':'e'*64,'receipt':{'normal_binary':normal,'negative_binary':negative}}
+        exacts=[f'synthetic_{i}' for i in range(11)]
+        audit={'schema':'pr158.independent-on-demand-resource-audit.v1','status':'verified','findings':[],
+            'producer_receipt_sha256':producer['sha256'],
+            'metrics':{'candidate':'a'*40,'tree':'b'*40,'passed_exacts':list(exacts),
+                'builds':{name:{'sha256':item['sha256'],'bytes':item['bytes'],
+                    'actual_codegen':copy.deepcopy(item['actual_codegen']['flags'])}
+                    for name,item in [('normal',normal),('without-stopped-check',negative)]}}}
+        p={'candidate_commit':'a'*40,'candidate_tree':'b'*40,
+            'required_correctness_gate':{'positive_exact_count':11,'positive_exacts':exacts,'receipt_sha256':producer['sha256']}}
+        return p,producer,audit
+
+    def check(self, mutate=None, accepted=False):
+        p,producer,audit=self.fixtures()
+        if mutate:mutate(audit)
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'independent-synthetic.json';path.write_text(json.dumps(audit))
+            p['required_correctness_gate']['audit_receipt_sha256']=ci.sha(path)
+            if accepted:
+                self.assertEqual(ci.private_audit(path,p,producer)['sha256'],ci.sha(path))
+            else:
+                with self.assertRaises((ValueError,KeyError)):
+                    ci.private_audit(path,p,producer)
+
+    def test_original_independent_receipt_binds_source_producer_and_both_elfs(self):
+        self.check(accepted=True)
+
+    def test_independent_failure_rejected(self):
+        self.check(lambda a:a.update(status='failed'))
+
+    def test_nonempty_findings_rejected(self):
+        self.check(lambda a:a.update(findings=['synthetic missing input']))
+
+    def test_another_source_rejected(self):
+        self.check(lambda a:a['metrics'].update(candidate='f'*40))
+
+    def test_another_producer_rejected(self):
+        self.check(lambda a:a.update(producer_receipt_sha256='f'*64))
+
+    def test_missing_exact_rejected(self):
+        self.check(lambda a:a['metrics']['passed_exacts'].pop())
+
+    def test_changed_negative_elf_rejected(self):
+        self.check(lambda a:a['metrics']['builds']['without-stopped-check'].update(sha256='f'*64))
+
+    def test_changed_codegen_rejected(self):
+        self.check(lambda a:a['metrics']['builds']['normal']['actual_codegen'].update(lto='off'))
+
+    def test_unfrozen_independent_receipt_rejected(self):
+        p,producer,_=self.fixtures()
+        p['required_correctness_gate']['audit_receipt_sha256']='UNFROZEN_AUDIT'
+        with self.assertRaises(ValueError):
+            ci.private_audit(Path('absent'),p,producer)
+
+
+class GuestTopologyControls(unittest.TestCase):
+    def fixture(self, root, layout=None):
+        layout = layout or {0: (0, 0, '0,2\n'), 1: (0, 1, '1,3\n'),
+            2: (0, 0, '0,2\n'), 3: (0, 1, '1,3\n')}
+        for cpu, (package, core, siblings) in layout.items():
+            folder = root / f'cpu{cpu}' / 'topology'; folder.mkdir(parents=True)
+            for name, text in {'physical_package_id': f'{package}\n',
+                'core_id': f'{core}\n', 'thread_siblings_list': siblings}.items():
+                (folder / name).write_text(text)
+
+    def test_interleaved_two_cores_keep_both_driver_siblings(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            receipt = ci.guest_cpu_topology([3, 0, 2, 1], root)
+            self.assertEqual(ci.require_guest_partition(receipt), ('0,2', '1,3'))
+            self.assertEqual(receipt['allowed_cpus'], [0, 1, 2, 3])
+            self.assertEqual(receipt['groups'], [
+                {'package_id': 0, 'core_id': 0, 'cpus': [0, 2]},
+                {'package_id': 0, 'core_id': 1, 'cpus': [1, 3]}])
+            item = receipt['cpus']['0']['files']['thread_siblings_list']
+            self.assertEqual(item, {'path': str(root / 'cpu0/topology/thread_siblings_list'),
+                'text': '0,2\n', 'bytes': 4, 'sha256': hashlib.sha256(b'0,2\n').hexdigest()})
+            self.assertEqual(receipt['cpus']['0']['thread_siblings_list'], [0, 2])
+
+    def test_contiguous_cpu_numbers_do_not_assume_interleaving(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root, {0: (0, 0, '0-1\n'), 1: (0, 0, '0-1\n'),
+                2: (0, 1, '2-3\n'), 3: (0, 1, '2-3\n')})
+            receipt = ci.guest_cpu_topology([0, 1, 2, 3], root)
+            self.assertEqual(ci.require_guest_partition(receipt), ('0,1', '2,3'))
+
+    def test_partial_affinity_does_not_add_unavailable_siblings(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            receipt = ci.guest_cpu_topology([1, 2, 3], root)
+            self.assertEqual(ci.require_guest_partition(receipt), ('2', '1,3'))
+            self.assertNotIn('0', receipt['cpus'])
+            self.assertEqual(receipt['cpus']['2']['thread_siblings_list'], [0, 2])
+
+    def test_one_core_observation_is_retained_but_cannot_start_measurement(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            receipt = ci.guest_cpu_topology([0, 2], root)
+            self.assertEqual(len(receipt['groups']), 1)
+            self.assertEqual(receipt['server_cpus'], [])
+            self.assertEqual(len(receipt['cpus']), 2)
+            with self.assertRaisesRegex(ValueError, 'at least two observed guest'):
+                ci.require_guest_partition(receipt)
+
+    def test_package_and_core_pair_is_the_group_identity(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root, {4: (1, 0, '4\n'), 7: (0, 0, '7\n')})
+            receipt = ci.guest_cpu_topology([4, 7], root)
+            self.assertEqual(ci.require_guest_partition(receipt), ('7', '4'))
+
+    def test_sibling_map_disagreement_rejected(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            (root / 'cpu0/topology/thread_siblings_list').write_text('0-3\n')
+            with self.assertRaisesRegex(ValueError, 'siblings disagree'):
+                ci.guest_cpu_topology([0, 1, 2, 3], root)
+
+    def test_unknown_guest_core_id_rejected(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            (root / 'cpu0/topology/core_id').write_text('-1\n')
+            with self.assertRaisesRegex(ValueError, 'invalid guest topology identifier'):
+                ci.guest_cpu_topology([0, 1, 2, 3], root)
+
+    def test_invalid_affinity_is_not_silently_normalized(self):
+        for allowed in ([], [0, 0], [-1, 2], [True, 2]):
+            with self.subTest(allowed=allowed), self.assertRaises(ValueError):
+                ci.guest_cpu_topology(allowed, Path('/nonexistent-synthetic-sysfs'))
+
+    def test_malformed_or_duplicate_sibling_lists_rejected(self):
+        for text in ('', '0,,1', '1-0', '0,0', '0-2,2', '-1', '1048576', '0;1'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                ci.cpu_list(text)
+
+    def test_missing_topology_file_cannot_fall_back_to_logical_split(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); self.fixture(root)
+            (root / 'cpu0/topology/core_id').unlink()
+            with self.assertRaises(FileNotFoundError):
+                ci.guest_cpu_topology([0, 1, 2, 3], root)
+
+
 class ColdReadinessControls(unittest.TestCase):
     def test_readiness_issues_zero_public_commands_then_normal_shutdown(self):
         with tempfile.TemporaryDirectory() as name:

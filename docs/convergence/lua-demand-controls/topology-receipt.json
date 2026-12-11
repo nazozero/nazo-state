@@ -1,0 +1,34 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-m",
+    "unittest",
+    "test_lua_demand_runner.GuestTopologyControls"
+  ],
+  "elapsed_ns": 192442567,
+  "exit_code": 0,
+  "inherited_full_controls_commit": "51c6b921af9e615be577d39f049e383827a318f9",
+  "logs": {
+    "topology-controls.stderr.txt": {
+      "bytes": 109,
+      "sha256": "85bdb3d23316195a7aad16b696a688d839cd6f3a8ddf856daed46f675b993098"
+    },
+    "topology-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "rust_or_product_executed": false,
+  "schema": "pr158.lua-demand-topology-controls.v1",
+  "sources": {
+    "tools/redis_compat/lua_demand_ci.py": {
+      "bytes": 37183,
+      "sha256": "f1877dbc45ff4b23537ef3b9ad840f720f160e556654c52ca4a1095422b3e10d"
+    },
+    "tools/redis_compat/test_lua_demand_runner.py": {
+      "bytes": 21130,
+      "sha256": "f59562ab07d90c37a1a2f5c5c3c676c1e1c11975d7d438a157d4e8315846d5e2"
+    }
+  },
+  "synthetic_only": true
+}

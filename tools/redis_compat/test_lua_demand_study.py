@@ -5,6 +5,7 @@ phase/kind generator. They are examples of evidence shapes, not measurements.
 """
 from collections import Counter, defaultdict
 import copy
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -224,7 +225,8 @@ def synthetic_identity(source='parent'):
         return {'argv': argv, 'resolved_codegen': audit.rustc_options(argv), 'lto_scope': 'synthetic control'}
     actual = {name: codegen(False) for name in libs}
     actual['server'] = codegen(True)
-    driver = codegen(True)['argv']
+    driver = codegen(True)['argv'] + ['--extern', 'nazo_state=/runtime/nazo-state.rlib',
+                                      '--extern', 'nazo_state_server=/runtime/nazo-state-server.rlib']
     source_profile = {'debug': 1, 'lto': 'thin', 'codegen-units': 1}
     identity = {'commit': P[source + '_commit'], 'tree': P[source + '_tree'], 'features_requested': 'Cargo public defaults',
                 'native_release_profile': source_profile, 'profile_environment': {'CARGO_INCREMENTAL': '0'},
@@ -246,6 +248,23 @@ def synthetic_identity(source='parent'):
 
 
 class ProtocolControls(unittest.TestCase):
+    def test_current_frozen_protocol_and_actual_receipt_anchors_load(self):
+        self.assertEqual(audit.load_protocol(), P)
+
+    def test_unfrozen_independent_audit_is_rejected(self):
+        p = copy.deepcopy(P); p['required_correctness_gate']['audit_receipt_sha256'] = 'UNFROZEN_AUDIT'
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'unfrozen.json'; path.write_text(json.dumps(p))
+            with self.assertRaisesRegex(ValueError, 'independent private audit'):
+                audit.load_protocol(path)
+
+    def test_frozen_protocol_cannot_silently_relax_a_bound(self):
+        p = copy.deepcopy(P); p['cpu_isolation']['minimum_groups'] = 1
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'changed.json'; path.write_text(json.dumps(p))
+            with self.assertRaisesRegex(ValueError, 'frozen demand protocol differs'):
+                audit.load_protocol(path)
+
     def test_unfrozen_candidate_is_rejected(self):
         p = copy.deepcopy(P); p['candidate_commit'] = 'UNFROZEN_SHAS'
         with tempfile.TemporaryDirectory() as directory:
@@ -783,7 +802,8 @@ class FileControls(unittest.TestCase):
                                 ('partial.json', {'status': 'partial'})]:
                 (folder / name).write_text(json.dumps(value))
             (folder / 'runs.jsonl').write_text('')
-            envelope = {'started_ns': 0, 'deadline_ns': 10**15, 'private_gate_sha256': 'a' * 64}
+            envelope = {'started_ns': 0, 'deadline_ns': 10**15, 'private_gate_sha256': 'a' * 64,
+                        'private_audit_sha256': 'b' * 64, 'cpu_topology_sha256': 'c' * 64}
             with patch.object(audit, 'execution_envelope', return_value=envelope):
                 result = audit.audit(folder, P, io.StringIO())
             self.assertFalse(result['valid']); self.assertFalse(result['aa_gate']['ab_allowed'])
@@ -795,9 +815,10 @@ def private_receipt():
     gate = P['required_correctness_gate']
     codegen = {'flags': {'opt-level': '3', 'lto': 'thin', 'codegen-units': '1', 'debuginfo': '1'},
                'features': P['build']['expected_features']['nazo-state-server']}
-    normal = {'sha256': 'a' * 64, 'runtime_libraries': {'synthetic': {'sha256': 'c' * 64}}, 'actual_codegen': codegen}
-    negative = {**normal, 'sha256': 'b' * 64}
-    return {'source_sha': P['candidate_commit'], 'source_tree': P['candidate_tree'], 'status': 'complete',
+    normal = {'sha256': 'a' * 64, 'bytes': 12345, 'runtime_libraries': {'synthetic': {'sha256': 'c' * 64}}, 'actual_codegen': codegen}
+    negative = {**normal, 'sha256': 'b' * 64, 'bytes': 12443}
+    return {'schema': P['required_correctness_gate']['producer_schema'],
+            'source_sha': P['candidate_commit'], 'source_tree': P['candidate_tree'], 'status': 'complete',
             'positive_results': [{'exact': exact, 'passed': True} for exact in gate['positive_exacts']],
             'negative_result': {'expected_failure': True, 'marker': gate['negative_marker']},
             'source_inputs_match_after_normal_build': True, 'restored_inputs_match': True,
@@ -805,6 +826,46 @@ def private_receipt():
             'negative_source': {'path': gate['negative_source_path'],
                 'normal': {'bytes': 1000, 'sha256': 'd' * 64}, 'negative': {'bytes': 902, 'sha256': 'e' * 64}},
             'normal_binary': normal, 'negative_binary': negative}
+
+
+def independent_private_receipt(producer, fingerprint):
+    return {'schema': P['required_correctness_gate']['independent_audit_schema'], 'status': 'verified',
+            'findings': [], 'checks': 1, 'producer_receipt_sha256': fingerprint,
+            'evidence_inventory_sha256': '1' * 64, 'auditor_sha256': '2' * 64,
+            'metrics': {'candidate': P['candidate_commit'], 'tree': P['candidate_tree'],
+                'passed_exacts': list(P['required_correctness_gate']['positive_exacts']),
+                'builds': {name: {'sha256': producer[original]['sha256'], 'bytes': producer[original]['bytes'],
+                                 'actual_codegen': copy.deepcopy(producer[original]['actual_codegen']['flags'])}
+                          for name, original in (('normal', 'normal_binary'), ('without-stopped-check', 'negative_binary'))}}}
+
+
+def synthetic_topology(groups=None, allowed=None):
+    # Explicit group fixtures, with all known siblings retained even when the
+    # process is allowed only part of a guest core. No live host is queried.
+    if groups is None:
+        groups = [(0, cpu, [cpu]) for cpu in range(4)]
+    if allowed is None:
+        allowed = sorted(cpu for _, _, cpus in groups for cpu in cpus)
+    record = {'schema': P['cpu_isolation']['record_schema'], 'scope': P['cpu_isolation']['scope'],
+              'allowed_cpus': list(allowed), 'cpus': {}, 'groups': []}
+    for package, core, members in sorted(groups):
+        visible = sorted(set(members) & set(allowed))
+        if not visible:
+            continue
+        record['groups'].append({'package_id': package, 'core_id': core, 'cpus': visible})
+        for cpu in visible:
+            texts = {'physical_package_id': str(package), 'core_id': str(core),
+                     'thread_siblings_list': ','.join(map(str, members))}
+            files = {}
+            for name, text in texts.items():
+                raw = (text + '\n').encode('ascii')
+                files[name] = {'path': f'/sys/devices/system/cpu/cpu{cpu}/topology/{name}',
+                               'text': raw.decode('ascii'), 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+            record['cpus'][str(cpu)] = {'physical_package_id': package, 'core_id': core,
+                                      'thread_siblings_list': list(members), 'files': files}
+    record['server_cpus'] = [cpu for group in record['groups'][:-1] for cpu in group['cpus']]
+    record['driver_cpus'] = list(record['groups'][-1]['cpus'])
+    return record
 
 
 class PrivateReceiptControls(unittest.TestCase):
@@ -867,11 +928,16 @@ class EnvelopeControls(unittest.TestCase):
         raw = self.root / 'private-correctness-receipt.json'; raw.write_text(json.dumps(receipt))
         digest = audit.file_digest(raw)
         self.p['required_correctness_gate']['receipt_sha256'] = digest
+        independent = independent_private_receipt(receipt, digest)
+        audit_path = self.root / 'private-independent-audit.json'; audit_path.write_text(json.dumps(independent))
+        audit_digest = audit.file_digest(audit_path)
+        self.p['required_correctness_gate']['audit_receipt_sha256'] = audit_digest
         self.meta = {'started_ns': 200, 'comparison': 'AA', 'global_deadline_ns': 1 + 16200 * audit.NS}
         self.manifest = {'protocol': self.p, 'started_ns': 1, 'global_deadline_ns': self.meta['global_deadline_ns'],
                          'no_retry': True, 'native_profile_overrides': {}, 'affinity': [0, 1, 2, 3],
                          'server_cpus': '0,1,2', 'driver_cpus': '3',
                          'private_correctness_gate': {'sha256': digest, 'receipt': receipt},
+                         'private_correctness_audit': {'sha256': audit_digest, 'bytes': audit_path.stat().st_size, 'receipt': independent},
                          'source_proof': {'verified': True, 'production_base': {'verified': True, 'commit': P['production_base'],
                             'tree': P['production_base_tree']}, 'roles': {role: {'commit': P[role + '_commit'],
                             'tree': P[role + '_tree']} for role in ('parent', 'candidate')}}, 'commands': []}
@@ -881,6 +947,27 @@ class EnvelopeControls(unittest.TestCase):
                            'source-manifest-after'):
                 self.manifest['commands'].append({'name': role + '/' + suffix, 'exit_code': 0,
                                                   'started_ns': 50, 'finished_ns': 100})
+        builds = {role: synthetic_identity(role) for role in ('parent', 'candidate')}
+        common = self.root / 'common'; common.mkdir()
+        inventory = {}
+        for name in builds['parent']['common_driver_sources']:
+            path = common / name; path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('synthetic source control: ' + name)
+            inventory[name] = audit.file_digest(path)
+        for role, identity in builds.items():
+            identity['common_driver_sources'] = dict(inventory)
+            link = next(value for value in self.manifest['commands'] if value['name'] == role + '/link-driver')
+            link['command'] = copy.deepcopy(identity['driver_codegen'])
+            for stream in ('stdout', 'stderr'):
+                path = self.root / role / ('link-driver.' + stream); path.parent.mkdir(exist_ok=True)
+                path.write_text('synthetic completed linker log')
+                link[stream] = {'path': str(path), 'bytes': path.stat().st_size, 'sha256': audit.file_digest(path)}
+        self.manifest['builds'] = builds
+        self.manifest['common_files'] = inventory
+        self.manifest['source_proof']['common_oracle_sources'] = {'Cargo.lock': {'sha256': 'b' * 64}}
+        self.meta['identities'] = {'parent': copy.deepcopy(builds['parent']), 'peer': copy.deepcopy(builds['parent'])}
+        self.manifest['cpu_topology'] = synthetic_topology()
+        (self.root / 'cpu-topology.json').write_text(json.dumps(self.manifest['cpu_topology']))
 
     def check(self):
         (self.root / 'manifest.json').write_text(json.dumps(self.manifest))
@@ -933,6 +1020,7 @@ class EnvelopeControls(unittest.TestCase):
 
     def test_ab_needs_completed_all_family_aa_analysis(self):
         self.meta['comparison'] = 'AB'
+        self.meta['identities']['peer'] = copy.deepcopy(self.manifest['builds']['candidate'])
         self.manifest.update(demand_ab_started=True, aa_gate={'ab_allowed': True})
         self.manifest['commands'].append({'name': 'demand-aa-analysis', 'exit_code': 0, 'finished_ns': 201})
         with self.assertRaisesRegex(ValueError, 'before independent'):
@@ -1010,12 +1098,257 @@ class CommandControls(unittest.TestCase):
             (self.folder / name).write_text(json.dumps(value))
         (self.folder / 'runs.jsonl').write_text(json.dumps(self.row) + '\n')
         envelope = {'started_ns': 0, 'deadline_ns': 10**15, 'private_gate_sha256': 'a' * 64,
+                    'private_audit_sha256': 'b' * 64, 'cpu_topology_sha256': 'c' * 64,
                     'server_cpus': '0,1', 'driver_cpus': '2'}
         with patch.object(audit, 'execution_envelope', return_value=envelope):
             result = audit.audit(self.folder, P, io.StringIO())
         self.assertEqual(result['observed_rows'], 1)
         self.assertTrue(result['observations'][0]['valid'], result['errors'])
         self.assertFalse(result['valid']); self.assertFalse(result['aa_gate']['ab_allowed'])
+
+
+class BoundaryReviewControls(unittest.TestCase):
+    def envelope(self):
+        context = EnvelopeControls()
+        context.setUp()
+        self.addCleanup(context.doCleanups)
+        return context
+
+    def test_real_producer_binding_has_a_valid_shape(self):
+        context = self.envelope()
+        context.check()
+
+    def test_internally_consistent_aa_identity_cannot_drift_from_actual_build(self):
+        context = self.envelope()
+        for role in ('parent', 'peer'):
+            context.meta['identities'][role]['executables']['driver']['sha256'] = '0' * 64
+        audit.identities(context.meta, context.p)  # This old internal-only check passes.
+        with self.assertRaisesRegex(ValueError, 'actual producer build'):
+            context.check()
+
+    def test_driver_identity_must_match_original_executed_link_command(self):
+        context = self.envelope()
+        link = next(row for row in context.manifest['commands'] if row['name'] == 'parent/link-driver')
+        link['command'] = ['another', 'link', 'command']
+        with self.assertRaisesRegex(ValueError, 'executed link command'):
+            context.check()
+
+    def test_saved_driver_source_bytes_are_rehashed(self):
+        context = self.envelope()
+        (context.root / 'common/lua_path_bench/demand.rs').write_text('different source')
+        with self.assertRaisesRegex(ValueError, 'source bytes differ'):
+            context.check()
+
+    def test_cargo_lock_identity_is_bound_to_actual_source_proof(self):
+        context = self.envelope()
+        context.manifest['source_proof']['common_oracle_sources']['Cargo.lock']['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'Cargo lock differs'):
+            context.check()
+
+    def test_driver_cannot_link_another_arm_runtime_even_if_metadata_agrees(self):
+        context = self.envelope()
+        identity = context.manifest['builds']['parent']
+        i = identity['driver_codegen'].index('nazo_state=/runtime/nazo-state.rlib')
+        identity['driver_codegen'][i] = 'nazo_state=/other/runtime.rlib'
+        context.meta['identities'] = {'parent': copy.deepcopy(identity), 'peer': copy.deepcopy(identity)}
+        link = next(row for row in context.manifest['commands'] if row['name'] == 'parent/link-driver')
+        link['command'] = copy.deepcopy(identity['driver_codegen'])
+        with self.assertRaisesRegex(ValueError, 'linked another runtime'):
+            context.check()
+
+    def test_private_independent_original_bytes_are_required(self):
+        context = self.envelope()
+        path = context.root / 'private-independent-audit.json'; path.write_text(path.read_text() + ' ')
+        with self.assertRaisesRegex(ValueError, 'original bytes differ'):
+            context.check()
+
+    def test_independent_audit_must_bind_the_actual_producer_receipt(self):
+        context = self.envelope()
+        independent = copy.deepcopy(context.manifest['private_correctness_audit']['receipt'])
+        independent['producer_receipt_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'another producer receipt'):
+            audit.validate_private_audit(independent, context.manifest['private_correctness_gate']['receipt'],
+                context.manifest['private_correctness_gate']['sha256'], context.p)
+
+    def test_independent_audit_must_describe_the_same_test_elf(self):
+        context = self.envelope()
+        independent = copy.deepcopy(context.manifest['private_correctness_audit']['receipt'])
+        independent['metrics']['builds']['normal']['bytes'] += 1
+        with self.assertRaisesRegex(ValueError, 'another test ELF'):
+            audit.validate_private_audit(independent, context.manifest['private_correctness_gate']['receipt'],
+                context.manifest['private_correctness_gate']['sha256'], context.p)
+
+    def test_independent_codegen_is_the_actual_flat_flags_not_a_rewrapped_record(self):
+        context = self.envelope()
+        independent = copy.deepcopy(context.manifest['private_correctness_audit']['receipt'])
+        original = context.manifest['private_correctness_gate']['receipt']
+        audit.validate_private_audit(independent, original,
+            context.manifest['private_correctness_gate']['sha256'], context.p)
+        independent['metrics']['builds']['normal']['actual_codegen'] = copy.deepcopy(original['normal_binary']['actual_codegen'])
+        with self.assertRaisesRegex(ValueError, 'another test ELF'):
+            audit.validate_private_audit(independent, original,
+                context.manifest['private_correctness_gate']['sha256'], context.p)
+
+    def test_standalone_ab_cannot_be_accepted_or_audited(self):
+        with self.assertRaisesRegex(ValueError, 'same-invocation AA'):
+            audit.comparison([{'valid': True, 'comparison': 'AB'}])
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory); (folder / 'metadata.json').write_text('{"comparison":"AB"}')
+            with self.assertRaisesRegex(ValueError, 'standalone AB audit is forbidden'):
+                audit.audit(folder, P)
+            with self.assertRaisesRegex(ValueError, 'standalone AB'):
+                audit.input_order([folder])
+
+    def test_ab_requires_fresh_aa_gate_in_this_cli_invocation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for comparison in ('AA', 'AB'):
+                folder = root / comparison; folder.mkdir()
+                (folder / 'metadata.json').write_text(json.dumps({'comparison': comparison}))
+            out = root / 'comparison.json'
+            arguments = ['lua_demand_analyze.py', '--protocol', str(audit.PROTOCOL_PATH),
+                         '--input', str(root / 'AA'), '--input', str(root / 'AB'), '--output', str(out)]
+            fresh_failed_aa = {'valid': True, 'comparison': 'AA', 'aa_gate': {'ab_allowed': False}}
+            with patch('sys.argv', arguments), patch.object(audit, 'load_protocol', return_value=P), \
+                    patch.object(audit, '_audit_panel', return_value=fresh_failed_aa) as recompute:
+                self.assertEqual(audit.main(), 1)
+                self.assertEqual(recompute.call_count, 1)
+            self.assertFalse(json.loads(out.read_text())['valid'])
+
+    def test_cumulative_child_ledger_cannot_recount_an_earlier_cell(self):
+        previous = {'children_cpu_after': {'user_seconds': .2, 'system_seconds': .1}, 'parent_cpu_after_ns': 2000}
+        current = {'children_cpu_before': {'user_seconds': .2, 'system_seconds': .1}, 'parent_cpu_before_ns': 2001}
+        audit.ledger_continuity(previous, current)
+        current['children_cpu_before']['user_seconds'] = 0
+        with self.assertRaisesRegex(ValueError, 'duplicated or omitted'):
+            audit.ledger_continuity(previous, current)
+
+    def test_child_ledger_cannot_omit_between_cell_work(self):
+        previous = {'children_cpu_after': {'user_seconds': .2, 'system_seconds': .1}, 'parent_cpu_after_ns': 2000}
+        current = {'children_cpu_before': {'user_seconds': .3, 'system_seconds': .1}, 'parent_cpu_before_ns': 2001}
+        with self.assertRaisesRegex(ValueError, 'duplicated or omitted'):
+            audit.ledger_continuity(previous, current)
+
+    def test_new_panel_cpu_ledger_is_independent_not_cross_process(self):
+        fresh = {'children_cpu_before': {'user_seconds': 0, 'system_seconds': 0}, 'parent_cpu_before_ns': 1}
+        audit.ledger_continuity(None, fresh)
+        audit.ledger_continuity(None, fresh)
+
+    def test_collector_cpu_cannot_reverse_inside_a_panel(self):
+        previous = {'children_cpu_after': {'user_seconds': .2, 'system_seconds': .1}, 'parent_cpu_after_ns': 2000}
+        current = {'children_cpu_before': {'user_seconds': .2, 'system_seconds': .1}, 'parent_cpu_before_ns': 1000}
+        with self.assertRaisesRegex(ValueError, 'reset or reversed'):
+            audit.ledger_continuity(previous, current)
+
+
+class TopologyControls(unittest.TestCase):
+    def check(self, record, server=None, driver=None):
+        manifest = {'affinity': record['allowed_cpus'],
+                    'server_cpus': ','.join(map(str, record['server_cpus'])) if server is None else server,
+                    'driver_cpus': ','.join(map(str, record['driver_cpus'])) if driver is None else driver}
+        return audit.validate_cpu_topology(record, manifest, P)
+
+    @staticmethod
+    def raw(record, cpu, name, text):
+        raw = text.encode('ascii')
+        record['cpus'][str(cpu)]['files'][name].update(text=text, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+    def test_adjacent_smt_siblings_are_kept_in_one_role(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (0, 1, [2, 3])])
+        self.assertEqual([group['cpus'] for group in self.check(record)], [[0, 1], [2, 3]])
+
+    def test_interleaved_smt_siblings_are_kept_in_one_role(self):
+        record = synthetic_topology([(0, 0, [0, 2]), (0, 1, [1, 3])])
+        self.check(record)
+        self.assertEqual(record['server_cpus'], [0, 2]); self.assertEqual(record['driver_cpus'], [1, 3])
+
+    def test_server_cpu_order_follows_groups_not_global_numeric_sort(self):
+        record = synthetic_topology([(0, 0, [0, 2]), (1, 0, [1, 3]), (2, 0, [4, 5])])
+        self.check(record)
+        self.assertEqual(record['server_cpus'], [0, 2, 1, 3])
+        with self.assertRaisesRegex(ValueError, 'entire observed guest core'):
+            self.check(record, server='0,1,2,3')
+
+    def test_partial_affinity_preserves_unassigned_sibling_observation(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (0, 1, [2, 3])], allowed=[0, 2])
+        self.assertEqual([group['cpus'] for group in self.check(record)], [[0], [2]])
+        self.assertEqual(record['cpus']['0']['thread_siblings_list'], [0, 1])
+
+    def test_same_core_id_on_distinct_packages_is_not_one_group(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (1, 0, [2, 3])])
+        self.assertEqual(len(self.check(record)), 2)
+
+    def test_one_guest_group_cannot_supply_two_isolated_roles(self):
+        record = synthetic_topology([(0, 0, [0, 1, 2, 3])])
+        with self.assertRaisesRegex(ValueError, 'at least two observed'):
+            self.check(record)
+
+    def test_old_disjoint_logical_split_still_shares_a_guest_core(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (0, 1, [2, 3])])
+        self.assertFalse(set([0, 1, 2]) & set([3]))
+        with self.assertRaisesRegex(ValueError, 'entire observed guest core'):
+            self.check(record, server='0,1,2', driver='3')
+
+    def test_raw_topology_bytes_are_rehashed(self):
+        record = synthetic_topology(); record['cpus']['0']['files']['core_id']['text'] = '1\n'
+        with self.assertRaisesRegex(ValueError, 'original bytes/fingerprint'):
+            self.check(record)
+
+    def test_parsed_identifier_cannot_disagree_with_raw_sysfs(self):
+        record = synthetic_topology(); record['cpus']['0']['core_id'] = 99
+        with self.assertRaisesRegex(ValueError, 'identifier differs from original'):
+            self.check(record)
+
+    def test_unknown_raw_identifier_is_not_inferred(self):
+        record = synthetic_topology(); self.raw(record, 0, 'physical_package_id', '-1\n')
+        with self.assertRaisesRegex(ValueError, 'unknown or invalid'):
+            self.check(record)
+
+    def test_allowed_siblings_must_agree_with_observed_package_core(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (0, 1, [2, 3])])
+        record['cpus']['0']['thread_siblings_list'] = [0, 2]
+        self.raw(record, 0, 'thread_siblings_list', '0,2\n')
+        with self.assertRaisesRegex(ValueError, 'siblings disagree'):
+            self.check(record)
+
+    def test_raw_range_notation_is_reconstructed(self):
+        record = synthetic_topology([(0, 0, [0, 1]), (0, 1, [2, 3])])
+        self.raw(record, 0, 'thread_siblings_list', '0-1\n')
+        self.check(record)
+
+    def test_corrupt_range_does_not_trigger_unbounded_expansion(self):
+        record = synthetic_topology(); self.raw(record, 0, 'thread_siblings_list', '0-99999999999999\n')
+        with self.assertRaisesRegex(ValueError, 'bounded declared inventory'):
+            self.check(record)
+
+    def test_duplicate_or_missing_allowed_cpu_is_rejected(self):
+        for mutation in ('duplicate', 'missing'):
+            record = synthetic_topology()
+            if mutation == 'duplicate':
+                record['allowed_cpus'].append(3)
+            else:
+                del record['cpus']['3']
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'affinity'):
+                self.check(record)
+
+    def test_original_topology_file_cannot_drift_from_manifest(self):
+        context = EnvelopeControls(); context.setUp(); self.addCleanup(context.doCleanups)
+        path = context.root / 'cpu-topology.json'
+        record = json.loads(path.read_text()); record['scope'] = 'invented host exclusivity'
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, 'retained guest topology differs'):
+            context.check()
+
+    def test_panel_comparison_binds_both_private_receipts_and_topology(self):
+        aa = {'valid': True, 'comparison': 'AA', 'aa_gate': {'ab_allowed': True}, 'finished_ns': 1,
+              'started_ns': 0, 'binary_sha256': {'parent': {}}, 'global_deadline_ns': 100,
+              'private_gate_sha256': 'a' * 64, 'private_audit_sha256': 'b' * 64, 'cpu_topology_sha256': 'c' * 64}
+        ab = {**aa, 'comparison': 'AB', 'started_ns': 2}
+        self.assertTrue(audit.comparison([aa, ab]))
+        for field in ('private_audit_sha256', 'cpu_topology_sha256'):
+            other = {**ab, field: 'd' * 64}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'same experiment/gate'):
+                audit.comparison([aa, other])
 
 
 if __name__ == '__main__':

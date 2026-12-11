@@ -57,6 +57,27 @@
     "lua_runtime": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
     "tcp": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage"
   },
+  "cpu_isolation": {
+    "affinity": "exact unique coverage of the effective preflight affinity; no CPU added or omitted",
+    "comparison_scope": "same retained topology and whole-group partition across AA/AB; no inference about host exclusivity or the cause of prior order effects",
+    "driver_partition": "the last entire observed package/core group",
+    "group_key": [
+      "physical_package_id",
+      "core_id"
+    ],
+    "group_order": "ascending package/core tuple; CPU members ascending within each group",
+    "minimum_groups": 2,
+    "raw_file_evidence": "original ASCII text, bytes, SHA256 and path per allowed CPU; parsed records must agree",
+    "raw_files": [
+      "physical_package_id",
+      "core_id",
+      "thread_siblings_list"
+    ],
+    "record_schema": "pr158.lua-demand-cpu-topology.v1",
+    "scope": "Linux guest sysfs only; no host physical exclusivity claim",
+    "server_partition": "all entire observed groups except the last, flattened in group order",
+    "siblings": "original thread_siblings_list intersect allowed affinity equals the observed package/core group"
+  },
   "families": {
     "activation": {
       "arrival_duration_ns": 6000000000,
@@ -146,6 +167,7 @@
     "AA_order_strata_required": true,
     "AA_peer": "parent",
     "AB_peer": "candidate",
+    "AB_requires_same_invocation_AA_reaudit": true,
     "blocks": 6,
     "bootstrap": false,
     "cells_per_panel": 1728,
@@ -198,6 +220,7 @@
   ],
   "report_contract": {
     "all_successful_cell_arrivals_retained": true,
+    "artifact_binding": "Panel identity equals its actual manifest.builds role; original link-driver command, Cargo.lock source proof, saved common driver bytes and artifact fingerprints are bound. ELF body rehash remains a separate artifact audit.",
     "cold_initial_memory": "Primary cold driver lifecycle.memory_before=null with initial_snapshot_deferred_until_business_ack; primary cold TCP ready smaps/status=null with deferred_until_business_ack. Reopen/steady/activation still use normal observations.",
     "cold_memory": "Only cold open/first/business_first have null memory_before/after plus memory_observation=deferred_until_business_ack. cold_after_memory={observed_ns,memory} is observed after the final business ACK and before verify; never relabel it as a constructor boundary.",
     "cpu_fields": [
@@ -209,6 +232,7 @@
       "server_ns",
       "total_ns"
     ],
+    "cpu_panel_ledger": "Within one panel collector, next children_cpu_before equals previous children_cpu_after for user/system; runner CPU is monotone. AA and AB are independent collector processes, so no cross-panel CPU continuity is asserted.",
     "driver_whole_field": "lifecycle",
     "embedded_server": null,
     "first_request_fields": [
@@ -280,6 +304,10 @@
   },
   "report_schema": "pr158.lua-demand-bench.v1",
   "required_correctness_gate": {
+    "audit_receipt_sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+    "independent_audit_checks": 857,
+    "independent_audit_run": 48836224319,
+    "independent_audit_schema": "pr158.independent-on-demand-resource-audit.v1",
     "must_pass_before_performance_workflow": true,
     "negative_exact": "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
     "negative_marker": "D_LUA_STOPPED_COLD_START_FENCE: a stopped runtime accepted its first dispatch",
@@ -300,8 +328,9 @@
       "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
       "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
     ],
+    "producer_schema": "pr158.on-demand-resource-correctness.v1",
     "raw_receipt_schema": "status complete; eleven unique passed exacts, expected negative failure, restored input flags; no top-level passed wrapper",
-    "receipt_sha256": "UNFROZEN_GATE",
+    "receipt_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
     "source_commit": "c75287c813c0bd89055128c993192cf76de910c5"
   },
   "row_schema": "pr158.lua-demand-row.v1",
@@ -326,5 +355,5 @@
     "nonce_rule": "Decimal 1..business_lua_commands; replies are [source_id, bulk nonce, integer counter].",
     "ordinary_value": "0123456789abcdef0123456789abcdef"
   },
-  "status": "awaiting_correctness"
+  "status": "frozen"
 }

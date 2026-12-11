@@ -4,7 +4,9 @@
 
 生产共同基准为 `f7ca67585c30881278bb97f2153fb146707bac0a`，tree `08034138594034b3429e3634ae51eeb338bf970a`；候选为 `c75287c813c0bd89055128c993192cf76de910c5`，tree `51d8cd635cafd775f97609b33b158a21bdb2473c`。原生产基线是 `7b434a55b2d6718453ed5857234efed7c9eda8cb`。比较固定这两个生产树，共用研究驱动；研究工具提交和生产提交分别记账。
 
-**当前入口仍封闭。** 私有正确性门的实际原始收据 SHA256 尚为 `UNFROZEN_GATE`，协议状态为 `awaiting_correctness`，分析器 canonical 协议指纹尚未冻结。单有候选 SHA 不能放行实验。实际门通过后，由会话 D/A 保存原始收据、冻结其字节指纹、将状态改为 `frozen` 并锁定分析器协议指纹；这一步之后不更改样本数、阈值或执行次序。原始 gate 文件逐字保存在产物中，分析器核其 hash、来源 SHA/tree、原 `status=complete`、11 个指定 exact 全部通过、唯一预期反事实失败和四项输入恢复旗。原收据没有顶层 `passed`，不另包装为假想原件。
+**协议已在私有门及其独立产物审计实际通过后冻结，尚无本研究性能结果。** 私有原始收据 34,600 字节，SHA256 `feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba`；独立原始收据 8,620 字节，SHA256 `1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f`。独立运行 `48836224319` 完成 857 项检查、零 findings，包括 567 个源输入的原生 Git 核对和两个测试 ELF 本体重哈希；rlib 本体未保留的限制仍在原收据内，不将其元数据冒充本体重哈希。协议状态为 `frozen`，分析器锁定 canonical 协议指纹。冻结不代表性能通过；两个性能臂仍须各自完成共同公开语义门与实际构建身份核验。
+
+原始 gate 文件逐字保存在产物中，分析器核其 hash、来源 SHA/tree、原 `status=complete`、11 个指定 exact 全部通过、唯一预期反事实失败和四项输入恢复旗。原收据没有顶层 `passed`，不另包装为假想原件。独立审计也保存原字节，检查 `verified`、空 findings、实际 checks、candidate/tree、11 exact，以及 normal/negative 两个 ELF 的 SHA/bytes/实际 codegen。实际独审的 codegen 是平铺 flags，逐项对照 producer 的 `actual_codegen.flags`；完整 features 仍由 producer 验证。其 producer_receipt_sha256 必须绑定同一个原生产收据，evidence inventory 和 auditor source 指纹保留，不将普通文件 hash 冒充签名。原先对独审 codegen 包装形状的首次拒收日志保留；依据真实原件修正结构匹配，没有放宽任何编译参数或来源要求。
 
 曾发布的 `e97b5a09177f3f16ac79c3224478cb348a143eb2` 在独立最小语言 probe 中暴露 E0499 捕获借用问题，c752 追加最小捕获修正。这里不把语言 probe 冒充产品 CI 日志；原 CI 与失败证据保留。修订发生在本研究产生性能数据之前。
 
@@ -66,6 +68,10 @@ pulse 一个粗阶段包含 spawn、启动、三个窗口、所有 ACK drain 和
 
 ## CPU、内存、持久化及 AA 门
 
+CPU 隔离按 Linux guest 实际 sysfs 的 `(physical_package_id, core_id)` 整组划分：以二元组升序排列，最后一整组给 driver，其余所有整组给 server，组内 CPU 升序。至少观察到两组，否则在产品构建前拒绝。每个 allowed CPU 的 package/core/siblings 三份原始 ASCII、路径、字节数和 SHA256 均保留；分析器根据原文重建分组、核 `siblings∩allowed`、检查完整唯一覆盖，并核角色不共享观察到的核心。server 的列表按组顺序展开，不误要求跨组数字排序。部分 affinity 可以只包含某核心的一部分 siblings，但未允许的 CPU 不擅自加入。AA/AB 必须保留同一 topology 原件。
+
+这些证据只说明 guest 观察到的拓扑与本研究角色划分，不证明宿主物理独占。旧 completion 使用的 server `0,1,2` / driver `3` 在其观察到的 `[0,1]` / `[2,3]` 两组上共享核心；这是新协议事前收紧隔离的具体动机，不把它宣称为旧顺序效应的原因，也不改写旧研究结果。新比较始终限于本次记录的 CPU 组及 partition，样本数、窗口和 AA 阈值保持原定值。
+
 | 组 | 主 AA 指标 | 成对 median 容差 |
 | --- | --- | --- |
 | Cold | first-use、完整 cell wall、完整子进程族 CPU | 各 ±10% |
@@ -74,7 +80,7 @@ pulse 一个粗阶段包含 spawn、启动、三个窗口、所有 ACK drain 和
 | Activation | 三个窗口各自 schedule→ACK P99 | 各 ±15% |
 | Activation | 完整子进程族 CPU / 实际 pulse ACK | ±5% |
 
-Activation CPU 分母为 EVAL 的 30,002 或 Function 的 30,003 个真实 workload ACK；其分子完整包含启动、prepare、verify、关闭及必要重开的子进程 CPU，明确是摊销账，不能把它说成 2 秒窗口或单个 Lua 请求 CPU。同时保留 pulse 内独立 PID CPU/ACK 作诊断。outer `RUSAGE_CHILDREN` 已包含等待回收的 driver/server/reopen，不能再与 inner CPU 相加；Python runner CPU 单独披露。
+Activation CPU 分母为 EVAL 的 30,002 或 Function 的 30,003 个真实 workload ACK；其分子完整包含启动、prepare、verify、关闭及必要重开的子进程 CPU，明确是摊销账，不能把它说成 2 秒窗口或单个 Lua 请求 CPU。同时保留 pulse 内独立 PID CPU/ACK 作诊断。outer `RUSAGE_CHILDREN` 已包含等待回收的 driver/server/reopen，不能再与 inner CPU 相加；Python runner CPU 单独披露。同一个 panel collector 在格间只做 Python 文件/哈希/审计工作，不创建或回收子进程，因此下一格的 children-before 必须等于前一格的 children-after（user/system 分别检查），避免累计账被反复从零开始而重复摊销，或漏掉格间活动；collector CPU 必须单调。AA 与 AB 是两个独立 Python collector，这项连续性检查不会跨面板硬拼。
 
 原始 CPU 前后计数、PID、wall 起止、RSS/PSS/threads、样本向量占用都保留。内存是整个进程的观测，不减去测量工具或库的估算开销，不执行 GC/trim。浮点 rusage 秒转 ns 是单位换算，不承诺实际纳秒精度；仅有固定 1 ms 的“outer 未漏掉 inner CPU”舍入校验余量，不能用于调整收益。
 
@@ -86,7 +92,7 @@ Write/Sync 正常关闭后重开同一原生存储，再核 counter、普通值�
 
 完整工作流 `d-demand-performance.yml` 的 job 300 分钟；全局软预算 270 分钟，每格 180 秒。编译与公共/私有门先完成，测量不与它们重叠。独占重型锁、不同 driver/server CPU 集和逐格新存储保证研究内部资源隔离；保留主机计数和 AA 自检，不声称完全控制共享 runner 的其他任务。
 
-每个 cell 的 driver.stdout 单独存放，runs.jsonl 只存相对路径、bytes/SHA256、角色和 outer 生命周期。分析器逐格读取、对原文件和 command.json 核 hash、实际参数、命令起止，再复算时序、计数、终态和全部频数；不在内存积累整张 arrival 原表。完整派生窗口频数流式写入分析结果旁的 `*.windows-N.jsonl`，主报告只留摘要、频数指纹及全部成对比值。
+每个 cell 的 driver.stdout 单独存放，runs.jsonl 只存相对路径、bytes/SHA256、角色和 outer 生命周期。分析器先将每个 panel role 的完整 identity 绑定到协调器 manifest.builds 的实际 parent/candidate，再核原 link-driver 命令、core/server 的直接 extern 输入、Cargo.lock 源证明、common source 库存及已保存的 driver 源字节。它逐格读取、对原文件和 command.json 核 hash、实际参数、命令起止，再复算时序、计数、终态和全部频数；不在内存积累整张 arrival 原表。完整派生窗口频数流式写入分析结果旁的 `*.windows-N.jsonl`，主报告只留摘要、频数指纹及全部成对比值。
 
 成功完整格才保证全部 30,000 个 arrival 原始行。普通错误会尽量输出已验证的 arrival/Lua 前缀；panic、SIGKILL 或进程级失败可能只保留周期性计数，不能声称失败格原始表完整。任何 partial、超时、遗漏、重复、错序、坏 hash、未经验证回复或终态差异都使整格拒收，保留失败材料，不用于性能、不重测选择有利数据。该研究不评价故障性能。
 
@@ -100,7 +106,7 @@ python3 tools/redis_compat/lua_demand_analyze.py \
   --output /path/to/audit/demand-comparison.json
 ```
 
-单独 AA 也可审计；只有其全部门通过才能放行 AB。双面板复核 AA/AB 时序、同一 parent ELF、同一私有收据和全局预算。AA 主门同时要求总配对中位数与两个先后顺序分组中位数全部合格。该 measurement auditor 核实际构建/门的身份收据，但不声称重新 hash ELF 本体；实际 ELF/rlib 均上传，由独立源码/字节审计闭合。
+单独 AA 可作为 preflight；独立 AB 单输入明确拒绝。凡验收 AB，都必须在同一次调用中输入 AA、AB 并重新审计原 AA；不接受旧摘要或 manifest 旗标替代这次重算。只有本次 AA 的全部门通过才继续审计 AB。单面板输出只保存一份摘要，避免同时在顶层及 panels[0] 重复序列化。双面板复核 AA/AB 时序、同一 parent ELF、两份相互绑定的私有收据、同一 guest topology 原件和全局预算。AA 主门同时要求总配对中位数与两个先后顺序分组中位数全部合格。该 measurement auditor 核实际构建/门的身份收据，但不声称重新 hash ELF 本体；实际 ELF/rlib 均上传，由独立源码/字节审计闭合。
 
 轻量反证控制：
 
@@ -109,3 +115,10 @@ python3 -m unittest discover -s tools/redis_compat -p test_lua_demand_study.py -
 ```
 
 控制覆盖每种合法 case shape，以及 coordinated omission、日程重置、延迟与直方图不符、LOAD 漏计、spill 隐藏、低样本尾部冒进、CPU 双计/漏计、冷链观测混用、原始终态/函数源码篡改、normal reopen/强制关闭混淆、错误公共 exact、旧编译配置、保留路径误判、文件越界和 hash 漂移。控制通过仅证明这些审计规则的行为，不是产品性能成果。
+
+
+## 事前审查的具体闭合
+
+在任何按需性能数据产生之前，又审查了三个原审计器缺口：panel 内部自洽的二进制声明未必与协调器的实际构建身份相同；AB 单输入未能证明同次完整 AA 重算；逐格 child CPU 差额未约束同一 collector 的累计账连续。三项均已收紧，并增加只针对新边界的反证。正常 producer 的字段和执行顺序经独立源码读审确认，不为通过审计而改写计量范围或成本分母。
+
+计时方面，phase/whole/raw CPU 时钟需单调且相互包含，TCP first-use 始于实际服务端 spawn；首 Function 的终点是 FCALL ACK；pulse 的原始计划、逐条实际 send/ACK、完整 drain 和固定 index 窗口均交叉核验。低样本 Lua 事件/overlap 不给 P99，Cold 不给 P99。partial、坏 hash、缺失原始表或终态错误始终拒收，不能用完成标志覆盖。这些结论是工具边界审查，不是尚未执行的产品性能验收。

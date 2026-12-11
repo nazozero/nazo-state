@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+  File "/workspace/scratch/62d50354bee5/demand-study/tools/redis_compat/lua_demand_ci.py", line 273, in private_audit
+    require(all(audited[key] == wanted[key] for key in ('sha256', 'bytes', 'actual_codegen')),
+  File "/workspace/scratch/62d50354bee5/demand-study/tools/redis_compat/lua_demand_ci.py", line 59, in require
+    raise ValueError(message)
+ValueError: independent audit and original measured private ELF differ

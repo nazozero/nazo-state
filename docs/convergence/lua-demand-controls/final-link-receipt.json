@@ -1,0 +1,39 @@
+{
+  "command": [
+    "python3",
+    "tools/redis_compat/test_lua_demand_runner.py",
+    "IndependentAuditControls",
+    "BudgetAndEvidenceControls.test_private_receipt_identity_and_hash"
+  ],
+  "elapsed_ns": 176557996,
+  "exit_code": 0,
+  "inherited_full_controls_commit": "51c6b921af9e615be577d39f049e383827a318f9",
+  "logs": {
+    "docs/convergence/lua-demand-controls/final-link-controls.stderr.txt": {
+      "bytes": 109,
+      "sha256": "8c4b1532288f3c2237a75b4778a19116380135ed2658033225c3d1a1a8446867"
+    },
+    "docs/convergence/lua-demand-controls/final-link-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "previous_fixture_failure_retained": "final-link-first-receipt.json",
+  "product_or_rust_executed": false,
+  "scope": "ten targeted synthetic controls for original private producer and independent audit binding; prior 24 runner and 99 analyzer suites retained without redundant rerun",
+  "source_files": {
+    ".github/workflows/d-demand-performance.yml": {
+      "bytes": 3457,
+      "sha256": "245aa6591e67dd0bfdf2a6221b2292835299c3990185a29ebba0e85a8ede35cb"
+    },
+    "tools/redis_compat/lua_demand_ci.py": {
+      "bytes": 33698,
+      "sha256": "875e9b6d987e74e2c6896afae2d0ed14dd5f55db47b42d85c61e15c229ff51eb"
+    },
+    "tools/redis_compat/test_lua_demand_runner.py": {
+      "bytes": 16290,
+      "sha256": "ebbed119a5e920c6db0ef3240e5a4db43a5292864fd3e5bf1074b825ea80ae0d"
+    }
+  },
+  "tests": 10
+}

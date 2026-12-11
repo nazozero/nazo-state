@@ -20,7 +20,7 @@ from lua_evalsha_gate import response
 PROTOCOL_PATH = Path(__file__).with_name('demand_protocol.json')
 # Set to the canonical frozen protocol only after its required private gate has
 # really passed. A source SHA alone is insufficient to release an experiment.
-PROTOCOL_SHA256 = 'UNFROZEN_PROTOCOL'
+PROTOCOL_SHA256 = '36d61da03bdc14f3827687b8d34282173dbc319417ca6b4a49e282bf813a8cfd'
 FAMILIES = ('cold', 'steady', 'activation')
 CASE_FIELDS = ('family', 'path', 'mode', 'workload')
 PLAN_FIELDS = ('cell', 'comparison', *CASE_FIELDS, 'block', 'rep', 'pair_index', 'order', 'role')
@@ -82,6 +82,7 @@ def load_protocol(path=PROTOCOL_PATH):
                 'frozen source SHA required: ' + key)
     gate = p['required_correctness_gate']
     sha(gate.get('receipt_sha256'), 'frozen private correctness receipt SHA256')
+    sha(gate.get('audit_receipt_sha256'), 'frozen independent private audit SHA256')
     require(gate['source_commit'] == p['candidate_commit'], 'private correctness gate has another source')
     require(p.get('status') == 'frozen', 'demand protocol is not frozen')
     require(canonical_sha(p) == PROTOCOL_SHA256, 'frozen demand protocol differs')
@@ -1008,7 +1009,8 @@ def server_command(server, row, identity, cpus):
 
 def validate_private_receipt(receipt, p):
     expected = p['required_correctness_gate']
-    require(receipt['source_sha'] == p['candidate_commit'] and receipt['source_tree'] == p['candidate_tree']
+    require(receipt['schema'] == expected['producer_schema']
+            and receipt['source_sha'] == p['candidate_commit'] and receipt['source_tree'] == p['candidate_tree']
             and receipt['status'] == 'complete', 'private correctness receipt does not accept exact candidate')
     positives = receipt['positive_results']
     require(len(positives) == expected['positive_exact_count'] == 11
@@ -1032,11 +1034,176 @@ def validate_private_receipt(receipt, p):
             and normal['runtime_libraries'] == negative['runtime_libraries'],
             'private normal/negative ELF or unchanged runtime identity differs')
     for binary in (normal, negative):
+        integer(binary['bytes'], 'private test ELF bytes', 1)
         codegen = binary['actual_codegen']
         require(all(codegen['flags'].get(key) == value for key, value in
                     {'opt-level': '3', 'lto': 'thin', 'codegen-units': '1', 'debuginfo': '1'}.items())
                 and sorted(codegen['features']) == sorted(p['build']['expected_features']['nazo-state-server']),
                 'private actual native profile/features differ')
+
+
+def validate_private_audit(value, producer, producer_sha, p):
+    expected = p['required_correctness_gate']
+    require(value['schema'] == expected['independent_audit_schema']
+            and value['status'] == 'verified' and value['findings'] == [],
+            'independent private artifact audit did not verify its original inputs')
+    integer(value['checks'], 'independent private audit checks', 1)
+    require(value['producer_receipt_sha256'] == producer_sha == expected['receipt_sha256'],
+            'independent private audit is bound to another producer receipt')
+    sha(value['evidence_inventory_sha256'], 'private evidence inventory SHA256')
+    sha(value['auditor_sha256'], 'independent auditor source SHA256')
+    metrics = value['metrics']
+    require(metrics['candidate'] == p['candidate_commit'] and metrics['tree'] == p['candidate_tree'],
+            'independent private audit has another source tree')
+    exacts = metrics['passed_exacts']
+    require(len(exacts) == len(set(exacts)) == 11 and sorted(exacts) == sorted(expected['positive_exacts']),
+            'independent private audit omitted a required exact')
+    for name, original in (('normal', 'normal_binary'), ('without-stopped-check', 'negative_binary')):
+        observed = metrics['builds'][name]
+        wanted = producer[original]
+        require(all(observed[field] == wanted[field] for field in ('sha256', 'bytes'))
+                and observed['actual_codegen'] == wanted['actual_codegen']['flags'],
+                'independent private audit describes another test ELF')
+
+
+def validate_cpu_topology(record, manifest, p):
+    """Reconstruct the retained guest observation without querying this host.
+
+    Logical CPU disjointness is insufficient when two roles share an observed
+    package/core group. The original sysfs bytes, not parsed declarations alone,
+    define the prospective whole-group partition.
+    """
+    policy = p['cpu_isolation']
+    require(record['schema'] == policy['record_schema'] and record['scope'] == policy['scope'],
+            'guest CPU topology schema/scope differs')
+    allowed = manifest['affinity']
+    require(isinstance(allowed, list) and bool(allowed)
+            and all(type(cpu) is int and cpu >= 0 for cpu in allowed)
+            and allowed == sorted(set(allowed)), 'allowed CPU affinity is not canonical and unique')
+    require(isinstance(record['allowed_cpus'], list)
+            and all(type(cpu) is int for cpu in record['allowed_cpus'])
+            and record['allowed_cpus'] == allowed and set(record['cpus']) == {str(cpu) for cpu in allowed},
+            'guest CPU topology does not cover exactly the allowed affinity')
+    group_map, siblings = {}, {}
+    names = ('physical_package_id', 'core_id', 'thread_siblings_list')
+    for cpu in allowed:
+        item = record['cpus'][str(cpu)]
+        require(set(item['files']) == set(names), 'guest topology raw file inventory differs')
+        texts = {}
+        for name in names:
+            original = item['files'][name]
+            require(isinstance(original['text'], str), 'guest topology original text is not a string')
+            raw = original['text'].encode('ascii')
+            require(0 < len(raw) <= 4096 and len(raw) == integer(original['bytes'], 'guest topology bytes', 1)
+                    and hashlib.sha256(raw).hexdigest() == sha(original['sha256']),
+                    'guest topology original bytes/fingerprint differ')
+            require(isinstance(original['path'], str)
+                    and original['path'].endswith(f'/cpu{cpu}/topology/{name}'),
+                    'guest topology original file refers to another CPU')
+            texts[name] = original['text'].strip()
+        ids = []
+        for name in names[:2]:
+            require(re.fullmatch(r'0|[1-9][0-9]*', texts[name]) is not None,
+                    'unknown or invalid guest topology identifier')
+            value = int(texts[name])
+            require(integer(item[name], 'parsed guest topology identifier') == value,
+                    'parsed guest topology identifier differs from original bytes')
+            ids.append(value)
+        declared = item['thread_siblings_list']
+        require(isinstance(declared, list) and bool(declared)
+                and all(type(value) is int and value >= 0 for value in declared)
+                and declared == sorted(set(declared)), 'parsed guest siblings are not canonical and unique')
+        require(re.fullmatch(r'[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*', texts[names[2]]) is not None,
+                'invalid original guest CPU sibling list')
+        parsed = []
+        for part in texts[names[2]].split(','):
+            bounds = part.split('-')
+            first, last = int(bounds[0]), int(bounds[-1])
+            require(first <= last and len(parsed) + last - first + 1 <= len(declared),
+                    'guest sibling range does not match its bounded declared inventory')
+            parsed.extend(range(first, last + 1))
+        require(len(parsed) == len(set(parsed)) and sorted(parsed) == declared and cpu in declared,
+                'parsed guest siblings differ from original bytes or omit this CPU')
+        siblings[cpu] = set(declared)
+        group_map.setdefault(tuple(ids), []).append(cpu)
+    groups = [{'package_id': package, 'core_id': core, 'cpus': members}
+              for (package, core), members in sorted(group_map.items())]
+    require(record['groups'] == groups, 'guest topology groups differ from original package/core bytes')
+    for group in record['groups']:
+        integer(group['package_id'], 'observed guest package')
+        integer(group['core_id'], 'observed guest core')
+        require(all(type(cpu) is int for cpu in group['cpus']), 'guest group contains a noninteger CPU')
+    require(len(groups) >= policy['minimum_groups'] == 2,
+            'at least two observed guest package/core groups are required')
+    for group in groups:
+        require(all(siblings[cpu] & set(allowed) == set(group['cpus']) for cpu in group['cpus']),
+                'allowed guest siblings disagree with original package/core groups')
+    expected = {'server': [cpu for group in groups[:-1] for cpu in group['cpus']],
+                'driver': list(groups[-1]['cpus'])}
+    for role, cpus in expected.items():
+        declared = record[role + '_cpus']
+        require(isinstance(declared, list) and all(type(cpu) is int for cpu in declared)
+                and declared == cpus and manifest[role + '_cpus'] == ','.join(map(str, cpus)),
+                'CPU role partition must preserve entire observed guest core groups: ' + role)
+    require(set(expected['server']).isdisjoint(expected['driver'])
+            and set(expected['server'] + expected['driver']) == set(allowed),
+            'guest core partition omitted or duplicated allowed CPUs')
+    return groups
+
+
+def validate_build_binding(folder, meta, manifest, names):
+    """Bind panel declarations to completed producer commands and saved inputs.
+
+    This is receipt/source validation. It does not substitute metadata for a
+    separate rehash of uploaded measured ELF and runtime-library bodies.
+    """
+    require(set(manifest['builds']) == {'parent', 'candidate'}, 'completed build identity inventory differs')
+    seen = set()
+    for role, identity in meta['identities'].items():
+        source = 'parent' if role == 'parent' or meta['comparison'] == 'AA' else 'candidate'
+        require(identity == manifest['builds'][source], 'panel identity differs from actual producer build: ' + role)
+        if source in seen:
+            continue
+        seen.add(source)
+        link = names[source + '/link-driver']
+        require(link['command'] == identity['driver_codegen'], 'driver identity differs from executed link command')
+        externs = {}
+        argv = identity['driver_codegen']
+        for index, value in enumerate(argv):
+            if value == '--extern':
+                require(index + 1 < len(argv) and '=' in argv[index + 1], 'invalid actual driver extern')
+                name, path = argv[index + 1].split('=', 1)
+                require(name not in externs, 'duplicated actual driver extern')
+                externs[name] = path
+        for package in ('nazo-state', 'nazo-state-server'):
+            require(externs.get(package.replace('-', '_')) == identity['runtime_libraries'][package]['path'],
+                    'common driver linked another runtime input: ' + package)
+        lock = manifest['source_proof']['common_oracle_sources']['Cargo.lock']
+        require(identity['cargo_lock_sha256'] == lock['sha256'], 'runtime Cargo lock differs from frozen source proof')
+        for name, fingerprint in identity['common_driver_sources'].items():
+            require(manifest['common_files'].get(name) == fingerprint, 'driver source differs from common input inventory')
+            path = (folder.parent / 'common' / name).resolve()
+            require(path.is_relative_to((folder.parent / 'common').resolve()) and path.is_file()
+                    and file_digest(path) == fingerprint, 'saved common driver source bytes differ')
+        for stream in ('stdout', 'stderr'):
+            item = link[stream]
+            path = folder.parent / (source + '/link-driver.' + stream)
+            require(path.is_file() and path.stat().st_size == integer(item['bytes'], 'link command log bytes')
+                    and file_digest(path) == sha(item['sha256'], 'link command log SHA256'),
+                    'actual driver link command log differs')
+
+
+def ledger_continuity(previous, current):
+    """RUSAGE_CHILDREN is cumulative inside one collector, not across panels."""
+    if previous is None:
+        return
+    for field in ('user_seconds', 'system_seconds'):
+        before = finite(current['children_cpu_before'][field], 'next child-family CPU before')
+        after = finite(previous['children_cpu_after'][field], 'previous child-family CPU after')
+        require(before == after, 'child-family ledger duplicated or omitted work between cells: ' + field)
+    require(integer(current['parent_cpu_before_ns'], 'next collector CPU before')
+            >= integer(previous['parent_cpu_after_ns'], 'previous collector CPU after'),
+            'collector CPU clock reset or reversed inside one panel')
 
 
 def execution_envelope(folder, meta, p):
@@ -1056,12 +1223,25 @@ def execution_envelope(folder, meta, p):
         require(len(cores) == len(set(cores)) and set(cores) <= allowed, 'reserved CPUs duplicate/escape affinity')
         reserved[role] = set(cores)
     require(not (reserved['server'] & reserved['driver']), 'server and driver CPU sets overlap')
+    topology_path = folder.parent / 'cpu-topology.json'
+    topology = read_json(topology_path)
+    require(topology == manifest['cpu_topology'], 'retained guest topology differs from coordinator inventory')
+    validate_cpu_topology(topology, manifest, p)
     gate = manifest['private_correctness_gate']
     require(gate['sha256'] == p['required_correctness_gate']['receipt_sha256'], 'private correctness receipt changed')
     receipt = read_json(folder.parent / 'private-correctness-receipt.json')
     require(file_digest(folder.parent / 'private-correctness-receipt.json') == gate['sha256']
             and receipt == gate['receipt'], 'private correctness receipt does not accept exact original bytes')
     validate_private_receipt(receipt, p)
+    independent = manifest['private_correctness_audit']
+    require(independent['sha256'] == p['required_correctness_gate']['audit_receipt_sha256'],
+            'independent private audit receipt fingerprint changed')
+    independent_path = folder.parent / 'private-independent-audit.json'
+    audit_receipt = read_json(independent_path)
+    require(file_digest(independent_path) == sha(independent['sha256'])
+            and independent_path.stat().st_size == integer(independent['bytes'], 'independent audit bytes', 1)
+            and audit_receipt == independent['receipt'], 'independent private audit original bytes differ')
+    validate_private_audit(audit_receipt, receipt, gate['sha256'], p)
     proof = manifest['source_proof']
     require(proof['verified'] is True, 'source/profile proof absent')
     production = proof['production_base']
@@ -1082,6 +1262,7 @@ def execution_envelope(folder, meta, p):
             require(command.get('exit_code') == 0 and 'error' not in command
                     and integer(command['finished_ns'], 'prerequisite finish') <= meta['started_ns'],
                     'build/common oracle overlapped or followed measurements')
+    validate_build_binding(folder, meta, manifest, names)
     if meta['comparison'] == 'AB':
         require(manifest['demand_ab_started'] is True and manifest['aa_gate']['ab_allowed'] is True,
                 'AB was released without all AA gates')
@@ -1089,10 +1270,11 @@ def execution_envelope(folder, meta, p):
         require(names['demand-aa-analysis'].get('exit_code') == 0 and finished <= meta['started_ns'],
                 'AB started before independent all-family AA analysis')
     return {'started_ns': start, 'deadline_ns': deadline, 'private_gate_sha256': gate['sha256'],
+            'private_audit_sha256': independent['sha256'], 'cpu_topology_sha256': file_digest(topology_path),
             'server_cpus': manifest['server_cpus'], 'driver_cpus': manifest['driver_cpus']}
 
 
-def audit(folder, p, derived_output=None):
+def _audit_panel(folder, p, derived_output=None):
     folder = Path(folder)
     meta = read_json(folder / 'metadata.json')
     require(meta['schema'] == p['panel_schema'] and meta['protocol'] == p
@@ -1109,6 +1291,7 @@ def audit(folder, p, derived_output=None):
         errors.append('partial receipt retained; panel cannot be accepted or resumed')
     rows, values, observations = [], [], []
     previous_end = started
+    previous_ledger = None
     source = folder / 'runs.jsonl'
     if source.exists():
         with source.open() as stream:
@@ -1138,6 +1321,8 @@ def audit(folder, p, derived_output=None):
                             require(row['server']['command'][-2] == row['reopen']['server']['command'][-2],
                                     'TCP reopen used another native storage directory')
                     value = validate_result(row, report, p, reopened)
+                    ledger_continuity(previous_ledger, row['cell_lifecycle'])
+                    previous_ledger = row['cell_lifecycle']
                     previous_end = row['cell_lifecycle']['end_ns']
                     if value['pulse'] is not None:
                         if derived_output is not None:
@@ -1175,6 +1360,8 @@ def audit(folder, p, derived_output=None):
             'valid': valid, 'errors': errors, 'expected_rows': len(expected), 'observed_rows': len(observations),
             'started_ns': started, 'finished_ns': finished, 'global_deadline_ns': envelope['deadline_ns'],
             'private_gate_sha256': envelope['private_gate_sha256'],
+            'private_audit_sha256': envelope['private_audit_sha256'],
+            'cpu_topology_sha256': envelope['cpu_topology_sha256'],
             'binary_sha256': {role: {name: item['sha256'] for name, item in identity['executables'].items()}
                               for role, identity in meta['identities'].items()},
             'cases': summaries, 'observations': observations,
@@ -1189,15 +1376,33 @@ def audit(folder, p, derived_output=None):
                         'decision_scope': 'No automatic Pareto adoption claim; fixed offered rate is not a throughput improvement'}}
 
 
+def audit(folder, p, derived_output=None):
+    """Standalone preflight audits AA only. AB requires the two-input CLI."""
+    meta = read_json(Path(folder) / 'metadata.json')
+    require(meta['comparison'] == 'AA', 'standalone AB audit is forbidden; re-audit AA and AB in the same invocation')
+    return _audit_panel(folder, p, derived_output)
+
+
+def input_order(folders):
+    comparisons = [read_json(Path(folder) / 'metadata.json')['comparison'] for folder in folders]
+    require(comparisons in (['AA'], ['AA', 'AB']),
+            'inputs must be AA only or AA then AB; standalone AB cannot prove its prospective gate')
+    return comparisons
+
+
 def comparison(panels):
     require(len(panels) in (1, 2) and all(panel['valid'] for panel in panels), 'one or more panels incomplete/invalid')
+    if len(panels) == 1:
+        require(panels[0]['comparison'] == 'AA', 'standalone AB acceptance requires same-invocation AA re-audit')
     if len(panels) == 2:
         require([panel['comparison'] for panel in panels] == ['AA', 'AB'], 'panels must be AA then AB')
         require(panels[0]['aa_gate']['ab_allowed'] is True, 'AB exists despite failed AA')
         require(panels[0]['finished_ns'] <= panels[1]['started_ns'], 'AB began before all AA observations completed')
         require(panels[0]['binary_sha256']['parent'] == panels[1]['binary_sha256']['parent'], 'parent ELF changed between panels')
         require(panels[0]['global_deadline_ns'] == panels[1]['global_deadline_ns']
-                and panels[0]['private_gate_sha256'] == panels[1]['private_gate_sha256'],
+                and panels[0]['private_gate_sha256'] == panels[1]['private_gate_sha256']
+                and panels[0]['private_audit_sha256'] == panels[1]['private_audit_sha256']
+                and panels[0]['cpu_topology_sha256'] == panels[1]['cpu_topology_sha256'],
                 'panels do not share the same experiment/gate')
     return True
 
@@ -1212,16 +1417,21 @@ def main():
     output = {'valid': False, 'errors': [], 'panels': []}
     try:
         protocol = load_protocol(args.protocol)
+        input_order(args.input)
         for index, folder in enumerate(args.input):
             derived = args.output.with_name(args.output.stem + f'.windows-{index}.jsonl')
+            if index == 1:
+                prior = output['panels'][0]
+                require(prior['valid'] and prior['aa_gate']['ab_allowed'],
+                        'AB audit blocked: the same-invocation AA re-audit did not pass all prospective gates')
             with derived.open('w') as stream:
-                result = audit(folder, protocol, stream)
+                result = _audit_panel(folder, protocol, stream)
             result['derived_windows'] = {'path': str(derived), 'bytes': derived.stat().st_size,
                                          'sha256': file_digest(derived)}
             output['panels'].append(result)
         comparison(output['panels'])
         if len(output['panels']) == 1:
-            output.update(output['panels'][0])
+            output = output['panels'][0]
         output['valid'] = True
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         output['valid'] = False

@@ -1,0 +1,201 @@
+{
+  "artifact_provenance_sha256": "d0ae1b2d58ef5101c60acc605e7392d9063d36004e72c26af82351c03a8e579f",
+  "audit_runner": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48836224319",
+    "GITHUB_SHA": "ae76b6e73cf28248b086f572e0ce979097645d37",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "audited_utc": "2026-12-11T17:28:22.635517+00:00",
+  "auditor_sha256": "d717d6687385ac9654b2b8f07c1b7e75d223fd7441231f15fa1bfc1b38009d6d",
+  "checks": 857,
+  "evidence_inventory_sha256": "679c7b29269b19df7c6f796df6d66e34450b93c9d200bd24774f7dfceec14f9a",
+  "findings": [],
+  "metrics": {
+    "actual_compiler_errors": {
+      "normal": [],
+      "without-stopped-check": []
+    },
+    "actual_negative_commands": 1,
+    "actual_observations": {
+      "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch": {
+        "busy_released": true,
+        "config_accepted": true,
+        "failure_reply_verified": true,
+        "lua_reply_verified": true,
+        "lua_views_entered": 1,
+        "lua_views_exited": 1,
+        "permit_returned": true,
+        "save_target_remained_directory": true,
+        "shutdown_stopped": false,
+        "shutdown_views_entered": 1,
+        "shutdown_views_exited": 1,
+        "socket_eof": true,
+        "source_dropped": 1,
+        "spawn_attempts": 1,
+        "temporary_file_removed": true,
+        "waiters_released": true
+      },
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker": {
+        "actual_step_claimed": true,
+        "busy_released": true,
+        "closed_record_before_dispatch": true,
+        "completion_empty": true,
+        "dispatch_rejected": true,
+        "lua_views_entered": 0,
+        "lua_views_exited": 0,
+        "permit_returned": true,
+        "sender_uninitialized": true,
+        "shutdown_stopped_before_dispatch": true,
+        "shutdown_views_entered": 1,
+        "shutdown_views_exited": 1,
+        "socket_eof": true,
+        "source_dropped": 1,
+        "spawn_attempts": 0,
+        "waiters_released": true
+      }
+    },
+    "actual_positive_commands": 11,
+    "artifact_provenance": {
+      "archive_bytes": 121956212,
+      "archive_members": 67,
+      "archive_sha256": "bf18f0e8935b0bfa19b1223f16fc963e04b2e1848bbccfea9c5464bf914c2515",
+      "artifact_id": 16548156600,
+      "artifact_name": "on-demand-resource-correctness-48827854234-1",
+      "audit_run": {
+        "GITHUB_RUN_ATTEMPT": "1",
+        "GITHUB_RUN_ID": "48836224319",
+        "GITHUB_SHA": "ae76b6e73cf28248b086f572e0ce979097645d37",
+        "RUNNER_ARCH": "X64",
+        "RUNNER_OS": "Linux"
+      },
+      "expanded_bytes": 678778496,
+      "fetcher_sha256": "06bcf3fc6ab39e533c9516ebf017654c6245f2841ef81e15275545a7f2702533",
+      "finished_utc": "2026-12-11T17:28:21.371223+00:00",
+      "head_branch": "research/pr158-session-d-on-demand-candidate-20261211",
+      "head_sha": "c75287c813c0bd89055128c993192cf76de910c5",
+      "repository": "nazozero/nazo-state",
+      "run_id": 48827854234,
+      "schema": "pr158.independent-evidence-download.v1",
+      "source-artifact.json_sha256": "bf532fd3fcaa3caa5f55256d1fc35b23f6c001356adc31fae6a33e9f7b9b123a",
+      "source-run.json_sha256": "c373d0606839ee4017b4454c26d6612149e780ec3bb4bc6673c598aeba19ab84",
+      "started_utc": "2026-12-11T17:28:16.023174+00:00",
+      "status": "verified"
+    },
+    "audit_source": {
+      "bytes": 29811,
+      "commit": "ae76b6e73cf28248b086f572e0ce979097645d37",
+      "path": "tools/redis_compat/independent_evidence_audit/on_demand.py",
+      "tree": "0140be37bdca891c32513349f0ce8cde052daecb"
+    },
+    "builds": {
+      "normal": {
+        "actual_codegen": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-a61fab954068e5b7",
+          "lto": "thin",
+          "metadata": "73d182a041358e29",
+          "opt-level": "3"
+        },
+        "bytes": 335483608,
+        "invocation_path": "/home/runner/work/_temp/on-demand-resource-evidence/normal.elf",
+        "raw_JSON_messages": 1183,
+        "runtime_codegen": {
+          "lua_stdlib": {
+            "codegen-units": "1",
+            "debuginfo": "1",
+            "extra-filename": "-c786e3b2f2a00be0",
+            "linker-plugin-lto": "",
+            "metadata": "45a5ce1d05bb6392",
+            "opt-level": "3"
+          },
+          "nazo_lua_libraries": {
+            "codegen-units": "1",
+            "debuginfo": "1",
+            "extra-filename": "-6527bb41ba9237f8",
+            "linker-plugin-lto": "",
+            "metadata": "e95534a133f221d7",
+            "opt-level": "3"
+          },
+          "nazo_state": {
+            "codegen-units": "1",
+            "debuginfo": "1",
+            "extra-filename": "-5e55abcc4dafa712",
+            "linker-plugin-lto": "",
+            "metadata": "49ece30d5ce2cd1f",
+            "opt-level": "3"
+          },
+          "omnilua": {
+            "codegen-units": "1",
+            "debuginfo": "1",
+            "extra-filename": "-0c1a57ce64b6771f",
+            "linker-plugin-lto": "",
+            "metadata": "5fbe913fca10c7da",
+            "opt-level": "3"
+          }
+        },
+        "sha256": "41978beee6bfbf510007a7b4cee6872be1f97ae2d2d4cc0acb517f21753304cd",
+        "verbose_build_script_lines": 182
+      },
+      "without-stopped-check": {
+        "actual_codegen": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-a61fab954068e5b7",
+          "lto": "thin",
+          "metadata": "73d182a041358e29",
+          "opt-level": "3"
+        },
+        "bytes": 335482848,
+        "invocation_path": "/home/runner/work/_temp/on-demand-resource-evidence/without-stopped-check.elf",
+        "raw_JSON_messages": 1183,
+        "runtime_codegen": {},
+        "sha256": "8d41054b034e2cc948bee057c6366c45d4c6755560ee3172bb39a6b084efc51a",
+        "verbose_build_script_lines": 0
+      }
+    },
+    "candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+    "common_parent": "f7ca67585c30881278bb97f2153fb146707bac0a",
+    "native_Git_verified_inputs": 567,
+    "negative_panic": [
+      [
+        "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+        "crates/nazo-state-server/src/script/work/resource_tests.rs",
+        "416",
+        "5"
+      ]
+    ],
+    "negative_source": {
+      "negative_sha256": "d0adcf815c646f2a05d09a1f457eb4bd2f4bd3b1180d1ba7840a53891ae80cd1",
+      "normal_sha256": "e53d618b6878bbefe717f98744461702951ddeeb782a445862ea07019d891014",
+      "path": "crates/nazo-state-server/src/shutdown.rs",
+      "removed_bytes": 98
+    },
+    "passed_exacts": [
+      "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+      "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+      "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+      "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+      "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+      "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
+    ],
+    "producer_error": null,
+    "producer_status": "complete",
+    "recorded_source_inputs": 567,
+    "rlib_limit": "Raw rlibs are not in this artifact. Their producer SHA values are recorded, while Cargo fresh reuse/path/features/profile are independently verified; rlib bytes are not independently rehashed.",
+    "tree": "51d8cd635cafd775f97609b33b158a21bdb2473c",
+    "verified_evidence_files": 64
+  },
+  "producer_receipt_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+  "schema": "pr158.independent-on-demand-resource-audit.v1",
+  "scope": "Independent parsing and source/ELF hashing only; no ELF execution, product build, or imported producer validator.",
+  "started_utc": "2026-12-11T17:28:21.435744+00:00",
+  "status": "verified"
+}

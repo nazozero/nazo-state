@@ -1,0 +1,77 @@
+{
+  "details": [
+    {
+      "audit_codegen": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      },
+      "build": "normal",
+      "bytes_equal": true,
+      "hash_equal": true,
+      "producer_codegen": {
+        "features": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "flags": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-a61fab954068e5b7",
+          "lto": "thin",
+          "metadata": "73d182a041358e29",
+          "opt-level": "3"
+        }
+      }
+    },
+    {
+      "audit_codegen": {
+        "codegen-units": "1",
+        "debuginfo": "1",
+        "extra-filename": "-a61fab954068e5b7",
+        "lto": "thin",
+        "metadata": "73d182a041358e29",
+        "opt-level": "3"
+      },
+      "build": "without-stopped-check",
+      "bytes_equal": true,
+      "hash_equal": true,
+      "producer_codegen": {
+        "features": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "flags": {
+          "codegen-units": "1",
+          "debuginfo": "1",
+          "extra-filename": "-a61fab954068e5b7",
+          "lto": "thin",
+          "metadata": "73d182a041358e29",
+          "opt-level": "3"
+        }
+      }
+    }
+  ],
+  "failure": "exact actual_codegen object equality rejected original distinct producer/auditor representations",
+  "schema": "pr158.private-proof-schema-readback.v1",
+  "status": "rejected-before-measurement"
+}

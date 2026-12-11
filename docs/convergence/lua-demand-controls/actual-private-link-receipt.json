@@ -1,0 +1,14 @@
+{
+  "actual_codegen_comparison": "independent flattened actual_codegen equals original producer actual_codegen.flags; full feature set remains checked from original producer",
+  "audit_checks": 857,
+  "audit_findings": [],
+  "candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "candidate_tree": "51d8cd635cafd775f97609b33b158a21bdb2473c",
+  "independent_audit_sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+  "no_product_execution": true,
+  "producer_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+  "readback_ns": 8847524203028,
+  "schema": "pr158.lua-demand-private-proof-binding.v1",
+  "source_sha256": "354db16ce7425343f465d52e60c87607d4a7a4d2d2658be6ad618083ffe16a3d",
+  "status": "verified"
+}

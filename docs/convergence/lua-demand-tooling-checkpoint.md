@@ -18,9 +18,21 @@ the on-demand resource leaf, including the shared STOPPED/start fence and its
 borrow-capture correction. It contains neither the separate cache candidate nor
 the prior completion-count candidate. Results from those studies do not transfer.
 
-Actual private correctness receipt identity is still a mandatory execution gate.
-Until its original receipt hash is frozen, `load_protocol` and the CI entry point
-must refuse execution. The preliminary `e97…` candidate had a real compilation
+Actual private correctness and independent original-artifact audit receipt
+identities are both mandatory execution gates. The candidate's dedicated run
+`48827854234` completed successfully. Independent audit run `48836224319`
+verified 857 checks with no findings, 567 source inputs, all eleven positive
+exacts, the 98-byte negative, and both actual ELF hashes. Its original producer
+receipt is SHA256 `feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba`;
+its original independent receipt is SHA256
+`1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f`.
+Both files were copied directly and their hashes/bytes rechecked before the
+study's preflight accepted them. The complete protocol is now frozen with
+canonical SHA256 `36d61da03bdc14f3827687b8d34282173dbc319417ca6b4a49e282bf813a8cfd`.
+`load_protocol` and the CI entry point reject any other protocol or receipt
+identity; freezing the prerequisites does not substitute for the study's
+optimized common-oracle and all-case AA gates.
+The preliminary `e97…` candidate had a real compilation
 failure and is not the measured candidate. No product compile or benchmark was
 run locally for this checkpoint.
 
@@ -43,6 +55,17 @@ case, original archive identity and independent audit hash are retained in
 recomputed alternating-block contrast from root's raw-order review. Raw first-use
 samples support paired median/min/max, not a first-event P99 claim.
 
+Before any product is launched, the runner reads each allowed CPU's guest sysfs
+package ID, core ID and sibling list. The original text, byte count and SHA256
+are retained alongside the parsed mapping. The last complete observed
+`(package, core)` group belongs to the TCP driver; every other group belongs to
+the server (and to the Embedded driver/runtime). Allowed siblings never cross
+roles, even when CPU numbers are interleaved or the affinity excludes some
+siblings. Fewer than two groups produces a retained preflight failure. This is
+isolation in the guest's observed topology, not evidence of exclusive physical
+host cores. The old completion/cache partitions and results remain unchanged;
+the old completion order effect is not attributed to SMT as a proven cause.
+
 Cold constructor→business-ACK chains use only monotonic/process-clock boundary
 reads. They do not read `/proc` or format observation JSON before that ACK.
 FUNCTION LOAD and first FCALL are both inside the first-use chain. Cold lifecycle
@@ -63,8 +86,10 @@ The complete-cell ledger includes construction, preparation, sample buffers,
 histograms, serialization, normal close and durable reopen. The private prerequisite uses the original
 `pr158.on-demand-resource-correctness.v1` receipt: complete status, eleven
 positive exacts, the 98-byte negative, restored inputs and native codegen; no
-synthetic top-level pass flag is inserted. Its waited-child CPU
-total and inner process/phase CPU are alternate ledgers and are not added. The
+synthetic top-level pass flag is inserted. The independent audit must name the
+same producer receipt, exact source/tree, eleven tests and both test ELF
+hashes/codegen. Both original receipt files are retained without repackaging.
+The study's waited-child CPU total and inner process/phase CPU are alternate ledgers and are not added. The
 controller's CPU is reported separately. Embedded memory includes driver samples;
 it cannot be interpreted as isolated product allocation. TCP server and driver
 memory are separate. No forced GC or allocator trim is used.
@@ -97,8 +122,38 @@ The runner passed 24 synthetic controls. These counts are complementary control
 suites, not measured product observations. Full source-manifest checking belongs to the complete
 Actions checkout; this sparse working tree updates only declared changed entries.
 
-Next: await and independently audit the actual `c752…` private correctness
-artifact; freeze its original receipt hash and the protocol canonical identity;
-then hand the exact closed tool tree to session D/root for publication. No demand
-measurement may precede that gate. Session A remains responsible for
-any final product integration.
+After checkpoint `51c6b921af9e615be577d39f049e383827a318f9`, ten targeted
+private-audit/producer controls and ten targeted topology controls passed. The
+first audit-control fixture attempt failed because its expected and observed
+test-name arrays shared one Python list; that raw failure and the corrected
+receipt are retained, alongside the successful follow-up. These additions do
+not silently refresh the older full-suite source hashes. The analyzer also
+requires panel identity to equal the completed build identity and rejects
+standalone AB acceptance: final AB validation must reconstruct the original AA
+and AB in the same invocation. Cumulative waited-child CPU must be continuous
+between cells in one collector, so prior cells cannot be charged again.
+
+The first actual private-proof readback rejected an overly strict comparison
+of two differently shaped codegen objects: the independent original contains
+the flags directly, while the producer original wraps identical flags alongside
+its feature list. The raw rejection and a compact schema comparison are
+retained. The corrected binder compares all flags to the producer's `flags`
+member and keeps the separate full-feature gate. Neither original receipt was
+rewritten, and no product or measurement ran during this correction.
+
+After the final protocol/source freeze, one complete light-control pass accepted
+all 134 analyzer tests and all 43 runner tests. All 210 recorded control input
+source hashes remained equal before and after that pass. The original two
+receipts passed both independent validator implementations, and native Git
+source proof confirmed the exact production base, both common test trees and
+the 39-path candidate scope. The raw logs and source receipt are retained under
+`lua-demand-controls/final-freeze-*`; the direct final gate/source readback is
+`lua-demand-controls/final-frozen-preflight.json`. These are preflight tool
+checks, not product tests or performance samples.
+
+Next: hand the exact closed tool tree to session D/root for publication. The
+isolated runner must compile the actual native profile, execute both common
+public exact tests on each arm, complete every AA case and every order-stratum
+gate, and only then begin AB. Keep all failures and partial reports without a
+retry or relaxed threshold. Session A remains responsible for any final product
+integration.

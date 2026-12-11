@@ -1,0 +1,38 @@
+{
+  "command": [
+    "python3",
+    "tools/redis_compat/test_lua_demand_runner.py",
+    "IndependentAuditControls",
+    "BudgetAndEvidenceControls.test_private_receipt_identity_and_hash"
+  ],
+  "exit_code": 1,
+  "inherited_full_controls_commit": "51c6b921af9e615be577d39f049e383827a318f9",
+  "logs": {
+    "docs/convergence/lua-demand-controls/final-link-first-controls.stderr.txt": {
+      "bytes": 894,
+      "sha256": "96e8078243d511b057b6ed6d8fb97d77a15fe1502c1ebfafbca2777bc4201993"
+    },
+    "docs/convergence/lua-demand-controls/final-link-first-controls.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "product_or_rust_executed": false,
+  "receipt_correction": "Initial wrapper hardcoded rc=0; raw unittest output showed rc=1. This corrected receipt records the actual failure.",
+  "scope": "First targeted synthetic run failed one missing-exact control because the fixture aliased its expected list to the mutated audit list; no product execution. Original raw output retained.",
+  "source_files": {
+    ".github/workflows/d-demand-performance.yml": {
+      "bytes": 3457,
+      "sha256": "245aa6591e67dd0bfdf2a6221b2292835299c3990185a29ebba0e85a8ede35cb"
+    },
+    "tools/redis_compat/lua_demand_ci.py": {
+      "bytes": 33614,
+      "sha256": "fb5857235d9ab6bc0b4f2ee4df6d870cb9a4d6a051110147ee282b48ce96fd9d"
+    },
+    "tools/redis_compat/test_lua_demand_runner.py": {
+      "bytes": 16258,
+      "sha256": "0df5944cf4aa5d2cc0d97f7f2e852bfa6fc59901584de0413c11158a71a069be"
+    }
+  },
+  "tests": 10
+}

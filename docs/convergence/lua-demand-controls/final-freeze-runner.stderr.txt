@@ -1,0 +1,48 @@
+test_bounded_file_reference_hash (test_lua_demand_runner.BudgetAndEvidenceControls.test_bounded_file_reference_hash) ... ok
+test_cleanup_grace_is_explicit_not_extra_measurement_time (test_lua_demand_runner.BudgetAndEvidenceControls.test_cleanup_grace_is_explicit_not_extra_measurement_time) ... ok
+test_expired_budget_cannot_be_reset (test_lua_demand_runner.BudgetAndEvidenceControls.test_expired_budget_cannot_be_reset) ... ok
+test_global_deadline_caps_requested_timeout (test_lua_demand_runner.BudgetAndEvidenceControls.test_global_deadline_caps_requested_timeout) ... ok
+test_private_gate_requires_frozen_original_receipt (test_lua_demand_runner.BudgetAndEvidenceControls.test_private_gate_requires_frozen_original_receipt) ... ok
+test_private_receipt_identity_and_hash (test_lua_demand_runner.BudgetAndEvidenceControls.test_private_receipt_identity_and_hash) ... ok
+test_reference_cannot_escape_root (test_lua_demand_runner.BudgetAndEvidenceControls.test_reference_cannot_escape_root) ... ok
+test_reference_symlink_cannot_escape_root (test_lua_demand_runner.BudgetAndEvidenceControls.test_reference_symlink_cannot_escape_root) ... ok
+test_cold_readiness_defers_proc_observation_until_after_business_ack (test_lua_demand_runner.ColdReadinessControls.test_cold_readiness_defers_proc_observation_until_after_business_ack) ... ok
+test_readiness_failure_retains_partial_and_kills_owned_process (test_lua_demand_runner.ColdReadinessControls.test_readiness_failure_retains_partial_and_kills_owned_process) ... ok
+test_readiness_issues_zero_public_commands_then_normal_shutdown (test_lua_demand_runner.ColdReadinessControls.test_readiness_issues_zero_public_commands_then_normal_shutdown) ... ok
+test_contiguous_cpu_numbers_do_not_assume_interleaving (test_lua_demand_runner.GuestTopologyControls.test_contiguous_cpu_numbers_do_not_assume_interleaving) ... ok
+test_interleaved_two_cores_keep_both_driver_siblings (test_lua_demand_runner.GuestTopologyControls.test_interleaved_two_cores_keep_both_driver_siblings) ... ok
+test_invalid_affinity_is_not_silently_normalized (test_lua_demand_runner.GuestTopologyControls.test_invalid_affinity_is_not_silently_normalized) ... ok
+test_malformed_or_duplicate_sibling_lists_rejected (test_lua_demand_runner.GuestTopologyControls.test_malformed_or_duplicate_sibling_lists_rejected) ... ok
+test_missing_topology_file_cannot_fall_back_to_logical_split (test_lua_demand_runner.GuestTopologyControls.test_missing_topology_file_cannot_fall_back_to_logical_split) ... ok
+test_one_core_observation_is_retained_but_cannot_start_measurement (test_lua_demand_runner.GuestTopologyControls.test_one_core_observation_is_retained_but_cannot_start_measurement) ... ok
+test_package_and_core_pair_is_the_group_identity (test_lua_demand_runner.GuestTopologyControls.test_package_and_core_pair_is_the_group_identity) ... ok
+test_partial_affinity_does_not_add_unavailable_siblings (test_lua_demand_runner.GuestTopologyControls.test_partial_affinity_does_not_add_unavailable_siblings) ... ok
+test_sibling_map_disagreement_rejected (test_lua_demand_runner.GuestTopologyControls.test_sibling_map_disagreement_rejected) ... ok
+test_unknown_guest_core_id_rejected (test_lua_demand_runner.GuestTopologyControls.test_unknown_guest_core_id_rejected) ... ok
+test_another_producer_rejected (test_lua_demand_runner.IndependentAuditControls.test_another_producer_rejected) ... ok
+test_another_source_rejected (test_lua_demand_runner.IndependentAuditControls.test_another_source_rejected) ... ok
+test_changed_codegen_rejected (test_lua_demand_runner.IndependentAuditControls.test_changed_codegen_rejected) ... ok
+test_changed_negative_elf_rejected (test_lua_demand_runner.IndependentAuditControls.test_changed_negative_elf_rejected) ... ok
+test_independent_failure_rejected (test_lua_demand_runner.IndependentAuditControls.test_independent_failure_rejected) ... ok
+test_missing_exact_rejected (test_lua_demand_runner.IndependentAuditControls.test_missing_exact_rejected) ... ok
+test_nonempty_findings_rejected (test_lua_demand_runner.IndependentAuditControls.test_nonempty_findings_rejected) ... ok
+test_original_independent_receipt_binds_source_producer_and_both_elfs (test_lua_demand_runner.IndependentAuditControls.test_original_independent_receipt_binds_source_producer_and_both_elfs) ... ok
+test_unfrozen_independent_receipt_rejected (test_lua_demand_runner.IndependentAuditControls.test_unfrozen_independent_receipt_rejected) ... ok
+test_ambiguous_actual_invocation (test_lua_demand_runner.NativeProfileControls.test_ambiguous_actual_invocation) ... ok
+test_deferred_lto_bitcode_library (test_lua_demand_runner.NativeProfileControls.test_deferred_lto_bitcode_library) ... ok
+test_final_native_profile (test_lua_demand_runner.NativeProfileControls.test_final_native_profile) ... ok
+test_final_test_native_profile (test_lua_demand_runner.NativeProfileControls.test_final_test_native_profile) ... ok
+test_legacy_codegen_units_rejected (test_lua_demand_runner.NativeProfileControls.test_legacy_codegen_units_rejected) ... ok
+test_legacy_debug_rejected (test_lua_demand_runner.NativeProfileControls.test_legacy_debug_rejected) ... ok
+test_library_disabled_bitcode (test_lua_demand_runner.NativeProfileControls.test_library_disabled_bitcode) ... ok
+test_library_plugin_lto (test_lua_demand_runner.NativeProfileControls.test_library_plugin_lto) ... ok
+test_lto_off_rejected (test_lua_demand_runner.NativeProfileControls.test_lto_off_rejected) ... ok
+test_missing_lto_rejected_for_final_link (test_lua_demand_runner.NativeProfileControls.test_missing_lto_rejected_for_final_link) ... ok
+test_no_matching_invocation (test_lua_demand_runner.NativeProfileControls.test_no_matching_invocation) ... ok
+test_optimization_rejected (test_lua_demand_runner.NativeProfileControls.test_optimization_rejected) ... ok
+test_wrong_library_suffix (test_lua_demand_runner.NativeProfileControls.test_wrong_library_suffix) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 0.015s
+
+OK

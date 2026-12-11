@@ -38,9 +38,10 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, 'tools/redis_compat')
           from lua_demand_analyze import load_protocol
-          from lua_demand_ci import private_gate
+          from lua_demand_ci import private_gate, private_audit
           p = load_protocol('tools/redis_compat/demand_protocol.json')
-          private_gate(Path('docs/convergence/lua-demand-controls/private-correctness.json'), p)
+          producer = private_gate(Path('docs/convergence/lua-demand-controls/private-correctness.json'), p)
+          private_audit(Path('docs/convergence/lua-demand-controls/private-independent-audit.json'), p, producer)
           with open(os.environ['GITHUB_ENV'], 'a') as stream:
               stream.write('PARENT_SHA=' + p['parent_commit'] + '\n')
               stream.write('CANDIDATE_SHA=' + p['candidate_commit'] + '\n')
@@ -64,6 +65,7 @@ jobs:
             --repository "$GITHUB_WORKSPACE" \
             --protocol tools/redis_compat/demand_protocol.json \
             --private-correctness-receipt docs/convergence/lua-demand-controls/private-correctness.json \
+            --private-audit-receipt docs/convergence/lua-demand-controls/private-independent-audit.json \
             --output "$RUNNER_TEMP/demand-performance-evidence" \
             2>&1 | tee "$RUNNER_TEMP/demand-preflight/native-ci.log"
       - name: Retain complete and partial evidence before the hard deadline

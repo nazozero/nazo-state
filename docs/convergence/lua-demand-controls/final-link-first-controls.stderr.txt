@@ -1,0 +1,16 @@
+.....F....
+======================================================================
+FAIL: test_missing_exact_rejected (__main__.IndependentAuditControls.test_missing_exact_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/62d50354bee5/demand-study/tools/redis_compat/test_lua_demand_runner.py", line 216, in test_missing_exact_rejected
+    self.check(lambda a:a['metrics']['passed_exacts'].pop())
+  File "/workspace/scratch/62d50354bee5/demand-study/tools/redis_compat/test_lua_demand_runner.py", line 197, in check
+    with self.assertRaises((ValueError,KeyError)):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'KeyError'>) not raised
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.005s
+
+FAILED (failures=1)

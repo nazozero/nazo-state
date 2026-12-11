@@ -1,0 +1,158 @@
+{
+  "independent_audit_sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+  "no_product_execution": true,
+  "producer_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+  "protocol_canonical_sha256": "36d61da03bdc14f3827687b8d34282173dbc319417ca6b4a49e282bf813a8cfd",
+  "schema": "pr158.lua-demand-frozen-tool-preflight.v1",
+  "source_proof": {
+    "changed_paths": [
+      ".github/workflows/d-on-demand-resource-correctness.yml",
+      "crates/nazo-state-server/src/lib.rs",
+      "crates/nazo-state-server/src/reactor.rs",
+      "crates/nazo-state-server/src/script.rs",
+      "crates/nazo-state-server/src/script/library.rs",
+      "crates/nazo-state-server/src/script/library_resource_tests.rs",
+      "crates/nazo-state-server/src/script/work.rs",
+      "crates/nazo-state-server/src/script/work/resource_tests.rs",
+      "crates/nazo-state-server/src/script/work_tests.rs",
+      "crates/nazo-state-server/src/shutdown.rs",
+      "docs/convergence/lua-on-demand-candidate-identity.json",
+      "docs/convergence/lua-on-demand-capture-fix/REPORT.md",
+      "docs/convergence/lua-on-demand-capture-fix/fixed-controls.stderr.txt",
+      "docs/convergence/lua-on-demand-capture-fix/fixed-controls.stdout.txt",
+      "docs/convergence/lua-on-demand-capture-fix/fixed-receipt.json",
+      "docs/convergence/lua-on-demand-capture-fix/fixed-stderr.txt",
+      "docs/convergence/lua-on-demand-capture-fix/fixed-stdout.txt",
+      "docs/convergence/lua-on-demand-capture-fix/fixed.rs",
+      "docs/convergence/lua-on-demand-capture-fix/receipt.json",
+      "docs/convergence/lua-on-demand-capture-fix/source.rs",
+      "docs/convergence/lua-on-demand-capture-fix/stderr.txt",
+      "docs/convergence/lua-on-demand-capture-fix/stdout.txt",
+      "docs/convergence/lua-on-demand-native-static.json",
+      "docs/convergence/lua-on-demand-native.md",
+      "docs/convergence/lua-on-demand-resource-controls/before-recovery-controls.stderr.txt",
+      "docs/convergence/lua-on-demand-resource-controls/before-recovery-controls.stdout.txt",
+      "docs/convergence/lua-on-demand-resource-controls/before-recovery-receipt.json",
+      "docs/convergence/lua-on-demand-resource-controls/before-recovery-source-boundary.json",
+      "docs/convergence/lua-on-demand-resource-controls/controls.stderr.txt",
+      "docs/convergence/lua-on-demand-resource-controls/controls.stdout.txt",
+      "docs/convergence/lua-on-demand-resource-controls/initial-controls.stderr.txt",
+      "docs/convergence/lua-on-demand-resource-controls/initial-controls.stdout.txt",
+      "docs/convergence/lua-on-demand-resource-controls/initial-receipt.json",
+      "docs/convergence/lua-on-demand-resource-controls/receipt.json",
+      "docs/convergence/lua-on-demand-resource-controls/source-boundary.json",
+      "docs/convergence/lua-on-demand-resource-correctness.md",
+      "docs/convergence/source-manifest.json",
+      "tools/redis_compat/on_demand_gate/run.py",
+      "tools/redis_compat/on_demand_gate/test_controls.py"
+    ],
+    "common_oracle_sources": {
+      "Cargo.lock": {
+        "bytes": 37011,
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      },
+      "crates/nazo-state-server/tests/lua_runtime.rs": {
+        "bytes": 5553,
+        "sha256": "737a0b31957f92fdc5019d7b6e2cc3f6064b3e3898d7882394d72faf99839496"
+      },
+      "crates/nazo-state-server/tests/protocol/mod.rs": {
+        "bytes": 81485,
+        "sha256": "53e84c78144eb57e8528bb541c0126fce377665313ff26e203eaf8e2a6ff6798"
+      },
+      "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+        "bytes": 2761,
+        "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+      },
+      "crates/nazo-state-server/tests/support/cache_contract.rs": {
+        "bytes": 17123,
+        "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+      },
+      "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+        "bytes": 3512,
+        "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+      },
+      "crates/nazo-state-server/tests/support/directory.rs": {
+        "bytes": 850,
+        "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+      },
+      "crates/nazo-state-server/tests/tcp.rs": {
+        "bytes": 23035,
+        "sha256": "757c3107944f919c8fa0c49e5caa9ff85dad4b19b6c3c2263296af0a9064b211"
+      }
+    },
+    "production_base": {
+      "commit": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "common_only_paths": [
+        "crates/nazo-state-server/tests/lua_runtime.rs",
+        "crates/nazo-state-server/tests/protocol/mod.rs",
+        "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_embedded.rs",
+        "crates/nazo-state-server/tests/support/directory.rs",
+        "docs/convergence/lua-on-demand-common-oracle.json",
+        "docs/convergence/lua-on-demand-common-oracle.md",
+        "docs/convergence/source-manifest.json"
+      ],
+      "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+      "verified": true
+    },
+    "roles": {
+      "candidate": {
+        "commit": "c75287c813c0bd89055128c993192cf76de910c5",
+        "native_release_profile": {
+          "codegen-units": 1,
+          "debug": 1,
+          "lto": "thin"
+        },
+        "server_defaults": [
+          "lua",
+          "replication",
+          "cluster",
+          "sentinel",
+          "vector",
+          "timeseries",
+          "probabilistic",
+          "json",
+          "search"
+        ],
+        "tree": "51d8cd635cafd775f97609b33b158a21bdb2473c"
+      },
+      "parent": {
+        "commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+        "native_release_profile": {
+          "codegen-units": 1,
+          "debug": 1,
+          "lto": "thin"
+        },
+        "server_defaults": [
+          "lua",
+          "replication",
+          "cluster",
+          "sentinel",
+          "vector",
+          "timeseries",
+          "probabilistic",
+          "json",
+          "search"
+        ],
+        "tree": "08034138594034b3429e3634ae51eeb338bf970a"
+      }
+    },
+    "verified": true
+  },
+  "source_verification": "native Git object/tree reads; no source checkout or product build",
+  "status": "verified",
+  "tool_sources": {
+    "tools/redis_compat/demand_protocol.json": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719",
+    "tools/redis_compat/lua_demand_analyze.py": "a9eed2d71b885f227c95428e4c858ffb02f7f891a2d3e2779eceadac906fa443",
+    "tools/redis_compat/lua_demand_ci.py": "354db16ce7425343f465d52e60c87607d4a7a4d2d2658be6ad618083ffe16a3d"
+  }
+}

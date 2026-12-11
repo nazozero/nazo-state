@@ -63,6 +63,71 @@ def write(path, value):
     Path(path).write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
 
 
+def cpu_list(text):
+    """Parse the kernel's list/range notation, keeping its raw text elsewhere."""
+    value = text.strip()
+    require(re.fullmatch(r'[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*', value) is not None,
+        'invalid guest CPU sibling list')
+    result = []
+    for item in value.split(','):
+        bounds = item.split('-')
+        first, last = int(bounds[0]), int(bounds[-1])
+        require(first <= last and last <= 1_048_575, 'invalid or unbounded guest CPU range')
+        result.extend(range(first, last + 1))
+    require(len(result) == len(set(result)), 'duplicate guest CPU sibling')
+    return sorted(result)
+
+
+def guest_cpu_topology(allowed, sysfs_root=Path('/sys/devices/system/cpu')):
+    """Observe only allowed guest CPUs; never infer host physical isolation.
+
+    Return even a one-group observation so the caller can retain it before
+    rejecting that runner. No product is started during topology discovery.
+    """
+    require(bool(allowed) and all(type(cpu) is int and cpu >= 0 for cpu in allowed)
+        and len(allowed) == len(set(allowed)), 'invalid allowed CPU affinity')
+    allowed = sorted(allowed)
+    cpus, groups = {}, {}
+    for cpu in allowed:
+        files = {}
+        for name in ('physical_package_id', 'core_id', 'thread_siblings_list'):
+            path = Path(sysfs_root) / f'cpu{cpu}' / 'topology' / name
+            with path.open('rb') as stream:
+                raw = stream.read(4097)
+            require(0 < len(raw) <= 4096, 'missing or oversized guest topology file: ' + str(path))
+            files[name] = {'path': str(path), 'text': raw.decode('ascii'), 'bytes': len(raw),
+                'sha256': hashlib.sha256(raw).hexdigest()}
+        ids = {}
+        for name in ('physical_package_id', 'core_id'):
+            value = files[name]['text'].strip()
+            require(re.fullmatch(r'0|[1-9][0-9]*', value) is not None,
+                'unknown or invalid guest topology identifier: ' + name)
+            ids[name] = int(value)
+        siblings = cpu_list(files['thread_siblings_list']['text'])
+        require(cpu in siblings, 'guest CPU absent from its sibling list')
+        cpus[str(cpu)] = {**ids, 'thread_siblings_list': siblings, 'files': files}
+        groups.setdefault((ids['physical_package_id'], ids['core_id']), []).append(cpu)
+    ordered = [{'package_id': package, 'core_id': core, 'cpus': members}
+        for (package, core), members in sorted(groups.items())]
+    allowed_set = set(allowed)
+    for group in ordered:
+        for cpu in group['cpus']:
+            require(set(cpus[str(cpu)]['thread_siblings_list']) & allowed_set == set(group['cpus']),
+                'allowed guest siblings disagree with package/core mapping')
+    return {'schema': 'pr158.lua-demand-cpu-topology.v1',
+        'scope': 'Linux guest sysfs only; no host physical exclusivity claim',
+        'allowed_cpus': allowed, 'cpus': cpus, 'groups': ordered,
+        'server_cpus': [cpu for group in ordered[:-1] for cpu in group['cpus']],
+        'driver_cpus': list(ordered[-1]['cpus'])}
+
+
+def require_guest_partition(topology):
+    require(len(topology['groups']) >= 2,
+        'at least two observed guest package/core groups required for server/driver isolation')
+    return (','.join(map(str, topology['server_cpus'])),
+        ','.join(map(str, topology['driver_cpus'])))
+
+
 def expected_runtime(p):
     return {'required_actual_features': p['build']['expected_features']}
 
@@ -186,6 +251,33 @@ def private_gate(path, p):
     return {'path': str(path), 'sha256': sha(path), 'bytes': Path(path).stat().st_size, 'receipt': receipt}
 
 
+def private_audit(path, p, producer):
+    expected = p['required_correctness_gate']
+    require(re.fullmatch('[0-9a-f]{64}', expected.get('audit_receipt_sha256', '')) is not None,
+        'actual independent private audit has not been frozen')
+    require(sha(path) == expected['audit_receipt_sha256'], 'independent private audit bytes differ')
+    receipt = json.loads(Path(path).read_text())
+    require(receipt['schema'] == 'pr158.independent-on-demand-resource-audit.v1'
+        and receipt['status'] == 'verified' and receipt['findings'] == [],
+        'independent private evidence audit did not verify the artifact')
+    metrics = receipt['metrics']
+    require(metrics['candidate'] == p['candidate_commit'] and metrics['tree'] == p['candidate_tree']
+        and receipt['producer_receipt_sha256'] == producer['sha256'] == expected['receipt_sha256'],
+        'independent audit does not bind this source and original producer receipt')
+    require(len(metrics['passed_exacts']) == expected['positive_exact_count'] == 11
+        and sorted(metrics['passed_exacts']) == sorted(expected['positive_exacts']),
+        'independent audit did not verify the complete exact inventory')
+    for kind, original in [('normal', 'normal_binary'), ('without-stopped-check', 'negative_binary')]:
+        audited = metrics['builds'][kind]
+        wanted = producer['receipt'][original]
+        # The independent auditor records raw -C flags directly; the producer
+        # also wraps those flags with its separately verified feature list.
+        require(all(audited[key] == wanted[key] for key in ('sha256', 'bytes'))
+            and audited['actual_codegen'] == wanted['actual_codegen']['flags'],
+            'independent audit and original measured private ELF differ')
+    return {'path': str(path), 'sha256': sha(path), 'bytes': Path(path).stat().st_size, 'receipt': receipt}
+
+
 def oracles(*, role, p, source, out, toolchain, env, run, runtime, libraries):
     command = [str(toolchain / 'cargo'), 'test', '--locked', '--release', '-p', 'nazo-state-server',
         '--no-run', '--message-format=json-render-diagnostics']
@@ -239,7 +331,7 @@ def terminate_group(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('repository', 'output', 'protocol', 'private-correctness-receipt'):
+    for name in ('repository', 'output', 'protocol', 'private-correctness-receipt', 'private-audit-receipt'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--toolchain-bin', type=Path)
     args = parser.parse_args()
@@ -255,9 +347,11 @@ def main():
     require(not repo.is_relative_to(work) and not work.is_relative_to(repo), 'workspace overlaps input repository')
     proof = verify_source_pair(repo, p)
     receipt = private_gate(args.private_correctness_receipt, p)
+    audit = private_audit(args.private_audit_receipt, p, receipt)
     allowed = sorted(os.sched_getaffinity(0))
-    require(len(allowed) >= 2, 'two logical CPUs required for isolated server/driver')
-    server_cpus, driver_cpus = ','.join(map(str, allowed[:-1])), str(allowed[-1])
+    topology = guest_cpu_topology(allowed)
+    server_cpus = ','.join(map(str, topology['server_cpus']))
+    driver_cpus = ','.join(map(str, topology['driver_cpus']))
     toolchain = args.toolchain_bin.resolve() if args.toolchain_bin else Path(subprocess.check_output(
         ['rustup', 'which', '--toolchain', p['build']['rustc'], 'rustc'], text=True).strip()).resolve().parent
     with (runner_temp / 'pr158-lua-heavy.lock').open('a+') as lock:
@@ -276,10 +370,11 @@ def main():
             PATH=str(toolchain) + os.pathsep + env.get('PATH', ''))
         manifest = {'schema': 'pr158.lua-demand-ci.v1', 'status': 'running', 'protocol': p,
             'started_ns': started_ns, 'global_deadline_ns': deadline_ns, 'started': now(),
-            'source_proof': proof, 'private_correctness_gate': receipt,
+            'source_proof': proof, 'private_correctness_gate': receipt, 'private_correctness_audit': audit,
             'environment': {k: v for k, v in env.items() if k.startswith(('CARGO_', 'RUST'))},
             'removed_environment_names': removed, 'native_profile_overrides': {},
             'runner': list(platform.uname()), 'affinity': allowed,
+            'cpu_topology': topology,
             'server_cpus': server_cpus, 'driver_cpus': driver_cpus,
             'cpuinfo': Path('/proc/cpuinfo').read_text(), 'commands': [], 'builds': {},
             'source_directory': str(source), 'target_directory': str(target),
@@ -324,6 +419,8 @@ def main():
 
         try:
             save()
+            write(out / 'cpu-topology.json', topology)
+            require_guest_partition(topology)
             driver = repo / 'crates/nazo-state-server/examples/lua_path_bench.rs'
             shutil.copyfile(driver, common / driver.name)
             shutil.copytree(driver.parent / 'lua_path_bench', common / 'lua_path_bench',
@@ -336,6 +433,8 @@ def main():
             shutil.copyfile(args.private_correctness_receipt, common / 'private-correctness.json')
             shutil.copyfile(args.private_correctness_receipt, out / 'private-correctness-receipt.json')
             manifest['private_correctness_gate']['retained_path'] = str(out / 'private-correctness-receipt.json')
+            shutil.copyfile(args.private_audit_receipt, out / 'private-independent-audit.json')
+            manifest['private_correctness_audit']['retained_path'] = str(out / 'private-independent-audit.json')
             (common / 'rustc-wrapper.py').write_text(RUSTC_WRAPPER)
             (common / 'rustc-wrapper.py').chmod(0o755)
             manifest['common_files'] = {str(path.relative_to(common)): sha(path) for path in common.rglob('*') if path.is_file()}
@@ -441,15 +540,20 @@ def main():
                     require(manifest.get('aa_gate', {}).get('ab_allowed') is True, 'AB blocked until all 54 AA cases pass')
                     manifest['demand_ab_started'] = True; save()
                 name = comparison.lower()
-                panel, analysis = out / ('demand-' + name), out / ('demand-' + name + '-analysis.json')
+                panel = out / ('demand-' + name)
+                analysis = out / ('demand-aa-analysis.json' if comparison == 'AA' else 'demand-comparison.json')
                 command = [sys.executable, common / 'lua_demand_panel.py', '--protocol', common / 'demand_protocol.json',
                     '--output', panel, '--data-root', work / ('data-' + name),
                     '--parent-identity', out / 'parent/identity.json', '--peer-identity',
                     out / ('parent' if comparison == 'AA' else 'candidate') / 'identity.json',
                     '--server-cpus', server_cpus, '--driver-cpus', driver_cpus, '--comparison', comparison,
                     '--global-deadline-ns', str(deadline_ns)]
-                analyze = [sys.executable, common / 'lua_demand_analyze.py', '--protocol', common / 'demand_protocol.json',
-                    '--input', panel, '--output', analysis]
+                analyze = [sys.executable, common / 'lua_demand_analyze.py', '--protocol', common / 'demand_protocol.json']
+                if comparison == 'AB':
+                    # AB is only accepted with a fresh reconstruction of the
+                    # original AA in this same invocation, never an AA flag.
+                    analyze += ['--input', panels[0]]
+                analyze += ['--input', panel, '--output', analysis]
                 try:
                     run('demand-' + name + '-panel', command, work, panel=True)
                 except BaseException:
@@ -469,10 +573,6 @@ def main():
                     manifest['aa_gate'] = summary['aa_gate']; save()
                     if not summary['aa_gate']['ab_allowed']:
                         break
-            if len(panels) == 2:
-                run('demand-full-comparison', [sys.executable, common / 'lua_demand_analyze.py',
-                    '--protocol', common / 'demand_protocol.json', '--input', panels[0], '--input', panels[1],
-                    '--output', out / 'demand-comparison.json'], work)
             require(all(sha(common / name) == value for name, value in manifest['common_files'].items()),
                 'common tooling source changed during study')
             check_binaries()
