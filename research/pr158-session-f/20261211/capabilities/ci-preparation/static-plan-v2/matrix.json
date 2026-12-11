@@ -1,0 +1,1345 @@
+{
+  "cases": [
+    {
+      "default_features": false,
+      "features": [],
+      "id": "core-no-default",
+      "kind": "core",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state",
+      "scope": "Core-off ordinary expiry, pause, IDMP maintenance, bitmap and native type identity, local atomic pubsub.",
+      "tests": [
+        {
+          "exact": [
+            "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
+            "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
+            "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls"
+          ],
+          "source": "src/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
+            "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
+          ],
+          "source": "src/native/field_expiry.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
+            "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
+          ],
+          "source": "src/native/set/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set"
+          ],
+          "source": "tests/replication_capability.rs",
+          "target": "replication_capability"
+        },
+        {
+          "exact": [
+            "old_message_mapping_survives_reads_until_active_expiry",
+            "producer_maintenance_is_independent_of_key_expiry_and_replica_controls"
+          ],
+          "source": "tests/stream_idmp.rs",
+          "target": "stream_idmp"
+        },
+        {
+          "exact": [
+            "module_type_identity_survives_reduced_builds",
+            "reduced_snapshot_reads_opaque_values_without_parsing_or_normalizing_them"
+          ],
+          "source": "tests/native_capability_types.rs",
+          "target": "native_capability_types"
+        },
+        {
+          "exact": [
+            "literal_and_pattern_deliveries_share_bytes_and_keep_joint_counts",
+            "publications_are_invisible_until_commit_and_abort_releases_the_budget",
+            "nested_publication_abort_keeps_only_the_outer_prefix_and_suffix"
+          ],
+          "source": "tests/pubsub.rs",
+          "target": "pubsub"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "replication"
+      ],
+      "id": "core-replication",
+      "kind": "core",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state",
+      "scope": "Exact core replica API and promotion semantics plus neutral controls, without service.",
+      "tests": [
+        {
+          "exact": [
+            "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
+            "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
+            "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls"
+          ],
+          "source": "src/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
+            "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
+          ],
+          "source": "src/native/field_expiry.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
+            "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
+          ],
+          "source": "src/native/set/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set"
+          ],
+          "source": "tests/replication_capability.rs",
+          "target": "replication_capability"
+        },
+        {
+          "exact": [
+            "old_message_mapping_survives_reads_until_active_expiry",
+            "producer_maintenance_is_independent_of_key_expiry_and_replica_controls"
+          ],
+          "source": "tests/stream_idmp.rs",
+          "target": "stream_idmp"
+        },
+        {
+          "exact": [
+            "module_type_identity_survives_reduced_builds",
+            "reduced_snapshot_reads_opaque_values_without_parsing_or_normalizing_them"
+          ],
+          "source": "tests/native_capability_types.rs",
+          "target": "native_capability_types"
+        },
+        {
+          "exact": [
+            "literal_and_pattern_deliveries_share_bytes_and_keep_joint_counts",
+            "publications_are_invisible_until_commit_and_abort_releases_the_budget",
+            "nested_publication_abort_keeps_only_the_outer_prefix_and_suffix"
+          ],
+          "source": "tests/pubsub.rs",
+          "target": "pubsub"
+        },
+        {
+          "exact": [
+            "replica_policy_delegates_through_native_references_arc_and_keyspace"
+          ],
+          "source": "tests/replication_capability.rs",
+          "target": "replication_capability"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "fixed-clock",
+        "key-watch"
+      ],
+      "id": "core-local-recovery",
+      "kind": "core",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state",
+      "scope": "No-replication native WAL, torn tails, durable expiry/predecessor identity, checkpoint and publication recovery.",
+      "tests": [
+        {
+          "exact": [
+            "native::tests::hash_active_expiration_rebuilds_and_reopens_sync_cleanup",
+            "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint"
+          ],
+          "source": "src/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set",
+            "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
+          ],
+          "source": "tests/replication_capability.rs",
+          "target": "replication_capability"
+        },
+        {
+          "exact": [
+            "typed_transactions_and_consumption_survive_reopening",
+            "expired_overwrite_never_revives_previous_value",
+            "checkpoint_preserves_live_state_and_supports_subsequent_writes"
+          ],
+          "source": "tests/persistence.rs",
+          "target": "persistence"
+        },
+        {
+          "exact": [
+            "shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnation",
+            "rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal"
+          ],
+          "source": "tests/ttl_durable.rs",
+          "target": "ttl_durable"
+        },
+        {
+          "exact": [
+            "compact_expiration_uses_only_proven_predecessors",
+            "ordered_expiration_never_refers_to_an_unlogged_replacement"
+          ],
+          "source": "tests/compact_deadline.rs",
+          "target": "compact_deadline"
+        },
+        {
+          "exact": [
+            "write_checkpoint_sync_append_write_reopen",
+            "malformed_complete_frames_fail_closed_and_torn_tail_is_atomic"
+          ],
+          "source": "tests/byte_reopen.rs",
+          "target": "byte_reopen"
+        },
+        {
+          "exact": [
+            "observed_expiry_distinguishes_physical_rows_without_publishing_on_admission",
+            "native_expiry_misses_preserve_each_durable_publication_contract",
+            "conditional_replacement_reclaims_expired_physical_rows_without_replacing_them"
+          ],
+          "source": "tests/key_publications.rs",
+          "target": "key_publications"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "replication",
+        "fixed-clock",
+        "key-watch"
+      ],
+      "id": "core-replication-durable",
+      "kind": "core",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state",
+      "scope": "Replica policy delegates on Write/Sync/PublishFirst without disabling ordinary reopen.",
+      "tests": [
+        {
+          "exact": [
+            "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
+          ],
+          "source": "tests/replication_capability.rs",
+          "target": "replication_capability"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [],
+      "id": "server-no-default",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        },
+        {
+          "exact": [
+            "persistence::tests::unsupported_aof_options_are_rejected_before_opening_any_store",
+            "persistence::tests::native_write_and_sync_recovery_ignore_foreign_redis_persistence_files",
+            "persistence::tests::standalone_memory_rdb_import_remains_a_cold_interchange_feature"
+          ],
+          "source": "crates/nazo-state-server/src/persistence/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "embedded::native_persistence_tests::unsupported_aof_controls_do_not_activate_history_for_any_native_mode",
+            "embedded::native_persistence_tests::lua_network_propagation_flags_never_suppress_native_wal_recovery"
+          ],
+          "source": "crates/nazo-state-server/src/embedded/native_persistence_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_scripts_and_exec"
+          ],
+          "source": "crates/nazo-state-server/src/embedded/memory_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes"
+          ],
+          "source": "crates/nazo-state-server/src/embedded/patch_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "embedded::session_tests::script_management_in_exec_does_not_require_running_script_admission"
+          ],
+          "source": "crates/nazo-state-server/src/embedded/session_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "native_and_command_clients_use_the_same_bytes_and_script_libraries",
+            "exec_loads_calls_and_removes_a_shared_library_with_computed_eval_keys"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        },
+        {
+          "exact": [
+            "embedded_pattern_delivery_and_atomic_publications",
+            "durable_publications_commit_data_and_subscriptions_are_transient"
+          ],
+          "source": "crates/nazo-state-server/tests/pubsub.rs",
+          "target": "pubsub"
+        },
+        {
+          "exact": [
+            "sync_exec_flush_array_cursor_numeric_expiry_and_sort_recover_as_one_frame",
+            "default_store_clock_preserves_absolute_expiry_across_processes"
+          ],
+          "source": "crates/nazo-state-server/tests/collection_recovery.rs",
+          "target": "collection_recovery"
+        },
+        {
+          "exact": [
+            "swap_commits_both_namespaces_and_expiration_metadata_in_one_recoverable_frame"
+          ],
+          "source": "crates/nazo-state-server/tests/database_recovery.rs",
+          "target": "database_recovery"
+        },
+        {
+          "exact": [
+            "embedded_pause_releases_postponed_writes_and_rejects_forced_unblock",
+            "embedded_pause_does_not_wait_for_a_dormant_blocked_command"
+          ],
+          "source": "crates/nazo-state-server/tests/client_replies.rs",
+          "target": "client_replies"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "replication"
+      ],
+      "id": "server-replication-only",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        },
+        {
+          "exact": [
+            "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
+            "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
+            "replication::primary::tests::worker_unwind_releases_registration_ack_and_client"
+          ],
+          "source": "crates/nazo-state-server/src/replication/primary/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
+            "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
+            "replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission"
+          ],
+          "source": "crates/nazo-state-server/src/replication/follower_tests.rs",
+          "target": "lib"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "cluster"
+      ],
+      "id": "server-cluster",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        },
+        {
+          "exact": [
+            "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+            "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+            "cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing",
+            "cluster::pending_tests::shared_configuration_save_publishes_before_success"
+          ],
+          "source": "crates/nazo-state-server/src/cluster/pending_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "cluster::slot_tests::claims_require_newer_epochs_and_do_not_close_a_local_import",
+            "cluster::slot_tests::repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored"
+          ],
+          "source": "crates/nazo-state-server/src/cluster/slot_tests.rs",
+          "target": "lib"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "sentinel"
+      ],
+      "id": "server-sentinel-only",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_preserves_mode_catalog_and_persisted_identity"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "vector"
+      ],
+      "id": "server-vector-only",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "timeseries"
+      ],
+      "id": "server-timeseries-only",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog",
+        "timeseries-explicit",
+        "timeseries-async"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "probabilistic"
+      ],
+      "id": "server-probabilistic-only",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "vector",
+        "timeseries",
+        "probabilistic"
+      ],
+      "id": "server-local-modules",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "search"
+      ],
+      "id": "server-search-if-exposed",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "only_if_feature": "search",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "F/E interface containment when service exposes this feature; not a replacement for E Search/JSON correctness coverage.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "features": [
+        "json"
+      ],
+      "id": "server-json-if-exposed",
+      "kind": "service",
+      "manifest": "Cargo.toml",
+      "only_if_feature": "json",
+      "package": "nazo-state-server",
+      "probes": [
+        "cluster-catalog"
+      ],
+      "scope": "F/E interface containment when service exposes this feature; not a replacement for E Search/JSON correctness coverage.",
+      "tests": [
+        {
+          "exact": [
+            "protocol::replication_capability::replication_capability_inventory_and_standalone_acknowledgements_agree"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_leaves_data_mode_and_metadata_unchanged",
+            "protocol::sentinel::sentinel_capability_does_not_reinterpret_ordinary_option_values"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_discovery_matches_compiled_commands_and_configuration"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_inventory_matches_its_documented_module"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::sentinel::sentinel_capability_absence_rejects_flags_before_listen_or_store_creation"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "protocol::probabilistic_capability::probabilistic_capability_absence_rejects_each_family_and_execution_entry"
+          ],
+          "source": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "probabilistic_capability_applies_to_embedded_command_and_request_on_every_store",
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+            "vector_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ]
+    },
+    {
+      "default_features": true,
+      "features": [],
+      "id": "feature-union-positive",
+      "kind": "union",
+      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "package": "nazo-replication-feature-union",
+      "scope": "Real independent Cargo graph: core replication enabled, service features empty; native policy works while commands stay absent and local Lua/pubsub/Write/Sync persist.",
+      "tests": [
+        {
+          "exact": [
+            "tests::native_replica_policy_does_not_enable_service_replication",
+            "tests::service_off_retains_write_and_sync_persistence_and_local_publication"
+          ],
+          "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+          "target": "lib"
+        }
+      ]
+    },
+    {
+      "default_features": false,
+      "expected_error": {
+        "code": "E0599",
+        "method": "native_set_replica_mode",
+        "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+        "witness": "store.native_set_replica_mode(true);"
+      },
+      "features": [],
+      "id": "core-api-absent",
+      "kind": "compile-fail",
+      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "package": "nazo-replication-feature-union",
+      "requires": "feature-union-positive",
+      "scope": "Only the exact fixture setter missing-method error is accepted. Warnings are not errors; arbitrary dependency/compiler/toolchain failure fails this cell.",
+      "tests": []
+    }
+  ],
+  "default_features": false,
+  "execution": "serial",
+  "inherited_ci": {
+    "claim": "Existing CI gates remain required separately. This harness never synthesizes their pass status.",
+    "commands": [
+      "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+      "cargo +1.100.0 test --workspace --all-features --locked"
+    ],
+    "source": ".github/workflows/ci.yml"
+  },
+  "inherited_probe": {
+    "scope": "Existing native-only local loopback stalled-shard query, bounds, deadlines and reconnect oracle. No Redis executable or remote target.",
+    "timeseries-async": "tools/redis_compat/timeseries_async.py"
+  },
+  "interfaces": {
+    "E": "Service Search/JSON ownership. Optional containment cells activate only when their features exist; --require-e-features requires both. Search sweep belongs to E, search_cluster bind is all(search,cluster); TimeSeries Explicit remains timeseries-only.",
+    "F": "Replication/Cluster/Sentinel ownership; native neutral expiry/replay/persistence; independent feature union.",
+    "architecture": "a-7617163408.json",
+    "replay_limit": "Existing real recovery tests do not establish an exhaustive local Replay physical-predecessor proof. Neutral Replay guards must remain; deleting one requires a separate oracle and closed call graph."
+  },
+  "new_probe": "capability_probe.py (Cluster compile/runtime boundary and successful two-node Explicit TimeSeries fanout)",
+  "schema": "nazo-capability-ci/v1",
+  "toolchain": "1.100.0"
+}

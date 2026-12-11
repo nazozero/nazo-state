@@ -105,6 +105,7 @@ pub(super) fn run<E: Engine>(
             peers[index] = Some((peer, finished.permit));
         }
         waiters.clients.tick(now);
+        #[cfg(feature = "replication")]
         waiters.primary.flush_getack(&waiters.clients);
         if accept_resume.is_some_and(|at| now >= at) {
             match poller.add(source.fd(), 0, READ) {
@@ -118,7 +119,7 @@ pub(super) fn run<E: Engine>(
                 && !maintenance_failed
                 && let Some(Err(e)) = waiters
                     .clients
-                    .with_maintenance(|| waiters.primary.sweep(db, waiters))
+                    .with_maintenance(|| crate::runtime::sweep(db, waiters))
             {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;

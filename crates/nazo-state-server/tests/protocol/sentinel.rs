@@ -75,7 +75,7 @@ fn sentinel_capability_leaves_data_mode_and_metadata_unchanged() {
     }
 }
 
-fn configured_server(options: &[&OsStr]) -> Server {
+pub(super) fn configured_server(options: &[&OsStr]) -> Server {
     use std::io::{BufRead, BufReader};
     use std::process::{Command, Stdio};
 

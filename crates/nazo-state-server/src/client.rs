@@ -38,6 +38,7 @@ pub(crate) struct Record {
     pub tracking: AtomicBool,
     pub no_touch: AtomicBool,
     pub monitor: AtomicBool,
+    #[cfg(feature = "replication")]
     replication_role: AtomicU8,
     last_command: AtomicU64,
     tracker: OnceLock<Weak<tracking::Hub>>,
@@ -102,6 +103,7 @@ impl Record {
             tracking: AtomicBool::new(false),
             no_touch: AtomicBool::new(false),
             monitor: AtomicBool::new(false),
+            #[cfg(feature = "replication")]
             replication_role: AtomicU8::new(0),
             last_command: AtomicU64::new(0),
             tracker: OnceLock::new(),
@@ -129,9 +131,11 @@ impl Record {
             }),
         })
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn set_master(&self) {
         self.replication_role.store(1, Ordering::Release);
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn set_replica(&self) {
         self.replication_role.store(2, Ordering::Release);
     }
@@ -165,6 +169,7 @@ impl Record {
         counts: (usize, usize, usize),
     ) {
         let mut fields = self.fields.lock().unwrap();
+        #[cfg(feature = "replication")]
         let user = if self.replication_role.load(Ordering::Relaxed) == 1 {
             b"(superuser)".as_slice()
         } else {
@@ -195,6 +200,7 @@ impl Record {
         protocol: RespVersion,
     ) {
         let mut fields = self.fields.lock().unwrap();
+        #[cfg(feature = "replication")]
         let user = if self.replication_role.load(Ordering::Relaxed) == 1 {
             b"(superuser)".as_slice()
         } else {
@@ -325,6 +331,7 @@ impl Record {
         let subscribed =
             fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
         let mut flags = String::new();
+        #[cfg(feature = "replication")]
         match self.replication_role.load(Ordering::Acquire) {
             1 => flags.push('M'),
             2 => flags.push('S'),
@@ -414,8 +421,11 @@ impl Registry {
         if seconds == 0
             || record.waiting.load(Ordering::Acquire)
             || record.monitor.load(Ordering::Acquire)
-            || record.replication_role.load(Ordering::Acquire) != 0
         {
+            return false;
+        }
+        #[cfg(feature = "replication")]
+        if record.replication_role.load(Ordering::Acquire) != 0 {
             return false;
         }
         if self
@@ -732,6 +742,7 @@ fn integer(raw: &[u8]) -> Option<i64> {
     nazo_state::DecimalI64::decode(raw).ok()
 }
 fn has_type(client: &Record, kind: &[u8]) -> bool {
+    #[cfg(feature = "replication")]
     match client.replication_role.load(Ordering::Acquire) {
         1 => return kind.eq_ignore_ascii_case(b"master"),
         2 => return kind.eq_ignore_ascii_case(b"slave") || kind.eq_ignore_ascii_case(b"replica"),

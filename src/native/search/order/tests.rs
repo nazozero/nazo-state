@@ -128,13 +128,16 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
             })
             .unwrap();
         events.lock().unwrap().clear();
-        // Replica mode observes the same logical miss without reclaiming the
-        // source or its index facts. Promotion re-enables that one lookup.
-        backend.native_set_replica_mode(true);
-        assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0);
-        assert!(events.lock().unwrap().is_empty());
-        assert!(sequence(backend, &source).is_some());
-        backend.native_set_replica_mode(false);
+        #[cfg(feature = "replication")]
+        {
+            // Replica mode observes the same logical miss without reclaiming the
+            // source or its index facts. Promotion re-enables that one lookup.
+            backend.native_set_replica_mode(true);
+            assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0);
+            assert!(events.lock().unwrap().is_empty());
+            assert!(sequence(backend, &source).is_some());
+            backend.native_set_replica_mode(false);
+        }
         match case {
             0 => assert_eq!(db.hdel(&source, &[b"a"]).unwrap(), 0),
             1 => assert_eq!(db.lpush_exists(&source, &[b"unused"], true).unwrap(), 0),

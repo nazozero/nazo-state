@@ -76,6 +76,7 @@ impl Engine for Memory {
     fn set_active_expiry(&self, enabled: bool) {
         self.native_set_active_expiry(enabled);
     }
+    #[cfg(feature = "replication")]
     fn set_replica_mode(&self, replica: bool) {
         self.native_set_replica_mode(replica);
     }

@@ -46,9 +46,11 @@ pub(super) struct Waiters {
     pub(super) memory: crate::memory_controls::Manager,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
+    #[cfg(feature = "replication")]
     pub(super) failover: Arc<crate::replication::failover::Failover>,
     #[cfg(feature = "timeseries")]
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
+    #[cfg(feature = "cluster")]
     pub(super) search_cluster: Arc<crate::search_cluster::Coordinator>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
@@ -57,13 +59,16 @@ pub(super) struct Waiters {
     pub(super) debugger: crate::debug::Debugger,
     #[cfg(feature = "vector")]
     pub(super) vector_single_threaded: std::sync::atomic::AtomicBool,
+    #[cfg(feature = "cluster")]
     pub(super) cluster: Option<Arc<crate::cluster::Cluster>>,
     #[cfg(feature = "sentinel")]
     pub(super) sentinel: Option<Arc<crate::sentinel::Sentinel>>,
     pub(super) shards: PubSub,
     pub(super) channels: PubSub,
     pub(super) server_info: std::sync::OnceLock<(String, u16)>,
+    #[cfg(feature = "replication")]
     pub(super) primary: Arc<crate::replication::primary::Primary>,
+    #[cfg(feature = "replication")]
     pub(super) follower: Arc<crate::replication::follower::Follower>,
     pub(super) databases: crate::database::DatabaseLimit,
     pub(super) scripts: crate::script::Scripts,
@@ -73,6 +78,50 @@ pub(super) struct Waiters {
 }
 
 impl Waiters {
+    // Replication can exist without Cluster. Its local Search calls retain
+    // normal history capture; no distributed owner or RPC inspection is needed.
+    #[cfg(feature = "replication")]
+    #[inline]
+    pub(crate) fn search_unlocked(&self, args: Args<'_>) -> bool {
+        #[cfg(feature = "cluster")]
+        {
+            crate::search_cluster::unlocked(self, args)
+        }
+        #[cfg(not(feature = "cluster"))]
+        {
+            let _ = args;
+            false
+        }
+    }
+
+    pub(crate) fn role(&self, args: Args<'_>, out: &mut Vec<u8>) {
+        #[cfg(feature = "replication")]
+        if self.follower.active() {
+            self.follower.command(args, out);
+            return;
+        }
+        if args.len() != 1 {
+            resp::wrong_arity(out, b"role");
+            return;
+        }
+        #[cfg(feature = "replication")]
+        self.primary.role(out);
+        #[cfg(not(feature = "replication"))]
+        out.extend_from_slice(b"*3\r\n$6\r\nmaster\r\n:0\r\n*0\r\n");
+    }
+
+    #[inline]
+    pub(crate) fn cluster_mode(&self) -> bool {
+        #[cfg(feature = "cluster")]
+        {
+            self.cluster.is_some()
+        }
+        #[cfg(not(feature = "cluster"))]
+        {
+            false
+        }
+    }
+
     #[inline]
     pub(crate) fn sentinel_mode(&self) -> bool {
         #[cfg(feature = "sentinel")]
@@ -87,13 +136,16 @@ impl Waiters {
 }
 
 pub(super) enum Blocked {
+    #[cfg(feature = "cluster")]
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
+    #[cfg(feature = "cluster")]
     ScriptRoute(crate::script::route::Pending),
     Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
+    #[cfg(feature = "cluster")]
     Search(crate::search_cluster::Pending),
     List(crate::blocking_list::Block),
     Stream(crate::blocking_stream::Block),
@@ -115,15 +167,24 @@ impl Blocked {
         }
     }
     pub(super) fn postponed(&self) -> bool {
-        matches!(self, Self::Pause(_) | Self::ClientPause(_))
+        match self {
+            #[cfg(feature = "cluster")]
+            Self::Pause(_) => true,
+            Self::ClientPause(_) => true,
+            _ => false,
+        }
     }
     pub(super) fn deadline(&self) -> Option<std::time::Instant> {
         match self {
+            #[cfg(feature = "cluster")]
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
-            Self::ScriptRoute(_) | Self::Shutdown(_) => None,
+            #[cfg(feature = "cluster")]
+            Self::ScriptRoute(_) => None,
+            Self::Shutdown(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
+            #[cfg(feature = "cluster")]
             Self::Search(wait) => Some(wait.deadline()),
             Self::Replicas(w) => w.deadline(),
             Self::List(w) => w.deadline,
@@ -138,13 +199,16 @@ impl Blocked {
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         match self {
+            #[cfg(feature = "cluster")]
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
+            #[cfg(feature = "cluster")]
             Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
             #[cfg(feature = "timeseries")]
             Self::Timeseries(w) => Ok(w.poll(out)),
+            #[cfg(feature = "cluster")]
             Self::Search(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
             Self::Stream(w) => w.poll(db, v, out),
@@ -284,12 +348,19 @@ pub(super) struct Session {
     pub(super) wait: Option<Box<Blocked>>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
+    #[cfg(feature = "cluster")]
     pub(super) asking: bool,
+    #[cfg(feature = "cluster")]
     pub(super) readonly: bool,
+    #[cfg(feature = "replication")]
     pub(super) replica_port: i64,
+    #[cfg(feature = "replication")]
     pub(super) replica_options: crate::replication::primary::Options,
+    #[cfg(feature = "replication")]
     pub(super) replica_ip: Option<Vec<u8>>,
+    #[cfg(feature = "replication")]
     detached: bool,
+    #[cfg(feature = "replication")]
     pub(super) write_offset: i64,
     name: Vec<u8>,
     id: i64,
@@ -318,12 +389,19 @@ impl Default for Session {
             watches: None,
             himports: Default::default(),
             name: Vec::new(),
+            #[cfg(feature = "replication")]
             replica_port: 0,
+            #[cfg(feature = "replication")]
             replica_options: Default::default(),
+            #[cfg(feature = "replication")]
             replica_ip: None,
+            #[cfg(feature = "replication")]
             detached: false,
+            #[cfg(feature = "cluster")]
             asking: false,
+            #[cfg(feature = "cluster")]
             readonly: false,
+            #[cfg(feature = "replication")]
             write_offset: 0,
             id,
         }
@@ -332,9 +410,12 @@ impl Default for Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        if !self.detached {
-            self.record.disconnect();
+        #[cfg(feature = "replication")]
+        if self.detached {
+            self.record.forget_tracking();
+            return;
         }
+        self.record.disconnect();
         self.record.forget_tracking();
     }
 }
@@ -431,6 +512,7 @@ impl Session {
         slot: usize,
     ) -> io::Result<()> {
         self.wait_pause = None;
+        #[cfg(feature = "cluster")]
         if matches!(self.wait.as_deref(), Some(Blocked::ScriptRoute(_))) {
             self.record.postponed.store(true, Ordering::Release);
             self.record.wait(&delivery.notifier()?, slot);
@@ -458,13 +540,16 @@ impl Session {
     pub(super) fn poll_wait(
         &mut self,
         db: &impl crate::engine::Engine,
-        clients: &crate::client::Registry,
-        primary: &crate::replication::primary::Primary,
+        waiters: &Waiters,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
+        let clients = &waiters.clients;
+        #[cfg(feature = "replication")]
+        let primary = &waiters.primary;
         if self.record.closed.load(Ordering::Acquire) {
             return Err(io::ErrorKind::NotConnected.into());
         }
+        #[cfg(feature = "cluster")]
         if let Some(Blocked::ScriptRoute(route)) = self.wait.as_deref() {
             let Some(outcome) = route.ticket.take() else {
                 return Ok(false);
@@ -532,9 +617,12 @@ impl Session {
             }
             true
         } else if wait.key_wait().is_some() {
+            #[cfg(feature = "replication")]
             let mut history = primary.lock_if_active();
+            #[cfg(feature = "replication")]
             let before = history.as_ref().map(|state| state.offset());
             let result = wait.poll(db, self.version, out);
+            #[cfg(feature = "replication")]
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
                 if before != Some(offset) {
@@ -546,6 +634,7 @@ impl Session {
             wait.poll(db, self.version, out)?
         };
         if ready {
+            #[cfg(feature = "cluster")]
             if let Blocked::Search(wait) = &**wait
                 && let Some(offset) = wait.offset()
             {
@@ -595,14 +684,20 @@ impl Session {
             auth: &mut self.auth,
             name: &mut self.name,
             version: &mut self.version,
+            #[cfg(feature = "cluster")]
             asking: &mut self.asking,
+            #[cfg(feature = "cluster")]
             readonly: &mut self.readonly,
+            #[cfg(feature = "replication")]
             replica_port: &mut self.replica_port,
+            #[cfg(feature = "replication")]
             replica_options: &mut self.replica_options,
+            #[cfg(feature = "replication")]
             replica_ip: &mut self.replica_ip,
             record: &self.record,
         }
     }
+    #[cfg(feature = "replication")]
     pub(super) fn detach_replica(&mut self, waiters: &Waiters) {
         self.detached = true;
         self.record.forget_tracking();
@@ -653,8 +748,11 @@ impl Session {
         self.transaction = None;
         self.watches = None;
         self.himports = Default::default();
-        self.asking = false;
-        self.readonly = false;
+        #[cfg(feature = "cluster")]
+        {
+            self.asking = false;
+            self.readonly = false;
+        }
         self.name.clear();
         self.sync_record();
     }
@@ -685,6 +783,7 @@ impl Session {
             tx.poison();
         }
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn route_keys<'a>(&'a self, args: Args<'a>) -> crate::cluster::RouteKeys<'a> {
         if args.at(0).eq_ignore_ascii_case(b"EXEC")
             && args.len() == 1
@@ -694,6 +793,7 @@ impl Session {
         }
         crate::cluster::RouteKeys::command(args)
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn reject_routing(&mut self, exec: bool) {
         if exec {
             self.transaction = None;
@@ -702,6 +802,7 @@ impl Session {
             self.poison();
         }
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn defer_script_route(
         &mut self,
         migration: crate::cluster::Migration,
@@ -735,9 +836,11 @@ impl Session {
         )));
         self.register_wait(args, delivery, slot)
     }
+    #[cfg(feature = "replication")]
     pub(super) fn can_sync(&self) -> bool {
         self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
     }
+    #[cfg(feature = "cluster")]
     pub(super) fn may_write(&self, args: Args<'_>) -> bool {
         let args = if self.auth.internal() {
             crate::search_cluster::operation_args(args).unwrap_or(args)
@@ -751,6 +854,7 @@ impl Session {
         }
     }
     pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
+        #[cfg(feature = "cluster")]
         let args = if self.auth.internal() {
             crate::search_cluster::operation_args(args).unwrap_or(args)
         } else {
@@ -794,7 +898,8 @@ impl Session {
         } else if crate::script::barrier(args) {
             Barrier::Script
         } else if crate::client::pause::control(args)
-            || crate::cluster::changes_slots(args)
+            || crate::hash_slot::changes_slots(args)
+            || crate::client::pause::changes_replication_role(args.at(0))
             || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
         {
             Barrier::Pause
@@ -806,6 +911,7 @@ impl Session {
         &self,
         args: Args<'_>,
     ) -> Option<crate::client::pause::Classification> {
+        #[cfg(feature = "cluster")]
         let args = if self.auth.internal() {
             crate::search_cluster::operation_args(args).unwrap_or(args)
         } else {
@@ -859,6 +965,7 @@ impl Session {
     /// Every data command received from a primary uses the same physical-row
     /// view as its MULTI form. Local deadlines must not erase its predecessor;
     /// the primary's later DEL/HDEL is authoritative.
+    #[cfg(feature = "replication")]
     pub(super) fn replay_command<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -891,10 +998,15 @@ impl Session {
                 auth: &mut self.auth,
                 name: &mut self.name,
                 version: &mut self.version,
+                #[cfg(feature = "cluster")]
                 asking: &mut self.asking,
+                #[cfg(feature = "cluster")]
                 readonly: &mut self.readonly,
+                #[cfg(feature = "replication")]
                 replica_port: &mut self.replica_port,
+                #[cfg(feature = "replication")]
                 replica_options: &mut self.replica_options,
+                #[cfg(feature = "replication")]
                 replica_ip: &mut self.replica_ip,
                 record: &self.record,
             },
@@ -978,7 +1090,11 @@ impl Session {
             if args.len() != 1 {
                 resp::wrong_arity(out, verb);
             } else if let Some(mut transaction) = self.transaction.take() {
-                transaction.set_client(self.record.clone(), self.write_offset);
+                transaction.set_client(
+                    self.record.clone(),
+                    #[cfg(feature = "replication")]
+                    self.write_offset,
+                );
                 let watches = self.watches.take();
                 if is(b"EXEC") {
                     let mut subscriptions = pubsub::Context::new(
@@ -997,10 +1113,15 @@ impl Session {
                             auth: &mut self.auth,
                             name: &mut self.name,
                             version: &mut self.version,
+                            #[cfg(feature = "cluster")]
                             asking: &mut self.asking,
+                            #[cfg(feature = "cluster")]
                             readonly: &mut self.readonly,
+                            #[cfg(feature = "replication")]
                             replica_port: &mut self.replica_port,
+                            #[cfg(feature = "replication")]
                             replica_options: &mut self.replica_options,
+                            #[cfg(feature = "replication")]
                             replica_ip: &mut self.replica_ip,
                             record: &self.record,
                         },
@@ -1048,6 +1169,7 @@ impl Session {
         Some(Ok(()))
     }
 
+    #[cfg(feature = "replication")]
     pub(super) fn reject_replica_write(&mut self, out: &mut Vec<u8>) {
         if let Some(tx) = self.transaction.as_mut() {
             tx.poison();
@@ -1081,6 +1203,7 @@ impl Session {
         use route::Route;
         match route::classify(a.at(0)) {
             Route::Native | Route::Transaction => Ok(false),
+            #[cfg(feature = "cluster")]
             Route::LocalCatalog => {
                 if !self.auth.internal() {
                     resp::unknown_command(out, a);
@@ -1091,6 +1214,7 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(feature = "cluster")]
             Route::LocalQuery => {
                 if !self.auth.internal() {
                     resp::unknown_command(out, a);
@@ -1111,7 +1235,13 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(not(feature = "cluster"))]
+            Route::LocalCatalog | Route::LocalQuery => {
+                resp::unknown_command(out, a);
+                Ok(true)
+            }
             Route::Search => {
+                #[cfg(feature = "cluster")]
                 if crate::search_cluster::command(a.at(0)) {
                     match delivery.waiters.search_cluster.dispatch(
                         a,
@@ -1139,6 +1269,7 @@ impl Session {
                     self.version,
                     &delivery.waiters.search,
                     out,
+                    #[cfg(feature = "replication")]
                     &delivery.waiters.primary,
                 )
             }
@@ -1154,6 +1285,7 @@ impl Session {
                 }
                 Ok(true)
             }
+            #[cfg(feature = "replication")]
             Route::Failover => {
                 delivery
                     .waiters
@@ -1162,16 +1294,21 @@ impl Session {
                 Ok(true)
             }
             Route::SearchInfo => {
+                #[cfg(feature = "cluster")]
                 if let Some(cluster) = &delivery.waiters.cluster {
                     cluster.search_info(out, self.version);
-                } else {
-                    resp::error(out, "-ERR This instance has cluster support disabled");
+                    return Ok(true);
                 }
+                resp::error(out, "-ERR This instance has cluster support disabled");
                 Ok(true)
             }
             Route::SearchRefresh => {
-                // The native coordinator has no cached topology to invalidate.
-                out.extend_from_slice(resp::OK);
+                if delivery.waiters.cluster_mode() {
+                    // The native coordinator has no cached topology to invalidate.
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(out, "-ERR This instance has cluster support disabled");
+                }
                 Ok(true)
             }
             #[cfg(feature = "timeseries")]
@@ -1214,6 +1351,7 @@ impl Session {
             Route::Diagnostics => Ok(delivery.waiters.clients.diagnostics.command(
                 a,
                 self.version,
+                #[cfg(feature = "cluster")]
                 delivery.waiters.cluster.as_deref(),
                 out,
             )),
@@ -1303,16 +1441,10 @@ impl Session {
                 if let Some(sentinel) = &delivery.waiters.sentinel {
                     return Ok(sentinel.command(a, self.version, out));
                 }
-                if !delivery.waiters.follower.active() {
-                    if a.len() != 1 {
-                        crate::resp::wrong_arity(out, b"role");
-                    } else {
-                        delivery.waiters.primary.role(out);
-                    }
-                    return Ok(true);
-                }
-                Ok(delivery.waiters.follower.command(a, out))
+                delivery.waiters.role(a, out);
+                Ok(true)
             }
+            #[cfg(feature = "replication")]
             Route::Follower => Ok(delivery.waiters.follower.command(a, out)),
             #[cfg(feature = "sentinel")]
             Route::Sentinel => Ok(delivery
@@ -1360,7 +1492,9 @@ impl Session {
             if let Some(wait) = crate::acknowledgement::wait(
                 a,
                 true,
+                #[cfg(feature = "replication")]
                 Some(delivery.waiters.primary.clone()),
+                #[cfg(feature = "replication")]
                 self.write_offset,
                 out,
             ) {
@@ -1623,7 +1757,7 @@ impl Session {
             if a.len() != 2 {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
-                let selected = if delivery.waiters.cluster.is_some() {
+                let selected = if delivery.waiters.cluster_mode() {
                     crate::hash_slot::select_database(a.at(1)).map(|()| 0)
                 } else {
                     delivery.waiters.databases.select(a.at(1))

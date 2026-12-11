@@ -1,6 +1,7 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
 mod flags;
 pub(crate) mod library;
+#[cfg(feature = "cluster")]
 pub(crate) mod route;
 mod vm;
 pub(crate) mod watch;
@@ -24,15 +25,19 @@ use std::{
 
 use flags::Flags;
 use library::VmCatalog;
+#[cfg(feature = "cluster")]
 thread_local! {
     static ROUTING: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
 }
+#[cfg(feature = "cluster")]
 pub(crate) struct Routing((bool, bool));
+#[cfg(feature = "cluster")]
 impl Routing {
     pub(crate) fn enter(asking: bool, readonly: bool) -> Self {
         Self(ROUTING.replace((asking, readonly)))
     }
 }
+#[cfg(feature = "cluster")]
 impl Drop for Routing {
     fn drop(&mut self) {
         ROUTING.set(self.0);
@@ -41,19 +46,28 @@ impl Drop for Routing {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Admission {
     pub(super) oom: bool,
+    #[cfg(feature = "replication")]
     pub(super) replica: bool,
+    #[cfg(feature = "replication")]
     pub(super) stale: bool,
+    #[cfg(feature = "cluster")]
     pub(super) asking: bool,
+    #[cfg(feature = "cluster")]
     pub(super) cluster_readonly: bool,
 }
 impl Admission {
-    pub(super) fn capture(waiters: &Waiters) -> Self {
+    pub(super) fn capture(_waiters: &Waiters) -> Self {
+        #[cfg(feature = "cluster")]
         let (asking, cluster_readonly) = ROUTING.get();
         Self {
             oom: crate::memory_controls::pre_command_oom(),
-            replica: waiters.follower.active() && !crate::replay::replaying(),
-            stale: waiters.follower.stale() && !crate::replay::replaying(),
+            #[cfg(feature = "replication")]
+            replica: _waiters.follower.active() && !crate::replay::replaying(),
+            #[cfg(feature = "replication")]
+            stale: _waiters.follower.stale() && !crate::replay::replaying(),
+            #[cfg(feature = "cluster")]
             asking,
+            #[cfg(feature = "cluster")]
             cluster_readonly,
         }
     }
@@ -65,6 +79,7 @@ pub(super) struct Context<'scope, 'catalog> {
     pub(super) cluster: bool,
     pub(super) search: &'scope crate::search::Scope<'catalog>,
     pub(super) waiters: &'scope Waiters,
+    #[cfg(feature = "cluster")]
     pub(super) routing: Option<&'scope watch::Scope>,
     pub(super) admission: Admission,
 }
@@ -589,7 +604,9 @@ impl Prepared {
         if let Err(message) = self.flags.admit(
             self.readonly_command,
             context.is_some_and(|context| context.cluster),
+            #[cfg(feature = "replication")]
             admission.replica,
+            #[cfg(feature = "replication")]
             admission.stale,
             admission.oom,
         ) {
@@ -702,6 +719,7 @@ pub(super) fn run<E: Engine>(
             && waiters.scripts.running_stats(ver, out)
         {
         } else if library::command(db, &waiters.scripts.functions, a, ver, out)? {
+            #[cfg(feature = "replication")]
             waiters.primary.function(a);
         }
         return Ok(true);
@@ -732,7 +750,10 @@ pub(super) fn run<E: Engine>(
     let admission = Admission::capture(waiters);
     let mut reply = Vec::new();
     let publications = crate::pubsub::Pending::new(waiters);
-    let search = waiters.search.scope(waiters.search_cluster.distributed());
+    let search = waiters.search.scope(
+        #[cfg(feature = "cluster")]
+        waiters.search_cluster.distributed(),
+    );
     let watched = watch::Guard::new(&waiters.scripts, db)?;
     let _tracking = crate::client::tracking::atomic();
     let _capture = nazo_state::AccessSnapshot::enter();
@@ -747,7 +768,7 @@ pub(super) fn run<E: Engine>(
             .with_stream_config(db.stream_config())
             .with_bitmap_roaring(db.bitmap_roaring())
             .with_bitmap_max_bytes(db.bitmap_max_bytes())
-            .with_cluster_mode(waiters.cluster.is_some())
+            .with_cluster_mode(waiters.cluster_mode())
             .with_script_mode(true);
         // Resolve the function catalog while the same keyspace scope is held.
         // A concurrent FUNCTION REPLACE cannot change the selected definition
@@ -766,9 +787,10 @@ pub(super) fn run<E: Engine>(
             let context = Context {
                 database: id,
                 databases: waiters.databases,
-                cluster: waiters.cluster.is_some(),
+                cluster: waiters.cluster_mode(),
                 search: &search,
                 waiters,
+                #[cfg(feature = "cluster")]
                 routing: waiters.cluster.as_ref().map(|_| watched.scope.as_ref()),
                 admission,
             };
@@ -803,6 +825,7 @@ pub(super) fn staged_library(
         if a.get(1).is_some_and(|s| s.eq_ignore_ascii_case(b"KILL")) && a.len() == 2 {
             cache.kill(true, out);
         } else if library::command(db, &cache.functions, a, v, out)? {
+            #[cfg(feature = "replication")]
             db.replicate_function(a);
         }
         return Ok(None);

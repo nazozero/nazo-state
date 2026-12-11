@@ -1,9 +1,56 @@
+#[cfg(feature = "cluster")]
 use super::*;
-use crate::{EmbeddedCommands, EmbeddedConnection, engine::Persisted};
-use nazo_state::{ByteStore, DurableStore, WriteStore};
+#[cfg(feature = "cluster")]
+use crate::engine::Persisted;
+use crate::{EmbeddedCommands, EmbeddedConnection, resp, resp_codec::RespVersion};
+use nazo_state::ByteStore;
+#[cfg(feature = "cluster")]
+use nazo_state::{DurableStore, WriteStore};
 
 fn ask(client: &mut EmbeddedConnection<'_, '_>, command: &[&[u8]]) -> Vec<u8> {
     client.command(command).unwrap()
+}
+
+#[test]
+fn standalone_search_keeps_native_catalog_without_cluster_services() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for command in [b"SEARCH.CLUSTERINFO".as_slice(), b"SEARCH.CLUSTERREFRESH"] {
+        assert_eq!(
+            ask(&mut client, &[command]),
+            b"-ERR This instance has cluster support disabled\r\n"
+        );
+    }
+    let create = [
+        b"FT.CREATE".as_slice(),
+        b"idx",
+        b"PREFIX",
+        b"1",
+        b"doc:",
+        b"SCHEMA",
+        b"body",
+        b"TEXT",
+    ];
+    assert_eq!(ask(&mut client, &create), resp::OK);
+    assert_eq!(
+        ask(&mut client, &[b"HSET", b"doc:one", b"body", b"fruit"]),
+        b":1\r\n"
+    );
+    let query = [b"FT.SEARCH".as_slice(), b"idx", b"fruit", b"NOCONTENT"];
+    assert_eq!(ask(&mut client, &query), b"*2\r\n:1\r\n$7\r\ndoc:one\r\n");
+    // Native expiration and index invalidation are local Search responsibilities.
+    // They must remain live when the distributed owner is absent.
+    assert_eq!(ask(&mut client, &[b"PEXPIRE", b"doc:one", b"0"]), b":1\r\n");
+    assert_eq!(ask(&mut client, &query), b"*1\r\n:0\r\n");
+    assert_eq!(ask(&mut client, &[b"FLUSHDB"]), resp::OK);
+    assert!(ask(&mut client, &query).starts_with(b"-SEARCH_INDEX_NOT_FOUND "));
+    assert_eq!(ask(&mut client, &create), resp::OK);
+    assert_eq!(
+        ask(&mut client, &[b"HSET", b"doc:two", b"body", b"fruit"]),
+        b":1\r\n"
+    );
+    assert_eq!(ask(&mut client, &query), b"*2\r\n:1\r\n$7\r\ndoc:two\r\n");
 }
 
 #[test]
@@ -116,6 +163,7 @@ fn index_permissions_cover_prefixes_and_require_read_access() {
     );
 }
 
+#[cfg(feature = "cluster")]
 fn apply_local(db: &impl Engine, waiters: &Waiters, command: &[&[u8]]) -> Outcome {
     let mut raw = Vec::new();
     crate::resp::command(&mut raw, command);
@@ -130,6 +178,7 @@ fn apply_local(db: &impl Engine, waiters: &Waiters, command: &[&[u8]]) -> Outcom
     Outcome::decode(&out).unwrap()
 }
 
+#[cfg(feature = "cluster")]
 fn directory_changes(db: &impl Engine) {
     let waiters = Waiters::default();
     for command in [
@@ -159,6 +208,7 @@ fn directory_changes(db: &impl Engine) {
         b"-SEARCH_INDEX_EXISTS Index already exists\r\n"
     );
 }
+#[cfg(feature = "cluster")]
 fn verify_directory(runtime: &EmbeddedCommands<'_>) {
     let mut client = runtime.connect(RespVersion::Resp2);
     assert_eq!(
@@ -182,6 +232,7 @@ fn verify_directory(runtime: &EmbeddedCommands<'_>) {
     assert_eq!(ask(&mut client, &[b"EXISTS", b"doc:one"]), b":0\r\n");
 }
 #[test]
+#[cfg(feature = "cluster")]
 fn shard_directory_changes_reopen_from_native_wal() {
     let root =
         std::env::temp_dir().join(format!("nazo-search-directory-{}", crate::identity::new()));
@@ -211,6 +262,7 @@ fn shard_directory_changes_reopen_from_native_wal() {
 }
 
 #[test]
+#[cfg(feature = "cluster")]
 fn shard_reply_retains_error_and_exact_local_commit_offset() {
     let value = Outcome {
         reply: b"-SEARCH_INDEX_EXISTS Index already exists\r\n".to_vec(),
@@ -235,6 +287,7 @@ fn shard_reply_retains_error_and_exact_local_commit_offset() {
 }
 
 #[test]
+#[cfg(feature = "cluster")]
 fn timeout_retains_local_commit_while_remote_result_is_pending() {
     let progress = Arc::new(Mutex::new(Progress::default()));
     let (committed, receive_commit) = mpsc::sync_channel(0);

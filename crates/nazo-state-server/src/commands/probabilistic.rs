@@ -166,7 +166,9 @@ fn execute_inner<E: Engine>(
                 }
                 Ok(rows)
             })?;
+            #[cfg(feature = "replication")]
             let accepted = rows.iter().take_while(|result| result.is_ok()).count();
+            #[cfg(feature = "replication")]
             if accepted != 0 && engine.replication_active() {
                 let command = if incr {
                     b"TOPK._INCRBY_SEEDED".as_slice()

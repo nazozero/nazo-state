@@ -10,6 +10,16 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+#[cfg(test)]
+#[path = "peer_identity_tests.rs"]
+mod peer_identity_tests;
+#[cfg(test)]
+#[path = "timeout_tests.rs"]
+mod timeout_tests;
+#[cfg(test)]
+#[path = "transition_tests.rs"]
+mod transition_tests;
+
 struct Peer {
     command: Option<Link>,
     subscription: Option<Link>,
@@ -53,7 +63,7 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
     thread::Builder::new()
         .name("nazo-sentinel".into())
         .spawn(move || {
-            let mut peers = BTreeMap::<Address, Peer>::new();
+            let mut groups = BTreeMap::<String, BTreeMap<Address, Peer>>::new();
             let mut asks = BTreeMap::<String, Instant>::new();
             let mut previous = SystemTime::now();
             loop {
@@ -80,8 +90,11 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     }
                     s.clone()
                 };
-                let mut keep = std::collections::BTreeSet::new();
                 for (name, m) in &state.masters {
+                    // Probe timers and authenticated transports belong to one
+                    // monitored name, even when another name uses this address.
+                    let peers = groups.entry(name.clone()).or_default();
+                    let mut keep = std::collections::BTreeSet::new();
                     for node in std::iter::once(&m.node).chain(m.replicas.values()) {
                         keep.insert(node.address.clone());
                         let peer = peers
@@ -92,13 +105,15 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
                     if asks.get(name).is_none_or(|at| elapsed(*at) >= ask_period) {
                         asks.insert(name.clone(), Instant::now());
-                        check_quorum(&this, name, &mut peers, &mut keep);
+                        check_quorum(&this, name, peers, &mut keep);
                     } else {
                         keep.extend(m.sentinels.values().map(|n| n.address.clone()));
                     }
-                    advance(&this, name, &mut peers);
+                    advance(&this, name, peers);
+                    peers.retain(|address, _| keep.contains(address));
                 }
-                peers.retain(|a, _| keep.contains(a));
+                // Dropping a removed monitor closes every transport it owned.
+                groups.retain(|name, _| state.masters.contains_key(name));
                 asks.retain(|name, _| state.masters.contains_key(name));
                 this.scripts.tick(
                     state.debug["SCRIPT-MAX-RUNTIME"],
@@ -660,6 +675,66 @@ fn follow(
     }
     Ok(())
 }
+
+fn same_failover(current: &Master, observed: &Failover) -> bool {
+    current.failover.as_ref().is_some_and(|next| {
+        next.epoch == observed.epoch
+            && next.target == observed.target
+            && next.started == observed.started
+            && next.forced == observed.forced
+            && next.promoted == observed.promoted
+            && next.phase == observed.phase
+    })
+}
+
+fn abort_observed_failover(current: &mut Master, observed: &Failover) -> bool {
+    if observed.promoted || !same_failover(current, observed) {
+        return false;
+    }
+    current.failover = None;
+    true
+}
+
+fn complete_observed_failover(current: &mut Master, observed: &Failover) -> Option<Address> {
+    if !observed.promoted
+        || !same_failover(current, observed)
+        || current.config_epoch != observed.epoch
+        || current.promoted_address.as_ref() != Some(&observed.target)
+    {
+        return None;
+    }
+    let promoted = current
+        .replicas
+        .iter()
+        .find(|(_, n)| n.address == observed.target)
+        .map(|(key, _)| key.clone())
+        .and_then(|key| current.replicas.remove(&key))
+        .unwrap_or_else(|| Instance::new(observed.target.clone()));
+    let old = std::mem::replace(&mut current.node, promoted);
+    let old_address = old.address.clone();
+    current.replicas.insert(old.address.label(), old);
+    current.node.down_since = None;
+    current.objective_down = None;
+    current.failover = None;
+    current.promoted_address = None;
+    Some(old_address)
+}
+
+fn finish_failover(this: &Sentinel, name: &str, observed: &Failover) {
+    let mut state = this.state.lock().unwrap();
+    let Some(current) = state.masters.get_mut(name) else {
+        return;
+    };
+    let Some(old_address) = complete_observed_failover(current, observed) else {
+        return;
+    };
+    this_event_switch(this, name, current, &old_address, true);
+    // The old durable representation already contains promoted_address. A
+    // failed rewrite must retain the same committed target in memory; recovery
+    // chooses it from either the old marker or the completed node record.
+    let _ = this.save(&state);
+}
+
 fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
     let (s, m) = {
         let state = this.state.lock().unwrap();
@@ -698,9 +773,16 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
         m.failover_timeout
     };
     if elapsed(f.started) > phase_timeout {
+        // Promotion is already durable. The deadline bounds reconfiguration,
+        // and cannot turn that committed decision back into an aborted vote.
+        if f.promoted {
+            finish_failover(this, name, &f);
+            return;
+        }
         let mut state = this.state.lock().unwrap();
-        if let Some(current) = state.masters.get_mut(name) {
-            current.failover = None;
+        if let Some(current) = state.masters.get_mut(name)
+            && abort_observed_failover(current, &f)
+        {
             this.event(
                 if f.phase == "wait_start" {
                     "-failover-abort-not-elected"
@@ -788,28 +870,6 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
         }
     }
     if pending == 0 || elapsed(f.started) > s.debug["SLAVE-RECONF-TIMEOUT"] {
-        let mut state = this.state.lock().unwrap();
-        let Some(current) = state.masters.get_mut(name) else {
-            return;
-        };
-        if current.failover.as_ref().is_none_or(|n| n.epoch != f.epoch) {
-            return;
-        }
-        let promoted = current
-            .replicas
-            .iter()
-            .find(|(_, n)| n.address == f.target)
-            .map(|(k, _)| k.clone())
-            .and_then(|k| current.replicas.remove(&k))
-            .unwrap_or_else(|| Instance::new(f.target));
-        let old = std::mem::replace(&mut current.node, promoted);
-        let old_address = old.address.clone();
-        current.replicas.insert(old.address.label(), old);
-        current.node.down_since = None;
-        current.objective_down = None;
-        current.failover = None;
-        current.promoted_address = None;
-        this_event_switch(this, name, current, &old_address, true);
-        let _ = this.save(&state);
+        finish_failover(this, name, &f);
     }
 }

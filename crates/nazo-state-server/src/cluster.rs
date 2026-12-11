@@ -1,5 +1,7 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
+#[cfg(test)]
+mod election_tests;
 pub(crate) mod failover;
 mod pending;
 #[cfg(test)]
@@ -163,27 +165,6 @@ pub(crate) struct Cluster {
     _lock: std::fs::File,
     primary: Arc<crate::replication::primary::Primary>,
     follower: Arc<crate::replication::follower::Follower>,
-}
-pub(crate) fn changes_slots(args: Args<'_>) -> bool {
-    args.at(0).eq_ignore_ascii_case(b"CLUSTER")
-        && args.get(1).is_some_and(|sub| {
-            [
-                b"SETSLOT".as_slice(),
-                b"ADDSLOTS",
-                b"ADDSLOTSRANGE",
-                b"DELSLOTS",
-                b"DELSLOTSRANGE",
-                b"REPLICATE",
-                b"FAILOVER",
-                b"MEET",
-                b"SET-CONFIG-EPOCH",
-                b"BUMPEPOCH",
-                b"FLUSHSLOTS",
-                b"SAVECONFIG",
-            ]
-            .iter()
-            .any(|name| sub.eq_ignore_ascii_case(name))
-        })
 }
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
@@ -684,15 +665,26 @@ impl Cluster {
             self.primary.offset()
         }
     }
+    /// Rewrite current routing without treating an I/O error as a mutation.
+    fn save_current(&self, state: &State) -> io::Result<()> {
+        state.check_persistence()?;
+        if self.defer_save() {
+            return Ok(());
+        }
+        pending::PreparedConfig::new(&self.file, state).and_then(|mut prepared| prepared.publish())
+    }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
         state.refresh();
         if self.defer_save() {
             return Ok(());
         }
-        let mut prepared = pending::PreparedConfig::new(&self.file, state)?;
-        if let Err(error) = prepared.publish() {
-            state.fenced |= prepared.renamed;
+        // Callers may have already changed shared routing. Even a failure before
+        // rename must fence that view; private drafts returned above.
+        if let Err(error) = pending::PreparedConfig::new(&self.file, state)
+            .and_then(|mut prepared| prepared.publish())
+        {
+            state.fenced = true;
             return Err(error);
         }
         Ok(())
@@ -1258,7 +1250,7 @@ impl Cluster {
             s.election = Some((epoch, BTreeSet::new(), Instant::now()));
             if takeover {
                 drop(s);
-                self.promote()?;
+                self.promote(failover::Promotion::Takeover(epoch))?;
             } else {
                 self.save(&mut s)?;
                 drop(s);
@@ -1267,7 +1259,7 @@ impl Cluster {
             out.extend_from_slice(resp::OK);
             return Ok(true);
         } else if sub.eq_ignore_ascii_case(b"SAVECONFIG") && a.len() == 2 {
-            self.save(&mut s)?;
+            self.save_current(&s)?;
             out.extend_from_slice(resp::OK);
         } else {
             resp::unknown_command(out, a);

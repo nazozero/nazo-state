@@ -9,6 +9,7 @@ pub(super) enum Route {
     Controls,
     Acl,
     Role,
+    #[cfg(feature = "replication")]
     Follower,
     Info,
     #[cfg(feature = "sentinel")]
@@ -31,6 +32,7 @@ pub(super) enum Route {
     TimeseriesQuery,
     Blocking,
     Shutdown,
+    #[cfg(feature = "replication")]
     Failover,
 }
 
@@ -59,10 +61,11 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         | b"SSUBSCRIBE" | b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" | b"PUBSUB"
         | b"PUBLISH" | b"SPUBLISH" => Route::Connection,
         b"CLIENT" => Route::Client,
-        b"AUTH" | b"HELLO" | b"ASKING" | b"READONLY" | b"READWRITE" | b"CLUSTER" | b"REPLCONF" => {
-            Route::Controls
-        }
+        b"AUTH" | b"HELLO" | b"ASKING" | b"READONLY" | b"READWRITE" | b"CLUSTER" => Route::Controls,
+        #[cfg(feature = "replication")]
+        b"REPLCONF" => Route::Controls,
         b"ROLE" => Route::Role,
+        #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => Route::Follower,
         b"INFO" => Route::Info,
         #[cfg(feature = "sentinel")]
@@ -103,6 +106,7 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM" | b"BLMOVEM" | b"RPOPLPUSH"
         | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP" | b"BZMOVE" => Route::Blocking,
         b"SHUTDOWN" => Route::Shutdown,
+        #[cfg(feature = "replication")]
         b"FAILOVER" => Route::Failover,
         _ => Route::Native,
     }

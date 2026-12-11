@@ -199,12 +199,14 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.engine.search_cache()
     }
+    #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool {
         self.engine.replication_active() || self.waiters.is_some_and(|w| w.primary.active())
     }
     fn replication_database(&self) -> u64 {
         self.id.0
     }
+    #[cfg(feature = "replication")]
     fn replicate_effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         if E::STAGED {
             self.engine.replicate_effect(frame, keys, owner);
@@ -214,6 +216,7 @@ impl<E: Engine> Engine for Database<'_, E> {
             self.engine.replicate_effect(frame, keys, owner);
         }
     }
+    #[cfg(feature = "replication")]
     fn replication_failed(&self) {
         if E::STAGED {
             self.engine.replication_failed();
@@ -223,6 +226,7 @@ impl<E: Engine> Engine for Database<'_, E> {
             self.engine.replication_failed();
         }
     }
+    #[cfg(feature = "replication")]
     fn replication_entry<R>(
         &self,
         physical: &[u8],
@@ -230,6 +234,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.engine.replication_entry(physical, read)
     }
+    #[cfg(feature = "replication")]
     fn replicate_function(&self, args: Args<'_>) {
         if E::STAGED {
             self.engine.replicate_function(args);
@@ -255,7 +260,7 @@ impl<E: Engine> Engine for Database<'_, E> {
         }
     }
     fn cluster_mode(&self) -> bool {
-        self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
+        self.waiters.is_some_and(|w| w.cluster_mode()) || self.engine.cluster_mode()
     }
     #[cfg(feature = "timeseries")]
     fn time_series_cluster(&self) -> Option<&crate::timeseries_cluster::Coordinator> {
@@ -264,10 +269,11 @@ impl<E: Engine> Engine for Database<'_, E> {
             .or_else(|| self.engine.time_series_cluster())
     }
     fn trim_slots(&self, ranges: &[(u16, u16)]) -> io::Result<()> {
-        match self.waiters.and_then(|w| w.cluster.as_ref()) {
-            Some(cluster) => cluster.trim(self.engine, ranges),
-            None => self.engine.trim_slots(ranges),
+        #[cfg(feature = "cluster")]
+        if let Some(cluster) = self.waiters.and_then(|w| w.cluster.as_ref()) {
+            return cluster.trim(self.engine, ranges);
         }
+        self.engine.trim_slots(ranges)
     }
     fn bitmap_max_bytes(&self) -> usize {
         self.waiters.map_or_else(
@@ -498,6 +504,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_active_expiry(&self, enabled: bool) {
         self.engine.set_active_expiry(enabled);
     }
+    #[cfg(feature = "replication")]
     fn set_replica_mode(&self, replica: bool) {
         self.engine.set_replica_mode(replica);
     }

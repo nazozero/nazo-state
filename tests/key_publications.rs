@@ -361,19 +361,22 @@ fn native_expiry_lookups<B: nazo_state::native::NativeBackend>(backend: &B) -> i
         backend.native_entry(b"expired", |row| assert!(row.is_none()))?;
         assert!(events.lock().unwrap().is_empty());
     }
-    backend.native_update(b"expired", |_| {
-        (
-            Change::until(b"old".to_vec(), Instant::now() - Duration::from_secs(1)),
-            (),
-        )
-    })?;
-    events.lock().unwrap().clear();
-    backend.native_set_replica_mode(true);
-    assert_eq!(db.lpush_exists(b"expired", &[b"unused"], true)?, 0);
-    assert!(events.lock().unwrap().is_empty());
-    backend.native_set_replica_mode(false);
-    backend.native_entry(b"expired", |row| assert!(row.is_none()))?;
-    assert_eq!(events.lock().unwrap().len(), 1);
+    #[cfg(feature = "replication")]
+    {
+        backend.native_update(b"expired", |_| {
+            (
+                Change::until(b"old".to_vec(), Instant::now() - Duration::from_secs(1)),
+                (),
+            )
+        })?;
+        events.lock().unwrap().clear();
+        backend.native_set_replica_mode(true);
+        assert_eq!(db.lpush_exists(b"expired", &[b"unused"], true)?, 0);
+        assert!(events.lock().unwrap().is_empty());
+        backend.native_set_replica_mode(false);
+        backend.native_entry(b"expired", |row| assert!(row.is_none()))?;
+        assert_eq!(events.lock().unwrap().len(), 1);
+    }
     Ok(())
 }
 
@@ -420,12 +423,18 @@ fn conditional_replacement_reclaims_expired_physical_rows_without_replacing_them
             b"old".as_slice(),
         ),
     ] {
-        for replica in [true, false] {
+        for replica in [
+            #[cfg(feature = "replication")]
+            true,
+            false,
+        ] {
             db.put(key, value, Some(Instant::now() - Duration::from_secs(1)))?;
             events.lock().unwrap().clear();
+            #[cfg(feature = "replication")]
             nazo_state::native::NativeBackend::native_set_replica_mode(&db, replica);
             assert!(!db.replace_if_present(key, b"unused"));
             assert_eq!(events.lock().unwrap().len(), usize::from(!replica));
+            #[cfg(feature = "replication")]
             nazo_state::native::NativeBackend::native_set_replica_mode(&db, false);
             assert!(db.get_owned(key).is_none());
             assert_eq!(

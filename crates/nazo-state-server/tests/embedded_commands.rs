@@ -495,3 +495,39 @@ fn scripts_select_temporarily_and_accept_wide_command_arguments() {
     assert_eq!(client.command(&[b"EVAL", wide, b"0"]).unwrap(), b":200\r\n");
     assert_eq!(client.command(&[b"LLEN", b"wide"]).unwrap(), b":200\r\n");
 }
+
+#[path = "support/family_contract.rs"]
+mod family_contract;
+
+#[test]
+fn family_arity_errors_transactions_lua_and_catalog_keep_their_embedded_contract() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        for borrowed in [false, true] {
+            let mut connection = runtime.connect(version);
+            family_contract::check(version, |arguments| {
+                if borrowed {
+                    connection
+                        .request(&family_contract::frame(arguments))
+                        .unwrap()
+                } else {
+                    connection.command(arguments).unwrap()
+                }
+            });
+        }
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&store), version);
+        let directory = std::env::temp_dir().join(format!(
+            "nazo-family-contract-{}-{version:?}",
+            std::process::id(),
+        ));
+        std::fs::create_dir(&directory).unwrap();
+        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+        drop((write, sync));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}

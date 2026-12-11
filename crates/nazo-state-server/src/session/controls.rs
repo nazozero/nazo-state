@@ -1,4 +1,5 @@
 //! Connection state shared by ordinary execution and ordered EXEC children.
+#[cfg(feature = "replication")]
 mod replconf;
 use super::{Waiters, name_ok};
 use crate::{
@@ -17,10 +18,15 @@ pub(crate) struct Controls<'a> {
     pub(super) auth: &'a mut Auth,
     pub(super) name: &'a mut Vec<u8>,
     pub(super) version: &'a mut RespVersion,
+    #[cfg(feature = "cluster")]
     pub(super) asking: &'a mut bool,
+    #[cfg(feature = "cluster")]
     pub(super) readonly: &'a mut bool,
+    #[cfg(feature = "replication")]
     pub(super) replica_port: &'a mut i64,
+    #[cfg(feature = "replication")]
     pub(super) replica_options: &'a mut crate::replication::primary::Options,
+    #[cfg(feature = "replication")]
     pub(super) replica_ip: &'a mut Option<Vec<u8>>,
     pub(super) record: &'a Arc<Record>,
 }
@@ -40,7 +46,7 @@ impl Controls<'_> {
     }
     pub(crate) fn command(
         &mut self,
-        db: &impl Engine,
+        _db: &impl Engine,
         database: u64,
         waiters: &Waiters,
         a: Args<'_>,
@@ -49,6 +55,7 @@ impl Controls<'_> {
         let is = |word: &[u8]| a.at(0).eq_ignore_ascii_case(word);
         if is(b"AUTH") {
             if a.len() == 3 && a.at(1) == b"internal connection" {
+                #[cfg(feature = "cluster")]
                 if let Some(cluster) = &waiters.cluster {
                     if cluster.valid_internal_secret(a.at(2)) {
                         self.auth.authenticate_internal();
@@ -56,12 +63,13 @@ impl Controls<'_> {
                     } else {
                         error(out, "-WRONGPASS invalid internal password");
                     }
-                } else {
-                    error(
-                        out,
-                        "-ERR Cannot authenticate as an internal connection on non-cluster instances",
-                    );
+                    self.sync(database);
+                    return Ok(true);
                 }
+                error(
+                    out,
+                    "-ERR Cannot authenticate as an internal connection on non-cluster instances",
+                );
             } else if a.len() == 2 && waiters.acl.default_nopass() {
                 error(
                     out,
@@ -133,13 +141,16 @@ impl Controls<'_> {
         } else if is(b"ASKING") || is(b"READONLY") || is(b"READWRITE") {
             if a.len() != 1 {
                 resp::wrong_arity(out, a.at(0));
-            } else if waiters.cluster.is_none() {
+            } else if !waiters.cluster_mode() {
                 error(out, "-ERR This instance has cluster support disabled");
             } else {
-                if is(b"ASKING") {
-                    *self.asking = true;
-                } else {
-                    *self.readonly = is(b"READONLY");
+                #[cfg(feature = "cluster")]
+                {
+                    if is(b"ASKING") {
+                        *self.asking = true;
+                    } else {
+                        *self.readonly = is(b"READONLY");
+                    }
                 }
                 out.extend_from_slice(resp::OK);
             }
@@ -174,13 +185,18 @@ impl Controls<'_> {
                     return Ok(true);
                 }
             }
+            #[cfg(feature = "cluster")]
             if let Some(cluster) = &waiters.cluster {
-                return cluster.command(db, a, *self.version, out);
+                return cluster.command(_db, a, *self.version, out);
             }
             error(out, "-ERR This instance has cluster support disabled");
-        } else if is(b"REPLCONF") {
-            self.replconf(waiters, a, out);
         } else {
+            #[cfg(feature = "replication")]
+            if is(b"REPLCONF") {
+                self.replconf(waiters, a, out);
+                self.sync(database);
+                return Ok(true);
+            }
             return Ok(false);
         }
         self.sync(database);
@@ -253,7 +269,7 @@ impl Controls<'_> {
             out,
             Some(if waiters.sentinel_mode() {
                 b"sentinel"
-            } else if waiters.cluster.is_some() {
+            } else if waiters.cluster_mode() {
                 b"cluster"
             } else {
                 b"standalone"
@@ -261,14 +277,15 @@ impl Controls<'_> {
         );
         if !waiters.sentinel_mode() {
             bulk(out, Some(b"role"));
-            bulk(
-                out,
-                Some(if waiters.follower.active() {
-                    b"slave"
-                } else {
-                    b"master"
-                }),
-            );
+            #[cfg(feature = "replication")]
+            let role = if waiters.follower.active() {
+                b"slave".as_slice()
+            } else {
+                b"master"
+            };
+            #[cfg(not(feature = "replication"))]
+            let role = b"master";
+            bulk(out, Some(role));
         }
         bulk(out, Some(b"modules"));
         out.extend_from_slice(b"*0\r\n");

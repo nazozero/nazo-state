@@ -85,7 +85,21 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         ),
         b"*4\r\n+OK\r\n$3\r\nnew\r\n+OK\r\n$-1\r\n"
     );
-    assert_eq!(transaction(&mut c,&[&[b"ASKING"],&[b"READONLY"],&[b"READWRITE"],&[b"CLUSTER",b"INFO"],&[b"REPLCONF",b"listening-port",b"0"]]),b"*5\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n+OK\r\n");
+    let controls: &[&[&[u8]]] = &[
+        &[b"ASKING"],
+        &[b"READONLY"],
+        &[b"READWRITE"],
+        &[b"CLUSTER", b"INFO"],
+        #[cfg(feature = "replication")]
+        &[b"REPLCONF", b"listening-port", b"0"],
+    ];
+    let mut expected = format!("*{}\r\n", controls.len()).into_bytes();
+    for _ in 0..4 {
+        expected.extend_from_slice(b"-ERR This instance has cluster support disabled\r\n");
+    }
+    #[cfg(feature = "replication")]
+    expected.extend_from_slice(b"+OK\r\n");
+    assert_eq!(transaction(&mut c, controls), expected);
     ask(
         &mut c,
         &[

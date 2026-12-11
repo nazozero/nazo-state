@@ -10,8 +10,11 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     let db = Arc::new(db);
     let port = address.port();
     let shards = nazo_state::pubsub::PubSub::default();
+    #[cfg(feature = "replication")]
     let primary = Arc::<crate::replication::primary::Primary>::default();
+    #[cfg(feature = "replication")]
     let follower = Arc::<crate::replication::follower::Follower>::default();
+    #[cfg(feature = "cluster")]
     let cluster = crate::cluster::Cluster::open(
         address,
         broker.clone(),
@@ -23,9 +26,12 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         #[cfg(feature = "sentinel")]
         sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
         channels: broker,
+        #[cfg(feature = "cluster")]
         cluster,
         shards,
+        #[cfg(feature = "replication")]
         primary,
+        #[cfg(feature = "replication")]
         follower,
         ..Default::default()
     });
@@ -35,14 +41,19 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     waiters.memory.initialize(&*db)?;
     crate::script::work::install(db.clone(), &waiters)?;
     crate::persistence::bind(&db, &waiters)?;
+    #[cfg(feature = "replication")]
     crate::replication::follower::initialize(&db, &waiters, port)?;
+    #[cfg(feature = "replication")]
     crate::replication::failover::bind(&db, &waiters)?;
     #[cfg(feature = "timeseries")]
     crate::timeseries_cluster::bind(&db, &waiters)?;
+    #[cfg(feature = "cluster")]
     crate::search_cluster::bind(&db, &waiters)?;
+    #[cfg(feature = "cluster")]
     if let Some(cluster) = waiters.cluster.as_ref() {
         cluster.resume()?;
     }
+    #[cfg(feature = "replication")]
     if let Some(&addr) = crate::replication::follower::INITIAL.get() {
         if !E::ATOMIC_COMMANDS {
             return Err(io::Error::other("replica requires atomic storage"));
@@ -50,4 +61,18 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
         waiters.follower.configure(Some(addr))?;
     }
     Ok((db, waiters))
+}
+
+/// Local maintenance remains available without any replication runtime.
+pub(crate) fn sweep(db: &impl Engine, waiters: &Waiters) -> io::Result<()> {
+    #[cfg(feature = "replication")]
+    {
+        waiters.primary.sweep(db, waiters)
+    }
+    #[cfg(not(feature = "replication"))]
+    {
+        db.sweep()?;
+        waiters.memory.admit(db, waiters, false)?;
+        waiters.search.sweep(db)
+    }
 }

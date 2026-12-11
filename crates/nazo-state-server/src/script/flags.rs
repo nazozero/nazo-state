@@ -76,9 +76,11 @@ impl Flags {
     pub fn allow_oom(self) -> bool {
         self.0 & (Self::ALLOW_OOM | Self::NO_WRITES) != 0
     }
+    #[cfg(feature = "cluster")]
     pub fn cross_slot(self) -> bool {
         self.0 & (Self::CROSS_SLOT | Self::LEGACY) != 0
     }
+    #[cfg(feature = "cluster")]
     pub fn route(
         self,
         args: crate::resp::Args<'_>,
@@ -147,16 +149,18 @@ impl Flags {
         self,
         readonly_command: bool,
         cluster: bool,
-        replica: bool,
-        stale: bool,
+        #[cfg(feature = "replication")] replica: bool,
+        #[cfg(feature = "replication")] stale: bool,
         oom: bool,
     ) -> Result<(), &'static str> {
+        #[cfg(feature = "replication")]
         if !self.legacy() && !self.readonly() && replica {
             return Err("-READONLY You can't write against a read only replica.");
         }
         if !self.legacy() && !self.allow_oom() && oom {
             return Err("-OOM command not allowed when used memory > 'maxmemory'.");
         }
+        #[cfg(feature = "replication")]
         if stale && self.0 & Self::ALLOW_STALE == 0 {
             return Err(crate::replication::follower::STALE_ERROR);
         }

@@ -235,7 +235,7 @@ impl Config {
                 ),
                 (
                     b"cluster-enabled",
-                    if waiters.cluster.is_some() {
+                    if waiters.cluster_mode() {
                         b"yes".to_vec()
                     } else {
                         b"no".to_vec()
@@ -246,12 +246,15 @@ impl Config {
             rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
             rows.extend(waiters.clients.diagnostics.options().rows());
             rows.extend(waiters.memory.options().rows());
+            #[cfg(feature = "replication")]
             let serve_stale = if waiters.follower.serve_stale() {
                 b"yes".as_slice()
             } else {
                 b"no".as_slice()
             };
+            #[cfg(feature = "replication")]
             rows.push((b"replica-serve-stale-data", serve_stale.to_vec()));
+            #[cfg(feature = "replication")]
             rows.push((b"slave-serve-stale-data", serve_stale.to_vec()));
             rows.retain(|(name, _)| {
                 args.tail(2)
@@ -298,6 +301,7 @@ impl Config {
             let mut diagnostics_changed = false;
             let mut memory = waiters.memory.options();
             let mut memory_changed = false;
+            #[cfg(feature = "replication")]
             let mut serve_stale = None;
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
@@ -317,6 +321,7 @@ impl Config {
                 }
                 let search_result = search.modern_set(&lower, value);
                 let result = match lower.as_slice() {
+                    #[cfg(feature = "replication")]
                     b"replica-serve-stale-data" | b"slave-serve-stale-data" => {
                         if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
                             serve_stale = Some(value.eq_ignore_ascii_case(b"yes"));
@@ -471,6 +476,7 @@ impl Config {
             if memory_changed {
                 waiters.memory.configure(memory, db)?;
             }
+            #[cfg(feature = "replication")]
             if let Some(enabled) = serve_stale {
                 waiters.follower.set_serve_stale(enabled);
             }

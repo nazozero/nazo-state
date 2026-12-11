@@ -1,0 +1,78 @@
+name: PR158 F serial capability correctness
+
+on:
+  push:
+    branches: [research/pr158-session-f-capabilities-20261211]
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full committed source SHA including the installed F capability harness
+        required: true
+        type: string
+      require_e_features:
+        description: Require integrated service Search and JSON feature declarations
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-f-capabilities
+  cancel-in-progress: false
+
+jobs:
+  serial-capabilities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Cache immutable Cargo downloads only
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+          key: f-capability-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'tests/fixtures/replication_feature_union/Cargo.lock') }}
+          restore-keys: f-capability-cargo-${{ runner.os }}-
+      - name: Check static harness contracts
+        shell: bash
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 tools/research/pr158_session_f_capabilities/static_checks.py 2>&1 | tee "$RUNNER_TEMP/f-capability-static.log"
+      - name: Execute feature cells serially on the exact clean commit
+        shell: bash
+        env:
+          CAPABILITY_SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+          CAPABILITY_REQUIRE_E: ${{ inputs.require_e_features }}
+        run: |
+          capability_args=(
+            --repo "$GITHUB_WORKSPACE"
+            --output "$RUNNER_TEMP/f-capability-output"
+            --target "$RUNNER_TEMP/f-capability-target"
+            --expected-sha "$CAPABILITY_SOURCE_SHA"
+            --jobs 2
+            --deadline-seconds 9000
+            --execute
+          )
+          if [[ "$CAPABILITY_REQUIRE_E" == true ]]; then
+            capability_args+=(--require-e-features)
+          fi
+          PYTHONDONTWRITEBYTECODE=1 python3 tools/research/pr158_session_f_capabilities/run_capability_ci.py "${capability_args[@]}"
+      - name: Retain partial and completed evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f-capabilities-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f-capability-static.log
+            ${{ runner.temp }}/f-capability-output
+          if-no-files-found: warn
+          retention-days: 21
