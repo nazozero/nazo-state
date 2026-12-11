@@ -8146,8 +8146,8 @@
       "sha256": "223309b9b34e12b629c9e2672ffdfa3f60d3a87be7e88b5987ba912c0e7174e5"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/authorization.json": {
-      "bytes": 5659,
-      "sha256": "ecc71d9613bf8cc7fbd85b91accdd8bdd9fdc2d42fb3b2860abcdcd81f2a8109"
+      "bytes": 5688,
+      "sha256": "fdb558c4ca1bddfc931c4eb34362356def9e458ec448169ab451caab281f53fc"
     },
     "research/pr158-session-g/ts-bind-hot-study-20261211/build.py": {
       "bytes": 17654,

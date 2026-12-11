@@ -1,10 +1,10 @@
 {
-  "activated_at_utc": "2026-12-11T18:59:08.701908+00:00",
-  "activation_policy": "Prepared one-line helper receipt construction repair; execution disabled until separately published active child. Actual native Git materialization9 receipts and two exact-map reviews are complete; all products/measurements/gates unchanged.",
+  "activated_at_utc": "2026-12-11T19:14:41.856486+00:00",
+  "activation_policy": "Root enables first actual hot24 product execution after preserving both input-only failed runs and completing the one-line mapping repair, actual native Git9-source materialization and two exact-map reviews. Product/measurement/gates and all timed code remain unchanged.",
   "actual_helper_materialization_sha256": "4ed887a0dab0218b63faa8e7a6425c7a3e03b11ca7486d30c17410b3303f57b2",
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
   "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-  "execution_enabled": false,
+  "execution_enabled": true,
   "independent_reviews": [
     {
       "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/helper-materialization-v4/static-review-root-hot-v4-helper-materialization.json",
@@ -36,7 +36,7 @@
       "status": "helper receipt dict duplicate bytes after successful pure source preflight;14-member original preserved"
     }
   ],
-  "prepared_commit": "19287b6d09b1f0f65ae3abe7898171de6128afac",
+  "prepared_commit": "0ef3c05684f520e35abb65ade45fc975f70fa6b1",
   "prerequisites": {
     "all_thread_resource_facet": {
       "actual_ELF_aliases": 4,
