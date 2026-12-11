@@ -1,0 +1,31 @@
+{
+  "schema": "pr158.session-g.topk-cow.verifier-ready.v1",
+  "at_utc": "2026-12-11T17:10:32.996631+00:00",
+  "state": "frozen_reviewed_ready_for_single_original_artifact",
+  "verifier": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/cow_verify.py",
+    "sha256": "33d63d825b9d5eae3598ae2cdf57f7de939fa173b5ffd0a05ad772fe331023df",
+    "bytes": 104673
+  },
+  "self_check": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-self-check-v3.json",
+    "sha256": "4bc88e3a0bc08d9272a4f5024568afc469a381234de55746548c859558118a6a",
+    "bytes": 2446
+  },
+  "author_review": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-static-review-execution-v3.json",
+    "sha256": "7f6c1e0bc404e734e1ef06b2e7302346646fa445688535cc140e2e3c2b2b9604",
+    "bytes": 2907
+  },
+  "second_review": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-static-review-twa-v3.json",
+    "sha256": "caf0d6f1619654e7a592ad479b977029854f938967f69ed89881d80b5be56202",
+    "bytes": 5583
+  },
+  "study_sha": "7bebb3cc3c2371602341802437f131cb05daaa2a",
+  "study_tree": "ccf1b73007b43c1229883533c0a85ec74d8d8c58",
+  "run_id": 48827945290,
+  "job_id": 150134214262,
+  "artifact_read": false,
+  "next": "Root preserves this freeze in results, downloads new original artifact exactly once, supplies original path/digest/size/id; run this unchanged verifier on CPUs6-8 and preserve every outcome without re-running the experiment."
+}

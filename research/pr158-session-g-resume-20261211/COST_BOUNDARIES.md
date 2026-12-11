@@ -18,9 +18,9 @@ sparse 的第一遍同时完成完整验证、合并相邻同值 run、统计直
 
 一个 sketch bucket 保存 fingerprint 与 count，整个 bucket 数组的大小随 width × depth 增长。解码时借用原值，只有实际写入才需要将 Cow 缓冲区物化。某一行经历原有碰撞与概率衰减计算后，如果 `(fingerprint, count)` 均未改变，调用 setter 所触发的整块数组复制没有增加任何状态信息。
 
-新候选 `7529fb48` 的比较发生在原 RNG 和原概率表达式执行之后。RNG 前进不能跳过；相同 count 但 fingerprint 被替换不能判为无变化；最终编码、原生 Put、TTL 与 WAL 不能因为桶不变而省略。后续有效变更仍会物化借用缓冲区，最终 postimage 也仍需编码。这是一个待端到端验证的物理复制消除，不是改动 TopK 概率算法。
+新候选 `7529fb48` 的比较发生在原 RNG 和原概率表达式执行之后。RNG 前进不能跳过；相同 count 但 fingerprint 被替换不能判为无变化；最终编码、原生 Put、TTL 与 WAL 不能因为桶不变而省略。后续有效变更仍会物化借用缓冲区，最终 postimage 也仍需编码。这是对物理复制的消除，没有改动 TopK 概率算法；实际十格研究现已闭合，主要收益未越冻结采用门。
 
-owned 缓冲区、小数组、命中行和真实替换可能只承受新增比较而没有复制收益，因此它们是必须保留的反面控制。已否决的 endpoint/布局方案不会混进新候选；新研究先核十个机制/反例格，只有冻结条件满足才继续尚未运行的二十八格。验收前不把源码上少一次 `to_mut` 等同于吞吐改善。
+owned 缓冲区、小数组、命中行和真实替换可能只承受新增比较而没有复制收益，因此它们是必须保留的反面控制。已否决的 endpoint/布局方案不会混进新候选；新研究先核十个机制/反例格：实际 wide 吞吐提高 4.7574%、CPU/op 降低 4.5404%、P99 降低 11.3039%，未满足原 5%/5%/15% 主收益门，二十八格没有获准继续。所有十格的有效与不利指标均已保存；不会把少一次 `to_mut`、近似取整或 workflow success 等同采用。
 
 ## TimeSeries 聚合与编码容量
 
@@ -40,7 +40,7 @@ TWA 与容量候选的原始功能和性能实验已经闭合，保留其速度�
 
 核心 TimeSeries/Probabilistic 数据仍使用统一原生 ByteStore；新算法没有新增全局索引、独立存储或常驻维护线程。服务层则存在另一层成本：完整功能构建时，原 Waiters 持有 Coordinator Arc，Coordinator 另有 bytes Arc，runtime bind 还分配执行闭包 Arc。队列和四个 worker 本来就延后到首次分布式任务，不能把这部分已有惰性初始化算成新成果。
 
-候选 `fe94110d` 只将绑定改为指向现有 Arc<E> 的私有 Weak Executor，并把 source/settings 成对保存在一个 OnceLock。外层重状态与服务退出仍由 A 负责，G 不引入统一注册层或修改共享 EngineSource/Waiters/runtime 接口。
+生产实现保持于 `fe94110d`、`8ca39160`、`0a457b40` 三个逐字相同的候选；后两次仅修测试。该实现只将绑定改为指向现有 Arc<E> 的私有 Weak Executor，并把 source/settings 成对保存在一个 OnceLock。外层重状态与服务退出仍由 A 负责，G 不引入统一注册层或修改共享 EngineSource/Waiters/runtime 接口。
 
 少一个绑定闭包并不自动表示首用总成本更低：receiver payload 变大，线程捕获与原子引用操作也改变。需要同时核未绑定对象布局、绑定、首次四 worker 执行、稳定执行、失败和退出。caller-thread 分配只能支持这个线程的请求量结论；全线程分配、峰值、pthread 栈、allocator 元数据及未仪器化 CPU/PSS 各有不同范围，不能相互替代。当前候选仍在验证，不能作为已通过优化交付。
 

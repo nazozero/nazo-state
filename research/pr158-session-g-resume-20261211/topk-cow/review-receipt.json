@@ -1,0 +1,14 @@
+{
+  "first_report": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/offline-review-first.json",
+    "bytes": 198766,
+    "sha256": "657a0eb226e1b3ec9390878eea924eccaea7b34114bf034047821f9b62de087b"
+  },
+  "raw_artifact": 16550206027,
+  "raw_run": 48827945290,
+  "raw_sha256": "699bf1d4d50ec534b4a2dc0a0e0662ebc41ecad8108af1db447076f597820243",
+  "first_audit_assertions": 201557,
+  "first_audit_errors": 0,
+  "raw_and_full_derived_report_not_rearchived": true,
+  "reproduce": "Use the frozen topk-cow-verifier/cow_verify.py and the original artifact as documented in HANDOFF.md."
+}

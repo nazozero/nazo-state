@@ -7242,12 +7242,12 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 8963,
-      "sha256": "533f79901393325ed56492ecbca9b8ef865222aa174f41b000fe43ae1146b489"
+      "bytes": 9533,
+      "sha256": "d238127d885eb9449ea2b4b9afb76ea0cf4e373059447ef2eb1c8b61b8b66524"
     },
     "research/pr158-session-g-resume-20261211/COST_BOUNDARIES.md": {
-      "bytes": 6717,
-      "sha256": "10bf3fed4a6ae86b35d458c59c78ed651d90c994dc472f7d2d8c536b53bab8c2"
+      "bytes": 7020,
+      "sha256": "e34db45d4090a56c5a47ac7c839d8f7eb33b1a985ecae3d7a2f89ada6a76af41"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7469,6 +7469,34 @@
       "bytes": 5583,
       "sha256": "caf0d6f1619654e7a592ad479b977029854f938967f69ed89881d80b5be56202"
     },
+    "research/pr158-session-g-resume-20261211/topk-cow/HANDOFF.md": {
+      "bytes": 7484,
+      "sha256": "9578cebfa2337eb5ccf71c33d3b6ce8ab9826899fc95c7af388ae3431caf9021"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/completed-artifact-receipt.json": {
+      "bytes": 289,
+      "sha256": "5241d090ab86f9a095342b02ad2dc3a5e2bb7ebb656ea040cb13fe366f6ed64e"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/offline-review-first.log": {
+      "bytes": 524,
+      "sha256": "e4b66bd462d578a18f3542c68a93060b34fe0c47fb0f5803d69c882aabb5400d"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/review-receipt.json": {
+      "bytes": 612,
+      "sha256": "7c49093dec3a7ffc78b0f60592f0c625ba0458011be10ed5f2fe25d9b69a88a9"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/summary.json": {
+      "bytes": 30957,
+      "sha256": "787a0f0aaeef53d99634f040c8e15d9f85570dcb831d7b5b33e36d604adf9596"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/verifier-ready-v3.json": {
+      "bytes": 1536,
+      "sha256": "516eb561eb1b912f4fba703c05b598a4221276fec2e1636555abe097852e201b"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow/verifier-static-review-execution-v3.json": {
+      "bytes": 2907,
+      "sha256": "7f6c1e0bc404e734e1ef06b2e7302346646fa445688535cc140e2e3c2b2b9604"
+    },
     "research/pr158-session-g-resume-20261211/ts-bind/16548175939-receipt.json": {
       "bytes": 4081,
       "sha256": "b94feb37175bbae9112e93d91c426c5649bc8e0a475760ea9ecf9391adddabd8"
@@ -7476,6 +7504,10 @@
     "research/pr158-session-g-resume-20261211/ts-bind/16550040189-receipt.json": {
       "bytes": 4028,
       "sha256": "b29bcc6d10f11d4c082e7c3c621d1c2a02d82369f71a7e621f192ad5cb623538"
+    },
+    "research/pr158-session-g-resume-20261211/ts-bind/candidate-lineage.json": {
+      "bytes": 801,
+      "sha256": "4022b4de89fc7b43234c3edfd766ce3793f25cdeacf4fa09d01db64124640ded"
     },
     "research/pr158-session-g-resume-20261211/ts-bind/first-study-preflight.json": {
       "bytes": 1116,

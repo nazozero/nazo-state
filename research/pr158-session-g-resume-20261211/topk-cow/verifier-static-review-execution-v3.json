@@ -1,0 +1,42 @@
+{
+  "schema": "pr158.session-g.topk-cow.verifier-static-review.v1",
+  "reviewer": "/root/execution_recon",
+  "at_utc": "2026-12-11T17:10:32.996631+00:00",
+  "status": "complete_no_static_blocker",
+  "verifier": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/cow_verify.py",
+    "sha256": "33d63d825b9d5eae3598ae2cdf57f7de939fa173b5ffd0a05ad772fe331023df",
+    "bytes": 104673
+  },
+  "author_role": "Authored this independent raw-data verifier and most producer controller/Python harness; do not confuse algorithmic independence with a different human author. Independently reviewed the supplemental Rust driver authored by TWA.",
+  "second_reviewer_role": "TWA independently reviewed this verifier and controller; TWA authored supplemental Rust and explicitly does not claim an independent review of that driver.",
+  "reviewed": [
+    "No import/call of measured summarize/controller to derive pair statistics or acceptance",
+    "Fixed exact published study/source trees, same absolute path, original metadata/manifests and full features/profile",
+    "Source-linked real ELF bodies and ten logical aliases; one body hash/CRC stream per unique ELF and complete remaining CRC coverage",
+    "Independent ordinary final-count/KV checksums, command batching, all histogram bins, CPU/elapsed math and source-v1/reopen scope",
+    "Supplement exact initial/final parent replay files compared with separate full-byte fixture constructor; full 64bit RNG and operation scope",
+    "Six-pair AA/AB unknown/negative retention, lawful complete screen HOLD, strict borrowed mechanism prerequisite, exact conditional28 reuse/no rerun",
+    "Both real264-state selftests and both generic durability controls precede any performance stage",
+    "Orphan command-start/result union explicitly incomplete; exact two-arm six-case setup/verify durability binding"
+  ],
+  "validation": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-self-check-v3.json",
+    "sha256": "4bc88e3a0bc08d9272a4f5024568afc469a381234de55746548c859558118a6a",
+    "bytes": 2446
+  },
+  "second_review": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/topk-cow-preparation/verifier-static-review-twa-v3.json",
+    "sha256": "caf0d6f1619654e7a592ad479b977029854f938967f69ed89881d80b5be56202",
+    "bytes": 5583
+  },
+  "not_run": [
+    "No actual new or historical research artifact read",
+    "No product compiled, started or benchmarked locally"
+  ],
+  "limits": [
+    "Malformed or early partial source/build manifests fail closed at global audit; all original artifact bytes and identifiers remain preserved",
+    "Ordinary measured TopK rows prove reply/final counts rather than full RNG bytes; supplement and generic durability evidence remain separately scoped",
+    "No all-thread TCP client CPU, power-loss proof, host exclusivity or automatic adoption claim"
+  ]
+}

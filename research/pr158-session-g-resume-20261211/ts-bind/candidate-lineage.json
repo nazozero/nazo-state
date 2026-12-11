@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-11T17:22:35.833920+00:00",
+  "original": "fe94110dc9c9d8787d659b61307629c4955f02a9",
+  "socket_fixed": "8ca3916009a35bfb56f3efea03dcd6edfc7dbb6b",
+  "checked": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
+  "base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "production_blob_all_three": "86b5ebb96136850da0d1253d2d251e0510d37eb7",
+  "nine_common_blob_fixed_checked": "fa2f14bad0e58c9ea793409aadc0a0fc807f8280",
+  "ordinary_runs": [
+    48829916452,
+    48833333656,
+    48835111480
+  ],
+  "active_resource_study": "7c6d34a2a6ebe1e12f362c3289da954a7e6b61e3",
+  "active_resource_run": 48833474090,
+  "resource_pair_unchanged": "7b -> 8ca",
+  "checked_change_only": "private binding-contract test match(a,b) and its manifest hash; original assertions retained",
+  "adopted": false
+}

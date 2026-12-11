@@ -1,10 +1,10 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T17:10:04.429927+00:00
+更新时间：2026-12-11T17:22:35.832863+00:00
 
 ## 身份与结果边界
 
-- 已核main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`，#158 `7b434a55b2d6718453ed5857234efed7c9eda8cb`，open/draft；仅A最终集成，G不另开PR、不合并。A于16:18UTC推进该PR head；组合13/13能力格及correctness/release已过、未合并。G新增HLL7ad已满足本次33格专项门，现交A独立组合验收。
+- 已核main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`，#158 最新 `d34931731a2aeb5585c93c7d323a76c079c8ea8c`（A后续F组合；G各pair基准不变），open/draft；仅A最终集成，G不另开PR、不合并。此前7b于16:18UTC推进，其13/13能力格及correctness/release已过；A随后推进d349，PR仍未合并。G新增HLL7ad已满足本次33格专项门，现交A独立组合验收。
 - 旧算法基线3207；新HLL基线3207；新TopK基线6f3。完整性能合同Rust1.100.0、O3/LTO-off/debug0/CGU128，不能等同默认ThinLTO最终性能验收。
 - 结果分支 `research/pr158-session-g-resume-results-20261211`，本文件所在提交即当前精简结果版本。原产物不重复上传。
 
@@ -42,16 +42,16 @@
 
 1. HLL stream产品 **7ad07880cfc1fae6214840613ccb15e5967c8adf**，treeaaf5110d10631e5b1c809465c834d5833f45ddb5，父3207；分支research/pr158-session-g-hll-stream-20261211。只改单键入口+私有借用读取器；直接64桶统计与规范输出，保留全部稀疏验证、3000边界、64rank、header、cache高位、TTL/WAL。原16方法体未改，10项差分/持久化测试源码。自身CI48817469548已completed/success：correctness150096949718和release150096950514均success；correctness原日志中10项HLL测试逐名ok，release未把这些专门HLL测试列作实跑。
 2. HLL研究准备 **5826c8c92c02d48efec8c3772d17a08d15bd251d**，tree51b7e7b488a2843a5bb07afc6c31b8dc1b9b0a74，分支research/pr158-session-g-hll-stream-study-20261211；33格6对AA1s/AB3s、source-v1，原helper不改、精确checkout不overlay。28静态门+独立二审完成；7ad真实correctness success后录入exact job URL，已冻结启用并发布，专项run48820270151/job150106892809已success；首轮27,784检查，33AA/33AB全可判、无越门负面/未决，792测量+48smoke、288重开+12通用durability。详见hll-stream/HANDOFF.md；旧候选HOLD不变。
-3. TopK新no-op Cow候选已发布**7529fb48c9a787aeac1809adf4234bb0f0e5631d**，tree7e7671beffa79867e57b5a0be6f64da6ce76a976，直接父6f3、不含4540端点。只在原collision运算后桶(fp,count)确实不变时省setter整块Cow复制，保留RNG/Put/WAL/amount0/指纹替换反例；自身CI48821194428的release job150110174486已success，correctness150110175256也已success，5项新Cow测试逐名ok。新研究10格机制/反例先验+仅当全过才续尚未测过28格已冻结发布7bebb3cc，treeccf1b730、run48827945290/job150134214262已实际进入原研究执行；58项预检+两审，实际264-state oracle/性能尚未完成，不能列性能成果。独立verifier已在读artifact前冻结33d63d82，1200纯模型断言与二审在topk-cow-verifier；尚无实际新TopK结论。
+3. TopK Cow 6f3→7529 的原轮 run48827945290（study7bebb，artifact16550206027，75,935,623B，SHA699bf1d4…）首次用公开冻结33d63 verifier复算，201,557 assertions/0error；10AA+10AB全可判且无越门退化，但wide borrowed吞吐+4.757387%、CPU降低4.540350%、P99降低11.303853%，未跨原5%/5%/15%主收益门，严格HOLD，不集成、不重跑、不触发28格。528补充selftests、48机制完整byte/RNG窗、48持久化重开、12通用controls、9实际ELF/10aliases及1814成员CRC通过；所有19个幅度较小的不利指标项也保存在summary/HANDOFF。范围仅Rust1.100.0 O3/off/debug0/CGU128完整features，非默认CGU1性能结论。首审完整report SHA657a0eb2…和唯一原ZIP保持现有scratch路径，可由原包复算，无需重归档。 详见topk-cow/HANDOFF.md；候选7529分支独立保留，未混入生产。
 
 ## 执行规则与下一步
 
 同机统一 `/workspace/scratch/pr158-coordination/heavy.lock`，device65040/inode149832；不删除/替换。研究源码/结果各独立worktree，原生Git读取；push缺凭据时只通过授权连接器工具间直接UTF-8差异发布，远端tree逐一等同本地后原生fetch；不经上下文转移源归档或二进制。共享owner/runtime接口仍由A协调。
 
-接续：Native主+18+6已全部完成并独立复核（354,441检查），结果HOLD；新完整证据已保存一次，134,197,134B，SHA97dc8099e332c220f49a996815914e1f171766188c36ea5f22672d6a1ebdd827，含3971普通/唯一ELF成员及4个硬链接，10个唯一ELF/14逻辑路径；无Git源树/target/旧CI包。外部收据与URL见external-evidence.json。HLL隔离33格已满足专项门，独立交A；TopK前瞻10→28研究等待实际执行与独立复核。保留所有负面/失败/AA未决；不重复已闭合研究，不以准备态或正确性冒充性能。
+接续：Native主+18+6已全部完成并独立复核（354,441检查），结果HOLD；新完整证据已保存一次，134,197,134B，SHA97dc8099e332c220f49a996815914e1f171766188c36ea5f22672d6a1ebdd827，含3971普通/唯一ELF成员及4个硬链接，10个唯一ELF/14逻辑路径；无Git源树/target/旧CI包。外部收据与URL见external-evidence.json。HLL隔离33格已满足专项门，独立交A；TopK前瞻10格已首次独立复核，主收益未越冻结门，按合同HOLD，28格未获执行许可；不重跑。保留所有负面/失败/AA未决；不重复已闭合研究，不以准备态或正确性冒充性能。
 
 ## 按需资源架构观察
 
-已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。正在独立fixed分支只修两处测试构造，保持7b直接父和生产逐字fe。private人工交错契约不变。全线程首用与未仪器化hot/cold另行准备，未启动。
+已实际读取A的fcc83e：Waiters持Arc<Coordinator>，Coordinator默认另建bytes Arc<AtomicUsize>，bind再建Arc<Execute>闭包；队列/channel/四worker已按首次分布式dispatch启动。不能把完整构建的未用TS称为零资源，亦不能把旧PSS差额归因这些双方相同的构造。PR7626691356及7626847423已协调A/D/F。新增窄私有候选仅评估用既有Arc<E>的Weak<dyn私有Executor>省去bind闭包分配，保留Waiters/EngineSource/View/runtime/bind签名及独立预算生命周期；A在7626924456已明确允许该G私有scope，A负责共享Coordinator惰性owner。G已发布直接父7b的fe94110dc私有Binding候选、默认release双profile研究4a2befe9；A于7627258331确认公开构造不跨Waiters共享Coordinator。原ordinary CI48829916452 release/strict union成功，但correctness与多个能力格因新共同测试两处SocketAddr string.into E0277失败。专门48831307928两profile也都父test-only overlay编译101、0exact，无资源/性能结果；原artifacts16550040189/16548175939及SHA见ts-bind收据，不覆盖。独立fixed8ca已只修两处地址构造；其普通CI48833333656又在private合同测试的unnecessary_unwrap lint失败，已有部分能力格成功，新增共同测试的逐名执行仍需日志核验。checked0a457b40439fd92f8b18e8275fc6d7bb06031ebc（direct7b）只改private测试控制流，生产和九common逐字8ca，普通CI48835111480排队。原默认资源study7c6d34a2/run48833474090保持原8ca输入继续，不因纯style修正重复。private人工交错契约不变。全线程首用与未仪器化hot/cold另行准备，未启动。
 
 HLL交付评论7627765169已获A7627860240确认：只接7ad两产品文件和必要测试，最终组合由A验证。TS具体字段delta于7628035540交A，尚待新真实验收。必要成本分析见COST_BOUNDARIES.md，不从静态少分配直接推导端到端性能。
