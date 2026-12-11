@@ -1,5 +1,7 @@
+#[cfg(any(not(feature = "json"), feature = "search"))]
+use super::expect;
 use super::vector_capability::{contains_pair, request};
-use super::{Frame, Limits, RespVersion, Server, decode, expect, hello};
+use super::{Frame, Limits, RespVersion, Server, decode, hello};
 use std::collections::BTreeSet;
 
 #[test]

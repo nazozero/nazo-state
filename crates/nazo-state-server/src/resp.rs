@@ -1,5 +1,7 @@
 mod inline;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
 mod quoted;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
 pub(crate) fn quoted_args(line: &[u8]) -> std::io::Result<Vec<Vec<u8>>> {
     quoted::fields(line)
 }
@@ -446,6 +448,7 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(b"\r\n");
 }
 
+#[cfg(any(feature = "replication", feature = "timeseries"))]
 pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
     for s in args {
