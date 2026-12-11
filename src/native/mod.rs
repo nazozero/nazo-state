@@ -990,7 +990,7 @@ impl NativeBackend for ByteStore {
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(feature = "search")]
         {
-            search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
+            self.replace_one(key, value)
         }
         #[cfg(not(feature = "search"))]
         {
@@ -1327,7 +1327,7 @@ impl<B> Native<B> {
     }
 }
 
-const ESC: u8 = 0xff;
+pub(crate) const ESC: u8 = 0xff;
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
