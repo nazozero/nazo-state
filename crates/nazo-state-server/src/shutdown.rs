@@ -61,6 +61,16 @@ impl Shutdown {
     pub(crate) fn stopped(&self) -> bool {
         self.stopped.load(Ordering::Acquire)
     }
+    #[cfg(feature = "lua")]
+    pub(crate) fn with_start<R>(&self, start: impl FnOnce() -> io::Result<R>) -> io::Result<R> {
+        // finish publishes STOPPED under this same mutex. Keep a cold worker
+        // startup entirely before that publication, or reject it afterwards.
+        let _active = self.active.lock().unwrap();
+        if self.stopped() {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        start()
+    }
     pub(crate) fn finishing(&self) -> bool {
         self.active.lock().unwrap().as_ref().is_some_and(|attempt| {
             matches!(attempt.phase.load(Ordering::Acquire), FINISHING | STOPPED)
