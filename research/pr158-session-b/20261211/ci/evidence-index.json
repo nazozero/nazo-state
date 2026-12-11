@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "title": "Session B final product CI log evidence",
+  "packaged_at": "2026-12-11T19:48:06.310802+08:00",
+  "source_file_count": 22,
+  "source_bytes_preserved": true,
+  "log_representation": "decoded UTF-8 job-log connector strings; not original HTTP response bytes",
+  "archive": {
+    "path": "evidence.tar.xz",
+    "bytes": 194936,
+    "sha256": "e4aac74b4aa664249bbba7700fcae70e611c08da0c88b8d3d658bf2af1cbb80b",
+    "git_blob_sha1": "3f8c3207cc7a695650aea8bbee5769fbb9bcd340",
+    "member_count": 23,
+    "regular_file_member_count": 23,
+    "directory_member_count": 0,
+    "original_evidence_member_count": 22,
+    "manifest": {
+      "path": "SHA256-MANIFEST.json",
+      "bytes": 5653,
+      "sha256": "2be410b4eee3f87b07046372146cbb949cdebe06d28e531405158c09f3994fee",
+      "git_blob_sha1": "ad76b3e8ecc76c6f7ed9e72e185d33c101e8509c"
+    },
+    "compression": {
+      "container": "USTAR",
+      "codec": "XZ",
+      "preset": 4,
+      "integrity_check": "CRC64",
+      "streaming": true,
+      "nice_requested": 19,
+      "nice_effective": 19
+    },
+    "verification": "All 23 members were streamed back and matched expected byte lengths and SHA256; no product execution."
+  },
+  "readme": {
+    "path": "README.md",
+    "bytes": 7705,
+    "sha256": "1a434503b0d2c174bd07224d8dd47c988faaf4af5c436180a0de1182541c71d5",
+    "git_blob_sha1": "ffbd8ec48bf6b49f8305f1a1980e7c04067c2b94"
+  },
+  "entrypoints": {
+    "summary": "ci-final-b/SUMMARY.md",
+    "audit": "ci-final-b/audit.json",
+    "acquisition": "ci-final-b/acquisition.json",
+    "original_checksums": "ci-final-b/SHA256SUMS"
+  },
+  "runs": [
+    {
+      "role": "ttl-common",
+      "id": 48769730995,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48769730995",
+      "event": "push",
+      "attempt": 1,
+      "head_commit_sha": "9ee80777607ba48f176e9b6efa218a2a758fbed9",
+      "head_tree_sha": "6b2a3b48ae625b79ca028c907ebabbf6a640fa4e",
+      "conclusion": "success",
+      "reviewed_jobs": [
+        {
+          "id": 149930473335,
+          "name": "release-correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48769730995/job/149930473335",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/ttl-common-48769730995-release-correctness-149930473335.log",
+            "bytes": 166280,
+            "sha256": "38c5ed69617bac010809eaa60683f2dd5721898ff106607a047cce5bfd1084ed",
+            "git_blob_sha1": "fa7c457a0f59f9a49a39b9ff544d05bd25c7b4a9"
+          }
+        },
+        {
+          "id": 149930473681,
+          "name": "correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48769730995/job/149930473681",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/ttl-common-48769730995-correctness-149930473681.log",
+            "bytes": 367724,
+            "sha256": "87cd2a71a62a787b739e5108757da976a30c58de64a2f6e046d4e0a9b103b0c8",
+            "git_blob_sha1": "4244a38c15623d4d2ad79fe9319321b63ff9e40d"
+          }
+        }
+      ],
+      "skipped_jobs": [
+        {
+          "id": 149930475600,
+          "name": "native-service",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        },
+        {
+          "id": 149930475868,
+          "name": "optimized-correctness",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        }
+      ]
+    },
+    {
+      "role": "ttl-candidate",
+      "id": 48769806696,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48769806696",
+      "event": "push",
+      "attempt": 1,
+      "head_commit_sha": "6ddee5f4b3c8dbe3f65d0071f004bbb758077ecf",
+      "head_tree_sha": "e0bb422153085b7fe16f3daf103a7b6a64ab8051",
+      "conclusion": "success",
+      "reviewed_jobs": [
+        {
+          "id": 149930724389,
+          "name": "correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48769806696/job/149930724389",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/ttl-candidate-48769806696-correctness-149930724389.log",
+            "bytes": 371537,
+            "sha256": "d1cb7a10820e2d706501f487fb7d00cf45384a46fd375174cb2465cacd4d6cc4",
+            "git_blob_sha1": "fea5352be9d6efe20c945ee0cf62cbe72576f7b1"
+          }
+        },
+        {
+          "id": 149930724742,
+          "name": "release-correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48769806696/job/149930724742",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/ttl-candidate-48769806696-release-correctness-149930724742.log",
+            "bytes": 149572,
+            "sha256": "26a930fa17a3aa1d33a43020ffff253059652d74ad0ad7ca7982f658dee6221a",
+            "git_blob_sha1": "a796dd49ad5485e9f28b5feda942730479bc9685"
+          }
+        }
+      ],
+      "skipped_jobs": [
+        {
+          "id": 149930726876,
+          "name": "native-service",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        },
+        {
+          "id": 149930727726,
+          "name": "optimized-correctness",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        }
+      ]
+    },
+    {
+      "role": "skip-inline",
+      "id": 48771335907,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/48771335907",
+      "event": "push",
+      "attempt": 1,
+      "head_commit_sha": "3da253a6f352051182f43bd6b0ebd0c2ad52830b",
+      "head_tree_sha": "d811cc7dec0a89437407ce9816f756152e1d8d67",
+      "conclusion": "success",
+      "reviewed_jobs": [
+        {
+          "id": 149935947011,
+          "name": "release-correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48771335907/job/149935947011",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/skip-inline-48771335907-release-correctness-149935947011.log",
+            "bytes": 171268,
+            "sha256": "3b3cc78aa0b7881f6f35da26e8f08e79bb397dad4cf139c4565c3653de8f3162",
+            "git_blob_sha1": "10fec2bfeb3eff0a731d9b9dbd4cb4079022d274"
+          }
+        },
+        {
+          "id": 149935947566,
+          "name": "correctness",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/48771335907/job/149935947566",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log": {
+            "path": "ci-final-b/skip-inline-48771335907-correctness-149935947566.log",
+            "bytes": 366664,
+            "sha256": "db600ff8c125b444a0f1fc27b4b5a36e1b242e9c59d730bb8a35993cdc74c79a",
+            "git_blob_sha1": "b32d2ced50dc1f1fab1a55a35e887e83ebae8e9a"
+          }
+        }
+      ],
+      "skipped_jobs": [
+        {
+          "id": 149935949073,
+          "name": "optimized-correctness",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        },
+        {
+          "id": 149935949804,
+          "name": "native-service",
+          "conclusion": "skipped",
+          "counted_as_pass": false
+        }
+      ]
+    }
+  ],
+  "production_overlap": {
+    "base": "957537d372674d093e4de7215e989daa2dd28013",
+    "head": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+    "head_tree": "82962894fa8e6c5352cd4571bdc129732144ab45",
+    "ahead_by": 1,
+    "behind_by": 0,
+    "total_changed_files": 18,
+    "paths": {
+      "src/byte_memory/read.rs": "unchanged in the complete single-commit file list",
+      "src/native/list.rs": "unchanged in the complete single-commit file list",
+      "src/native/list/ring.rs": "unchanged in the complete single-commit file list",
+      "src/native/sorted_set.rs": "unchanged in the complete single-commit file list"
+    },
+    "scope": "File overlap only. No claim of integration testing or a complete architecture review.",
+    "sources": [
+      "pr-957537d-to-ff77e624-compare.json",
+      "commit-ff77e624.json"
+    ]
+  },
+  "scope": "Read-only review of the six completed jobs; skipped jobs are not successful test evidence. Archive packaging only; no additional fetch/build/test/benchmark/git/push."
+}

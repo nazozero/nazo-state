@@ -1,0 +1,67 @@
+{
+  "aa_boundary_checks": {
+    "interpretation": "preset median drift screen, not statistical confidence; every anomalous pair retained",
+    "qualified": 90,
+    "total": 90
+  },
+  "adoption_status": {
+    "expiry_6ddee": "candidate retained for isolated synthesis and targeted validation; whole-study adoption deferred"
+  },
+  "allocation_cells": 16,
+  "analysis_complete": true,
+  "analysis_files": 8,
+  "analysis_integrity_errors": 0,
+  "analyzer_sha256": "90f346e60339d4f23710838baad63e2da0821c156174e4e17ca37e9236fb8708",
+  "archive_bytes": 1542460,
+  "archive_format": "tar.xz",
+  "archive_git_blob_sha": "f54797796d7f2363fc419c565bb9b8a59cf01686",
+  "archive_sha256": "a17786bbe5d537427d40eb5289442c8df8ca3eaf69af38021c99ef90fd2eba7b",
+  "archived_files": 1341,
+  "artifact": 16517758487,
+  "compression": {
+    "check": "CRC64",
+    "format": "XZ",
+    "nice": 19,
+    "preset": 4,
+    "single_process": true
+  },
+  "correctness_exercises": 3,
+  "frozen_analyzer_review_files": 3,
+  "independent_review_sha256": "2391e6d1ccf1fe34e5b3568722a7dfa309ce6c44838bd782e9c39ff033565b29",
+  "interpretation": "All original cells and unfavorable observations retained. No AA subtraction, outlier deletion or automatic acceptance. TTL timed writes are zero; this is read performance under durable modes, not durable-write or power-loss performance. Single-key pure borrowed controls and directly observed private hint bits are absent. Stage median ratios cannot establish combined-candidate performance.",
+  "interpretation_sha256": "105a8aa3341ccbc16319a851f11cdf30d46e8be12a5ab31fa40bae560e33e650",
+  "job": 149939479318,
+  "member_hash_verification": "all 1340 payload members matched; the manifest itself matched its separately recorded SHA-256",
+  "member_manifest_entries": 1340,
+  "member_manifest_name": "SHA256-MANIFEST.json",
+  "member_manifest_sha256": "1eaabcd22d7a1d018f673f279c73f2a257d6173cce161d812a88d71b5aa09a5a",
+  "native_ab_rss": {
+    "candidate_after_higher_pairs": 72,
+    "candidate_before_higher_pairs": 72,
+    "cells": 144,
+    "paired_after_difference_median_kib": 218.0,
+    "paired_before_difference_median_kib": 222.0,
+    "pairs": 72,
+    "statistic": "median of candidate-minus-parent differences within actual AB pairs; not difference of arm medians"
+  },
+  "old_regression_analysis_outputs_included": false,
+  "original_analyzer_sha256": "8c8d0610d383f957be82c3445dff0c03a262dbfc48bc8450b0cb56fa75b21b7c",
+  "original_bytes": 43677433,
+  "original_files": 1326,
+  "original_zip_bytes": 5837539,
+  "original_zip_sha256": "262611e2c8782aa74b9846c3037f2e0c5560fe11445709705a3c26bdba85bcb9",
+  "performance_cells": 600,
+  "raw_input_inventory_exact_match": true,
+  "run": 48772363928,
+  "source_ref_order": [
+    "9ee80777607ba48f176e9b6efa218a2a758fbed9",
+    "6ddee5f4b3c8dbe3f65d0071f004bbb758077ecf"
+  ],
+  "source_tree_order": [
+    "6b2a3b48ae625b79ca028c907ebabbf6a640fa4e",
+    "e0bb422153085b7fe16f3daf103a7b6a64ab8051"
+  ],
+  "summary_recomputations": 11,
+  "workflow_head": "118c7e49ac61036031d343ad82dd30360bcb3b1a",
+  "workflow_tree": "f335c161afb817a3906de84a550c922ab00f4727"
+}
