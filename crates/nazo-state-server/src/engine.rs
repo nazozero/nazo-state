@@ -1457,6 +1457,21 @@ pub fn execute_with_reply<E: Engine>(
     result
 }
 
+// The common oracle drives the actual direct-entry policy on both revisions.
+// The parent still constructs its ordinary nested Probe; no release code changes.
+#[cfg(test)]
+pub(crate) fn execute_direct_probe_test<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    owner: &mut crate::diagnostics::Probe,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
+    let _ = owner;
+    execute_with_reply(db, args, out, version, emit)
+}
+
 fn execute_inner<E: Engine>(
     db: &E,
     args: Args<'_>,
