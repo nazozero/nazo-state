@@ -1,0 +1,96 @@
+{
+  "name": "PR158 exact service artifacts",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-full-service-artifacts-20261211-r3"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 90,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "main",
+              "sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+            },
+            {
+              "role": "head",
+              "sha": "ff77e624151ad976ce7ef4440fe2a95b3e96c507"
+            },
+            {
+              "role": "lua",
+              "sha": "b4778fa5ef1e56a2c4c827c92e63573709d945a0"
+            }
+          ]
+        }
+      },
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "${{ matrix.sha }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "workspaces": "source -> ../build-target",
+            "key": "pr158-service-artifacts-r1-${{ matrix.role }}"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "name": "Build exact normal service closure",
+          "run": "python3 harness/tools/research/pr158_service_build_r3/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "name": "Retain exact artifacts and failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-o3-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
