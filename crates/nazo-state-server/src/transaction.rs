@@ -12,6 +12,7 @@ use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 mod scope;
 #[cfg(test)]
 pub(crate) mod test_support;
+#[cfg(any(feature = "lua", feature = "search"))]
 pub(super) use scope::ScopeRows;
 
 const QUEUE_BYTES: usize = crate::limits::MAX_FRAME;

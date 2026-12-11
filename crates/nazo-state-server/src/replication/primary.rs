@@ -436,10 +436,12 @@ impl Primary {
             Ok((Vec::new(), offset))
         })
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn pause_barrier(&self, set_pause: impl FnOnce(i64)) {
         let history = self.state.lock().unwrap();
         set_pause(history.offset);
     }
+    #[cfg(any(feature = "cluster", test))]
     pub(crate) fn offset(&self) -> i64 {
         // Cluster metadata and deferred bus publications also run inside an
         // EXEC that owns history. Report its committed prefix, as ROLE and

@@ -626,42 +626,42 @@ fn value(
     array_config: nazo_state::native::ArrayConfig,
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
-        let id = length(s)? as u64;
+        let _id = length(s)? as u64;
         #[cfg(feature = "search")]
-        if suggestion::matches(id) {
-            return suggestion::load(id, s, budget);
+        if suggestion::matches(_id) {
+            return suggestion::load(_id, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if countmin::matches(id) {
-            return countmin::load(id, s, budget);
+        if countmin::matches(_id) {
+            return countmin::load(_id, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if bloom::matches(id) {
-            return bloom::load(id, s, budget);
+        if bloom::matches(_id) {
+            return bloom::load(_id, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if cuckoo::matches(id) {
-            return cuckoo::load(id, s, budget);
+        if cuckoo::matches(_id) {
+            return cuckoo::load(_id, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if topk::matches(id) {
-            return topk::load(id, s, budget);
+        if topk::matches(_id) {
+            return topk::load(_id, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if digest::matches(id) {
-            return digest::load(id, s, budget);
+        if digest::matches(_id) {
+            return digest::load(_id, s, budget);
         }
         #[cfg(feature = "timeseries")]
-        if timeseries::matches(id) {
-            return timeseries::load(id, s, budget);
+        if timeseries::matches(_id) {
+            return timeseries::load(_id, s, budget);
         }
         #[cfg(feature = "json")]
-        if json::matches(id) {
-            return json::load(id, s, budget);
+        if json::matches(_id) {
+            return json::load(_id, s, budget);
         }
         #[cfg(feature = "vector")]
-        if vector::matches(id) {
-            return vector::load(id, s, budget);
+        if vector::matches(_id) {
+            return vector::load(_id, s, budget);
         }
         return Err("Unsupported Redis module data type".into());
     }

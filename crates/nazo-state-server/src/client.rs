@@ -237,6 +237,7 @@ impl Record {
         drop(socket);
         self.wake();
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn observe_at(&self, at: Instant) {
         if let Some(origin) = self.origin.get() {
             self.seen.store(

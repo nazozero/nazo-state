@@ -12,6 +12,7 @@ pub(crate) struct Topology {
     pub(crate) own: String,
     pub(crate) shards: Vec<Shard>,
 }
+#[cfg(feature = "timeseries")]
 impl Topology {
     pub(crate) fn distributed(&self) -> bool {
         self.shards.len() > 1

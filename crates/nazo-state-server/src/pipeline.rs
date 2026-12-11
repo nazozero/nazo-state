@@ -485,16 +485,16 @@ impl<'a, B: Rows> Staged<'a, B> {
             TransactionEdit::Patch { patch, .. } => !patch.is_empty(),
             #[cfg(not(feature = "search"))]
             TransactionEdit::Value(Change::Delete)
-                if nazo_state::native::catalog::search_metadata(key) =>
+                if nazo_state::native::catalog::search_metadata(_key) =>
             {
-                rows.entry(index).is_some() || rows.observed_lookup(key).1
+                rows.entry(index).is_some() || rows.observed_lookup(_key).1
             }
             _ => rows.entry(index).is_some(),
         };
         match edit {
             #[cfg(not(feature = "search"))]
             TransactionEdit::Value(Change::Delete)
-                if nazo_state::native::catalog::search_metadata(key) =>
+                if nazo_state::native::catalog::search_metadata(_key) =>
             {
                 rows.delete_retained(index)?;
             }

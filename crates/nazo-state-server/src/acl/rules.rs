@@ -133,6 +133,7 @@ impl Settings {
                     && selector.check(args).is_ok()
             })
     }
+    #[cfg(feature = "timeseries")]
     pub fn key_allowed(&self, _args: Args<'_>, key: &[u8], access: u8) -> bool {
         std::iter::once(&self.root)
             .chain(&self.selectors)

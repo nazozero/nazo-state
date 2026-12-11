@@ -63,7 +63,7 @@ pub(crate) struct Pause {
 pub(crate) enum Admission<'a> {
     Active {
         _activity: Activity<'a>,
-        #[cfg(feature = "lua")]
+        #[cfg(all(feature = "lua", feature = "replication"))]
         during_script: bool,
     },
     Exclusive {
@@ -91,7 +91,7 @@ impl Admission<'_> {
                 self,
                 Self::Busy { .. }
                     | Self::Active {
-                        #[cfg(feature = "lua")]
+                        #[cfg(all(feature = "lua", feature = "replication"))]
                         during_script: true,
                         ..
                     }
@@ -572,7 +572,7 @@ impl Registry {
         }
         Admission::Active {
             _activity: activity,
-            #[cfg(feature = "lua")]
+            #[cfg(all(feature = "lua", feature = "replication"))]
             during_script: false,
         }
     }
@@ -609,7 +609,7 @@ impl Registry {
         }
         Admission::Active {
             _activity: activity,
-            #[cfg(feature = "lua")]
+            #[cfg(all(feature = "lua", feature = "replication"))]
             during_script: false,
         }
     }
@@ -788,7 +788,7 @@ impl Registry {
             }
             return Admission::Active {
                 _activity: activity,
-                #[cfg(feature = "lua")]
+                #[cfg(all(feature = "lua", feature = "replication"))]
                 during_script: true,
             };
         }
@@ -830,7 +830,7 @@ impl Registry {
             }
             return Admission::Active {
                 _activity: activity,
-                #[cfg(feature = "lua")]
+                #[cfg(all(feature = "lua", feature = "replication"))]
                 during_script: false,
             };
         }

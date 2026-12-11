@@ -73,6 +73,7 @@ impl Default for Config {
     }
 }
 impl Config {
+    #[cfg(all(feature = "cluster", feature = "timeseries"))]
     pub(crate) fn password(&self) -> Vec<u8> {
         self.values.lock().unwrap().password.clone()
     }

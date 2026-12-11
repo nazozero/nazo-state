@@ -507,6 +507,7 @@ fn drain_subscription(
 }
 
 impl Session {
+    #[cfg(feature = "replication")]
     pub(super) fn with_record(mut self, record: Arc<crate::client::Record>) -> Self {
         self.id = record.id;
         self.auth = crate::acl::Auth::new(&record);

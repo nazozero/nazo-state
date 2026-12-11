@@ -288,6 +288,7 @@ impl Auth {
         self.internal = false;
         self.initialize(acl);
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn authenticate_internal(&mut self) {
         self.user = None;
         self.authenticated = true;
@@ -356,6 +357,7 @@ impl Auth {
     pub(crate) fn authenticated(&self) -> bool {
         self.authenticated
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn internal(&self) -> bool {
         self.internal
     }
@@ -416,6 +418,7 @@ pub(crate) fn unrestricted_keys(args: Args<'_>, access: u8) -> bool {
         })
     })
 }
+#[cfg(feature = "timeseries")]
 pub(crate) fn current_key_allowed(args: Args<'_>, key: &[u8], access: u8) -> bool {
     CURRENT.with(|current| {
         current.borrow().as_ref().is_none_or(|user| {

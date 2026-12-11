@@ -89,12 +89,15 @@ pub(crate) struct RoleView {
     offset: i64,
 }
 impl RoleView {
+    #[cfg(feature = "cluster")]
     pub(crate) fn upstream(&self) -> Option<SocketAddr> {
         self.upstream
     }
+    #[cfg(any(feature = "cluster", test))]
     pub(crate) fn offset(&self) -> i64 {
         self.offset
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn configure(&mut self, target: Option<SocketAddr>) {
         if self.upstream != target {
             self.upstream = target;
@@ -147,6 +150,7 @@ impl Follower {
             offset: state.offset,
         }
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn check_target(&self, target: Option<SocketAddr>) -> io::Result<()> {
         if target.is_some() && self.start.get().is_none() {
             Err(io::Error::other("replication transport unavailable"))
@@ -175,6 +179,7 @@ impl Follower {
     pub(crate) fn connected(&self) -> bool {
         self.state.lock().unwrap().connected
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn offset(&self) -> i64 {
         self.state.lock().unwrap().offset
     }

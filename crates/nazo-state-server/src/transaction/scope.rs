@@ -280,12 +280,14 @@ impl Rows for ScopeRows<'_> {
         }
         // Explicit metadata removal is physical, even with lazy expiry off.
         // Ordinary DEL/UNLINK still use set and retain their live-row contract.
+        #[cfg(feature = "lua")]
         self.service_watches();
         let tracking = self.tracked_change(index);
         self.rows.patches.remove(&index);
         self.rows.changes[index] = Change::Delete.into();
         self.expired.remove(&index);
         tracking.commit();
+        #[cfg(feature = "lua")]
         self.changed(index, true);
         Ok(())
     }
