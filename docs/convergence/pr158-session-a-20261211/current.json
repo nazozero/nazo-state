@@ -1,0 +1,86 @@
+{
+  "updated_at": "2026-12-11 16:24:19 UTC",
+  "session": "A",
+  "pr": 158,
+  "merge_authorized": false,
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "published_pr_head": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "published_tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+  "validated": {
+    "run": 48819137075,
+    "capabilities": "13/13",
+    "strict_replication_union": "success",
+    "correctness": "success",
+    "release_correctness": "success; service CGU128, not default CGU1",
+    "pr_jobs": "48823311785 and 48823311587 pending",
+    "artifacts": "ci-7b434a55.json"
+  },
+  "integration_candidate": {
+    "common": "6e6840088ae23f9370a8c3de08595dad65df6ab7",
+    "promotion": "198682877fb610ff11d66cbb8ec69fd1904a4d6d",
+    "deadline": "5e7d333f6b3dc83295a5edf2fe2fdb25f6952fe0",
+    "status": "F independent evidence inherited; exact neutral-runtime integration not yet executed",
+    "evidence_runs": [
+      48812436412,
+      48816062325
+    ],
+    "verification": "promotion oracle equals F046 after only follower::bind -> runtime::bind and import; failover.rs identical to F046; bus.rs differs only existing neutral identity"
+  },
+  "specialists": {
+    "B": "Only pop9282 accepted. Final49b76dd2 / 6174 cases inherited; skip/inline/batch/position HOLD.",
+    "C": "bd9a93a2 RESP3 shrink/reuse correctness accepted as evidence only; 26-case actual performance pending. Earlier framing/3226 HOLD.",
+    "D": "eager0600 and TTL724 integrated. d5 completion, new LRU8124 and on-demand resources pending; EVALSHA2af and old full lazy chains rejected.",
+    "E": "ef94/7f65/1395 integrated.5699 scalar norm independent pending default combined acceptance;8aa/FieldBox/full chain HOLD.",
+    "F": "83d/b266/d32/cb6109 integrated. c1+046 source integrated locally pending own gate. Backlog run48818523513 pending; cold owner design separate.",
+    "G": "6f3 TopK cache integrated.8c6/32c4 packed rejected on full and ordinary negatives.7ad HLL run48820270151 and7529 TopK pending. G holds local heavy.lock."
+  },
+  "shared": {
+    "accounting": {
+      "product": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "correctness": "136 exact passed; independent1000 checks",
+      "performance": "not run; not adopted"
+    },
+    "diagnostics_owner": {
+      "product": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "run": 48815275672,
+      "status": "all jobs success; artifact audit pending, no performance claim"
+    },
+    "borrowed_reply_fallback": {
+      "product": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "run": 48815562057,
+      "status": "all jobs success; artifact audit pending, no performance claim"
+    },
+    "thread_cpu": {
+      "common": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "product": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "tool": "8039ec769646491933d0dee24cedc49eb61bb6ec",
+      "status": "published isolated branch; actual4-cell gate pending"
+    },
+    "memory_manager": {
+      "common": "956350d0de34cc32e5a506ec6aa14365403a4df0",
+      "product": "653314e631efa3d5116f3dcc4b6ab08d153ea6c6",
+      "status": "common oracle follows initialize->configure entry; source objects published, no execution/adoption; earlier9bf5/b413 drafts never run"
+    },
+    "borrowed_argv": "safe representation under design on7b; C shared boundary confirmed; no code or performance claim"
+  },
+  "final_acceptance": {
+    "status": "not complete",
+    "runner": "default checked-in O3/thin/debug1/CGU1; fixed driver; allAA beforeAB; full ELF/hash/actual features; all process CPU and PSS; real SIGKILL recovery",
+    "first_frozen_sources": "main6b95449 and API3207c15 -> validated7b434a55",
+    "panels": [
+      "Memory",
+      "Write",
+      "Sync",
+      "large durable",
+      "Commands/request"
+    ],
+    "limits": "1000 batch execution floor;10000 P99 coverage diagnostic;4GiB actual owned WAL monitor; invalid AA means0AB; no retry or AA subtraction"
+  },
+  "next": [
+    "Publish F integration objects and run combination CI; keep PR7b until its candidate passes.",
+    "Start default-profile actual five-panel comparison.",
+    "Finish owner/borrowed artifact review and source-specific default-profile comparisons.",
+    "Complete Manager/CPU gates and on-demand capability resource integration.",
+    "Only adopt validated independent leaves; retain all adverse and inconclusive cases."
+  ]
+}

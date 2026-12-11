@@ -2005,6 +2005,10 @@
       "bytes": 3493,
       "sha256": "ba1e5ca14772e629a73514da1e357709c2b2901eb01321e2dae59e4d4a6dba32"
     },
+    "docs/convergence/pr158-session-a-20261211/current.json": {
+      "bytes": 4379,
+      "sha256": "989fc96343f38489066564e8f3e01120c67155b20fb665c4488ee5b572b81324"
+    },
     "docs/convergence/pr158-session-a-20261211/publication-073d.json": {
       "bytes": 1824,
       "sha256": "d815e932bc32a72dcdd34842cc216c5d0b48c477828c0573bbbd28951ad8346d"
