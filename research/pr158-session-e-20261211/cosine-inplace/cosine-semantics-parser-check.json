@@ -1,0 +1,30 @@
+{
+  "checks": [
+    "11 required names accepted",
+    "missing new name rejected",
+    "ignored required name rejected",
+    "duplicate outcomes rejected",
+    "zero matching tests rejected",
+    "mixed stdout separation retained",
+    "both receipt predicates reject8 corrupted receipts"
+  ],
+  "helper": {
+    "bytes": 17854,
+    "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+  },
+  "passed": true,
+  "required_names": [
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+  ],
+  "scope": "Synthetic parser and exact existing receipt predicates only; no compiler or product"
+}

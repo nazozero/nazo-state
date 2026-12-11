@@ -1,0 +1,29 @@
+{
+  "existing_repository_files_modified": [],
+  "publication_precondition": "Fulfilled before publication: actual successful canonical candidate8aa normal CI48799029890 is recorded in source-ci-prerequisite.json. The optimized eleven-test job remains an additional dependency.",
+  "research_directory": "research/pr158-session-e-20261211/cosine-inplace",
+  "research_files": [
+    "PREPARATION-REVIEW.json",
+    "README-cluster-perf.md",
+    "README.md",
+    "SOURCE-REVIEW.md",
+    "cosine-semantics-parser-check.json",
+    "cosine_cluster.py",
+    "cosine_cluster_perf.py",
+    "cosine_cluster_perf_checks.py",
+    "cosine_native_driver.rs",
+    "cosine_plans.py",
+    "cosine_semantics.py",
+    "cosine_study.py",
+    "frozen-helper-receipts.json",
+    "frozen-helpers.tar.xz",
+    "publication-map.json",
+    "reuse-provenance.json",
+    "source-ci-prerequisite.json",
+    "static-checks.json"
+  ],
+  "workflow": {
+    "destination": ".github/workflows/session-e-cosine-inplace-study.yml",
+    "source": "cosine-inplace-study.workflow.yml"
+  }
+}

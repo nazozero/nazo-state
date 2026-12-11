@@ -1,0 +1,109 @@
+{
+  "checks": {
+    "all_protocol_declaration_fields_and_generated_plan_bytes_unchanged": true,
+    "all_python_AST": true,
+    "both_exact_receipt_predicates_accept11_and_reject_eight_corruptions": true,
+    "exact_incremental_refs_and_eleven_name_sets": true,
+    "execution_oracles_profile_fences_and_cleanup_functions_unchanged": true,
+    "independent_workflow_branch_jobs_artifacts_outputs": true,
+    "six_unchanged_files_equal_immutable55bae966": true,
+    "sixteen_frozen_helpers_exact": true,
+    "synthetic_parser_accepts11_and_preserves_missing_ignored_duplicate_zero_rejections": true,
+    "unchanged_pure_cluster_checks_executed": true
+  },
+  "normal_product_ci": "pending until root replaces actual receipt",
+  "plan_only": [
+    {
+      "declaration": {
+        "bytes": 9678,
+        "sha256": "58e1b868fa685cc5f9e38345fa7b20c152367d433583045f330914db3ca7f559"
+      },
+      "fence_valid": true,
+      "frozen_count": 25,
+      "output": "/workspace/scratch/ac50cc343342/cosine-inplace-single-plan",
+      "plan_bytes_match_original": true,
+      "plan_count": 5,
+      "plan_files": {
+        "cosine-hash-d16.json": {
+          "bytes": 615531,
+          "sha256": "fbe36b6d345c3a2c35a57c0f854b028c6846cbf6eeac114df024ce56d9d74a7f"
+        },
+        "cosine-hash-d256.json": {
+          "bytes": 1169921,
+          "sha256": "923ace000f8af9a2340f6323ce5ed3dd2009d650d179daf5cc37245f7767b184"
+        },
+        "cosine-json-d16.json": {
+          "bytes": 281592,
+          "sha256": "ad6c8a48bf401eff96261850591ef354c41a3b0331b0fffb8800ce8629180421"
+        },
+        "cosine-json-d256.json": {
+          "bytes": 1089567,
+          "sha256": "10d99468e90c554f3f75844d499c06e05a02164327ee1d85cc71592c41e82eff"
+        },
+        "plain-kv.json": {
+          "bytes": 1593,
+          "sha256": "03be1d75a0067a72eaf572db613dfa0be875c14daff13d413aac470bd24a1e74"
+        }
+      },
+      "result": {
+        "bytes": 267,
+        "sha256": "36fd1f3d856e92d566f02429db869684ea01894f4fda00584d67ccafd1a5fb08"
+      },
+      "scope": "single"
+    },
+    {
+      "declaration": {
+        "bytes": 3282,
+        "sha256": "a8c393556d4e9e492bddb4902aa8a1e1d830744d911c5f706199971299d59b97"
+      },
+      "fence_valid": true,
+      "frozen_count": 28,
+      "output": "/workspace/scratch/ac50cc343342/cosine-inplace-cluster-plan",
+      "plan_bytes_match_original": true,
+      "plan_count": 2,
+      "plan_files": {
+        "cluster-hash-cosine-d16.json": {
+          "bytes": 1303098,
+          "sha256": "c13e243f2980287442793f714c311a381cd3fa1ea06c6a55bbd628dbac36c29c"
+        },
+        "cluster-hash-cosine-d256.json": {
+          "bytes": 2924265,
+          "sha256": "89ceab95891d60ae755a50f8ac5a8e5ff7f99807d4f10a4bd876d425b855b449"
+        }
+      },
+      "result": {
+        "bytes": 268,
+        "sha256": "e4f4aca3bd17149e7079c229814064f19ee26e00f5cd1e0e8a24a18ffe877a54"
+      },
+      "scope": "cluster"
+    }
+  ],
+  "pure_cluster_checks": {
+    "passed": true,
+    "performance_observations": 0,
+    "product_builds": 0,
+    "product_processes": 0,
+    "scope": "Python-only fixture/histogram/resource/schedule/gate checks"
+  },
+  "required_tests": [
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+  ],
+  "runtime_evidence": {
+    "performance_runs": 0,
+    "product_builds": 0,
+    "product_queries": 0,
+    "product_tests": 0
+  },
+  "schema": "e-cosine-inplace-preparation-static-v1",
+  "scope": "Static and plan-only; no Rust build, product test, query, socket or performance execution"
+}

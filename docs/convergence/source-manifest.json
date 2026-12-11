@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-e-cosine-inplace-study.yml": {
+      "bytes": 4427,
+      "sha256": "ba3a36c3ad37339378d2ea1648fc62c8d921dea17f11877b345be20cbd4c3bb1"
+    },
     ".github/workflows/session-e-cosine-study.yml": {
       "bytes": 4160,
       "sha256": "692a34fc2210548f85e673d71b7d44e93a33bf1dd7bfea3bbcfa3616f9206360"
@@ -7236,6 +7240,78 @@
     "research/pr158-session-e-20261211/core_tests.py": {
       "bytes": 4892,
       "sha256": "4818bcf4a314b2d2910e8f448e6a03ecc975f9bb27d85e5014a25602efe7b926"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/PREPARATION-REVIEW.json": {
+      "bytes": 5689,
+      "sha256": "60cc193d96babad5db38166091bac3f80819675659c1fccbe5ed28a35db7f8d0"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/README-cluster-perf.md": {
+      "bytes": 10407,
+      "sha256": "63b8989f18083d6f25178db82125584aac1ec1a33e891deee6f3742ffaffc0c1"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/README.md": {
+      "bytes": 15355,
+      "sha256": "6710bcdf08d1bbec6f668328989cefdc17e1e23e73fdc6becd6b464bfc8d096a"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/SOURCE-REVIEW.md": {
+      "bytes": 4136,
+      "sha256": "b2ef2d34718bec32183fc9282b886ec9ecd8dcb5931f799e1e37fd1f96952ee2"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine-semantics-parser-check.json": {
+      "bytes": 1752,
+      "sha256": "2d2d0b6cfbb2b8519b9de7ad649f421c523d0df6fd581affdcfae0e4f6834319"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_cluster.py": {
+      "bytes": 10480,
+      "sha256": "a71c173b4e5bc48604506e8daee811a1a2bb1877a4d440791c90fb8b48f07ffb"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_cluster_perf.py": {
+      "bytes": 31106,
+      "sha256": "17e48766795741d6f1d41364750fbb21a1c3fd2d393cbc0416d0b45a65f4cf75"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_cluster_perf_checks.py": {
+      "bytes": 6341,
+      "sha256": "04de1fd42a1925cfaa126168ddb9afe7583ed69d9b589722dddc56211e8aecfe"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_native_driver.rs": {
+      "bytes": 27171,
+      "sha256": "ad9803f89bdb169cbc4807e3e2c874358afcee98afb4f9ebc2bfa6b11d475099"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_plans.py": {
+      "bytes": 5638,
+      "sha256": "21a7fa6d901e84f38f9861b80c38a1e716f576bcf3a11d90beae1292504b8831"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_semantics.py": {
+      "bytes": 17854,
+      "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/cosine_study.py": {
+      "bytes": 22307,
+      "sha256": "190081a1bdbcf7a6c73b264e42fb71c08cde150880dcd7b287c07fb619e15412"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/frozen-helper-receipts.json": {
+      "bytes": 5079,
+      "sha256": "59c6432085e194bad82e375f1d0d822a879e7bf9cce633b8369d8807ac287af5"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/frozen-helpers.tar.xz": {
+      "bytes": 60460,
+      "sha256": "de439091f6918c34cb7386ec9fc8c12dbf3c74ece72a8436e5f7bf5f7b852d3b"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/publication-map.json": {
+      "bytes": 1050,
+      "sha256": "fa981c0d31ccc826f7596c0627acfa617aa89b2257cdbc4d11ccca02e249dbed"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/reuse-provenance.json": {
+      "bytes": 3216,
+      "sha256": "a43f04c99ea71b8fcaab8e7c98861a9beca4ad24e419e17d8e126db0d1d1928c"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/source-ci-prerequisite.json": {
+      "bytes": 5507,
+      "sha256": "0139348feeb8c42902147eb7459f6d8d7529dac96f108ec18dd3d58e08ac1367"
+    },
+    "research/pr158-session-e-20261211/cosine-inplace/static-checks.json": {
+      "bytes": 4671,
+      "sha256": "480ec78c0a6170c7e03a5da66c47419fa14b451ab1f1d09351bef78a472aa8f3"
     },
     "research/pr158-session-e-20261211/cosine-norm/PREPARATION-REVIEW.json": {
       "bytes": 4496,

@@ -1,0 +1,104 @@
+# Install at .github/workflows/session-e-cosine-inplace-study.yml only on the research
+# evidence branch. Product checkout and study source pair stay exact below.
+name: Session E cosine in-place incremental study
+on:
+  push:
+    branches:
+      - research/pr158-session-e-cosine-inplace-benchmark-20261211
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cosine-inplace-semantics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8aa3052c902ba23257fcc59b21bb217742c8c6cc
+          path: product
+          persist-credentials: false
+      - name: Install exact compiler
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Verify full-feature optimized Search semantics
+        run: >-
+          python3 harness/research/pr158-session-e-20261211/cosine-inplace/cosine_semantics.py
+          --repo "$GITHUB_WORKSPACE/product"
+          --output "$RUNNER_TEMP/cosine-inplace-semantics"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: session-e-cosine-inplace-semantics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cosine-inplace-semantics/**
+            !${{ runner.temp }}/cosine-inplace-semantics/private-target/**
+          if-no-files-found: error
+          retention-days: 14
+  cosine-inplace-study:
+    needs: cosine-inplace-semantics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/download-artifact@v4
+        with:
+          name: session-e-cosine-inplace-semantics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cosine-inplace-semantics
+      - name: Install exact compiler
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Run the declared independent source pair
+        run: >-
+          python3 harness/research/pr158-session-e-20261211/cosine-inplace/cosine_study.py
+          --repo "$GITHUB_WORKSPACE/harness"
+          --output "$RUNNER_TEMP/cosine-inplace-study"
+          --semantic-gate "$RUNNER_TEMP/cosine-inplace-semantics/result.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: session-e-cosine-inplace-study-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cosine-inplace-study/**
+            !${{ runner.temp }}/cosine-inplace-study/private-target/**
+            !${{ runner.temp }}/cosine-inplace-study/worktrees/**
+            !${{ runner.temp }}/cosine-inplace-study/dependency-cas/**
+            !${{ runner.temp }}/cosine-inplace-study/builds/**/deps/**
+          if-no-files-found: error
+          retention-days: 14
+  cosine-inplace-cluster-perf:
+    needs: cosine-inplace-semantics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/download-artifact@v4
+        with:
+          name: session-e-cosine-inplace-semantics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cosine-inplace-semantics
+      - name: Install exact compiler
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Run the bounded three-primary source pair
+        run: >-
+          python3 harness/research/pr158-session-e-20261211/cosine-inplace/cosine_cluster_perf.py
+          --repo "$GITHUB_WORKSPACE/harness"
+          --output "$RUNNER_TEMP/cosine-inplace-cluster-perf"
+          --semantic-gate "$RUNNER_TEMP/cosine-inplace-semantics/result.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: session-e-cosine-inplace-cluster-perf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cosine-inplace-cluster-perf/**
+            !${{ runner.temp }}/cosine-inplace-cluster-perf/private-target/**
+            !${{ runner.temp }}/cosine-inplace-cluster-perf/worktrees/**
+            !${{ runner.temp }}/cosine-inplace-cluster-perf/dependency-cas/**
+            !${{ runner.temp }}/cosine-inplace-cluster-perf/builds/**/deps/**
+          if-no-files-found: error
+          retention-days: 14

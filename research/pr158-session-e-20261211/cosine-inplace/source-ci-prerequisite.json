@@ -1,0 +1,110 @@
+{
+  "captured_at_utc": "2026-12-11T14:22:47.670519+00:00",
+  "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+  "conclusion": "success",
+  "dispatch_allowed": true,
+  "existing_new_candidate_performance_results": false,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 150031760516,
+      "name": "correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 150031760986,
+      "name": "release-correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 150031763150,
+      "name": "optimized-correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 150031763233,
+      "name": "native-service",
+      "status": "completed"
+    }
+  ],
+  "normal_ci_independent_review": {
+    "boundary": "Normal correctness named tests are O0. Default ThinLTO release product gates passed separately. Optimized-correctness/native-service skipped; exact new-source O3 eleven-test semantic gate remains separate. No performance conclusion.",
+    "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+    "cosine_tests_actual": 6,
+    "inherited_selection_tests_actual": 5,
+    "job_conclusions": {
+      "correctness": "success",
+      "native-service": "skipped",
+      "optimized-correctness": "skipped",
+      "release-correctness": "success"
+    },
+    "named_test_profile": "unoptimized + debuginfo",
+    "named_tests_ok": [
+      "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+      "native::search::cosine_query_tests::flat_cosine_preparation_reuses_query_allocation_once",
+      "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+      "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+      "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+      "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+      "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+      "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors",
+      "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+      "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+      "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges"
+    ],
+    "overall_conclusion": "success",
+    "profile_log_lines": {
+      "correctness": [
+        "2026-12-11T14:08:57.5859291Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 12.93s",
+        "2026-12-11T14:09:20.2194491Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 21.48s",
+        "2026-12-11T14:12:12.3040523Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 47s",
+        "2026-12-11T14:13:39.7091472Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s",
+        "2026-12-11T14:14:42.3852693Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 02s",
+        "2026-12-11T14:15:41.3680433Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 58.29s",
+        "2026-12-11T14:16:40.0568415Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 58.10s",
+        "2026-12-11T14:17:33.1978594Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 52.59s",
+        "2026-12-11T14:17:50.1100554Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 15.02s"
+      ],
+      "release": [
+        "2026-12-11T14:16:48.8920483Z     Finished `release` profile [optimized + debuginfo] target(s) in 8m 40s",
+        "2026-12-11T14:17:10.4084260Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 18.01s",
+        "2026-12-11T14:17:54.7138003Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1.27s"
+      ]
+    },
+    "records": {
+      "correctness": {
+        "conclusion": "success",
+        "decoded_utf8_bytes": 363671,
+        "decoded_utf8_sha256": "f31d90a4b5eaebe7680842e22a8ea9c3bbb74ab0996fef895588f3be861faf39",
+        "gzip_bytes": 75274,
+        "gzip_sha256": "07fd6c1dcd24cb54f7fcd543a31d685c1314b46923d80a7d9046a78c14f0f82b",
+        "job": 150031760516,
+        "run": 48799029890
+      },
+      "release": {
+        "conclusion": "success",
+        "decoded_utf8_bytes": 171318,
+        "decoded_utf8_sha256": "35dea3b457cb9de247a5ec8c0f2b214bbf873ff595259c91e50d59e1cb7243c3",
+        "gzip_bytes": 21956,
+        "gzip_sha256": "6e0576713894bd8271d96e0d0b5a6dca276f8b5baad2bc9244674521cba5ae24",
+        "job": 150031760986,
+        "run": 48799029890
+      }
+    },
+    "run": 48799029890,
+    "source_pairs_separate": {
+      "prior_scalar_measurement": "1395340a\u21925699fc94; cluster AA failed and AB never started",
+      "this_candidate": "5699fc94\u21928aa3052c"
+    },
+    "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f"
+  },
+  "optimized_eleven_test_gate_still_required": true,
+  "run_id": 48799029890,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48799029890",
+  "schema": "e-cosine-inplace-source-ci-prerequisite-v1",
+  "status": "completed",
+  "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f"
+}

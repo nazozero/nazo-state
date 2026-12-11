@@ -1,0 +1,151 @@
+{
+  "baseline_tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79",
+  "candidate_expected_parent": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+  "candidate_tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f",
+  "files": {
+    "README-cluster-perf.md": {
+      "bytes": 10407,
+      "sha256": "63b8989f18083d6f25178db82125584aac1ec1a33e891deee6f3742ffaffc0c1"
+    },
+    "README.md": {
+      "bytes": 15355,
+      "sha256": "6710bcdf08d1bbec6f668328989cefdc17e1e23e73fdc6becd6b464bfc8d096a"
+    },
+    "SOURCE-REVIEW.md": {
+      "bytes": 4136,
+      "sha256": "b2ef2d34718bec32183fc9282b886ec9ecd8dcb5931f799e1e37fd1f96952ee2"
+    },
+    "cosine-inplace-study.workflow.yml": {
+      "bytes": 4427,
+      "sha256": "ba3a36c3ad37339378d2ea1648fc62c8d921dea17f11877b345be20cbd4c3bb1"
+    },
+    "cosine-semantics-parser-check.json": {
+      "bytes": 1752,
+      "sha256": "2d2d0b6cfbb2b8519b9de7ad649f421c523d0df6fd581affdcfae0e4f6834319"
+    },
+    "cosine_cluster.py": {
+      "bytes": 10480,
+      "sha256": "a71c173b4e5bc48604506e8daee811a1a2bb1877a4d440791c90fb8b48f07ffb"
+    },
+    "cosine_cluster_perf.py": {
+      "bytes": 31106,
+      "sha256": "17e48766795741d6f1d41364750fbb21a1c3fd2d393cbc0416d0b45a65f4cf75"
+    },
+    "cosine_cluster_perf_checks.py": {
+      "bytes": 6341,
+      "sha256": "04de1fd42a1925cfaa126168ddb9afe7583ed69d9b589722dddc56211e8aecfe"
+    },
+    "cosine_native_driver.rs": {
+      "bytes": 27171,
+      "sha256": "ad9803f89bdb169cbc4807e3e2c874358afcee98afb4f9ebc2bfa6b11d475099"
+    },
+    "cosine_plans.py": {
+      "bytes": 5638,
+      "sha256": "21a7fa6d901e84f38f9861b80c38a1e716f576bcf3a11d90beae1292504b8831"
+    },
+    "cosine_semantics.py": {
+      "bytes": 17854,
+      "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+    },
+    "cosine_study.py": {
+      "bytes": 22307,
+      "sha256": "190081a1bdbcf7a6c73b264e42fb71c08cde150880dcd7b287c07fb619e15412"
+    },
+    "frozen-helper-receipts.json": {
+      "bytes": 5079,
+      "sha256": "59c6432085e194bad82e375f1d0d822a879e7bf9cce633b8369d8807ac287af5"
+    },
+    "frozen-helpers.tar.xz": {
+      "bytes": 60460,
+      "sha256": "de439091f6918c34cb7386ec9fc8c12dbf3c74ece72a8436e5f7bf5f7b852d3b"
+    },
+    "publication-map.json": {
+      "bytes": 1050,
+      "sha256": "fa981c0d31ccc826f7596c0627acfa617aa89b2257cdbc4d11ccca02e249dbed"
+    },
+    "reuse-provenance.json": {
+      "bytes": 3216,
+      "sha256": "a43f04c99ea71b8fcaab8e7c98861a9beca4ad24e419e17d8e126db0d1d1928c"
+    },
+    "source-ci-prerequisite.json": {
+      "bytes": 5507,
+      "sha256": "0139348feeb8c42902147eb7459f6d8d7529dac96f108ec18dd3d58e08ac1367"
+    },
+    "static-checks.json": {
+      "bytes": 4671,
+      "sha256": "480ec78c0a6170c7e03a5da66c47419fa14b451ab1f1d09351bef78a472aa8f3"
+    }
+  },
+  "independent_review": {
+    "blockers": 0,
+    "execution": false,
+    "reviewed_input_hashes": {
+      "cosine-inplace-study.workflow.yml": {
+        "bytes": 4427,
+        "sha256": "ba3a36c3ad37339378d2ea1648fc62c8d921dea17f11877b345be20cbd4c3bb1"
+      },
+      "cosine_cluster_perf.py": {
+        "bytes": 31106,
+        "sha256": "17e48766795741d6f1d41364750fbb21a1c3fd2d393cbc0416d0b45a65f4cf75"
+      },
+      "cosine_semantics.py": {
+        "bytes": 17854,
+        "sha256": "c672203ddc382a7edad73412c833b2876d8550451b537aaf0cf7305035a180a4"
+      },
+      "cosine_study.py": {
+        "bytes": 22307,
+        "sha256": "190081a1bdbcf7a6c73b264e42fb71c08cde150880dcd7b287c07fb619e15412"
+      }
+    },
+    "reviewer": "e_results_audit",
+    "scope": "Exact11-name gate and both validators; source pair and sole parent; immutable six helper bytes; workflow refs/paths/namespace and prerequisite edges; unchanged actual product compiler fence",
+    "status": "passed"
+  },
+  "normal_product_ci_prerequisite": "source-ci-prerequisite.json",
+  "normal_product_ci_status": "success; exact candidate observed complete before publication",
+  "product_baseline": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+  "product_candidate": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+  "protocol_identity": {
+    "cross_node_correctness_observations": 64,
+    "cross_node_nominal_timed_seconds": 160,
+    "cross_node_timed_cases": 2,
+    "prior_scalar_cluster_AA_failure_preserved": true,
+    "protocol_changes_based_on_prior_results": [],
+    "single_node_cells": 22,
+    "single_node_nominal_timed_seconds": 1760,
+    "unchanged_helpers": 16,
+    "unchanged_source_files": 6
+  },
+  "protocol_origin_commit": "55bae966ce097f0d35f251edc27768e65172ee9f",
+  "publication_branch": "research/pr158-session-e-cosine-inplace-benchmark-20261211",
+  "publication_root_updates": {
+    "documentation_status_updated_after_actual_ci": true,
+    "executable_inputs_changed": false,
+    "normal_ci_receipt": "source-ci-prerequisite.json",
+    "normal_ci_run": 48799029890,
+    "observed_performance_used_to_change_protocol": false,
+    "original_preparation_receipt_sha256": "03e7aff3cc87ef04125c1daab2ec346a359a04a3c7913266ddd483db70641b53"
+  },
+  "runtime_evidence": {
+    "performance_runs": 0,
+    "product_builds": 0,
+    "product_queries": 0,
+    "product_tests": 0
+  },
+  "schema": "e-cosine-inplace-preparation-review-v1",
+  "source_review": "SOURCE-REVIEW.md",
+  "static_checks": "static-checks.json",
+  "status": "stable_for_root_review_pending_normal_product_ci",
+  "test_contract": {
+    "cosine_names": 6,
+    "parser_receipt": "cosine-semantics-parser-check.json",
+    "required_total": 11,
+    "selection_names": 5
+  },
+  "unchanged_bytes_provenance": "reuse-provenance.json",
+  "workflow_jobs": [
+    "cosine-inplace-semantics",
+    "cosine-inplace-study",
+    "cosine-inplace-cluster-perf"
+  ]
+}

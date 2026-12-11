@@ -1,0 +1,125 @@
+{
+  "schema": "e-cosine-original-helper-pins-v1",
+  "source_workspace": "/workspace/scratch/8723926469fb/nazo-state-e/research/pr158-session-e-20261211",
+  "files": [
+    {
+      "relative_source": "ci_study.py",
+      "destination": "ci_study.py",
+      "sha256": "fb26c366823e46216d894496e7a1a915d282cdfe5a65cefb74e27455411b3663",
+      "bytes": 51959,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "run.py",
+      "destination": "run.py",
+      "sha256": "81f69e54cc62051fba0beb205018a33d200cb093a664e60b738e7a9aadc2c1be",
+      "bytes": 15987,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "build_drivers.py",
+      "destination": "build_drivers.py",
+      "sha256": "94435d0abf55ea9d6b1372c11dea66ffc984a2841d1a8e510196ac1669fb06f8",
+      "bytes": 6271,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "plans.py",
+      "destination": "plans.py",
+      "sha256": "a0ea645c33c3a90a71d01bba2feacfd37c89c6134675b01c06ccb9bc7a93ef90",
+      "bytes": 8062,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "service_driver.rs",
+      "destination": "service_driver.rs",
+      "sha256": "b55497a6bf94d5240e5422008b76253769b343604a7ba15fe531e59297a189f3",
+      "bytes": 6647,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "native_driver.rs",
+      "destination": "legacy-native_driver.rs",
+      "sha256": "d87901ed5be67544fc3baf96bc363cfaa8dfe66cdfd8adfe8dc33dc03eb09b6b",
+      "bytes": 32793,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "cluster_oracle.py",
+      "destination": "legacy/research/pr158-session-e/cluster_oracle.py",
+      "sha256": "951de3ee858f439476fb4c25531e7c2b46e63fe6e3e439965c38cd14c1d4a869",
+      "bytes": 35414,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/wire.py",
+      "destination": "legacy/tools/redis_compat/wire.py",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
+      "bytes": 4088,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/topology.py",
+      "destination": "legacy/tools/redis_compat/topology.py",
+      "sha256": "09b26c5ad5a3530925a7ed14a83294bd04a554cc31e9273c341164f427a22a11",
+      "bytes": 8411,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/persistence.py",
+      "destination": "legacy/tools/redis_compat/persistence.py",
+      "sha256": "021ade41e9b94a82ba37ee4e45e060108ebe6d2491a4d74dbaf26efebb7e466e",
+      "bytes": 12366,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/matrix.py",
+      "destination": "legacy/tools/redis_compat/matrix.py",
+      "sha256": "2879f9a0756e79ce28268aa10a6773c5709ed0087ef8aa13bb6c1b690e8715ee",
+      "bytes": 21182,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/replication_offsets.py",
+      "destination": "legacy/tools/redis_compat/replication_offsets.py",
+      "sha256": "70dffdafdbf3bc724a2ec3e83ab632c903753c943968cea5d456f86718e07a0d",
+      "bytes": 11678,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/streams.py",
+      "destination": "legacy/tools/redis_compat/streams.py",
+      "sha256": "8ee8be6aef02be9367c52c8d4608f164774a4149a69aa751ea28d17e0ce7365c",
+      "bytes": 10179,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/client_replies.py",
+      "destination": "legacy/tools/redis_compat/client_replies.py",
+      "sha256": "0f67ca23aabcbce5b75e94c66921cbfb84decf96a31b625c21a9976bdec3796b",
+      "bytes": 5911,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/search_cluster_query.py",
+      "destination": "legacy/tools/redis_compat/search_cluster_query.py",
+      "sha256": "a581e0386e9c170aec51bcc4d4227d0cb7df0b275e7dfe37a919c5d1e1239ee2",
+      "bytes": 20659,
+      "classification": "unchanged frozen helper"
+    },
+    {
+      "relative_source": "../../tools/redis_compat/compatibility_scope.json",
+      "destination": "legacy/tools/redis_compat/compatibility_scope.json",
+      "sha256": "07c8bb3a46ec8ddf77c5d6c11781bc483bcb32f112e8b9442dcb64f65d967dd2",
+      "bytes": 2504,
+      "classification": "unchanged frozen helper"
+    }
+  ],
+  "archive": {
+    "filename": "frozen-helpers.tar.xz",
+    "sha256": "de439091f6918c34cb7386ec9fc8c12dbf3c74ece72a8436e5f7bf5f7b852d3b",
+    "bytes": 60460,
+    "format": "new deterministic xz tar; exact original member bytes; not an existing original archive"
+  },
+  "scope": "Prior E workspace later continuation interfaces preserved without editing existing repository helper revisions"
+}

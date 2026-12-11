@@ -1,0 +1,89 @@
+{
+  "adapted_executable_files": {
+    "cosine-inplace-study.workflow.yml": [
+      "exact branch/product ref",
+      "research path",
+      "independent job/artifact/output names"
+    ],
+    "cosine_cluster_perf.py": [
+      "source refs",
+      "sixth cosine name",
+      "required-name length11",
+      "declaration metadata"
+    ],
+    "cosine_semantics.py": [
+      "candidate ref",
+      "sixth cosine name",
+      "failure message"
+    ],
+    "cosine_study.py": [
+      "source refs",
+      "declaration metadata"
+    ]
+  },
+  "baseline": {
+    "commit": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+    "tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79"
+  },
+  "candidate": {
+    "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+    "expected_parent": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+    "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f"
+  },
+  "comparison": "incremental owned-buffer coordinate preparation beyond scalar query-norm cache",
+  "earlier_reviews_referenced_not_reissued": [
+    "https://github.com/nazozero/nazo-state/blob/55bae966ce097f0d35f251edc27768e65172ee9f/research/pr158-session-e-20261211/cosine-norm/SOURCE-REVIEW.md",
+    "https://github.com/nazozero/nazo-state/blob/55bae966ce097f0d35f251edc27768e65172ee9f/research/pr158-session-e-20261211/cosine-norm/PREPARATION-REVIEW.json"
+  ],
+  "new_directory": "research/pr158-session-e-20261211/cosine-inplace",
+  "origin_commit": "55bae966ce097f0d35f251edc27768e65172ee9f",
+  "origin_directory": "research/pr158-session-e-20261211/cosine-norm",
+  "origin_repository": "nazozero/nazo-state",
+  "origin_tree": "6f9bf61a582559743c0798015586e25cb31d75b0",
+  "prior_source_failure": {
+    "new_control_changes": [],
+    "research_commit": "55bae966ce097f0d35f251edc27768e65172ee9f",
+    "run_id": 48795292195,
+    "scope": "scalar-source three-primary AA",
+    "status": "failed AA; preserve original evidence, no AB inference; not a result of this new pair"
+  },
+  "protocol_unchanged": [
+    "22 single-node cells",
+    "2 three-primary timed cases",
+    "64 three-primary correctness observations",
+    "AA4/AB4",
+    "5000ms windows",
+    "sample floor10000",
+    "AA metric bounds",
+    "all CPU scopes",
+    "budget/timeouts/reserves",
+    "failure stops before AB; no automatic retry"
+  ],
+  "runtime_evidence_for_this_pair": null,
+  "unchanged_files": {
+    "cosine_cluster.py": {
+      "bytes": 10480,
+      "sha256": "a71c173b4e5bc48604506e8daee811a1a2bb1877a4d440791c90fb8b48f07ffb"
+    },
+    "cosine_cluster_perf_checks.py": {
+      "bytes": 6341,
+      "sha256": "04de1fd42a1925cfaa126168ddb9afe7583ed69d9b589722dddc56211e8aecfe"
+    },
+    "cosine_native_driver.rs": {
+      "bytes": 27171,
+      "sha256": "ad9803f89bdb169cbc4807e3e2c874358afcee98afb4f9ebc2bfa6b11d475099"
+    },
+    "cosine_plans.py": {
+      "bytes": 5638,
+      "sha256": "21a7fa6d901e84f38f9861b80c38a1e716f576bcf3a11d90beae1292504b8831"
+    },
+    "frozen-helper-receipts.json": {
+      "bytes": 5079,
+      "sha256": "59c6432085e194bad82e375f1d0d822a879e7bf9cce633b8369d8807ac287af5"
+    },
+    "frozen-helpers.tar.xz": {
+      "bytes": 60460,
+      "sha256": "de439091f6918c34cb7386ec9fc8c12dbf3c74ece72a8436e5f7bf5f7b852d3b"
+    }
+  }
+}
