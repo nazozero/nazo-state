@@ -1,0 +1,36 @@
+{
+  "head": "073d79de2caec248c02a754dd0278ccfff4850d7",
+  "local_head": "6945e14de657926ff2fbd2cff0fdf995be96b463",
+  "expected_remote": "63ff75ec94f43473c6c7fe9829adb04473638aea",
+  "branch": "work/pr158-session-a-integration-20261211",
+  "tree": "3e0fb59ae77222db26ff1052e142f057f71c7551",
+  "commits": [
+    {
+      "local_sha": "2d75ff2d09f00731def1412745ef1fd73278a365",
+      "remote_sha": "de7ebcb669faa739183b5f126aca3e53d6531060",
+      "tree": "cdc06551ea01b89c4f3633b947b2eac849c7e3b2",
+      "parents": [
+        "63ff75ec94f43473c6c7fe9829adb04473638aea"
+      ],
+      "message": "fix(capabilities): close shared owners and opaque overlays in reduced builds"
+    },
+    {
+      "local_sha": "d639cbf266753c5b0aac1c80f10a2e154aac9a3f",
+      "remote_sha": "01cd1999f8ab5dcbeecc8fa886dfcbab0fdbead2",
+      "tree": "cfbcd9ab0d3896eac9bddc7542762bd8dfe9d98a",
+      "parents": [
+        "de7ebcb669faa739183b5f126aca3e53d6531060"
+      ],
+      "message": "fix(search): gate cluster-only coordination data and helpers\n\nClose the observed without-cluster and no-replication warning boundary. Retain local Search shapes, projection and shared batch metadata; gate remote plans, hits, transport helpers and their exact constructors/consumers. Keep the route test on the compiled command set. Source-only change; no compilation, service tests or performance run. Manifest is intentionally left for the integration owner."
+    },
+    {
+      "local_sha": "6945e14de657926ff2fbd2cff0fdf995be96b463",
+      "remote_sha": "073d79de2caec248c02a754dd0278ccfff4850d7",
+      "tree": "3e0fb59ae77222db26ff1052e142f057f71c7551",
+      "parents": [
+        "01cd1999f8ab5dcbeecc8fa886dfcbab0fdbead2"
+      ],
+      "message": "docs: checkpoint exact composition failures and retained performance counterexamples"
+    }
+  ]
+}

@@ -41,3 +41,23 @@ B 继续只取 pop9282；skip/inline/skip_many 整链有 A/A 合格的普通 Nat
 - B 最终证据 `49b76dd23321eb41585f926c20ba6b8a3636ea42` 共 6,174 格（6,100 性能、74 分配），继续只取已入树 pop9282。没有重新运行六项研究；Sync 没有一致加速。C framing `63b30d9` 因失败 A/A 与 n511/n512 普通路径、客户端 CPU/P99 反例继续 HOLD，证据分支 `6d7f5ae020a0b040c88f0b4b07f39333fc856e26`。
 - 下一步：实际复验当前组合；适配 F d32 health 与 cb6109a5 transition/UPDATE，E JSON7f65/KNN1395；D TTL724 只在 exact parent/candidate 门核实后接入。独立诊断 outer-owner `de48a75a`、共享精确摘要缓存都仍为未编译候选，不能记成性能成果。默认发布直接 main 对照工具正在静态审查。
 - 性能资源：本地 heavy.lock 仍被其它研究占用，A 没有绕过锁运行编译、服务或性能。CI 使用独立 runner。此前被自动审查阻止的 Search retry 复现继续停止，不重启或换路径重试。
+
+## 增量恢复点：2026-12-11 14:39 UTC
+
+第二轮组合 `073d79de2caec248c02a754dd0278ccfff4850d7` / tree `3e0fb59ae77222db26ff1052e142f057f71c7551` 已实际完成 [48801719725](https://github.com/nazozero/nazo-state/actions/runs/48801719725)。workspace 与默认服务各原日志已检查，无 compiler/test 错误；默认服务库 178 项及 TCP 76 项执行通过，其余 integration 保留原记录，不将子进程重复项计作独立场景。replication strict union 正负门通过，ThinLTO/服务 CGU128 正确性通过。13 格中 default、without-vector、without-timeseries、without-probabilistic、without-sentinel 共五格成功；八格失败全部保留，另 optimized/native-service 被条件跳过。
+
+下一组合针对真实失败逐项修订：冷 RESP quoted/command 仅在 Replication 或显式 TimeSeries 远程查询需要时存在；JSON-off/Search-off 的测试导入按实际消费者；transaction 测试支架仅 Replication，RejectScope 仅 Cluster；RoleView 的只读 upstream 保留给 Cluster-off 的现有测试。Lua 目录计数 oracle 补齐 JSON/Search/Replication/Cluster 的编译状态过滤，仍根据独立捕获 catalog/docs 核对精确 COMMAND COUNT，不修改产品命令暴露。
+
+已接入本地组合、等待新组合实际 CI 的专项源码：
+
+| 来源 | 接合 | 证据及仍保留的边界 |
+| --- | --- | --- |
+| E JSON `7f65b24ea6a9fffc1456b3972470570995577a36` | 只读 pointer-length selection 及共同测试，两个 blob 与原候选相同 | 继承长窗 Embedded/TCP 读吞吐 1.178658/1.123978；没有重新运行旧研究。 |
+| E KNN `1395340ae7d4c9235f27a489a42c68c9feec4766` | FLAT 候选借读及结果前缀选择，两个 blob 与原候选相同 | 继承 Native/TCP/near-N 3.510022/2.565921/1.410764；普通 Native KV P99 四对不利，中位 1.033444、约 4.5ns，仍进入全局检查。 |
+| F health `d32fd2cd5c33302d987ed036dec9d2d4bf345c77` | primary/liveness 不变量计算及四个等价 oracle | 旧 healthy cluster 收益不代替 standalone MIX 与 PSS 反例；完整组合性能仍未定。 |
+| D TTL `724e2e5f674772ff5318de7021b8a2e3c169fc8f` | Memory 两个 AccessNoTouch guard 加共同回归，不覆盖 A owner | exact run48799475026 原包/源码/断言已独立核验；父五个指定失败加一个正控，候选六过；只主张 O0 正确性，无性能主张。 |
+| F transition/UPDATE `cb6109a5ee68834ab87754a2102de13acf1c9089` | 弱服务绑定进入 neutral runtime::bind；resume/INITIAL 后 start，失败 configure(None) 清理；保留 A identity 和 EngineSource | 保留 F 22 个断言体，仅 binder/hash-slot 接合；已有自动选举 promotion 排空边界仍由 F 单独研究。本次适配尚未执行，不能借 F 原 CI 盖章。 |
+
+原本地接合提交及来源映射保存在 Git 历史。API 发布改变 commit identity 时逐树校验，原 `073d` 发布映射见 `publication-073d.json`。新的根共同 oracle 精确对账既有 Table MemoryUsage 的 allocated/payload/keys，覆盖三种 guard 入口、普通 callback unwind、六类恢复及早退，并在 footprint 断言之前输出真实布局。它不声称计量 observer/control 等未纳入既有 MemoryUsage 合同的分配或整个进程 RSS。
+
+共享精确摘要缓存首稿为本地 `13f3e46c` 共同父 / `400a6a10` 候选，未运行；随后只重建到更新的完整组合，保留原草稿身份。退出仍完整计算 Table 后像，缓存只复用同一独占锁下上次已发布前像，原全局 publication 不变，无新增 RMW/锁/堆分配。新增三 load/三 store 及实际 padding 成本须测；正常回调 unwind 与内部计数不变量失效的边界不能混淆。diagnostics outer-owner 同样保持独立共同父/候选，尚未计作收益。默认 ThinLTO 全链路 harness 已有静态准备，实际构建/ACK 后 SIGKILL/计费边界正在独立前置审查，不引用计划为执行证据。
