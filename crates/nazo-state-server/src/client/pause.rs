@@ -116,6 +116,55 @@ pub(crate) struct Activity<'a> {
     record: &'a Record,
     pause: &'a Pause,
     monitor: Option<&'a Registry>,
+    turn: Option<&'a mut bool>,
+}
+impl Activity<'_> {
+    fn finish_with_command(&mut self) {
+        if let Some(active) = self.turn.take() {
+            *active = false;
+        }
+    }
+    fn quiesce(mut self) {
+        self.finish_with_command();
+        drop(self);
+    }
+}
+
+/// Reuse an announcement only within one bounded connection turn. Each
+/// command still passes admission, and every wait/exclusive path retires it.
+pub(crate) struct CommandTurn<'a> {
+    registry: &'a Registry,
+    record: &'a Record,
+    active: bool,
+}
+impl CommandTurn<'_> {
+    pub(crate) fn admit(
+        &mut self,
+        barrier: Barrier,
+        interrupt: bool,
+        classify: impl Fn() -> Option<Classification>,
+    ) -> Admission<'_> {
+        self.registry.admit_inner(
+            self.record,
+            barrier,
+            interrupt,
+            true,
+            Some(&mut self.active),
+            classify,
+        )
+    }
+}
+impl Drop for CommandTurn<'_> {
+    fn drop(&mut self) {
+        if self.active {
+            drop(Activity {
+                record: self.record,
+                pause: &self.registry.pause,
+                monitor: None,
+                turn: None,
+            });
+        }
+    }
 }
 pub(crate) struct Exclusive<'a> {
     registry: &'a Registry,
@@ -379,13 +428,16 @@ impl Wait {
 
 impl Drop for Activity<'_> {
     fn drop(&mut self) {
-        self.record.executing.store(false, Ordering::SeqCst);
+        let retire = self.turn.is_none();
+        if retire {
+            self.record.executing.store(false, Ordering::SeqCst);
+        }
         if let Some(registry) = self.monitor
             && self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0
         {
             registry.wake_waiting();
         }
-        if self.pause.transition.load(Ordering::SeqCst) {
+        if retire && self.pause.transition.load(Ordering::SeqCst) {
             // unpark retains a permit if completion races the controller's
             // final scan. No reactor waits for the control mutex just to leave
             // an activity cell; SCRIPT KILL remains reachable during a barrier.
@@ -571,6 +623,7 @@ impl Registry {
             record,
             pause: &self.pause,
             monitor: None,
+            turn: None,
         };
         let writes = self.pause.state.load(Ordering::Acquire) != 0 && writes();
         if self.pause.script_phase(Ordering::SeqCst) != 0
@@ -612,6 +665,7 @@ impl Registry {
             record,
             pause: &self.pause,
             monitor: None,
+            turn: None,
         };
         #[cfg(feature = "lua")]
         if self.pause.script_phase(Ordering::SeqCst) != 0 {
@@ -727,6 +781,14 @@ impl Registry {
             || self.pause.lifecycle_pending()
             || self.pause.state.load(Ordering::Acquire) != 0
     }
+    pub(crate) fn command_turn<'a>(&'a self, record: &'a Record) -> CommandTurn<'a> {
+        CommandTurn {
+            registry: self,
+            record,
+            active: false,
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn admit<'a>(
         &'a self,
@@ -744,6 +806,7 @@ impl Registry {
             },
             interrupt,
             false,
+            None,
             || {
                 classify().map(|writes| Classification {
                     writes,
@@ -760,7 +823,7 @@ impl Registry {
         interrupt: bool,
         classify: impl Fn() -> Option<Classification>,
     ) -> Admission<'a> {
-        self.admit_inner(record, barrier, interrupt, true, classify)
+        self.admit_inner(record, barrier, interrupt, true, None, classify)
     }
 
     fn admit_inner<'a>(
@@ -769,13 +832,20 @@ impl Registry {
         barrier: Barrier,
         interrupt: bool,
         command: bool,
+        mut turn: Option<&'a mut bool>,
         classify: impl Fn() -> Option<Classification>,
     ) -> Admission<'a> {
-        record.executing.store(true, Ordering::SeqCst);
+        if turn.as_ref().is_none_or(|active| !**active) {
+            record.executing.store(true, Ordering::SeqCst);
+        }
+        if let Some(active) = turn.as_deref_mut() {
+            *active = true;
+        }
         let mut activity = Activity {
             record,
             pause: &self.pause,
             monitor: None,
+            turn,
         };
         // Classification is cold: no catalog lookup or command-clock sample
         // is needed while admission is open and no pause is configured.
@@ -786,7 +856,7 @@ impl Registry {
             let class = classify();
             let writes = class.as_ref().is_some_and(|class| class.writes);
             if phase < EVAL_BUSY || !command {
-                drop(activity);
+                activity.quiesce();
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
                     writes,
@@ -797,6 +867,10 @@ impl Registry {
                     },
                 ));
             }
+            // BUSY replies and allowed controls keep the original per-command
+            // retirement boundary. ScriptRun must not wait for later parsing
+            // after these commands finish registering their controls.
+            activity.finish_with_command();
             if class.as_ref().is_some_and(|class| !class.allow_busy) {
                 return Admission::Busy {
                     message: if phase == FUNCTION_BUSY {
@@ -808,7 +882,7 @@ impl Registry {
                 };
             }
             if class.is_some() && self.pause.state_blocked(writes) {
-                drop(activity);
+                activity.quiesce();
                 return Admission::Blocked(Wait::new(self.pause.clone(), writes, WaitKind::Paused));
             }
             return Admission::Active {
@@ -825,7 +899,7 @@ impl Registry {
             let writes = class.writes;
             let scripted = self.pause.script_phase(Ordering::SeqCst) != 0;
             if self.pause.blocked(writes, interrupt && !scripted) {
-                drop(activity);
+                activity.quiesce();
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
                     writes,
@@ -844,7 +918,7 @@ impl Registry {
                 && !class.allow_busy
             {
                 if !self.pause.acquire_monitor() {
-                    drop(activity);
+                    activity.quiesce();
                     return Admission::Blocked(Wait::new(
                         self.pause.clone(),
                         class.writes,
@@ -859,7 +933,7 @@ impl Registry {
                 during_script: false,
             };
         }
-        drop(activity);
+        activity.quiesce();
         let control = match self.pause.control.try_lock() {
             Ok(control) => control,
             Err(TryLockError::WouldBlock) => {
