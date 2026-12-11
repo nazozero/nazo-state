@@ -7241,6 +7241,18 @@
       "bytes": 7984,
       "sha256": "e33059efd23c2488058ee6a239a06ee073ea7cba530dd024871152714d6ccef9"
     },
+    "research/pr158-session-e-search-json-20261211/ttl-fixture-v1/README.md": {
+      "bytes": 3166,
+      "sha256": "a010bb7aa66a65acef7013c86d28be29b0957fab323988925d190c582d0cb4e1"
+    },
+    "research/pr158-session-e-search-json-20261211/ttl-fixture-v1/original-correctness.log.gz": {
+      "bytes": 61903,
+      "sha256": "f1c4e1ed4c62d4a6858c4372f85eb7808c2c3ad8d1f20797f8d0802bf2d992bb"
+    },
+    "research/pr158-session-e-search-json-20261211/ttl-fixture-v1/receipt.json": {
+      "bytes": 1229,
+      "sha256": "3b6b811166c893dfa743ab0f7573acb2264e8b893736ba6886379c8e6e4825ac"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8966,8 +8978,8 @@
       "sha256": "f736c800f32252cc308a196affe8df237d7e827a6d614205196620cc0cc8196f"
     },
     "tests/ttl.rs": {
-      "bytes": 5472,
-      "sha256": "16e0cb6bee3e42cc7db45524efc5013b35cd1d29bd1ce0d04ad2a25a2118826a"
+      "bytes": 5821,
+      "sha256": "c7e9ae0fa3f6a9b55ec117147498e4ab84bd9a34c5a8253af4f26b2422ca43ea"
     },
     "tests/ttl_durable.rs": {
       "bytes": 14013,
