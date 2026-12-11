@@ -1,0 +1,16 @@
+{
+  "copied_functions": {
+    "check_codegen": "1e7c41de998fc866c436ed9e84a83ce67fb9cca4e06c70a7ef2ff5f48aa19b04",
+    "command": "b3735c84a640a9874c5c3ae432e74b5cd45915d3e793ace4d946aa072c6b34ca",
+    "digest": "6b3226feceec3a51dddb3a1217ceeb389e045f54bc89b2af1f2f1bc25fc251a8",
+    "environment": "055d4245a1233c4477bae2ff8802eb2e8a853f377c8cb0799ee317f9da3cd057",
+    "now": "f34344d0eeb6b443b60f2d70aacc4d33844254b0d6829e57abf992dca6415ca2",
+    "read_artifacts": "13a81c93f1e57b66a5b68a5695aeee0b95b00752253b81ea6b3a88bcd7089389",
+    "require_command": "0b4c211cdb5f813d4432425c921b55108a7fc6fe411e89f71c05f940dcd168e5",
+    "retain_generated_sources": "c1d704683e287298b32ffac4fe1a5e2f490c97920315bf2f926e3dceb3e587d6",
+    "save": "1d195035ac5f7fd7b7395fd6bf472c985b40ea8aeff22735de969392f1b2141c"
+  },
+  "source_commit": "d567519f7defc548a15f54d1ed302cc69a675e8c",
+  "source_path": "tools/redis_compat/eager_lua_gate/run_gates.py",
+  "source_sha256": "03be4670cbc542b32a12c2de2c9b05c01ca408b453ba54f247f3345871070045"
+}

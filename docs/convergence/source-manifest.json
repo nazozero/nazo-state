@@ -9,6 +9,10 @@
       "bytes": 8321,
       "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
     },
+    ".github/workflows/d-completion-count-correctness.yml": {
+      "bytes": 1722,
+      "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
@@ -1426,12 +1430,16 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/lua_runtime.rs": {
-      "bytes": 5469,
-      "sha256": "c88c10f8a767eb4638f73125f568050ff93f148a92aaff82c9ff931b1be21ed6"
+      "bytes": 8191,
+      "sha256": "124b25227a898d7671a8977e74d1999faa70711c54baa50eed579901c283c37c"
+    },
+    "crates/nazo-state-server/tests/protocol/lua_completions.rs": {
+      "bytes": 7104,
+      "sha256": "0729c4eb91d62bad9342efafd921ee305b2ed0345cbc2823ff7aa2bb8cccfd54"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 81172,
-      "sha256": "6b0f7363187a1afe3338dd7fabaeb78c8394832855d0510b7be054a3f2595ee0"
+      "bytes": 81193,
+      "sha256": "f0a08af223152cc8e7b774f37ea0095cda2184adf62dbd4274a021964022d7c6"
     },
     "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs": {
       "bytes": 5682,
@@ -1708,6 +1716,10 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-completion-count-study.md": {
+      "bytes": 6649,
+      "sha256": "ddc4df5fd0750d31bd9f42c1927f19ffb61e484dab078f5e08f670ca31ec4057"
     },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,
@@ -8977,6 +8989,22 @@
       "bytes": 2504,
       "sha256": "07c8bb3a46ec8ddf77c5d6c11781bc483bcb32f112e8b9442dcb64f65d967dd2"
     },
+    "tools/redis_compat/completion_count_gate/common-provenance.json": {
+      "bytes": 1029,
+      "sha256": "35b77cb4a1481698fb417ae70138de0aa3df939691bec3a172e6cbe241953fee"
+    },
+    "tools/redis_compat/completion_count_gate/common.py": {
+      "bytes": 6627,
+      "sha256": "9580ec7ed728702ee768239ce8d35de2d97ff2093b7a16e7614415d81cdfe4a2"
+    },
+    "tools/redis_compat/completion_count_gate/run.py": {
+      "bytes": 19400,
+      "sha256": "7cdaf9ddeec0f6c54ce9e74ecbebdf2ead03390f643818120cc0d43887a0405a"
+    },
+    "tools/redis_compat/completion_count_gate/test_protocol.py": {
+      "bytes": 2902,
+      "sha256": "3f8027a2adc0fbec13e7da3266655f1649570afed69e8746fd4b405ad879f943"
+    },
     "tools/redis_compat/config_transactions.py": {
       "bytes": 8082,
       "sha256": "cc5e9e0da8b8da655906100ec602550fb9050a1cce54a43c4e0dc4c3968a30eb"
@@ -9256,6 +9284,10 @@
     "tools/redis_compat/probabilistic_rdb.py": {
       "bytes": 3635,
       "sha256": "d30997fb1a5b14b4e78b8cfedd9944057f0221f4e4e176f2ec764f262fcb65bb"
+    },
+    "tools/redis_compat/prove_completion_count.py": {
+      "bytes": 5705,
+      "sha256": "6a0cc86030082632114a9c62c063a20d4c10fef9365cc14b686c9a530cfd3ff1"
     },
     "tools/redis_compat/pubsub.py": {
       "bytes": 17116,

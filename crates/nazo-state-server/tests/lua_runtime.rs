@@ -2,6 +2,74 @@ use nazo_state::ByteStore;
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
+fn completion_owner_change_keeps_public_embedded_storage_and_functions() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut connection = runtime.connect(version);
+        let library = b"#!lua name=owned\nredis.register_function('owned',function(keys,args) local n=redis.call('INCR',keys[1]);return {n,redis.call('GET',keys[1])} end)";
+        assert_eq!(
+            connection
+                .command(&[b"FUNCTION", b"LOAD", library])
+                .unwrap(),
+            b"$5\r\nowned\r\n"
+        );
+        for n in 1..=4 {
+            assert_eq!(
+                connection
+                    .command(&[b"EVAL", b"return redis.call('INCR',KEYS[1])", b"1", b"eval"])
+                    .unwrap(),
+                format!(":{n}\r\n").as_bytes()
+            );
+            assert_eq!(
+                connection
+                    .command(&[b"FCALL", b"owned", b"1", b"function"])
+                    .unwrap(),
+                format!("*2\r\n:{n}\r\n$1\r\n{n}\r\n").as_bytes()
+            );
+            assert_eq!(connection.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
+        }
+        assert_eq!(
+            connection
+                .command(&[b"MGET", b"eval", b"function"])
+                .unwrap(),
+            b"*2\r\n$1\r\n4\r\n$1\r\n4\r\n"
+        );
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let root = std::env::temp_dir().join(format!(
+            "nazo-completion-embedded-{}-{version:?}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = nazo_state::WriteStore::open(root.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        drop(write);
+        let write = nazo_state::WriteStore::open(root.join("write")).unwrap();
+        assert_eq!(
+            EmbeddedCommands::write(&write)
+                .connect(version)
+                .command(&[b"MGET", b"eval", b"function"])
+                .unwrap(),
+            b"*2\r\n$1\r\n4\r\n$1\r\n4\r\n"
+        );
+        let sync = nazo_state::DurableStore::open(root.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+        drop(sync);
+        let sync = nazo_state::DurableStore::open(root.join("sync")).unwrap();
+        assert_eq!(
+            EmbeddedCommands::sync(&sync)
+                .connect(version)
+                .command(&[b"MGET", b"eval", b"function"])
+                .unwrap(),
+            b"*2\r\n$1\r\n4\r\n$1\r\n4\r\n"
+        );
+        drop((write, sync));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
 fn function_state_and_cached_callbacks_move_between_workers() {
     let store = ByteStore::new(4);
     let service = EmbeddedCommands::memory(&store);
