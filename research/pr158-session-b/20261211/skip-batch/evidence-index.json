@@ -1,0 +1,143 @@
+{
+  "aa_boundary_checks": {
+    "failed": 3,
+    "individual_pair_metric_outside_same_numeric_bounds": 39,
+    "interpretation": "preset median drift screen, not statistical confidence; all observations retained",
+    "qualified": 123,
+    "total": 126
+  },
+  "all_duration_targets_met": true,
+  "all_inputs_unchanged_before_and_after_packaging": true,
+  "allocation_cells": 12,
+  "analysis_complete": true,
+  "analysis_file_hashes": {
+    "analysis.json": {
+      "bytes": 3210970,
+      "sha256": "82588b886631c52fa0e567b13dd773fd508f8d06e93014bf1c1e85611eff4fd1"
+    },
+    "case-metrics.csv": {
+      "bytes": 175640,
+      "sha256": "2c7b673f3ac731074675fcb01b0641ed22a89ec81dca8f75c554f613054068ce"
+    },
+    "detail.json": {
+      "bytes": 633097,
+      "sha256": "67f4c10527e01ea05a1fc78a99d9abf1ad41cea33829035768bd6f006c882b8c"
+    },
+    "findings.md": {
+      "bytes": 17037,
+      "sha256": "82801c44b997a8334ddb0756e637ad91fe16acb21e655ead7e846355f324a079"
+    },
+    "input-inventory.json": {
+      "bytes": 302047,
+      "sha256": "1d325441685756f4cb18e28a043c87375b734a951caf0a65a029481d3f076272"
+    },
+    "issues.csv": {
+      "bytes": 28,
+      "sha256": "4fd1606f68436299278878230eed9fc4f39196b77989f6eb42b727986aabdaab"
+    },
+    "pairs.csv": {
+      "bytes": 416419,
+      "sha256": "a9446f0d6026db2f2612deac160610f520dba8c9f344735a1f691906b8a6cf2e"
+    },
+    "receipt-integrity.json": {
+      "bytes": 169891,
+      "sha256": "4f40a820830b893e030270ba172e812b1c11ad75be7ee53d03388606d9520484"
+    }
+  },
+  "analysis_files": 8,
+  "analysis_integrity_errors": 0,
+  "analyzer_review_files": 3,
+  "analyzer_sha256": "81239dd68d417449b3ba6d87a4c5cd8b1dd15ade8a89062fbed43796315d4d24",
+  "archive_bytes": 2181180,
+  "archive_format": "tar.xz",
+  "archive_git_blob_sha": "074c756a4f38b170ed7ca64666637dc9626b4ea6",
+  "archive_sha256": "ee7060a3a347716e43f15262999f612366eb1b8c3a59524dbb26ec8a28b3157b",
+  "archived_files": 1657,
+  "artifact": 16523618828,
+  "automatic_adoption": false,
+  "candidate_sole_parent": "3da253a6f352051182f43bd6b0ebd0c2ad52830b",
+  "cap_hits": 0,
+  "cells_with_fewer_than_100_samples": 0,
+  "compression": {
+    "check": "CRC64",
+    "format": "XZ",
+    "nice": 19,
+    "preset": 4,
+    "single_process": true
+  },
+  "correctness_exercises": 3,
+  "cumulative_five_completed_studies": {
+    "allocation_cells": 62,
+    "canceled_or_unmeasured_plans_counted": false,
+    "cells": 5322,
+    "correctness_exercises": 27,
+    "performance_cells": 5260,
+    "pooled_for_performance_inference": false,
+    "summaries": 84
+  },
+  "direct_combination_comparison": true,
+  "durable_correctness_reopens": 2,
+  "durable_performance_reopens": 120,
+  "elf_dependency_bodies_included": false,
+  "final_findings_metric_records_crosschecked": 398,
+  "final_findings_pair_records_crosschecked": 1918,
+  "independent_checks": 15513,
+  "independent_first_status_schema_error_count": 440,
+  "independent_first_status_schema_failure_preserved": true,
+  "independent_mismatches": 0,
+  "independent_review_sha256": "f0594af4867ed3bf3f5e7fa5722236b35e7e3c3056e0b6c6c4676f7af604328b",
+  "interpretation": "All raw cells, control regressions, AA failures and first-checker status-schema errors retained. Direct 9282-to-48e8305 combined-chain comparison, without isolated skip_many attribution or multiplied stage ratios. Native API-cycle and TCP P16-batch P99 differ. Durable timed workloads are reads; ACK/SIGKILL/reopen is not power-loss proof. Missing ELF/dependency/source bodies are unavailable, not rehashed.",
+  "interpretation_sha256": "105a8aa3341ccbc16319a851f11cdf30d46e8be12a5ab31fa40bae560e33e650",
+  "isolated_skip_many_effect_established": false,
+  "job": 149975553997,
+  "member_hash_verification": "all 1656 payload members matched; manifest matched separately recorded SHA256; full XZ stream consumed",
+  "member_manifest_entries": 1656,
+  "member_manifest_name": "SHA256-MANIFEST.json",
+  "member_manifest_sha256": "d158547c3f474297cd41166c9355adf36ceb2123cc098ffdad8b4023bc8bd781",
+  "native_ab_rss": {
+    "arm_median_after_difference_kib": -292,
+    "arm_median_before_difference_kib": -288,
+    "candidate_after_lower_pairs": 118,
+    "candidate_before_lower_pairs": 119,
+    "cells": 240,
+    "paired_after_difference_median_kib": -372,
+    "paired_before_difference_median_kib": -370,
+    "pairs": 120,
+    "statistic": "paired-difference median is distinct from difference of arm medians; exceptions retained"
+  },
+  "native_histogram_full_bins_available": false,
+  "original_bytes": 44535895,
+  "original_files": 1620,
+  "original_zip_body_included": false,
+  "original_zip_bytes": 7864909,
+  "original_zip_sha256": "f53576b88a28811922e12172c5d24e71b22e64fc77578b579840d05b8de4e379",
+  "packaging_clock_tool_observation": "2026-12-11 13:12:22 UTC",
+  "performance_cases": 42,
+  "performance_cells": 840,
+  "raw_input_inventory_exact_match": true,
+  "readme_sha256": "11471b23f89ace5cb26b6a24b12f6bc1e97dfcc3f475cd24999219c817376bfa",
+  "receipt_body_availability": {
+    "matched": 128,
+    "unavailable_in_artifact": 284,
+    "unavailable_outside_artifact": 2
+  },
+  "requested_timed_seconds": 674.4,
+  "reviewer_recommendation": "hold combined 48e8305; retain target gains and all ordinary-control regressions",
+  "run": 48782858201,
+  "schema": "pr158-session-b-evidence-index-v1",
+  "separate_source_ci_package_included": false,
+  "source_ref_order": [
+    "9282c53e288455277cdcaee80ec9246690f9c3bf",
+    "48e830519de85b59f5e3f1c3fbb5b8ba4ba84441"
+  ],
+  "source_tree_order": [
+    "314b4dba5aea00605f5f5cb8b1f57aa0572b0999",
+    "73387b64dc93229beae9a8b949a0db06d509388b"
+  ],
+  "summary_recomputations": 17,
+  "tcp_histograms_independently_recomputed": 440,
+  "total_cells": 852,
+  "v2_reproducible_base_sha256": "90f346e60339d4f23710838baad63e2da0821c156174e4e17ca37e9236fb8708",
+  "workflow_head": "542bec419ba203ead1d05ee1b0a5f81ee7bce981",
+  "workflow_tree": "3bc8b7046e1f7584bed21e106b36e84138bd0c56"
+}

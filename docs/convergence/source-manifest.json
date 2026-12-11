@@ -7121,6 +7121,30 @@
       "bytes": 5849,
       "sha256": "4ab0057b80da68f5947652eafdea4865ce87fba73455ef8c8cda0029cc5a980f"
     },
+    "research/pr158-session-b/20261211/ci-ring-position/README.md": {
+      "bytes": 11138,
+      "sha256": "8c104493cadd6b3448ba77f99c3260a6bf8f30ac5a26528423395e0ab4c1629b"
+    },
+    "research/pr158-session-b/20261211/ci-ring-position/evidence-index.json": {
+      "bytes": 4693,
+      "sha256": "7c906b781fa79b406e2a29cf16aa7317cb31a5093bae2fb65aae0e04119847ea"
+    },
+    "research/pr158-session-b/20261211/ci-ring-position/evidence.tar.xz": {
+      "bytes": 86488,
+      "sha256": "db4484d395373c53b25505eec228a6af0ff659f7db49a424e982f6d4cee07dc8"
+    },
+    "research/pr158-session-b/20261211/ci-skip-batch/README.md": {
+      "bytes": 7793,
+      "sha256": "4d3ff4d3bfbe87ca9ada9a2ebbd0a3fc2d141215a0dc6c8f7d209026f99f11d8"
+    },
+    "research/pr158-session-b/20261211/ci-skip-batch/evidence-index.json": {
+      "bytes": 4167,
+      "sha256": "45c51ad9f18c961217d090977468a4d2f91a8827404985c223875a04d922e81c"
+    },
+    "research/pr158-session-b/20261211/ci-skip-batch/evidence.tar.xz": {
+      "bytes": 84728,
+      "sha256": "ba86b69a97a2595b97b38399154224ab08d540852a9a125a6aad3cb12eebfab2"
+    },
     "research/pr158-session-b/20261211/ci/README.md": {
       "bytes": 7705,
       "sha256": "1a434503b0d2c174bd07224d8dd47c988faaf4af5c436180a0de1182541c71d5"
@@ -7184,6 +7208,18 @@
     "research/pr158-session-b/20261211/read-owned/evidence.tar.xz": {
       "bytes": 4086980,
       "sha256": "034188f13ef7c7b47f84a7d308c9e22c9996e2cc3626ccf7f2023a053c51ecf6"
+    },
+    "research/pr158-session-b/20261211/skip-batch/README.md": {
+      "bytes": 46519,
+      "sha256": "11471b23f89ace5cb26b6a24b12f6bc1e97dfcc3f475cd24999219c817376bfa"
+    },
+    "research/pr158-session-b/20261211/skip-batch/evidence-index.json": {
+      "bytes": 5963,
+      "sha256": "19deb8e7f4e9f673ef13125afd1b54bb356cdd53a2667815031d6074b653669d"
+    },
+    "research/pr158-session-b/20261211/skip-batch/evidence.tar.xz": {
+      "bytes": 2181180,
+      "sha256": "ee7060a3a347716e43f15262999f612366eb1b8c3a59524dbb26ec8a28b3157b"
     },
     "research/pr158-session-b/20261211/ttl-early-rejection.md": {
       "bytes": 9932,

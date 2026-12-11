@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "title": "Session B skip-many product CI correctness evidence",
+  "packaged_at": "2026-12-11T20:33:13.277794+08:00",
+  "audit_clock": "2026-12-11T20:30:23+08:00",
+  "source_directory": "ci-skip-batch-v1",
+  "source_file_count": 16,
+  "original_source_bytes_preserved": true,
+  "log_representation": "decoded UTF-8 connector strings, not original HTTP response bytes",
+  "archive": {
+    "path": "evidence.tar.xz",
+    "bytes": 84728,
+    "sha256": "ba86b69a97a2595b97b38399154224ab08d540852a9a125a6aad3cb12eebfab2",
+    "git_blob_sha1": "b7b1a6a2d25be2a8e76a341a05a67b69925ae971",
+    "member_count": 17,
+    "regular_file_member_count": 17,
+    "directory_member_count": 0,
+    "original_evidence_member_count": 16,
+    "manifest": {
+      "path": "SHA256-MANIFEST.json",
+      "bytes": 4058,
+      "sha256": "6c585e1ce43ad7c75c298a79cb47688faf35078380824a1986068a13459f22cb",
+      "git_blob_sha1": "b3a61ac62f98d1261f251b02974437c4cc8ebfb2"
+    },
+    "compression": {
+      "container": "USTAR",
+      "codec": "XZ",
+      "preset": 4,
+      "integrity_check": "CRC64",
+      "streaming": true,
+      "nice_requested": 19,
+      "nice_effective": 19
+    },
+    "verification": "All 17 members read back without filesystem extraction; byte count and SHA256 agree. All 16 source files still agree after packing."
+  },
+  "readme": {
+    "path": "README.md",
+    "bytes": 7793,
+    "sha256": "4d3ff4d3bfbe87ca9ada9a2ebbd0a3fc2d141215a0dc6c8f7d209026f99f11d8",
+    "git_blob_sha1": "e5bc707c88758b681c5a6f3b402a5dcce4b23a1c"
+  },
+  "run": {
+    "id": 48780696552,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48780696552",
+    "attempt": 1,
+    "event": "push",
+    "commit": "48e830519de85b59f5e3f1c3fbb5b8ba4ba84441",
+    "tree": "73387b64dc93229beae9a8b949a0db06d509388b",
+    "conclusion": "success",
+    "reviewed_jobs": [
+      {
+        "id": 149968018949,
+        "name": "release-correctness",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48780696552/job/149968018949",
+        "status": "completed",
+        "conclusion": "success",
+        "step_count": 15,
+        "decoded_log": {
+          "path": "ci-skip-batch-v1/skip-batch-48780696552-release-correctness-149968018949.log",
+          "bytes": 144628,
+          "sha256": "e6892a77ce50ec0f967979bc3af34b38fd7fcde87d06003c2845f0302d802347",
+          "git_blob_sha1": "82c6f990b6f34cf317a4d5e1da517c6d889c3f71"
+        }
+      },
+      {
+        "id": 149968019195,
+        "name": "correctness",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48780696552/job/149968019195",
+        "status": "completed",
+        "conclusion": "success",
+        "step_count": 21,
+        "decoded_log": {
+          "path": "ci-skip-batch-v1/skip-batch-48780696552-correctness-149968019195.log",
+          "bytes": 366579,
+          "sha256": "09766b031660e1521df5712016953d41335ee16eea50883e25b909c9f3546f5f",
+          "git_blob_sha1": "6b83e68137d2341058baee3a5f5942c3400abd7d"
+        }
+      }
+    ],
+    "skipped_jobs": [
+      {
+        "id": 149968021507,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "skipped",
+        "counted_as_pass": false
+      },
+      {
+        "id": 149968021771,
+        "name": "native-service",
+        "status": "completed",
+        "conclusion": "skipped",
+        "counted_as_pass": false
+      }
+    ]
+  },
+  "entrypoints": {
+    "summary": "ci-skip-batch-v1/SUMMARY.md",
+    "audit": "ci-skip-batch-v1/audit.json",
+    "correctness_gates": "ci-skip-batch-v1/correctness-gates.json",
+    "acquisition": "ci-skip-batch-v1/acquisition.json",
+    "original_checksums": "ci-skip-batch-v1/SHA256SUMS"
+  },
+  "boundaries": [
+    "Ignored and filtered tests are not counted as passes; result-line totals are not distinct-test counts.",
+    "optimized-correctness and native-service were skipped.",
+    "Write-contract and owned-many helpers were not built with --release.",
+    "The declared native dependency target audit explicitly excludes validated WASI support.",
+    "No performance conclusion is added by this CI evidence package."
+  ]
+}

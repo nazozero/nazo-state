@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "title": "Session B ring position product CI correctness evidence",
+  "packaged_at": "2026-12-11T21:04:18.986019+08:00",
+  "audit_clock": "2026-12-11T21:01:13+08:00",
+  "source_directory": "ci-ring-position-v1",
+  "source_file_count": 16,
+  "original_source_bytes_preserved": true,
+  "log_representation": "decoded UTF-8 connector strings, not original HTTP response bytes",
+  "archive": {
+    "path": "evidence.tar.xz",
+    "bytes": 86488,
+    "sha256": "db4484d395373c53b25505eec228a6af0ff659f7db49a424e982f6d4cee07dc8",
+    "git_blob_sha1": "ba72fe06c8b84abefbfa14b48ecc975fbff76985",
+    "member_count": 17,
+    "regular_file_member_count": 17,
+    "directory_member_count": 0,
+    "original_evidence_member_count": 16,
+    "manifest": {
+      "path": "SHA256-MANIFEST.json",
+      "bytes": 4144,
+      "sha256": "e14ac244740174a13d73bcfa8a44903c7009fb83f2f685274ebe4b889fb2e420",
+      "git_blob_sha1": "c0d94f215d9499ecb69df37c5d88fee2f4d05b57"
+    },
+    "compression": {
+      "container": "USTAR",
+      "codec": "XZ",
+      "preset": 4,
+      "integrity_check": "CRC64",
+      "streaming": true,
+      "nice_requested": 19,
+      "nice_effective": 19
+    },
+    "verification": "All 17 members read back without filesystem extraction; byte count and SHA256 agree. All 16 source files still agree after packing."
+  },
+  "readme": {
+    "path": "README.md",
+    "bytes": 11138,
+    "sha256": "8c104493cadd6b3448ba77f99c3260a6bf8f30ac5a26528423395e0ab4c1629b",
+    "git_blob_sha1": "73fdcf2f0003c1ba5172f2c6129101dc1e36a5a1"
+  },
+  "run": {
+    "id": 48785348367,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48785348367",
+    "attempt": 1,
+    "event": "push",
+    "commit": "030bf898872f7a13059aa744416d4c419a1af903",
+    "tree": "9eaae57fa776248a78718111c731334860275876",
+    "parent": "9282c53e288455277cdcaee80ec9246690f9c3bf",
+    "conclusion": "success",
+    "reviewed_jobs": [
+      {
+        "id": 149984146803,
+        "name": "correctness",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48785348367/job/149984146803",
+        "status": "completed",
+        "conclusion": "success",
+        "step_count": 21,
+        "decoded_log": {
+          "path": "ci-ring-position-v1/ring-position-48785348367-correctness-149984146803.log",
+          "bytes": 363874,
+          "sha256": "9d64de2a333fa11214dd1046312e4b6feb943f35a6b02c9662f2df8d0dece48e",
+          "git_blob_sha1": "f35d9f4585d4bb2297a6d283c13d2e7d599be972"
+        }
+      },
+      {
+        "id": 149984147307,
+        "name": "release-correctness",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/48785348367/job/149984147307",
+        "status": "completed",
+        "conclusion": "success",
+        "step_count": 15,
+        "decoded_log": {
+          "path": "ci-ring-position-v1/ring-position-48785348367-release-correctness-149984147307.log",
+          "bytes": 139073,
+          "sha256": "d16fe3fb07d0849278e902cc850a6f937bbfbbde5a60406cd48504a2548ac5a0",
+          "git_blob_sha1": "31165c322fafebd65bafecafbe66838e5bb127a6"
+        }
+      }
+    ],
+    "skipped_jobs": [
+      {
+        "id": 149984149265,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "skipped",
+        "counted_as_pass": false
+      },
+      {
+        "id": 149984149988,
+        "name": "native-service",
+        "status": "completed",
+        "conclusion": "skipped",
+        "counted_as_pass": false
+      }
+    ]
+  },
+  "test_scope": {
+    "list_unique_tests": 5,
+    "list_per_group_execution_records": [
+      3,
+      5,
+      5
+    ],
+    "list_total_execution_records": 13,
+    "later_skip_and_single_read_tests_present": false,
+    "sorted_set_per_group_execution_records": [
+      6,
+      7,
+      8
+    ]
+  },
+  "entrypoints": {
+    "summary": "ci-ring-position-v1/SUMMARY.md",
+    "audit": "ci-ring-position-v1/audit.json",
+    "correctness_gates": "ci-ring-position-v1/correctness-gates.json",
+    "acquisition": "ci-ring-position-v1/acquisition.json",
+    "original_checksums": "ci-ring-position-v1/SHA256SUMS"
+  },
+  "boundaries": [
+    "Ignored and filtered tests are not counted as passes; result-line totals are not distinct-test counts.",
+    "optimized-correctness and native-service were skipped.",
+    "Write-contract and owned-many helpers were not built with --release.",
+    "The declared native dependency target audit explicitly excludes validated WASI support.",
+    "Only five inherited list tests belong to this independent 9282 baseline; later skip and single-read tests are not inherited.",
+    "No performance conclusion is added by this CI evidence package."
+  ]
+}
