@@ -72,6 +72,25 @@ batch counts and use nearest-rank upper bounds. One-client throughput uses
 driver time; concurrent-client throughput uses the all-client barrier wall
 interval, including scheduling overhead. Release skew is retained.
 
+### Connection capacity before measurement
+
+Every fresh fixture uses the native CLI connection limit of 128, independently
+of CPU affinity. Before topology setup or any wire driver starts, every node
+must return the exact RESP2 `CONFIG GET maxclients` value 128. The preflight
+holds `max(selected client counts) + 1` connections on **each** node at the
+same time, including one control connection. It performs two PING rounds on
+every held connection, then closes them all before the fixture can proceed.
+The same path applies to standalone and all three Cluster nodes, for every
+A1/A2/A/B arm and client count. It does not change the shared wire driver,
+measurement durations, or A/A gate.
+
+Each cell retains `connection-capacity.json`: connection attempts and close
+outcomes, original CONFIG/PING replies, request intent before transport I/O,
+and any failure. A wrong capacity, transport failure, unexpected reply or
+close error stops the cell before measurement. Synthetic static checks cover
+the original 1/2-connection mistake, concurrent ownership, cleanup failures,
+and all fixture arms; they do not claim that live TCP preflight has run.
+
 ## Fixed A/A validity gate
 
 The protocol is aligned with session E's template, whose source paths and

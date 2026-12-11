@@ -105,6 +105,7 @@ from cluster_perf_receipts import (identify, identify_wire, receipt_contract,
 RANGES = ((0, 5460), (5461, 10922), (10923, 16383))
 TAG = "{f-bench}"
 PIPELINE = 16
+CONNECTION_LIMIT = 128
 CASES = list(itertools.product(("standalone", "cluster"), ("get", "mixed50"), (1, 4)))
 AA_BOUNDS = {"commands_per_second": (0.95, 1.05), "cpu_ns_per_command": (0.95, 1.05),
              "p99_us": (0.85, 1.15)}
@@ -363,6 +364,82 @@ def snapshot_ok(rows, expected):
     return all(all(row["info"].get(k) == v for k, v in fields.items()) and row["slots"] == expected for row in rows)
 
 
+def connection_capacity(args, h, nodes, directory):
+    """Observe admission capacity before any driver or measured-phase sample."""
+    count = max(args.clients) + 1  # One connection per driver plus a control connection.
+    require(count <= CONNECTION_LIMIT, "connection preflight exceeds the fixed service limit")
+    report = dict(schema="pr158-session-f-connection-capacity-v1", complete=False,
+                  started_utc=utc_now(), expected_maxclients=CONNECTION_LIMIT,
+                  driver_connections=max(args.clients), control_connections=1,
+                  simultaneous_connections_per_node=count, ping_rounds=2, nodes=[])
+    path = directory / "connection-capacity.json"
+    save_json(path, report)
+
+    def close(connection, record):
+        try:
+            connection.close()
+            record["closed"] = True
+        except BaseException as error:
+            record["close_error"] = repr(error)
+            raise
+
+    def request(connection, row, index, parts, round_number=None):
+        event = dict(connection=index, command=list(parts))
+        if round_number is not None:
+            event["round"] = round_number
+        row["requests"].append(event)
+        try:
+            event["reply"] = connection.request(*parts)
+            return event["reply"]
+        except BaseException as error:
+            event["error"] = repr(error)
+            raise
+
+    try:
+        with ExitStack() as stack:
+            pools = []
+            for node in nodes:
+                row = dict(node=node["name"], port=node["port"], connections=[], requests=[])
+                report["nodes"].append(row)
+                connections = []
+                for index in range(count):
+                    record = dict(index=index, opened=False, closed=False)
+                    row["connections"].append(record)
+                    try:
+                        connection = h.wire.Connection(node["port"])
+                    except BaseException as error:
+                        record["open_error"] = repr(error)
+                        raise
+                    record["opened"] = True
+                    stack.callback(close, connection, record)
+                    connections.append(connection)
+                pools.append((row, connections))
+            # Keep every connection on every node alive until both passes finish.
+            expected = ["*", [["$", b"maxclients".hex()],
+                               ["$", str(CONNECTION_LIMIT).encode().hex()]]]
+            for row, connections in pools:
+                reply = request(connections[0], row, 0, ("CONFIG", "GET", "maxclients"))
+                require(reply == expected,
+                        f"{row['node']} must report CONFIG GET maxclients={CONNECTION_LIMIT}; got {reply!r}")
+            for round_number in range(2):
+                for row, connections in pools:
+                    for index, connection in enumerate(connections):
+                        reply = request(connection, row, index, ("PING",), round_number)
+                        require(reply == ["+", "PONG"],
+                                f"{row['node']} connection {index} failed capacity PING: {reply!r}")
+        report["complete"] = True
+    except BaseException as error:
+        report["failure"] = repr(error)
+        raise
+    finally:
+        report["all_opened_connections_closed"] = all(
+            not connection["opened"] or connection["closed"]
+            for node in report["nodes"] for connection in node["connections"])
+        report["ended_utc"] = utc_now()
+        save_json(path, report)
+    return report
+
+
 @contextmanager
 def fixture(args, h, binary, surface, masks, directory, used_ports):
     cluster = surface == "cluster"
@@ -383,7 +460,7 @@ def fixture(args, h, binary, surface, masks, directory, used_ports):
             node_dir.mkdir()
             # The second positional parameter is a connection limit, not a worker count.
             # Keep room for every client plus control/probe connections on every arm.
-            command = [str(binary), f"127.0.0.1:{port}", "128"]
+            command = [str(binary), f"127.0.0.1:{port}", str(CONNECTION_LIMIT)]
             if cluster:
                 command += ["--cluster-enabled", "yes", "--cluster-bus-port-protected-mode", "no",
                             "--cluster-port", str(bus), "--cluster-config-file", str(node_dir / "nodes.conf"),
@@ -397,7 +474,7 @@ def fixture(args, h, binary, surface, masks, directory, used_ports):
                                      preexec_fn=lambda pins=pins: os.sched_setaffinity(0, pins))
             stack.callback(stop_child, child)
             node = dict(name=f"node-{i}", child=child, pid=child.pid, port=port, bus=bus,
-                        cpus=pins, connection_limit=128, owner=i == owner_index,
+                        cpus=pins, connection_limit=CONNECTION_LIMIT, owner=i == owner_index,
                         command=command, log=str(log_path))
             nodes.append(node)
             save_json(directory / "processes.json", [{k: v for k, v in n.items() if k != "child"} for n in nodes])
@@ -407,6 +484,7 @@ def fixture(args, h, binary, surface, masks, directory, used_ports):
                 return h.topology.request(port, "PING") == ["+", "PONG"]
 
             h.topology.wait_for(ready, args.startup_timeout)
+        connection_capacity(args, h, nodes, directory)
         owner = nodes[owner_index]
         expected = None
         initial = None

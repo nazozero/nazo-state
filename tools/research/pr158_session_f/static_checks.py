@@ -323,6 +323,164 @@ class ReceiptChecks(unittest.TestCase):
         reservation = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Reservations")
         self.assertEqual(sum(isinstance(node, ast.FunctionDef) and node.name == "close" for node in reservation.body), 1)
 
+    def capacity_helpers(self, count=3, reported=128, fail_open=None, fail_ping=None, fail_close=None):
+        nodes = [dict(name=f"node-{i}", port=20000+i) for i in range(count)]
+        state = dict(active={node["port"]: 0 for node in nodes}, attempts=Counter(), requests=[], closes=[])
+
+        class Connection:
+            def __init__(connection, port):
+                connection.port = port
+                connection.index = state["attempts"][port]
+                connection.pings = 0
+                state["attempts"][port] += 1
+                if (port, connection.index) == fail_open:
+                    raise ConnectionError("synthetic connect failure")
+                state["active"][port] += 1
+
+            def request(connection, *parts):
+                state["requests"].append(dict(port=connection.port, index=connection.index,
+                                               command=list(parts), active=dict(state["active"])))
+                if parts == ("CONFIG", "GET", "maxclients"):
+                    return ["*", [["$", b"maxclients".hex()], ["$", str(reported).encode().hex()]]]
+                if parts == ("PING",):
+                    connection.pings += 1
+                    if (connection.port, connection.index, connection.pings) == fail_ping:
+                        raise BrokenPipeError("synthetic send failure")
+                    return ["+", "PONG"]
+                raise AssertionError(parts)
+
+            def close(connection):
+                state["active"][connection.port] -= 1
+                state["closes"].append((connection.port, connection.index))
+                if (connection.port, connection.index) == fail_close:
+                    raise OSError("synthetic close failure")
+
+        h = SimpleNamespace(wire=SimpleNamespace(Connection=Connection),
+                            topology=SimpleNamespace(bulk=lambda reply: bytes.fromhex(reply[1]).decode()
+                                                     if reply[0] == "$" else None))
+        return nodes, h, state
+
+    def test_connection_capacity_observes_all_nodes_while_all_sockets_are_held(self):
+        for count in (1, 3):
+            with self.subTest(nodes=count):
+                directory = self.root / f"capacity-{count}"
+                directory.mkdir()
+                nodes, h, state = self.capacity_helpers(count=count)
+                with patch.object(perf, "utc_now", return_value="synthetic clock"):
+                    report = perf.connection_capacity(SimpleNamespace(clients=[1, 4]), h, nodes, directory)
+                self.assertTrue(report["complete"] and report["all_opened_connections_closed"])
+                self.assertEqual(report["simultaneous_connections_per_node"], 5)
+                self.assertEqual(len(state["closes"]), count * 5)
+                self.assertEqual(state["active"], dict.fromkeys(state["active"], 0))
+                self.assertTrue(all(set(request["active"].values()) == {5} for request in state["requests"]))
+                for row in report["nodes"]:
+                    self.assertEqual(len(row["requests"]), 11)
+                    self.assertEqual(Counter(request["round"] for request in row["requests"] if "round" in request),
+                                     {0: 5, 1: 5})
+                    self.assertTrue(all(connection["closed"] for connection in row["connections"]))
+                self.assertEqual(json.loads((directory / "connection-capacity.json").read_text()), report)
+
+    def test_connection_capacity_rejects_observed_cpu_sized_limits(self):
+        for reported in (1, 2):
+            with self.subTest(reported=reported):
+                directory = self.root / f"capacity-bad-{reported}"
+                directory.mkdir()
+                nodes, h, state = self.capacity_helpers(reported=reported)
+                with patch.object(perf, "utc_now", return_value="synthetic clock"):
+                    with self.assertRaisesRegex(RuntimeError, "must report CONFIG GET maxclients=128"):
+                        perf.connection_capacity(SimpleNamespace(clients=[1, 4]), h, nodes, directory)
+                report = json.loads((directory / "connection-capacity.json").read_text())
+                self.assertFalse(report["complete"])
+                self.assertTrue(report["all_opened_connections_closed"])
+                self.assertEqual(report["nodes"][0]["requests"][0]["reply"][1][1],
+                                 ["$", str(reported).encode().hex()])
+                self.assertEqual(state["active"], dict.fromkeys(state["active"], 0))
+
+    def test_connection_capacity_retains_failures_and_closes_surviving_connections(self):
+        for fault, value, message in (("fail_open", (20001, 3), "synthetic connect failure"),
+                                      ("fail_ping", (20001, 3, 2), "synthetic send failure"),
+                                      ("fail_close", (20001, 3), "synthetic close failure")):
+            with self.subTest(fault=fault):
+                directory = self.root / fault
+                directory.mkdir()
+                nodes, h, state = self.capacity_helpers(**{fault: value})
+                with patch.object(perf, "utc_now", return_value="synthetic clock"):
+                    with self.assertRaisesRegex(OSError, message):
+                        perf.connection_capacity(SimpleNamespace(clients=[1, 4]), h, nodes, directory)
+                report = json.loads((directory / "connection-capacity.json").read_text())
+                self.assertFalse(report["complete"])
+                self.assertIn(message, report["failure"])
+                self.assertEqual(report["all_opened_connections_closed"], fault != "fail_close")
+                self.assertEqual(state["active"], dict.fromkeys(state["active"], 0))
+                if fault == "fail_open":
+                    failed = report["nodes"][1]["connections"][3]
+                    self.assertFalse(failed["opened"])
+                    self.assertIn(message, failed["open_error"])
+                elif fault == "fail_ping":
+                    failed = report["nodes"][1]["requests"][-1]
+                    self.assertEqual((failed["connection"], failed["command"], failed["round"]), (3, ["PING"], 1))
+                    self.assertIn(message, failed["error"])
+                else:
+                    self.assertIn(message, report["nodes"][1]["connections"][3]["close_error"])
+
+    def test_fixture_checks_capacity_for_all_arms_before_yield(self):
+        import binascii
+        slot = binascii.crc_hqx(b"f-bench", 0) & 16383
+
+        class Reservations:
+            def __init__(self, count, _used):
+                self.ports = list(range(20000, 20000+count))
+
+            def release(self, _index):
+                pass
+
+            def close(self):
+                pass
+
+        for arm in ("A1", "A2", "A", "B"):
+            for surface in ("standalone", "cluster"):
+                with self.subTest(arm=arm, surface=surface):
+                    count = 3 if surface == "cluster" else 1
+                    _, h, state = self.capacity_helpers(count=count)
+                    owner_index = next(i for i, (low, high) in enumerate(perf.RANGES) if low <= slot <= high) if count == 3 else 0
+                    owner_port = 20000 + owner_index
+
+                    def request(port, *parts):
+                        if parts == ("PING",):
+                            return ["+", "PONG"]
+                        if parts == ("CLUSTER", "MYID"):
+                            return ["$", f"{port:040x}".encode().hex()]
+                        if parts[:2] == ("CLUSTER", "KEYSLOT"):
+                            return [":", str(slot)]
+                        if parts[0] == "CLUSTER":
+                            return ["+", "OK"]
+                        if parts[0] == "SET":
+                            return ["+", "OK"] if port == owner_port else ["-", f"MOVED {slot} 127.0.0.1:{owner_port}"]
+                        if parts[0] == "GET":
+                            return ["$", b"value".hex()]
+                        if parts[0] == "DEL":
+                            return [":", "1"]
+                        raise AssertionError(parts)
+
+                    h.topology.request = request
+                    h.topology.wait_for = lambda test, _timeout: test()
+                    args = SimpleNamespace(clients=[1, 4], node_timeout_ms=5000, startup_timeout=1, settle_ms=0)
+                    masks = dict(owner=[0, 1, 2, 3], peer=[4])
+                    directory = self.root / f"{arm}-{surface}"
+                    directory.mkdir()
+                    with patch.object(perf, "Reservations", Reservations), \
+                         patch.object(perf.subprocess, "Popen", return_value=SimpleNamespace(pid=99, poll=lambda: None)), \
+                         patch.object(perf, "stop_child"), patch.object(perf.time, "sleep"), \
+                         patch.object(perf, "cluster_snapshot", return_value=[]), patch.object(perf, "snapshot_ok", return_value=True), \
+                         patch.object(perf, "utc_now", return_value="synthetic clock"):
+                        with perf.fixture(args, h, Path("synthetic-server-"+arm), surface, masks, directory, set()) as (nodes, *_):
+                            self.assertEqual(len(nodes), count)
+                            self.assertTrue(all(node["command"][2] == "128" and node["connection_limit"] == 128 for node in nodes))
+                            report = json.loads((directory / "connection-capacity.json").read_text())
+                            self.assertTrue(report["complete"] and report["all_opened_connections_closed"])
+                            self.assertEqual(state["active"], dict.fromkeys(state["active"], 0))
+                            self.assertEqual(len(state["closes"]), count * 5)
+
     def aa_rows(self):
         args = SimpleNamespace(aa_blocks=2, ab_blocks=4, seed=158, clients=[1, 4])
         rows = [dict(cell, commands_per_second=100.0, cpu_ns_per_command=100.0, p99_us=100.0)

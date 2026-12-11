@@ -85,5 +85,29 @@
       "errors": 0
     },
     "original_files_field_is_initial_preparation_snapshot": true
+  },
+  "connection_capacity_preflight": {
+    "prepared_utc_clock_tool": "2026-12-11 11:10:56 UTC",
+    "parent_harness_ref": "26b4bbc5ad4ecf5bd9c201bd419af87646f7f6f4",
+    "state": "Implemented; synthetic Python checks only. No local compiler, server, wire driver, workflow dispatch, commit or push.",
+    "contract": {
+      "native_cli_connection_limit": 128,
+      "observed_configuration": "Exact RESP2 CONFIG GET maxclients response must report 128 on every node",
+      "simultaneous_connections_per_node": "max(selected client counts) + 1 control connection",
+      "ping_rounds": 2,
+      "scope": "All fresh standalone and three-node Cluster fixtures in all A/A and A/B arms",
+      "measurement_boundary": "All opened preflight connections must close successfully before fixture yield or wire driver launch",
+      "receipt": "Each cell connection-capacity.json preserves attempts, raw replies, transport failures and close outcomes",
+      "unchanged": "Wire driver, timing, A/A validity bounds and build/profile contract"
+    },
+    "static_checks": {
+      "scope": "Static Python receipt validation with synthetic byte files; no compiler, server or wire client executed",
+      "tests_run": 29,
+      "failures": 0,
+      "errors": 0,
+      "successful": true
+    },
+    "static_checks_report": "/workspace/scratch/7762e8fd4970/validation/health-capacity-static-checks.json",
+    "source_freeze": "Root owns the final source manifest and publication; historical files/followup hashes above remain their original snapshots"
   }
 }
