@@ -1,0 +1,17 @@
+{
+  "actual_products": 0,
+  "correction": "Split mapping construction and JSON serialization into separate variables; freeze attempt2 succeeds.",
+  "runtime_source_files_changed_to_fix_preparation_error": false,
+  "schema": "pr158-current-zero-native-r2-preparation-notes",
+  "source_packet_freeze_attempt1": {
+    "effect": "Python parsing stopped before any statement in that source-freeze script ran. README had separately been written before this attempt. No runtime helper/compiler/product execution.",
+    "error_message": "closing parenthesis ')' does not match opening parenthesis '{'",
+    "error_type": "SyntaxError",
+    "exit_code": 1,
+    "where": "stdin line17 publication-files JSON serialization expression"
+  },
+  "source_verifier_first_attempt": {
+    "exit_code": 0,
+    "proof_sha256": "347a191b2ad1a86d26d4e10952b2c1649ed8f2ea05d5f1dfedd4d09fbe800607"
+  }
+}

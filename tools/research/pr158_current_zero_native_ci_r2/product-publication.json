@@ -1,0 +1,12 @@
+{
+  "schema": "pr158-zero-generation-r2-publication",
+  "branch": "research/pr158-current-zero-generation-r2",
+  "parent": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
+  "candidate": "fc5039d64ac6a72166602a328cf0fb3d010c9654",
+  "tree": "87c015a082c705df0d41c9e73d285b4f5a8aa9ab",
+  "local_content_revision": "d845e98a69bcbbdaedafbb520e3759067b4c6641",
+  "source_receipt": "af5767f6fc2b4e45cad16e8ade4ea3d88ca64fb0a6011d18737a6b7a14b98f1d",
+  "root_peer": "939635733d3547731dc69ba685f587861b15178196fb8503e2668ef07a1f2378",
+  "pr158_updated": false,
+  "performance_accepted": false
+}

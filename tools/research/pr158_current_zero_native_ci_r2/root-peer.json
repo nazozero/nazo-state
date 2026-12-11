@@ -1,0 +1,17 @@
+{
+  "schema": "pr158-zero-native-ci-r2-root-peer",
+  "complete": true,
+  "source_receipt_sha256": "0f8e60b16d55619cccf01897e1ea9d33e36da02eac5d8fc96c591a1865b3cc53",
+  "checks": [
+    "all frozen file hashes and14pins",
+    "nine unchanged runtime files byte-exact",
+    "two version-label-only runtime changes independently normalized",
+    "whole original plan unchanged except schema",
+    "both workflow copies exact",
+    "26 critical product Git blobs independently verified against immutable source refs",
+    "published candidate SHA exact root publication and candidate source tree",
+    "same parent source tree"
+  ],
+  "actual_product_executions": 0,
+  "performance_accepted": false
+}

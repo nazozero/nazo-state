@@ -1,0 +1,204 @@
+{
+  "actual_cells": 0,
+  "actual_compiles": 0,
+  "actual_products": 0,
+  "actual_tests": 0,
+  "all_python_ast_parsed": true,
+  "all_timing_order_denominator_threshold_and_later_stage_fields_unchanged": true,
+  "critical_source_files": {
+    "candidate": {
+      "Cargo.lock": {
+        "bytes": 37011,
+        "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 54677,
+        "git_blob": "9a09d60e0238dc0ba35cebb898f138f60150fd09",
+        "sha256": "725ff370c300df1a3680d19db2a86009b6d866d8da9fb1e2e7502b777f935184"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2427,
+        "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+        "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 8974,
+        "git_blob": "2cb15d965f325ae26e4600813faf271e5a7661cf",
+        "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59574,
+        "git_blob": "ee6e3c6db4bd0d3f5bb5a1340d0dbf53cbf2a7ed",
+        "sha256": "3ce88643aa0be2e067b1295686f5a8612e3ecdc43d98437b519613ccbae2613f"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 12227,
+        "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+        "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+      },
+      "src/lib.rs": {
+        "bytes": 2188,
+        "git_blob": "130759652275a4b1c3651b48b844228e561cefbb",
+        "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54525,
+        "git_blob": "885ce6a7ed84b188595e3d24dfc6b5071c1da9e5",
+        "sha256": "df355a237fe17bde469613af03e0d05e842a4a1fdfae5be6af7d46beb23974cc"
+      },
+      "src/native/search.rs": {
+        "bytes": 93058,
+        "git_blob": "608d76cced803b497b09db3bc242cb4d2f859802",
+        "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+      },
+      "src/native/search/order.rs": {
+        "bytes": 66694,
+        "git_blob": "87557181669db335c3ecd633837273123021f861",
+        "sha256": "fa254279eaf616f527e51625006923d446d784cd6be904235586c438ea573938"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 58368,
+        "git_blob": "81bb53656a4be03ca3e81f3d6556612011139b17",
+        "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+      }
+    },
+    "parent": {
+      "Cargo.lock": {
+        "bytes": 37011,
+        "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 53159,
+        "git_blob": "31cafed82ea43e9beebea729d7af58b81f64f5e9",
+        "sha256": "a52ec939d58b30d7898823336c55b3306cebddd63150aea76366f945d49b78b1"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2320,
+        "git_blob": "c928b89aa51b88f2cb8d9d3ac68184388e4bbfef",
+        "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 8974,
+        "git_blob": "2cb15d965f325ae26e4600813faf271e5a7661cf",
+        "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 58829,
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 11824,
+        "git_blob": "820aeb60ca3199f8c6fc7bf9cee8b1fa822dafd0",
+        "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+      },
+      "src/lib.rs": {
+        "bytes": 2188,
+        "git_blob": "130759652275a4b1c3651b48b844228e561cefbb",
+        "sha256": "a3a9193f0772dbf8e5d860ea9fc0ae2ce4a7e111eea36539d5d38b8db5135c42"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54545,
+        "git_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/search.rs": {
+        "bytes": 93058,
+        "git_blob": "608d76cced803b497b09db3bc242cb4d2f859802",
+        "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+      },
+      "src/native/search/order.rs": {
+        "bytes": 66369,
+        "git_blob": "bc7248a4ceb405e227146c2b1ccba7d3f2ef99bf",
+        "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 58368,
+        "git_blob": "81bb53656a4be03ca3e81f3d6556612011139b17",
+        "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+      }
+    }
+  },
+  "default_and_full_source_effects_separate": true,
+  "expected_cells": {
+    "active_controls": 162,
+    "ordinary": 162,
+    "total": 324
+  },
+  "input_and_output_pins": 14,
+  "input_source_receipt_sha256": "29087071c414078989cef1cb9b0cd61a9b686e0a314cbe690fdd79cdd2e5f8e6",
+  "normal_features_profiles_and_four_build_procedure_unchanged": true,
+  "normalized_code": {
+    "build.py": {
+      "only_label_change": true,
+      "whole_normalized_bytes_equal": true
+    },
+    "ci.py": {
+      "only_label_change": true,
+      "whole_normalized_bytes_equal": true
+    }
+  },
+  "performance_accepted": false,
+  "plan_only_schema_label_changed": true,
+  "public_source_pair": {
+    "candidate": {
+      "head": "fc5039d64ac6a72166602a328cf0fb3d010c9654",
+      "local_content_revision": "d845e98a69bcbbdaedafbb520e3759067b4c6641",
+      "tree": "87c015a082c705df0d41c9e73d285b4f5a8aa9ab"
+    },
+    "parent": {
+      "head": "6d121a9a23a6c22a926ab6d45cfc436f032bd1bb",
+      "local_content_revision": "d9799c366735f9db289adb74344092511b505774",
+      "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+    }
+  },
+  "r1_actual_evidence_scope": "Retained as historical controls and motive only; not R2 correctness or performance.",
+  "remote_identity_provenance": "Supplied by root publication; local content tree and 13 critical files verified. Actual CI must verify public head/tree/direct parent.",
+  "schema": "pr158-current-zero-native-ci-r2-author-static-proof",
+  "state": "source-only; no runtime helper import or execution",
+  "three_actual_ack_tests_still_required_each_gate": true,
+  "unchanged_runtime_files": {
+    "analyze.py": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f",
+    "controls/driver.rs": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af",
+    "controls/run.py": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea",
+    "controls/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "native-pair-gates.py": "6a2d7bfe6fbc660f5bcc5c8518b7347a22ff0f57c16037f3356b4a55e1ebe2f7",
+    "ordinary/driver.rs": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "ordinary/run.py": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376",
+    "ordinary/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "owned.py": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e"
+  },
+  "whole_native_suite_command_byte_identical": true,
+  "workflow_must_be_published_twice": [
+    ".github/workflows/pr158-current-zero-native-ci-r2.yml",
+    "tools/research/pr158_current_zero_native_ci_r2/pr158-current-zero-native-ci-r2.yml"
+  ],
+  "workflow_only_names_paths_and_candidate_ref_changed": true,
+  "zero_common_required": {
+    "all": 7,
+    "default-fixed": 0,
+    "off_feature_means_absent_not_passed": true
+  }
+}

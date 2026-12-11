@@ -1,0 +1,137 @@
+--- r1/build.py
++++ r2/build.py
+@@ -60,7 +60,7 @@
+             env.pop(key)
+     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='1', CARGO_INCREMENTAL='0')
+     rustc, cargo = 'rustc', 'cargo'
+-    manifest = dict(builder_kind='pr158-current-zero-native-normal-ci-r1', complete=False, source=before,
++    manifest = dict(builder_kind='pr158-current-zero-native-normal-ci-r2', complete=False, source=before,
+         repository=str(repo), profile='ci-release', checked_in_release_profile=profile,
+         service_codegen_units=128, native_only=True, available_surfaces=['native'], wrapper_sha256=sha(__file__),
+         native_feature_contract=args.features,
+--- r1/ci.py
++++ r2/ci.py
+@@ -153,7 +153,7 @@
+     args = parser.parse_args()
+     source, private, public = (p.resolve() for p in (args.source,args.private,args.output))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-current-zero-native-ci-research-r1', complete=False, performance_accepted=False,
++    execution = dict(schema='pr158-current-zero-native-ci-research-r2', complete=False, performance_accepted=False,
+         stages=[], started_unix=time.time(), github={k:os.environ.get(k) for k in
+             ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','RUNNER_OS','RUNNER_ARCH')},
+         archive_policy='receipt-only-until-owned-stages-quiescent')
+--- r1/plan.json
++++ r2/plan.json
+@@ -346,7 +346,7 @@
+     "p0": "parent",
+     "p1": "exact parent ELF A/A"
+   },
+-  "schema": "pr158-current-zero-native-ci-initial-plan-r1",
++  "schema": "pr158-current-zero-native-ci-initial-plan-r2",
+   "source_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+   "source_contract": "source-contract.json",
+   "state": "source-only; root executes",
+--- r1/source-contract.json
++++ r2/source-contract.json
+@@ -49,17 +49,17 @@
+           "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+         },
+         "src/native/search/order.rs": {
+-          "bytes": 66704,
+-          "sha256": "7d8460161b0d069c9963b59e1d63d084f03449a76037576b664d477996b7bcc7"
++          "bytes": 66694,
++          "sha256": "fa254279eaf616f527e51625006923d446d784cd6be904235586c438ea573938"
+         },
+         "src/native/search/order/tests.rs": {
+           "bytes": 58368,
+           "sha256": "0fd353cd46bedc4471d2210eac9e8cd59bb584a3f65b9c73f308e4d78c9623ed"
+         }
+       },
+-      "head": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
+-      "local_content_revision": "a525f6571da488ecf9d4197bd84994fbfe252e11",
+-      "tree": "f20f3beb4e219856400da9832c4a5996d11142c6"
++      "head": "fc5039d64ac6a72166602a328cf0fb3d010c9654",
++      "local_content_revision": "d845e98a69bcbbdaedafbb520e3759067b4c6641",
++      "tree": "87c015a082c705df0d41c9e73d285b4f5a8aa9ab"
+     },
+     "parent": {
+       "files": {
+@@ -121,5 +121,5 @@
+       "tree": "8ba09644135ce7c8bff7fb26f55d60eeed505518"
+     }
+   },
+-  "schema": "pr158-current-zero-native-source-contract-r1"
++  "schema": "pr158-current-zero-native-source-contract-r2"
+ }
+--- r1/source-pins.json
++++ r2/source-pins.json
+@@ -1,7 +1,7 @@
+ {
+   "analyze.py": "21eeeb40a4d7cf89aa3fe69acae673da5903f873f0c622fba2bfaf04ec84875f",
+-  "build.py": "56e9d8b6841daf133691f308456e7333504e221cc2c742a275f6fd323515e154",
+-  "ci.py": "4d229846f14e2b926186a0b5853ae0d4915948b36f38fbb85c3acf34677a459d",
++  "build.py": "4b57ae32de497e8fb11ddbdfdfb0e069c54a097672d04febc98722220d0519a8",
++  "ci.py": "b4699e58cf5939fe9eb8ef4f33211284326bb159f96cc74c2cd9ead7b078636c",
+   "controls/driver.rs": "99f7181efb694834d347cb2493fc680ec1ae23bdb025b96305b264890b38e8af",
+   "controls/run.py": "4323737d9425acb2134cb4c10cdf4cbad128fb4f495f3afb47b86ea2aeee93ea",
+   "controls/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+@@ -10,7 +10,7 @@
+   "ordinary/run.py": "3f8c7d2222a42028ff5cfecd414a155df39d1a9047ef004b5dacf4308d2e4376",
+   "ordinary/summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+   "owned.py": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e",
+-  "plan.json": "71f565975ca46d7733f503026b0a9da991c7324bb714e249669eae527eaaa0a6",
+-  "pr158-current-zero-native-ci-r1.yml": "157fcce092f8553f518a90a343570055bb679354cb629879c8ab3aa625533224",
+-  "source-contract.json": "817ca8c05ac8cf06a4cf2c64411171dfcf727ffc4870216cdb3864534a54c325"
++  "plan.json": "b030f926baf8515196d12e0a22235b44f20f1c564da96da40b55946a51f26c96",
++  "pr158-current-zero-native-ci-r2.yml": "68a549d48f0b77aee663a1794936c427963cdeab90cc8686a98fabea18e3fd5b",
++  "source-contract.json": "4ecb4a8aed9ef83f9e15c8aacff49f5219429e4101291b54b194dae92e81fb2f"
+ }
+--- r1/pr158-current-zero-native-ci-r1.yml
++++ r2/pr158-current-zero-native-ci-r2.yml
+@@ -1,9 +1,9 @@
+ {
+-  "name": "PR158 current7b Zero-generation Native correctness and O3 research",
++  "name": "PR158 current7b Zero-generation no-inline-hint Native research R2",
+   "on": {
+     "push": {
+       "branches": [
+-        "research/pr158-current-zero-native-ci-r1"
++        "research/pr158-current-zero-native-ci-r2"
+       ]
+     }
+   },
+@@ -11,7 +11,7 @@
+     "contents": "read"
+   },
+   "concurrency": {
+-    "group": "pr158-current-zero-native-ci-r1",
++    "group": "pr158-current-zero-native-ci-r2",
+     "cancel-in-progress": false
+   },
+   "jobs": {
+@@ -37,7 +37,7 @@
+           "uses": "actions/checkout@v4",
+           "with": {
+             "path": "source",
+-            "ref": "a5cebd9d8f07ab8cdb3577bcfa6aedb56d7042a4",
++            "ref": "fc5039d64ac6a72166602a328cf0fb3d010c9654",
+             "fetch-depth": 2,
+             "persist-credentials": false,
+             "sparse-checkout": "/*\n!/research/",
+@@ -54,14 +54,14 @@
+         {
+           "name": "Run fixed serial gates builds and Native panels",
+           "if": "always() && !cancelled()",
+-          "run": "python3 harness/tools/research/pr158_current_zero_native_ci_r1/ci.py --source source --private native-private --output native-results"
++          "run": "python3 harness/tools/research/pr158_current_zero_native_ci_r2/ci.py --source source --private native-private --output native-results"
+         },
+         {
+           "name": "Retain source identities raw outcomes and all failures",
+           "if": "always()",
+           "uses": "actions/upload-artifact@v4",
+           "with": {
+-            "name": "pr158-current-zero-native-ci-r1-${{ github.run_id }}",
++            "name": "pr158-current-zero-native-ci-r2-${{ github.run_id }}",
+             "path": "native-results",
+             "if-no-files-found": "error",
+             "compression-level": 6,

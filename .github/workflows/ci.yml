@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - research/pr158-current-zero-native-ci-r2
   pull_request:
   workflow_dispatch:
 
