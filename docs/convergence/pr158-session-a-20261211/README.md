@@ -73,3 +73,15 @@ A 精确记账独立产品已发布 `4d754d26e6f6eca4413bed81aa8cdef7223c5d93`�
 最新专项反面继续保留：C RESP3 3226 的 44 峰值对照中 28 更高、16 相同，暂停集成；D FCALL 清理虽空闲内存约降低12%，Embedded/TCP 热路径存在6/6反向吞吐/CPU，不作为帕累托改进；E 新 cosine 普通 Embedded KV 与跨节点 AA 失败保留。F 自动晋升共同父90e89039/候选c1d5c02e已发布但尚待实际门，优先审查，不把已有 transition/UPDATE 当该路径的验收。
 
 下一步：关闭上述组合测试闭包；独立 owner/借读 fallback/精确记账候选先通过各自共同正确性门，再用同 ELF A/A 和直接父/候选的实际默认 ThinLTO 全链路比较，保留全部成本和不利结果。最终 main→完整组合验收仍未完成，不合并 #158。
+
+## 增量恢复点：2026-12-11 15:31 UTC
+
+会话 A 已重新接管，原生 Git 恢复目录及已有独立工作树可用；main 和 PR 仍为本文开头两 SHA。`142825b2` 的完整结果为 13 能力格 12 成功、minimal 失败，失败仅为 Lua-off 的测试仍期待 Lua 内部错误。修订 `5e8c3203` 已在 CI48811191748 完整执行，仍为 12 成功、minimal 失败，另 workspace、strict replication union 与 ThinLTO/service-CGU128 成功，两 PR-only job skipped；精确状态见 `ci-5e8c3203.json`。新失败来自后续 Search-off 列表准入测试无条件期待 EVAL 成功，不能删去整项覆盖。
+
+本次只修该测试的 Lua 边界：保留真实 EVAL 请求，Lua-on 完整原回复不变；Lua-off 断言命令缺席和完整原生行未改变，重开时第三列表仍只有 seed。两条普通列表的 direct/MULTI、双协议、TTL/no-evict、文档保护、opaque catalog、Write/Sync 重开仍执行。没有产品差分，尚待新组合实际 CI。
+
+共享精确记账的四格 136 次调用和 1000 项离线核验已继承，布局相同但尚无性能采用结论，恢复记录见 `recovery-1511.json`；原工件留在 CI48807645961，不重复纳入 Git。diagnostics owner 恢复工具头 `3c87ceb2` 的独立六格全部在共同 oracle 编译处停止、实际 0 tests；原因是 `resp::bulk` 的 bool 返回未丢弃，正对两臂作相同最小修复，原失败保留。borrowed fallback `9015d14d` 仍未执行；三个候选均未进入组合。
+
+F 自动晋升适配已在独立 5e8 父树保存为共同 oracle `d336e765` / 产品 `9e9ab78a`，保留原 F 两文件产品 delta 和 18 个断言体，仅绑定入口改为中性 runtime。尚未编译本适配；原 F 新 paired CI48812436412 的 debug 已实际完成 parent/candidate 各 18 项，optimized 仍在运行。A 继续核实后独立接入，不把旧 candidate 0 或原拓扑成功外推为新组合通过。
+
+G 持有当前统一 heavy.lock，A 无本机编译、服务或性能负载。默认 ThinLTO/CGU1 全链路工具正在从已有实现续接，未执行的工具不计结果。B～G 已闭合负面和有效叶子均继承，不重复原研究。
