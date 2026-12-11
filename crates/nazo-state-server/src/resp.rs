@@ -163,28 +163,27 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
         return Err("expected multibulk command");
     }
     let after = &buf[cursor + 1..];
-    // With a 64-bit usize, all accepted headers (at most 17 digits)
-    // fit without overflowing. Defer malformed-digit diagnostics until CRLF.
-    let mut n: usize = 0;
+    // Eighteen scanned digits, each capped at nine, accumulate at most 10^18 - 1
+    // in u64. Accepted headers contain at most seventeen digits. The service's
+    // persistence dependency requires 64-bit targets; convert once at CRLF so
+    // this decoder would also reject out-of-range lengths on a narrower target.
+    // Defer malformed-digit diagnostics until CRLF.
+    let mut n = 0_u64;
     let mut valid = true;
-    for (i, &b) in after.iter().take(18).enumerate() {
+    for (i, &b) in after[..after.len().min(18)].iter().enumerate() {
         if b == b'\r' {
             return match after.get(i + 1) {
                 None => Ok(None),
-                Some(b'\n') if i > 0 && valid => Ok(Some((n, cursor + i + 3))),
+                Some(b'\n') if i > 0 && valid => usize::try_from(n)
+                    .map(|n| Some((n, cursor + i + 3)))
+                    .map_err(|_| "invalid frame length"),
                 Some(b'\n') => Err("invalid frame length"),
                 _ => Err("bad header terminator"),
             };
         }
         let digit = b.wrapping_sub(b'0');
         valid &= digit < 10;
-        match n
-            .checked_mul(10)
-            .and_then(|n| n.checked_add(usize::from(digit.min(9))))
-        {
-            Some(next) => n = next,
-            None => valid = false,
-        }
+        n = n * 10 + u64::from(digit.min(9));
     }
     if after.len() >= 18 {
         Err("invalid frame length")
@@ -488,6 +487,71 @@ mod tests {
             header(b"$999999999999999999", 0, b'$'),
             Err("invalid frame length")
         );
+    }
+
+    #[test]
+    fn bounded_headers_keep_all_prefixes_and_stop_before_the_next_frame() {
+        for (digits, value) in [
+            (b"0".as_slice(), 0_u64),
+            (b"4294967295", u64::from(u32::MAX)),
+            (b"4294967296", u64::from(u32::MAX) + 1),
+            (b"00000000000000042", 42),
+            (b"99999999999999999", 99_999_999_999_999_999),
+        ] {
+            for marker in [b'*', b'$'] {
+                let mut wire = b"already consumed\r\n".to_vec();
+                let cursor = wire.len();
+                wire.push(marker);
+                wire.extend_from_slice(digits);
+                wire.extend_from_slice(b"\r\n");
+                let end = wire.len();
+                wire.extend_from_slice(b"$4\r\nNEXT\r\n");
+                for split in 0..end {
+                    assert_eq!(
+                        header(&wire[..split], cursor, marker),
+                        Ok(None),
+                        "{digits:?}, marker {marker}, split {split}"
+                    );
+                }
+                assert_eq!(
+                    header(&wire, cursor, marker),
+                    usize::try_from(value)
+                        .map(|value| Some((value, end)))
+                        .map_err(|_| "invalid frame length")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn bounded_headers_preserve_late_digit_errors_and_the_scan_limit() {
+        for index in [0, 8, 16] {
+            for invalid in [b'/', b':', b'\n', 0, 0xff] {
+                let mut wire = b"used$99999999999999999".to_vec();
+                let cursor = 4;
+                wire[cursor + 1 + index] = invalid;
+                for split in cursor..=wire.len() {
+                    assert_eq!(header(&wire[..split], cursor, b'$'), Ok(None));
+                }
+                wire.push(b'\r');
+                assert_eq!(header(&wire, cursor, b'$'), Ok(None));
+                wire.push(b'X');
+                assert_eq!(header(&wire, cursor, b'$'), Err("bad header terminator"));
+                *wire.last_mut().unwrap() = b'\n';
+                assert_eq!(header(&wire, cursor, b'$'), Err("invalid frame length"));
+            }
+        }
+        // Even eighteen zeroes exceed the syntax limit. A later bad terminator
+        // must not replace that error or be interpreted as the next header.
+        for digits in [b"000000000000000000", b"999999999999999999"] {
+            let mut wire = b"used$".to_vec();
+            wire.extend_from_slice(digits);
+            for suffix in [b"".as_slice(), b"\r", b"\r\n", b"\rX"] {
+                let mut input = wire.clone();
+                input.extend_from_slice(suffix);
+                assert_eq!(header(&input, 4, b'$'), Err("invalid frame length"));
+            }
+        }
     }
 
     #[test]
