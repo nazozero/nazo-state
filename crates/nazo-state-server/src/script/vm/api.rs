@@ -56,23 +56,16 @@ pub(super) fn install(lua: &Lua, api: &Table) -> Result<()> {
         lua.create_function(|lua, args: MultiValue| {
             let (data, spans) = arguments(lua, args)?;
             let args = Args::from_spans(&data, &spans);
-            let (name, row) = crate::commands::acl_metadata(args)
+            let (_, metadata) = crate::commands::metadata::resolve(args)
                 .ok_or_else(|| lua_error("ERR Invalid command passed to redis.acl_check_cmd()"))?;
             // Unknown subcommands are not the container command. A missing
             // subcommand still receives the container's own arity error.
-            if args.len() > 1 && !name.contains('|') {
-                let prefix = format!("{name}|");
-                if crate::commands::acl_commands()
-                    .range(prefix.clone()..)
-                    .next()
-                    .is_some_and(|(child, _)| child.starts_with(&prefix))
-                {
-                    return Err(lua_error(
-                        "ERR Invalid command passed to redis.acl_check_cmd()",
-                    ));
-                }
+            if args.len() > 1 && !metadata.lookup.contains('|') && metadata.family {
+                return Err(lua_error(
+                    "ERR Invalid command passed to redis.acl_check_cmd()",
+                ));
             }
-            let arity = row[1].as_i64().expect("command arity");
+            let arity = metadata.arity;
             if args.len() < arity.unsigned_abs() as usize
                 || arity > 0 && args.len() != arity as usize
             {

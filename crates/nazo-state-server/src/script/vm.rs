@@ -516,8 +516,8 @@ impl Vm {
                         self.running.check()?;
                         let access = crate::commands::script_access(args, readonly);
                         let valid_arity =
-                            crate::commands::acl_metadata(args).is_none_or(|(_, row)| {
-                                let arity = row[1].as_i64().expect("command arity");
+                            crate::commands::metadata::resolve(args).is_none_or(|(_, metadata)| {
+                                let arity = metadata.arity;
                                 args.len() >= arity.unsigned_abs() as usize
                                     && (arity < 0 || args.len() == arity as usize)
                             });
