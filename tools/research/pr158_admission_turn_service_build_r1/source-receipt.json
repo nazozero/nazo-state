@@ -1,0 +1,146 @@
+{
+  "actual_builds": 0,
+  "actual_products_or_measurements": 0,
+  "actual_tests": 0,
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "builder_kind": "single-normal-cargo-admission-turn-e08-default-r1",
+  "deployment_sha256": "721a469f9c5f2d4c51075e92501f2488f7caa54d5728fb3976e6c220cd7ba7a3",
+  "eleven_driver_workload_files_byte_identical": true,
+  "limitations": [
+    "Public commits checked from root publication receipt and exact equivalent local trees; CI must verify live checked-out HEAD/tree.",
+    "Reported Engine CI success is separate; this kit has not built or executed either product.",
+    "Normal artifact generation alone proves no throughput, P99, pause latency, memory, CPU or lifecycle benefit.",
+    "Each candidate is independent; no combined candidate is permitted by the source allowlist."
+  ],
+  "original_fourteen_files_changed": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "peer_status": "Root independent source review pending; no performance acceptance.",
+  "planned_driver_links_per_build": 5,
+  "planned_normal_Cargo_builds": 2,
+  "profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "roles": {
+    "admission": {
+      "head": "dff1b5af5e8619265f215ffd06c7012e63384b06",
+      "local_equivalent": "2f4253e17b2fd4082cb753eef8b50dfc146f45b4",
+      "tree": "c364cd0dd784c4e203f24eaecb0b6c735acc139d"
+    },
+    "parent": {
+      "head": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+      "local_equivalent": "171bcde004ad324292e02e90a79b2973cc2cbcd7",
+      "tree": "6953a83216733b544dfe80acae2cbf00c867d031"
+    }
+  },
+  "root_only_execution": true,
+  "same_original_fourteen_source_names": true,
+  "schema": "pr158-admission-turn-default-service-source-r1",
+  "source_files": {
+    "PLAN.md": {
+      "bytes": 7953,
+      "sha256": "1a2fd28fbfc85fc4f5f190a7eb3179690959fb6b451ee45f359d36d083557bc7"
+    },
+    "author-static-proof.json": {
+      "bytes": 9017,
+      "sha256": "291dbd3d79d4c8be017925b3d80e4dd9f28f5f891bc53271105c1d23c0f2a0e0"
+    },
+    "build.py": {
+      "bytes": 26192,
+      "sha256": "586fb50b61f2ba5b9b67b2611464c618891d59758130407c8f138ecbb806074c"
+    },
+    "ci-build.py": {
+      "bytes": 14061,
+      "sha256": "4fdbb0fd797f38feced44b9682245f561d8fdae7eda2214f4701767dd850607c"
+    },
+    "common.py": {
+      "bytes": 10634,
+      "sha256": "32cb8bd62baefe7c347a91f5adf75af31ae071a61568d8030bb45f924e9b99c2"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "deployment.json": {
+      "bytes": 4124,
+      "sha256": "721a469f9c5f2d4c51075e92501f2488f7caa54d5728fb3976e6c220cd7ba7a3"
+    },
+    "derivation.json": {
+      "bytes": 3303,
+      "sha256": "49733c5ac53a3d90551360bf0ea65828a7c8a47e63c16cc2424431b2d3c0b0c8"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "engine-ci.yml": {
+      "bytes": 15287,
+      "sha256": "061a71db528d871a544aebf755dbfa3a0abda8d1c8b2974c94f1dffa47d762ad"
+    },
+    "from-completion-service-build-r1.patch": {
+      "bytes": 14434,
+      "sha256": "b13f61cb396f70d26c6138a969f0a0e96b68f647615ea1b10f2326d063b87091"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "pr158-admission-turn-service-artifacts-r1.yml": {
+      "bytes": 3000,
+      "sha256": "d9342d0905b2095f78a7a25a011c4cb9a72ff6e85740d76ea81d121028641f66"
+    },
+    "product-publication.json": {
+      "bytes": 715,
+      "sha256": "4a8af54350dc3fca2830b2af73fc1d8742eac8eb9f030a19be3e6c55b0d161f6"
+    },
+    "products.json": {
+      "bytes": 786,
+      "sha256": "750c7cd22fe1655326536b73574cc7cb0945b4e3c05ceb4283d821a750fa3f38"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "source-pins.json": {
+      "bytes": 2945,
+      "sha256": "88dae79752d16e3164b9710b0a0a1d5c4debf10eafa9cb3c95f2fd463ef04638"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "source_pin_sha256": "88dae79752d16e3164b9710b0a0a1d5c4debf10eafa9cb3c95f2fd463ef04638",
+  "state": "source-only-frozen"
+}

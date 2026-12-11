@@ -1,0 +1,117 @@
+{
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "branch": "research/pr158-admission-turn-service-artifacts-r1",
+  "note": "Root reviews and publishes exact rows. No author helper run, product run, compiler, benchmark, or remote mutation.",
+  "rows": [
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/PLAN.md",
+      "source": "PLAN.md"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/author-static-proof.json",
+      "source": "author-static-proof.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/build.py",
+      "source": "build.py"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/ci-build.py",
+      "source": "ci-build.py"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/common.py",
+      "source": "common.py"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/compute.lua",
+      "source": "compute.lua"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/deployment.json",
+      "source": "deployment.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/derivation.json",
+      "source": "derivation.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/driver.rs",
+      "source": "driver.rs"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/engine-ci.yml",
+      "source": "engine-ci.yml"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/from-completion-service-build-r1.patch",
+      "source": "from-completion-service-build-r1.patch"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/frozen-originals.json",
+      "source": "frozen-originals.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/library.lua",
+      "source": "library.lua"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/panel.json",
+      "source": "panel.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/pr158-admission-turn-service-artifacts-r1.yml",
+      "source": "pr158-admission-turn-service-artifacts-r1.yml"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/product-publication.json",
+      "source": "product-publication.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/products.json",
+      "source": "products.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/read.lua",
+      "source": "read.lua"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/run.py",
+      "source": "run.py"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/set_value.lua",
+      "source": "set_value.lua"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/smoke.json",
+      "source": "smoke.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/source-pins.json",
+      "source": "source-pins.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/source-receipt.json",
+      "source": "source-receipt.json"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/summary.py",
+      "source": "summary.py"
+    },
+    {
+      "destination": "tools/research/pr158_admission_turn_service_build_r1/write_read.lua",
+      "source": "write_read.lua"
+    },
+    {
+      "destination": ".github/workflows/pr158-admission-turn-service-artifacts-r1.yml",
+      "source": "pr158-admission-turn-service-artifacts-r1.yml"
+    },
+    {
+      "destination": ".github/workflows/ci.yml",
+      "source": "engine-ci.yml"
+    }
+  ],
+  "schema": "pr158-admission-turn-service-build-deployment-r1",
+  "workflow_copies": 2
+}

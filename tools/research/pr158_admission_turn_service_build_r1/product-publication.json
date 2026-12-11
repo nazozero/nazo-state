@@ -1,0 +1,20 @@
+{
+  "schema": "pr158-research-source-publication-r1",
+  "repository": "nazozero/nazo-state",
+  "common": {
+    "commit": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+    "tree": "6953a83216733b544dfe80acae2cbf00c867d031",
+    "parent": "3ab783eaa6d6da513511396c28114667dafcb5a7",
+    "branch": "research/pr158-admission-turn-common-r3"
+  },
+  "candidate": {
+    "commit": "dff1b5af5e8619265f215ffd06c7012e63384b06",
+    "tree": "c364cd0dd784c4e203f24eaecb0b6c735acc139d",
+    "parent": "d504efec7a429511fa7094a7eac15f0ec21d88a9",
+    "branch": "research/pr158-admission-turn-r3"
+  },
+  "exact_local_trees_verified": true,
+  "production_pr_branch_updated": false,
+  "merged": false,
+  "performance_accepted": false
+}

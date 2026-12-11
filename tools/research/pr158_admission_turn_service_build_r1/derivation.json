@@ -1,0 +1,126 @@
+{
+  "actual_execution": false,
+  "eleven_unchanged": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "exact_replacements": [
+    [
+      "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "d504efec7a429511fa7094a7eac15f0ec21d88a9"
+    ],
+    [
+      "aee6346a0875bde387e03df6e0795bc0b0681b0f",
+      "6953a83216733b544dfe80acae2cbf00c867d031"
+    ],
+    [
+      "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "dff1b5af5e8619265f215ffd06c7012e63384b06"
+    ],
+    [
+      "f244193c8e700daf7a49a8c9872335916d0e4e6b",
+      "c364cd0dd784c4e203f24eaecb0b6c735acc139d"
+    ],
+    [
+      "single-normal-cargo-completion-d349-default-r1",
+      "single-normal-cargo-admission-turn-e08-default-r1"
+    ],
+    [
+      "exact-completion-d349-default-pair-no-feature-normalization-r1",
+      "exact-admission-turn-e08-default-pair-no-feature-normalization-r1"
+    ],
+    [
+      "d349-common/completion",
+      "e08-common/admission-turn"
+    ],
+    [
+      "expected exact d349-common or completion product head/tree",
+      "expected exact e08-common or admission-turn product head/tree"
+    ],
+    [
+      "pr158-ci-completion-default-service-build-r1",
+      "pr158-ci-admission-turn-default-service-build-r1"
+    ],
+    [
+      "pr158_completion_service_build_r1",
+      "pr158_admission_turn_service_build_r1"
+    ],
+    [
+      "pr158-completion-service-artifacts-r1.yml",
+      "pr158-admission-turn-service-artifacts-r1.yml"
+    ],
+    [
+      "'completion':",
+      "'admission':"
+    ],
+    [
+      "choices=['parent', 'completion']",
+      "choices=['parent', 'admission']"
+    ]
+  ],
+  "original_fourteen": [
+    "PLAN.md",
+    "frozen-originals.json",
+    "common.py",
+    "build.py",
+    "run.py",
+    "summary.py",
+    "driver.rs",
+    "read.lua",
+    "write_read.lua",
+    "set_value.lua",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "smoke.json"
+  ],
+  "schema": "pr158-paired-service-build-derivation-r1",
+  "source": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-service-build-r1",
+  "source_receipt": {
+    "bytes": 4151,
+    "sha256": "c5a4ac5fd489b529c8917e05031734774eaf67d43b8aeaee25ad8df653f2dc0e"
+  },
+  "workflow_exact_replacements": [
+    [
+      "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "d504efec7a429511fa7094a7eac15f0ec21d88a9"
+    ],
+    [
+      "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "dff1b5af5e8619265f215ffd06c7012e63384b06"
+    ],
+    [
+      "PR158 d349 common/completion checked-in default CGU1 full-service artifacts r1",
+      "PR158 Admission R3 bounded TCP turn: independent normal default CGU1 artifacts r1"
+    ],
+    [
+      "pr158-completion-service-artifacts-r1",
+      "pr158-admission-turn-service-artifacts-r1"
+    ],
+    [
+      "pr158_completion_service_build_r1",
+      "pr158_admission_turn_service_build_r1"
+    ],
+    [
+      "pr158-service-ubuntu2404-completion-d349-default-cgu1-r1",
+      "pr158-service-ubuntu2404-admission-turn-e08-default-cgu1-r1"
+    ],
+    [
+      "pr158-o3-completion-d349-default-",
+      "pr158-o3-admission-turn-e08-default-"
+    ],
+    [
+      "\"completion\"",
+      "\"admission\""
+    ]
+  ]
+}
