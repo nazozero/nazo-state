@@ -1,0 +1,50 @@
+# PR #158 · 会话 G 续研检查点
+
+更新时间：2026-12-11T15:18:11.405021+00:00
+
+## 精确状态
+
+- main：`6b95449d493b72690265a5ec23ec0c7dcad1bf8e`。PR #158：`ff77e624151ad976ce7ef4440fe2a95b3e96c507`，open/draft，G不合并、不另开PR。
+- 旧算法因果基线：`3207c15d75d926846fde6d3e368d4de81a4dca3d`；旧完整构建/性能合同Rust1.100.0，O3/LTO-off/debug0/CGU128。不能等同默认ThinLTO性能。
+- A最新回复：组合`5e8c32034265a12b35a156f99495fdf901088594`仅对1428关闭态测试修订；G成果只接TopK概率缓存`6f3e7a0807aafeb78c6c3f14b57a4218d0695649`。其他算法与原NativeTS成本转移链未采用。
+- G产品续研分支：`research/pr158-session-g-resume-20261211`，`8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6`，tree`512528bc25c95f662600076114606fc2fe125a53`。只修32c41db packed候选单行fmt及清单，算法不变。CI48810868982正在运行；旧48787698656的fmt失败及release成功分别保留。
+- G研究分支：`research/pr158-session-g-packed-study-20261211`，原生Git独立worktree，有限协议面板脚本准备中，尚未执行。
+- G本次结果分支：`research/pr158-session-g-resume-results-20261211`，从bceb59f2结果树追加简洁结果；本文件所在提交标识当前结果版本。
+
+## 继承的结论
+
+| 项目 | 当前判断 | 证据与真正断点 |
+|---|---|---|
+| TopK概率缓存6f3 | 已交A组合验证 | 旧完整复测48772292795中28有效AB无越门退化，2个Sync KV AA未决；不乘其他算法倍率 |
+| HLL e87 / restored ba452 | HOLD | 48781112904已经success，33AA/27AB，6Sync格AA未决。恢复decoder仍有Commands Write refresh约0.8705×吞吐/1.1488×CPU；完整离线复核收尾中 |
+| TopK旧exact-zero / endpoints4540 | HOLD | 48782200838已经success，36AA/33AB，3AA未决。新端点Native Memory small collision约0.9135×吞吐/1.0947×CPU；完整离线复核收尾中 |
+| TWA流式积分5f4 | HOLD | 48772292795：30AA/30AB、528行、192逐测量重开+12ACK。吞吐/CPU/P99未越门，Commands Memory三格PSS反面详见twa-capacity |
+| 精确编码容量8c10 | HOLD | 同run：30AA/23AB、472行、152重开+12ACK。7AA未决，Native普通KV GET/SET PSS四对均增，详见twa-capacity |
+| Gorilla word I/O c7f | 拒绝 | 旧规则读取吞吐0.76953×/CPU1.29951×，不再重复研究该候选 |
+| NativeTS v1 6d3 | 正确性成立，性能目标未过 | 原实际互操作13/13、Write/Sync开放桶ACK恢复；regular raw shard响应8795→33058B，是明确带宽成本转移 |
+| NativeTS v2 packed32c/8c6 | 待测试与实际性能验收 | 只操作timestamp/f64 bits，保留raw/v1/legacy与展开预算；双遍历和混合v1额外连接必须计入 |
+
+## 本次收口证据
+
+`twa-capacity/README.md`、`twa-capacity-closeout.json`及三份标准库复核脚本：合计32,406项检查通过。原数据只引用CI artifact，不重复上传原ZIP。完整临时复算在执行目录，不作为唯一证据来源。
+
+| artifact | run | bytes | SHA256 |
+|---|---|---:|---|
+|16520313211 TWA|48772292795|5930638|c54cc65c9d8e6ba8134a735078f2ba4b59a97404961c2e589fbe0c5545d3cc38|
+|16520353985 capacity|48772292795|5224654|3a0c7d54ee7e595194650fa1195e808dc9f23c1ceaf9b727d1786f486a26ec34|
+|16522572602 HLL restored|48781112904|7764588|c66b296e1b645b000eed740d4bae3fed3a04ad48aa989b7436eb8d038f850f03|
+|16523641841 TopK endpoints|48782200838|7088407|1caff1031d57a3d32db9c8f1593eaa9cf801fbf1e5540eb3c12ab00e79a32a09|
+
+## 执行与协作约束
+
+当前原生clone位于`/workspace/scratch/024e410a9d99/nazo-state-g`，研究/结果各独立worktree；精确Rust1.100.0工具链与全部153锁定依赖已可用。原生Git读可用、push缺凭据；发布只通过授权GitHub连接器工具间直接UTF-8差异，远端tree须等于本地tree，再原生fetch回读。不经模型中转源归档或二进制。
+
+本机使用当前挂载`/workspace/scratch/pr158-coordination/heavy.lock`原inode排他；不与其他会话构建/服务/采样并行。现有已完成云端研究只离线复核，不重跑。Shared EngineSource/View/runtime/owner由A负责，F拓扑修复仅继承，不改共同锁序。
+
+## 下一步
+
+1. 保存HLL/TopK完整复核表并响应A；两候选反面不消失前不交生产。
+2. 收取8c6精确CI，保留失败/skip。
+3. 前瞻冻结6d3→8c6协议面板：原8格，短raw/低相关bits、新→v1连接成本、真实legacy/off互操作；源码与features/ELF身份门实际执行。
+4. 持同机排他锁，串行构建与实际AA/AB；原始日志/数据保留外部文件，结果按新证据独立提交。
+5. TWA/容量内存仅有进程观测，不猜测堆、代码页或噪声归因；不重复全60格。
