@@ -2001,6 +2001,10 @@
       "bytes": 3493,
       "sha256": "ba1e5ca14772e629a73514da1e357709c2b2901eb01321e2dae59e4d4a6dba32"
     },
+    "docs/convergence/pr158-session-a-20261211/global-leaf-fixture-repair.json": {
+      "bytes": 1763,
+      "sha256": "fd004c6eadc6a550bd6341b8b9da2483d8abfa7a07756252bfc9db60e3ec0c78"
+    },
     "docs/convergence/pr158-session-a-20261211/global-leaf-screen-plan.json": {
       "bytes": 72448,
       "sha256": "2d4ba424a25569e536c408c2a15c6090433c23ca1a07bc86de0aa0b6bfe13abd"
@@ -10757,6 +10761,10 @@
       "bytes": 7807,
       "sha256": "6fc3a60e6b35014a463843601b2e4d6e303a9635b91ef52e49b5e865ce4206c0"
     },
+    "tools/research/pr158_global_performance/initial-frozen-runs.json": {
+      "bytes": 1402,
+      "sha256": "ed6dfd1f4a55d2714c805fb80a8a137a29dcefe541e990a21353b76d37e2ad2f"
+    },
     "tools/research/pr158_global_performance/measurement.py": {
       "bytes": 25510,
       "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
@@ -10782,8 +10790,8 @@
       "sha256": "9282094cfc1002883091c8e3c946905a05ee0018b94ab249df81efa8c34ddadb"
     },
     "tools/research/pr158_global_performance/test_framework.py": {
-      "bytes": 12955,
-      "sha256": "13537720f195749b4dc36a0d930c408a8101c1c902e4482eb75f15f27df535c5"
+      "bytes": 12963,
+      "sha256": "71a70898df5802cf7ab523090d3bcf13fa11d1e892ac9fb66c51e15edd7b92c3"
     },
     "tools/research/pr158_global_performance/validation.json": {
       "bytes": 2767,

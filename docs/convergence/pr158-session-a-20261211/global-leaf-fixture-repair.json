@@ -1,0 +1,27 @@
+{
+  "AA_AB_thresholds_and_schedules_unchanged": true,
+  "change": "Preserve the original published five-run JSON byte-for-byte as initial-frozen-runs.json; point the unchanged initial-panel assertions at that immutable fixture. Active eight-run configuration and actual workflow-plan validation stay unchanged.",
+  "failed_run": 48839073880,
+  "failed_tools_head": "6952951f60f787433ed93f3a6a3c9ee66b49ea5a",
+  "failure": "test_five_initial_panels_are_frozen_to_the_verified_candidate read active eight-run config and asserted five (8 != 5). Controller preflight stopped before any product build or AA/AB sample.",
+  "first_failed_job": 150174418819,
+  "formal_runtime_sources_unchanged": {
+    "contracts.py": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb",
+    "driver.rs": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185",
+    "framework.py": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd",
+    "measurement.py": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7",
+    "process_metrics.py": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505",
+    "sync_group_recovery.rs": "c6474a73eaa13f31009db5dff90af3cb87d0395912f6016ca16bbdc9e33e7610"
+  },
+  "initial_fixture_sha256": "ed6dfd1f4a55d2714c805fb80a8a137a29dcefe541e990a21353b76d37e2ad2f",
+  "original_failure_retained": true,
+  "schema": "pr158-leaf-fixture-repair-v1",
+  "source_pairs_unchanged": true,
+  "validation": {
+    "command": "python3 -B -m unittest discover -s tools/research/pr158_global_performance -p 'test_*.py' -v",
+    "controller_tests": 18,
+    "new_Rust_or_product_execution": false,
+    "passed": 18,
+    "raw_log_sha256": "26613973b7c0cc399528356860f26206037671912376be458824e8555695528f"
+  }
+}

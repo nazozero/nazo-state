@@ -177,7 +177,7 @@ class FrameworkTests(unittest.TestCase):
                 self.assertIn('resources', receipt)
 
     def test_five_initial_panels_are_frozen_to_the_verified_candidate(self):
-        config = json.loads((f.HERE/'frozen-runs.json').read_text())
+        config = json.loads((f.HERE/'initial-frozen-runs.json').read_text())
         self.assertEqual(config['schema'], 'pr158-global-default-v1')
         self.assertEqual(len(config['runs']), 5)
         self.assertEqual({row['candidate'] for row in config['runs']}, {CANDIDATE})

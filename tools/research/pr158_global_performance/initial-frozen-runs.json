@@ -1,0 +1,47 @@
+{
+  "schema": "pr158-global-default-v1",
+  "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "parameter_policy": "Frozen before the first actual product build or measurement. No result-dependent resampling, replacement or threshold change.",
+  "runs": [
+    {
+      "id": "main-memory",
+      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "comparison": "main-native-tcp",
+      "segment": "memory",
+      "paired_baseline": "",
+      "budget_seconds": 14400
+    },
+    {
+      "id": "main-write",
+      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "comparison": "main-native-tcp",
+      "segment": "write",
+      "paired_baseline": "",
+      "budget_seconds": 14400
+    },
+    {
+      "id": "main-sync",
+      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "comparison": "main-native-tcp",
+      "segment": "sync",
+      "paired_baseline": "",
+      "budget_seconds": 14400
+    },
+    {
+      "id": "main-large",
+      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "comparison": "main-native-tcp",
+      "segment": "large",
+      "paired_baseline": "",
+      "budget_seconds": 14400
+    },
+    {
+      "id": "original-api",
+      "candidate": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+      "comparison": "pr-commands-request",
+      "segment": "api",
+      "paired_baseline": "",
+      "budget_seconds": 14400
+    }
+  ]
+}
