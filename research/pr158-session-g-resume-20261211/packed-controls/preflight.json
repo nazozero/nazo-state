@@ -1,0 +1,85 @@
+{
+  "schema": "pr158.g.packed-controls.preflight.v1",
+  "passed": true,
+  "checks": [
+    "exact eighteen prespecified cells",
+    "complete fixed roster",
+    "runner random schedule equals balanced AB/BA/AB/BA",
+    "frozen duration/sample contract",
+    "full declared timing interval sum is 360 seconds",
+    "equal synthetic AA passes",
+    "ordinary CPU regression retained",
+    "P99 regression retained",
+    "zero CPU remains unknown, never dropped",
+    "frozen repaired shared summary agrees on unknown CPU",
+    "one short window invalidates attribution",
+    "missing pair rejected",
+    "proved ordinary-write bound remains exact",
+    "fixed WAL batch cap",
+    "two available CPU IDs for nonexecuting plan",
+    "actual plan-only CLI does not run product validation, compilation or workloads"
+  ],
+  "input_identity": {
+    "shared_inputs": {
+      "run.py": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/run.py",
+        "sha256": "061b30fc74c817b4c05b3cb70094d83dcded23d2a6ada03f2692c6c5b0a74aea"
+      },
+      "driver.rs": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/driver.rs",
+        "sha256": "1068c4c3392a9737c6031b34d447265da477571333227a1b0c9080e6bca0ca15"
+      },
+      "wal-bound-proof.md": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_session_g/wal-bound-proof.md",
+        "sha256": "8a0ae4665b622d9ebd5ee7a843767aaac6dbbe2994e08fe00ac6a104cdd231b5"
+      },
+      "../pr158_performance/run.py": {
+        "path": "/workspace/scratch/024e410a9d99/g-results/offline-review/hll-restored/pr158-session-g-full-hll-restored/harness/tools/redis_compat/pr158_performance/run.py",
+        "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+      }
+    },
+    "wal_proof_inheritance": {
+      "src": {
+        "proof_base_object": "91c99c37e5dac95a71295b680dfa5847867358dd",
+        "arm_objects": {
+          "baseline": "91c99c37e5dac95a71295b680dfa5847867358dd",
+          "candidate": "91c99c37e5dac95a71295b680dfa5847867358dd"
+        }
+      },
+      "Cargo.lock": {
+        "proof_base_object": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "arm_objects": {
+          "baseline": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "candidate": "a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+        }
+      },
+      "crates/nazo-state-server/src/engine.rs": {
+        "proof_base_object": "15f6999ea410cff8d171dd2465b8bc47d045e1fd",
+        "arm_objects": {
+          "baseline": "15f6999ea410cff8d171dd2465b8bc47d045e1fd",
+          "candidate": "15f6999ea410cff8d171dd2465b8bc47d045e1fd"
+        }
+      },
+      "crates/nazo-state-server/src/commands.rs": {
+        "proof_base_object": "5ca210eec605a7816e6942c7cf8290dab23a28b4",
+        "arm_objects": {
+          "baseline": "5ca210eec605a7816e6942c7cf8290dab23a28b4",
+          "candidate": "5ca210eec605a7816e6942c7cf8290dab23a28b4"
+        }
+      },
+      "crates/nazo-state-server/src/session.rs": {
+        "proof_base_object": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c",
+        "arm_objects": {
+          "baseline": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c",
+          "candidate": "12ee61a80526b258cbc9c0721114d7f1b0b0b18c"
+        }
+      }
+    },
+    "no_product_execution": true
+  },
+  "contract_sha256": "755b72817db8ec169e4782a7c054f1c75694bb2567f537213a9a0195c539a8df",
+  "not_correctness_or_performance_evidence": true,
+  "no_builds_or_workloads_executed": true,
+  "actual_main_builds_not_yet_validated": true,
+  "finished_utc": "2026-12-11T15:29:11.653838+00:00"
+}

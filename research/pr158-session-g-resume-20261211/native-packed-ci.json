@@ -1,0 +1,49 @@
+{
+  "source": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+  "run": 48810868982,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48810868982",
+  "jobs": {
+    "correctness": {
+      "id": 150073571019,
+      "conclusion": "success"
+    },
+    "release_correctness": {
+      "id": 150073571869,
+      "conclusion": "success"
+    },
+    "optimized_correctness": "skipped",
+    "native_service": "skipped"
+  },
+  "native_related_unique_passes": 25,
+  "native_related_tests": [
+    "test timeseries_cluster::native::packed::tests::decoded_retained_bytes_and_absolute_deadline_bound_runs ... ok",
+    "test timeseries_cluster::native::packed::tests::decoder_rejects_incomplete_noncanonical_and_extra_tokens ... ok",
+    "test timeseries_cluster::native::packed::tests::encoder_compares_complete_frames_and_leaves_raw_fallback_untouched ... ok",
+    "test timeseries_cluster::native::packed::tests::fixed_wire_vectors_define_delta_runs_and_exact_xor_windows ... ok",
+    "test timeseries_cluster::native::packed::tests::packed_samples_keep_all_float_bits_order_and_timestamp_wraps ... ok",
+    "test timeseries_cluster::native::packed::tests::every_xor_byte_window_and_varint_boundary_roundtrips ... ok",
+    "test timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax ... ok",
+    "test timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks ... ok",
+    "test timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants ... ok",
+    "test timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit ... ok",
+    "test timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits ... ok",
+    "test timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec ... ok",
+    "test timeseries_cluster::native::tests::native_v1_and_v2_exec_keep_range_order_and_aligned_count ... ok",
+    "test timeseries_cluster::native::tests::native_v1_keeps_its_original_raw_bytes_and_v2_keeps_short_blocks_raw ... ok",
+    "test timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget ... ok",
+    "test timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context ... ok",
+    "test timeseries_cluster::native::tests::legacy_latest_rejects_unrepresentable_open_compaction_context ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_rejected_v1_uses_one_fresh_legacy_connection ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_select_error_cannot_fall_back_to_database_zero ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_unknown_and_version_fallback_use_fresh_selected_connections ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_wrong_reply_version_is_terminal ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_disabled_and_execution_errors_never_retry_legacy ... ok",
+    "test timeseries_cluster::native::tests::transport::native_transport_fallback_spends_the_original_absolute_deadline ... ok",
+    "test protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases ... ok",
+    "test protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen ... ok"
+  ],
+  "containing_test_results": [
+    "server lib: 168 passed; 0 failed; 1 existing ignored",
+    "TCP: 65 passed; 0 failed; 0 ignored"
+  ]
+}

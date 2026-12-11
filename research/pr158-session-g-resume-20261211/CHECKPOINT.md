@@ -7,8 +7,8 @@
 - main：`6b95449d493b72690265a5ec23ec0c7dcad1bf8e`。PR #158：`ff77e624151ad976ce7ef4440fe2a95b3e96c507`，open/draft，G不合并、不另开PR。
 - 旧算法因果基线：`3207c15d75d926846fde6d3e368d4de81a4dca3d`；旧完整构建/性能合同Rust1.100.0，O3/LTO-off/debug0/CGU128。不能等同默认ThinLTO性能。
 - A最新回复：组合`5e8c32034265a12b35a156f99495fdf901088594`仅对1428关闭态测试修订；G成果只接TopK概率缓存`6f3e7a0807aafeb78c6c3f14b57a4218d0695649`。其他算法与原NativeTS成本转移链未采用。
-- G产品续研分支：`research/pr158-session-g-resume-20261211`，`8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6`，tree`512528bc25c95f662600076114606fc2fe125a53`。只修32c41db packed候选单行fmt及清单，算法不变。CI48810868982正在运行；旧48787698656的fmt失败及release成功分别保留。
-- G研究分支：`research/pr158-session-g-packed-study-20261211`，`c847e20f48c6efda07362f6c823f10a352cf8e9f`，tree`dfa4907ceafbcbce01760807b0b113944e572e89`，原生Git独立worktree；full10格+mixed-v1两格、真实v1/legacy/off28观察已前瞻冻结，尚未执行。
+- G产品续研分支：`research/pr158-session-g-resume-20261211`，`8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6`，tree`512528bc25c95f662600076114606fc2fe125a53`。只修32c41db packed候选单行fmt及清单，算法不变。CI48810868982已success：correctness与ThinLTO release实际成功，两个PR-only job skipped；server lib168过/1既有ignore，TCP65过，25个Native相关不同测试逐名通过。旧48787698656的fmt失败及release成功分别保留。
+- G研究分支：`research/pr158-session-g-packed-study-20261211`，`c847e20f48c6efda07362f6c823f10a352cf8e9f`，tree`dfa4907ceafbcbce01760807b0b113944e572e89`，原生Git独立worktree；full10格+mixed-v1两格、真实v1/legacy/off28观察已前瞻冻结，已于15:24 UTC实际持统一heavy.lock运行。父版和候选完整构建已完成，正在准备legacy/off兼容节点；没有性能结论。
 - G本次结果分支：`research/pr158-session-g-resume-results-20261211`，从bceb59f2结果树追加简洁结果；本文件所在提交标识当前结果版本。
 
 ## 继承的结论
@@ -52,3 +52,11 @@
 ## 无TS请求时的内存归因边界
 
 TWA/容量五个内存反面40次运行中，RSS/peak RSS计时前后40/40不变，PSS39/40不变、一次+2KiB；差额在setup+4轮warmup之后的ready时已存在，不是计时循环中新增长。原包没有smaps分项或ELF本体，不能归因匿名堆、代码页或共享比例。KV计划只DEL/SET/GET，无TS、TopK或HLL请求；但完整Commands构造器双方均建立原有空TS协调对象，两候选没有修改该构造器。详见twa-capacity新增两个小文件。
+
+## 活跃执行断点（2026-12-11T15:39:02.599121+00:00）
+
+主协议控制器在本机exec session39296运行，输出`/workspace/scratch/024e410a9d99/g-packed-study-results`，完整console在同层g-packed-study.console.log；root result.complete=false时不能视为实验通过。保持heavy.lock(device65040/inode149832)原文件，整个构建/服务/采样串行。不要重跑已完成父/候选构建。源码因果对象6d3→8c6、研究c847精确固定。
+
+`packed-controls/`已前瞻冻结18格Native/Commands×Memory/Write/Sync×KV GET/KV SET/local TS，16个轻量preflight通过但没有产品测量；复用主实验同一实际ELF，不重建。原shared driver SHA1068完全匹配cf95的source-v1 runner，保持原build manifest，主面板完成且无failure后取得同一锁执行。
+
+HLL另有新的独立源码研究正在实现：从编码run直接建立64桶直方图并精确canonical输出，目标去掉真实sparse cache miss展开16384寄存器的非必要成本。原3207为父，branch research/pr158-session-g-hll-stream-20261211；尚无可用生产提交、编译或实验结论。新33格研究脚本另在hll-stream-study分支准备，candidate SHA未冻结前禁止运行。旧e87/ba452反例已经结案，不会被新结果覆盖。
