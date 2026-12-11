@@ -37,9 +37,14 @@ pub(super) struct Counters {
 }
 impl Default for Counters {
     fn default() -> Self {
+        Self::with_admin(1)
+    }
+}
+impl Counters {
+    pub(super) fn with_admin(admin: u64) -> Self {
         Self {
             queries: AtomicU64::new(0),
-            admin: AtomicU64::new(1),
+            admin: AtomicU64::new(admin),
             dialects: AtomicU8::new(0),
             max_id: 0,
             indexing: Duration::ZERO,
@@ -47,8 +52,6 @@ impl Default for Counters {
             fields: BTreeMap::new(),
         }
     }
-}
-impl Counters {
     pub fn reject(&mut self, key: &[u8], error: Rejection) {
         static START: OnceLock<Instant> = OnceLock::new();
         let failure = Arc::new(IndexFailure {

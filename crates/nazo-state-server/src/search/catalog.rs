@@ -3,7 +3,7 @@ use super::{CATALOG, Indices, invalid};
 use crate::engine::Engine;
 use nazo_state::{
     DatabaseId,
-    native::search::{Schema, SearchIndex, order},
+    native::search::{CatalogIndex, Schema, order},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -95,8 +95,9 @@ impl State {
                 Ordering::Relaxed,
             );
             // Validate replacements before taking ownership of live indices.
-            // Alias/dictionary edits reuse the exact same document and graph
-            // state. A schema extension may reuse compatible existing columns.
+            // Metadata reads keep one validated description per unused index.
+            // Alias/dictionary edits reuse exact live state; an active schema
+            // extension prepares its resources before taking any previous entry.
             let mut prepared = BTreeMap::new();
             for (name, mut schema) in schemas {
                 schema.identity = name.clone();
@@ -108,7 +109,15 @@ impl State {
                 let replacement = if unchanged {
                     None
                 } else {
-                    Some(SearchIndex::new(schema)?)
+                    let mut index = CatalogIndex::new(schema)?;
+                    if self.epoch == epoch
+                        && self.indices.get(&name).is_some_and(CatalogIndex::is_loaded)
+                    {
+                        // A live replacement must prepare its resources before
+                        // any previous index is removed from the catalog.
+                        index.activate();
+                    }
+                    Some(index)
                 };
                 if prepared.insert(name, replacement).is_some() {
                     return Err(invalid("ERR duplicate index in search catalog"));
@@ -336,3 +345,6 @@ impl State {
             .map(|index| (index.schema().incarnation, self.epoch))
     }
 }
+
+#[cfg(test)]
+mod lazy_contract_tests;

@@ -290,7 +290,7 @@ pub(super) fn command(
             "SEARCH_INDEX_DROPPED_BG The index was dropped while the cursor was idle",
         ));
     }
-    let index = state.indices.get_mut(&name).unwrap();
+    let index = state.indices.get_mut(&name).unwrap().activate();
     index.refresh(|stamps, visit| db.index_snapshot(stamps, visit))?;
     index.enable_document_lookup()?;
     let result = cursors.emit(

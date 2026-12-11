@@ -274,7 +274,7 @@ impl Plan {
                 "SEARCH_INDEX_DROPPED_BG The index was dropped during aggregation",
             ));
         }
-        let index = &state.indices[&self.name];
+        let index = state.indices.get_mut(&self.name).unwrap().activate();
         let schema = index.schema();
         let names: Vec<_> = (!self.label.is_empty())
             .then_some(self.label.as_slice())

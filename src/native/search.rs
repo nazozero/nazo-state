@@ -1,4 +1,6 @@
 //! A secondary index over Redis hash or JSON documents.
+mod catalog;
+pub use catalog::CatalogIndex;
 pub mod expression;
 mod geometry;
 mod graph;
@@ -635,6 +637,30 @@ pub struct SearchIndex {
     synonym_groups: BTreeMap<Vec<u8>, Vec<usize>>,
 }
 
+struct Lexicon {
+    stopwords: BTreeSet<Vec<u8>>,
+    synonym_groups: BTreeMap<Vec<u8>, Vec<usize>>,
+}
+impl Lexicon {
+    fn new(schema: &Schema) -> Self {
+        let mut synonym_groups = BTreeMap::<Vec<u8>, Vec<usize>>::new();
+        for (i, (_, members)) in schema.synonyms.iter().enumerate() {
+            for word in members {
+                synonym_groups.entry(word.clone()).or_default().push(i);
+            }
+        }
+        let stopwords = schema
+            .stopwords
+            .iter()
+            .map(|s| text::lowercase(s))
+            .collect();
+        Self {
+            stopwords,
+            synonym_groups,
+        }
+    }
+}
+
 pub struct Knn<'a> {
     pub field: &'a [u8],
     pub blob: &'a [u8],
@@ -1199,6 +1225,17 @@ impl SearchIndex {
     }
 
     pub fn new(schema: Schema) -> io::Result<Self> {
+        let stemmer = Self::validate_schema(&schema)?;
+        let lexicon = Lexicon::new(&schema);
+        Ok(Self::prepared(
+            schema,
+            stemmer,
+            lexicon,
+            statistics::Counters::default(),
+        ))
+    }
+
+    fn validate_schema(schema: &Schema) -> io::Result<Language> {
         if schema.fields.is_empty() || schema.fields.len() > 1024 {
             return Err(invalid("ERR invalid search schema"));
         }
@@ -1251,28 +1288,27 @@ impl SearchIndex {
         {
             return Err(invalid("ERR synonym catalog exceeds limit"));
         }
-        let mut synonym_groups = BTreeMap::<Vec<u8>, Vec<usize>>::new();
-        for (i, (_, members)) in schema.synonyms.iter().enumerate() {
-            for word in members {
-                synonym_groups.entry(word.clone()).or_default().push(i);
-            }
-        }
-        let stemmer = text::stemmer(&schema.language)?;
-        let stopwords = schema
-            .stopwords
-            .iter()
-            .map(|s| text::lowercase(s))
-            .collect();
-        Ok(Self {
+        text::stemmer(&schema.language)
+    }
+
+    // Every allocation and fallible validation precedes the owner's schema
+    // move. Constructing the remaining empty collections is infallible.
+    fn prepared(
+        schema: Schema,
+        stemmer: Language,
+        lexicon: Lexicon,
+        counters: statistics::Counters,
+    ) -> Self {
+        Self {
             stemmer,
-            stopwords,
-            synonym_groups,
+            stopwords: lexicon.stopwords,
+            synonym_groups: lexicon.synonym_groups,
             schema,
             data: Data::default(),
-            counters: statistics::Counters::default(),
+            counters,
             calibration_dirty: false,
             garbage: Vec::new(),
-        })
+        }
     }
     pub fn calibration_dirty(&self) -> bool {
         self.calibration_dirty

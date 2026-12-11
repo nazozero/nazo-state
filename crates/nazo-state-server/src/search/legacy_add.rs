@@ -16,7 +16,9 @@ use nazo_state::{
     Change, DatabaseId,
     native::{
         Native, WriteIntent,
-        search::{DocumentKind, Schema, SearchIndex, document_fields, validate_language},
+        search::{
+            CatalogIndex, DocumentKind, Schema, SearchIndex, document_fields, validate_language,
+        },
         value_type,
     },
 };
@@ -277,7 +279,7 @@ pub(super) fn execute<E: Engine>(
         return Ok(());
     }
     if changed_schema {
-        let mut replacement = SearchIndex::new(schema)?;
+        let mut replacement = CatalogIndex::from(SearchIndex::new(schema)?);
         replacement.retain_documents(state.indices.remove(canonical).unwrap());
         state.indices.insert(canonical.to_vec(), replacement);
     }

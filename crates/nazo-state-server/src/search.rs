@@ -24,7 +24,10 @@ use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
 };
-use nazo_state::{DatabaseId, native::search::SearchIndex};
+use nazo_state::{
+    DatabaseId,
+    native::search::{CatalogIndex, SearchIndex},
+};
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
@@ -34,7 +37,7 @@ use std::{
 
 // All logical keys beginning with ff have at least nine physical prefix bytes.
 const CATALOG: &[u8] = b"\xffFT";
-type Indices = BTreeMap<Vec<u8>, SearchIndex>;
+type Indices = BTreeMap<Vec<u8>, CatalogIndex>;
 #[derive(Default)]
 pub(super) struct Catalog {
     state: Mutex<catalog::State>,
@@ -402,7 +405,7 @@ fn execute<E: Engine>(
                 },
             )?;
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
-            state.indices.insert(name.to_vec(), index);
+            state.indices.insert(name.to_vec(), index.into());
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
             || verb.eq_ignore_ascii_case(b"FT.DROP")
@@ -519,7 +522,7 @@ fn execute<E: Engine>(
             ]
             .iter()
             .any(|query| verb.eq_ignore_ascii_case(query))
-                && let Some(index) = state.indices.get(&canonical)
+                && let Some(index) = state.indices.get_mut(&canonical)
             {
                 index.observe_admin();
             }
@@ -552,7 +555,8 @@ fn execute<E: Engine>(
             let index = state
                 .indices
                 .get_mut(&canonical)
-                .ok_or_else(|| missing(name))?;
+                .ok_or_else(|| missing(name))?
+                .activate();
             if verb.eq_ignore_ascii_case(b"FT.SYNUPDATE") {
                 if a.len() < 4 {
                     resp::wrong_arity(out, verb);
@@ -592,7 +596,7 @@ fn execute<E: Engine>(
                     },
                 )?;
                 let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
+                let mut replacement = CatalogIndex::from(replacement);
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
@@ -651,7 +655,7 @@ fn execute<E: Engine>(
                     },
                 )?;
                 let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
+                let mut replacement = CatalogIndex::from(replacement);
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
@@ -680,7 +684,7 @@ fn execute<E: Engine>(
             }
             if verb.eq_ignore_ascii_case(b"FT.SPELLCHECK") {
                 return language::spell(
-                    state.indices.get(&canonical).unwrap(),
+                    state.indices.get_mut(&canonical).unwrap().activate(),
                     &state.dictionaries,
                     Cursor { a, i: 2 },
                     v,
@@ -688,7 +692,7 @@ fn execute<E: Engine>(
                 );
             }
             let instance = state.instance(&canonical).unwrap();
-            let index = state.indices.get_mut(&canonical).unwrap();
+            let index = state.indices.get_mut(&canonical).unwrap().activate();
             index.calibration_saved();
             if legacy::execute(db, id, index, a, v, out)? {
                 return Ok(());
