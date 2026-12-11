@@ -7153,6 +7153,46 @@
       "bytes": 6422,
       "sha256": "4c9e1480417344ab684e6977ad8a754ba1962790c7e5d344d49cc77bbfca4a63"
     },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/README.md": {
+      "bytes": 4805,
+      "sha256": "e414f7af6c9179db2f5a7e778926acae11370a1d1635f1871e0347cda6acacad"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/build_archive.py": {
+      "bytes": 2965,
+      "sha256": "a8931bbdce729a4332a750bf595662728ad98c45c20ece5a7ac42273cb2b69e4"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/evidence.tar.xz.part00": {
+      "bytes": 5242880,
+      "sha256": "4647a5aeb22888b207c5fcd4b6d1c01fc7f4de6b41aa1ed3ac18f5b8d448f682"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/evidence.tar.xz.part01": {
+      "bytes": 5242880,
+      "sha256": "fa6ac9d318fb21844b5a773689d10f5a9dc0d7e861754d1dc295492a4ab5cc58"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/evidence.tar.xz.part02": {
+      "bytes": 5242880,
+      "sha256": "388581656c8a1adf0fb4c032bf346e586b2a39714b06cc8c1749faa3dbd43ad8"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/evidence.tar.xz.part03": {
+      "bytes": 137004,
+      "sha256": "5d9fdeb11dc9ef62eb352991cf892ad8b828ce858a428eec06996cc2db825c6e"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/input-paths.json": {
+      "bytes": 7063,
+      "sha256": "fab88f01d6b7b9631d14145ab3a4ea9e32fc1bcee6a9196734c487d077b0876a"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/manifest.json": {
+      "bytes": 25237,
+      "sha256": "70e22df688d6010c3b17130c0e2459a6a05b307e989c5bd82e393846d943038d"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/restore-verification.json": {
+      "bytes": 410,
+      "sha256": "35c2b65a75362339beca2cfa4a0bc7ed391f54be018a744734e30b59d2f27133"
+    },
+    "research/pr158-session-d/continuation-20261211/completed-evidence/verify_archive.py": {
+      "bytes": 2889,
+      "sha256": "30ecd27e66e82d2357d85be1cff63bd5db2b510d6b76b6ffae8f121b307ad6fa"
+    },
     "research/pr158-session-d/continuation-20261211/evidence-index.json": {
       "bytes": 3198,
       "sha256": "e94ff6a13bf41076c9f6e3a3be1ab14adfb8fcb6f91a74d0d95762235be0f563"

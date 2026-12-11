@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "restored_originals": 131,
+  "archive_sha256": "c7926ed7df9db57bc640866ee950638ced203fb8001e5eab9eb5c538c7fbc7e2",
+  "restored_files_compared_again": true,
+  "removed_after_check": [
+    "completed-evidence-restore-check",
+    "completed-evidence-originals.tar.xz"
+  ],
+  "removal_scope": "only reproducible duplicate copies; original inputs and four verified committed parts retained"
+}
