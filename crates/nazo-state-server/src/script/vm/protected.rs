@@ -2,12 +2,120 @@
 //! backing graph. Only the public read operations translate a protected table;
 //! user-created tables keep the interpreter's normal Lua 5.1 behavior.
 use omnilua::{Function, Lua, Result, Table};
+use std::sync::OnceLock;
 
-pub(super) fn install(lua: &Lua, base: &Table, api: &Table) -> Result<(Table, Function)> {
-    lua.load(BOOTSTRAP)
-        .set_name("=redis_environment")
-        .eval::<Function>()?
-        .call((base.clone(), api.clone()))
+/// One service-owned internal program, never a user source/Function/GC handle.
+/// An empty owner allocates nothing. The fixed cap only controls whether this
+/// optional cache is populated; an oversize program keeps using its source.
+#[derive(Default)]
+pub(crate) struct Bootstrap(OnceLock<Vec<u8>>);
+const MAX_BOOTSTRAP_BYTES: usize = 64 * 1024;
+
+pub(super) fn install(
+    lua: &Lua,
+    base: &Table,
+    api: &Table,
+    bootstrap: &Bootstrap,
+) -> Result<(Table, Function)> {
+    let factory = if let Some(bytes) = bootstrap.0.get() {
+        // The loader charges its input and newly materialized GC graph to this
+        // VM. Full debug names also preserve Lua 5.1's synthetic _ENV binding.
+        lua.load(bytes)
+            .set_name("=redis_environment")
+            .eval::<Function>()?
+    } else {
+        let chunk = lua
+            .load(BOOTSTRAP)
+            .set_name("=redis_environment")
+            .into_function()?;
+        if let Some((bytes, _reservation)) = chunk.try_dump_lua51(MAX_BOOTSTRAP_BYTES)? {
+            // The producer's temporary heap charge ends after publication.
+            // Retained capacity remains a bounded resource of this owner; it
+            // is not freed when that reservation is refunded. A losing first
+            // initializer drops its complete bytes without retaining its VM.
+            let _ = bootstrap.0.set(bytes);
+        }
+        chunk.call::<_, Function>(())?
+    };
+    factory.call((base.clone(), api.clone()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::script::vm::Vm;
+    use std::sync::{Arc, Barrier};
+
+    #[test]
+    fn bootstrap_cache_keeps_fixed_bytes_without_retaining_producer_vms() {
+        let bootstrap = Bootstrap::default();
+        assert!(bootstrap.0.get().is_none());
+        let mut address = None;
+        for _ in 0..3 {
+            let vm = Vm::new(&bootstrap).unwrap();
+            let live = Arc::downgrade(&vm.running);
+            assert_eq!(
+                vm.compiled(
+                    b"assert(getmetatable(_G)==false);collectgarbage();return 17",
+                    "@user_script",
+                )
+                .unwrap()
+                .call::<_, i64>(())
+                .unwrap(),
+                17
+            );
+            let bytes = bootstrap
+                .0
+                .get()
+                .expect("fixed program must fit its cache cap");
+            assert!(bytes.starts_with(b"\x1bLua"));
+            assert!(bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
+            if let Some(previous) = address {
+                assert_eq!(bytes.as_ptr(), previous);
+            } else {
+                eprintln!(
+                    "bootstrap_archive encoded_bytes={} retained_capacity={} max_capacity={}",
+                    bytes.len(),
+                    bytes.capacity(),
+                    MAX_BOOTSTRAP_BYTES
+                );
+                address = Some(bytes.as_ptr());
+            }
+            drop(vm);
+            assert!(live.upgrade().is_none(), "archive retained the VM graph");
+        }
+    }
+
+    #[test]
+    fn bootstrap_first_use_can_publish_from_independent_threads() {
+        let bootstrap = Bootstrap::default();
+        let start = Barrier::new(4);
+        std::thread::scope(|scope| {
+            let mut joins = Vec::new();
+            for _ in 0..4 {
+                let (bootstrap, start) = (&bootstrap, &start);
+                joins.push(scope.spawn(move || {
+                    start.wait();
+                    let vm = Vm::new(bootstrap).unwrap();
+                    let live = Arc::downgrade(&vm.running);
+                    assert_eq!(
+                        vm.compiled(b"return cjson.encode_number_precision()", "@user_script")
+                            .unwrap()
+                            .call::<_, i64>(())
+                            .unwrap(),
+                        14
+                    );
+                    drop(vm);
+                    assert!(live.upgrade().is_none());
+                }));
+            }
+            for join in joins {
+                join.join().unwrap();
+            }
+        });
+        let bytes = bootstrap.0.get().unwrap();
+        assert!(!bytes.is_empty() && bytes.capacity() <= MAX_BOOTSTRAP_BYTES);
+    }
 }
 
 const BOOTSTRAP: &str = r#"

@@ -442,7 +442,7 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
                 return;
             }
         };
-        match vm::Vm::new().and_then(|vm| vm.compile(body)) {
+        match vm::Vm::new(cache.functions.bootstrap()).and_then(|vm| vm.compile(body)) {
             Ok(_) => {
                 cache.remember(&hash, source, true);
                 bulk(out, Some(hash.as_bytes()));
@@ -546,11 +546,15 @@ impl Prepared {
                 return None;
             }
         };
-        let result = vm::Vm::with_config(cache.lua_config.clone(), cache.functions.random())
-            .and_then(|vm| {
-                let func = vm.compile(body)?;
-                Ok((vm, func))
-            });
+        let result = vm::Vm::with_config(
+            cache.lua_config.clone(),
+            cache.functions.random(),
+            cache.functions.bootstrap(),
+        )
+        .and_then(|vm| {
+            let func = vm.compile(body)?;
+            Ok((vm, func))
+        });
         match result {
             Ok((vm, func)) => {
                 let name = digest(code);
