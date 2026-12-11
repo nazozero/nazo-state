@@ -1,0 +1,22 @@
+{
+  "artifact_expiry": "2027-01-10T16:37:13Z",
+  "complete_derived_report": "Reproducible from retained original CI artifact with the versioned independent verifier; no second raw archive created.",
+  "complete_review_bytes": 293117,
+  "complete_review_sha256": "f29a86cbd372345225800adbd932fb101341b5201a4de7ba433f9cb26f1544ab",
+  "decision": "Session G measured gates satisfied; deliver isolated7ad leaf to A for final combination/default-profile acceptance.",
+  "not_claimed": [
+    "Exactzero regression",
+    "GlobalPareto optimality",
+    "Client CPU in TCP",
+    "Default ThinLTO CGU1 performance",
+    "Offline ELF body rehash"
+  ],
+  "original_artifact_id": 16545976003,
+  "original_run": 48820270151,
+  "original_zip_bytes": 8053180,
+  "original_zip_sha256": "6237217f923b5e7e0e786c7f057b10d302bc1721b26f7612a692ba07dcebfc10",
+  "raw_artifact_rearchived": false,
+  "schema": "pr158.g.hll-stream.review-receipt.v1",
+  "verifier_path": "../hll-stream-verifier/stream_verify.py",
+  "verifier_sha256": "197708cb0eae7e167070661499f60abc1dc0d99a6089d87c2a8b367d6e071115"
+}

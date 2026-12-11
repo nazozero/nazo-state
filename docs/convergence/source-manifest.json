@@ -7242,8 +7242,8 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 7452,
-      "sha256": "697196ae1465646f75e214dea8fe26ca1260ee6ad70e377a3fcdf78112e4f960"
+      "bytes": 8077,
+      "sha256": "fdde79ab148cb6929e19d7fae578377eacff881ef72a701ed577a3e8c5017332"
     },
     "research/pr158-session-g-resume-20261211/archive_evidence.py": {
       "bytes": 7880,
@@ -7280,6 +7280,34 @@
     "research/pr158-session-g-resume-20261211/hll-stream-verifier/verifier-self-check-v2.json": {
       "bytes": 1231,
       "sha256": "a5c99dde6224427e3533d3ef56c656fe1c4313106ef3e3f1689d20ce25030d0d"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/HANDOFF.md": {
+      "bytes": 2726,
+      "sha256": "ee71bf109b37de66d9f55fc87bf0ca50fe1072542fa093ef63fde4d5e3a57a85"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/README.md": {
+      "bytes": 8609,
+      "sha256": "620cd7598edd95e8e53b6c0564a7b145292ee44a165b311b3316e78aa3d626fe"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/first-review.log": {
+      "bytes": 453,
+      "sha256": "2b00d26192666ff08f30453ecc1a65cb7aa32d4f41af741fc9b628ca9a9075b6"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/review-receipt.json": {
+      "bytes": 1077,
+      "sha256": "f61830a097177efca0ca714f716c115e0ddc5d459ee11baea8fc7ff06973685b"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/study-completed-observation.json": {
+      "bytes": 2590,
+      "sha256": "d0b0570f6edc799da255b24f5fbe5c519712a7ff2a937df1adbdc5f0d94bd65b"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/summary.json": {
+      "bytes": 44040,
+      "sha256": "a5ec4f6d98ac9d95a1c67a01e0460adc2f5f0b99331e5df8b3105329dbb8a5e8"
+    },
+    "research/pr158-session-g-resume-20261211/hll-stream/verifier-preparation.json": {
+      "bytes": 2729,
+      "sha256": "ab5dc8f174eb070f8d8709a22fe793a73a9935aaf20a06624ee39980bc29e396"
     },
     "research/pr158-session-g-resume-20261211/hll-topk/followups-review.md": {
       "bytes": 8041,
@@ -7416,6 +7444,10 @@
     "research/pr158-session-g-resume-20261211/packed-review/verify.py": {
       "bytes": 60479,
       "sha256": "74f3721d2c1f30b6679e26259bbba8387d16c31d3f86266bf73d54ba62d7b039"
+    },
+    "research/pr158-session-g-resume-20261211/topk-cow-ci.json": {
+      "bytes": 587,
+      "sha256": "2a594ab6e60d4ca394ec77039fa2bc05cc73dc4277c1851666025ebf58955559"
     },
     "research/pr158-session-g-resume-20261211/twa-capacity/README.md": {
       "bytes": 6094,

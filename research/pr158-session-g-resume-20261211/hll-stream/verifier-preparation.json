@@ -1,0 +1,51 @@
+{
+  "schema": "pr158.session-g.hll-stream.offline-verifier-preparation.v1",
+  "prepared_at_utc": "2026-12-11T16:08:56.957359+00:00",
+  "script": "/workspace/scratch/024e410a9d99/g-results/hll-stream-preparation/stream_verify.py",
+  "script_sha256": "197708cb0eae7e167070661499f60abc1dc0d99a6089d87c2a8b367d6e071115",
+  "bytes": 44647,
+  "self_check": "/workspace/scratch/024e410a9d99/g-results/hll-stream-preparation/verifier-self-check-v2.json",
+  "self_check_sha256": "a5c99dde6224427e3533d3ef56c656fe1c4313106ef3e3f1689d20ce25030d0d",
+  "status": "static synthetic checks passed; no new result artifact audited",
+  "new_artifact_loaded": false,
+  "old_artifacts_loaded": false,
+  "product_executed": false,
+  "shell_affinity": "taskset -c 6-8",
+  "intended_study_commit": "5826c8c92c02d48efec8c3772d17a08d15bd251d",
+  "intended_run_id": 48820270151,
+  "intended_job_id": 150106892809,
+  "candidate_commit": "7ad07880cfc1fae6214840613ccb15e5967c8adf",
+  "independent_code_second_review": "requested from execution_recon; not yet claimed complete",
+  "coverage": [
+    "Original artifact SHA256/size/CRC; no extraction/rearchive",
+    "Exact published source commits/trees/parent; original full manifest and Cargo closure; explicit same-path relocations",
+    "Frozen study/harness bytes from native Git and original build manifests/Cargo rows/full feature union/link records",
+    "Every available raw row/histogram/clock denominator/final state/WAL formula/reopen and six pair medians",
+    "Full 33 AA cells; AB iff valid AA; unknown and negative metrics; explicit skipped/unfinished cells",
+    "Both full-arm smoke and generic durability controls; original command and functional failures",
+    "No ELF-body, physical-host exclusivity or power-loss claim beyond archived evidence"
+  ],
+  "limits": [
+    "The CI correctness evidence is checked as a frozen exact-job receipt; this offline tool does not query that URL.",
+    "A preflight-only artifact with no declaration is not a completed study and fails verification.",
+    "Helper self-checks are synthetic; they do not establish correctness of a future unobserved artifact."
+  ],
+  "second_static_review": {
+    "reviewer": "/root/execution_recon",
+    "code_sha256": "197708cb0eae7e167070661499f60abc1dc0d99a6089d87c2a8b367d6e071115",
+    "outcome": "no_static_blocker_identified",
+    "scope": [
+      "Evidence",
+      "check_sources",
+      "check_wal_formula",
+      "audit_stage",
+      "audit"
+    ],
+    "did_not_execute_verifier_or_read_artifact": true,
+    "boundaries": [
+      "early missing study_identity/toolchain conservatively fails",
+      "frozen CI receipt is not re-fetched",
+      "excluded ELF bytes cannot be independently rehashed"
+    ]
+  }
+}

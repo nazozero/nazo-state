@@ -1,0 +1,83 @@
+{
+  "schema": "session-g-hll-stream-observation-v1",
+  "observed_utc": "2026-12-11T16:38:49.454Z",
+  "run": {
+    "id": 48820270151,
+    "head_sha": "5826c8c92c02d48efec8c3772d17a08d15bd251d",
+    "head_branch": "research/pr158-session-g-hll-stream-study-20261211",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "updated_at": "2026-12-11T16:37:17Z",
+    "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48820270151"
+  },
+  "job": {
+    "id": 150106892809,
+    "name": "hll-stream",
+    "status": "completed",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run dtolnay/rust-toolchain@stable",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check exact source identities and frozen gates without running workloads",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Execute the fixed 33-cell same-runner comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Preserve all raw observations, failures, unknown and unfinished cells",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 16545976003,
+      "name": "session-g-hll-stream-48820270151-1",
+      "size_in_bytes": 8053180,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16545976003",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16545976003/zip",
+      "expired": false,
+      "created_at": "2026-12-11T16:37:15Z",
+      "expires_at": "2027-01-10T16:37:13Z",
+      "updated_at": "2026-12-11T16:37:15Z",
+      "digest": "sha256:6237217f923b5e7e0e786c7f057b10d302bc1721b26f7612a692ba07dcebfc10",
+      "workflow_run": {
+        "id": 48820270151,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-g-hll-stream-study-20261211",
+        "head_sha": "5826c8c92c02d48efec8c3772d17a08d15bd251d"
+      }
+    }
+  ]
+}

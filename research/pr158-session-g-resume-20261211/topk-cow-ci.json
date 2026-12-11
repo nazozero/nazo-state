@@ -1,0 +1,15 @@
+{
+  "conclusion": "success",
+  "correctness_job_id": 150110175256,
+  "head": "7529fb48c9a787aeac1809adf4234bb0f0e5631d",
+  "new_cow_tests_individually_observed_ok": 5,
+  "profile_boundary": "release correctness uses service CGU128; not default CGU1 performance",
+  "release_job_id": 150110174486,
+  "run_id": 48821194428,
+  "schema": "pr158.g.topk-cow.ci-receipt.v1",
+  "status": "completed",
+  "study_head": "7bebb3cc3c2371602341802437f131cb05daaa2a",
+  "study_job": 150134214262,
+  "study_run": 48827945290,
+  "study_status_at_receipt": "queued; no product/performance run asserted"
+}
