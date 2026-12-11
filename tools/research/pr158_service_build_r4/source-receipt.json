@@ -1,0 +1,105 @@
+{
+  "schema": "lua-workload-source-reconstruction-r4-after-executor-reset",
+  "provenance": "New reconstruction from exact hash-gated recovered R3 files and retained conversation deltas. Not a historical pre-reset R4 freeze.",
+  "version": "pr158-lua-recovery-r1",
+  "builder_kind": "single-normal-cargo-recovery-r4",
+  "source_only": true,
+  "compiled": false,
+  "linked": false,
+  "product_run": false,
+  "helper_imported": false,
+  "performance_accepted": false,
+  "prior_r4_status": "Draft written and AST-parsed, final freeze failed on first missing-R3 read after executor reset; no historical frozen R4 digest.",
+  "legacy_source_hashes": {
+    "PLAN.md": "85a8a15d20f8872ef317d05d86da6ac9c16f2a23d0da526c956ff69de5047514",
+    "frozen-originals.json": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+    "common.py": "9bb0cb71d0f7b3edff544199f27630cb97dec1409ed448b5fd5d6a2017697d41",
+    "build.py": "203c3290de5cc55c40402ebd462500829ebe7cb84d3d7475dd4d46346d9122b6",
+    "run.py": "3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b",
+    "summary.py": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+    "driver.rs": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+    "read.lua": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+    "write_read.lua": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+    "set_value.lua": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+    "compute.lua": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+    "library.lua": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+    "panel.json": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+    "smoke.json": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+  },
+  "changed_files": [
+    "PLAN.md",
+    "common.py",
+    "build.py",
+    "run.py"
+  ],
+  "files": {
+    "PLAN.md": {
+      "sha256": "6ac232f417fbbb50426e2f04a79d9de55772b1a945800ceb67fbfb6936d9e685",
+      "bytes": 21173
+    },
+    "frozen-originals.json": {
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "bytes": 422
+    },
+    "common.py": {
+      "sha256": "4404ca9df9a1bf16188c43edec692609a1355fb1cfe20ba47552d83e8528f298",
+      "bytes": 12104
+    },
+    "build.py": {
+      "sha256": "2c8bc4c84ee72bf7a8d3a0be4b4c7cd796733f9414a77610eb924cb2de0dd7cd",
+      "bytes": 21171
+    },
+    "run.py": {
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "bytes": 25071
+    },
+    "summary.py": {
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "bytes": 5784
+    },
+    "driver.rs": {
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "bytes": 22218
+    },
+    "read.lua": {
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "bytes": 40
+    },
+    "write_read.lua": {
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "bytes": 165
+    },
+    "set_value.lua": {
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "bytes": 51
+    },
+    "compute.lua": {
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "bytes": 69
+    },
+    "library.lua": {
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "bytes": 713
+    },
+    "panel.json": {
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "bytes": 10458
+    },
+    "smoke.json": {
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "bytes": 37186
+    }
+  },
+  "patch_sha256": "02b4baaf696b3848fed941c2a3f68ee08c46183d0ce88734143be9d284b6bdb7",
+  "unchanged_measurement_functions": [
+    "snapshot",
+    "bounds",
+    "run_cell",
+    "validate_case"
+  ],
+  "new_full_source": "777b34d41a4ee76b7d3711656dc305e1cc6705f5",
+  "new_full_tree": "985380ec8ed71eb2c5f654e78fb46080aa1cd5b0",
+  "full_build_actual": false,
+  "independent_peer": "pending",
+  "reset_data_boundary": "Prior 90 cells interrupted; prior unarchived 96/144 raw samples must not be reconstructed from summaries."
+}
