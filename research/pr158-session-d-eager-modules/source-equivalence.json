@@ -1,0 +1,276 @@
+{
+  "base": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
+  "base_tree": "6aec8fca23167050ed9e47081036cecf6eaaad24",
+  "closure_source": "191815e8636a515e9ae0ba0d1635883df9f68cf0",
+  "execution_status": "static source identity only; not compiled or tested",
+  "feature_delta": {
+    "from": "bd3d480a",
+    "to": "dcfbaac8f9f18499645a60396aab76def0778aed"
+  },
+  "protected_eager_sources": [
+    {
+      "base_sha256": "81a3cba4876809be4468ba56c0b7fd33468bef592beaedc3f01b323cf02bcd61",
+      "candidate_sha256": "81a3cba4876809be4468ba56c0b7fd33468bef592beaedc3f01b323cf02bcd61",
+      "path": "crates/nazo-state-server/src/script/work.rs",
+      "relation": "byte-identical to eager base"
+    },
+    {
+      "base_sha256": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1",
+      "candidate_sha256": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1",
+      "path": "crates/nazo-state-server/src/script/work_tests.rs",
+      "relation": "byte-identical to eager base"
+    },
+    {
+      "base_sha256": "b7faef9da13e6d4f041b5bc940177bc4cdaef08484524022ca9303505a398ec2",
+      "candidate_sha256": "b7faef9da13e6d4f041b5bc940177bc4cdaef08484524022ca9303505a398ec2",
+      "path": "crates/nazo-state-server/src/admission.rs",
+      "relation": "byte-identical to eager base"
+    },
+    {
+      "base_sha256": "07d56ea59f1c337c3148236de17cae417b07e81a20912fcb9348afb7dbf1642a",
+      "candidate_sha256": "a7f718d7e2d7b0d0208cfff91ae3d1ec4643b18bc193f64f9c6d3e5e81312541",
+      "path": "crates/nazo-state-server/src/reactor.rs",
+      "relation": "only four Lua cfg attributes added; eager completion body unchanged"
+    },
+    {
+      "base_sha256": "ce8b7230294745fd9263f8c15604ae4c05fa155b7b21446f8538f8d76d615c2c",
+      "candidate_sha256": "b2205d78ddd8608d1edd31a0eb4e77ee22cde40c5daaa6552069ecaeb5d7399a",
+      "path": "crates/nazo-state-server/src/replication/follower.rs",
+      "relation": "only install/reload Lua cfg attributes and neutral script_entry forwarding; eager bind unchanged"
+    }
+  ],
+  "protocol_mod_exception": "adds lua_capability module and gates two existing Lua tests; does not import historical lazy protocol/lua.rs",
+  "schema": "pr158-d-eager-lua-source-composition-v1",
+  "shared_ported_sources": [
+    {
+      "path": "crates/nazo-state-server/Cargo.toml",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "d5754f3d33b261afeed9b6c3780f8f404d5510e769152a660e3762460d0a6d1c"
+    },
+    {
+      "path": "crates/nazo-state-server/build.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "dc40ee7317fa526d9c2890bfe9558f9449a1884c91f669a9070f0353ded42ee7"
+    },
+    {
+      "path": "crates/nazo-state-server/src/acl.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "4bdf936fac1c3b76f378eec1563bcead94b838da2a928315702e1a369ef820f5"
+    },
+    {
+      "path": "crates/nazo-state-server/src/client/monitor.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
+    },
+    {
+      "path": "crates/nazo-state-server/src/client/pause.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "99266d83dab220c457bb6d8db48aad01d746698831b2663aea23361b3cfd5d29"
+    },
+    {
+      "path": "crates/nazo-state-server/src/client/tracking.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "342277014c535a09d96762b53706f8f60e9545beba19adeffaa739c9242efe78"
+    },
+    {
+      "path": "crates/nazo-state-server/src/cluster.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "bb8987227f7ee1449bbb207096916be27231dadcb1c68fc5f4516e82f038b11a"
+    },
+    {
+      "path": "crates/nazo-state-server/src/commands.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "d811080bb458c405adaf2babc9f27ee118ac0f8fcc21241f8bd76d3b1cc436e5"
+    },
+    {
+      "path": "crates/nazo-state-server/src/commands/catalog.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "ae7520611f54fc1bbe66ae0d5bbe0e62048dac4d624921b13e53be66845cfac4"
+    },
+    {
+      "path": "crates/nazo-state-server/src/commands/help.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "d5ba36beb768748a87e96b384d455be38bb68d5eef2c742a6550b6b35cb18f87"
+    },
+    {
+      "path": "crates/nazo-state-server/src/commands/metadata.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "785948fa22c20c706598312b597303678fb21dc4af115ae515553b15b41dc811"
+    },
+    {
+      "path": "crates/nazo-state-server/src/config.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "37f883317abd3361ec62bc5970b0bd9d89d5fa764fb1e3a7cfa4a76c511e2353"
+    },
+    {
+      "path": "crates/nazo-state-server/src/database.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "98b8a9b673fa0c36e5fb4d6d74fe6c04af5883f8cd94b017b50d6dbe6a5bf8cb"
+    },
+    {
+      "path": "crates/nazo-state-server/src/debug.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "8fa0b9ca7c0c8f1b5fe830bc7d971080bffd2f08886607e7b96159c1b934b136"
+    },
+    {
+      "path": "crates/nazo-state-server/src/diagnostics.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "37bdae21728d57daae1c82ed85fd60b2f28312e185cd0c5ccf01f35287fc0bc4"
+    },
+    {
+      "path": "crates/nazo-state-server/src/embedded.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "864bd0e76394411924c962aea8320e4c0ccdd70df39f9e4e37bbb985f0de0a56"
+    },
+    {
+      "path": "crates/nazo-state-server/src/embedded/native_persistence_tests.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "ba1b4ad2c4ef595c49ba0b665b81001b8465b26d4dbcf7ef150faa1876d8e942"
+    },
+    {
+      "path": "crates/nazo-state-server/src/embedded/session_tests.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "8466283acdc86e272f5d1cba45994e5448de22574b71eddd0515334b16a1c011"
+    },
+    {
+      "path": "crates/nazo-state-server/src/engine.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "21b80165ba8d3218b203942a42b13f4475efdbc96098bd5ce0dc423183bfe7df"
+    },
+    {
+      "path": "crates/nazo-state-server/src/function_catalog.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "6e6379b34e2d42a2dc88a6db1aa3ae992c8c63e2f8ba77792af8390d9a429181"
+    },
+    {
+      "path": "crates/nazo-state-server/src/lib.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "58606b5073ebd5093124f0b40280e765e096672d8403737c8fe3d0eb663b36e3"
+    },
+    {
+      "path": "crates/nazo-state-server/src/memory_controls.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "197c6ad21d85468916f895cfc2f895dfa001d7ec789b3e3f2cbccb1b9b95a2e6"
+    },
+    {
+      "path": "crates/nazo-state-server/src/persistence.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "a9dc0191a39c61e3cc3c6438f3dcd79c649d0c967e95b833f6a08d6d49b4016a"
+    },
+    {
+      "path": "crates/nazo-state-server/src/pipeline.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "91c8e5cbbad6fdeefff6d502e70be624148f265669dcc214b1c78212af7fa1ad"
+    },
+    {
+      "path": "crates/nazo-state-server/src/pubsub.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "5e6756cbefb968cf946f2e661c1a1af7a0444476114c4b1c7b34ea79376d4171"
+    },
+    {
+      "path": "crates/nazo-state-server/src/replication/effects.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "e74e8c031698a71f4b91c845948cd69c7292c16f856b58a80eccf827dfbe1728"
+    },
+    {
+      "path": "crates/nazo-state-server/src/replication/effects_tests.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "3b6a6e78d811499c382880b277bcac439245f9c04620c9de2df026e0aa139173"
+    },
+    {
+      "path": "crates/nazo-state-server/src/replication/primary.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "b4d5dbd0313d2ec330cc3760a6a16b7428df2993fe14efe87fc2afdff24d3f78"
+    },
+    {
+      "path": "crates/nazo-state-server/src/replication/rdb.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "80f19c3e600ff42d9d462371dfba23f6036629e7be5877873efaf6d71783647a"
+    },
+    {
+      "path": "crates/nazo-state-server/src/resp.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "34fcc9cab06674d3ce16375a0e13352c442a894918a97feace56771d8c815f3e"
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/library.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "d76f0a57e254bc968bd77f768f0d98613b55df97eac1e529787f3442bddc1fe3"
+    },
+    {
+      "path": "crates/nazo-state-server/src/session.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "f731f258e971c133b8f315b3b3714cc8b773edde38661990519860a21a011af4"
+    },
+    {
+      "path": "crates/nazo-state-server/src/session/route.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "5e17fd98875e02429e1a4e4aa5d9cfdf2b210ad059022c1e33d5c2d7294d274f"
+    },
+    {
+      "path": "crates/nazo-state-server/src/shutdown.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "cba53d737ca132fba2c5e96939757e0d9f32e67e912b9b612f2dcddc7c66e4a5"
+    },
+    {
+      "path": "crates/nazo-state-server/src/transaction.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "e2785221a13cf1191f62bed815dfa1b76643b82138ee3f409cecd988bf1e34e1"
+    },
+    {
+      "path": "crates/nazo-state-server/src/transaction/scope.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "39dceb2e440dbfffbd5742e3ec898a332f7d075b18e44c263d1a4954e22634a5"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/client_tracking.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "62856fac1bcf46bd6fd7e3a1624ea22f22e91d1bbee49dbdb9ab497707d81c2e"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/embedded_commands.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "098d018bfc014e49135e97e8c448abd76ebdb6ab304f24d2dffa3712f1fd2766"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/engine_routes.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "ed945f926993679f9ab02658e142fd20049356a4dbcb1d1efbfa6c7ff1efac4c"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/lua_runtime.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "041c0cb5db47c745f8431c6cd32bc0e0f689affe0c6903593b1e3236677ee35f"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/protocol/lua_capability.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "61b6a916c1a178e124a7149edcabc1ac7b72000c6c2ce4077755b8e76227e0a6"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "fe49231fe58d5ca932f64de917b69c1f00775d506a8d3178fccf4299ddcb5088"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "c6f98eddb26a2a28f71c48e2bc57a8b290aeaded89d59c681162bf6c0b63f59a"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "c35810b64ab2709d9011de5642d45ad50938db553318bb9fda58b5712bd57608"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/pubsub.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "f6a604d354eaf3ebe9eb342dc1178c19ca6717975b263b5b91c980606944b2b8"
+    },
+    {
+      "path": "crates/nazo-state-server/tests/search_sessions.rs",
+      "relation": "byte-identical to original feature plus closure source",
+      "sha256": "e9f268497458f485e92be46341dc8ca24a3ef50b7fefb2613b093cb8c02e9752"
+    }
+  ]
+}

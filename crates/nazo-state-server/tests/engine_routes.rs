@@ -152,6 +152,7 @@ fn immediate_list_routes_remain_atomic_in_exec_and_lua() {
             b"+QUEUED\r\n"
         );
         assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*1\r\n$1\r\nb\r\n");
+        #[cfg(feature = "lua")]
         assert_eq!(
             client
                 .command(&[
@@ -161,6 +162,13 @@ fn immediate_list_routes_remain_atomic_in_exec_and_lua() {
                     b"from",
                     b"to",
                 ])
+                .unwrap(),
+            b"$1\r\na\r\n"
+        );
+        #[cfg(not(feature = "lua"))]
+        assert_eq!(
+            client
+                .command(&[b"LMOVE", b"from", b"to", b"LEFT", b"RIGHT"])
                 .unwrap(),
             b"$1\r\na\r\n"
         );

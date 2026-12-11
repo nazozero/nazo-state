@@ -20,6 +20,7 @@ fn main() {
             println!("cargo:rerun-if-changed={path}");
             let documentation = fs::read_to_string(path).expect("command documentation source");
             #[cfg(any(
+                not(feature = "lua"),
                 not(feature = "vector"),
                 not(feature = "timeseries"),
                 not(feature = "probabilistic")
@@ -34,6 +35,9 @@ fn main() {
                 // The documented module is the capability boundary. Generate
                 // all three inventories from it instead of a second name list.
                 documents.retain(|_, document| {
+                    if document["group"] == "scripting" && !cfg!(feature = "lua") {
+                        return false;
+                    }
                     match document.get("module").and_then(Value::as_str) {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),
@@ -69,7 +73,7 @@ fn main() {
             let has = |flag: &str| flags.iter().any(|value| value == flag);
             writeln!(
                 generated,
-                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, no_script: {} }},",
+                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(any(feature = \"lua\", test))] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),

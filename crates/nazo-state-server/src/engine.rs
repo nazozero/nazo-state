@@ -97,6 +97,7 @@ pub trait Engine {
             .pubsub(shard)
             .map_or(0, |broker| broker.publish(channel, payload)))
     }
+    #[cfg(feature = "lua")]
     fn replicate_function(&self, _args: Args<'_>) {}
     #[doc(hidden)]
     fn replication_active(&self) -> bool {

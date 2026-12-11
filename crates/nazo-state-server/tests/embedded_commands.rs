@@ -249,17 +249,20 @@ fn native_and_command_clients_use_the_same_bytes_and_script_libraries() {
         assert_eq!(store.get_owned(key).unwrap(), b"v\0x")
     });
     assert_eq!(peer.command(&[b"GET", b"k"]).unwrap(), b"$-1\r\n");
-    assert_eq!(
-        session
-            .command(&[b"EVAL", b"return redis.call('GET',KEYS[1])", b"1", b"k"])
-            .unwrap(),
-        b"$3\r\nv\0x\r\n"
-    );
-    assert_eq!(session.command(&[b"FUNCTION",b"LOAD",b"#!lua name=echo\nredis.register_function('echo',function(keys,args) return args[1] end)"]).unwrap(),b"$4\r\necho\r\n");
-    assert_eq!(
-        peer.command(&[b"FCALL", b"echo", b"0", b"t"]).unwrap(),
-        b"$1\r\nt\r\n"
-    );
+    #[cfg(feature = "lua")]
+    {
+        assert_eq!(
+            session
+                .command(&[b"EVAL", b"return redis.call('GET',KEYS[1])", b"1", b"k"])
+                .unwrap(),
+            b"$3\r\nv\0x\r\n"
+        );
+        assert_eq!(session.command(&[b"FUNCTION",b"LOAD",b"#!lua name=echo\nredis.register_function('echo',function(keys,args) return args[1] end)"]).unwrap(),b"$4\r\necho\r\n");
+        assert_eq!(
+            peer.command(&[b"FCALL", b"echo", b"0", b"t"]).unwrap(),
+            b"$1\r\nt\r\n"
+        );
+    }
     assert_eq!(session.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
     assert_eq!(
         session.command(&[b"GETEX", b"k", b"EX", b"10"]).unwrap(),
@@ -289,6 +292,7 @@ fn a_blocked_embedded_client_wakes_after_a_peer_push() {
     });
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn exec_loads_calls_and_removes_a_shared_library_with_computed_eval_keys() {
     let store = ByteStore::new(8);
@@ -348,6 +352,7 @@ fn exec_loads_calls_and_removes_a_shared_library_with_computed_eval_keys() {
     );
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn another_embedded_connection_can_cancel_a_read_only_script() {
     let store = ByteStore::new(4);
@@ -398,6 +403,7 @@ fn wire_and_binary_commands_accept_the_same_wide_and_streamed_requests() {
     assert_eq!(conn.command(&args).unwrap(), b":200\r\n");
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn computed_keys_execute_once_after_an_earlier_function_capture() {
     let store = ByteStore::new(4);
@@ -421,6 +427,7 @@ fn computed_keys_execute_once_after_an_earlier_function_capture() {
     );
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn function_captures_and_many_computed_keys_advance_once_under_concurrent_calls() {
     let store = ByteStore::new(8);
@@ -473,6 +480,7 @@ fn function_captures_and_many_computed_keys_advance_once_under_concurrent_calls(
     }
 }
 
+#[cfg(feature = "lua")]
 #[test]
 fn scripts_select_temporarily_and_accept_wide_command_arguments() {
     let store = ByteStore::new(8);

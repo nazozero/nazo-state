@@ -169,7 +169,7 @@ impl Follower {
     pub(crate) fn permits(&self, args: Args<'_>) -> bool {
         super::replaying()
             || !self.stale()
-            || crate::script::entry(args.at(0))
+            || crate::commands::script_entry(args.at(0))
             || command_allows_stale(args)
     }
     pub(crate) fn connected(&self) -> bool {
@@ -373,6 +373,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
     waiters.acl.configure()?;
     waiters.config.initialize(&*db)?;
     waiters.memory.initialize(&*db)?;
+    #[cfg(feature = "lua")]
     crate::script::work::install(db.clone(), &waiters)?;
     crate::persistence::bind(&db, &waiters)?;
     if E::ATOMIC_COMMANDS {
@@ -537,6 +538,7 @@ fn receive(
             return Ok(());
         }
         selected = super::rdb::install(db, &snapshot, shared.databases, || {
+            #[cfg(feature = "lua")]
             shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
                 shared.primary.snapshot_installed(state);

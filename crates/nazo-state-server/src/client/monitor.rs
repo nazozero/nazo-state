@@ -289,18 +289,21 @@ mod tests {
                     .collect::<Vec<_>>(),
                 vec![r#""SET" "queued" "v""#, r#""GET" "queued""#, r#""EXEC""#]
             );
-            let script = b"redis.call('SET','lua-key','v');return redis.call('GET','lua-key')";
-            c.command(&[b"EVAL", script, b"0"]).unwrap();
-            let observed = frames(&mut m);
-            assert_eq!(observed.len(), 3);
-            assert!(observed[0].2.starts_with("\"EVAL\" "));
-            assert_eq!(observed[0].1, "?:0");
-            assert_eq!(
-                (&observed[1].1, observed[1].2.as_str()),
-                (&"lua".to_owned(), r#""SET" "lua-key" "v""#)
-            );
-            assert_eq!(observed[2].1, "lua");
-            assert_eq!(observed[2].2, r#""GET" "lua-key""#);
+            #[cfg(feature = "lua")]
+            {
+                let script = b"redis.call('SET','lua-key','v');return redis.call('GET','lua-key')";
+                c.command(&[b"EVAL", script, b"0"]).unwrap();
+                let observed = frames(&mut m);
+                assert_eq!(observed.len(), 3);
+                assert!(observed[0].2.starts_with("\"EVAL\" "));
+                assert_eq!(observed[0].1, "?:0");
+                assert_eq!(
+                    (&observed[1].1, observed[1].2.as_str()),
+                    (&"lua".to_owned(), r#""SET" "lua-key" "v""#)
+                );
+                assert_eq!(observed[2].1, "lua");
+                assert_eq!(observed[2].2, r#""GET" "lua-key""#);
+            }
             c.command(&[b"MULTI"]).unwrap();
             c.command(&[b"MONITOR"]).unwrap();
             assert_eq!(
@@ -416,42 +419,45 @@ mod tests {
                     b"*2\r\n$7\r\npending\r\n$5\r\nvalue\r\n"
                 );
             });
-            assert_eq!(
-                control
-                    .command(&[b"CONFIG", b"SET", b"busy-reply-threshold", b"1"])
-                    .unwrap(),
-                b"+OK\r\n"
-            );
-            frames(&mut monitor);
-            std::thread::scope(|scope| {
-                let running = scope.spawn(|| {
-                    runtime
-                        .connect(RespVersion::Resp2)
-                        .command(&[b"EVAL", b"while true do end", b"0"])
-                        .unwrap()
-                });
-                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
-                loop {
-                    if frames(&mut monitor)
-                        .iter()
-                        .any(|event| event.2.starts_with("\"EVAL\""))
-                    {
-                        break;
-                    }
-                    assert!(
-                        std::time::Instant::now() < deadline,
-                        "EVAL never entered MONITOR"
-                    );
-                    std::thread::yield_now();
-                }
-                assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
-                let reply = running.join().unwrap();
-                assert!(
-                    String::from_utf8(reply)
-                        .unwrap()
-                        .contains("Script killed by user")
+            #[cfg(feature = "lua")]
+            {
+                assert_eq!(
+                    control
+                        .command(&[b"CONFIG", b"SET", b"busy-reply-threshold", b"1"])
+                        .unwrap(),
+                    b"+OK\r\n"
                 );
-            });
+                frames(&mut monitor);
+                std::thread::scope(|scope| {
+                    let running = scope.spawn(|| {
+                        runtime
+                            .connect(RespVersion::Resp2)
+                            .command(&[b"EVAL", b"while true do end", b"0"])
+                            .unwrap()
+                    });
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+                    loop {
+                        if frames(&mut monitor)
+                            .iter()
+                            .any(|event| event.2.starts_with("\"EVAL\""))
+                        {
+                            break;
+                        }
+                        assert!(
+                            std::time::Instant::now() < deadline,
+                            "EVAL never entered MONITOR"
+                        );
+                        std::thread::yield_now();
+                    }
+                    assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
+                    let reply = running.join().unwrap();
+                    assert!(
+                        String::from_utf8(reply)
+                            .unwrap()
+                            .contains("Script killed by user")
+                    );
+                });
+            }
             done.send(()).unwrap();
         });
         receive

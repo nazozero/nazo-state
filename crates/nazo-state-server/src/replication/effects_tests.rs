@@ -171,6 +171,7 @@ fn root_metadata_panic_restores_the_inactive_effect_context() {
 #[test]
 fn nested_metadata_panic_preserves_accepted_outer_effects() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     let baseline = snapshot();
     let db = Probe::default();
@@ -213,6 +214,7 @@ fn nested_metadata_panic_preserves_accepted_outer_effects() {
 #[test]
 fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     let baseline = snapshot();
     let db = Probe::default();
@@ -274,6 +276,7 @@ fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_t
 #[test]
 fn active_effect_scopes_restore_context_before_publication_and_after_all_exits() {
     let _context = IsolatedContext::new();
+    #[cfg(feature = "lua")]
     let _propagation = Propagation::enter(3);
     // Seed an enclosing collector separately from its owner. Each command
     // must acquire and release its own owner while restoring this collector.

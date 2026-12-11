@@ -74,6 +74,7 @@ pub(super) fn run<E: Engine>(
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
+    #[cfg(feature = "lua")]
     let script_completions = std::sync::Arc::<script::work::Completions>::default();
     ready_to_accept()?;
     loop {
@@ -81,6 +82,7 @@ pub(super) fn run<E: Engine>(
             return Ok(());
         }
         let now = Instant::now();
+        #[cfg(feature = "lua")]
         for finished in script_completions.take() {
             let index = finished.slot;
             let peer = finished.connection;
@@ -248,6 +250,7 @@ pub(super) fn run<E: Engine>(
                 input = std::mem::take(&mut peer.rx);
             }
             if !matches!(result, Ok(true)) {
+                #[cfg(feature = "lua")]
                 if peer.script_offload {
                     waiters.scripts.executor.release(&waiters.clients);
                 }
@@ -257,6 +260,7 @@ pub(super) fn run<E: Engine>(
                 free.push(index);
                 continue;
             }
+            #[cfg(feature = "lua")]
             if peer.script_offload {
                 peer.unregister_wait_deadline(&mut pubsub, index);
                 if let Err(error) = poller.delete(raw_socket(&peer.socket), index) {

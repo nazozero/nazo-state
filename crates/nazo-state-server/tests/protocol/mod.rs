@@ -1,3 +1,4 @@
+mod lua_capability;
 mod probabilistic_capability;
 mod search;
 mod sentinel;
@@ -2111,6 +2112,7 @@ fn selected_database_limits_and_cross_database_exec_are_connection_local_and_dur
 }
 
 #[test]
+#[cfg(feature = "lua")]
 fn lua_clients_share_cached_chunks_and_functions_reopen_independently_of_the_cache() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
@@ -2182,6 +2184,7 @@ fn lua_clients_share_cached_chunks_and_functions_reopen_independently_of_the_cac
 }
 
 #[test]
+#[cfg(feature = "lua")]
 fn lua_dynamic_keys_increment_once_under_concurrent_clients() {
     let server = Server::start(None);
     // Each script first writes on the declared key and then discovers a second

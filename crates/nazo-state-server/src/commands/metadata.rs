@@ -11,6 +11,7 @@ pub(crate) struct Metadata {
     pub(crate) writes: bool,
     pub(crate) allow_busy: bool,
     pub(crate) no_auth: bool,
+    #[cfg(any(feature = "lua", test))]
     pub(crate) no_script: bool,
 }
 

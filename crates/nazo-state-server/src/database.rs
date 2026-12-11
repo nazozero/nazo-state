@@ -230,6 +230,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.engine.replication_entry(physical, read)
     }
+    #[cfg(feature = "lua")]
     fn replicate_function(&self, args: Args<'_>) {
         if E::STAGED {
             self.engine.replicate_function(args);

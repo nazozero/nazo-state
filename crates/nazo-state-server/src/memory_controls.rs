@@ -8,8 +8,9 @@ use crate::{
     session::Waiters,
 };
 use nazo_state::{AccessConfig, AccessMode, MemoryUsage};
+#[cfg(feature = "lua")]
+use std::cell::Cell;
 use std::{
-    cell::Cell,
     io,
     sync::{
         Mutex, OnceLock,
@@ -18,9 +19,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(feature = "lua")]
 thread_local! { static PRE_COMMAND_OOM:Cell<bool>=const {Cell::new(false)}; }
 #[derive(Default)]
 pub(crate) struct Pressure {
+    #[cfg(feature = "lua")]
     previous: Option<bool>,
     oom: bool,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
@@ -28,6 +31,7 @@ pub(crate) struct Pressure {
 impl Pressure {
     pub(crate) fn enter(oom: bool) -> Self {
         Self {
+            #[cfg(feature = "lua")]
             previous: Some(PRE_COMMAND_OOM.replace(oom)),
             oom,
             thread: Default::default(),
@@ -37,6 +41,7 @@ impl Pressure {
         self.oom
     }
 }
+#[cfg(feature = "lua")]
 impl Drop for Pressure {
     fn drop(&mut self) {
         if let Some(previous) = self.previous {
@@ -44,6 +49,7 @@ impl Drop for Pressure {
         }
     }
 }
+#[cfg(feature = "lua")]
 pub(crate) fn pre_command_oom() -> bool {
     PRE_COMMAND_OOM.get()
 }

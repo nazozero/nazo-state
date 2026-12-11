@@ -1,3 +1,4 @@
+#![cfg(feature = "lua")]
 use nazo_state::ByteStore;
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
