@@ -113,12 +113,14 @@ enum Keys {
     SetMove,
     Counted,
     Bitmap,
+    #[cfg(any(feature = "json", feature = "timeseries"))]
     Triples,
     Pair,
     Geo,
     #[cfg(feature = "timeseries")]
     Numbered,
     SketchMerge,
+    #[cfg(feature = "json")]
     AllButLast,
     BlockingList,
     Streams,
@@ -311,19 +313,33 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
         b"COPY" => (Keys::Transfer, n >= 3),
         b"SELECT" => (Keys::Select, n == 2),
+        #[cfg(feature = "json")]
         b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        #[cfg(feature = "json")]
         b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.MGET" => (Keys::AllButLast, n >= 3),
+        #[cfg(feature = "json")]
         b"JSON.MERGE" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.SET" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.ARRINDEX" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.CLEAR" | b"JSON.ARRPOP" => (one, n >= 2),
+        #[cfg(feature = "json")]
         b"JSON.TOGGLE" => (one, n == 3),
+        #[cfg(feature = "json")]
         b"JSON.STRAPPEND" => (one, n >= 3),
+        #[cfg(feature = "json")]
         b"JSON.ARRAPPEND" => (one, n >= 4),
+        #[cfg(feature = "json")]
         b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => (one, n >= 5),
+        #[cfg(feature = "json")]
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => (one, n == 4),
+        #[cfg(feature = "json")]
         b"JSON.GET" | b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN"
         | b"JSON.STRLEN" | b"JSON.OBJLEN" => (one, n >= 2),
         b"WAIT" => (Keys::None, n == 3),
@@ -831,8 +847,10 @@ impl Transaction {
                     }
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
+                    #[cfg(feature = "json")]
                     Keys::AllButLast => qualified
                         .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
+                    #[cfg(any(feature = "json", feature = "timeseries"))]
                     Keys::Triples => {
                         qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
                     }

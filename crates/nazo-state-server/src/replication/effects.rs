@@ -349,20 +349,35 @@ fn verbatim(name: &[u8]) -> bool {
         b"ZDIFFSTORE",
         b"GEOADD",
         b"GEOSEARCHSTORE",
+        #[cfg(feature = "json")]
         b"JSON.SET",
+        #[cfg(feature = "json")]
         b"JSON.MSET",
+        #[cfg(feature = "json")]
         b"JSON.DEL",
+        #[cfg(feature = "json")]
         b"JSON.FORGET",
+        #[cfg(feature = "json")]
         b"JSON.CLEAR",
+        #[cfg(feature = "json")]
         b"JSON.TOGGLE",
+        #[cfg(feature = "json")]
         b"JSON.STRAPPEND",
+        #[cfg(feature = "json")]
         b"JSON.ARRAPPEND",
+        #[cfg(feature = "json")]
         b"JSON.ARRINSERT",
+        #[cfg(feature = "json")]
         b"JSON.ARRPOP",
+        #[cfg(feature = "json")]
         b"JSON.ARRTRIM",
+        #[cfg(feature = "json")]
         b"JSON.NUMINCRBY",
+        #[cfg(feature = "json")]
         b"JSON.NUMMULTBY",
+        #[cfg(feature = "json")]
         b"JSON.NUMPOWBY",
+        #[cfg(feature = "json")]
         b"JSON.MERGE",
         #[cfg(feature = "vector")]
         b"VADD",
