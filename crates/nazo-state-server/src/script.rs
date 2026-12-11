@@ -1,4 +1,5 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
+mod cache;
 mod flags;
 pub(crate) mod library;
 pub(crate) mod route;
@@ -18,12 +19,12 @@ use crate::{
 use nazo_state::{Codec, DatabaseId, DecimalI64};
 use sha1::{Digest, Sha1};
 use std::{
-    collections::{HashMap, VecDeque},
     io,
     sync::{Arc, Mutex},
     time::Instant,
 };
 
+use cache::Cache;
 use flags::Flags;
 use library::VmCatalog;
 thread_local! {
@@ -80,11 +81,6 @@ pub(super) struct Scripts {
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
     watches: Mutex<Option<Arc<watch::Scope>>>,
-}
-#[derive(Default)]
-struct Cache {
-    source: HashMap<String, Arc<[u8]>>,
-    lru: VecDeque<String>,
 }
 // A kill and the first write must agree on one order. Scripts with earlier
 // writes retain those effects on ordinary Lua errors (as in Redis).
@@ -305,32 +301,11 @@ fn digest(source: &[u8]) -> String {
 }
 impl Scripts {
     fn remember(&self, hash: &str, code: &[u8], pin: bool) {
-        let mut cache = self.cache.lock().unwrap();
-        let position = cache.lru.iter().position(|v| v == hash);
-        let seen = cache.source.contains_key(hash);
-        if let Some(i) = position {
-            cache.lru.remove(i);
-        }
-        if !seen {
-            cache.source.insert(hash.to_owned(), Arc::from(code));
-        }
-        if !pin && (!seen || position.is_some()) {
-            cache.lru.push_back(hash.to_owned());
-            if cache.lru.len() > 500
-                && let Some(old) = cache.lru.pop_front()
-            {
-                cache.source.remove(&old);
-            }
-        }
+        self.cache.lock().unwrap().remember(hash, code, pin);
     }
     fn lookup(&self, raw: &[u8]) -> Option<Arc<[u8]>> {
         let hash = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
-        let mut c = self.cache.lock().unwrap();
-        if let Some(i) = c.lru.iter().position(|v| v == &hash) {
-            let h = c.lru.remove(i)?;
-            c.lru.push_back(h);
-        }
-        c.source.get(&hash).cloned()
+        self.cache.lock().unwrap().lookup(&hash)
     }
 }
 pub(super) fn invoked(verb: &[u8]) -> bool {
@@ -479,7 +454,7 @@ fn script_command(cache: &Scripts, a: Args<'_>, out: &mut Vec<u8>) {
         out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', (a.len() - 2) as i64));
         let c = cache.cache.lock().unwrap();
         for h in a.tail(2) {
-            let yes = std::str::from_utf8(h).is_ok_and(|h| c.source.contains_key(h));
+            let yes = std::str::from_utf8(h).is_ok_and(|h| c.contains(h));
             resp::int(out, yes as i64);
         }
     } else if sub.eq_ignore_ascii_case(b"FLUSH")
