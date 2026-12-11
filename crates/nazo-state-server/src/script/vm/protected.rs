@@ -166,7 +166,7 @@ end
 mod tests {
     use super::*;
     use crate::script::vm::Vm;
-    use std::sync::{Arc, Barrier};
+    use std::sync::{Arc, mpsc};
 
     #[test]
     fn bootstrap_cache_keeps_fixed_bytes_without_retaining_producer_vms() {
@@ -211,13 +211,17 @@ mod tests {
     #[test]
     fn bootstrap_first_use_can_publish_from_independent_threads() {
         let bootstrap = Bootstrap::default();
-        let start = Barrier::new(4);
         std::thread::scope(|scope| {
+            let mut starts = Vec::new();
             let mut joins = Vec::new();
             for _ in 0..4 {
-                let (bootstrap, start) = (&bootstrap, &start);
+                let bootstrap = &bootstrap;
+                let (start, ready) = mpsc::channel();
+                starts.push(start);
                 joins.push(scope.spawn(move || {
-                    start.wait();
+                    if ready.recv().is_err() {
+                        return;
+                    }
                     let vm = Vm::new(bootstrap).unwrap();
                     let live = Arc::downgrade(&vm.running);
                     assert_eq!(
@@ -230,6 +234,11 @@ mod tests {
                     drop(vm);
                     assert!(live.upgrade().is_none());
                 }));
+            }
+            // Unwind drops unsent gates before the scope joins existing
+            // workers if any subsequent thread could not be spawned.
+            for start in starts {
+                start.send(()).unwrap();
             }
             for join in joins {
                 join.join().unwrap();

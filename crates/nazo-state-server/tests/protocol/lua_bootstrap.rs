@@ -3,7 +3,7 @@ use nazo_state::{ByteStore, DurableStore, WriteStore};
 use nazo_state_server::EmbeddedCommands;
 use sha1::{Digest, Sha1};
 use std::io::Write;
-use std::sync::Barrier;
+use std::sync::mpsc;
 
 const FAILURE: &[u8] = b"local function fail()\n error('bootstrap-marker')\nend\nfail()";
 const SCRIPT: &[u8] = b"local function denied(f) local ok,err=pcall(f);assert(not ok and string.find(err,'readonly',1,true)) end;denied(function() _G.bootstrap_leak=1 end);denied(function() rawset(_G,'bootstrap_leak',1) end);denied(function() table.insert(math,1) end);assert(getmetatable(_G)==false);local t={3,1,2};table.sort(t);local co=coroutine.create(function() coroutine.yield(ARGV[1]);return 9 end);collectgarbage();local ok,value=coroutine.resume(co);assert(ok and value==ARGV[1]);local done,n=coroutine.resume(co);assert(done and n==9);return {redis.call('INCR',KEYS[1]),value,t[1],t[3]}";
@@ -168,15 +168,19 @@ fn lua_bootstrap_cold_warm_tcp_environments_and_native_reopen() {
 fn lua_bootstrap_concurrent_first_loads_share_only_source() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
-    let start = Barrier::new(4);
     let digest = format!("{:x}", Sha1::digest(SCRIPT));
     std::thread::scope(|scope| {
+        let mut starts = Vec::new();
         let mut joins = Vec::new();
         for number in 0..4 {
-            let (start, runtime, digest) = (&start, &runtime, &digest);
+            let (runtime, digest) = (&runtime, &digest);
+            let (start, ready) = mpsc::channel();
+            starts.push(start);
             joins.push(scope.spawn(move || {
                 let mut connection = runtime.connect(RespVersion::Resp2);
-                start.wait();
+                if ready.recv().is_err() {
+                    return;
+                }
                 assert_eq!(
                     connection.command(&[b"SCRIPT", b"LOAD", SCRIPT]).unwrap(),
                     bulk(digest.as_bytes())
@@ -189,6 +193,11 @@ fn lua_bootstrap_concurrent_first_loads_share_only_source() {
                     b"*4\r\n:1\r\n$3\r\nown\r\n:1\r\n:3\r\n"
                 );
             }));
+        }
+        // Create every peer before opening gates, while allowing a spawn
+        // failure to disconnect already waiting peers during unwind.
+        for start in starts {
+            start.send(()).unwrap();
         }
         for join in joins {
             join.join().unwrap();
