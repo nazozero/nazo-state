@@ -1,0 +1,26 @@
+{
+  "no_executable_or_workflow_changes": true,
+  "overlay_for": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/admission-ci-measure-r1",
+  "remote_operations_performed": false,
+  "schema": "pr158-admission-measure-identity-correction-publication-r2",
+  "source_files": [
+    {
+      "bytes": 559,
+      "destination": "tools/research/pr158_admission_ci_measure_r1/measurement-sources.json",
+      "local_path": "measurement-sources.json",
+      "sha256": "a7c70422bfd6bb7910b3cd67a0d86709a0bf1dea3c90af0d1a4612c8c128f331"
+    },
+    {
+      "bytes": 8161,
+      "destination": "tools/research/pr158_admission_ci_measure_r1/source-pins.json",
+      "local_path": "source-pins.json",
+      "sha256": "b97885de3d855d0c9fec9facafab7c40cf348a92289aacd190f2c1467e730193"
+    },
+    {
+      "bytes": 1184,
+      "destination": "tools/research/pr158_admission_ci_measure_r1/artifact-pins.json",
+      "local_path": "artifact-pins.json",
+      "sha256": "c54ec269a7c193d19cad89f781ef39c8adcb72778675899156cd35c513b2d140"
+    }
+  ]
+}

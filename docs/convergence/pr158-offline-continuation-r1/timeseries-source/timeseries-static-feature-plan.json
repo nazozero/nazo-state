@@ -1,0 +1,16 @@
+{
+  "expected_core": [
+    "fixed-clock",
+    "key-watch",
+    "persistence",
+    "timeseries"
+  ],
+  "expected_service": [
+    "timeseries"
+  ],
+  "requested_roots": [
+    "timeseries"
+  ],
+  "scope": "Source graph only. Actual fresh normal Cargo artifacts remain required.",
+  "source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+}

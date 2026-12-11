@@ -1,0 +1,97 @@
+{
+  "url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs?per_page=100&branch=research%2Fpr158-session-f-capabilities-20261211",
+  "total_count": 10,
+  "runs": [
+    {
+      "id": 48786788278,
+      "name": "PR158 F serial capability correctness",
+      "head_sha": "101e99c5d4f9e0f5ebc99b81ce5915ac17d54dd5",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "path": ".github/workflows/pr158-session-f-capabilities.yml"
+    },
+    {
+      "id": 48786788235,
+      "name": "Engine and inline service correctness",
+      "head_sha": "101e99c5d4f9e0f5ebc99b81ce5915ac17d54dd5",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "id": 48775007041,
+      "name": "PR158 F serial capability correctness",
+      "head_sha": "b266f875110e982443b9a03512973e52739253b2",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "path": ".github/workflows/pr158-session-f-capabilities.yml"
+    },
+    {
+      "id": 48775007029,
+      "name": "Engine and inline service correctness",
+      "head_sha": "b266f875110e982443b9a03512973e52739253b2",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "id": 48773190912,
+      "name": "PR158 F serial capability correctness",
+      "head_sha": "6569342ae48e096dc1935d93bb8cacec61f7ab87",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "path": ".github/workflows/pr158-session-f-capabilities.yml"
+    },
+    {
+      "id": 48773191076,
+      "name": "Engine and inline service correctness",
+      "head_sha": "6569342ae48e096dc1935d93bb8cacec61f7ab87",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "id": 48771117489,
+      "name": "PR158 F serial capability correctness",
+      "head_sha": "89ec33fcb493ae99ba35110fa3cb1e0d9cf47c25",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "path": ".github/workflows/pr158-session-f-capabilities.yml"
+    },
+    {
+      "id": 48771117655,
+      "name": "Engine and inline service correctness",
+      "head_sha": "89ec33fcb493ae99ba35110fa3cb1e0d9cf47c25",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "id": 48770360356,
+      "name": "PR158 F serial capability correctness",
+      "head_sha": "cf2d624d7bf2df411f0b39c510843290edd04e9d",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "path": ".github/workflows/pr158-session-f-capabilities.yml"
+    },
+    {
+      "id": 48770360106,
+      "name": "Engine and inline service correctness",
+      "head_sha": "cf2d624d7bf2df411f0b39c510843290edd04e9d",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "path": ".github/workflows/ci.yml"
+    }
+  ],
+  "retrieval_scope": "Only the named historical F research branch; no claim of exhaustive repository CI search."
+}

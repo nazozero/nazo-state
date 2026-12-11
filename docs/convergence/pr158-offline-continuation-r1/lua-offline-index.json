@@ -1,0 +1,162 @@
+{
+  "schema": "pr158-lua-agent-offline-preservation-r1",
+  "filesystem_offline": true,
+  "product_compiles": 0,
+  "product_executions": 0,
+  "helper_runtime_executions": 0,
+  "commits_created": 0,
+  "refs_updated": 0,
+  "GitHub_operations": "Read fixed public source files and create unattached UTF-8 blobs only, per root authorization.",
+  "R2_packets": {
+    "byte_exact_source_receipts": {
+      "admission": "4103a1e81b6e5d6568cc682e3d93903633ff49c6a9bdf90282fe374024e8a71b",
+      "lua-key": "486dae5efd516390b653cb41bc43d85b6b33abfc92680053b196761f5221f8a6"
+    },
+    "entries": [
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/measurement-sources.json",
+        "bytes": 559,
+        "sha256": "a7c70422bfd6bb7910b3cd67a0d86709a0bf1dea3c90af0d1a4612c8c128f331",
+        "blob": "d86b34ca8943fb761d2a611bb49115e5e7202bde",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/source-pins.json",
+        "bytes": 8161,
+        "sha256": "b97885de3d855d0c9fec9facafab7c40cf348a92289aacd190f2c1467e730193",
+        "blob": "21bfbfe32da059b3de5ed5b67e7ebb53d1629476",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/artifact-pins.json",
+        "bytes": 1184,
+        "sha256": "c54ec269a7c193d19cad89f781ef39c8adcb72778675899156cd35c513b2d140",
+        "blob": "4ced58aaaa04fc9497396cbe74dd4dd7477e6af1",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/r1-to-r2.patch",
+        "bytes": 1412,
+        "sha256": "a47fcc25e581ed7ddc1e08c3b7f4980e2333922067a8e680619ace03ba8ee87c",
+        "blob": "4e5e6a53ce18b303f7cf8194f93b0f50bdb24f4a",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/README.md",
+        "bytes": 1770,
+        "sha256": "55e5089121737d5c0d6f6ce3bef1f944d1179650de8f06f62b926bbf3aefd13d",
+        "blob": "0a0b65b237e2bb40f768310c38e80dae9efbb4a4",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/static-keyset-proof.json",
+        "bytes": 1257,
+        "sha256": "eefbda79513420eae99d5b6ee7b8820bfe48390d772b194d14e1ced7ca4e7b88",
+        "blob": "cc23f6f1a15afa8706e8892bebd574b0478ab0a5",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/publication-files.json",
+        "bytes": 1033,
+        "sha256": "5686a492d215eb08580549890fd546af6094acf9694017cbd4867d96f03a2590",
+        "blob": "b5b077c5f25c67c688e2ed5633fb4c6f7f748179",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/admission-ci-measure-r2-correction/source-receipt.json",
+        "bytes": 3099,
+        "sha256": "4103a1e81b6e5d6568cc682e3d93903633ff49c6a9bdf90282fe374024e8a71b",
+        "blob": "6660e1ad54a2f551ed22554c237e3377459965cc",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/measurement-sources.json",
+        "bytes": 559,
+        "sha256": "deb6e546b46f64e4ed147b6da9e292c7e0360a14cfd9efadad95efbfc39ad821",
+        "blob": "a9a37d993df1874fd56feaa02c425880fcda001e",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/source-pins.json",
+        "bytes": 8135,
+        "sha256": "93063edba15d3d474d67f5f6efc433d1a7836aab4f716a1cc5a81a8289c3ed8e",
+        "blob": "d9ab13f9e5be1a1f784645c291dbcfaff1f8b37a",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/artifact-pins.json",
+        "bytes": 1176,
+        "sha256": "a3e1bffbb6ac42fcf8b5a8c6d00d384383d4997a0296ef6fa01ed8e7064860f0",
+        "blob": "22906659ad360c3882efd5f5122a77cc4b02de21",
+        "status": "Byte-exact restoration verified against pre-offline successful file SHA256."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/r1-to-r2.patch",
+        "bytes": 1410,
+        "sha256": "06d5343fa785134b373d162ec278b7d9c7b644e058285bc8862c093cf181dbcb",
+        "blob": "fff2593b3a99755faee75c43d09a014e541440dc",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/README.md",
+        "bytes": 1766,
+        "sha256": "129144f512829c9d433ebf574d8e4a2e13e98875fb08f84c2f5d8bc5ba56cb09",
+        "blob": "30b41c0509553156db251a957a9bf1acdc71fd69",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/static-keyset-proof.json",
+        "bytes": 1255,
+        "sha256": "f9acf6333646500c933407f8bcc6bc74b5d9c25fd3d12ad3f474cf88e8403d73",
+        "blob": "6d698ab4cd459d6e7e415b5100cb937d00f596db",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/publication-files.json",
+        "bytes": 1023,
+        "sha256": "2dae9b4580c8e88f928a74f0f4942bbb91aaa30193430182c4caf6ee8816e3d9",
+        "blob": "5613eca9252090c38a8c8dccaa8643db7d169d63",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      },
+      {
+        "path": "recovery/lua-key-ci-measure-r2-correction/source-receipt.json",
+        "bytes": 3095,
+        "sha256": "486dae5efd516390b653cb41bc43d85b6b33abfc92680053b196761f5221f8a6",
+        "blob": "c8845043eadad916a9c3e6d4ab0cab2f950bf5b1",
+        "status": "Byte-exact whole packet restoration proven by the original receipt SHA256 and its file identity list."
+      }
+    ]
+  },
+  "sha256_utility": {
+    "path": "recovery/zero-r4-ci-measure-r1-recovery/v8-preservation-sha256.js",
+    "blob": "691838cb3c0dc8cf7a278e500442a81139c61182",
+    "bytes": 1798,
+    "sha256": "ca75f089c967ee483ca2a5e2f1d25856b048f5cc4e280295aec734b289cd05df",
+    "standard_vectors": {
+      "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "known_previous_file_vectors": {
+      "admission": {
+        "source_receipt": "6e43fc8358c750dd72947d18444fd75b21eec6c0923b05a203fbb95438285bd8",
+        "source_pins": "e43bc9a09bb13cb7eff3ba757528415cdd66733625d3c5aedafb4939bd7b2406"
+      },
+      "lua-key": {
+        "source_receipt": "97ee981291f49fae74d34c5c8714727554c67fa3799b9ca73dbf4a5e876fe6d5",
+        "source_pins": "a574e444f836c7770336b484ff3271357ab44cb8930a914a2c9f177c88e5b160"
+      }
+    },
+    "additional_exact_previous_matches": "The six runtime JSON outputs and the two full source receipts/patches match their pre-offline SHA256s."
+  },
+  "zero_kit": {
+    "generator_blob": "cbfb7a7b6c729f07d81827277f1c6327c54b9abb",
+    "generator_bytes": 16847,
+    "generator_sha256": "c78751473817b8ce4eb3cfae4eebe52ffbf61ca333922dce19927f39c9f7ae67",
+    "anchors_blob": "6ca6303ba698a6fd7d22282ed814ee441f51f6af",
+    "status": "Only exact successful generator input and original hash anchors preserved so far. Full output recreation and root peer remain pending."
+  },
+  "compiled_body": {
+    "status": "Custom Rust body write failed before CreateProcess; only source setup succeeded. Draft not compiled, frozen, or executed."
+  },
+  "raw_validation_claim": false
+}

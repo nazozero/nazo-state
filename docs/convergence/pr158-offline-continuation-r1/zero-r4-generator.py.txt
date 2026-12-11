@@ -1,0 +1,136 @@
+from pathlib import Path
+import ast,copy,difflib,hashlib,json,random,shutil
+root=Path('/workspace/scratch/pr158-recovery-20261211-9b'); old=root/'recovery/worker-ci-measure-r1'; leaf=root/'recovery/admission-ci-measure-r1'; out=root/'recovery/zero-r4-ci-measure-r1'; builder=root/'recovery/zero-generation-r4-service-build-r1'
+assert not out.exists();out.mkdir()
+def read(p):return json.loads(p.read_text())
+def pin(p):
+ b=p.read_bytes();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+def write(p,v):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(v,indent=2,sort_keys=True)+'\n')
+def cp(a,b):b.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(a,b)
+reviewpath=root/'recovery/zero-r4-default-pair-root-review-r1.json';review=read(reviewpath)
+assert pin(reviewpath)['sha256']=='fb0f1a5cf81371ef25a04dc4bc4de1f11b9520a58c7aa516a8f183fe45af074b'
+assert review['complete'] and review['equal_normal_feature_closure']
+for directory in ('ordinary','lua','cases','frozen-original'):
+ for p in sorted((old/directory).rglob('*')):
+  if p.is_file():cp(p,out/p.relative_to(old))
+for name in ('owned_runner.py','verify_ordinary.py','verify_lua.py','case-budgets.json','expected-orders.json','artifact_import.py','ci-measure.py'):
+ cp(old/name,out/name)
+replacements={
+ 'artifact_import.py':[
+ ('Exact default-CGU1 common/worker-affinity artifacts;','Exact default-CGU1 common/zero-generation-r4 artifacts;'),
+ ('pr158-worker-default-artifact-pins-r1','pr158-zero-r4-default-artifact-pins-r1'),
+ ('pr158-ci-worker-affinity-default-service-build-r1','pr158-ci-zero-generation-r4-default-service-build-r1')],
+ 'ci-measure.py':[
+ ('exact default-CGU1 worker-affinity R3 pair','exact default-CGU1 Zero generation R4 pair'),
+ ('pr158-worker-default-measure-execution-r1','pr158-zero-r4-default-measure-execution-r1'),
+ ('f602aeb3 common parent / 80aaf7fc lazy worker with runtime-affinity capture; R3 oracle correction','5c45bdab common parent / 54b5bb7d Zero generation R4; no Memory::put service-route change'),
+ ('worker measurement wrapper received signal ','zero-r4 measurement wrapper received signal '),
+ ('pr158-worker-measure-r1.yml','pr158-zero-r4-measure-r1.yml'),
+ ("'c0': 'worker'","'c0': 'zero'"),
+ ('pr158-worker-default-job-plan-r1','pr158-zero-r4-default-job-plan-r1'),
+ ('Exact fresh default-CGU1 full-service Worker R3 pair; no Completion, CGU128 or old-D inheritance','Exact fresh default-CGU1 full-service Zero generation R4 pair; no Memory::put routing, Worker, Completion, LRU or compiled-body candidate stacked')],
+ 'lua/run.py':[('pr158-worker-default-lua-explicit-connection-runner-r1','pr158-zero-r4-default-lua-explicit-connection-runner-r1')],
+ 'verify_lua.py':[('pr158-worker-default-lua-explicit-connection-runner-r1','pr158-zero-r4-default-lua-explicit-connection-runner-r1')]
+}
+for name,edits in replacements.items():
+ text=(old/name).read_text()
+ for before,after in edits:assert before in text,(name,before);text=text.replace(before,after)
+ (out/name).write_text(text)
+buildnames=list(read(old/'builder-sources.json'))
+for name in buildnames:cp(builder/name,out/'builder'/name)
+write(out/'builder-sources.json',{n:pin(out/'builder'/n)['sha256'] for n in buildnames})
+for name in ('ci-build.py','remote-publication.json','source-pins.json','source-receipt.json'):
+ cp(builder/name,out/'builder-provenance'/name)
+products={};binding={};provenance={};body_summaries={}
+for label,side in (('parent','parent'),('zero','candidate')):
+ records=root/f'recovery/zero-r4-default-{side}-artifact-r1';base=records/'records/inner'/label
+ acquired=read(records/'acquisition.json');ci=read(base/'ci-execution.json');manifest=read(base/'build/manifest.json');actual=review['roles'][label]
+ assert acquired['complete'] and not acquired['archive_materialized'] and ci['complete']
+ assert ci['actual_head']==actual['head']==manifest['base']['source']['head'] and ci['actual_tree']==actual['tree']
+ assert ci['harness_head']==read(builder/'remote-publication.json')['commit']
+ assert ci['ci_wrapper_sha256']==pin(builder/'ci-build.py')['sha256']
+ for n in buildnames:
+  assert ci['actual_source_pins'][n]==pin(builder/n)
+  assert manifest['source_hashes'][n]==pin(builder/n)['sha256']
+ assert pin(base/'build/manifest.json')['sha256']==actual['manifest_sha256']
+ assert pin(base/'build/controls-manifest.json')['sha256']==actual['controls_manifest_sha256']
+ feature={x['crate']:x['features'] for x in actual['actual_features']}
+ products[label]=dict(archive_role=label,artifact=acquired['artifact']['name'],builder_kind=manifest['builder_kind'],ci_wrapper_sha256=ci['ci_wrapper_sha256'],harness=ci['harness_head'],native_features=feature['nazo_state'],run_id=review['run_id'],server_features=feature['nazo_state_server'],source=actual['head'],tree=actual['tree'])
+ binding[label]=dict(artifact_id=actual['artifact_id'],archive_bytes=actual['archive']['bytes'],archive_sha256=actual['archive']['sha256'],manifest_sha256=actual['manifest_sha256'],ordinary_manifest_sha256=actual['controls_manifest_sha256'],zip_bytes=acquired['zip_bytes'],zip_sha256=acquired['zip_sha256'])
+ for name in ('acquisition.json','member-verification.json'):cp(records/name,out/'evidence'/label/name)
+ cp(base/'ci-execution.json',out/'evidence'/label/'ci-execution.json')
+ write(out/'evidence'/label/'root-archive-fields.json',{'source':str(reviewpath),'source_sha256':pin(reviewpath)['sha256'],'role':label,'archive':actual['archive'],'not_the_original_archive_json':True})
+ provenance[label]=dict(records_directory=str(records),acquisition=pin(records/'acquisition.json'),ci_execution=pin(base/'ci-execution.json'),stream_member_verification=pin(records/'member-verification.json'),archive_fields_source='root pair review, not a separately materialized original archive.json',original_zip_materialized_locally=False,expires_at=acquired['artifact']['expires_at'],actual_body_verifier='root stream acquisition and normal review; no large-body rehash by this source author')
+ body_summaries[label]=actual['binaries']
+cp(reviewpath,out/'evidence/root-normal-pair-review.json')
+assert body_summaries['parent']['control-native-driver']!=body_summaries['zero']['control-native-driver']
+assert body_summaries['parent']['wire-driver']==body_summaries['zero']['wire-driver']
+assert body_summaries['parent']['control-wire-driver']==body_summaries['zero']['control-wire-driver']
+write(out/'products.json',products)
+write(out/'binding-provenance.json',dict(schema='pr158-zero-r4-measurement-binding-provenance-r1',root_review={**pin(reviewpath),'source_path':str(reviewpath)},products=provenance,body_identity_scope='Native/control-native differs as expected from the core production change; Lua wire and control-wire match within this exact pair. Never impose the unrelated LRU/Admission leaf Native-equality observation.',not_a_new_body_rehash=True,measured_samples=0))
+plan=read(old/'plan.json');plan.update(schema='pr158-zero-r4-default-measure-plan-r1',roles={'p0':'parent','c0':'zero','p1':'parent'},source_scope='5c45bdab common parent versus 54b5bb7d Zero generation R4; full default CGU1 normal build. This pair does not include the Memory::put routing candidate or Worker/Completion/LRU/compiled-body changes.')
+write(out/'plan.json',plan)
+metadata=read(old/'measurement-sources.json')
+metadata['lua']={n:pin(out/'lua'/n)['sha256'] for n in ('run.py','service_launch.py')}
+assert set(metadata['ordinary'])=={'run.py','summary.py','service_launch.py','driver.rs'}
+for n,v in metadata['ordinary'].items():assert pin(out/'ordinary'/n)['sha256']==v
+write(out/'measurement-sources.json',metadata)
+workflow_name='pr158-zero-r4-measure-r1.yml';workflow=read(leaf/'pr158-admission-measure-r1.yml')
+def replace_strings(value):
+ if isinstance(value,str):return value.replace('Admission bounded-turn R3','Zero generation R4').replace('pr158_admission_ci_measure_r1','pr158_zero_r4_ci_measure_r1').replace('pr158-admission','pr158-zero-r4').replace('admission artifact','zero artifact')
+ if isinstance(value,list):return [replace_strings(v) for v in value]
+ if isinstance(value,dict):return {k:replace_strings(v) for k,v in value.items()}
+ return value
+workflow=replace_strings(workflow)
+for step,label in zip([s for s in workflow['jobs']['measure']['steps'] if s.get('uses')=='actions/download-artifact@v4'],('parent','zero')):
+ step['with'].update(name=products[label]['artifact'],path='artifacts/'+label,**{'run-id':review['run_id']})
+write(out/workflow_name,workflow)
+derive=dict(schema='pr158-zero-r4-measurement-source-derivation-r1',base_kit=str(old),base_source_pins=pin(old/'source-pins.json'),base_remote_publication=read(old/'remote-publication.json'),builder=str(builder),builder_publication=read(builder/'remote-publication.json'),exact_executable_replacements=replacements,source_only=True,not_inherited='No Worker affinity oracle or Memory::put candidate. Earlier ordinary metadata failures remain in original LRU/Admission R1 records; the complete original Worker four-key ordinary contract is retained.',source_only_scope='CPU8 source copy/JSON/AST/hash only; no helper import, product, timing, Cargo, or remote operation.')
+write(out/'derivation.json',derive)
+diffs=[]
+for name in replacements:diffs.extend(difflib.unified_diff((old/name).read_text().splitlines(True),(out/name).read_text().splitlines(True),fromfile='worker/'+name,tofile='zero-r4/'+name))
+(out/'from-worker-r1.patch').write_text(''.join(diffs))
+orders=read(out/'expected-orders.json');counts={}
+for job,item in plan['jobs'].items():
+ rng=random.Random(item['parameters']['seed']);mutable=copy.deepcopy(item['cases']);actual=[]
+ for block in range(item['parameters']['blocks']):
+  if item['family']=='ordinary':rng.shuffle(mutable);cases=mutable
+  else:cases=rng.sample(item['cases'],len(item['cases']))
+  for case in cases:
+   for role in rng.sample(plan['role_order'],len(plan['role_order'])):actual.append([block,role,*case] if item['family']=='ordinary' else [block,role,case['id']])
+ assert actual==orders[job] and len(actual)==item['expected_cells'];counts[job]=len(actual)
+assert sum(counts.values())==1377
+rt=ast.parse((out/'ordinary/run.py').read_text());keys=[ast.literal_eval(n.value.generators[0].iter) for n in ast.walk(rt) if isinstance(n,ast.keyword) and n.arg=='harness_sha256'];assert keys==[('run.py','summary.py','service_launch.py')]
+vt=ast.parse((out/'verify_ordinary.py').read_text());excludes=[]
+for node in ast.walk(vt):
+ if isinstance(node,ast.DictComp) and isinstance(node.key,ast.Name) and node.key.id=='key':
+  g=node.generators[0]
+  if len(g.ifs)==1 and isinstance(g.ifs[0],ast.Compare):
+   e=g.ifs[0]
+   if isinstance(e.left,ast.Name) and e.left.id=='key' and len(e.ops)==1 and isinstance(e.ops[0],ast.NotEq):excludes.append(ast.literal_eval(e.comparators[0]))
+assert excludes==['driver.rs'] and set(metadata['ordinary'])-set(excludes)==set(keys[0])
+allpy=[]
+for p in sorted(out.rglob('*.py')):ast.parse(p.read_text());allpy.append(p.relative_to(out).as_posix())
+unchanged=[]
+for name in ['owned_runner.py','verify_ordinary.py','case-budgets.json','expected-orders.json']+[str(p.relative_to(out)) for p in sorted((out/'ordinary').rglob('*')) if p.is_file()]+[str(p.relative_to(out)) for p in sorted((out/'frozen-original').rglob('*')) if p.is_file()]+['lua/service_launch.py']+[str(p.relative_to(out)) for p in sorted((out/'cases').rglob('*')) if p.is_file()]:
+ assert (out/name).read_bytes()==(old/name).read_bytes();unchanged.append(name)
+builder_identical=[n for n in buildnames if (out/'builder'/n).read_bytes()==(old/'builder'/n).read_bytes()];assert len(builder_identical)==11
+write(out/'source-static-checks.json',dict(schema='pr158-zero-r4-measure-static-checks-r1',all_source_files_parsed_without_import=allpy,byte_identical_runtime_files=unchanged,exact_inverse_executable_paths=list(replacements),all_cell_orders_recomputed=counts,total_cells=1377,builder_files_identical_to_worker=builder_identical,builder_files_changed_to_exact_actual_source=[n for n in buildnames if n not in builder_identical],ordinary_identity=dict(complete_keys=sorted(metadata['ordinary']),actual_runner_literal_keys=list(keys[0]),verifier_exclusion=excludes,exact_map_verified=True),actual_helper_imports=0,actual_runtime_executions=0))
+write(out/'preparation-values.json',dict(tag='zero-r4',label='zero',description='Zero generation R4',builder=builder.name,root_review=reviewpath.name,package='pr158_zero_r4_ci_measure_r1',workflow=workflow_name,roles=products,artifact_pin_values=binding))
+text=(leaf/'PLAN.md').read_text();edits={'Admission bounded-turn R3':'Zero generation R4','d504efec7a429511fa7094a7eac15f0ec21d88a9':products['parent']['source'],'dff1b5af5e8619265f215ffd06c7012e63384b06':products['zero']['source'],'6953a83216733b544dfe80acae2cbf00c867d031':products['parent']['tree'],'c364cd0dd784c4e203f24eaecb0b6c735acc139d':products['zero']['tree'],'16574251773':'16575741346','16574369053':'16576561300','38ab53102b92da2d397ab198125e3b01d85820a8':products['parent']['harness'],'48882257590':str(review['run_id']),'5129b70b1b3393479bcfccedc0501723ae5d75aff41cf8f0625a0ee2aee331bc':pin(reviewpath)['sha256'],'| parent | admission |':'| parent | zero |','pr158_admission_ci_measure_r1':'pr158_zero_r4_ci_measure_r1','pr158-admission-measure-r1.yml':workflow_name,'四个相关正常构建':'这两个相关正常构建'}
+for before,after in edits.items():text=text.replace(before,after)
+text=text.replace('本面板没有主动触发控制激活、CLIENT PAUSE、MONITOR 或连接 KILL；它不能单独证明 Admission 的控制响应尾延迟、公平性或无饥饿。另行的控制实验设计独立保存，不能把它计入本次 1377 格。','本面板只绑定 Zero generation R4；未加入 Memory::put 的服务接线改动。Native/control-native ELF 因底层变更而不同，不沿用其他叶子候选的 Native 字节相同观察。两类 wire ELF 在此固定 pair 内相同。Native-only 路径不在本 1377 格中；本包通过 TCP/embedded 实际合同评估该底层变化是否到达服务链路。')
+text+='\n## 保留真实 harness 失败并补足身份检查\n\nLRU/Admission R1 ordinary 派生元数据漏掉 summary.py/driver.rs，真实完整窗口在身份门失败。原源和失败记录未改变。本包直接保留 Worker 原件四项 ordinary 身份，以静态 AST 核对 runner 真正三项输出以及 verifier 唯一 driver.rs 排除；Lua 仍为原两项。没有放宽验证器。原始实际源身份核验仍是未来执行门，不由本次静态检查代替。\n'
+(out/'PLAN.md').write_text(text)
+files={p.relative_to(out).as_posix():pin(p) for p in sorted(out.rglob('*')) if p.is_file()}
+write(out/'source-pins.json',files)
+write(out/'artifact-pins.json',dict(schema='pr158-zero-r4-default-artifact-pins-r1',complete=True,source_pins_sha256=pin(out/'source-pins.json')['sha256'],products=binding))
+receipt=dict(schema='pr158-zero-r4-measurement-source-r1',source_only=True,artifact_binding_complete=True,actual_artifact_binding_basis='Root independently verified the source/normal Cargo/producer/link closure and streamed all archive bodies. This author checks the small saved records and exact builder source identities.',files={p.relative_to(out).as_posix():pin(p) for p in sorted(out.rglob('*')) if p.is_file()},source_pins=pin(out/'source-pins.json'),artifact_pins=pin(out/'artifact-pins.json'),runtime_derivation=derive['exact_executable_replacements'],all_1377_original_order=True,ordinary_identity_complete=True,no_memory_route_stacked=True,worker_affinity_gate_dependency=False,actual_compiles=0,actual_helper_imports=0,actual_product_runs=0,performance_accepted=False,remote_operations=False,independent_peer='pending root review')
+write(out/'source-receipt.json',receipt)
+publication=dict(schema='pr158-zero-r4-measure-publication-files-r1',actual_artifact_binding_complete=True,binding_source_pins_sha256=pin(out/'source-pins.json')['sha256'],publication_manifest_self_destination='tools/research/pr158_zero_r4_ci_measure_r1/publication-files.json',remote_operations_performed=False,source_files=[])
+for p in sorted(out.rglob('*')):
+ if p.is_file():
+  name=p.relative_to(out).as_posix();publication['source_files'].append(dict(local_path=name,destination='tools/research/pr158_zero_r4_ci_measure_r1/'+name,**pin(p)))
+publication['source_files'].append(dict(local_path=workflow_name,destination='.github/workflows/'+workflow_name,**pin(out/workflow_name)))
+write(out/'publication-files.json',publication)
+print(json.dumps({'directory':str(out),'receipt':pin(out/'source-receipt.json'),'source_pins':pin(out/'source-pins.json'),'artifact_pins':pin(out/'artifact-pins.json'),'ci_measure':pin(out/'ci-measure.py'),'artifact_import':pin(out/'artifact_import.py'),'workflow':pin(out/workflow_name),'publication_files':len(publication['source_files']),'cells':counts},indent=2))

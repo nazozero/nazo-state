@@ -1,0 +1,26 @@
+{
+  "no_executable_or_workflow_changes": true,
+  "overlay_for": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-key-ci-measure-r1",
+  "remote_operations_performed": false,
+  "schema": "pr158-lua-key-measure-identity-correction-publication-r2",
+  "source_files": [
+    {
+      "bytes": 559,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/measurement-sources.json",
+      "local_path": "measurement-sources.json",
+      "sha256": "deb6e546b46f64e4ed147b6da9e292c7e0360a14cfd9efadad95efbfc39ad821"
+    },
+    {
+      "bytes": 8135,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/source-pins.json",
+      "local_path": "source-pins.json",
+      "sha256": "93063edba15d3d474d67f5f6efc433d1a7836aab4f716a1cc5a81a8289c3ed8e"
+    },
+    {
+      "bytes": 1176,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/artifact-pins.json",
+      "local_path": "artifact-pins.json",
+      "sha256": "a3e1bffbb6ac42fcf8b5a8c6d00d384383d4997a0296ef6fa01ed8e7064860f0"
+    }
+  ]
+}

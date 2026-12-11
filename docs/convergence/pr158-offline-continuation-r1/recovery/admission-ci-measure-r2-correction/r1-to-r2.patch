@@ -1,0 +1,35 @@
+--- a/measurement-sources.json
++++ b/measurement-sources.json
+@@ -4,7 +4,9 @@
+     "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+   },
+   "ordinary": {
++    "driver.rs": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+     "run.py": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd",
+-    "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
++    "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5",
++    "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+   }
+ }
+--- a/source-pins.json
++++ b/source-pins.json
+@@ -188,8 +188,8 @@
+     "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+   },
+   "measurement-sources.json": {
+-    "bytes": 388,
+-    "sha256": "decf8c8d9d5702a94bbb7f48047130bab345311b1df5c5d1509e62b84335c4ab"
++    "bytes": 559,
++    "sha256": "a7c70422bfd6bb7910b3cd67a0d86709a0bf1dea3c90af0d1a4612c8c128f331"
+   },
+   "ordinary/driver.rs": {
+     "bytes": 19037,
+--- a/artifact-pins.json
++++ b/artifact-pins.json
+@@ -21,5 +21,5 @@
+     }
+   },
+   "schema": "pr158-admission-default-artifact-pins-r1",
+-  "source_pins_sha256": "e43bc9a09bb13cb7eff3ba757528415cdd66733625d3c5aedafb4939bd7b2406"
++  "source_pins_sha256": "b97885de3d855d0c9fec9facafab7c40cf348a92289aacd190f2c1467e730193"
+ }

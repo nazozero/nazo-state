@@ -1,0 +1,203 @@
+{
+  "additional_recovery_only_files": 2,
+  "caveat": "PLAN is the exact original source document. Its five historical file references remain pending restoration from the already retained Git archive, as listed above.",
+  "files": [
+    {
+      "blob_sha": "73846e49b8d8bc7e69c0a27a384f0a230e2af3e9",
+      "bytes": 14906,
+      "path": "run.py",
+      "provenance": {
+        "applied_final_edits": "exact three successful apply_patch hunks already AST-checked before offline",
+        "baseline_bytes": 14504,
+        "baseline_matches_actual_prefinal_filesystem_hash": true,
+        "baseline_sha256": "afb632c706876ab06a0e8235627ea7fd54769631d426466311007dcbee42dc0b"
+      },
+      "sha256": "f7d877565ab357c9f740cf89807cd674a93697f9dd6061e956edda804f8a4662"
+    },
+    {
+      "blob_sha": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c",
+      "bytes": 19401,
+      "path": "probe.py",
+      "provenance": {
+        "applied_final_edits": "exact three successful apply_patch hunks already AST-checked before offline",
+        "baseline_bytes": 18912,
+        "baseline_matches_actual_prefinal_filesystem_hash": true,
+        "baseline_sha256": "2e4cbc5fedca21f10c7b07c01ffaafe7eaa453697fef1407b3cf1ac06f05ae88"
+      },
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    {
+      "blob_sha": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+      "bytes": 3663,
+      "path": "owned.py",
+      "provenance": {
+        "baseline_actual_filesystem_hash_match": true,
+        "baseline_sha256": "24b6d86946c63ef18409c774bc4d80ec310501ca57ae8ec7e8b03acdb40afa5e",
+        "final_edit": "exact successful two-string descriptive substitution"
+      },
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    {
+      "blob_sha": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "bytes": 4088,
+      "path": "wire.py",
+      "provenance": "e08 original byte-identical codec; independently matches pre-offline observed local b8734218... hash",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    {
+      "blob_sha": "3421d5624258f5dc9fc5fb760998de9d8b2f71ac",
+      "bytes": 2297,
+      "path": "plan.json",
+      "provenance": "Exact successful generator object and sorted two-space JSON; aggregate pins hash below verifies bytes",
+      "sha256": "f19b5ed6c876ce03c62deb3ada0c17cb2cac36c6f4f47575e5f1c7548527a793"
+    },
+    {
+      "blob_sha": "dc527b9424f59f2666974352b4837d5631257f00",
+      "bytes": 2685,
+      "path": "source-pins.json",
+      "provenance": "Exact match to final successful pre-offline filesystem SHA256 038e927... across all five helper contents and all eighteen source identities",
+      "sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106"
+    },
+    {
+      "blob_sha": "2dda70f87428af55b233a000b2b0b4d9148e38a7",
+      "bytes": 10934,
+      "path": "PLAN.md",
+      "provenance": "Exact successful add-file tool text; no pre-offline printed per-file hash",
+      "sha256": "6ea370ea0572ec936101ad993f7848372a5f93978ad3e558115ec6ba1bf6d6ce"
+    },
+    {
+      "blob_sha": "9c53ba94a391f95d4970ad21b5aad07da6f5a29e",
+      "bytes": 1836,
+      "path": "pr158-timeseries-no-lua-peer-r1.yml",
+      "provenance": "Exact successful add-file tool text; no prior printed per-file hash",
+      "sha256": "3732d49c64e862279e1f3d54fb1db857c4400f17d4c909ce3d7c3cabff2e30b2"
+    },
+    {
+      "blob_sha": "a7adfba9e994d3c8813594cebe4191ad4cc46a26",
+      "bytes": 15271,
+      "path": "engine-ci-branch-exclusion.yml",
+      "provenance": "Exact e08 workflow and the one successful recorded branch exclusion transformation",
+      "sha256": "dfe1845b4a2f97c49f469d048b58c6f8cde74777cd0b8ca3a69a466e84bae502"
+    },
+    {
+      "blob_sha": "725a55d9357f6362872246420eb622b6b542f539",
+      "bytes": 3040,
+      "path": "historical-final-f-workflow.yml",
+      "provenance": "Exact original successful retrieval and add-file construction",
+      "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    {
+      "blob_sha": "eca91abae1d9606c57a9a174ca1411807a29e337",
+      "bytes": 1861,
+      "path": "historical-final-f-service-Cargo.toml",
+      "provenance": "Exact original successful retrieval and add-file construction",
+      "sha256": "7c97d77ccea1b86550e39e4f8bf02d86f655de8e24a102fc655b14204fd0d7e6"
+    },
+    {
+      "blob_sha": "14fc4623e1876ffec30ac4cca267d49268ddacb2",
+      "bytes": 3219,
+      "path": "historical-f-branch-runs.json",
+      "provenance": "Exact original successful retrieval subset and add-file construction",
+      "sha256": "d632e33c44748c724e96c0709798b80ba8a9226ef97dfb97d17f67dea324b850"
+    },
+    {
+      "blob_sha": "63db8a3097fac33d0e2b05921963a6b2bc28ec49",
+      "bytes": 980,
+      "path": "current-e08-run-status.json",
+      "provenance": "Exact original successful retrieval subset and add-file construction",
+      "sha256": "9e3f5303226ee2513a9f11bd2c10f88b4c6708c6683b2af953e6591998942cf2"
+    },
+    {
+      "blob_sha": "b048369175fd457bb4e7ac5e448b53661934a79d",
+      "bytes": 548,
+      "path": "full-static-feature-plan.json",
+      "provenance": "Exact successful static generator object; runtime still pending",
+      "sha256": "410592a8822547f6065358669e33256338eec49c18683b40997ba1d82fb97fa7"
+    },
+    {
+      "blob_sha": "a4782fea6d097bf4149c654d2e08ff64325277bd",
+      "bytes": 334,
+      "path": "timeseries-static-feature-plan.json",
+      "provenance": "Exact successful static generator object; runtime still pending",
+      "sha256": "baac9a3c3a603ddacde4c9ba285631b666875df3f946e4335edbe2834246470a"
+    },
+    {
+      "blob_sha": "76b928ecbc0cab7f9c3223677c818d83203cda52",
+      "bytes": 3381,
+      "path": "restore-historical-subset.py",
+      "provenance": "New recovery-only transcription of the successful extraction; not part of the original 21-file packet and not executed.",
+      "sha256": "ccfad680a2d5db102b739f086ed86e091cc5c2fa8d553bfa96451fd58d53bbed"
+    },
+    {
+      "blob_sha": "6dd55e76cdfef448261266f21501fe2774a76aae",
+      "bytes": 5857,
+      "path": "successful-preoffline-static-command.py.txt",
+      "provenance": "Exact Python body of successful pre-offline CPU8 static generation tool call; retained as text, not rerun.",
+      "sha256": "06a39a0373206058d985e2a849d233aee223419c15593918a0ecc29801a17ea3"
+    }
+  ],
+  "final_five_helper_and_eighteen_product_pins_sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106",
+  "helper_or_cargo_or_product_executed": false,
+  "interrupted_finalization_command_started": false,
+  "original_final_deployment_generated": false,
+  "original_final_source_receipt_generated": false,
+  "original_historical_archive": {
+    "actual_omnilua_compiled": true,
+    "actual_two_peer_checks": 14,
+    "at_product_source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "bytes": 846754,
+    "git_blob": "9a5ce6fd6a0c278ee45bc8b93d5403e04fc51199",
+    "no_lua_coverage": false,
+    "original_job_state": "failed",
+    "path": "research/pr158-session-f/20261211/capabilities/negative-continuation/original-matrix-48775007041.zip",
+    "sha256": "f078f1b6bdae55306eb1ad6a34cbf619228d6a4704294eca1027a6da30a631d8"
+  },
+  "original_packet": "recovery/timeseries-no-lua-peer-diagnostic-r1",
+  "original_packet_files_preserved_exactly": 15,
+  "original_packet_files_successfully_written_before_offline": 21,
+  "original_source_static_checks": [
+    "All four Python files parsed as AST without importing or executing them",
+    "18 local product bytes matched exact e08 Git objects",
+    "Feature plans recomputed from Cargo manifests and matched both expected arrays",
+    "wire.py byte-identical to e08",
+    "owned.py inverse after only two descriptive string substitutions byte-identical to reviewed prior supervisor",
+    "Engine workflow inverse after one research-branch exclusion byte-identical"
+  ],
+  "original_static_command_exit_code": 0,
+  "original_successful_static_output": "static proofs written; source pins 038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106 files 21\n",
+  "pending_original_files": [
+    {
+      "path": "historical-explicit-results.json",
+      "restore": "Exact ZIP member in immutable e08 research archive"
+    },
+    {
+      "path": "historical-explicit-checks.ndjson",
+      "restore": "Exact ZIP member in immutable e08 research archive"
+    },
+    {
+      "path": "historical-explicit-wire-observations.json",
+      "restore": "Exact ZIP member in immutable e08 research archive"
+    },
+    {
+      "path": "historical-explicit-topology.json",
+      "restore": "Exact ZIP member in immutable e08 research archive"
+    },
+    {
+      "path": "historical-evidence-review.json",
+      "restore": "Deterministic original extraction; new recovery-only script supplied, not executed"
+    },
+    {
+      "path": "author-static-proof.json",
+      "restore": "Original generation succeeded; free_bytes_at_check was not printed and exact original body has not been recovered. Do not invent its old hash or free-byte field."
+    }
+  ],
+  "performance_claim": false,
+  "product_source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "product_tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+  "recovered_pins_match_actual_successful_preoffline_filesystem_hash": true,
+  "remote_authorization_scope": "Parent explicitly authorized GitHub create_blob of source text only; no commit, tree/ref update, CI, product execution, or PR change performed.",
+  "root_owns_review_checkpoint_and_execution": true,
+  "runtime_counterexample_observed": false,
+  "schema": "timeseries-no-lua-peer-offline-source-preservation/v1",
+  "state": "source-only-preserved-as-unreferenced-blobs"
+}

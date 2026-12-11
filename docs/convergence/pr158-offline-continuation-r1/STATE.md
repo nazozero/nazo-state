@@ -1,0 +1,29 @@
+# PR158 continuation after executor failure
+
+Task remains incomplete. The PR is draft/open/unmerged at e08ec3a4984c6d04eddd08bce13f3b87a95b2f20; main is 6b95449d493b72690265a5ec23ec0c7dcad1bf8e. No new production optimization from this recovery root session has been pushed to the PR. This commit preserves research sources; it creates no new PR and does not merge.
+
+## Available execution and evidence
+
+The local executor changed from offline to failed (HTTP 502). The subsequent environment update also cleared the root and agents' transient JavaScript stores. No native process was started by the last failed local call. The fixed Git commits/blobs and GitHub Actions artifacts remain usable. New remote work continues through reviewed research workflows.
+
+The prior complete local checkpoint R4 was independently read back before the failure: XZ 33,459,160 bytes, SHA256 bee5a0aceff0f866cf083faae37afa172217b8bdb846051b43aa8b8610d192ac; 55,632 tar members and 5,098 newly executed windows. Its remote transfer was incomplete: 64 of 128 chunks had been uploaded as unattached blobs, with no complete tree/ref. The later store loss removed the root's full chunk-address/transport map. This commit does NOT contain a restorable R4 archive. Original artifact locators and failures remain the recovery basis; the last complete published checkpoint is R3 at 20e3323a3b526997ed6798a4f05de4b9814e2354. An incomplete transfer must never be reported as a completed durable checkpoint.
+
+## Current isolated candidates
+
+- Zero-generation R4: common 5c45bdab9931321fef099f0af18342bec340ef7e, candidate 54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b. Native 324-cell actual evidence includes substantial plain-SET improvement and an adverse full Search-other HASH50 result; no acceptance. Normal full-service builder 5b4afb358b394deaa8f6109aa6690a7026f46c91, run 48886256527, artifacts 16575741346 and 16576561300. The old 1377-cell R1 source packet was not completely recovered/root-reviewed/deployed; preserved partial runtime and old hash anchors are explicitly partial. A new R2 will bind newly reviewed actual metadata while retaining the workload/validation contract.
+- Admission R3: common d504efec7a429511fa7094a7eac15f0ec21d88a9, candidate dff1b5af5e8619265f215ffd06c7012e63384b06. Measurement helper e6e3781c49d433de8d5238ec592ab940ea445cce, run 48889534556. Ordinary panels completed their workloads but failed metadata validation; Lua Sync failed a different semantic/sample/time/persistence predicate and remains a separate diagnosis. Activation/fairness control-tail validation is still required.
+- Lua LRU key reuse: common 327449d6b4a1966014c897ca0876494b349e7af4, candidate b32d5ce9f945f6544689d9c1a1a4482606b23478. Helper a68eb42eace542200d6de8ce15279efbd013fa1a, run 48889537444. The ordinary metadata failure is retained. Existing normal build/source/body verification does not itself establish performance acceptance.
+- Lua compiled body R2: common 639b16925e0bbbf395a519a79e58d81310f922b8, candidate ebe138e483e6f00db40a590fb00779f72773182e. Applicable Engine correctness jobs passed; normal builder 27e5f37d4d0e51001d1cefe89327ddce89d7a216, run 48889840222 passed both arms. Actual normal artifacts and cold/export/import/fallback/retention/drop costs still need review/measurement. Supplemental 144+54 source was not fully written or frozen; the retained boundary note is a new draft, not recovered Rust.
+- Memory permanent-put route: common 2292ed18925212a7366de46b8b710fc7aa29a756, candidate d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0. Candidate Engine run 48891382052 has all 16 applicable jobs successful, including core Search feature union; optimized/native-service jobs are skipped. This is not performance acceptance. Normal builder 4d5d16a23fc546c7144bd62f7a56810af503cbe4, run 48893958068.
+- Historical CPU profile R4 run 48886582224 failed after 9 fully reported windows; the 10th buildid-list timed out. Missing callchains and lack of timeout CPU/wchan snapshots prevent a global causal conclusion. Partial results and previous R1/R2/R3 failures remain failures.
+
+## Newly published execution
+
+- TimeSeries no-Lua diagnosis: helper 1fe52b830f573fd0d2a5050361a35489f6d4bdff, tree 295cfbff8723a45c3329ce9d7413340f01a8a38b, branch research/pr158-timeseries-no-lua-peer-r1. Runtime source was read and hashed by root, with 18 fixed e08 product identities. First run 48895623634 exited 2 before a complete two-peer conclusion; artifact 16579369862 is 153,735 bytes, SHA256 cb6104db3bc3fa1733a7ff155e8f128b286cfb73c10534d72d424bb4a9b5baaf. Do not infer its cause from a job label.
+- Read-only raw review: helper 905f2153c81cb8805ae58dbcf5e0199d6eb5c3f0, tree 2b11d1235cab5a77c5337922710235d62045f1f1, branch research/pr158-readonly-panel-review-r1. It reuses the exact ordinary validator, adding only the two already-frozen identities to an in-memory plan; original data/failure/threshold/order remain unchanged. It independently recomputes paired and same-ELF A/A metrics and reads the original TimeSeries failure. It launches no product/compiler.
+
+## Preservation scope
+
+The adjacent indexes identify which source files match previously observed SHA256s, which were reconstructed from exact successful generation input, and which are new recovery notes. This snapshot attaches those existing Git blobs so they are reachable. Root read the deployed TimeSeries runtime and ordinary postprocessor; this archival attachment is not an additional execution or blanket correctness review of every stored draft.
+
+Continue with actual full-feature TCP, Native, Commands/request experiments, retain adverse and incomplete results, independently verify effective changes, and update the existing PR only with a fresh expected-head lease. No merge, no new PR, no comment/message publication, and no completion claim until global performance and correctness review is done.

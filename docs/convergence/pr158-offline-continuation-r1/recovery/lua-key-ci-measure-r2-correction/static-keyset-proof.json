@@ -1,0 +1,44 @@
+{
+  "actual_postprocessing_completed": false,
+  "all_other_original_source_pins_rehashed": 59,
+  "artifact_pin_changed_fields": [
+    "source_pins_sha256"
+  ],
+  "exact_keyset_and_hash_values_match": true,
+  "expected_recorded_harness": {
+    "run.py": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd",
+    "service_launch.py": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5",
+    "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+  },
+  "helper_executions": 0,
+  "helper_imports": 0,
+  "lua_map_unchanged": true,
+  "new_ordinary_keys": [
+    "driver.rs",
+    "run.py",
+    "service_launch.py",
+    "summary.py"
+  ],
+  "old_ordinary_keys": [
+    "run.py",
+    "service_launch.py"
+  ],
+  "original_source_receipt": {
+    "bytes": 10762,
+    "sha256": "97ee981291f49fae74d34c5c8714727554c67fa3799b9ca73dbf4a5e876fe6d5"
+  },
+  "product_executions": 0,
+  "runner_ast_literal_harness_keys": [
+    "run.py",
+    "summary.py",
+    "service_launch.py"
+  ],
+  "schema": "pr158-lua-key-measure-identity-r2-static-proof",
+  "source_pin_changed_records": [
+    "measurement-sources.json"
+  ],
+  "verifier_ast_excluded_keys": [
+    "driver.rs"
+  ],
+  "worker_original_ordinary_map_identical": true
+}

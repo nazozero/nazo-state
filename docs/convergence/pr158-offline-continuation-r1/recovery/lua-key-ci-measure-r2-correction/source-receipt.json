@@ -1,0 +1,94 @@
+{
+  "actual_failure_as_reported_by_root": {
+    "all_reported_artifact_ids": [
+      16576211608,
+      16574884940,
+      16575623977,
+      16577070733
+    ],
+    "all_reported_job_ids": [
+      150352166349,
+      150352166351,
+      150352175336,
+      150352175331
+    ],
+    "cause": "Derived ordinary map omitted the original summary.py and driver.rs identities",
+    "failure": "verify_ordinary.py runner identity predicate after completed ordinary count/order checks",
+    "scope": "Root-reported aggregate IDs for both R1 kits. This author has not independently associated each ID to a kit/mode and makes no raw-review claim."
+  },
+  "actual_helper_imports": 0,
+  "actual_measurements": 0,
+  "actual_new_compiles": 0,
+  "actual_raw_postprocessing": 0,
+  "base_runtime_kit": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-key-ci-measure-r1",
+  "base_source_receipt": {
+    "bytes": 10762,
+    "sha256": "97ee981291f49fae74d34c5c8714727554c67fa3799b9ca73dbf4a5e876fe6d5"
+  },
+  "changed_runtime_files": {
+    "artifact-pins.json": {
+      "after": {
+        "bytes": 1176,
+        "sha256": "a3e1bffbb6ac42fcf8b5a8c6d00d384383d4997a0296ef6fa01ed8e7064860f0"
+      },
+      "before": {
+        "bytes": 1176,
+        "sha256": "87aa7cb1f05ce3819c4d554501b1bb04ca21b0cae373504e240f6430b581f0af"
+      }
+    },
+    "measurement-sources.json": {
+      "after": {
+        "bytes": 559,
+        "sha256": "deb6e546b46f64e4ed147b6da9e292c7e0360a14cfd9efadad95efbfc39ad821"
+      },
+      "before": {
+        "bytes": 388,
+        "sha256": "e64c9730542405ba253e19b1922211499663157630858e9b8363553a85edebe3"
+      }
+    },
+    "source-pins.json": {
+      "after": {
+        "bytes": 8135,
+        "sha256": "93063edba15d3d474d67f5f6efc433d1a7836aab4f716a1cc5a81a8289c3ed8e"
+      },
+      "before": {
+        "bytes": 8135,
+        "sha256": "a574e444f836c7770336b484ff3271357ab44cb8930a914a2c9f177c88e5b160"
+      }
+    }
+  },
+  "files": {
+    "README.md": {
+      "bytes": 1766,
+      "sha256": "129144f512829c9d433ebf574d8e4a2e13e98875fb08f84c2f5d8bc5ba56cb09"
+    },
+    "artifact-pins.json": {
+      "bytes": 1176,
+      "sha256": "a3e1bffbb6ac42fcf8b5a8c6d00d384383d4997a0296ef6fa01ed8e7064860f0"
+    },
+    "measurement-sources.json": {
+      "bytes": 559,
+      "sha256": "deb6e546b46f64e4ed147b6da9e292c7e0360a14cfd9efadad95efbfc39ad821"
+    },
+    "publication-files.json": {
+      "bytes": 1023,
+      "sha256": "2dae9b4580c8e88f928a74f0f4942bbb91aaa30193430182c4caf6ee8816e3d9"
+    },
+    "r1-to-r2.patch": {
+      "bytes": 1410,
+      "sha256": "06d5343fa785134b373d162ec278b7d9c7b644e058285bc8862c093cf181dbcb"
+    },
+    "source-pins.json": {
+      "bytes": 8135,
+      "sha256": "93063edba15d3d474d67f5f6efc433d1a7836aab4f716a1cc5a81a8289c3ed8e"
+    },
+    "static-keyset-proof.json": {
+      "bytes": 1255,
+      "sha256": "f9acf6333646500c933407f8bcc6bc74b5d9c25fd3d12ad3f474cf88e8403d73"
+    }
+  },
+  "old_frozen_files_modified": false,
+  "performance_acceptance": false,
+  "schema": "pr158-lua-key-measure-identity-correction-source-r2",
+  "source_only": true
+}

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15269,
+      "sha256": "970caf2775eb1cd9899cd693f799fe226da1f25dccbff6052c8f4bf23cbe3fc2"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -1896,6 +1896,190 @@
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/original-hash-expiry.jsonl": {
       "bytes": 913,
       "sha256": "9b7e94afafcb9b8bb59070514026f5dec2bcc4e4e0a81f9570735e9d791c2910"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/STATE.md": {
+      "bytes": 5875,
+      "sha256": "36475871b42fcd660e7e41b0e07247f0f2ab5bc02d7833baba57af9415072781"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/lua-body-supplement-DRAFT-BOUNDARY.md": {
+      "bytes": 8918,
+      "sha256": "c2580ac9934ca52a0ad0f915f8f745445f5a48d080eeab2c0e9499de8f3b21a4"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/lua-offline-index.json": {
+      "bytes": 8366,
+      "sha256": "0879c9c70af3655a52874d0959aeebcf2f4b73d657291500a14e98ac8e40cc6d"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/README.md": {
+      "bytes": 1770,
+      "sha256": "55e5089121737d5c0d6f6ce3bef1f944d1179650de8f06f62b926bbf3aefd13d"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/artifact-pins.json": {
+      "bytes": 1184,
+      "sha256": "c54ec269a7c193d19cad89f781ef39c8adcb72778675899156cd35c513b2d140"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/measurement-sources.json": {
+      "bytes": 559,
+      "sha256": "a7c70422bfd6bb7910b3cd67a0d86709a0bf1dea3c90af0d1a4612c8c128f331"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/publication-files.json": {
+      "bytes": 1033,
+      "sha256": "5686a492d215eb08580549890fd546af6094acf9694017cbd4867d96f03a2590"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/r1-to-r2.patch": {
+      "bytes": 1412,
+      "sha256": "a47fcc25e581ed7ddc1e08c3b7f4980e2333922067a8e680619ace03ba8ee87c"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/source-pins.json": {
+      "bytes": 8161,
+      "sha256": "b97885de3d855d0c9fec9facafab7c40cf348a92289aacd190f2c1467e730193"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/source-receipt.json": {
+      "bytes": 3099,
+      "sha256": "4103a1e81b6e5d6568cc682e3d93903633ff49c6a9bdf90282fe374024e8a71b"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/admission-ci-measure-r2-correction/static-keyset-proof.json": {
+      "bytes": 1257,
+      "sha256": "eefbda79513420eae99d5b6ee7b8820bfe48390d772b194d14e1ced7ca4e7b88"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/README.md": {
+      "bytes": 1766,
+      "sha256": "129144f512829c9d433ebf574d8e4a2e13e98875fb08f84c2f5d8bc5ba56cb09"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/artifact-pins.json": {
+      "bytes": 1176,
+      "sha256": "a3e1bffbb6ac42fcf8b5a8c6d00d384383d4997a0296ef6fa01ed8e7064860f0"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/measurement-sources.json": {
+      "bytes": 559,
+      "sha256": "deb6e546b46f64e4ed147b6da9e292c7e0360a14cfd9efadad95efbfc39ad821"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/publication-files.json": {
+      "bytes": 1023,
+      "sha256": "2dae9b4580c8e88f928a74f0f4942bbb91aaa30193430182c4caf6ee8816e3d9"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/r1-to-r2.patch": {
+      "bytes": 1410,
+      "sha256": "06d5343fa785134b373d162ec278b7d9c7b644e058285bc8862c093cf181dbcb"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/source-pins.json": {
+      "bytes": 8135,
+      "sha256": "93063edba15d3d474d67f5f6efc433d1a7836aab4f716a1cc5a81a8289c3ed8e"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/source-receipt.json": {
+      "bytes": 3095,
+      "sha256": "486dae5efd516390b653cb41bc43d85b6b33abfc92680053b196761f5221f8a6"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/recovery/lua-key-ci-measure-r2-correction/static-keyset-proof.json": {
+      "bytes": 1255,
+      "sha256": "f9acf6333646500c933407f8bcc6bc74b5d9c25fd3d12ad3f474cf88e8403d73"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-offline-index.json": {
+      "bytes": 9750,
+      "sha256": "a2e9d76314ce8304ea529de3ba6826687a6a8d317906e30d2f3e5f40b7312f32"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/PLAN.md": {
+      "bytes": 10934,
+      "sha256": "6ea370ea0572ec936101ad993f7848372a5f93978ad3e558115ec6ba1bf6d6ce"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/current-e08-run-status.json": {
+      "bytes": 980,
+      "sha256": "9e3f5303226ee2513a9f11bd2c10f88b4c6708c6683b2af953e6591998942cf2"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/engine-ci-branch-exclusion.yml": {
+      "bytes": 15271,
+      "sha256": "dfe1845b4a2f97c49f469d048b58c6f8cde74777cd0b8ca3a69a466e84bae502"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/full-static-feature-plan.json": {
+      "bytes": 548,
+      "sha256": "410592a8822547f6065358669e33256338eec49c18683b40997ba1d82fb97fa7"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/historical-f-branch-runs.json": {
+      "bytes": 3219,
+      "sha256": "d632e33c44748c724e96c0709798b80ba8a9226ef97dfb97d17f67dea324b850"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/historical-final-f-service-Cargo.toml": {
+      "bytes": 1861,
+      "sha256": "7c97d77ccea1b86550e39e4f8bf02d86f655de8e24a102fc655b14204fd0d7e6"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/historical-final-f-workflow.yml": {
+      "bytes": 3040,
+      "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/plan.json": {
+      "bytes": 2297,
+      "sha256": "f19b5ed6c876ce03c62deb3ada0c17cb2cac36c6f4f47575e5f1c7548527a793"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/pr158-timeseries-no-lua-peer-r1.yml": {
+      "bytes": 1836,
+      "sha256": "3732d49c64e862279e1f3d54fb1db857c4400f17d4c909ce3d7c3cabff2e30b2"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/probe.py": {
+      "bytes": 19401,
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/restore-historical-subset.py": {
+      "bytes": 3381,
+      "sha256": "ccfad680a2d5db102b739f086ed86e091cc5c2fa8d553bfa96451fd58d53bbed"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/run.py": {
+      "bytes": 14906,
+      "sha256": "f7d877565ab357c9f740cf89807cd674a93697f9dd6061e956edda804f8a4662"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/source-pins.json": {
+      "bytes": 2685,
+      "sha256": "038e9271608c79c1be1273b1861d55ce314430459246c7a29d27f6be803ae106"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/successful-preoffline-static-command.py.txt": {
+      "bytes": 5857,
+      "sha256": "06a39a0373206058d985e2a849d233aee223419c15593918a0ecc29801a17ea3"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/timeseries-static-feature-plan.json": {
+      "bytes": 334,
+      "sha256": "baac9a3c3a603ddacde4c9ba285631b666875df3f946e4335edbe2834246470a"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/timeseries-source/wire.py": {
+      "bytes": 4088,
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-partial-overlay-index.json": {
+      "bytes": 6694,
+      "sha256": "47296c09cdd529d2b170cd202ec445215bb206f9714f73588f35f761ea024b9d"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-generator.py.txt": {
+      "bytes": 16847,
+      "sha256": "c78751473817b8ce4eb3cfae4eebe52ffbf61ca333922dce19927f39c9f7ae67"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/artifact-pins.json": {
+      "bytes": 1177,
+      "sha256": "64dbfdbb70e5ac54999513f26647ae525c20dad690b1aa00aa0ca3287bd3b88c"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/artifact_import.py": {
+      "bytes": 19962,
+      "sha256": "68e50c4a2d8a485558a4c6230dd38513ae2bbc9119fb391682bf3f5eb093608c"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/ci-measure.py": {
+      "bytes": 18173,
+      "sha256": "ef498ef3e7609a1e1e91a29ca740b19e7d52b54326ba59bd71358c4b16d251db"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/lua/run.py": {
+      "bytes": 26774,
+      "sha256": "7db8a1da6e9195d7743c6188b1b7c3ddaee9a67472006387b4bc0b320430e0f1"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/measurement-sources.json": {
+      "bytes": 559,
+      "sha256": "3eb8e9ff52d674f0cf4bad3d5765de98ff8ceb3c0ff9340812dbe170fdbf00cb"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/pr158-zero-r4-measure-r1.yml": {
+      "bytes": 3026,
+      "sha256": "7b8c12e3a9e45dcd79558c924c6016cbaef31978412d5c28c41007a7243f276b"
+    },
+    "docs/convergence/pr158-offline-continuation-r1/zero-r4-partial-runtime/verify_lua.py": {
+      "bytes": 12523,
+      "sha256": "ec05a733ca0168e1be56322dd974d97d350b397639654e406fe78048be1eba39"
     },
     "docs/convergence/pr158-resume-20261211/README.md": {
       "bytes": 19888,

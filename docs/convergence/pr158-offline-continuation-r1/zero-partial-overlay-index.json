@@ -1,0 +1,134 @@
+{
+  "complete_original_publication_entry_count": 63,
+  "exact_generation_input": {
+    "blob": "cbfb7a7b6c729f07d81827277f1c6327c54b9abb",
+    "bytes": 16847,
+    "path": "recovery/zero-r4-ci-measure-r1-recovery/prepare-from-successful-input.py",
+    "sha256": "c78751473817b8ce4eb3cfae4eebe52ffbf61ca333922dce19927f39c9f7ae67"
+  },
+  "missing_complete_source_identity": "The full original source-pins.json, complete source-receipt.json and 63-entry publication-files.json bodies have not been recovered here. Their original hashes remain validation targets. The generator requires the saved normal-build small evidence and root review; do not replace those with reconstructed assertions.",
+  "no_claim_of_root_source_review": true,
+  "no_commits_or_refs": true,
+  "no_measurement_execution": true,
+  "no_native_exec": true,
+  "no_new_cargo_or_products": true,
+  "ordinary_identity_scope": "Full four-key Worker ordinary identity is retained. Original runner emits run.py/summary.py/service_launch.py and original verifier excludes only driver.rs. Neither runtime verification nor sample validity has been run in this preservation step.",
+  "original_output_anchors": {
+    "blob": "6ca6303ba698a6fd7d22282ed814ee441f51f6af",
+    "outputs": {
+      "artifact-pins.json": {
+        "bytes": 1177,
+        "sha256": "64dbfdbb70e5ac54999513f26647ae525c20dad690b1aa00aa0ca3287bd3b88c"
+      },
+      "artifact_import.py": {
+        "bytes": 19962,
+        "sha256": "68e50c4a2d8a485558a4c6230dd38513ae2bbc9119fb391682bf3f5eb093608c"
+      },
+      "ci-measure.py": {
+        "bytes": 18173,
+        "sha256": "ef498ef3e7609a1e1e91a29ca740b19e7d52b54326ba59bd71358c4b16d251db"
+      },
+      "pr158-zero-r4-measure-r1.yml": {
+        "bytes": 3026,
+        "sha256": "7b8c12e3a9e45dcd79558c924c6016cbaef31978412d5c28c41007a7243f276b"
+      },
+      "source-pins.json": {
+        "bytes": 8018,
+        "sha256": "cb6130e1510cfc982dc26758cd2e2a8f284623f8e3d6316fde2bd9723f71f65a"
+      },
+      "source-receipt.json": {
+        "bytes": 11707,
+        "sha256": "2c7122ab63002bede41375670012e3b5e7fe52924696d0d1c3d90d8f93c2fc11"
+      }
+    },
+    "path": "recovery/zero-r4-ci-measure-r1-recovery/original-successful-output-anchors.json"
+  },
+  "original_output_directory": "recovery/zero-r4-ci-measure-r1",
+  "overlay": {
+    "artifact-pins.json": {
+      "blob": "026c440d731401e798d81c8ed1be59921e125d0d",
+      "bytes": 1177,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/artifact-pins.json",
+      "original_anchor_checked": true,
+      "sha256": "64dbfdbb70e5ac54999513f26647ae525c20dad690b1aa00aa0ca3287bd3b88c",
+      "status": "byte-exact original successful local output SHA256 matched"
+    },
+    "artifact_import.py": {
+      "blob": "e801518aa93daf71350d80994c90dd3fbca9dce0",
+      "bytes": 19962,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/artifact_import.py",
+      "original_anchor_checked": true,
+      "sha256": "68e50c4a2d8a485558a4c6230dd38513ae2bbc9119fb391682bf3f5eb093608c",
+      "status": "byte-exact original successful local output SHA256 matched"
+    },
+    "ci-measure.py": {
+      "blob": "b6fec655b8dd425f2b28d3e16b80a123179f28fa",
+      "bytes": 18173,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/ci-measure.py",
+      "original_anchor_checked": true,
+      "sha256": "ef498ef3e7609a1e1e91a29ca740b19e7d52b54326ba59bd71358c4b16d251db",
+      "status": "byte-exact original successful local output SHA256 matched"
+    },
+    "lua/run.py": {
+      "blob": "6008591be929ece8d01e5d80a9ccb1ae1d5980b9",
+      "bytes": 26774,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/lua/run.py",
+      "original_anchor_checked": false,
+      "sha256": "7db8a1da6e9195d7743c6188b1b7c3ddaee9a67472006387b4bc0b320430e0f1",
+      "status": "deterministically reconstructed from fixed public source and successful generator; old per-file SHA unavailable here"
+    },
+    "measurement-sources.json": {
+      "blob": "b5c3e9fb62decfb9efde928addaf80c6d2537496",
+      "bytes": 559,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/measurement-sources.json",
+      "original_anchor_checked": false,
+      "sha256": "3eb8e9ff52d674f0cf4bad3d5765de98ff8ceb3c0ff9340812dbe170fdbf00cb",
+      "status": "deterministically reconstructed from fixed public source and successful generator; old per-file SHA unavailable here"
+    },
+    "pr158-zero-r4-measure-r1.yml": {
+      "blob": "53d957dbc2ccf83d6dce54e816b37b2470e4de48",
+      "bytes": 3026,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/pr158-zero-r4-measure-r1.yml",
+      "original_anchor_checked": true,
+      "sha256": "7b8c12e3a9e45dcd79558c924c6016cbaef31978412d5c28c41007a7243f276b",
+      "status": "byte-exact original successful local output SHA256 matched"
+    },
+    "verify_lua.py": {
+      "blob": "6a8f7041fddf6997d1246898592b5d5337acac6a",
+      "bytes": 12523,
+      "logical_destination": "tools/research/pr158_zero_r4_ci_measure_r1/verify_lua.py",
+      "original_anchor_checked": false,
+      "sha256": "ec05a733ca0168e1be56322dd974d97d350b397639654e406fe78048be1eba39",
+      "status": "deterministically reconstructed from fixed public source and successful generator; old per-file SHA unavailable here"
+    }
+  },
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-zero-r4-partial-source-overlay-preservation-r1",
+  "separately_preserved_r2_corrections_index": {
+    "blob": "cc1cc5eddd51779efa68ab9e5dc961317ccc6a47",
+    "sha256": "0879c9c70af3655a52874d0959aeebcf2f4b73d657291500a14e98ac8e40cc6d"
+  },
+  "source_inputs": [
+    {
+      "commit": "6ae8cb892183c7caa97c1909ab978b647961c16c",
+      "directory": "tools/research/pr158_worker_ci_measure_r1",
+      "role": "original measurement runtime, immutable copy/replacement base"
+    },
+    {
+      "commit": "e6e3781c49d433de8d5238ec592ab940ea445cce",
+      "directory": "tools/research/pr158_admission_ci_measure_r1",
+      "role": "workflow and PLAN base only; original R1 failed measurements are not relabelled"
+    },
+    {
+      "commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "directory": "tools/research/pr158_zero_generation_r4_service_build_r1",
+      "role": "exact original normal build helper and its 14 source files"
+    }
+  ],
+  "status": "partial recovery only; not the original complete source receipt or publication manifest; not reviewed or executed",
+  "workflow_second_destination": {
+    "blob": "53d957dbc2ccf83d6dce54e816b37b2470e4de48",
+    "destination": ".github/workflows/pr158-zero-r4-measure-r1.yml",
+    "source": "pr158-zero-r4-measure-r1.yml"
+  }
+}

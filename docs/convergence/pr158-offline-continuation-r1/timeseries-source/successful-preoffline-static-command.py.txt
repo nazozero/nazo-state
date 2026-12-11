@@ -1,0 +1,45 @@
+from pathlib import Path
+import ast,hashlib,json,subprocess,tomllib,shutil
+p=Path('recovery/timeseries-no-lua-peer-diagnostic-r1');s=Path('worktrees/current-e08');source='e08ec3a4984c6d04eddd08bce13f3b87a95b2f20'
+def h(b):return hashlib.sha256(b).hexdigest()
+def save(name,obj):(p/name).write_text(json.dumps(obj,indent=2,sort_keys=True)+'\n')
+assert subprocess.check_output(['git','-C',str(s),'rev-parse','HEAD'],text=True).strip()==source
+for q in p.glob('*.py'):ast.parse(q.read_text())
+old=Path('recovery/historical-cpu-profile-ci-r4/owned.py').read_text();new=(p/'owned.py').read_text()
+projected=new.replace('Supervise one Cargo or probe group; the probe starts no nested session.','The versioned runner/launcher and exact R3 drivers do not start nested sessions.').replace('Only this owned process group. The diagnostic probe and its native services ','Only this runner process group. The pinned runner and explicit-budget server helper ')
+assert projected==old
+assert (p/'wire.py').read_bytes()==(s/'tools/redis_compat/wire.py').read_bytes()
+module=ast.parse((p/'run.py').read_text());features=ast.literal_eval(next(n.value for n in module.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FEATURES' for t in n.targets)))
+server=tomllib.loads((s/'crates/nazo-state-server/Cargo.toml').read_text());core=tomllib.loads((s/'Cargo.toml').read_text())
+for kind,roots in [('full',['default']),('timeseries',['timeseries'])]:
+ seen=set();native=set(server['dependencies']['nazo-state']['features'])
+ def expand(name):
+  if name in seen:return
+  seen.add(name)
+  for dep in server['features'][name]:
+   if dep.startswith('nazo-state/'):native.add(dep.split('/')[1])
+   elif dep in server['features']:expand(dep)
+ for name in roots:expand(name)
+ core_seen=set()
+ def core_expand(name):
+  if name in core_seen:return
+  core_seen.add(name)
+  for dep in core['features'][name]:
+   if dep in core['features']:core_expand(dep)
+ for name in native:core_expand(name)
+ assert sorted(seen)==features[kind]['service'],(kind,seen)
+ assert sorted(core_seen)==features[kind]['core'],(kind,core_seen)
+ save(kind+'-static-feature-plan.json',dict(source=source,requested_roots=roots,expected_service=sorted(seen),expected_core=sorted(core_seen),scope='Source graph only. Actual fresh normal Cargo artifacts remain required.'))
+critical=['Cargo.toml','Cargo.lock','crates/nazo-state-server/Cargo.toml','crates/nazo-state-server/src/timeseries_cluster.rs','crates/nazo-state-server/src/timeseries_cluster/query.lua','crates/nazo-state-server/src/commands/timeseries/query.rs','crates/nazo-state-server/src/commands/timeseries.rs','crates/nazo-state-server/src/transaction.rs','crates/nazo-state-server/src/resp.rs','crates/nazo-state-server/src/acl.rs','crates/nazo-state-server/src/session.rs','crates/nazo-state-server/src/database.rs','src/native/timeseries/rules.rs','src/byte_memory/scan.rs','tools/redis_compat/wire.py','tools/research/pr158_session_f_capabilities/capability_probe.py','tools/research/pr158_session_f_capabilities/matrix.json','.github/workflows/ci.yml']
+prod={}
+for name in critical:
+ b=(s/name).read_bytes();assert b==subprocess.check_output(['git','-C','repo','show',source+':'+name]);prod[name]=h(b)
+plan=dict(schema='timeseries-no-lua-peer-diagnostic-plan/v1',status='source-only-not-executed',source=source,tree='882c9214b327023a414b7ddd898910a3977a2c79',builds=features,normal_build=True,profile=dict(opt_level=0,debug=0,codegen_units=256,lto='off',debug_assertions=True,overflow_checks=True),diagnostic_queries_per_coordinator=7,coordinators_per_configuration=2,configurations=2,total_remote_contract_observations=28,main_contract_database=0,selected_database_characterization=7,protocol='RESP2 exact original tags and scalar text; only outer shard completion order normalized',auth=dict(transport='requirepass on both real peers',caller='viewer allowed only first ordinary key',snapshot='existing MULTI ACL GETUSER EVAL_RO EXEC remains product source; finite probe does not prove arbitrary concurrent snapshot races'),timeouts_seconds=dict(startup=15,connection=8,normal_build=1800,two_peer_probe=240,service_TERM=3,service_KILL=3),outcome_codes={'0':'hypothesis refuted and all finite product contracts passed','1':'specific counterexample or independent characterized contract failure','2':'unexpected/incomplete result; review required'},performance_claim=False,product_changed=False,new_endpoint=False,root_owns_execution=True)
+save('plan.json',plan)
+helpers={name:h((p/name).read_bytes()) for name in ['run.py','probe.py','owned.py','wire.py','plan.json']}
+save('source-pins.json',dict(schema='timeseries-no-lua-peer-source-pins/v1',source=source,tree=plan['tree'],helper_files=helpers,product_files=prod))
+ci=(s/'.github/workflows/ci.yml').read_text();assert ci.count('  push:\n')==1
+ci=ci.replace('  push:\n','  push:\n    branches-ignore: [research/pr158-timeseries-no-lua-peer-r1]\n',1)
+(p/'engine-ci-branch-exclusion.yml').write_text(ci)
+save('author-static-proof.json',dict(schema='timeseries-no-lua-peer-author-static-proof/v1',python_sources_ast_parse=True,helper_imported=False,helper_executed=False,cargo_or_product_executed=False,product_files_git_byte_checked=len(prod),expected_feature_graph_matches_source=True,wire_codec_exact_e08=True,owned_supervisor_code_exact_after_two_descriptive_string_inversions=True,owned_reference='recovery/historical-cpu-profile-ci-r4/owned.py',owned_reference_sha256=h(old.encode()),engine_workflow_inverse_exact=ci.replace('  push:\n    branches-ignore: [research/pr158-timeseries-no-lua-peer-r1]\n','  push:\n',1)==(s/'.github/workflows/ci.yml').read_text(),source_only=True,free_bytes_at_check=shutil.disk_usage('.').free,reserve_bytes=160*1024*1024))
+print('static proofs written; source pins',h((p/'source-pins.json').read_bytes()),'files',len(list(p.iterdir())))
