@@ -1,0 +1,96 @@
+{
+  "blocking_findings": [],
+  "candidate_accepted": false,
+  "closed_findings": [
+    {
+      "id": "identity-before-text-read-interface",
+      "resolution": "body() streams and retains bounded text/JSON/log/histogram bytes in the same first decode, so metrics can record body identity then parse those exact cached bytes. Binary bodies remain hash-only unless explicitly read first for semantics."
+    },
+    {
+      "id": "failed-member-must-not-stream-twice",
+      "resolution": "_consume records attempted before opening the original member. A failed IO/CRC/length/hash/magic attempt is recorded with delivered-prefix byte count/hash and complete=false. Later reads cannot reopen it; verify_remaining skips recorded failures, verifies all other members once, then rejects complete acceptance."
+    },
+    {
+      "id": "large-text-body-must-remain-hashable",
+      "resolution": "body retains text only when declared size fits MAX_READ. Larger raw logs are streamed to an identity proof without caching. A semantic-size refusal before opening does not consume an attempt, so hash-only inventory remains possible; a later semantic read after hash-only proof cannot decode twice."
+    }
+  ],
+  "freeze": {
+    "bytes": 3423,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-freeze-v3.json",
+    "sha256": "cb06aba30790d68bff70fe86bffc5626a4487f5db765743ead9b696692c8ed25"
+  },
+  "full_hot_audit_approved": false,
+  "future_hot_windows_read": false,
+  "limits": [
+    "No actual original audit was executed by this review; no actual ZIP or retained original text cache was opened.",
+    "Original cache CRC/container proof is inherited from its pinned previously recorded receipt. This is not an independent second CRC pass.",
+    "Native source cache reuse relies on the explicit externally pinned cache receipt/hash selected by the audited invocation; newly needed Git blobs use the bounded native stream helper.",
+    "Prefix scope is only the first exact13-member source-fetch failure. The second helper-materialization failure and future full Hot24 source/ELF/functional/WAL/metrics results require their separate outer scopes.",
+    "Evidence body/semantic API is compatible with metrics045b; this review does not approve any future outer auditor, metric result, product performance or candidate adoption."
+  ],
+  "models_rerun": false,
+  "native_git_helper": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+    "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+  },
+  "prior_pending_review": {
+    "bytes": 1496,
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-prefix-pending.json",
+    "sha256": "4fa8ca1d8059a7608667fc6440742faad4ef261d696572bb58842fabb4252367"
+  },
+  "product_execution": false,
+  "reader_sources": {
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_prefix_verify_v1.py": {
+      "bytes": 13483,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_prefix_verify_v1.py",
+      "sha256": "5f4e352f97fd8c4565f3dd42f572f2a71661d303a0275ea138abdc97f167327d"
+    }
+  },
+  "ready_for_evidence_component_integration": true,
+  "ready_for_original_failed_prefix_audit": true,
+  "review_method": "Read-only source review of complete initial Evidence/prefix bodies, exact v2/v3 deltas, both synthetic source sets and already persisted receipts. Local tools constrained to CPUs6-8 with bytecode disabled. No reader/model/product execution and no real artifact/cache body read.",
+  "reviewed_at_utc": "2026-12-11T19:18:51.609283+00:00",
+  "reviewer": "/root/hll_topk_checkpoint",
+  "schema": "session-g.ts-hot.independent-prefix-reader-review.v3",
+  "source_cache_provenance_reference": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "sha256": "64a8e84179262793926e19009d02665e22ed21430062d2079311d9fd1ebdf0e0"
+  },
+  "synthetic_evidence_read_not_rerun": {
+    "focused27_assertions_10_rejections": {
+      "bytes": 815,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/evidence-focused-models-first.json",
+      "sha256": "dbf73ebf024f1f99eb72ac63bc9a23858ea42880e54ee3701860ac73e312bea9"
+    },
+    "focused_source": {
+      "bytes": 4071,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_failure_models_v1.py",
+      "sha256": "3ab08bf7e3c72d094c78023e6e6efb5c73737882446a6ca5f876267265d89275"
+    },
+    "note": "Focused source explicitly counts openings for failed hash/IO retries, continuing other originals once, small text cache and large log hash-only paths. Existing successful receipts are hash-bound; no models were rerun by this reviewer.",
+    "prior200_assertions_38_rejections": {
+      "bytes": 2372,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-self-check-interface-pass.json",
+      "sha256": "2e0697019e8075d9db7baa241a500f8026247fc0b35326efee3db08f1129d599"
+    }
+  },
+  "verified_boundaries": [
+    "Canonical relative member names, duplicate names/JSON keys, symlink/device/encrypted ZIP entries and nonfinite JSON are rejected; the prior dot-name negative case and prior sources remain preserved.",
+    "CachedStreamEvidence binds a frozen prior stream-proof SHA and exact cached member set, then independently rehashes retained bytes. Its flags explicitly inherit compressed archive identity and ZIP CRC; it does not reopen the original ZIP.",
+    "Fresh ZipEvidence hashes the compressed input against supplied expected identity, then each member has at most one semantic/hash stream attempt. Binary callers must request semantics before hash-only verification and retain any needed reused bytes themselves.",
+    "inventory binds its original path set to every member except inventory.json itself; every declared row size/hash must match original member proof. Failed members prevent complete verification.",
+    "prefix_shape fixes exactly13 members and the union of all command/completion paths to the one unavailable-713 native fetch. Extra builds, ELF bodies, measurements or other starts/completions cannot enter this failed-input scope.",
+    "Original result must remain failed_prefix_preserved, complete=false, adopt=false, stages=[], skipped=[], with all51 downstream stages explicitly uncompleted and no timing_started_at.",
+    "Command/termination identity, PID, monotonic and aware-time containment, exact180s declared timeout, actual exit128 without timeout, exact stderr/stdout and matching traceback/result error are checked.",
+    "API/download/stream proof hashes bind run48851457700, job150217718822, artifact16559725229, original62842f79 HEAD and original archive identity. The reader uses these original frozen inputs, not later corrected runs.",
+    "Frozen native Objects helper verifies actual628 Git tree/file/blob/digest closure, original clean source receipt, ignored_files=[], source/fetch cwd and direct prepared5950 parent. It records that manifest and source preflight were not executed by the failed study.",
+    "Original normalized db5 contract and authorization must equal exact628 Git blobs. Measurement29da, product7b/0a, original12 runtime hashes, two distinct author receipts and the original four unreachable helper refs remain bound.",
+    "Success here means the original failed prefix was audited. complete_hot_facet=false, observed build/ELF/AA/AB counts0, metric acceptance unknown and adopt=false remain explicit. No later failure or successful run is accepted by this prefix reader."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "cause": "PurePosixPath dot has empty parts; canonical name check did not reject empty path parts",
+  "failed_case": "unsafe member '.'",
+  "initial_exit_code": 1,
+  "recorded_at_utc": "2026-12-11T19:01:59.673968+00:00",
+  "scope": "pure synthetic test only; no real original artifact or product execution",
+  "sources": {
+    "hot_evidence_v1.py": {
+      "bytes": 8761,
+      "sha256": "c9a8ce457294c1741a454ee01079ec790b3b89b177ccf0f55ea93971da23ad51"
+    },
+    "hot_prefix_self_check_v1.py": {
+      "bytes": 9293,
+      "sha256": "044456200d06162724dee3f46d34eb10ebb9f8121387a5d54108e1b5171dbc87"
+    },
+    "hot_prefix_verify_v1.py": {
+      "bytes": 13483,
+      "sha256": "5f4e352f97fd8c4565f3dd42f572f2a71661d303a0275ea138abdc97f167327d"
+    }
+  },
+  "test_output_path_written": false
+}

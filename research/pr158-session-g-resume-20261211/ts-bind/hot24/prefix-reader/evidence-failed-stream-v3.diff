@@ -1,0 +1,85 @@
+--- Evidence88c76001
++++ Evidence-v3
+@@ -77,6 +77,8 @@
+         self.proofs = {}
+         self._cache = {}
+         self._json = {}
++        self.attempted = set()
++        self.member_failures = {}
+         self.checks = 0
+ 
+     def check(self, value, label):
+@@ -92,6 +94,7 @@
+     def _consume(self, name, retain):
+         relative(name)
+         self.check(name in self.names, "original member exists: " + name)
++        self.check(name not in self.attempted, "no repeated member stream, including a failed first attempt: " + name)
+         self.check(name not in self.proofs, "no repeated member stream: " + name)
+         expected = self._expected(name)
+         self.check(integer(expected["bytes"]), "member byte length")
+@@ -99,20 +102,26 @@
+             self.check(expected["bytes"] <= self.MAX_READ,
+                        "bounded semantic read; large bodies use streaming proof: " + name)
+         h, size, magic, chunks = hashlib.sha256(), 0, b"", []
+-        with self._stream(name) as stream:
+-            while block := stream.read(1024 * 1024):
+-                h.update(block)
+-                size += len(block)
+-                if len(magic) < 4:
+-                    magic = (magic + block)[:4]
+-                if retain:
+-                    chunks.append(block)
+-        proof = dict(bytes=size, sha256=h.hexdigest(), first4_hex=magic.hex())
+-        self.check(size == expected["bytes"], "complete member length: " + name)
+-        if "sha256" in expected:
+-            self.check(proof["sha256"] == expected["sha256"], "exact cached member digest: " + name)
+-        if "first4_hex" in expected:
+-            self.check(proof["first4_hex"] == expected["first4_hex"], "member magic: " + name)
++        self.attempted.add(name)
++        try:
++            with self._stream(name) as stream:
++                while block := stream.read(1024 * 1024):
++                    h.update(block)
++                    size += len(block)
++                    if len(magic) < 4:
++                        magic = (magic + block)[:4]
++                    if retain:
++                        chunks.append(block)
++            proof = dict(bytes=size, sha256=h.hexdigest(), first4_hex=magic.hex())
++            self.check(size == expected["bytes"], "complete member length: " + name)
++            if "sha256" in expected:
++                self.check(proof["sha256"] == expected["sha256"], "exact cached member digest: " + name)
++            if "first4_hex" in expected:
++                self.check(proof["first4_hex"] == expected["first4_hex"], "member magic: " + name)
++        except Exception as error:
++            self.member_failures[name] = dict(error=repr(error), streamed_prefix_bytes=size,
++                                               streamed_prefix_sha256=h.hexdigest(), complete=False)
++            raise ValueError("original member stream failed once: " + name + ": " + repr(error)) from error
+         self.proofs[name] = proof
+         if retain:
+             value = b"".join(chunks)
+@@ -136,12 +145,22 @@
+             # The independent metrics consumer records body identity before
+             # reading its JSON. Retain text in that *same* stream; large ELF and
+             # response binaries still remain hash-only unless read semantically.
+-            self._consume(name, name.endswith(self.TEXT_SUFFIXES))
++            self._consume(name, name.endswith(self.TEXT_SUFFIXES)
++                          and self._expected(name)["bytes"] <= self.MAX_READ)
+         return dict(self.proofs[name])
+ 
+     def verify_remaining(self):
+         for name in self.names:
+-            self.body(name)
++            if name in self.member_failures:
++                continue
++            try:
++                self.body(name)
++            except ValueError:
++                # Preserve every independent original first attempt. Do not
++                # abandon or retry the rest merely because one member failed.
++                if name not in self.member_failures:
++                    raise
++        self.check(not self.member_failures, "original member failures retained; no retry or complete acceptance")
+         self.check(set(self.proofs) == set(self.names), "every original member verified")
+ 
+     def inventory(self):

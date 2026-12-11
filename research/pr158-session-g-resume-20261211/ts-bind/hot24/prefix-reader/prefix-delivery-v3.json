@@ -1,0 +1,72 @@
+{
+  "at_utc": "2026-12-11T19:20:10.603544+00:00",
+  "external_source_cache": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "sha256": "64a8e84179262793926e19009d02665e22ed21430062d2079311d9fd1ebdf0e0"
+  },
+  "files": [
+    {
+      "bytes": 10375,
+      "name": "hot_evidence_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    {
+      "bytes": 13483,
+      "name": "hot_prefix_verify_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_prefix_verify_v1.py",
+      "sha256": "5f4e352f97fd8c4565f3dd42f572f2a71661d303a0275ea138abdc97f167327d"
+    },
+    {
+      "bytes": 3423,
+      "name": "prefix-freeze-v3.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-freeze-v3.json",
+      "sha256": "cb06aba30790d68bff70fe86bffc5626a4487f5db765743ead9b696692c8ed25"
+    },
+    {
+      "bytes": 4071,
+      "name": "hot_evidence_failure_models_v1.py",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_failure_models_v1.py",
+      "sha256": "3ab08bf7e3c72d094c78023e6e6efb5c73737882446a6ca5f876267265d89275"
+    },
+    {
+      "bytes": 815,
+      "name": "evidence-focused-models-first.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/evidence-focused-models-first.json",
+      "sha256": "dbf73ebf024f1f99eb72ac63bc9a23858ea42880e54ee3701860ac73e312bea9"
+    },
+    {
+      "bytes": 4255,
+      "name": "evidence-failed-stream-v3.diff",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/evidence-failed-stream-v3.diff",
+      "sha256": "30380753d81c49a00eefd1268d17d22d6fcf697d9aabedd7d9dd29f9bd1dce1a"
+    },
+    {
+      "bytes": 2372,
+      "name": "prefix-self-check-interface-pass.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-self-check-interface-pass.json",
+      "sha256": "2e0697019e8075d9db7baa241a500f8026247fc0b35326efee3db08f1129d599"
+    },
+    {
+      "bytes": 801,
+      "name": "prefix-self-check-initial-error.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-self-check-initial-error.json",
+      "sha256": "e2c18e1130069a044283d97a7551e82fc07515dd3239f65fa3dca6f5ebf73dc7"
+    },
+    {
+      "bytes": 7924,
+      "name": "static-review-hll-prefix-v3.json",
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/static-review-hll-prefix-v3.json",
+      "sha256": "e2452966386860d2d9630c7bc530b134b2a9e002221829c85cbc3b295b09b315"
+    }
+  ],
+  "no_original_reader_audit_yet": true,
+  "original_archive_not_reopened": true,
+  "reuse_dependency": {
+    "name": "outer-native-objects.py",
+    "published_results_commit": "fa9d306cf567d8a1f3760d714e2657986e4d7b78",
+    "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+  },
+  "scope": "exact original628 input-only failed prefix reader; source/ELF/performance not accepted; future hot full reader remains separate unfinished work",
+  "source_cache_not_archived_again": true
+}

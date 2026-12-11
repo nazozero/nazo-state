@@ -1,0 +1,29 @@
+{
+  "all_passed": true,
+  "model_source": {
+    "bytes": 4071,
+    "sha256": "3ab08bf7e3c72d094c78023e6e6efb5c73737882446a6ca5f876267265d89275"
+  },
+  "negatives": [
+    "hash first failure",
+    "hash semantic retry",
+    "hash body retry",
+    "hash failed final inventory",
+    "io first failure",
+    "io semantic retry",
+    "io body retry",
+    "io failed final inventory",
+    "large semantic read remains unknown",
+    "bound refused before opening"
+  ],
+  "no_original_artifact_read": true,
+  "no_product_execution": true,
+  "prior_200_models_not_repeated": true,
+  "rejected_cases": 10,
+  "runtime_source": {
+    "bytes": 10375,
+    "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+  },
+  "schema": "session-g.ts-hot.evidence-focused-models.v1",
+  "synthetic_assertions": 27
+}

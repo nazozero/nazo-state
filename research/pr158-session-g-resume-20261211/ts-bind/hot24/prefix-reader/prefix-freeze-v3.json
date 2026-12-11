@@ -1,0 +1,64 @@
+{
+  "actual_failure_metadata_previously_inspected": true,
+  "at_utc": "2026-12-11T19:17:05.831838+00:00",
+  "changes": [
+    "Record attempted member before opening; failed streams are permanently remembered and never retried",
+    "verify_remaining retains failures and consumes every other member once before refusing complete verification",
+    "Only bounded small text is cached by body(); arbitrarily large raw logs remain stream-hashable",
+    "Focused27 assertions/10rejections on changed paths; prior200/38model receipt remains separately bound and was not rerun"
+  ],
+  "files": {
+    "evidence-failed-stream-v3.diff": {
+      "bytes": 4255,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/evidence-failed-stream-v3.diff",
+      "sha256": "30380753d81c49a00eefd1268d17d22d6fcf697d9aabedd7d9dd29f9bd1dce1a"
+    },
+    "evidence-focused-models-first.json": {
+      "bytes": 815,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/evidence-focused-models-first.json",
+      "sha256": "dbf73ebf024f1f99eb72ac63bc9a23858ea42880e54ee3701860ac73e312bea9"
+    },
+    "hot_evidence_failure_models_v1.py": {
+      "bytes": 4071,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_failure_models_v1.py",
+      "sha256": "3ab08bf7e3c72d094c78023e6e6efb5c73737882446a6ca5f876267265d89275"
+    },
+    "hot_evidence_v1.py": {
+      "bytes": 10375,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_evidence_v1.py",
+      "sha256": "cca917cfcce749f9fe94f625c680d0ed5b42f2f9440c560243920042a63a1c14"
+    },
+    "hot_prefix_verify_v1.py": {
+      "bytes": 13483,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/hot_prefix_verify_v1.py",
+      "sha256": "5f4e352f97fd8c4565f3dd42f572f2a71661d303a0275ea138abdc97f167327d"
+    },
+    "prefix-self-check-interface-pass.json": {
+      "bytes": 2372,
+      "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-hot-reader-preparation/prefix-self-check-interface-pass.json",
+      "sha256": "2e0697019e8075d9db7baa241a500f8026247fc0b35326efee3db08f1129d599"
+    }
+  },
+  "focused_rejected_cases": 10,
+  "focused_synthetic_assertions": 27,
+  "future_hot_windows_read": false,
+  "helper": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-objects.py",
+    "sha256": "3a818cdfabb3a9f20a8cc104f6406e03434b1079997a5666535cddefbd6ea69d"
+  },
+  "initial_synthetic_failure": "dot member normalized to empty parts; preserved and corrected before any actual audit",
+  "product_execution": false,
+  "required_negative_cases": 38,
+  "schema": "session-g.ts-hot.prefix-reader.freeze.v3",
+  "scope": "original input-only failure 48851457700 from already streamed root text cache; no original ZIP reopen and no metrics acceptance",
+  "source_cache": {
+    "path": "/workspace/scratch/024e410a9d99/g-results/ts-bind-first-use/outer-native-source-digests-first.json",
+    "sha256": "64a8e84179262793926e19009d02665e22ed21430062d2079311d9fd1ebdf0e0"
+  },
+  "status": "author static review and pure synthetic complete; independent second review pending; no actual reader audit yet",
+  "supersedes": {
+    "path": "prefix-freeze-v2.json",
+    "sha256": "631fd1b6cf3ab2af33fc354157f3f29ead628555e0875fd84859da3e621d9fc1"
+  },
+  "synthetic_assertions": 200
+}

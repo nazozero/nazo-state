@@ -1,0 +1,63 @@
+{
+  "all_passed": true,
+  "assertions": 200,
+  "negatives": [
+    "result.json:complete",
+    "result.json:adopt",
+    "result.json:study_sha",
+    "result.json:stages",
+    "result.json:uncompleted",
+    "result.json:skipped",
+    "result.json:timing_started_at",
+    "result.json:status",
+    "result.json:measurement_sha256",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json:exit_code",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json:timed_out",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json:pid",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json:ended_ns",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/command.json:own_process_group",
+    "fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/command.json:affinity_cpus",
+    "missing original member fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/command.json",
+    "missing original member fetch/713a2bccf162bc90810b81d910f7ec45e80174b0/completion.json",
+    "missing original member study-source.json",
+    "post-input evidence cannot use failed-only scope",
+    "wrong original diagnostic",
+    "strict JSON {\"x\":1,\"x\":2}",
+    "strict JSON {\"x\":NaN}",
+    "strict JSON {\"x\":Infinity}",
+    "strict JSON {\"x\":-Infinity}",
+    "unsafe member '/root'",
+    "unsafe member '../x'",
+    "unsafe member 'x/../y'",
+    "unsafe member 'x//y'",
+    "unsafe member 'x/./y'",
+    "unsafe member 'x\\\\y'",
+    "unsafe member ''",
+    "unsafe member '.'",
+    "no second binary decode",
+    "undeclared cached member",
+    "corrupt cached original",
+    "duplicate stream member",
+    "ELF body never read into memory twice",
+    "CRC corruption rejected at EOF"
+  ],
+  "product_execution": false,
+  "real_artifacts_opened": false,
+  "rejected_negative_cases": 38,
+  "runtime_sources": {
+    "hot_evidence_v1.py": {
+      "bytes": 9205,
+      "sha256": "88c7600100a6c177a5c12be0509fb4f003b6074976f44e58dd7691b6f7aa160c"
+    },
+    "hot_prefix_self_check_v1.py": {
+      "bytes": 9543,
+      "sha256": "f58d1ff5faf9758e00336c8e5e62d625ddd597127ffeef2aab399f4d0bde9832"
+    },
+    "hot_prefix_verify_v1.py": {
+      "bytes": 13483,
+      "sha256": "5f4e352f97fd8c4565f3dd42f572f2a71661d303a0275ea138abdc97f167327d"
+    }
+  },
+  "schema": "session-g.ts-hot.prefix-reader.synthetic.v1",
+  "source_integrity_actual_audit_not_run": true
+}
