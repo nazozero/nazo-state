@@ -377,9 +377,13 @@ fn verbatim(name: &[u8]) -> bool {
         b"FLUSHDB",
         b"FLUSHALL",
         b"SWAPDB",
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.CREATE",
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.ADD",
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.RESET",
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.MERGE",
     ];
     NAMES.iter().any(|known| name.eq_ignore_ascii_case(known))

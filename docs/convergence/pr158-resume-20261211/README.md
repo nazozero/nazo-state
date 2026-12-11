@@ -101,3 +101,25 @@ Write/Sync × RESP2/3 的 **4 组跨构建恢复完成，保留 842 次原始协
 集成到 `64e0a986` 的源码 `33e7a55` 已通过完整 workspace/all-targets/all-features Clippy `-D warnings`，同时关闭 Sentinel/Vector/TimeSeries 的实际 TCP **8/8**、EmbeddedCommands **2/2** 通过。随后继承 `76ecbc09` 的 CI 调整：优化测试在 PR 上执行一次，O3/LTO-off/debug=0；默认 ThinLTO 发布构建与故障门不变。此接续只改变 CI 和上述 Python 比较，`src`、`crates`、Rust `tests`、Cargo 两文件与已测集成树完全一致，未重复运行同一测试。
 
 完整命令、实际 features、构建 profile、源树和 ELF 身份、原始测试输出与两个失败过程见 `timeseries-capability.json`。三个 JSON 报告仅压缩空白，所有值完整保留并记录原/现 SHA：`timeseries-roundtrip-initial.json`、`timeseries-rdb-control.json`、`timeseries-roundtrip-complete.json`。独立原生分片查询/Lua 生命周期重构未包含在本项改动中；其他能力、当前提交的 CI 和全局性能复核继续进行。
+
+## Probabilistic 独立能力边界
+
+core/server 的 `probabilistic` feature 默认开启，拥有 Bloom/Cuckoo、Count-Min Sketch、Top-K 和 t-digest 的算法、API、服务命令、目录及 RDB codec。通用 `snapshot_read` 移到中立模块，开启时完整保留原 t-digest 表示规范化路径；关闭时仍可借读不透明原生值，由具体序列化器决定能否输出 RDB。HyperLogLog、排序集合合并、Search 数值字段及其他已启用能力保留自己的实现，不依赖这个开关。
+
+| 独立构建 | TCP 能力测试 | EmbeddedCommands 能力测试 |
+|---|---:|---:|
+| 父版，默认功能 | 2 | 1 |
+| 候选，默认功能 | 2 | 1 |
+| 候选，关闭 Probabilistic、保留 Sentinel/Vector/TimeSeries | 3 | 1 |
+
+上述 **10 项实际测试配置全部通过**。覆盖目录/文档、不可公开调用的内部命令、五族直接/事务/Lua 入口、HyperLogLog、排序合并和 Search 数值正向控制。EmbeddedCommands 同时走 Memory/Write/Sync、RESP2/3、参数与借用帧入口。
+
+Write/Sync × RESP2/3 的 **4 组 full→reduced→full 恢复通过，938 次原始协议观察完整保留**。五类 sketch 的原生字节、绝对 TTL 与 no-evict true/false 在关闭构建重开、COPY/RENAME/checkpoint 和完整构建再开后精确相同。完整 RDB 导入作为正向控制；缺少 codec 的 RDB 启动、DUMP、逐类 RESTORE、SAVE、PSYNC/SYNC 明确失败，失败时旧目的值/期限和旧快照保留，复制请求未注册副本，连接仍能 PING。最终恢复算法后继续写入并读取，检查持续使用保留下来的状态。Native 探针在两种服务关闭后均使用共同格式的 WriteStore 重开；这不是另一次 Sync 故障注入或断电保证实验。
+
+独立复核逐项验证了原日志、实际 features/profile、冻结 ELF 与无损归档、全部 938 次 wire 回复。生成 metadata/catalog/docs 的默认父版和候选逐字节相同，flat catalog/docs 仅删除 `bf` 模块的 52 条命令，693→641；实际 RESP2/3 顶层 COMMAND/DOCS 行数 461→409，其余整行回复保持一致。关闭后 Native Probabilistic、服务 Probabilistic 和五种 RDB codec 的定义符号全部为零，HLL/Search/TimeSeries/Vector 的正向符号仍在。目录行数包含层级时不同，两个口径分别记录，均不当作速度或 RSS 证据。
+
+本轮附加审查最初误用 `nazo_state::search::` 作为正向符号前缀，实际前缀是 `nazo_state::native::search::`。该审查脚本失败与原始 partial 留存，已完成的测试和 938 次协议记录没有重跑或修改。此前 TimeSeries 的 RDB-only 比较修正保留在共同脚本中；对 Probabilistic 返回原观察本身，没有豁免任何 sketch 字段。
+
+集成到 `fca666f8` 后的源码 `f9f3604` 通过完整 workspace/all-targets/all-features Clippy `-D warnings`，同时关闭 Sentinel/Vector/TimeSeries/Probabilistic 的实际 TCP **11/11**、EmbeddedCommands **3/3** 通过。随后继承 `aa627bb3` 的五个研究归档文件及清单条目，生产、Rust 测试、CI 和工具源码与已测树均不变。归档中其他会话的实验保持其各自源码/环境/覆盖范围，不并入本项结果，也未采用其中的未接受候选。
+
+来源与完整限定见 `probabilistic-capability.json`；`probabilistic-roundtrip-complete.json` 仅压缩 JSON 空白，值完整保留并记录原/现 SHA。每项能力关闭的 CI 保留其余三项开启，另加四项同时关闭的门。当前提交自身 CI、剩余五项能力、完整功能构建的运行成本和全局正确性/性能复核继续进行。

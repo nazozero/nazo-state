@@ -120,6 +120,7 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
         for name in [
             b"ReJSON".as_slice(),
             b"search",
+            #[cfg(feature = "probabilistic")]
             b"bf",
             #[cfg(feature = "timeseries")]
             b"timeseries",

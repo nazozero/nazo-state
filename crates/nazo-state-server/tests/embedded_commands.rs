@@ -2,6 +2,113 @@ use nazo_state::{ByteStore, DatabaseId};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
+fn probabilistic_capability_applies_to_embedded_command_and_request_on_every_store() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut connection = runtime.connect(version);
+        let commands: &[&[&[u8]]] = &[
+            &[b"BF.ADD", b"bloom", b"a"],
+            &[b"CF.ADD", b"cuckoo", b"a"],
+            &[b"CMS.INITBYDIM", b"count", b"16", b"3"],
+            &[b"TOPK.RESERVE", b"top", b"3"],
+            &[b"TDIGEST.CREATE", b"digest"],
+        ];
+        let yes: &[u8] = if version == RespVersion::Resp2 {
+            b":1\r\n"
+        } else {
+            b"#t\r\n"
+        };
+        for (index, command) in commands.iter().enumerate() {
+            let reply = connection.command(command).unwrap();
+            if cfg!(feature = "probabilistic") {
+                assert_eq!(reply, if index < 2 { yes } else { b"+OK\r\n" });
+            } else {
+                assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+            }
+        }
+        let borrowed = connection
+            .request(b"*3\r\n$6\r\nBF.ADD\r\n$4\r\nwire\r\n$1\r\nb\r\n")
+            .unwrap();
+        if cfg!(feature = "probabilistic") {
+            assert_eq!(borrowed, yes);
+            assert_eq!(
+                connection.command(&[b"BF.EXISTS", b"bloom", b"a"]).unwrap(),
+                yes
+            );
+            assert_eq!(
+                connection.command(&[b"CF.COUNT", b"cuckoo", b"a"]).unwrap(),
+                b":1\r\n"
+            );
+            assert_eq!(
+                connection
+                    .command(&[b"CMS.INCRBY", b"count", b"a", b"5"])
+                    .unwrap(),
+                b"*1\r\n:5\r\n"
+            );
+            assert_eq!(
+                connection.command(&[b"TOPK.ADD", b"top", b"a"]).unwrap(),
+                if version == RespVersion::Resp2 {
+                    b"*1\r\n$-1\r\n".as_slice()
+                } else {
+                    b"*1\r\n_\r\n"
+                }
+            );
+            assert_eq!(
+                connection
+                    .command(&[b"TDIGEST.ADD", b"digest", b"1", b"2"])
+                    .unwrap(),
+                b"+OK\r\n"
+            );
+            assert_eq!(
+                connection.command(&[b"TDIGEST.MAX", b"digest"]).unwrap(),
+                if version == RespVersion::Resp2 {
+                    b"$1\r\n2\r\n".as_slice()
+                } else {
+                    b",2\r\n"
+                }
+            );
+        } else {
+            assert!(
+                borrowed.starts_with(b"-ERR unknown command"),
+                "{borrowed:?}"
+            );
+            assert_eq!(
+                connection
+                    .command(&[
+                        b"EXISTS", b"bloom", b"cuckoo", b"count", b"top", b"digest", b"wire"
+                    ])
+                    .unwrap(),
+                b":0\r\n"
+            );
+        }
+        assert_eq!(
+            connection
+                .command(&[b"PFADD", b"ordinary-hll", b"a"])
+                .unwrap(),
+            b":1\r\n"
+        );
+        assert_eq!(
+            connection.command(&[b"PFCOUNT", b"ordinary-hll"]).unwrap(),
+            b":1\r\n"
+        );
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let directory = std::env::temp_dir().join(format!(
+            "nazo-probabilistic-capability-{}-{version:?}",
+            std::process::id(),
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+        drop((write, sync));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}
+
+#[test]
 fn timeseries_capability_applies_to_embedded_command_and_request_on_every_store() {
     fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut connection = runtime.connect(version);

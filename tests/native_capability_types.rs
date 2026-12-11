@@ -15,3 +15,23 @@ fn module_type_identity_survives_reduced_builds() {
         assert!(nazo_state::native::decode_string(&value).is_err());
     }
 }
+
+#[cfg(not(feature = "probabilistic"))]
+#[test]
+fn reduced_snapshot_reads_opaque_values_without_parsing_or_normalizing_them() {
+    let store = nazo_state::ByteStore::new(4);
+    let native = nazo_state::native::Native::new(&store);
+    for value in [b"\xffT\x00\xff".as_slice(), b"\xffB\x00\xff", b"ordinary"] {
+        store.put(b"value", value, None).unwrap();
+        let snapshot = native
+            .snapshot_read(b"value", |row| Ok(row.unwrap().to_vec()))
+            .unwrap();
+        assert_eq!(snapshot, value);
+        assert_eq!(store.get_owned(b"value").unwrap(), value);
+    }
+    assert!(
+        native
+            .snapshot_read(b"missing", |row| Ok(row.is_none()))
+            .unwrap()
+    );
+}

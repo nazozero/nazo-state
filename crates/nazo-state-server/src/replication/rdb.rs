@@ -1,9 +1,13 @@
 //! Redis length, LZF and checksum primitives shared by snapshot and FUNCTION payloads.
 use crate::resp;
 mod array;
+#[cfg(feature = "probabilistic")]
 mod bloom;
+#[cfg(feature = "probabilistic")]
 mod countmin;
+#[cfg(feature = "probabilistic")]
 mod cuckoo;
+#[cfg(feature = "probabilistic")]
 mod digest;
 mod json;
 pub(super) mod search;
@@ -12,6 +16,7 @@ mod subkeys;
 mod suggestion;
 #[cfg(feature = "timeseries")]
 mod timeseries;
+#[cfg(feature = "probabilistic")]
 mod topk;
 #[cfg(feature = "vector")]
 mod vector;
@@ -457,10 +462,15 @@ pub(crate) fn object_at(
             len(&mut out, bitmap.byte_len());
             string_out(&mut out, bitmap.portable());
         }
+        #[cfg(feature = "probabilistic")]
         "MBbloom--" => bloom::save(value, &mut out)?,
+        #[cfg(feature = "probabilistic")]
         "MBbloomCF" => cuckoo::save(value, &mut out)?,
+        #[cfg(feature = "probabilistic")]
         "TopK-TYPE" => topk::save(value, &mut out)?,
+        #[cfg(feature = "probabilistic")]
         "CMSk-TYPE" => countmin::save(value, &mut out)?,
+        #[cfg(feature = "probabilistic")]
         "TDIS-TYPE" => digest::save(value, &mut out)?,
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
@@ -601,18 +611,23 @@ fn value(
         if suggestion::matches(id) {
             return suggestion::load(id, s, budget);
         }
+        #[cfg(feature = "probabilistic")]
         if countmin::matches(id) {
             return countmin::load(id, s, budget);
         }
+        #[cfg(feature = "probabilistic")]
         if bloom::matches(id) {
             return bloom::load(id, s, budget);
         }
+        #[cfg(feature = "probabilistic")]
         if cuckoo::matches(id) {
             return cuckoo::load(id, s, budget);
         }
+        #[cfg(feature = "probabilistic")]
         if topk::matches(id) {
             return topk::load(id, s, budget);
         }
+        #[cfg(feature = "probabilistic")]
         if digest::matches(id) {
             return digest::load(id, s, budget);
         }
@@ -1120,7 +1135,9 @@ mod function_snapshot_tests {
 #[cfg(test)]
 mod collection_codec_tests {
     use super::*;
-    use nazo_state::native::{ArrayConfig, ArrayView, probabilistic::Sketch};
+    #[cfg(feature = "probabilistic")]
+    use nazo_state::native::probabilistic::Sketch;
+    use nazo_state::native::{ArrayConfig, ArrayView};
 
     // Actual Redis 8.12.0 DUMP payloads. The CMS body uses RDB LZF; the
     // array includes immediate integer/float/small-string entries, a binary
@@ -1138,7 +1155,7 @@ mod collection_codec_tests {
     }
 
     #[test]
-    fn actual_array_and_countmin_payloads_preserve_logical_state() {
+    fn actual_array_payload_preserves_logical_state() {
         let config = ArrayConfig {
             slice_size: 256,
             ..Default::default()
@@ -1165,27 +1182,37 @@ mod collection_codec_tests {
             restored_object(&object(&array).unwrap(), 17, Default::default(), config).unwrap(),
             array
         );
+    }
+
+    #[test]
+    fn actual_countmin_payload_follows_compiled_capability() {
         let payload = bytes(CMS);
         let (encoded, version) = verified_dump(&payload).unwrap();
-        let cms = restored_object(encoded, version, Default::default(), config).unwrap();
-        let Sketch::CountMin(sketch) = Sketch::open(&cms).unwrap() else {
-            panic!("count-min type lost")
-        };
-        assert_eq!(
-            (sketch.width, sketch.depth, sketch.cell_size, sketch.count),
-            (8, 3, 4, 14)
-        );
-        assert_eq!(
-            (
-                sketch.query(b"alpha"),
-                sketch.query(b"beta"),
-                sketch.query(b"absent")
-            ),
-            (7, 7, 0)
-        );
-        assert_eq!(
-            restored_object(&object(&cms).unwrap(), 17, Default::default(), config).unwrap(),
-            cms
-        );
+        let config = ArrayConfig::default();
+        #[cfg(not(feature = "probabilistic"))]
+        assert!(restored_object(encoded, version, Default::default(), config).is_err());
+        #[cfg(feature = "probabilistic")]
+        {
+            let cms = restored_object(encoded, version, Default::default(), config).unwrap();
+            let Sketch::CountMin(sketch) = Sketch::open(&cms).unwrap() else {
+                panic!("count-min type lost")
+            };
+            assert_eq!(
+                (sketch.width, sketch.depth, sketch.cell_size, sketch.count),
+                (8, 3, 4, 14)
+            );
+            assert_eq!(
+                (
+                    sketch.query(b"alpha"),
+                    sketch.query(b"beta"),
+                    sketch.query(b"absent")
+                ),
+                (7, 7, 0)
+            );
+            assert_eq!(
+                restored_object(&object(&cms).unwrap(), 17, Default::default(), config).unwrap(),
+                cms
+            );
+        }
     }
 }

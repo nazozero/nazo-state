@@ -172,8 +172,11 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
             &[b"SET".as_slice(), b"core", b"value"][..],
             &[b"GET", b"core"],
             &[b"gEt", b"absent"],
+            #[cfg(feature = "probabilistic")]
             &[b"BF.ADD", b"bloom", b"a"],
+            #[cfg(feature = "probabilistic")]
             &[b"bf.add", b"bloom", b"b"],
+            #[cfg(feature = "probabilistic")]
             &[b"BF.EXISTS", b"bloom", b"a"],
             &[b"FT._LIST"],
             &[b"fT._lIsT"],
@@ -189,7 +192,9 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
             BTreeMap::from([
                 ("set".into(), [1, 0, 0]),
                 ("get".into(), [2, 0, 0]),
+                #[cfg(feature = "probabilistic")]
                 ("bf.add".into(), [2, 0, 0]),
+                #[cfg(feature = "probabilistic")]
                 ("bf.exists".into(), [1, 0, 0]),
                 ("FT._LIST".into(), [2, 0, 0]),
                 ("FT.SEARCH".into(), [1, 0, 1]),

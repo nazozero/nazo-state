@@ -31,8 +31,10 @@ mod json_edit;
 mod json_get;
 pub(crate) mod metadata;
 pub(crate) mod migrate;
+#[cfg(any(feature = "timeseries", feature = "probabilistic"))]
 mod module_number;
 mod multi_sorted;
+#[cfg(feature = "probabilistic")]
 mod probabilistic;
 pub(super) mod scan;
 mod sets;
@@ -1067,6 +1069,7 @@ fn dispatch<E: Engine>(
         | b"RPUSH" | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"LRANGE" | b"SADD" | b"SREM"
         | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZSCORE" | b"ZCARD" | b"ZREM" | b"XLEN"
         | b"GETBIT" | b"SETBIT" => resp::wrong_arity(out, name),
+        #[cfg(feature = "probabilistic")]
         name if [b"BF.".as_slice(), b"CF.", b"CMS.", b"TOPK.", b"TDIGEST."]
             .iter()
             .any(|prefix| name.starts_with(prefix)) =>

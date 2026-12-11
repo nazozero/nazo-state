@@ -45,6 +45,7 @@ mod list;
 mod metadata;
 mod ordered;
 mod packed;
+#[cfg(feature = "probabilistic")]
 pub mod probabilistic;
 #[cfg(feature = "persistence")]
 mod published;
@@ -59,6 +60,7 @@ pub use set::expiry::{
 pub use set::{encode_set, set_members};
 mod suggest;
 pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
+mod snapshot;
 mod sort;
 mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};

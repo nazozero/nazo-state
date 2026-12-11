@@ -19,11 +19,16 @@ from wire import Connection, recording
 
 class TimeSeries:
     name = "timeseries"
-    kind = "TSDB-TYPE"
-    read = "TS.GET"
+    @staticmethod
+    def kind(key):
+        return "TSDB-TYPE"
 
     @staticmethod
-    def seed(conn):
+    def read(key):
+        return "TS.GET"
+
+    @staticmethod
+    def seed(conn, protocol):
         keys = []
         for encoding in ("compressed", "uncompressed"):
             key = "series:" + encoding
@@ -66,7 +71,89 @@ class TimeSeries:
                     "recovered compactor keeps observations beyond source retention")
 
 
-CAPABILITIES = {TimeSeries.name: TimeSeries}
+class Probabilistic:
+    name = "probabilistic"
+    types = {"bloom": "MBbloom--", "cuckoo": "MBbloomCF", "countmin": "CMSk-TYPE",
+             "topk": "TopK-TYPE", "digest": "TDIS-TYPE"}
+    readers = {"bloom": "BF.INFO", "cuckoo": "CF.INFO", "countmin": "CMS.INFO",
+               "topk": "TOPK.INFO", "digest": "TDIGEST.INFO"}
+
+    @staticmethod
+    def kind(key):
+        return Probabilistic.types[key.split(":")[1]]
+
+    @staticmethod
+    def read(key):
+        return Probabilistic.readers[key.split(":")[1]]
+
+    @staticmethod
+    def seed(conn, protocol):
+        yes = [":", "1"] if protocol == 2 else ["#", "t"]
+        no = [":", "0"] if protocol == 2 else ["#", "f"]
+        require(conn.request("BF.RESERVE", "prob:bloom", 0.01, 4), ["+", "OK"], "Bloom creation")
+        added = conn.request("BF.MADD", "prob:bloom", b"a\x00", b"b\xff", b"a\x00")
+        if added[0] != "*" or len(added[1]) != 3 or any(value not in (yes, no) for value in added[1]):
+            raise AssertionError(("Bloom insertion replies", added))
+        require(added[1][0], yes, "first Bloom insertion")
+        require(added[1][2], no, "duplicate Bloom insertion")
+        require(conn.request("BF.MEXISTS", "prob:bloom", b"a\x00", b"b\xff"),
+                ["*", [yes, yes]], "Bloom keeps both binary members")
+        require(conn.request("CF.RESERVE", "prob:cuckoo", 64), ["+", "OK"], "Cuckoo creation")
+        for member in (b"a\x00", b"a\x00", b"b\xff"):
+            require(conn.request("CF.ADD", "prob:cuckoo", member), yes, "Cuckoo counts duplicates")
+        require(conn.request("CMS.INITBYDIM", "prob:countmin", 16, 3, "CELL_SIZE", 4),
+                ["+", "OK"], "CountMin cell width")
+        require(conn.request("CMS.INCRBY", "prob:countmin", "alpha", 5, "beta", 7),
+                ["*", [[":", "5"], [":", "7"]]], "CountMin counts")
+        require(conn.request("TOPK.RESERVE", "prob:topk", 3, 64, 4, 1), ["+", "OK"], "TopK creation")
+        added = conn.request("TOPK.INCRBY", "prob:topk", "alpha", 9, "beta", 7, "gamma", 5, "delta", 2)
+        if added[0] != "*" or len(added[1]) != 4 or any(value[0] == "-" for value in added[1]):
+            raise AssertionError(("TopK insertions failed", added))
+        require(conn.request("TDIGEST.CREATE", "prob:digest", "COMPRESSION", 20), ["+", "OK"], "TDigest creation")
+        require(conn.request("TDIGEST.ADD", "prob:digest", 1, 2, 3, 4, 10), ["+", "OK"], "unmerged digest observations")
+        return ["prob:" + kind for kind in Probabilistic.types]
+
+    @staticmethod
+    def observe(conn, key):
+        kind = key.split(":")[1]
+        commands = {
+            "bloom": [("BF.INFO",), ("BF.MEXISTS", b"a\x00", b"b\xff", "absent")],
+            "cuckoo": [("CF.INFO",), ("CF.MEXISTS", b"a\x00", b"b\xff", "absent"), ("CF.COUNT", b"a\x00")],
+            "countmin": [("CMS.INFO",), ("CMS.QUERY", "alpha", "beta", "absent")],
+            "topk": [("TOPK.INFO",), ("TOPK.LIST", "WITHCOUNT"),
+                     ("TOPK.QUERY", "alpha", "beta", "gamma", "delta"),
+                     ("TOPK.COUNT", "alpha", "beta", "gamma", "delta")],
+            # DUMP ran before this observation, so the observable compression
+            # counters are sampled after that existing representation update.
+            "digest": [("TDIGEST.INFO",), ("TDIGEST.QUANTILE", 0, 0.5, 1),
+                       ("TDIGEST.MIN",), ("TDIGEST.MAX",)],
+        }[kind]
+        return {command[0]: conn.request(command[0], key, *command[1:]) for command in commands}
+
+    @staticmethod
+    def copied_data(data):
+        return data
+
+    @staticmethod
+    def continue_after_recovery(conn, protocol):
+        yes = [":", "1"] if protocol == 2 else ["#", "t"]
+        added = conn.request("BF.ADD", "prob:bloom", "continued")
+        no = [":", "0"] if protocol == 2 else ["#", "f"]
+        if added not in (yes, no):
+            raise AssertionError(("recovered Bloom insertion failed", added))
+        require(conn.request("BF.EXISTS", "prob:bloom", "continued"), yes, "recovered Bloom membership")
+        require(conn.request("CF.ADD", "prob:cuckoo", "continued"), yes, "recovered Cuckoo update")
+        require(conn.request("CMS.INCRBY", "prob:countmin", "alpha", 1), ["*", [[":", "6"]]], "recovered CountMin update")
+        added = conn.request("TOPK.INCRBY", "prob:topk", "alpha", 1)
+        if added[0] != "*" or any(value[0] == "-" for value in added[1]):
+            raise AssertionError(("recovered TopK update failed", added))
+        require(conn.request("TOPK.COUNT", "prob:topk", "alpha"), ["*", [[":", "10"]]], "recovered TopK count")
+        require(conn.request("TDIGEST.ADD", "prob:digest", 42), ["+", "OK"], "recovered TDigest update")
+        require(conn.request("TDIGEST.MAX", "prob:digest"),
+                ["$", b"42".hex()] if protocol == 2 else [",", "42"], "recovered TDigest extremum")
+
+
+CAPABILITIES = {TimeSeries.name: TimeSeries, Probabilistic.name: Probabilistic}
 
 
 def command(binary, native, mode, snapshots):
@@ -143,14 +230,14 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
         return running(args, folder)
 
     with stage("full-before", full) as port, closing(Connection(port, protocol)) as conn:
-        keys = capability.seed(conn)
+        keys = capability.seed(conn, protocol)
         expected = {}
         for index, key in enumerate(keys):
             require(conn.request("PEXPIREAT", key, deadline), [":", "1"], "absolute expiry")
             if index % 2 == 0:
                 require(conn.request("BLESS", "SET", key, "NO-EVICT"), [":", "1"], "native no-evict metadata")
             value = observe(conn, capability, key)
-            require(value["kind"], ["+", capability.kind], "full native type")
+            require(value["kind"], ["+", capability.kind(key)], "full native type")
             bulk(value["dump"])
             expected[key] = value
         require(conn.request("SET", "restore-target", "keep-me"), ["+", "OK"], "restore target")
@@ -159,8 +246,8 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
         require(conn.request("NZSYNC"), ["+", "OK"], "native barrier")
     result["full_before"] = expected
     before = native_images(full_probe, native, keys, directory, "full-before-native")
-    for index, value in enumerate(before.values()):
-        require(value["native_type"], capability.kind, "raw format type")
+    for index, (key, value) in enumerate(before.items()):
+        require(value["native_type"], capability.kind(key), "raw format type")
         require(value["expires_unix_ms"], deadline, "raw native deadline")
         require(value["no_evict"], index % 2 == 0, "raw no-evict metadata")
         if not value["value_hex"]:
@@ -186,13 +273,13 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
         for key, value in expected.items():
             require(conn.request("TYPE", key), value["kind"], "opaque type")
             require(conn.request("PEXPIRETIME", key), value["expiry"], "opaque expiry")
-            rejected(conn.request(capability.read, key), "command omitted", "unknown command")
+            rejected(conn.request(capability.read(key), key), "command omitted", "unknown command")
             rejected(conn.request("GET", key), "opaque value must never alias a string", "WRONGTYPE")
             require(conn.request("COPY", key, key + ":copy"), [":", "1"], "opaque native copy")
             require(conn.request("RENAME", key + ":copy", key + ":moved"), ["+", "OK"], "opaque rename")
             require(conn.request("TYPE", key + ":moved"), value["kind"], "copied type")
             require(conn.request("PEXPIRETIME", key + ":moved"), value["expiry"], "copied expiry")
-            rejected(conn.request("DUMP", key), "unsupported encoding", capability.kind)
+            rejected(conn.request("DUMP", key), "unsupported encoding", capability.kind(key))
             rejected(conn.request("RESTORE", "restore-target", 0, bulk(value["dump"]), "REPLACE"),
                      "unsupported decode must preserve target")
             require(conn.request("GET", "restore-target"), ["$", b"keep-me".hex()], "target unchanged")
@@ -201,7 +288,9 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
         require(sha256(rdb), original_hash, "failed SAVE retains prior snapshot")
         for request in (("PSYNC", "?", -1), ("SYNC",)):
             with closing(Connection(port)) as replica:
-                rejected(replica.request(*request), "failed snapshot must not publish success", capability.kind)
+                failure = rejected(replica.request(*request), "failed snapshot must not publish success", "RDB encoding of")
+                if not any(capability.kind(key) in failure[1] for key in keys):
+                    raise AssertionError(("snapshot failure did not identify an unavailable module", failure))
                 require(replica.request("PING"), ["+", "PONG"], "failed attach keeps ordinary connection")
             if b"connected_slaves:0\r\n" not in info_text(conn.request("INFO", "REPLICATION")):
                 raise AssertionError("failed snapshot registered a replica")

@@ -19,7 +19,11 @@ fn main() {
             let path = "src/commands/documentation.json";
             println!("cargo:rerun-if-changed={path}");
             let documentation = fs::read_to_string(path).expect("command documentation source");
-            #[cfg(any(not(feature = "vector"), not(feature = "timeseries")))]
+            #[cfg(any(
+                not(feature = "vector"),
+                not(feature = "timeseries"),
+                not(feature = "probabilistic")
+            ))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
                     serde_json::from_str(&documentation).expect("command documentation");
@@ -33,6 +37,7 @@ fn main() {
                     match document.get("module").and_then(Value::as_str) {
                         Some("vectorset") => cfg!(feature = "vector"),
                         Some("timeseries") => cfg!(feature = "timeseries"),
+                        Some("bf") => cfg!(feature = "probabilistic"),
                         _ => true,
                     }
                 });

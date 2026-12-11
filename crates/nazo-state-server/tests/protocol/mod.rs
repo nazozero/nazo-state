@@ -1,3 +1,4 @@
+mod probabilistic_capability;
 mod search;
 mod sentinel;
 mod timeseries_capability;

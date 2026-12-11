@@ -7,10 +7,11 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
-default = ["sentinel", "vector", "timeseries"]
+default = ["sentinel", "vector", "timeseries", "probabilistic"]
 sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
+probabilistic = ["nazo-state/probabilistic"]
 research-uring = ["dep:io-uring"]
 
 [[example]]

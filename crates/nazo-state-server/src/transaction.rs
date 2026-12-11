@@ -390,29 +390,47 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"XREAD" => (Keys::Streams, n >= 4),
         b"XREADGROUP" => (Keys::Streams, n >= 7),
         b"XTRIM" => (one, n >= 4),
+        #[cfg(feature = "probabilistic")]
         b"BF.RESERVE" => (one, n >= 4),
+        #[cfg(feature = "probabilistic")]
         b"BF.ADD" | b"BF.EXISTS" | b"CF.ADD" | b"CF.ADDNX" | b"CF.EXISTS" | b"CF.COUNT"
         | b"CF.DEL" | b"BF.SCANDUMP" | b"CF.SCANDUMP" => (one, n == 3),
+        #[cfg(feature = "probabilistic")]
         b"BF.MADD" | b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.ADD" | b"TOPK.QUERY"
         | b"TOPK.COUNT" => (one, n >= 3),
+        #[cfg(feature = "probabilistic")]
         b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX" => (one, n >= 4),
+        #[cfg(feature = "probabilistic")]
         b"BF.INFO" => (one, n == 2 || n == 3),
+        #[cfg(feature = "probabilistic")]
         b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" | b"CMS.INFO"
         | b"TOPK.INFO" => (one, n == 2),
+        #[cfg(feature = "probabilistic")]
         b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => (one, n == 4),
+        #[cfg(feature = "probabilistic")]
         b"CF.RESERVE" | b"TOPK.RESERVE" => (one, n >= 3),
+        #[cfg(feature = "probabilistic")]
         b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => (one, n == 4 || n == 6),
+        #[cfg(feature = "probabilistic")]
         b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
+        #[cfg(feature = "probabilistic")]
         b"TOPK._ADD_SEEDED" if crate::replication::replaying() => (one, n >= 4),
+        #[cfg(feature = "probabilistic")]
         b"TOPK._INCRBY_SEEDED" if crate::replication::replaying() => {
             (one, n >= 5 && !n.is_multiple_of(2))
         }
+        #[cfg(feature = "probabilistic")]
         b"CMS.MERGE" | b"TDIGEST.MERGE" => (Keys::SketchMerge, n >= 4),
+        #[cfg(feature = "probabilistic")]
         b"TOPK.LIST" => (one, n == 2 || n == 3),
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.CREATE" => (one, n == 2 || n == 4),
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => (one, n == 2),
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.ADD" | b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK"
         | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => (one, n >= 3),
+        #[cfg(feature = "probabilistic")]
         b"TDIGEST.TRIMMED_MEAN" => (one, n == 4),
         #[cfg(feature = "timeseries")]
         b"TS.READ" => (one, n >= 3),
