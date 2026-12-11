@@ -34,7 +34,7 @@ pub(super) fn take_worker_panic() -> Option<WorkerPanic> {
     PANIC_NEXT_WORKER.with(|hook| hook.borrow_mut().take())
 }
 
-fn connection() -> (Connection, TcpStream) {
+pub(super) fn connection() -> (Connection, TcpStream) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
     reader
@@ -179,7 +179,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
     }
 }
 
-fn admit_to_reactor(
+pub(super) fn admit_to_reactor(
     listener: &TcpListener,
     sender: &mpsc::Sender<(TcpStream, Permit)>,
     wake: &mut crate::admission::WakeStream,
@@ -200,7 +200,7 @@ fn admit_to_reactor(
     reader
 }
 
-fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
+pub(super) fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
     reader.write_all(wire).unwrap();
     let mut reply = vec![0; expected.len()];
     reader.read_exact(&mut reply).unwrap();
@@ -269,3 +269,6 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     assert_eq!(Arc::strong_count(&db), 1);
     assert_eq!(Arc::strong_count(&waiters), 1);
 }
+
+#[path = "work_lifecycle_tests.rs"]
+mod lifecycle;
