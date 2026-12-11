@@ -9,7 +9,9 @@ readme = "README.md"
 publish = false
 
 [features]
-default = ["vector", "timeseries", "probabilistic"]
+default = ["replication", "vector", "timeseries", "probabilistic"]
+# Native replica policy is opt-in without defaults; its setter is absent when disabled.
+replication = []
 vector = []
 timeseries = []
 probabilistic = []

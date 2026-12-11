@@ -469,6 +469,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(crate) fn native_expiry_enabled(&self) -> bool {
         self.inner.active_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn native_expiry_replica(&self, replica: bool) {
         self.inner.set_replica_mode(replica);
     }

@@ -85,7 +85,53 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         ),
         b"*4\r\n+OK\r\n$3\r\nnew\r\n+OK\r\n$-1\r\n"
     );
-    assert_eq!(transaction(&mut c,&[&[b"ASKING"],&[b"READONLY"],&[b"READWRITE"],&[b"CLUSTER",b"INFO"],&[b"REPLCONF",b"listening-port",b"0"]]),b"*5\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n-ERR This instance has cluster support disabled\r\n+OK\r\n");
+    let controls: &[&[&[u8]]] = &[
+        #[cfg(feature = "cluster")]
+        &[b"ASKING"],
+        #[cfg(feature = "cluster")]
+        &[b"READONLY"],
+        #[cfg(feature = "cluster")]
+        &[b"READWRITE"],
+        #[cfg(feature = "cluster")]
+        &[b"CLUSTER", b"INFO"],
+        #[cfg(feature = "replication")]
+        &[b"REPLCONF", b"listening-port", b"0"],
+    ];
+    let mut expected = format!("*{}\r\n", controls.len()).into_bytes();
+    for command in controls {
+        expected.extend_from_slice(if command[0] == b"REPLCONF" {
+            b"+OK\r\n"
+        } else {
+            b"-ERR This instance has cluster support disabled\r\n"
+        });
+    }
+    assert_eq!(transaction(&mut c, controls), expected);
+    #[cfg(not(feature = "cluster"))]
+    for command in [
+        &[b"CLUSTER".as_slice(), b"INFO"][..],
+        &[b"ASKING"],
+        &[b"READONLY"],
+        &[b"READWRITE"],
+        &[b"SEARCH.CLUSTERINFO"],
+        &[b"SEARCH.CLUSTERREFRESH"],
+    ] {
+        let reply = c.command(command).unwrap();
+        assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+        ask(&mut c, &[b"MULTI"], b"+OK\r\n");
+        ask(
+            &mut c,
+            &[b"SET", b"must-not-commit", b"value"],
+            b"+QUEUED\r\n",
+        );
+        ask(&mut c, command, b"-ERR command not supported in MULTI\r\n");
+        let reply = c.command(&[b"EXEC"]).unwrap();
+        assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
+        ask(&mut c, &[b"GET", b"must-not-commit"], b"$-1\r\n");
+        let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
+        script.extend_from_slice(command);
+        let reply = c.command(&script).unwrap();
+        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
+    }
     ask(
         &mut c,
         &[
@@ -305,6 +351,7 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
     worker.join().unwrap();
 }
 
+#[cfg(feature = "cluster")]
 #[test]
 fn atomic_slot_migration_is_rejected_without_changing_embedded_state() {
     const ERROR: &[u8] = b"-ERR atomic slot migration is not supported by Nazo-State\r\n";

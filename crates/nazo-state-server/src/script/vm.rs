@@ -475,11 +475,19 @@ impl Vm {
             self.base.raw_set("ARGV", args.clone())?;
         }
         let inner = Cell::new(RespVersion::Resp2);
+        #[cfg(feature = "replication")]
         let propagation = Cell::new(3u8);
         let selected = Cell::new(context.map_or(0, |context| context.database.0));
-        let script_slot = Cell::new(source_keys.first().map(|key| crate::hash_slot::slot(key)));
+        #[cfg(feature = "cluster")]
+        let script_slot = Cell::new(
+            context
+                .filter(|context| context.cluster)
+                .and_then(|_| source_keys.first())
+                .map(|key| crate::hash_slot::slot(key)),
+        );
         let fieldsets = std::cell::RefCell::new(crate::himport::Fieldsets::default());
         lua.scope(|scope| {
+            #[cfg(feature = "cluster")]
             if let Some(routing) = context.and_then(|context| context.routing) {
                 scope.set_execution_callback(lua, || {
                     routing.routes.service(routing, |key, at| {
@@ -502,20 +510,27 @@ impl Vm {
             self.calls.raw_set(
                 "set_repl",
                 scope.create_function(lua, |lua, args: MultiValue| {
-                    propagation.set(api::replication_flags(lua, args)?);
+                    let flags = api::replication_flags(lua, args)?;
+                    #[cfg(feature = "replication")]
+                    propagation.set(flags);
+                    #[cfg(not(feature = "replication"))]
+                    let _ = flags;
                     Ok(())
                 })?,
             )?;
+            #[cfg(feature = "replication")]
             let propagation = &propagation;
             let inner = &inner;
             let selected = &selected;
             let fieldsets = &fieldsets;
+            #[cfg(feature = "cluster")]
             let script_slot = &script_slot;
             for protected in [false, true] {
                 self.calls.raw_set(
                     if protected { "pcall" } else { "call" },
                     scope.create_function(lua, move |lua, args: MultiValue| {
                         let (data, spans) = api::arguments(lua, args)?;
+                        #[cfg(feature = "replication")]
                         let _propagation =
                             crate::replication::effects::Propagation::enter(propagation.get());
                         let args = Args::from_spans(&data, &spans);
@@ -529,14 +544,21 @@ impl Vm {
                             });
                         let mut reply = Vec::new();
                         let mut rejected = true;
+                        #[cfg(feature = "replication")]
+                        let stale = admission.stale
+                            && !crate::replication::follower::command_allows_stale(args);
+                        #[cfg(not(feature = "replication"))]
+                        let stale = false;
+                        #[cfg(feature = "replication")]
+                        let replica_write = admission.replica && access == Ok(true);
+                        #[cfg(not(feature = "replication"))]
+                        let replica_write = false;
                         if !valid_arity {
                             resp::error(
                                 &mut reply,
                                 "-ERR Wrong number of args calling Redis command from script",
                             );
-                        } else if admission.stale
-                            && !crate::replication::follower::command_allows_stale(args)
-                        {
+                        } else if stale {
                             resp::error(
                                 &mut reply,
                                 "-ERR Can not execute the command on a stale replica",
@@ -544,7 +566,7 @@ impl Vm {
                         } else if let Err(error) = access {
                             resp::error(&mut reply, error);
                         } else if !crate::acl::current_check(args, &mut reply) {
-                        } else if admission.replica && access == Ok(true) {
+                        } else if replica_write {
                             resp::error(
                                 &mut reply,
                                 "-READONLY You can't write against a read only replica.",
@@ -558,10 +580,18 @@ impl Vm {
                                 &mut reply,
                                 "-OOM command not allowed when used memory > 'maxmemory'.",
                             );
-                        } else if !flags
-                            .route(args, context, admission, script_slot, db, &mut reply)
-                            .map_err(|error| lua_error(error.to_string()))?
-                        {
+                        } else if {
+                            #[cfg(feature = "cluster")]
+                            {
+                                !flags
+                                    .route(args, context, admission, script_slot, db, &mut reply)
+                                    .map_err(|error| lua_error(error.to_string()))?
+                            }
+                            #[cfg(not(feature = "cluster"))]
+                            {
+                                false
+                            }
+                        } {
                         } else {
                             rejected = false;
                             if access == Ok(true) {

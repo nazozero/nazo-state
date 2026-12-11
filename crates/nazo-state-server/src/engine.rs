@@ -97,8 +97,10 @@ pub trait Engine {
             .pubsub(shard)
             .map_or(0, |broker| broker.publish(channel, payload)))
     }
+    #[cfg(feature = "replication")]
     fn replicate_function(&self, _args: Args<'_>) {}
     #[doc(hidden)]
+    #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool {
         false
     }
@@ -107,10 +109,13 @@ pub trait Engine {
         0
     }
     #[doc(hidden)]
+    #[cfg(feature = "replication")]
     fn replicate_effect(&self, _frame: Vec<u8>, _keys: Vec<Vec<u8>>, _owner: u64) {}
     #[doc(hidden)]
+    #[cfg(feature = "replication")]
     fn replication_failed(&self) {}
     #[doc(hidden)]
+    #[cfg(feature = "replication")]
     fn replication_entry<R>(
         &self,
         physical: &[u8],
@@ -246,6 +251,7 @@ pub trait Engine {
         crate::command_clock::now()
     }
     fn set_active_expiry(&self, _enabled: bool) {}
+    #[cfg(feature = "replication")]
     fn set_replica_mode(&self, _replica: bool) {}
     fn observe_keys(&self, _observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()> {
         Err(io::Error::new(
@@ -708,6 +714,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn set_active_expiry(&self, enabled: bool) {
         self.store.native_set_active_expiry(enabled);
     }
+    #[cfg(feature = "replication")]
     fn set_replica_mode(&self, replica: bool) {
         self.store.native_set_replica_mode(replica);
     }
@@ -1322,11 +1329,13 @@ pub fn execute_with_reply<E: Engine>(
 ) -> io::Result<bool> {
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
+    #[cfg(feature = "replication")]
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
     let result = execute_inner(db, args, out, version, emit);
     read.finish(result.is_ok());
+    #[cfg(feature = "replication")]
     if result.is_ok() {
         effects.finish(
             db,

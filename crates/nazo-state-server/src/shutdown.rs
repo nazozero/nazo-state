@@ -4,13 +4,15 @@ use crate::{
     resp::{self, Args},
     session::Waiters,
 };
+#[cfg(feature = "replication")]
+use std::time::Duration;
 use std::{
     io,
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 const PREPARING: u8 = 0;
@@ -207,7 +209,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 }
                 let mut quiesced = !busy;
                 let result = (|| -> io::Result<()> {
+                    #[cfg(feature = "replication")]
                     let timeout = shared.persistence.options().shutdown_timeout;
+                    #[cfg(feature = "replication")]
                     if !flags.now && timeout != 0 && !shared.primary.shutdown_ready() {
                         let deadline = Instant::now() + Duration::from_secs(timeout);
                         *attempt.deadline.lock().unwrap() = Some(deadline);
@@ -240,6 +244,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     if busy {
                         shared.scripts.shutdown();
                     }
+                    #[cfg(feature = "replication")]
                     shared.failover.abort(&shared);
                     shared
                         .clients

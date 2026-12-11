@@ -1,4 +1,5 @@
 //! Redis-compatible key hash tags and single-database routing validation.
+use crate::resp::Args;
 use nazo_state::Codec;
 
 pub(crate) fn slot(key: &[u8]) -> u16 {
@@ -49,4 +50,33 @@ pub(crate) fn select_database(raw: &[u8]) -> Result<(), &'static str> {
     } else {
         Err("-ERR SELECT is not allowed in cluster mode")
     }
+}
+
+#[cfg(feature = "cluster")]
+pub(crate) fn changes_slots(args: Args<'_>) -> bool {
+    args.at(0).eq_ignore_ascii_case(b"CLUSTER")
+        && args.get(1).is_some_and(|sub| {
+            [
+                b"SETSLOT".as_slice(),
+                b"ADDSLOTS",
+                b"ADDSLOTSRANGE",
+                b"DELSLOTS",
+                b"DELSLOTSRANGE",
+                b"REPLICATE",
+                b"FAILOVER",
+                b"MEET",
+                b"SET-CONFIG-EPOCH",
+                b"BUMPEPOCH",
+                b"FLUSHSLOTS",
+                b"SAVECONFIG",
+            ]
+            .iter()
+            .any(|name| sub.eq_ignore_ascii_case(name))
+        })
+}
+
+#[cfg(not(feature = "cluster"))]
+#[inline]
+pub(crate) fn changes_slots(_args: Args<'_>) -> bool {
+    false
 }

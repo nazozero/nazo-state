@@ -206,14 +206,17 @@ fn hash_active_expiration_rechecks_signals_and_respects_controls() -> io::Result
         db.get(b"h")?.as_deref(),
         Some(b"ordinary replacement".as_slice())
     );
-    raw.native_update(b"replica", |_| (encode().unwrap(), ()))?;
-    raw.native_set_replica_mode(true);
-    assert_eq!(db.hget(b"replica", b"a")?, None);
-    assert_eq!(db.hlen(b"replica")?, 2);
-    assert_eq!(db.sweep_expired_fields(8)?, 0);
-    raw.native_set_replica_mode(false);
-    db.sweep_expired_fields(8)?;
-    assert_eq!(db.hlen(b"replica")?, 1);
+    #[cfg(feature = "replication")]
+    {
+        raw.native_update(b"replica", |_| (encode().unwrap(), ()))?;
+        raw.native_set_replica_mode(true);
+        assert_eq!(db.hget(b"replica", b"a")?, None);
+        assert_eq!(db.hlen(b"replica")?, 2);
+        assert_eq!(db.sweep_expired_fields(8)?, 0);
+        raw.native_set_replica_mode(false);
+        db.sweep_expired_fields(8)?;
+        assert_eq!(db.hlen(b"replica")?, 1);
+    }
     Ok(())
 }
 
@@ -292,10 +295,13 @@ fn client_pause_preserves_expired_fields_until_resume_without_changing_controls(
     raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
     raw.native_set_expiry_pause(0);
     assert!(!raw.native_active_expiry_enabled());
-    raw.native_set_replica_mode(true);
-    raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
-    raw.native_set_expiry_pause(0);
-    assert!(!raw.native_lazy_expiry_enabled());
+    #[cfg(feature = "replication")]
+    {
+        raw.native_set_replica_mode(true);
+        raw.native_set_expiry_pause(raw.native_time_millis() + 60_000);
+        raw.native_set_expiry_pause(0);
+        assert!(!raw.native_lazy_expiry_enabled());
+    }
     Ok(())
 }
 

@@ -998,7 +998,7 @@ pub(crate) fn command(
     Ok(true)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "replication"))]
 mod expired_snapshot_tests {
     use super::*;
 

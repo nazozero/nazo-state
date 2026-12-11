@@ -53,6 +53,7 @@ pub(crate) struct Scheduler {
     next: AtomicU64,
     next_idmp: AtomicU64,
     enabled: AtomicBool,
+    #[cfg(feature = "replication")]
     replica: AtomicBool,
     pause_until: AtomicU64,
 }
@@ -64,6 +65,7 @@ impl Default for Scheduler {
             next: AtomicU64::new(u64::MAX),
             next_idmp: AtomicU64::new(0),
             enabled: AtomicBool::new(true),
+            #[cfg(feature = "replication")]
             replica: AtomicBool::new(false),
             pause_until: AtomicU64::new(0),
         }
@@ -288,12 +290,15 @@ impl ByteStore {
     }
     pub(crate) fn active_expiry_enabled(&self) -> bool {
         self.native_expiry.get().is_none_or(|queue| {
-            queue.enabled.load(Ordering::Acquire)
-                && !queue.replica.load(Ordering::Acquire)
+            let enabled = queue.enabled.load(Ordering::Acquire);
+            #[cfg(feature = "replication")]
+            let enabled = enabled && !queue.replica.load(Ordering::Acquire);
+            enabled
                 && (queue.pause_until.load(Ordering::Acquire) == 0
                     || !queue.paused(self.native_time_millis()))
         })
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn set_replica_mode(&self, replica: bool) {
         let queue = self.native_expiry.get_or_init(Default::default);
         let _running = queue.running.lock();
@@ -301,6 +306,7 @@ impl ByteStore {
             queue.resume_ordinary();
         }
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn replica_mode(&self) -> bool {
         self.native_expiry
             .get()
@@ -308,9 +314,12 @@ impl ByteStore {
     }
     pub(crate) fn lazy_expiry_enabled(&self) -> bool {
         self.native_expiry.get().is_none_or(|queue| {
-            !queue.replica.load(Ordering::Acquire)
-                && (queue.pause_until.load(Ordering::Acquire) == 0
-                    || !queue.paused(self.native_time_millis()))
+            #[cfg(feature = "replication")]
+            if queue.replica.load(Ordering::Acquire) {
+                return false;
+            }
+            queue.pause_until.load(Ordering::Acquire) == 0
+                || !queue.paused(self.native_time_millis())
         })
     }
     pub(crate) fn set_expiry_pause(&self, until: u64) {
@@ -341,8 +350,9 @@ impl ByteStore {
         let Some(_running) = queue.running.try_lock() else {
             return Ok(0);
         };
-        let ordinary_enabled =
-            queue.enabled.load(Ordering::Acquire) && !queue.replica.load(Ordering::Acquire);
+        let ordinary_enabled = queue.enabled.load(Ordering::Acquire);
+        #[cfg(feature = "replication")]
+        let ordinary_enabled = ordinary_enabled && !queue.replica.load(Ordering::Acquire);
         let ordinary = ordinary_enabled && !queue.paused(backend.native_time_millis());
         let ordinary_resume = if ordinary_enabled {
             queue.pause_until.load(Ordering::Acquire)

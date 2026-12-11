@@ -139,6 +139,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     pub(crate) fn native_expiry_enabled(&self) -> bool {
         self.0.native_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn native_expiry_replica(&self, replica: bool) {
         self.0.native_expiry_replica(replica);
     }

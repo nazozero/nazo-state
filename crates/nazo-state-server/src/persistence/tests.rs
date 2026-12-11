@@ -104,6 +104,7 @@ fn native_recovery<const SYNC: bool>() {
         })
         .unwrap();
     });
+    #[cfg(feature = "replication")]
     assert!(!shared.primary.active());
     assert_eq!(
         fs::read(&manifest).unwrap(),
@@ -182,6 +183,7 @@ fn standalone_memory_rdb_import_remains_a_cold_interchange_feature() {
         assert_eq!(decode_string(raw.unwrap()).unwrap(), b"snapshot");
     })
     .unwrap();
+    #[cfg(feature = "replication")]
     assert!(!shared.primary.active());
     assert!(shared.persistence.info().contains("aof_enabled:0\r\n"));
 }

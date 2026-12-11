@@ -281,7 +281,7 @@ impl State {
     pub fn expire(
         &mut self,
         db: &impl Engine,
-        primary: Option<&crate::replication::primary::Primary>,
+        #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     ) -> io::Result<()> {
         if self.idle.is_empty() {
             return Ok(());
@@ -294,16 +294,23 @@ impl State {
             .map(|(name, _)| name.clone())
             .collect();
         for name in expired {
+            #[cfg(feature = "replication")]
             let mut bytes = b"FT.DROPINDEX".to_vec();
+            #[cfg(feature = "replication")]
             let offset = bytes.len();
+            #[cfg(feature = "replication")]
             bytes.extend_from_slice(&name);
+            #[cfg(feature = "replication")]
             bytes.extend_from_slice(b"DD");
+            #[cfg(feature = "replication")]
             let spans = [
                 (0, offset),
                 (offset, offset + name.len()),
                 (offset + name.len(), bytes.len()),
             ];
+            #[cfg(feature = "replication")]
             let args = crate::resp::Args::from_spans(&bytes, &spans);
+            #[cfg(feature = "replication")]
             let effect = crate::replication::effects::Command::begin_enabled(
                 db,
                 0,
@@ -324,7 +331,9 @@ impl State {
             )?;
             self.indices.remove(&name);
             self.aliases = aliases;
+            #[cfg(feature = "replication")]
             crate::replication::effects::drop_index(&name);
+            #[cfg(feature = "replication")]
             effect.finish_to(db, 0, args, crate::resp::OK, primary);
         }
         Ok(())

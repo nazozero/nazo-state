@@ -2,6 +2,7 @@ mod catalog_family;
 mod json_capability;
 mod lua_bootstrap;
 mod probabilistic_capability;
+mod replication_capability;
 mod search;
 mod sentinel;
 mod timeseries_capability;
@@ -2212,6 +2213,7 @@ fn lua_dynamic_keys_increment_once_under_concurrent_clients() {
 }
 
 #[test]
+#[cfg(feature = "replication")]
 fn malformed_replication_commands_preserve_the_client_and_listener() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {

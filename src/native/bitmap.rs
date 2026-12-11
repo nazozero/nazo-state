@@ -13,7 +13,10 @@ impl crate::ByteStore {
     }
     /// Node-local defaults never change the representation on a replica.
     pub fn bitmap_roaring(&self) -> bool {
-        self.bitmap_default_roaring() && !self.replica_mode()
+        let enabled = self.bitmap_default_roaring();
+        #[cfg(feature = "replication")]
+        let enabled = enabled && !self.replica_mode();
+        enabled
     }
 }
 

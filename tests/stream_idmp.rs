@@ -74,10 +74,13 @@ fn old_message_mapping_survives_reads_until_active_expiry() -> io::Result<()> {
 fn producer_maintenance_is_independent_of_key_expiry_and_replica_controls() -> io::Result<()> {
     for (active, replica, paused) in [
         (false, false, false),
+        #[cfg(feature = "replication")]
         (true, true, false),
+        #[cfg(feature = "replication")]
         (false, true, false),
         (true, false, true),
         (false, false, true),
+        #[cfg(feature = "replication")]
         (true, true, true),
     ] {
         let store = ByteStore::new(2);
@@ -85,6 +88,7 @@ fn producer_maintenance_is_independent_of_key_expiry_and_replica_controls() -> i
         stream.xadd(b"s", b"1-0", &[(b"f", b"value")])?;
         stream.xidmprecord(b"s", b"producer", b"chosen", b"1-0")?;
         store.native_set_active_expiry(active);
+        #[cfg(feature = "replication")]
         store.native_set_replica_mode(replica);
         if paused {
             store.native_set_expiry_pause(u64::MAX);

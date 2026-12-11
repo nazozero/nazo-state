@@ -10,28 +10,39 @@ use std::{cell::RefCell, io};
 pub(crate) trait Source {
     fn broker(&self, shard: bool) -> &PubSub;
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize>;
+    #[cfg(feature = "replication")]
     fn function(&self, args: Args<'_>);
+    #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool;
+    #[cfg(feature = "replication")]
     fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64);
+    #[cfg(feature = "replication")]
     fn failed(&self);
 }
 
+#[cfg(feature = "cluster")]
 type ClusterPublication = (Vec<u8>, Vec<u8>, bool);
 
 pub(crate) struct Pending<'a> {
+    #[cfg(feature = "replication")]
     _owner: crate::replication::effects::Owner,
     waiters: &'a Waiters,
     batches: RefCell<Option<(PublicationBatch<'a>, PublicationBatch<'a>)>>,
+    #[cfg(feature = "cluster")]
     broadcasts: RefCell<Vec<ClusterPublication>>,
+    #[cfg(feature = "replication")]
     replications: RefCell<crate::replication::primary::Publications>,
 }
 impl Source for Pending<'_> {
+    #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool {
         self.waiters.primary.active()
     }
+    #[cfg(feature = "replication")]
     fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         self.replications.borrow_mut().effect(frame, keys, owner);
     }
+    #[cfg(feature = "replication")]
     fn failed(&self) {
         self.replications.borrow_mut().failed = true;
     }
@@ -41,6 +52,7 @@ impl Source for Pending<'_> {
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         Pending::publish(self, channel, payload, shard)
     }
+    #[cfg(feature = "replication")]
     fn function(&self, args: Args<'_>) {
         if self.waiters.primary.active() {
             self.replications.borrow_mut().function(args);
@@ -50,10 +62,13 @@ impl Source for Pending<'_> {
 impl<'a> Pending<'a> {
     pub(crate) fn new(waiters: &'a Waiters) -> Self {
         Self {
+            #[cfg(feature = "replication")]
             _owner: crate::replication::effects::Owner::enter(waiters.primary.active()),
             waiters,
             batches: RefCell::new(None),
+            #[cfg(feature = "cluster")]
             broadcasts: RefCell::new(Vec::new()),
+            #[cfg(feature = "replication")]
             replications: RefCell::default(),
         }
     }
@@ -76,12 +91,14 @@ impl<'a> Pending<'a> {
     }
     pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         let count = self.broker(shard).publish(channel, payload);
+        #[cfg(feature = "replication")]
         if self.waiters.primary.active() && crate::replication::effects::replicate_enabled() {
             self.replications
                 .borrow_mut()
                 .publish(channel, payload, shard);
         }
-        if self.waiters.cluster.is_some() {
+        #[cfg(feature = "cluster")]
+        if self.waiters.cluster_mode() {
             self.broadcasts
                 .borrow_mut()
                 .push((channel.to_vec(), payload.to_vec(), shard));
@@ -91,10 +108,15 @@ impl<'a> Pending<'a> {
     /// Called after the data operation has durably published. No subscriber
     /// sees an uncommitted publication, including on a WAL error or WATCH abort.
     pub(crate) fn commit(self) -> io::Result<()> {
+        #[cfg(feature = "replication")]
         self.waiters
             .primary
             .publish_batch(self.replications.into_inner());
+        #[cfg(feature = "cluster")]
         let mut failure = None;
+        #[cfg(not(feature = "cluster"))]
+        let failure: Option<io::Error> = None;
+        #[cfg(feature = "cluster")]
         if let Some(cluster) = &self.waiters.cluster {
             for (channel, payload, shard) in self.broadcasts.into_inner() {
                 if let Err(error) = cluster.publish(&channel, &payload, shard) {
@@ -122,9 +144,11 @@ pub(crate) fn publish(
         &waiters.channels
     };
     let count = broker.publish(channel, payload);
+    #[cfg(feature = "replication")]
     if crate::replication::effects::replicate_enabled() {
         waiters.primary.publish(channel, payload, shard);
     }
+    #[cfg(feature = "cluster")]
     if let Some(cluster) = &waiters.cluster {
         cluster.publish(channel, payload, shard)?;
     }

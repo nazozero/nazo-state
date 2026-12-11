@@ -75,6 +75,7 @@ type Execute = dyn Fn(Task) + Send + Sync;
 #[derive(Default)]
 pub struct Coordinator {
     source: Mutex<Source>,
+    #[cfg(feature = "cluster")]
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
@@ -211,7 +212,13 @@ impl Coordinator {
     pub(crate) fn topology(&self) -> Topology {
         match self.source.lock().unwrap().clone() {
             Source::Explicit(topology) => topology,
-            Source::Automatic(password) => self.cluster.get().and_then(Weak::upgrade).map_or_else(
+            Source::Automatic(password) => self.automatic_topology(password),
+        }
+    }
+    fn automatic_topology(&self, password: Option<Vec<u8>>) -> Topology {
+        #[cfg(feature = "cluster")]
+        {
+            self.cluster.get().and_then(Weak::upgrade).map_or_else(
                 || Topology {
                     own: String::new(),
                     shards: Vec::new(),
@@ -229,7 +236,25 @@ impl Coordinator {
                     }
                     topology
                 },
-            ),
+            )
+        }
+        #[cfg(not(feature = "cluster"))]
+        {
+            let _ = password;
+            Topology {
+                own: String::new(),
+                shards: Vec::new(),
+            }
+        }
+    }
+    fn has_automatic_source(&self) -> bool {
+        #[cfg(feature = "cluster")]
+        {
+            self.cluster.get().and_then(Weak::upgrade).is_some()
+        }
+        #[cfg(not(feature = "cluster"))]
+        {
+            false
         }
     }
     pub(crate) fn distributed(&self) -> bool {
@@ -254,7 +279,7 @@ impl Coordinator {
         let parsed = if args.len() == 1 || args.len() == 3 {
             if args.len() == 3 && !args.at(1).eq_ignore_ascii_case(b"AUTH") {
                 Err(error("Could not parse cluster set arguments"))
-            } else if self.cluster.get().and_then(Weak::upgrade).is_none() {
+            } else if !self.has_automatic_source() {
                 Err(error("ERRCLUSTER Failed to set cluster topology"))
             } else {
                 Ok(Source::Automatic(args.get(2).map(<[u8]>::to_vec)))
@@ -525,6 +550,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
 ) -> io::Result<()> {
+    #[cfg(feature = "cluster")]
     if let Some(cluster) = &shared.cluster {
         let _ = shared.timeseries.cluster.set(Arc::downgrade(cluster));
     }
@@ -550,8 +576,12 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 let database =
                     crate::database::Database::new(db, task.database).with_waiters(&shared);
                 let args = Args::from_spans(&task.data, &task.spans);
-                let _diagnostics =
-                    crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+                let _diagnostics = crate::diagnostics::enter(
+                    &shared.clients,
+                    &client,
+                    #[cfg(feature = "cluster")]
+                    &shared.cluster,
+                );
                 let _tracking = shared.tracking.enter(&client, false);
                 let observation =
                     crate::diagnostics::Probe::start(args).location(task.database, false);

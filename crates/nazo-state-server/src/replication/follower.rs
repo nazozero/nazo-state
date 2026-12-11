@@ -601,12 +601,7 @@ fn receive(
                         session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                         session.register_wait(a, &mut delivery, 0)?;
                         let mut ignored = Vec::new();
-                        while !session.poll_wait(
-                            db,
-                            &shared.clients,
-                            &shared.primary,
-                            &mut ignored,
-                        )? {
+                        while !session.poll_wait(db, shared, &mut ignored)? {
                             delivery.wait_in_process(session.wait_deadline())?;
                         }
                         session.wait = None;
@@ -716,6 +711,7 @@ fn receive(
                     diagnostic_scope = Some(crate::diagnostics::enter(
                         &shared.clients,
                         &record,
+                        #[cfg(feature = "cluster")]
                         &shared.cluster,
                     ));
                     if buf.len() + n > resp::MAX_FRAME {

@@ -218,6 +218,7 @@ pub trait NativeBackend {
     fn native_active_expiry_enabled(&self) -> bool {
         true
     }
+    #[cfg(feature = "replication")]
     fn native_set_replica_mode(&self, _replica: bool) {}
     #[cfg(feature = "key-watch")]
     fn native_observe_keys(&self, _observer: &Arc<crate::KeyObserver>) -> io::Result<()> {
@@ -479,6 +480,7 @@ macro_rules! forward_backend {
             fn native_active_expiry_enabled(&self) -> bool {
                 (**self).native_active_expiry_enabled()
             }
+            #[cfg(feature = "replication")]
             fn native_set_replica_mode(&self, replica: bool) {
                 (**self).native_set_replica_mode(replica);
             }
@@ -736,6 +738,7 @@ impl NativeBackend for ByteStore {
     fn native_active_expiry_enabled(&self) -> bool {
         self.active_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     fn native_set_replica_mode(&self, replica: bool) {
         self.set_replica_mode(replica);
     }
@@ -1004,6 +1007,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_active_expiry_enabled(&self) -> bool {
         self.native_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
     }

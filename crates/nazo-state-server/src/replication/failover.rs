@@ -88,7 +88,7 @@ impl Failover {
         args: Args<'_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        if shared.cluster.is_some() {
+        if shared.cluster_mode() {
             resp::error(
                 out,
                 "-ERR FAILOVER not allowed in cluster mode. Use CLUSTER FAILOVER command instead.",

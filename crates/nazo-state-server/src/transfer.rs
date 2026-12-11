@@ -215,7 +215,7 @@ pub(super) fn run<E: Engine>(
         );
         return Ok(true);
     }
-    let op = match Transfer::parse(a, current, waiters.databases, waiters.cluster.is_some()) {
+    let op = match Transfer::parse(a, current, waiters.databases, waiters.cluster_mode()) {
         Ok(op) => op,
         Err(e) => {
             resp::error(out, e);
@@ -223,10 +223,14 @@ pub(super) fn run<E: Engine>(
         }
     };
     let dest = DatabaseId(op.destination.0);
+    #[cfg(feature = "replication")]
     let effects_db = crate::database::Database::new(db, 0).with_waiters(waiters);
+    #[cfg(feature = "replication")]
     let mut effects = crate::replication::effects::Command::begin(&effects_db, current, a);
+    #[cfg(feature = "replication")]
     DatabaseId(op.destination.0)
         .with_key(op.destination.1, |key| effects.observe(&effects_db, key));
+    #[cfg(feature = "replication")]
     let reply_start = out.len();
     let pushed = DatabaseId(current).with_key(op.source.1, |s| {
         dest.with_key(op.destination.1, |d| {
@@ -242,6 +246,7 @@ pub(super) fn run<E: Engine>(
     if pushed {
         waiters.lists.pushed(dest, op.destination.1)
     }
+    #[cfg(feature = "replication")]
     effects.finish(&effects_db, current, a, &out[reply_start..]);
     Ok(true)
 }

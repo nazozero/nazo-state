@@ -603,10 +603,13 @@ impl Operation {
         version: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        #[cfg(feature = "replication")]
         let effects =
             crate::replication::effects::Command::begin(db, db.replication_database(), args);
+        #[cfg(feature = "replication")]
         let reply_start = out.len();
         self.apply_engine(db, args, version, out)?;
+        #[cfg(feature = "replication")]
         effects.finish(db, db.replication_database(), args, &out[reply_start..]);
         Ok(())
     }

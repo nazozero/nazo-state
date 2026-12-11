@@ -166,27 +166,6 @@ pub(crate) struct Cluster {
     primary: Arc<crate::replication::primary::Primary>,
     follower: Arc<crate::replication::follower::Follower>,
 }
-pub(crate) fn changes_slots(args: Args<'_>) -> bool {
-    args.at(0).eq_ignore_ascii_case(b"CLUSTER")
-        && args.get(1).is_some_and(|sub| {
-            [
-                b"SETSLOT".as_slice(),
-                b"ADDSLOTS",
-                b"ADDSLOTSRANGE",
-                b"DELSLOTS",
-                b"DELSLOTSRANGE",
-                b"REPLICATE",
-                b"FAILOVER",
-                b"MEET",
-                b"SET-CONFIG-EPOCH",
-                b"BUMPEPOCH",
-                b"FLUSHSLOTS",
-                b"SAVECONFIG",
-            ]
-            .iter()
-            .any(|name| sub.eq_ignore_ascii_case(name))
-        })
-}
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
 }

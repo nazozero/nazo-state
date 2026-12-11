@@ -1,9 +1,12 @@
 //! One authenticated request with a shared whole-operation deadline. Neither
 //! remote response length nor a declared RESP size can grow without a bound.
+#[cfg(feature = "cluster")]
+use crate::resp_codec::RespVersion;
 use crate::{
     resp,
-    resp_codec::{self, Frame, RespVersion},
+    resp_codec::{self, Frame},
 };
+#[cfg(feature = "cluster")]
 use std::{
     io::{self, Read, Write},
     net::{SocketAddr, TcpStream},
@@ -17,6 +20,7 @@ pub(crate) fn limits() -> resp_codec::Limits {
         max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
     }
 }
+#[cfg(feature = "cluster")]
 fn remaining(deadline: Instant) -> io::Result<Duration> {
     let left = deadline.saturating_duration_since(Instant::now());
     if left.is_zero() {
@@ -25,6 +29,7 @@ fn remaining(deadline: Instant) -> io::Result<Duration> {
         Ok(left)
     }
 }
+#[cfg(feature = "cluster")]
 pub(super) fn request(
     address: SocketAddr,
     secret: &[u8],

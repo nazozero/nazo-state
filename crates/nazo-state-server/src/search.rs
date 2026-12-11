@@ -42,6 +42,7 @@ pub(super) struct Catalog {
     pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {
+    #[cfg(feature = "cluster")]
     pub(crate) fn query_plan(
         &self,
         db: &impl Engine,
@@ -69,6 +70,7 @@ impl Catalog {
     }
     /// Read-only admission for a distributed command, before any shard is
     /// contacted. Remote internal execution trusts this originating check.
+    #[cfg(feature = "cluster")]
     pub(crate) fn authorize(&self, db: &impl Engine, args: Args<'_>) -> io::Result<bool> {
         if args.at(0).eq_ignore_ascii_case(b"FT.CREATE") {
             return Ok(true);
@@ -80,7 +82,7 @@ impl Catalog {
     pub(super) fn sweep(
         &self,
         db: &impl Engine,
-        primary: &crate::replication::primary::Primary,
+        #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
     ) -> io::Result<()> {
         if !db.lazy_expiry_enabled()
             || db
@@ -93,17 +95,22 @@ impl Catalog {
             return Ok(());
         };
         state.reload(db)?;
-        state.expire(db, Some(primary))
+        state.expire(
+            db,
+            #[cfg(feature = "replication")]
+            Some(primary),
+        )
     }
     /// Acquire before the storage scope. Ordinary FT commands take these locks
     /// in the same order, so Lua/EXEC never wait for a catalog while holding a
     /// keyspace lock that an ordinary query needs.
-    pub(super) fn scope(&self, distributed: bool) -> Scope<'_> {
+    pub(super) fn scope(&self, #[cfg(feature = "cluster")] distributed: bool) -> Scope<'_> {
         Scope {
             state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
             cursors: &self.cursors,
             settings: &self.settings,
             used: Cell::new(false),
+            #[cfg(feature = "cluster")]
             distributed,
         }
     }
@@ -119,6 +126,7 @@ pub(super) struct Scope<'a> {
     cursors: &'a Mutex<cursor::Cursors>,
     settings: &'a Mutex<config::Settings>,
     used: Cell<bool>,
+    #[cfg(feature = "cluster")]
     distributed: bool,
 }
 
@@ -159,6 +167,7 @@ impl Scope<'_> {
         if !is_command(a.at(0)) {
             return Ok(false);
         }
+        #[cfg(feature = "cluster")]
         if self.distributed
             && let Some(message) = crate::search_cluster::blocked_context(a.at(0))
         {
@@ -174,6 +183,7 @@ impl Scope<'_> {
             &mut self.state.borrow_mut(),
             self.cursors,
             out,
+            #[cfg(feature = "replication")]
             None,
             self.settings,
             None,
@@ -304,7 +314,7 @@ fn execute<E: Engine>(
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
     settings: &Mutex<config::Settings>,
-    primary: Option<&crate::replication::primary::Primary>,
+    #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     shard: Option<&mut crate::search_cluster::query::Batch>,
 ) -> io::Result<()> {
     let original = a.at(0);
@@ -341,7 +351,11 @@ fn execute<E: Engine>(
         ));
     }
     if !E::STAGED && db.lazy_expiry_enabled() {
-        state.expire(db, primary)?;
+        state.expire(
+            db,
+            #[cfg(feature = "replication")]
+            primary,
+        )?;
     }
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
         return cursor::command(db, id, state, cursors, a, v, out);
@@ -443,6 +457,7 @@ fn execute<E: Engine>(
                 },
             )?;
             state.indices.remove(&canonical);
+            #[cfg(feature = "replication")]
             crate::replication::effects::drop_index(&canonical);
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
@@ -856,7 +871,7 @@ pub(super) fn run(
     version: RespVersion,
     catalog: &Catalog,
     out: &mut Vec<u8>,
-    primary: &crate::replication::primary::Primary,
+    #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
 ) -> io::Result<bool> {
     if !is_command(a.at(0)) {
         return Ok(false);
@@ -870,6 +885,7 @@ pub(super) fn run(
         &mut state,
         &catalog.cursors,
         out,
+        #[cfg(feature = "replication")]
         Some(primary),
         &catalog.settings,
         None,
@@ -877,6 +893,7 @@ pub(super) fn run(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "cluster")]
 pub(crate) fn run_shard(
     db: &impl Engine,
     id: DatabaseId,
@@ -884,7 +901,7 @@ pub(crate) fn run_shard(
     version: RespVersion,
     catalog: &Catalog,
     out: &mut Vec<u8>,
-    primary: &crate::replication::primary::Primary,
+    #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
     batch: &mut crate::search_cluster::query::Batch,
 ) -> io::Result<()> {
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
@@ -896,6 +913,7 @@ pub(crate) fn run_shard(
         &mut state,
         &catalog.cursors,
         out,
+        #[cfg(feature = "replication")]
         Some(primary),
         &catalog.settings,
         Some(batch),
@@ -912,7 +930,7 @@ fn run_in<E: Engine>(
     state: &mut catalog::State,
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
-    primary: Option<&crate::replication::primary::Primary>,
+    #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     settings: &Mutex<config::Settings>,
     mut shard: Option<&mut crate::search_cluster::query::Batch>,
 ) -> io::Result<bool> {
@@ -925,12 +943,14 @@ fn run_in<E: Engine>(
     }
     // Search metadata and document identities use physical keys. The service
     // publication sink must not introduce another logical database mapping.
+    #[cfg(feature = "replication")]
     let effects = crate::replication::effects::Command::begin_enabled(
         db,
         id.0,
         a,
         db.replication_active() || primary.is_some_and(|p| p.active()),
     );
+    #[cfg(feature = "replication")]
     let effect_start = out.len();
     let tracking = E::STAGED.then(|| crate::client::tracking::read(a, true));
     let result = (|| {
@@ -945,6 +965,7 @@ fn run_in<E: Engine>(
             cursors,
             out,
             settings,
+            #[cfg(feature = "replication")]
             primary,
             shard.as_deref_mut(),
         ) {
@@ -968,6 +989,7 @@ fn run_in<E: Engine>(
     if let Some(tracking) = tracking {
         tracking.finish(result.is_ok());
     }
+    #[cfg(feature = "replication")]
     if result.is_ok() {
         effects.finish_to(db, id.0, a, &out[effect_start..], primary);
     }

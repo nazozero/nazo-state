@@ -79,7 +79,7 @@ impl Session {
     fn reply(
         &mut self,
         version: RespVersion,
-        cluster: Option<&crate::cluster::Cluster>,
+        #[cfg(feature = "cluster")] cluster: Option<&crate::cluster::Cluster>,
         out: &mut Vec<u8>,
     ) {
         self.expire();
@@ -101,10 +101,12 @@ impl Session {
         label(out, "selected-slots");
         let ranges = if let Some(slots) = &self.slots {
             ranges(slots)
-        } else if let Some(cluster) = cluster {
-            ranges(&cluster.local_slots())
         } else {
-            vec![(0, 16383)]
+            #[cfg(feature = "cluster")]
+            let local = cluster.map(|cluster| ranges(&cluster.local_slots()));
+            #[cfg(not(feature = "cluster"))]
+            let local: Option<Vec<(u16, u16)>> = None;
+            local.unwrap_or_else(|| vec![(0, 16383)])
         };
         array(out, ranges.len());
         for (start, end) in ranges {
@@ -237,7 +239,7 @@ impl Stats {
         &self,
         a: Args<'_>,
         v: RespVersion,
-        cluster: Option<&crate::cluster::Cluster>,
+        #[cfg(feature = "cluster")] cluster: Option<&crate::cluster::Cluster>,
         out: &mut Vec<u8>,
     ) {
         if a.len() < 2 {
@@ -336,7 +338,11 @@ impl Stats {
                     continue;
                 }
                 if key.eq_ignore_ascii_case(b"SLOTS") {
-                    let Some(cluster) = cluster else {
+                    #[cfg(feature = "cluster")]
+                    let local_slots = cluster.map(|cluster| || cluster.local_slots());
+                    #[cfg(not(feature = "cluster"))]
+                    let local_slots: Option<fn() -> Vec<u16>> = None;
+                    let Some(local_slots) = local_slots else {
                         resp::error(
                             out,
                             "-ERR SLOTS parameter cannot be used in non-cluster mode",
@@ -355,7 +361,7 @@ impl Stats {
                         resp::error(out, "-ERR not enough slot numbers provided");
                         return;
                     }
-                    let local = cluster.local_slots();
+                    let local = local_slots();
                     let mut selected = Vec::new();
                     for _ in 0..n {
                         let Some(slot) = integer(a.at(i), 0, 16383) else {
@@ -419,7 +425,12 @@ impl Stats {
             }
         } else if sub.eq_ignore_ascii_case(b"GET") && a.len() == 2 {
             if let Some(s) = state.as_mut() {
-                s.reply(v, cluster, out);
+                s.reply(
+                    v,
+                    #[cfg(feature = "cluster")]
+                    cluster,
+                    out,
+                );
             } else {
                 out.extend_from_slice(resp::nil(v));
             }
