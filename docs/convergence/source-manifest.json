@@ -1026,8 +1026,8 @@
       "sha256": "e2f5d888eb10e4b271c8c2f3dba3fe343cda1e9f1cdef82d4e5bf371ca0f970a"
     },
     "crates/nazo-state-server/src/memory_controls.rs": {
-      "bytes": 21574,
-      "sha256": "b1be05df5d2e6b944b9be2818c9c1098f0e467b32e5e74a21f23578f22762d14"
+      "bytes": 21889,
+      "sha256": "14efffc7f60791ea26da2d3f8b9d03df8664db381b199e80138189b931451c8b"
     },
     "crates/nazo-state-server/src/memory_controls/initialization_tests.rs": {
       "bytes": 10895,

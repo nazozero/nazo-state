@@ -210,15 +210,21 @@ impl Manager {
     }
     pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
         if self.initialized.get().is_none() {
-            db.configure_access(self.options().access())?;
-            let _ = self.initialized.set(());
+            // First publication and CONFIG share the options owner. A delayed
+            // initializer must not overwrite a configuration that already won.
+            let options = self.options.lock().unwrap();
+            if self.initialized.get().is_none() {
+                db.configure_access(options.access())?;
+                let _ = self.initialized.set(());
+            }
         }
         Ok(())
     }
     pub(crate) fn configure(&self, next: Options, db: &impl Engine) -> io::Result<()> {
+        let mut options = self.options.lock().unwrap();
         db.configure_access(next.access())?;
         let limit = next.limit;
-        *self.options.lock().unwrap() = next;
+        *options = next;
         self.limit.store(limit, Ordering::Release);
         Ok(())
     }
