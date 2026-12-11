@@ -1,0 +1,61 @@
+{
+  "schema": "session-g.ts-bind.private-binding-validation.v1",
+  "state": "prepared_unexecuted_candidate",
+  "execution_enabled": false,
+  "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "architecture_review_base": "fcc83e90960a2a588eda794d59a133e05526d23f",
+  "candidate_commit": null,
+  "candidate_identity_policy": "Caller must supply exact published committed candidate; preparation helper rejects dirty candidate or a different direct parent.",
+  "toolchain": "1.100.0",
+  "profiles": [
+    {
+      "name": "timeseries-only",
+      "cargo_features": [
+        "timeseries"
+      ],
+      "no_default_features": true
+    },
+    {
+      "name": "full-service",
+      "cargo_features": [
+        "lua",
+        "json",
+        "search",
+        "replication",
+        "cluster",
+        "sentinel",
+        "vector",
+        "timeseries",
+        "probabilistic"
+      ],
+      "no_default_features": true
+    }
+  ],
+  "build_profile": "unchanged repository release profile: opt-level default 3, debug=1, lto=thin, codegen-units=1; record actual Cargo/rustc/profile evidence and environment overrides; no silent override",
+  "common_test_source": "crates/nazo-state-server/src/timeseries_cluster/bind_tests.rs",
+  "parent_fixture": "research/pr158-session-g/ts-bind-20261211/parent_alias_counterexample.rs",
+  "common_tests": 9,
+  "candidate_private_tests": 2,
+  "parent_private_witnesses": 1,
+  "common_test_policy": "Identical common source bytes installed in parent and candidate; parent overlay is explicitly dirty test-only source, exact parent production prefix unchanged. No production source overlay is used as a performance candidate.",
+  "isolation": "Run only on isolated hosted CI. Same absolute source/build path for each arm; separate Cargo target directories; record clean original identities and explicit test overlay/moves. No local compilation, services or measurement is authorized by this file.",
+  "resource_scope": "actual Rust type size/alignment/offsets and caller-thread allocation counts/requested bytes only; not elapsed-time throughput, all-thread allocation, CPU, RSS, P99 or network performance evidence",
+  "resource_gates": [
+    "All common lifecycle tests pass in both arms/profiles; candidate-private pair tests and parent-only original-interleaving witness pass in their declared arm.",
+    "Actual parent Coordinator size equals its exact old-layout model; candidate Coordinator does not exceed actual parent in either profile. Waiters size/alignment remain identical.",
+    "The caller-thread bind allocation count decreases by one; requested allocation bytes decrease. Keep all observed counts including deallocations and reallocations.",
+    "First-dispatch caller-thread allocation count does not increase; bind plus first-dispatch requested bytes do not increase. Report the larger receiver payload and changed atomic clone counts separately.",
+    "Warm-dispatch caller-thread allocation count and requested bytes do not increase.",
+    "Never infer zero total cost, full-path performance, physical host exclusivity or integrated-PR validity from these probes."
+  ],
+  "private_contract": "First successful bind publishes source/settings atomically as one private pair; subsequent bind returns the original already-bound error. This intentionally changes artificial cross-Waiters alias interleavings not produced by the current runtime/embedded constructors.",
+  "failure_policy": "Retain exact failures and all profile/arm outputs; do not change thresholds, drop samples or call an unexecuted candidate an optimization.",
+  "outstanding": [
+    "publish exact candidate",
+    "candidate ordinary correctness CI",
+    "isolated common parent/candidate validation in both profiles",
+    "actual resource receipts",
+    "root-owned isolated whole-thread/total-allocation and peak first-use accounting; current common probe reports caller thread only",
+    "A final private-contract and combined-source integration review"
+  ]
+}
