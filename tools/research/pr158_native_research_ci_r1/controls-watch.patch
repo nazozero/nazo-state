@@ -1,0 +1,46 @@
+--- restored/controls/driver.rs
++++ native-ci/controls/driver.rs
+@@ -593,7 +593,7 @@
+         "lru" => AccessMode::Lru,
+         "lfu" => AccessMode::Lfu,
+         "lrm" => AccessMode::Lrm,
+-        "none" | "observer" | "search_match" | "search_other" | "search_other_query" => AccessMode::Disabled,
++        "none" | "observer" | "watch_other" | "search_match" | "search_other" | "search_other_query" => AccessMode::Disabled,
+         _ => panic!("unknown capability context"),
+     };
+     if access != AccessMode::Disabled {
+@@ -610,6 +610,14 @@
+         store.observe_keys(&observer);
+         Some((observer, counter))
+     } else { None };
++    // Persistent, unrelated WATCH tokens. Workload setup must not retire them.
++    // This exercises real live registries, not re-registration inside timing;
++    // randomized routing does not promise every shard has a registered token.
++    let watched_keys: Vec<Vec<u8>> = if context == "watch_other" {
++        (0..key_count()).map(|n| format!("watch-other:{n}").into_bytes()).collect()
++    } else { Vec::new() };
++    let watched_refs: Vec<&[u8]> = watched_keys.iter().map(Vec::as_slice).collect();
++    let watches = store.watch_keys(&watched_refs)?;
+     let mut index = if context.starts_with("search_") {
+         let schema = Schema {
+             options: Default::default(), identity: b"control-index".to_vec(), incarnation: 0,
+@@ -637,6 +645,11 @@
+     // Both source roles use the same borrowed backend monomorphization here.
+     embedded(Native::new(&store), scenario, ms, verify)?;
+ 
++    for (key, token) in watched_keys.iter().zip(&watches) {
++        assert!(store.update(key, |_| (nazo_state::Change::Keep,
++            token.unchanged_at(std::time::Instant::now())))?,
++            "unrelated live WATCH token was invalidated");
++    }
+     let publications = observer.as_ref().map(|(_, count)| count.load(Ordering::Relaxed));
+     if let Some(count) = publications { assert!(count > 0); }
+     assert_eq!(store.access_config().mode, access);
+@@ -659,6 +672,7 @@
+     }
+     println!("{}", serde_json::json!({
+         "capability_context": context, "capability_verified": true,
++        "live_unrelated_watch_count": watches.len(),
+         "publication_count_including_setup_and_checks": publications,
+         "final_index_token_counts": index_counts, "access_mode": format!("{access:?}"),
+     }));

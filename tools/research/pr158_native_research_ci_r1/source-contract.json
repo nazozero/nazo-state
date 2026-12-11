@@ -1,0 +1,140 @@
+{
+  "publication_heads_from_root": "Exact public head/tree identities were supplied by root; CI must verify them and file content before compiling. The remote objects are not currently in this local repo.",
+  "roles": {
+    "candidate": {
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3466,
+          "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+        },
+        "src/byte_memory/edit.rs": {
+          "bytes": 5146,
+          "sha256": "8659f16480194c370541ed4dff3bf615576b66f14352f56eac20c05517cdb3f2"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 47062,
+          "sha256": "c3155d844cfdea40c5c18d84fc12a2268dbb2765dcd9926190f66353904114eb"
+        },
+        "src/byte_memory/read.rs": {
+          "bytes": 9140,
+          "sha256": "ee5567d2926ca59a4f1133d63ae9b07dd14684bcd64d552f017f8ed8c5c6651a"
+        },
+        "src/byte_memory/scan.rs": {
+          "bytes": 10050,
+          "sha256": "6b144b1c9fb01ad475399a47fe6dd24347bc62cd6184cf4a7538a0685879b069"
+        },
+        "src/byte_memory/scope.rs": {
+          "bytes": 13993,
+          "sha256": "95ec1730f086c0809a3ff23b4e9f6f00993e1c8c2f30f261562b25a62461e509"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2448,
+          "sha256": "0936461040d047d150c5063fe499154207274b4cf20c8b944a5c845c5addc33f"
+        },
+        "src/byte_memory/tests.rs": {
+          "bytes": 32271,
+          "sha256": "112926dbf5e0bdbcc044927b1b79138c4c8fe8c65faeda9add6fc3e7514aeda0"
+        },
+        "src/byte_memory/totals_owner_tests.rs": {
+          "bytes": 10483,
+          "sha256": "99c8dbd7ebced529505f4a317e0937c67d506e1930a6276fe229026ae38c2ab9"
+        },
+        "src/byte_memory/transaction.rs": {
+          "bytes": 38322,
+          "sha256": "e0137f3124f5f25c15a766f2470aa8271fc3b8e0d3e1bef3e78f955700c6062a"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4770,
+          "sha256": "9463db55af849267238943c36cbd45f880ec2c304a121778abac0652ef7c3bac"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 11848,
+          "sha256": "d2915e7df86930e450b9da7041efcba316f513a5ca76c9f2ccea2b043df0e799"
+        },
+        "src/durable.rs": {
+          "bytes": 84755,
+          "sha256": "678017b6a1848c2ca2979a8bbcdf6186eb9fdaadc61b698f9df4c3f34c679d76"
+        },
+        "src/durable/overlap.rs": {
+          "bytes": 19599,
+          "sha256": "f5def2343d6fe429216d6c08515da11bd8f9017edbe40eb15fc31d75f7842ede"
+        }
+      },
+      "head": "589de02f2d7cf330d1a45efc34a054037c0728c9",
+      "local_content_revision": "163fa5314b9121eb8f48b2e5c00beda58fecb8ba",
+      "tree": "810fd53516c8b909cb19d31922f0473dff007b1b"
+    },
+    "parent": {
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3466,
+          "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+        },
+        "src/byte_memory/edit.rs": {
+          "bytes": 5134,
+          "sha256": "513a0c48196b3b47a1672e967c19b08018c033f50884fdbca3afc54d1cc5dcef"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 46566,
+          "sha256": "00285d5de1ea3dd252f443849a9e9dc671b343c02e58f73345a3b99f08f02035"
+        },
+        "src/byte_memory/read.rs": {
+          "bytes": 9116,
+          "sha256": "8cce26cd419d50b98921aa830bdc57ef26a5e7802843d23a3f8e4fd148efe218"
+        },
+        "src/byte_memory/scan.rs": {
+          "bytes": 10038,
+          "sha256": "3c81a4d2ee8a2fe889d6c68eb0a4782c8cb834e5af24a28dadf31f801c268883"
+        },
+        "src/byte_memory/scope.rs": {
+          "bytes": 13929,
+          "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2320,
+          "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+        },
+        "src/byte_memory/tests.rs": {
+          "bytes": 32015,
+          "sha256": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853"
+        },
+        "src/byte_memory/totals_owner_tests.rs": {
+          "bytes": 10483,
+          "sha256": "99c8dbd7ebced529505f4a317e0937c67d506e1930a6276fe229026ae38c2ab9"
+        },
+        "src/byte_memory/transaction.rs": {
+          "bytes": 37772,
+          "sha256": "984d73e3217c3838be434f0eb1544c9c109e1408c8f6a306cdf7b291f97c39e8"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4825,
+          "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 11824,
+          "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+        },
+        "src/durable.rs": {
+          "bytes": 84763,
+          "sha256": "91ea9234802172dbe002a015aa04b98d6edb154d90515a12a8097172de67633f"
+        },
+        "src/durable/overlap.rs": {
+          "bytes": 19576,
+          "sha256": "4b6031f41b542d912a0204f268104adfff110d7de947f54a872eb036da57615e"
+        }
+      },
+      "head": "52b820cfdd12dd49a935c78ea9f60ed6f7985717",
+      "local_content_revision": "939ddcb01c48fcc7861a3cd379649349bb023ff3",
+      "tree": "79f864174f63499416291fac56c0fc0c7559a06c"
+    }
+  },
+  "schema": "pr158-totals-ci-source-contract-r1"
+}

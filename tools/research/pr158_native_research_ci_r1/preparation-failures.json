@@ -1,0 +1,22 @@
+[
+  {
+    "phase": "source-generation-only",
+    "type": "KeyError",
+    "message": "absent_after_wait",
+    "cause": "Generator used historical function name; the frozen R2 supervisor actually names it wait_absent.",
+    "product_or_helper_run": false,
+    "resolution": "Read exact source, copy wait_absent by its actual declaration."
+  },
+  {
+    "phase": "source-generation-only",
+    "type": "static-regex-escape-correction",
+    "details": "Before freeze, redundant backslashes in two raw regex literals were detected by AST-value inspection and reduced to one. Rust compiler newline constants were already correct.",
+    "product_or_helper_run": false
+  },
+  {
+    "phase": "static-source-review-only",
+    "type": "checker-unit-assumption-correction",
+    "details": "New checker initially equated push throughput units with pipeline33; original immutable driver counts32 LPUSH while reset DEL remains timed. Corrected checker to32 without changing driver or runner.",
+    "product_or_helper_run": false
+  }
+]

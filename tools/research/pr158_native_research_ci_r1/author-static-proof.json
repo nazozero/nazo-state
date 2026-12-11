@@ -1,0 +1,138 @@
+{
+  "author_check_only": true,
+  "checks": {
+    "all_restored_input_identities": true,
+    "checked_in_release_profile": {
+      "codegen-units": 1,
+      "debug": 1,
+      "lto": "thin"
+    },
+    "controls_runner_exact_declared_delta": {
+      "all_other_bytes_equal": true,
+      "summary_bytes_equal": true,
+      "timed_region_unchanged": true,
+      "unchanged_functions": [
+        "cpu_set",
+        "defaults",
+        "digest",
+        "file_bytes",
+        "quantile",
+        "read_result",
+        "sample",
+        "server"
+      ]
+    },
+    "controls_watch_delta": {
+      "all_functions_before_memory_controlled_byte_equal": true,
+      "inverse_restores_entire_driver": true,
+      "new_setup_and_verification_only": true,
+      "per_shard_watch_coverage_not_claimed": true
+    },
+    "independent_plan_order_counts": {
+      "default-ordinary-memory": {
+        "rows": 81,
+        "sha256_of_json_rows": "0901b69945b17fd87490e3aa5ccefc14484aed5832351a0e35ae6c6af14a7359"
+      },
+      "full-lfu": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-lrm": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-lru": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-none": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-observer": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-ordinary-memory": {
+        "rows": 81,
+        "sha256_of_json_rows": "0901b69945b17fd87490e3aa5ccefc14484aed5832351a0e35ae6c6af14a7359"
+      },
+      "full-search_match": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-search_other": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-search_other_query": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      },
+      "full-watch_other": {
+        "rows": 18,
+        "sha256_of_json_rows": "8ddacb143481ceff5ac860f7b1361f3aa22a41f464f433a4bc9ed4a026aa0cc2"
+      }
+    },
+    "ordinary_runner_exact_declared_delta": {
+      "all_other_bytes_equal": true,
+      "summary_bytes_equal": true,
+      "timed_region_unchanged": true,
+      "unchanged_functions": [
+        "cpu_set",
+        "defaults",
+        "digest",
+        "file_bytes",
+        "quantile",
+        "read_result",
+        "sample",
+        "server"
+      ]
+    },
+    "original_ordinary_driver_and_gate_bytes": true,
+    "owned_supervisor_function_bodies_exact": [
+      "group_exists",
+      "require",
+      "run_owned",
+      "save",
+      "wait_absent"
+    ],
+    "python_ast": {
+      "analyze.py": 11,
+      "build.py": 20,
+      "ci.py": 34,
+      "controls/run.py": 28,
+      "controls/summary.py": 9,
+      "native-pair-gates.py": 21,
+      "ordinary/run.py": 28,
+      "ordinary/summary.py": 9,
+      "owned.py": 12
+    },
+    "source_file_content_contract": [
+      {
+        "files_verified": 15,
+        "local_revision": "163fa5314b9121eb8f48b2e5c00beda58fecb8ba",
+        "public_git_objects_independently_read_here": false,
+        "public_head_tree_supplied_by_root": true,
+        "role": "candidate"
+      },
+      {
+        "files_verified": 15,
+        "local_revision": "939ddcb01c48fcc7861a3cd379649349bb023ff3",
+        "public_git_objects_independently_read_here": false,
+        "public_head_tree_supplied_by_root": true,
+        "role": "parent"
+      }
+    ],
+    "workflow_json_and_pinned_candidate": true
+  },
+  "compilers_or_products_run": false,
+  "limitations": [
+    "Author static review is not independent review, compiler success, actual test coverage or measured performance.",
+    "Source generation errors remain in preparation-failures.json.",
+    "Prior source/timing/raw evidence is not imported into this future CI panel.",
+    "Full Rust API/type correctness of the new WATCH setup and new normal builder remains for actual compilation."
+  ],
+  "runtime_helpers_imported_or_executed": false,
+  "schema": "pr158-native-ci-author-static-proof-r1"
+}

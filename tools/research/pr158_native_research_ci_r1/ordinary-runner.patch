@@ -1,0 +1,41 @@
+--- restored/ordinary/run.py
++++ native-ci/ordinary/run.py
+@@ -164,6 +164,7 @@
+               if tcp else contextlib.nullcontext((None, None, mode))) as (port, pid, effective):
+             children = []
+             logs = []
++            failed = False
+             try:
+                 for i in range(clients):
+                     cmd = [str(binary), 'tcp' if tcp else mode, str(port) if tcp else str(directory), workload, str(a.ms)]
+@@ -191,9 +192,7 @@
+                     assert row['batches'] > 0 and row['final_state_verified'] and not row['debug_assertions']
+                     rows.append(row)
+             except BaseException:
+-                # Save evidence before the temporary directory is cleaned.
+-                dest = output/f'failed-{block}-{role}-{surface}-{mode}-{workload}'
+-                shutil.copytree(directory, dest, dirs_exist_ok=True)
++                failed = True
+                 raise
+             finally:
+                 for child in children:
+@@ -202,6 +201,10 @@
+                     child.wait(); child.stdin.close(); child.stdout.close()
+                 for log in logs:
+                     log.close()
++                if failed:
++                    # All known driver writers are reaped before this copy.
++                    dest = output/f'failed-{block}-{role}-{surface}-{mode}-{workload}'
++                    shutil.copytree(directory, dest, dirs_exist_ok=True)
+         sizes = file_bytes(directory)
+         wal = directory/'state.wal'
+         wal_size = wal.stat().st_size if wal.exists() else None
+@@ -290,6 +293,8 @@
+         a.server_cpus, a.client_cpus = defaults()
+     if set(a.server_cpus) & set(a.client_cpus):
+         p.error('client and server CPU masks must be disjoint')
++    if a.surfaces != ['native']:
++        p.error('this versioned CI runner supports Native only')
+     if a.shared_reads and (a.workloads != ['get'] or a.surfaces != ['tcp4']):
+         p.error('--shared-reads is the tcp4 get-only control')
+     for key in ('blocks','ms','max_ms','timeout','min_batches','max_batches','max_wal_mib','keys','tcp4_keys','value_bytes','tcp4_value_bytes','pipeline'):
