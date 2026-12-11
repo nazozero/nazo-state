@@ -1,6 +1,6 @@
 # PR #158 · 会话 G 续研检查点
 
-更新时间：2026-12-11T15:18:11.405021+00:00
+更新时间：2026-12-11T15:23:48.854163+00:00
 
 ## 精确状态
 
@@ -8,7 +8,7 @@
 - 旧算法因果基线：`3207c15d75d926846fde6d3e368d4de81a4dca3d`；旧完整构建/性能合同Rust1.100.0，O3/LTO-off/debug0/CGU128。不能等同默认ThinLTO性能。
 - A最新回复：组合`5e8c32034265a12b35a156f99495fdf901088594`仅对1428关闭态测试修订；G成果只接TopK概率缓存`6f3e7a0807aafeb78c6c3f14b57a4218d0695649`。其他算法与原NativeTS成本转移链未采用。
 - G产品续研分支：`research/pr158-session-g-resume-20261211`，`8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6`，tree`512528bc25c95f662600076114606fc2fe125a53`。只修32c41db packed候选单行fmt及清单，算法不变。CI48810868982正在运行；旧48787698656的fmt失败及release成功分别保留。
-- G研究分支：`research/pr158-session-g-packed-study-20261211`，原生Git独立worktree，有限协议面板脚本准备中，尚未执行。
+- G研究分支：`research/pr158-session-g-packed-study-20261211`，`c847e20f48c6efda07362f6c823f10a352cf8e9f`，tree`dfa4907ceafbcbce01760807b0b113944e572e89`，原生Git独立worktree；full10格+mixed-v1两格、真实v1/legacy/off28观察已前瞻冻结，尚未执行。
 - G本次结果分支：`research/pr158-session-g-resume-results-20261211`，从bceb59f2结果树追加简洁结果；本文件所在提交标识当前结果版本。
 
 ## 继承的结论
@@ -16,8 +16,8 @@
 | 项目 | 当前判断 | 证据与真正断点 |
 |---|---|---|
 | TopK概率缓存6f3 | 已交A组合验证 | 旧完整复测48772292795中28有效AB无越门退化，2个Sync KV AA未决；不乘其他算法倍率 |
-| HLL e87 / restored ba452 | HOLD | 48781112904已经success，33AA/27AB，6Sync格AA未决。恢复decoder仍有Commands Write refresh约0.8705×吞吐/1.1488×CPU；完整离线复核收尾中 |
-| TopK旧exact-zero / endpoints4540 | HOLD | 48782200838已经success，36AA/33AB，3AA未决。新端点Native Memory small collision约0.9135×吞吐/1.0947×CPU；完整离线复核收尾中 |
+| HLL e87 / restored ba452 | HOLD | 48781112904已经success，33AA/27AB，6Sync格AA未决。恢复decoder仍有Commands Write refresh约0.8705×吞吐/1.1488×CPU；完整离线复核已完成，详见hll-topk |
+| TopK旧exact-zero / endpoints4540 | HOLD | 48782200838已经success，36AA/33AB，3AA未决。新端点Native Memory small collision约0.9135×吞吐/1.0947×CPU；完整离线复核已完成，详见hll-topk |
 | TWA流式积分5f4 | HOLD | 48772292795：30AA/30AB、528行、192逐测量重开+12ACK。吞吐/CPU/P99未越门，Commands Memory三格PSS反面详见twa-capacity |
 | 精确编码容量8c10 | HOLD | 同run：30AA/23AB、472行、152重开+12ACK。7AA未决，Native普通KV GET/SET PSS四对均增，详见twa-capacity |
 | Gorilla word I/O c7f | 拒绝 | 旧规则读取吞吐0.76953×/CPU1.29951×，不再重复研究该候选 |
@@ -43,8 +43,12 @@
 
 ## 下一步
 
-1. 保存HLL/TopK完整复核表并响应A；两候选反面不消失前不交生产。
+1. HLL/TopK完整复核已保存：41,250检查、1,368行及直方图、480测量重开+24独立ACK控制。两候选有有效退化，保持隔离；不重跑旧面板。
 2. 收取8c6精确CI，保留失败/skip。
 3. 前瞻冻结6d3→8c6协议面板：原8格，短raw/低相关bits、新→v1连接成本、真实legacy/off互操作；源码与features/ELF身份门实际执行。
 4. 持同机排他锁，串行构建与实际AA/AB；原始日志/数据保留外部文件，结果按新证据独立提交。
 5. TWA/容量内存仅有进程观测，不猜测堆、代码页或噪声归因；不重复全60格。
+
+## 无TS请求时的内存归因边界
+
+TWA/容量五个内存反面40次运行中，RSS/peak RSS计时前后40/40不变，PSS39/40不变、一次+2KiB；差额在setup+4轮warmup之后的ready时已存在，不是计时循环中新增长。原包没有smaps分项或ELF本体，不能归因匿名堆、代码页或共享比例。KV计划只DEL/SET/GET，无TS、TopK或HLL请求；但完整Commands构造器双方均建立原有空TS协调对象，两候选没有修改该构造器。详见twa-capacity新增两个小文件。

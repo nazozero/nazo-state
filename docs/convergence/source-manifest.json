@@ -7242,8 +7242,32 @@
       "sha256": "304c98975fa05746c530b82fa484f184273e3f307b748b3bef01e21ea6930741"
     },
     "research/pr158-session-g-resume-20261211/CHECKPOINT.md": {
-      "bytes": 4703,
-      "sha256": "1f1f389f8da978628d4b8a3205b8f88b9117bec2babe379badf90825fbbaac2f"
+      "bytes": 5481,
+      "sha256": "68f35fc8acfb3de4925584c8f05c12abc5ab67749e329b01feb1aef47d58015a"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/followups-review.md": {
+      "bytes": 8041,
+      "sha256": "7ad6b3436ee2959495326f8364d8dd3cfd453bc5e845885ac49391554b11ba86"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/followups-summary.json": {
+      "bytes": 66924,
+      "sha256": "aeb9ae4f5fbc862afc681e694a53e0dbd6c4b9e2e1d1aa5e57f77ac39d3dc86b"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/verify-v1-abbreviation.log": {
+      "bytes": 1124,
+      "sha256": "465a4a01d1d3018b49f5fb428f8ad7cccddb0f5330540ecca295bdf3f02b7b06"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/verify-v2-smoke-warmup.log": {
+      "bytes": 918,
+      "sha256": "e9761510471d1564254e9f7aaf7df5117c44055bebdefcff8e494b05b9d3668f"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/verify.log": {
+      "bytes": 1100,
+      "sha256": "e7d1d5d972f0328d29eca315c1e2219c843942fa4d35b1c0f263e639d24444ef"
+    },
+    "research/pr158-session-g-resume-20261211/hll-topk/verify_followups.py": {
+      "bytes": 25097,
+      "sha256": "6a733ecd8e542c191f9477993bcd1ed7650e3d614121b3e8de008f834339f294"
     },
     "research/pr158-session-g-resume-20261211/twa-capacity/README.md": {
       "bytes": 6094,
@@ -7253,9 +7277,17 @@
       "bytes": 4743,
       "sha256": "924e28cc9eb6d438f7240777daeb9981a8e4c76f75a25fd8dceb301fc2622bca"
     },
+    "research/pr158-session-g-resume-20261211/twa-capacity/driver-kv-path-audit.md": {
+      "bytes": 3787,
+      "sha256": "8f6f5e1a68a8ab8619b96b4ab1d997301447f6c41029c8a0b4c22c6c11134227"
+    },
     "research/pr158-session-g-resume-20261211/twa-capacity/followup_verify.py": {
       "bytes": 35255,
       "sha256": "557c06d217c5bfb64ad431e8521b730ad5e3458e80b59456fb88baeab1516292"
+    },
+    "research/pr158-session-g-resume-20261211/twa-capacity/memory-attribution-boundary.json": {
+      "bytes": 21996,
+      "sha256": "35acf993c53cf64d58ad8e94b2e3ca97408be14639d62ee9ccb7d43a57918ba1"
     },
     "research/pr158-session-g-resume-20261211/twa-capacity/review.py": {
       "bytes": 1036,

@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 343, in <module>
+    main()
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 336, in main
+    args = parser.parse_args(); reports = [audit(label, spec, args.artifacts, args.repo) for label, spec in SPECS.items()]
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 257, in audit
+    builds, registry, sources = check_sources(e, d, spec, repo)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 119, in check_sources
+    check(raw == git(repo, 'diff', '--binary', recipe['parent'], recipe['commit'], '--', *recipe['paths']), 'exact recipe patch')
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 63, in check
+    raise AssertionError(message)
+AssertionError: exact recipe patch

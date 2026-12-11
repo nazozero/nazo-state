@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 348, in <module>
+    main()
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 341, in main
+    args = parser.parse_args(); reports = [audit(label, spec, args.artifacts, args.repo) for label, spec in SPECS.items()]
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 278, in audit
+    check(a['min_samples'] == (1 if smoke else 1000) and a['max_ms'] == 15000 and a['max_wal_mib'] == 512 and a['warmup_batches'] == 4, 'sample/resource policy')
+  File "/workspace/scratch/024e410a9d99/g-results/offline-review/verify_followups.py", line 64, in check
+    raise AssertionError(message)
+AssertionError: sample/resource policy

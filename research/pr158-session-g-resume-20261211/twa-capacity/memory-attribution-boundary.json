@@ -1,0 +1,891 @@
+{
+  "scope": "Five previously observed memory regression cells; no new measurement",
+  "snapshots": "after setup, four warmup batches, initial final-check and histogram allocation; then after measured loop before final verification/snapshot output",
+  "collectors": {
+    "rss_kib": "/proc/PID/status VmRSS",
+    "peak_rss_kib": "/proc/PID/status VmHWM",
+    "pss_kib": "/proc/PID/smaps_rollup Pss only"
+  },
+  "missing": [
+    "per-mapping smaps",
+    "Pss_Anon/File/Shmem",
+    "Private_Clean/Private_Dirty/Anonymous/Shared_Clean/Shared_Dirty",
+    "ELF body",
+    "ELF file sizes",
+    "ELF PT_LOAD and section sizes",
+    "pre-initialization or pre-warmup process memory samples"
+  ],
+  "cells": [
+    {
+      "artifact": "twa-full",
+      "path": "runs/ab-full-twa-commands-memory-kv-set/runs.jsonl",
+      "rows": [
+        {
+          "role": "control",
+          "block": 0,
+          "before": {
+            "cpu_ns": 2880188,
+            "peak_rss_kib": 10948,
+            "rss_kib": 10948,
+            "pss_kib": 9065
+          },
+          "after": {
+            "cpu_ns": 1502760481,
+            "peak_rss_kib": 10948,
+            "rss_kib": 10948,
+            "pss_kib": 9065
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 0,
+          "before": {
+            "cpu_ns": 3100096,
+            "peak_rss_kib": 11384,
+            "rss_kib": 11384,
+            "pss_kib": 9459
+          },
+          "after": {
+            "cpu_ns": 1502951107,
+            "peak_rss_kib": 11384,
+            "rss_kib": 11384,
+            "pss_kib": 9459
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 1,
+          "before": {
+            "cpu_ns": 2995099,
+            "peak_rss_kib": 11684,
+            "rss_kib": 11684,
+            "pss_kib": 9797
+          },
+          "after": {
+            "cpu_ns": 1502848391,
+            "peak_rss_kib": 11684,
+            "rss_kib": 11684,
+            "pss_kib": 9797
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 1,
+          "before": {
+            "cpu_ns": 3141868,
+            "peak_rss_kib": 11000,
+            "rss_kib": 11000,
+            "pss_kib": 9097
+          },
+          "after": {
+            "cpu_ns": 1503017292,
+            "peak_rss_kib": 11000,
+            "rss_kib": 11000,
+            "pss_kib": 9097
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 2,
+          "before": {
+            "cpu_ns": 3156249,
+            "peak_rss_kib": 11072,
+            "rss_kib": 11072,
+            "pss_kib": 9169
+          },
+          "after": {
+            "cpu_ns": 1503016371,
+            "peak_rss_kib": 11072,
+            "rss_kib": 11072,
+            "pss_kib": 9169
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 2,
+          "before": {
+            "cpu_ns": 3134006,
+            "peak_rss_kib": 10484,
+            "rss_kib": 10484,
+            "pss_kib": 8593
+          },
+          "after": {
+            "cpu_ns": 1502971545,
+            "peak_rss_kib": 10484,
+            "rss_kib": 10484,
+            "pss_kib": 8593
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 3,
+          "before": {
+            "cpu_ns": 3326683,
+            "peak_rss_kib": 11688,
+            "rss_kib": 11688,
+            "pss_kib": 9785
+          },
+          "after": {
+            "cpu_ns": 1503125852,
+            "peak_rss_kib": 11688,
+            "rss_kib": 11688,
+            "pss_kib": 9785
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 3,
+          "before": {
+            "cpu_ns": 3314086,
+            "peak_rss_kib": 11024,
+            "rss_kib": 11024,
+            "pss_kib": 9144
+          },
+          "after": {
+            "cpu_ns": 1503169801,
+            "peak_rss_kib": 11024,
+            "rss_kib": 11024,
+            "pss_kib": 9144
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        }
+      ]
+    },
+    {
+      "artifact": "twa-full",
+      "path": "runs/ab-full-twa-commands-memory-ts-twa-irregular/runs.jsonl",
+      "rows": [
+        {
+          "role": "control",
+          "block": 0,
+          "before": {
+            "cpu_ns": 7451519,
+            "peak_rss_kib": 12988,
+            "rss_kib": 12988,
+            "pss_kib": 11093
+          },
+          "after": {
+            "cpu_ns": 1507284182,
+            "peak_rss_kib": 12988,
+            "rss_kib": 12988,
+            "pss_kib": 11093
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 0,
+          "before": {
+            "cpu_ns": 7279552,
+            "peak_rss_kib": 13756,
+            "rss_kib": 13756,
+            "pss_kib": 11831
+          },
+          "after": {
+            "cpu_ns": 1507113805,
+            "peak_rss_kib": 13756,
+            "rss_kib": 13756,
+            "pss_kib": 11831
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 1,
+          "before": {
+            "cpu_ns": 7167580,
+            "peak_rss_kib": 13732,
+            "rss_kib": 13732,
+            "pss_kib": 11860
+          },
+          "after": {
+            "cpu_ns": 1507053399,
+            "peak_rss_kib": 13732,
+            "rss_kib": 13732,
+            "pss_kib": 11860
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 1,
+          "before": {
+            "cpu_ns": 7159578,
+            "peak_rss_kib": 12944,
+            "rss_kib": 12944,
+            "pss_kib": 11041
+          },
+          "after": {
+            "cpu_ns": 1507079629,
+            "peak_rss_kib": 12944,
+            "rss_kib": 12944,
+            "pss_kib": 11041
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 2,
+          "before": {
+            "cpu_ns": 7496832,
+            "peak_rss_kib": 13044,
+            "rss_kib": 13044,
+            "pss_kib": 11119
+          },
+          "after": {
+            "cpu_ns": 1507424051,
+            "peak_rss_kib": 13044,
+            "rss_kib": 13044,
+            "pss_kib": 11119
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 2,
+          "before": {
+            "cpu_ns": 7289682,
+            "peak_rss_kib": 13464,
+            "rss_kib": 13464,
+            "pss_kib": 11539
+          },
+          "after": {
+            "cpu_ns": 1507190633,
+            "peak_rss_kib": 13464,
+            "rss_kib": 13464,
+            "pss_kib": 11539
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 3,
+          "before": {
+            "cpu_ns": 7260620,
+            "peak_rss_kib": 13620,
+            "rss_kib": 13620,
+            "pss_kib": 11717
+          },
+          "after": {
+            "cpu_ns": 1507126460,
+            "peak_rss_kib": 13620,
+            "rss_kib": 13620,
+            "pss_kib": 11717
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 3,
+          "before": {
+            "cpu_ns": 6960672,
+            "peak_rss_kib": 13320,
+            "rss_kib": 13320,
+            "pss_kib": 11417
+          },
+          "after": {
+            "cpu_ns": 1506899833,
+            "peak_rss_kib": 13320,
+            "rss_kib": 13320,
+            "pss_kib": 11417
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        }
+      ]
+    },
+    {
+      "artifact": "twa-full",
+      "path": "runs/ab-full-twa-commands-memory-ts-twa-trailing-nan/runs.jsonl",
+      "rows": [
+        {
+          "role": "control",
+          "block": 0,
+          "before": {
+            "cpu_ns": 6137864,
+            "peak_rss_kib": 13304,
+            "rss_kib": 13304,
+            "pss_kib": 11409
+          },
+          "after": {
+            "cpu_ns": 1501964020,
+            "peak_rss_kib": 13304,
+            "rss_kib": 13304,
+            "pss_kib": 11409
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 0,
+          "before": {
+            "cpu_ns": 6165184,
+            "peak_rss_kib": 13744,
+            "rss_kib": 13744,
+            "pss_kib": 11815
+          },
+          "after": {
+            "cpu_ns": 1506056941,
+            "peak_rss_kib": 13744,
+            "rss_kib": 13744,
+            "pss_kib": 11815
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 1,
+          "before": {
+            "cpu_ns": 6033738,
+            "peak_rss_kib": 13900,
+            "rss_kib": 13900,
+            "pss_kib": 12017
+          },
+          "after": {
+            "cpu_ns": 1505945999,
+            "peak_rss_kib": 13900,
+            "rss_kib": 13900,
+            "pss_kib": 12017
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 1,
+          "before": {
+            "cpu_ns": 5997745,
+            "peak_rss_kib": 13024,
+            "rss_kib": 13024,
+            "pss_kib": 11144
+          },
+          "after": {
+            "cpu_ns": 1505852959,
+            "peak_rss_kib": 13024,
+            "rss_kib": 13024,
+            "pss_kib": 11144
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 2,
+          "before": {
+            "cpu_ns": 5848541,
+            "peak_rss_kib": 12932,
+            "rss_kib": 12932,
+            "pss_kib": 11056
+          },
+          "after": {
+            "cpu_ns": 1505716924,
+            "peak_rss_kib": 12932,
+            "rss_kib": 12932,
+            "pss_kib": 11056
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 2,
+          "before": {
+            "cpu_ns": 6135150,
+            "peak_rss_kib": 13700,
+            "rss_kib": 13700,
+            "pss_kib": 11801
+          },
+          "after": {
+            "cpu_ns": 1505996924,
+            "peak_rss_kib": 13700,
+            "rss_kib": 13700,
+            "pss_kib": 11801
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 3,
+          "before": {
+            "cpu_ns": 6080058,
+            "peak_rss_kib": 13700,
+            "rss_kib": 13700,
+            "pss_kib": 11828
+          },
+          "after": {
+            "cpu_ns": 1505947089,
+            "peak_rss_kib": 13700,
+            "rss_kib": 13700,
+            "pss_kib": 11828
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 3,
+          "before": {
+            "cpu_ns": 6090112,
+            "peak_rss_kib": 13064,
+            "rss_kib": 13064,
+            "pss_kib": 11192
+          },
+          "after": {
+            "cpu_ns": 1505983905,
+            "peak_rss_kib": 13064,
+            "rss_kib": 13064,
+            "pss_kib": 11192
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        }
+      ]
+    },
+    {
+      "artifact": "capacity-full",
+      "path": "runs/ab-full-capacity-native-memory-kv-get/runs.jsonl",
+      "rows": [
+        {
+          "role": "control",
+          "block": 0,
+          "before": {
+            "cpu_ns": 2788233,
+            "peak_rss_kib": 5524,
+            "rss_kib": 5524,
+            "pss_kib": 3612
+          },
+          "after": {
+            "cpu_ns": 1502774464,
+            "peak_rss_kib": 5524,
+            "rss_kib": 5524,
+            "pss_kib": 3612
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 0,
+          "before": {
+            "cpu_ns": 2569708,
+            "peak_rss_kib": 5732,
+            "rss_kib": 5732,
+            "pss_kib": 3843
+          },
+          "after": {
+            "cpu_ns": 1502559874,
+            "peak_rss_kib": 5732,
+            "rss_kib": 5732,
+            "pss_kib": 3843
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 1,
+          "before": {
+            "cpu_ns": 2596338,
+            "peak_rss_kib": 5704,
+            "rss_kib": 5704,
+            "pss_kib": 3830
+          },
+          "after": {
+            "cpu_ns": 1502568287,
+            "peak_rss_kib": 5704,
+            "rss_kib": 5704,
+            "pss_kib": 3830
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 1,
+          "before": {
+            "cpu_ns": 2554816,
+            "peak_rss_kib": 5540,
+            "rss_kib": 5540,
+            "pss_kib": 3632
+          },
+          "after": {
+            "cpu_ns": 1498073677,
+            "peak_rss_kib": 5540,
+            "rss_kib": 5540,
+            "pss_kib": 3632
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 2,
+          "before": {
+            "cpu_ns": 2561857,
+            "peak_rss_kib": 5540,
+            "rss_kib": 5540,
+            "pss_kib": 3624
+          },
+          "after": {
+            "cpu_ns": 1502561497,
+            "peak_rss_kib": 5540,
+            "rss_kib": 5540,
+            "pss_kib": 3624
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 2,
+          "before": {
+            "cpu_ns": 2494736,
+            "peak_rss_kib": 5808,
+            "rss_kib": 5808,
+            "pss_kib": 3915
+          },
+          "after": {
+            "cpu_ns": 1502484431,
+            "peak_rss_kib": 5808,
+            "rss_kib": 5808,
+            "pss_kib": 3915
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 3,
+          "before": {
+            "cpu_ns": 2473566,
+            "peak_rss_kib": 5756,
+            "rss_kib": 5756,
+            "pss_kib": 3867
+          },
+          "after": {
+            "cpu_ns": 1502432457,
+            "peak_rss_kib": 5756,
+            "rss_kib": 5756,
+            "pss_kib": 3867
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 3,
+          "before": {
+            "cpu_ns": 2597831,
+            "peak_rss_kib": 5452,
+            "rss_kib": 5452,
+            "pss_kib": 3563
+          },
+          "after": {
+            "cpu_ns": 1502575970,
+            "peak_rss_kib": 5452,
+            "rss_kib": 5452,
+            "pss_kib": 3563
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        }
+      ]
+    },
+    {
+      "artifact": "capacity-full",
+      "path": "runs/ab-full-capacity-native-memory-kv-set/runs.jsonl",
+      "rows": [
+        {
+          "role": "control",
+          "block": 0,
+          "before": {
+            "cpu_ns": 2270783,
+            "peak_rss_kib": 5532,
+            "rss_kib": 5532,
+            "pss_kib": 3631
+          },
+          "after": {
+            "cpu_ns": 1502255050,
+            "peak_rss_kib": 5532,
+            "rss_kib": 5532,
+            "pss_kib": 3631
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 0,
+          "before": {
+            "cpu_ns": 2313036,
+            "peak_rss_kib": 5840,
+            "rss_kib": 5840,
+            "pss_kib": 3912
+          },
+          "after": {
+            "cpu_ns": 1502256712,
+            "peak_rss_kib": 5840,
+            "rss_kib": 5840,
+            "pss_kib": 3914
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 2,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 1,
+          "before": {
+            "cpu_ns": 2578381,
+            "peak_rss_kib": 5796,
+            "rss_kib": 5796,
+            "pss_kib": 3907
+          },
+          "after": {
+            "cpu_ns": 1502539022,
+            "peak_rss_kib": 5796,
+            "rss_kib": 5796,
+            "pss_kib": 3907
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 1,
+          "before": {
+            "cpu_ns": 2609778,
+            "peak_rss_kib": 5556,
+            "rss_kib": 5556,
+            "pss_kib": 3678
+          },
+          "after": {
+            "cpu_ns": 1502538344,
+            "peak_rss_kib": 5556,
+            "rss_kib": 5556,
+            "pss_kib": 3678
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 2,
+          "before": {
+            "cpu_ns": 2543909,
+            "peak_rss_kib": 5588,
+            "rss_kib": 5588,
+            "pss_kib": 3691
+          },
+          "after": {
+            "cpu_ns": 1502517572,
+            "peak_rss_kib": 5588,
+            "rss_kib": 5588,
+            "pss_kib": 3691
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 2,
+          "before": {
+            "cpu_ns": 2435839,
+            "peak_rss_kib": 5832,
+            "rss_kib": 5832,
+            "pss_kib": 3909
+          },
+          "after": {
+            "cpu_ns": 1502423231,
+            "peak_rss_kib": 5832,
+            "rss_kib": 5832,
+            "pss_kib": 3909
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "candidate",
+          "block": 3,
+          "before": {
+            "cpu_ns": 2548546,
+            "peak_rss_kib": 5764,
+            "rss_kib": 5764,
+            "pss_kib": 3838
+          },
+          "after": {
+            "cpu_ns": 1502540797,
+            "peak_rss_kib": 5764,
+            "rss_kib": 5764,
+            "pss_kib": 3838
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        },
+        {
+          "role": "control",
+          "block": 3,
+          "before": {
+            "cpu_ns": 2634404,
+            "peak_rss_kib": 5432,
+            "rss_kib": 5432,
+            "pss_kib": 3546
+          },
+          "after": {
+            "cpu_ns": 1502612945,
+            "peak_rss_kib": 5432,
+            "rss_kib": 5432,
+            "pss_kib": 3546
+          },
+          "delta": {
+            "rss_kib": 0,
+            "pss_kib": 0,
+            "peak_rss_kib": 0
+          }
+        }
+      ]
+    }
+  ],
+  "conclusion": "The difference is already present at the ready barrier; snapshots cannot attribute it to anonymous allocation, file-backed resident code/data or page-sharing effects. They are not pre-startup samples. No broad memory improvement or no-cost-unused capability claim follows."
+}
