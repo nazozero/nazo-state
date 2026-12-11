@@ -74,5 +74,16 @@
     "tools/research/pr158_session_f/run_health_ci.py": "158d950361e5c89aa0bf871a24b3777ae79d737020add3448ccef8abed89ceec",
     "tools/research/pr158_session_f/static_checks.py": "8dcfd85bde8647f2a3bee9c8c2e84e94d63556b456b59f810d784d1a4e3b4dab",
     ".github/workflows/pr158-session-f-health.yml": "06fe5c2c0c387bafaa24c8d5a507ef54b9a6ca99260999b497d09f70dd0c408c"
+  },
+  "followup": {
+    "reason": "Actual CLI CONNECTION_LIMIT fixture correction after run 48764712902",
+    "runner_sha256": "65381e4c0ad960f4a695ca0d08cc413f447618c5affc35311cd09a5b00dce58a",
+    "parent_preparation_ref": "eaccd79a41a4e1068d54976561cbdd3888cc6a71",
+    "static_checks": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0
+    },
+    "original_files_field_is_initial_preparation_snapshot": true
   }
 }

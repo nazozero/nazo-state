@@ -7113,6 +7113,14 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-f/20261211/health-initial-failure/README.md": {
+      "bytes": 1322,
+      "sha256": "2bff388ac7fe20c1d96470d4d0ee7852325ee6a34f6c2febae675f2c22895892"
+    },
+    "research/pr158-session-f/20261211/health-initial-failure/original-evidence.json": {
+      "bytes": 1281612,
+      "sha256": "04635538be8d9e9cb82c900036361d622815cb9d9ef98db8af76fffb662c46ab"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9662,8 +9670,8 @@
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
     "tools/research/pr158_session_f/README.md": {
-      "bytes": 8269,
-      "sha256": "2d4ec6cda6f57e7f94aa8c908524b39e1a496faf364e22781a98c581b1068955"
+      "bytes": 8666,
+      "sha256": "9ba9a5f3ef040a48e5a4573c885759b3bd7f480efe8768ed0a0d15ae2ffd9e53"
     },
     "tools/research/pr158_session_f/build-origin.json": {
       "bytes": 429,
@@ -9678,16 +9686,16 @@
       "sha256": "f6ac9919fcdaab12930b46fff70fd769ad1781c51de9f1e89cea3461af9978ee"
     },
     "tools/research/pr158_session_f/cluster_perf.py": {
-      "bytes": 49556,
-      "sha256": "03f96767df211990b077f1997b72fd497fd0153d6e7b7a64d98ffe708dd47316"
+      "bytes": 49725,
+      "sha256": "65381e4c0ad960f4a695ca0d08cc413f447618c5affc35311cd09a5b00dce58a"
     },
     "tools/research/pr158_session_f/cluster_perf_receipts.py": {
       "bytes": 18450,
       "sha256": "a3c011286c6c10cad049814d0e78a8e7e467c8c96906c5d0e5de167d58ef29e8"
     },
     "tools/research/pr158_session_f/preparation.json": {
-      "bytes": 5075,
-      "sha256": "622d91221d9f2b957dd05d0ba1fac2dcfbb5bee2269b7b9f0bd89a401303ad29"
+      "bytes": 5498,
+      "sha256": "3baf755138045b9680ff1fa45ed59ed037698adf615436b0833f0fcf05912ac0"
     },
     "tools/research/pr158_session_f/prior-correctness.json": {
       "bytes": 7869,

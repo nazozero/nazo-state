@@ -381,7 +381,9 @@ def fixture(args, h, binary, surface, masks, directory, used_ports):
             pins = masks["owner"] if i == owner_index else masks["peer"]
             node_dir = directory / f"node-{i}"
             node_dir.mkdir()
-            command = [str(binary), f"127.0.0.1:{port}", str(len(pins))]
+            # The second positional parameter is a connection limit, not a worker count.
+            # Keep room for every client plus control/probe connections on every arm.
+            command = [str(binary), f"127.0.0.1:{port}", "128"]
             if cluster:
                 command += ["--cluster-enabled", "yes", "--cluster-bus-port-protected-mode", "no",
                             "--cluster-port", str(bus), "--cluster-config-file", str(node_dir / "nodes.conf"),
@@ -395,7 +397,7 @@ def fixture(args, h, binary, surface, masks, directory, used_ports):
                                      preexec_fn=lambda pins=pins: os.sched_setaffinity(0, pins))
             stack.callback(stop_child, child)
             node = dict(name=f"node-{i}", child=child, pid=child.pid, port=port, bus=bus,
-                        cpus=pins, workers=len(pins), owner=i == owner_index,
+                        cpus=pins, connection_limit=128, owner=i == owner_index,
                         command=command, log=str(log_path))
             nodes.append(node)
             save_json(directory / "processes.json", [{k: v for k, v in n.items() if k != "child"} for n in nodes])

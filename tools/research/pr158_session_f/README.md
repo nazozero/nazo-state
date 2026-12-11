@@ -141,3 +141,7 @@ pushes on `research/pr158-session-f-cluster-health-20261211` or manual dispatch.
 It has one job, no matrix, and non-cancelling workflow concurrency. Root session
 F owns review, commit, push and execution; preparation did not launch Cargo,
 servers, the workflow, or performance measurements.
+
+## First actual run and corrected fixture
+
+Run 48764712902 reached real A/A but stopped before four-client readiness because the runner passed CPU-mask length as the server connection limit. The corrected fixture uses 128 connections independently of affinity. The original incomplete evidence is retained in research/pr158-session-f/20261211/health-initial-failure; no A/B or gain was observed.
