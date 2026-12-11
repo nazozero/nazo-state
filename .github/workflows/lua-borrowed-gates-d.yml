@@ -1,0 +1,53 @@
+name: Session D exact borrowed Lua argument gates
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-lua-borrowed-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-borrowed-gates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-borrowed-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Published identity of the frozen common public oracle (local 044ef3b3).
+      PARENT_SHA: a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7
+      CANDIDATE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the exact common-oracle parent
+        run: >-
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA" 2>&1 |
+          tee "$RUNNER_TEMP/lua-borrowed-fetch.log"
+      - name: Run paired O0 public tests then the O3 original runtime tests
+        run: >-
+          python3 tools/redis_compat/borrowed_gate/run_borrowed_gates.py
+          --repository "$GITHUB_WORKSPACE"
+          --parent "$PARENT_SHA" --candidate "$CANDIDATE_SHA"
+          --output "$RUNNER_TEMP/lua-borrowed-evidence"
+      - name: Retain original source, actual compiler artifacts, exact results and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-borrowed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-borrowed-evidence
+            ${{ runner.temp }}/lua-borrowed-fetch.log
+          if-no-files-found: warn
+          retention-days: 14

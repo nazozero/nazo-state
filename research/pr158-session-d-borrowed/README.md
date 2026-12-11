@@ -4,6 +4,9 @@
 
 - Product baseline: `1f3b0a9b364a73c8e0af93e94f136ab02427d8b7`.
 - Common public oracle parent: `044ef3b3ceec17774543358dbef4efd11d0f1c2f`.
+- Published equivalent parent: `a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7`.
+- Published production candidate: `da4ba03a734aa79ebba27f974d9ea5832514dad0`,
+  with the same tree as local `e63e4bdd8958fb550fc158182bbf4f4a2c487c11`.
 - The production delta is only `LuaString::with_bytes` and the command-argument
   bridge's direct append into its final budgeted buffer. No reply-encoding,
   metadata-dispatch, worker, script-cache, atomic-scope or persistence change is
@@ -12,6 +15,12 @@
 This port has been source-reviewed, parsed/formatted, and checked against the
 repository source manifest. It has not been compiled, tested or benchmarked.
 Its tests are prepared gates, not new successful observations.
+
+The branch-specific `lua-borrowed-gates-d.yml` workflow now prepares the exact
+execution protocol in `tools/redis_compat/borrowed_gate/README.md`. Adding that
+workflow has not executed it. It uses the published common parent above and its
+own checkout's `github.sha` as candidate; workflow-only descendants preserve the
+production factor while giving every run its actual immutable identity.
 
 ## Inherited work
 
