@@ -405,8 +405,10 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
             .set(Box::new(move |epoch, addr| {
                 let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
                 let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-                #[cfg(all(test, feature = "cluster"))]
-                tests::reject_transport_if_armed()?;
+                #[cfg(test)]
+                if let Some(result) = tests::transport_start_override(epoch, addr, port) {
+                    return result;
+                }
                 thread::Builder::new()
                     .name("nazo-replica".into())
                     .spawn(move || {

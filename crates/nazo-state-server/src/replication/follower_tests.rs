@@ -2,40 +2,72 @@
 use super::*;
 use crate::engine::{LiveRowVisitor, Memory};
 use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
-#[cfg(feature = "cluster")]
-use std::cell::Cell;
 use std::{
+    cell::Cell,
     net::TcpListener,
     sync::mpsc::{self, Receiver, Sender},
 };
 
-#[cfg(feature = "cluster")]
-thread_local! {
-    static REJECT_TRANSPORT: Cell<bool> = const { Cell::new(false) };
+#[path = "follower_binding_tests.rs"]
+mod binding;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct StartAttempt {
+    epoch: u64,
+    address: SocketAddr,
+    port: u16,
 }
 
-#[cfg(feature = "cluster")]
-pub(super) fn reject_transport_if_armed() -> io::Result<()> {
-    if REJECT_TRANSPORT.replace(false) {
-        Err(io::Error::other(
-            "injected replica transport start rejection",
-        ))
-    } else {
-        Ok(())
+thread_local! {
+    // These controls act only after both real weak upgrades. They replace
+    // thread creation, never binding publication, role changes or rollback.
+    static TRANSPORT_OVERRIDE: Cell<Option<bool>> = const { Cell::new(None) };
+    static START_ATTEMPT: Cell<Option<StartAttempt>> = const { Cell::new(None) };
+}
+
+pub(super) fn transport_start_override(
+    epoch: u64,
+    address: SocketAddr,
+    port: u16,
+) -> Option<io::Result<()>> {
+    TRANSPORT_OVERRIDE.take().map(|accept| {
+        START_ATTEMPT.set(Some(StartAttempt {
+            epoch,
+            address,
+            port,
+        }));
+        if accept {
+            Ok(())
+        } else {
+            Err(io::Error::other(
+                "injected replica transport start rejection",
+            ))
+        }
+    })
+}
+
+fn with_transport_override<R>(accept: bool, run: impl FnOnce() -> R) -> (R, Option<StartAttempt>) {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            TRANSPORT_OVERRIDE.set(None);
+            START_ATTEMPT.set(None);
+        }
     }
+    assert!(TRANSPORT_OVERRIDE.replace(Some(accept)).is_none());
+    assert!(START_ATTEMPT.take().is_none());
+    let _reset = Reset;
+    let result = run();
+    (result, START_ATTEMPT.take())
+}
+
+fn with_inert_transport<R>(run: impl FnOnce() -> R) -> R {
+    with_transport_override(true, run).0
 }
 
 #[cfg(feature = "cluster")]
 pub(super) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
-    struct Reset;
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            REJECT_TRANSPORT.set(false);
-        }
-    }
-    assert!(!REJECT_TRANSPORT.replace(true));
-    let _reset = Reset;
-    run()
+    with_transport_override(false, run).0
 }
 
 struct SnapshotSignal {
@@ -267,7 +299,8 @@ fn full_sync_does_not_hold_metadata_while_waiting_for_storage_without_history() 
 
 #[test]
 fn configure_keeps_the_previous_metadata_visible_until_storage_role_changes() {
-    let follower = Arc::new(Follower::default());
+    let shared = Arc::new(Waiters::default());
+    let follower = shared.follower.clone();
     let address = ([127, 0, 0, 1], 1).into();
     {
         let mut state = follower.state.lock().unwrap();
@@ -279,20 +312,20 @@ fn configure_keeps_the_previous_metadata_visible_until_storage_role_changes() {
     let (entered, entering) = mpsc::channel();
     let (release, released) = mpsc::channel();
     let released = Mutex::new(released);
-    assert!(
-        follower
-            .set_role
-            .set(Box::new(move |replica| {
-                assert!(!replica);
-                entered.send(()).unwrap();
-                released
-                    .lock()
-                    .unwrap()
-                    .recv_timeout(Duration::from_secs(3))
-                    .unwrap();
-            }))
-            .is_ok()
+    let store = Arc::new(Memory::new(1));
+    Engine::set_replica_mode(&*store, true);
+    let db = Arc::new(
+        binding::Source::<true>::new(store).before_role(move |replica| {
+            assert!(!replica);
+            entered.send(()).unwrap();
+            released
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap();
+        }),
     );
+    initialize(&db, &shared, 0).unwrap();
     let configuring = follower.clone();
     let worker = thread::spawn(move || configuring.configure(None));
     entering.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -317,21 +350,15 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
     let db = Arc::new(Memory::new(1));
     let shared = Arc::new(Waiters::default());
     let order = Arc::new(Mutex::new(Vec::new()));
-    assert!(shared.follower.start.set(Box::new(|_, _| Ok(()))).is_ok());
-    let role_db = db.clone();
     let role_order = order.clone();
-    assert!(
-        shared
-            .follower
-            .set_role
-            .set(Box::new(move |replica| {
-                Engine::set_replica_mode(&*role_db, replica);
-                if replica {
-                    role_order.lock().unwrap().push("role");
-                }
-            }))
-            .is_ok()
+    let source = Arc::new(
+        binding::Source::<true>::new(db.clone()).after_role(move |replica| {
+            if replica {
+                role_order.lock().unwrap().push("role");
+            }
+        }),
     );
+    initialize(&source, &shared, 0).unwrap();
 
     let writer = test_support::session(&shared);
     let writing = Args::from_spans(b"SETkeyvalue", &[(0, 3), (3, 6), (6, 11)]);
@@ -348,69 +375,71 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
     let role_waiters = shared.clone();
     let (completed, completion) = mpsc::channel();
     let role_worker = thread::spawn(move || {
-        let mut session = test_support::session(&role_waiters);
-        if transaction {
-            let mut queued = Vec::new();
-            test_support::command(
-                &*role_db,
-                &mut session,
-                &role_waiters,
-                &[b"MULTI"],
-                &mut queued,
-            )
-            .unwrap();
-            assert_eq!(queued, b"+OK\r\n");
-            queued.clear();
-            test_support::command(
-                &*role_db,
-                &mut session,
-                &role_waiters,
-                &[verb, b"127.0.0.1", b"1"],
-                &mut queued,
-            )
-            .unwrap();
-            assert_eq!(queued, b"+QUEUED\r\n");
-        }
-        let mut bytes = Vec::new();
-        let mut spans = Vec::new();
-        let role_words = [verb, b"127.0.0.1".as_slice(), b"1".as_slice()];
-        let exec_words = [b"EXEC".as_slice()];
-        let words = if transaction {
-            &exec_words[..]
-        } else {
-            &role_words[..]
-        };
-        for word in words {
-            let start = bytes.len();
-            bytes.extend_from_slice(word);
-            spans.push((start, bytes.len()));
-        }
-        let args = Args::from_spans(&bytes, &spans);
-        let record = session.record.clone();
-        let _admission = role_waiters.clients.admit_command(
-            &record,
-            session.pause_barrier(args),
-            crate::client::pause::interrupt(args),
-            || session.pause_classification(args),
-        );
-        assert!(matches!(
-            _admission,
-            Admission::Active { .. } | Admission::Exclusive { .. }
-        ));
-        let mut reply = Vec::new();
-        if transaction {
-            test_support::command(
-                &*role_db,
-                &mut session,
-                &role_waiters,
-                &[b"EXEC"],
-                &mut reply,
-            )
-            .unwrap();
-        } else {
-            assert!(role_waiters.follower.command(args, &mut reply));
-        }
-        completed.send(reply).unwrap();
+        with_inert_transport(|| {
+            let mut session = test_support::session(&role_waiters);
+            if transaction {
+                let mut queued = Vec::new();
+                test_support::command(
+                    &*role_db,
+                    &mut session,
+                    &role_waiters,
+                    &[b"MULTI"],
+                    &mut queued,
+                )
+                .unwrap();
+                assert_eq!(queued, b"+OK\r\n");
+                queued.clear();
+                test_support::command(
+                    &*role_db,
+                    &mut session,
+                    &role_waiters,
+                    &[verb, b"127.0.0.1", b"1"],
+                    &mut queued,
+                )
+                .unwrap();
+                assert_eq!(queued, b"+QUEUED\r\n");
+            }
+            let mut bytes = Vec::new();
+            let mut spans = Vec::new();
+            let role_words = [verb, b"127.0.0.1".as_slice(), b"1".as_slice()];
+            let exec_words = [b"EXEC".as_slice()];
+            let words = if transaction {
+                &exec_words[..]
+            } else {
+                &role_words[..]
+            };
+            for word in words {
+                let start = bytes.len();
+                bytes.extend_from_slice(word);
+                spans.push((start, bytes.len()));
+            }
+            let args = Args::from_spans(&bytes, &spans);
+            let record = session.record.clone();
+            let _admission = role_waiters.clients.admit_command(
+                &record,
+                session.pause_barrier(args),
+                crate::client::pause::interrupt(args),
+                || session.pause_classification(args),
+            );
+            assert!(matches!(
+                _admission,
+                Admission::Active { .. } | Admission::Exclusive { .. }
+            ));
+            let mut reply = Vec::new();
+            if transaction {
+                test_support::command(
+                    &*role_db,
+                    &mut session,
+                    &role_waiters,
+                    &[b"EXEC"],
+                    &mut reply,
+                )
+                .unwrap();
+            } else {
+                assert!(role_waiters.follower.command(args, &mut reply));
+            }
+            completed.send(reply).unwrap();
+        })
     });
 
     // Wait for an actual closed admission boundary, or for the old code to
