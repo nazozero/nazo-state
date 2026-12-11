@@ -2,10 +2,18 @@ use super::*;
 use crate::{AccessConfig, AccessMode, AccessNoTouch, ByteStore, MemoryIntrospection};
 use std::time::Duration;
 
+// Reconcile the existing table MemoryUsage contract. Process RSS and control
+// allocations outside that contract are measured separately.
 fn check(store: &ByteStore) {
     let (mut payload, mut keys) = (0, 0);
+    let mut allocated = std::mem::size_of::<ByteStore>()
+        + store.shards.len() * std::mem::size_of::<super::super::Shard>()
+        + std::mem::size_of::<super::super::usage::Totals>()
+        + std::mem::size_of::<super::super::access::Settings>()
+        + 4 * std::mem::size_of::<usize>();
     for shard in &store.shards {
         let table = shard.table.read();
+        allocated += table.memory_usage().allocated_bytes;
         table.short.assert_accounting();
         assert_eq!(
             table.heap.allocated,
@@ -39,8 +47,138 @@ fn check(store: &ByteStore) {
     }
     assert_eq!(store.memory_usage().keys, keys);
     assert_eq!(store.memory_usage().payload_bytes, payload);
-    assert!(store.memory_usage().allocated_bytes >= payload);
+    assert_eq!(store.memory_usage().allocated_bytes, allocated);
+    assert!(store.memory_usage().peak_bytes >= allocated);
 }
+
+#[test]
+fn publication_accounting_matches_physical_tables_after_guard_exits() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    let store = ByteStore::new(1);
+    let key = b"long:publication:accounting";
+    let (hash, shard) = store.write_route(key);
+    check(&store);
+    {
+        let mut table = store.shards[shard].table.write();
+        table.upsert(&store.hash, hash, key, b"first", None);
+    }
+    check(&store);
+    {
+        let shared = store.shards[shard].table.read();
+        assert!(store.shards[shard].table.try_write().is_none());
+        drop(shared);
+    }
+    check(&store);
+    {
+        let mut table = store.shards[shard].table.try_write().unwrap();
+        table.upsert(&store.hash, hash, key, &[7; 4096], None);
+    }
+    check(&store);
+    let peak = store.memory_usage().peak_bytes;
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let mut table = store.shards[shard].table.write();
+        table.upsert(&store.hash, hash, key, b"changed before unwind", None);
+        panic!("controlled guard exit after mutation");
+    }));
+    assert!(result.is_err());
+    check(&store);
+    assert!(store.memory_usage().peak_bytes >= peak);
+    assert_eq!(
+        store.try_take(key, |_| Err("callback rejected")),
+        Err("callback rejected")
+    );
+    check(&store);
+    let before = store.memory_usage();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let _: std::io::Result<()> = store.update_borrowed(key, |old| {
+            assert_eq!(old.unwrap().value, b"changed before unwind");
+            panic!("controlled callback exit before mutation");
+        });
+    }));
+    assert!(result.is_err());
+    assert_eq!(store.memory_usage(), before);
+    check(&store);
+    store.delete(key).unwrap();
+    store.shrink_to_fit();
+    check(&store);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn publication_accounting_covers_exclusive_restore_and_rejection() {
+    let mut store = ByteStore::new(4);
+    let key = b"long:restore:accounting";
+    let now = Instant::now();
+    let deadline = now + Duration::from_secs(60);
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    store.restore(key, Some(b"abcd"), None);
+    check(&store);
+    store.restore_no_evict(key, true).unwrap();
+    check(&store);
+    store.restore_suffix(key, 4, 2, b"XYZ", None, now).unwrap();
+    check(&store);
+    store.restore_field(key, 1, b"Q", None, now).unwrap();
+    check(&store);
+    store.restore_deadline(key, deadline, now).unwrap();
+    check(&store);
+    assert!(store.restore_renewal(key, 5, Some(None), now).unwrap());
+    check(&store);
+    let before = store.memory_usage();
+    assert!(store.restore_no_evict(b"missing", true).is_err());
+    assert!(store.restore_deadline(b"missing", deadline, now).is_err());
+    assert!(store.restore_suffix(key, 99, 0, b"x", None, now).is_err());
+    assert!(store.restore_field(key, 99, b"x", None, now).is_err());
+    assert!(store.restore_renewal(key, 99, Some(None), now).is_err());
+    assert!(!store.restore_renewal(b"missing", 5, None, now).unwrap());
+    assert_eq!(store.memory_usage(), before);
+    check(&store);
+    assert!(store.restore_renewal(key, 5, None, now).unwrap());
+    check(&store);
+    store.restore(key, None, None);
+    check(&store);
+    store.put(key, &[9; 512], None).unwrap();
+    check(&store);
+    store
+        .configure_access(config(AccessMode::Disabled))
+        .unwrap();
+    check(&store);
+}
+
+#[test]
+fn publication_accounting_records_and_bounds_owner_layout() {
+    use super::super::{Shard, TableLock, usage::Totals};
+    use std::mem::{align_of, size_of};
+    use std::sync::{Arc, atomic::AtomicU64};
+
+    // The reviewed publication owner before the candidate. This common oracle
+    // is present in both arms; a larger owner is a measured cost, not free padding.
+    struct PreviousTableLock {
+        _inner: parking_lot::RwLock<Table>,
+        _totals: Arc<Totals>,
+    }
+    struct PreviousShard {
+        _table: PreviousTableLock,
+        _short_deadline: AtomicU64,
+        _long_deadline: AtomicU64,
+    }
+    println!(
+        "ACCOUNTING_LAYOUT {{\"table_lock\":{},\"previous_table_lock\":{},\"table_lock_align\":{},\"shard\":{},\"previous_shard\":{},\"shard_align\":{},\"store\":{},\"store_align\":{},\"one_shard_owned\":{},\"many_shards_owned\":{}}}",
+        size_of::<TableLock>(),
+        size_of::<PreviousTableLock>(),
+        align_of::<TableLock>(),
+        size_of::<Shard>(),
+        size_of::<PreviousShard>(),
+        align_of::<Shard>(),
+        size_of::<ByteStore>(),
+        align_of::<ByteStore>(),
+        ByteStore::new(1).memory_usage().allocated_bytes,
+        ByteStore::new(1024).memory_usage().allocated_bytes,
+    );
+    assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());
+    assert!(size_of::<Shard>() <= size_of::<PreviousShard>());
+}
+
 fn config(mode: AccessMode) -> AccessConfig {
     AccessConfig {
         mode,
