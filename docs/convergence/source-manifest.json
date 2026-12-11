@@ -634,8 +634,8 @@
       "sha256": "5a0d7a207fefa9e16045896d3e1589a3a8beff7f44a142412340511135619e11"
     },
     "crates/nazo-state-server/examples/lua_path_bench/retention.rs": {
-      "bytes": 9889,
-      "sha256": "4a7e49302d2683e00f2edaf73b4012ae9b96707bf995e00df163b151c73d9fff"
+      "bytes": 9892,
+      "sha256": "0d842577d3c5c046b2ad8b37161baa31d15af7f0bcfec1e005151a40f816ccc9"
     },
     "crates/nazo-state-server/examples/windows_payload.rs": {
       "bytes": 10488,
@@ -1760,6 +1760,14 @@
     "docs/convergence/lua-retention-preflight/README.md": {
       "bytes": 5459,
       "sha256": "519887b050d9ff70c03970dce00a3f5e12181ea30a0c6ee60ee2c8d86c69c245"
+    },
+    "docs/convergence/lua-retention-preflight/lint-followup.md": {
+      "bytes": 968,
+      "sha256": "c0c6c2b6a11913d200619569cdb462410faf6a8f96e2661da729f93d35e97a31"
+    },
+    "docs/convergence/lua-retention-preflight/original-ci-clippy.log.xz": {
+      "bytes": 18240,
+      "sha256": "3c30c02094c05705e9da24879fd2f0a72b2ee63cce240b0d628277cb4f868f16"
     },
     "docs/convergence/lua-retention-preflight/original-tool-controls/idle-schema-stub.py": {
       "bytes": 135,

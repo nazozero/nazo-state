@@ -13,7 +13,7 @@ fn field<'a, 'b>(value: &'a Frame<'b>, key: &[u8]) -> io::Result<&'a Frame<'b>> 
         return Err(mismatch("odd key/value field count"));
     }
     let mut found = None;
-    for pair in fields.chunks_exact(2) {
+    for pair in fields.as_chunks::<2>().0 {
         let Frame::Bulk(name) = pair[0] else {
             return Err(mismatch("field name is not a bulk string"));
         };
