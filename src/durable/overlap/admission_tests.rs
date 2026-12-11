@@ -209,10 +209,11 @@ fn group(
         for (request, result) in requests.iter().zip(&results) {
             let result = result.as_ref().expect("unexpected writer panic");
             if request.reject {
-                assert_eq!(
-                    result.as_ref().unwrap_err().kind(),
-                    io::ErrorKind::Unsupported
-                );
+                let error = match result {
+                    Ok(()) => panic!("reduced Search admission accepted protected queued mutation"),
+                    Err(error) => error,
+                };
+                assert_eq!(error.kind(), io::ErrorKind::Unsupported);
             } else {
                 assert!(
                     result.is_ok(),

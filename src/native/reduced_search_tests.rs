@@ -77,7 +77,11 @@ impl Drop for Directory {
     }
 }
 fn unsupported<T: std::fmt::Debug>(result: io::Result<T>) {
-    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Unsupported);
+    let error = match result {
+        Ok(value) => panic!("reduced Search admission accepted protected mutation: {value:?}"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), io::ErrorKind::Unsupported);
 }
 fn seed(store: &ByteStore) {
     for (key, value) in rows() {
@@ -644,6 +648,12 @@ fn reduced_search_admission_publish_first_refuses_before_publication() -> io::Re
         } else {
             "published-write"
         });
+        // PFS accepts only an ordinary WAL. Establish that family through its
+        // public opener before the generic Sync opener can select extents.
+        drop(crate::PublishFirstStore::<SYNC>::open_with_shards(
+            &directory.0,
+            4,
+        )?);
         {
             let store = crate::PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?;
             store.replace_snapshot(image(true))?;

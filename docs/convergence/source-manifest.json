@@ -8170,8 +8170,8 @@
       "sha256": "e5801a5900e0239c0328dc440d90558e531faee23888c2ebe3c39fab91e6f03f"
     },
     "src/durable/overlap/admission_tests.rs": {
-      "bytes": 14197,
-      "sha256": "ea9d9060ff9812f5815d5a0551e539207a29f0e6742f9943b8b6fb07079beaf6"
+      "bytes": 14320,
+      "sha256": "1760f2506023e27324780829119a67fcad931c9d8f88c14ff243fc0748fb4fa3"
     },
     "src/durable/patch_tests.rs": {
       "bytes": 9661,
@@ -8358,8 +8358,8 @@
       "sha256": "3db9a2ce09a361b331f91b7c1b164b4d8c1ee014982b607a60f00f60fea15cda"
     },
     "src/native/reduced_search_tests.rs": {
-      "bytes": 26100,
-      "sha256": "2ac178d646bd868b24a6809ea30cb7cb264ce1bd310a039f01d60952f11d424d"
+      "bytes": 26523,
+      "sha256": "292520165461e4cb4c07798747e2cf6097577894eab6a6c8c3a5d8b6a2d4fc29"
     },
     "src/native/search.rs": {
       "bytes": 89991,
