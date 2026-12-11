@@ -1,0 +1,17 @@
+{
+  "schema": "pr158-research-source-publication-r1",
+  "repository": "nazozero/nazo-state",
+  "common": {
+    "commit": "327449d6b4a1966014c897ca0876494b349e7af4",
+    "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+  },
+  "candidate": {
+    "commit": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
+    "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68",
+    "parent": "327449d6b4a1966014c897ca0876494b349e7af4"
+  },
+  "exact_local_trees_verified": true,
+  "production_pr_branch_updated": false,
+  "merged": false,
+  "performance_accepted": false
+}

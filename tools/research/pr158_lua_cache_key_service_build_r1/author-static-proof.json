@@ -1,0 +1,248 @@
+{
+  "AST_parse_only": true,
+  "acceptance": "none",
+  "benchmark_executions": 0,
+  "byte_inverse_proof": {
+    "build.py": {
+      "after": {
+        "bytes": 26188,
+        "sha256": "02440b1edd6735f8d7463049aa9a9e999d806978f53bac9d3cb92e42d2df0800"
+      },
+      "before": {
+        "bytes": 26180,
+        "sha256": "fde66dac466380836e9058ee578414bdbd8447e1747e37ee3e8fb7c5a8cea511"
+      },
+      "exact_inverse": true
+    },
+    "ci-build.py": {
+      "after": {
+        "bytes": 14044,
+        "sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a"
+      },
+      "before": {
+        "bytes": 14044,
+        "sha256": "9ee14d563d6f0babfa2b2c040b89fc70fd3eb839bb9036759170d8e9130ec56d"
+      },
+      "exact_inverse": true
+    },
+    "common.py": {
+      "after": {
+        "bytes": 10630,
+        "sha256": "e0b2a5cc7e0eafbb692172e9aa11d71aa97c287aed3343c3617b3ac0be995723"
+      },
+      "before": {
+        "bytes": 10622,
+        "sha256": "fdc83a8588ad0f7e24f65f29a75ba2f5fe6554a998317a32d4c03026d6bda1ca"
+      },
+      "exact_inverse": true
+    }
+  },
+  "changed_original_fourteen_files": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "common_registration_cfg_test_only": true,
+  "common_test_file": {
+    "bytes": 6834,
+    "path": "crates/nazo-state-server/src/script/cache_tests.rs",
+    "sha256": "bb5339012035b5f32560ee28880e92c3309e6627a5007b9886a02da1f43b21b8"
+  },
+  "compiler_executions": 0,
+  "eleven_unchanged": {
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "engine_workflow_change": "only this research branch excluded from push; reverse exact e08 bytes",
+  "five_link_loop_and_flags": "byte-identical, covered by whole build.py inverse proof",
+  "helper_imports_or_runs": 0,
+  "independent_peer": "pending; root reviews before execution",
+  "inner_and_outer_process_ownership": "byte-identical, covered by whole-file inverse proof",
+  "local_product_proofs": {
+    "candidate": {
+      "exact_inputs": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
+          "bytes": 305,
+          "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+        },
+        "tools/redis_compat/pr158_performance/build.py": {
+          "bytes": 9426,
+          "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+        },
+        "tools/redis_compat/pr158_performance/driver.rs": {
+          "bytes": 19037,
+          "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+        },
+        "tools/redis_compat/pr158_performance/run.py": {
+          "bytes": 19703,
+          "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+        },
+        "tools/redis_compat/pr158_performance/summary.py": {
+          "bytes": 3669,
+          "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+        }
+      },
+      "local_commit": "c972d7a0c0eaa1216eef550324b0eb0bb28f2bb5",
+      "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    },
+    "parent": {
+      "exact_inputs": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
+          "bytes": 305,
+          "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+        },
+        "tools/redis_compat/pr158_performance/build.py": {
+          "bytes": 9426,
+          "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+        },
+        "tools/redis_compat/pr158_performance/driver.rs": {
+          "bytes": 19037,
+          "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+        },
+        "tools/redis_compat/pr158_performance/run.py": {
+          "bytes": 19703,
+          "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+        },
+        "tools/redis_compat/pr158_performance/summary.py": {
+          "bytes": 3669,
+          "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+        }
+      },
+      "local_commit": "6bbc7f8137646596faa7bab8489a6422187c403d",
+      "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    }
+  },
+  "normal_rustc_contract": "byte-identical",
+  "original_Cargo_inputs_and_driver_sources": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
+      "bytes": 305,
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    "tools/redis_compat/pr158_performance/build.py": {
+      "bytes": 9426,
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    "tools/redis_compat/pr158_performance/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "tools/redis_compat/pr158_performance/run.py": {
+      "bytes": 19703,
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    "tools/redis_compat/pr158_performance/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    }
+  },
+  "original_fourteen_count": 14,
+  "original_fourteen_names_equal": true,
+  "parsed_python": [
+    "build.py",
+    "ci-build.py",
+    "common.py",
+    "run.py",
+    "summary.py"
+  ],
+  "product_candidate_paths": [
+    "crates/nazo-state-server/src/script.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "product_executions": 0,
+  "product_parent_paths": [
+    "crates/nazo-state-server/src/script.rs",
+    "crates/nazo-state-server/src/script/cache_tests.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "public_commit_objects_locally_available": false,
+  "public_identity_scope": "Root immutable publication receipt plus independently matching local tree; CI checks actual HEAD/tree before build",
+  "remote_publication": {
+    "bytes": 550,
+    "sha256": "fceb4995142923b85a49ed82bfecb5b87287b98d75e34f71dab8eb642bc10472"
+  },
+  "reported_engine_CI": {
+    "all_16_jobs_success": true,
+    "source": "root message, not independently re-read here",
+    "substitutes_for_normal_CGU1_artifacts": false
+  },
+  "schema": "pr158-lua-cache-key-service-build-author-static-r1",
+  "workflow_JSON_inverse_equal": true
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "pr158-paired-service-build-root-source-review",
+  "complete": true,
+  "source_receipt_sha256": "9b50d509ccf8904f1a638b06edc3e289b8bae2ed15d062deda4108e051297ccb",
+  "roles": {
+    "lru": {
+      "head": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
+      "local_equivalent": "c972d7a0c0eaa1216eef550324b0eb0bb28f2bb5",
+      "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    },
+    "parent": {
+      "head": "327449d6b4a1966014c897ca0876494b349e7af4",
+      "local_equivalent": "6bbc7f8137646596faa7bab8489a6422187c403d",
+      "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    }
+  },
+  "original_fourteen_names_equal": true,
+  "eleven_driver_workloads_byte_exact": true,
+  "executable_three_files_exact_literal_identity_derivation": true,
+  "workflow_exact_identity_derivation": true,
+  "actual_default_profile": {
+    "opt_level": 3,
+    "codegen_units": 1,
+    "lto": "thin",
+    "debug": 1
+  },
+  "profile_scope": "Source requests only; actual compiler invocations, feature closure, linked producers and resulting ELF remain to be verified after CI.",
+  "same_five_link_commands": true,
+  "engine_main_pr_gates_unchanged": true,
+  "no_new_helper_import_or_product_execution": true,
+  "performance_accepted": false
+}

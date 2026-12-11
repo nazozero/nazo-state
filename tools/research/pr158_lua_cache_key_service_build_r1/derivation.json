@@ -1,0 +1,126 @@
+{
+  "actual_execution": false,
+  "eleven_unchanged": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "exact_replacements": [
+    [
+      "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "327449d6b4a1966014c897ca0876494b349e7af4"
+    ],
+    [
+      "aee6346a0875bde387e03df6e0795bc0b0681b0f",
+      "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    ],
+    [
+      "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "b32d5ce9f945f6544689d9c1a1a4482606b23478"
+    ],
+    [
+      "f244193c8e700daf7a49a8c9872335916d0e4e6b",
+      "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    ],
+    [
+      "single-normal-cargo-completion-d349-default-r1",
+      "single-normal-cargo-lua-cache-key-e08-default-r1"
+    ],
+    [
+      "exact-completion-d349-default-pair-no-feature-normalization-r1",
+      "exact-lua-cache-key-e08-default-pair-no-feature-normalization-r1"
+    ],
+    [
+      "d349-common/completion",
+      "e08-common/lua-cache-key"
+    ],
+    [
+      "expected exact d349-common or completion product head/tree",
+      "expected exact e08-common or lua-cache-key product head/tree"
+    ],
+    [
+      "pr158-ci-completion-default-service-build-r1",
+      "pr158-ci-lua-cache-key-default-service-build-r1"
+    ],
+    [
+      "pr158_completion_service_build_r1",
+      "pr158_lua_cache_key_service_build_r1"
+    ],
+    [
+      "pr158-completion-service-artifacts-r1.yml",
+      "pr158-lua-cache-key-service-artifacts-r1.yml"
+    ],
+    [
+      "'completion':",
+      "'lru':"
+    ],
+    [
+      "choices=['parent', 'completion']",
+      "choices=['parent', 'lru']"
+    ]
+  ],
+  "original_fourteen": [
+    "PLAN.md",
+    "frozen-originals.json",
+    "common.py",
+    "build.py",
+    "run.py",
+    "summary.py",
+    "driver.rs",
+    "read.lua",
+    "write_read.lua",
+    "set_value.lua",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "smoke.json"
+  ],
+  "schema": "pr158-paired-service-build-derivation-r1",
+  "source": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-service-build-r1",
+  "source_receipt": {
+    "bytes": 4151,
+    "sha256": "c5a4ac5fd489b529c8917e05031734774eaf67d43b8aeaee25ad8df653f2dc0e"
+  },
+  "workflow_exact_replacements": [
+    [
+      "ccc32529f1aac052365e6124f513c040d8d9c7ea",
+      "327449d6b4a1966014c897ca0876494b349e7af4"
+    ],
+    [
+      "4b02be631d23fe9cd512c6e13bec2bc4e4bf0eb7",
+      "b32d5ce9f945f6544689d9c1a1a4482606b23478"
+    ],
+    [
+      "PR158 d349 common/completion checked-in default CGU1 full-service artifacts r1",
+      "PR158 Lua LRU cache-key String reuse: independent normal default CGU1 artifacts r1"
+    ],
+    [
+      "pr158-completion-service-artifacts-r1",
+      "pr158-lua-cache-key-service-artifacts-r1"
+    ],
+    [
+      "pr158_completion_service_build_r1",
+      "pr158_lua_cache_key_service_build_r1"
+    ],
+    [
+      "pr158-service-ubuntu2404-completion-d349-default-cgu1-r1",
+      "pr158-service-ubuntu2404-lua-cache-key-e08-default-cgu1-r1"
+    ],
+    [
+      "pr158-o3-completion-d349-default-",
+      "pr158-o3-lua-cache-key-e08-default-"
+    ],
+    [
+      "\"completion\"",
+      "\"lru\""
+    ]
+  ]
+}
