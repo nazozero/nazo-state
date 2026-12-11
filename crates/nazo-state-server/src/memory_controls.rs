@@ -1,6 +1,9 @@
 //! Server memory policy over the store's committed allocation accounting.
 //! A disabled limit performs one atomic load; pressure uses bounded sampling
 //! and the normal atomic mutation / replication publication paths.
+#[cfg(test)]
+mod initialization_tests;
+
 use crate::{
     engine::Engine,
     resp::{self, Args},

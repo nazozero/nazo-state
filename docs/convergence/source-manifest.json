@@ -1030,8 +1030,12 @@
       "sha256": "e2f5d888eb10e4b271c8c2f3dba3fe343cda1e9f1cdef82d4e5bf371ca0f970a"
     },
     "crates/nazo-state-server/src/memory_controls.rs": {
-      "bytes": 21534,
-      "sha256": "06a7d471298a55a860a9b1dce63ea2fa3d9a98fcdb95c9e6dfe0717973fadc53"
+      "bytes": 21574,
+      "sha256": "b1be05df5d2e6b944b9be2818c9c1098f0e467b32e5e74a21f23578f22762d14"
+    },
+    "crates/nazo-state-server/src/memory_controls/initialization_tests.rs": {
+      "bytes": 10895,
+      "sha256": "c3f07670f815bf84f0ff2bd8b02f67dd25d9df886cc0066f16ad50ee5bc2104f"
     },
     "crates/nazo-state-server/src/native_io/darwin.rs": {
       "bytes": 4185,
