@@ -1,0 +1,56 @@
+{
+  "checked_utc": "2026-12-11T19:04:29.223607+00:00",
+  "controls_rerun_by_reviewer": false,
+  "findings": [],
+  "large_artifact_downloaded": false,
+  "original_inventory_shape": {
+    "compiled_bodies_excluded": 14,
+    "gate_output_collisions": [],
+    "max_small_file_bytes": 1303949,
+    "members": 307,
+    "small_bytes": 8316863,
+    "small_members": 293
+  },
+  "product_executed": false,
+  "read_only": true,
+  "runtime_validation_pending": "Actual compiled gate, all smoke cells, fresh AA/AB and artifact receipts still require their isolated execution; this review makes no runtime pass claim.",
+  "schema": "pr158.demand-reuse-static-integration-review.v1",
+  "sources": {
+    ".github/workflows/d-demand-artifact-reuse.yml": {
+      "bytes": 3212,
+      "sha256": "d74d29ccbfcab37b72627cad199198eb9f50248b12fd5570d25bc567e557a98d"
+    },
+    "tools/redis_compat/lua_demand_analyze.py": {
+      "bytes": 110116,
+      "sha256": "698063088ea4c37c5f5e3620c7b9dee603bd823cb77e5a27992d70a2a9110efc"
+    },
+    "tools/redis_compat/lua_demand_fetch_origin.py": {
+      "bytes": 6405,
+      "sha256": "ea3eaeb6c79ec3d712d12008db87e3e4ad87ed9813a3287b2631aee2714bc9df"
+    },
+    "tools/redis_compat/lua_demand_panel.py": {
+      "bytes": 14295,
+      "sha256": "d8bf5b004c6c6797bf5e515fc26853be0ba3bde786e3bff5ea90f1ed9003b7d2"
+    },
+    "tools/redis_compat/lua_demand_reuse_ci.py": {
+      "bytes": 24415,
+      "sha256": "2e7814db3b10ce49f2873dc22e8bc7102447ec7d12a42b13bcae5f2d12dce23f"
+    },
+    "tools/redis_compat/lua_demand_smoke.py": {
+      "bytes": 1345,
+      "sha256": "3bc4e779c549fb55247feae34456f9fb477acb64ff54e166174c9dac439d7558"
+    }
+  },
+  "status": "no-static-blocker-observed",
+  "verified_boundaries": [
+    "one network artifact download; independent compiled gate consumes same fixed ZIP before product execution",
+    "exact original four ELF bodies extracted/rehash and only executable paths change in build identities",
+    "seven original Rust driver files are read by native Git from 7e98 and compared to original input hashes",
+    "old compiler clocks remain with old manifest/metadata; new gate completion precedes new verified_ns and observations",
+    "108 full-window SMOKE contracts have a distinct plan/scope/data root and never enter AA/AB pairing",
+    "new AA is complete; a failed original AA gate returns inconclusive and prevents AB",
+    "same 16200-second soft budget and 180-second cell deadline; 300-minute workflow includes evidence-upload reserve",
+    "new 8-GiB disk record/require occurs before run_stages and outside all smoke/measurement cells",
+    "partial/exception raw files and final inventory are retained; upload step uses always()"
+  ]
+}

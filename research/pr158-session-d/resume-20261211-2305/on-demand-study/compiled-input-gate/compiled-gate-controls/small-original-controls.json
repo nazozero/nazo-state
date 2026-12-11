@@ -1,0 +1,41 @@
+{
+  "original_host_command_order": {
+    "commands": 23,
+    "original_finished_ns": 2473655217316,
+    "original_started_ns": 194631187302,
+    "scope": "Original host monotonic clock only; never compared to a later execution host."
+  },
+  "original_panel_clock": {
+    "command_finish": 2473510194534,
+    "command_start": 2472234356453,
+    "metadata_start": 2473472712785,
+    "partial_finish": 2473496502806
+  },
+  "private_receipt_chain": {
+    "independent": {
+      "bytes": 8620,
+      "sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f"
+    },
+    "negative_removed_bytes": 98,
+    "positive_exacts": [
+      "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+      "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+      "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+      "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+      "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+      "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
+    ],
+    "prior_independent_checks": 857,
+    "producer": {
+      "bytes": 34600,
+      "sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba"
+    },
+    "scope": "Pinned original independently verified evidence chain; private product tests were not re-executed by this gate."
+  },
+  "status": "passed"
+}

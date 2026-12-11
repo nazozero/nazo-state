@@ -1,0 +1,284 @@
+{
+  "observed_utc": "2026-12-11 19:04:29 UTC",
+  "commit": "84760cdc3229d846a90e879aa4953142e35a535d",
+  "run": 48849756789,
+  "run_metadata": {
+    "workflow_runs": [
+      {
+        "id": 48849756789,
+        "name": "Engine and inline service correctness",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 1831,
+        "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48849756789/jobs",
+        "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48849756789/logs",
+        "workflow_id": 433746654
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 150211728974,
+        "name": "release-correctness",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 48849756789,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Check frozen source identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Build the default release with ThinLTO",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Verify Linux admission under injected syscall failures",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Verify grouped WAL failure prefixes and publication timing",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Verify Write prefix faults and service contracts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Verify directory-sync failure and retry",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Verify bounded durable batches under WAL faults",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Retain correctness receipt",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      },
+      {
+        "id": 150211729511,
+        "name": "correctness",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 48849756789,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Check frozen source identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Audit pure Rust product dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run cargo +1.100.0 fmt --all -- --check",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Check the disabled Sentinel capability on real TCP connections",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Check the disabled Vector capability on TCP and embedded commands",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Check the disabled TimeSeries capability on TCP and embedded commands",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Check the disabled Probabilistic capability on TCP and embedded commands",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Check the disabled JSON capability on TCP, embedded commands and RDB images",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Check the combined reduced capability boundary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Check acceptance tools",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Retain dependency audit",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39
+          }
+        ]
+      },
+      {
+        "id": 150211731947,
+        "name": "native-service",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 48849756789,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 150211732181,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 48849756789,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  },
+  "scope": "ordinary CI of the reader repair; not the original failed performance run or new performance acceptance"
+}

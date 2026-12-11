@@ -1,0 +1,63 @@
+{
+  "CLI": [
+    "python3",
+    "demand_compiled_gate.py",
+    "--archive",
+    "ORIGINAL.zip",
+    "--repository",
+    "NATIVE_GIT",
+    "--output",
+    "NEW_GATE_DIRECTORY"
+  ],
+  "accepted_measurement_cells": 0,
+  "actual_original_full_gate_run": false,
+  "controls": {
+    "bare_flag_counterexample": "compiled-gate-controls/bare-flag-original-controls.json",
+    "log": "compiled-gate-controls/final.stderr",
+    "passed": true,
+    "raw_private_original_clock_checks": "compiled-gate-controls/small-original-controls.json",
+    "receipt": "compiled-gate-controls/final-receipt.json",
+    "tests": 28
+  },
+  "copy_scope": "Four listed Python files only; no original artifact/large bodies/local work directory migration.",
+  "dependencies": [
+    "Python 3.12 standard library",
+    "native Git",
+    "demand_source.py beside demand_compiled_gate.py"
+  ],
+  "directory": "/workspace/scratch/62d50354bee5/demand-source-audit",
+  "files": {
+    "demand_compiled_gate.py": {
+      "bytes": 44842,
+      "sha256": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d"
+    },
+    "demand_source.py": {
+      "bytes": 8353,
+      "sha256": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523"
+    },
+    "test_demand_compiled_gate.py": {
+      "bytes": 22061,
+      "sha256": "c06fe53d24a2a2f873da76ef8bb263ab70e449b19788ebc5e67dda4d1b568358"
+    },
+    "test_demand_source.py": {
+      "bytes": 5200,
+      "sha256": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9"
+    }
+  },
+  "frozen_utc": "2026-12-11T18:56:13.180050+00:00",
+  "native_Git_objects": [
+    "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+    "f7ca67585c30881278bb97f2153fb146707bac0a",
+    "c75287c813c0bd89055128c993192cf76de910c5",
+    "7b434a55b2d6718453ed5857234efed7c9eda8cb"
+  ],
+  "output_schema": "pr158.independent-demand-compiled-input-gate.v1",
+  "representation_fix": "Exact original argv still required; producer yes spelling for bare -C is compared separately from independently validated raw compiler option values. Explicit values remain exact.",
+  "runtime_receipt_hash": "must be computed from actual same-job original bytes before smoke/AA; timestamps make it intentionally unknown before execution",
+  "schema": "pr158.demand-compiled-gate-source-handoff.v1",
+  "source_conclusion": "failure",
+  "source_run": 48839008374,
+  "status": "source-frozen-awaiting-isolated-original-execution",
+  "success_status": "verified-compiled-inputs",
+  "supersedes_gate_sha256": "5da2bc190e81fb1a98e9c3740d11b67fba68c7f50a9237da834bccf876f28e9d"
+}

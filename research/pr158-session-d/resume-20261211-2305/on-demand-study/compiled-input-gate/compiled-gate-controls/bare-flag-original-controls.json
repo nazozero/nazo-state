@@ -1,0 +1,143 @@
+{
+  "actual_original_recorded_codegen": [
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "libc",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "lua-stdlib",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "nazo-lua-libraries",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "nazo-state",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "nazo-state-server",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "nazo_state",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "nazo_state_server",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "omnilua",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "serde_json",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "server",
+      "old_raw_dict_differs": false,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "2afbb960512a435e8408caae73d4d9f9bd3033e2efaf608d2d6d28a96b337fd0",
+      "name": "sha1",
+      "old_raw_dict_differs": true,
+      "role": "parent"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "libc",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "lua-stdlib",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "nazo-lua-libraries",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "nazo-state",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "nazo-state-server",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "nazo_state",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "nazo_state_server",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "omnilua",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "serde_json",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "server",
+      "old_raw_dict_differs": false,
+      "role": "candidate"
+    },
+    {
+      "identity_sha256": "b72970d638221588e1a3379a11c197347d9c402ab16ddece1fc5e03044533ac1",
+      "name": "sha1",
+      "old_raw_dict_differs": true,
+      "role": "candidate"
+    }
+  ],
+  "scope": "Actual original identity argv and producer spelling read; raw rustc stream remains for isolated gate.",
+  "synthetic_counterexample": {
+    "corrected_accepted": true,
+    "old_error": "recorded runtime compiler flags differ from raw invocation log: nazo-state-server",
+    "old_rejected": true,
+    "scope": "pure synthetic valid Cargo/body/exact fixture with the actual original bare-flag record spelling; no original product execution"
+  }
+}

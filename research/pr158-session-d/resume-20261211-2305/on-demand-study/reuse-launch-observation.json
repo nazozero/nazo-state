@@ -1,0 +1,331 @@
+{
+  "observed_utc": "2026-12-11 19:07:43 UTC",
+  "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "tree": "b8cf4c4ac9c9ff987ac93c67d2a1a9d8b37b4518",
+  "run": 48854468538,
+  "job": 150228363101,
+  "performance_jobs": {
+    "jobs": [
+      {
+        "id": 150228363101,
+        "name": "isolated-exact-native-reuse",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_id": 48854468538,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Check exact reuse sources and strict reader controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Fetch frozen native Git source identities",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Verify original compiled inputs, 108 complete smoke cells, then fresh AA before AB",
+            "status": "in_progress",
+            "conclusion": null,
+            "number": 6
+          },
+          {
+            "name": "Retain complete and partial raw evidence before the hard deadline",
+            "status": "pending",
+            "conclusion": null,
+            "number": 7
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "pending",
+            "conclusion": null,
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "pending",
+            "conclusion": null,
+            "number": 14
+          }
+        ]
+      }
+    ]
+  },
+  "ordinary_run": 48854468237,
+  "ordinary_jobs": {
+    "jobs": [
+      {
+        "id": 150228362677,
+        "name": "correctness",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_id": 48854468237,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Check frozen source identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Audit pure Rust product dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run cargo +1.100.0 fmt --all -- --check",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+            "status": "in_progress",
+            "conclusion": null,
+            "number": 8
+          },
+          {
+            "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+            "status": "pending",
+            "conclusion": null,
+            "number": 9
+          },
+          {
+            "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+            "status": "pending",
+            "conclusion": null,
+            "number": 10
+          },
+          {
+            "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+            "status": "pending",
+            "conclusion": null,
+            "number": 11
+          },
+          {
+            "name": "Check the disabled Sentinel capability on real TCP connections",
+            "status": "pending",
+            "conclusion": null,
+            "number": 12
+          },
+          {
+            "name": "Check the disabled Vector capability on TCP and embedded commands",
+            "status": "pending",
+            "conclusion": null,
+            "number": 13
+          },
+          {
+            "name": "Check the disabled TimeSeries capability on TCP and embedded commands",
+            "status": "pending",
+            "conclusion": null,
+            "number": 14
+          },
+          {
+            "name": "Check the disabled Probabilistic capability on TCP and embedded commands",
+            "status": "pending",
+            "conclusion": null,
+            "number": 15
+          },
+          {
+            "name": "Check the disabled JSON capability on TCP, embedded commands and RDB images",
+            "status": "pending",
+            "conclusion": null,
+            "number": 16
+          },
+          {
+            "name": "Check the combined reduced capability boundary",
+            "status": "pending",
+            "conclusion": null,
+            "number": 17
+          },
+          {
+            "name": "Check acceptance tools",
+            "status": "pending",
+            "conclusion": null,
+            "number": 18
+          },
+          {
+            "name": "Retain dependency audit",
+            "status": "pending",
+            "conclusion": null,
+            "number": 19
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "status": "pending",
+            "conclusion": null,
+            "number": 37
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "pending",
+            "conclusion": null,
+            "number": 38
+          }
+        ]
+      },
+      {
+        "id": 150228363263,
+        "name": "release-correctness",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_id": 48854468237,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run Swatinem/rust-cache@v2",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Check frozen source identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Build the default release with ThinLTO",
+            "status": "in_progress",
+            "conclusion": null,
+            "number": 6
+          },
+          {
+            "name": "Verify Linux admission under injected syscall failures",
+            "status": "pending",
+            "conclusion": null,
+            "number": 7
+          },
+          {
+            "name": "Verify grouped WAL failure prefixes and publication timing",
+            "status": "pending",
+            "conclusion": null,
+            "number": 8
+          },
+          {
+            "name": "Verify Write prefix faults and service contracts",
+            "status": "pending",
+            "conclusion": null,
+            "number": 9
+          },
+          {
+            "name": "Verify directory-sync failure and retry",
+            "status": "pending",
+            "conclusion": null,
+            "number": 10
+          },
+          {
+            "name": "Verify bounded durable batches under WAL faults",
+            "status": "pending",
+            "conclusion": null,
+            "number": 11
+          },
+          {
+            "name": "Retain correctness receipt",
+            "status": "pending",
+            "conclusion": null,
+            "number": 12
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "status": "pending",
+            "conclusion": null,
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "pending",
+            "conclusion": null,
+            "number": 24
+          }
+        ]
+      },
+      {
+        "id": 150228365233,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 48854468237,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 150228365800,
+        "name": "native-service",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 48854468237,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  },
+  "scope": "source preflight and native Git fetch observed successful; combined source gate/smoke/AA/AB step in progress; no performance acceptance yet",
+  "live_logs": "2026-12-11 19:08 UTC job log probe returned BlobNotFound while job running; do not repeatedly fetch until completion",
+  "pr_comment": 7631623820
+}

@@ -1,0 +1,23 @@
+{
+  "actual_original_recorded_codegen_entries": 22,
+  "exit_code": 0,
+  "finished_ns": 1797015361647744836,
+  "full_original_artifact_used": false,
+  "old_derived_dictionary_representation_mismatches": 20,
+  "product_executed": false,
+  "source_sha256": {
+    "demand_compiled_gate.py": "c13f29aefcfc2bc466418920256549716f875a3c01a6d09d85309f2a3bc89b1d",
+    "demand_source.py": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523",
+    "test_demand_compiled_gate.py": "c06fe53d24a2a2f873da76ef8bb263ab70e449b19788ebc5e67dda4d1b568358",
+    "test_demand_source.py": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9"
+  },
+  "source_unchanged": true,
+  "started_ns": 1797015361426397411,
+  "status": "passed",
+  "synthetic_old_false_rejection_preserved": {
+    "corrected_accepted": true,
+    "old_error": "recorded runtime compiler flags differ from raw invocation log: nazo-state-server",
+    "old_rejected": true,
+    "scope": "pure synthetic valid Cargo/body/exact fixture with the actual original bare-flag record spelling; no original product execution"
+  }
+}

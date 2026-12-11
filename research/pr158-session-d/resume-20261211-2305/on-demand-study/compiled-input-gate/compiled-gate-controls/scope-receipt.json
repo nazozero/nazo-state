@@ -1,0 +1,21 @@
+{
+  "finished_ns": 1797015040818425463,
+  "full_original_artifact_used": false,
+  "product_executed": false,
+  "small_original_checks": [
+    "private_receipt_chain",
+    "original_host_command_order",
+    "original_panel_clock",
+    "status"
+  ],
+  "source_sha256": {
+    "demand_compiled_gate.py": "5da2bc190e81fb1a98e9c3740d11b67fba68c7f50a9237da834bccf876f28e9d",
+    "demand_source.py": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523",
+    "test_demand_compiled_gate.py": "55617b6d8bd5e9f44d8e70bd1eab5932c247be950b85ff5a07e5eb15645a65e6",
+    "test_demand_source.py": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9"
+  },
+  "source_unchanged": true,
+  "started_ns": 1797015040630636957,
+  "status": "passed",
+  "unit_exit_code": 0
+}

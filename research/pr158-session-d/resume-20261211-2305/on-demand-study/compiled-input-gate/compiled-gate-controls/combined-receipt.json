@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "finished_ns": 1797014918487969851,
+  "original_artifact_used": false,
+  "product_executed": false,
+  "source_sha256": {
+    "demand_compiled_gate.py": "feb1c16c14903ab0806d4b108bed6eaf2e8f2899150a252f454b616923b001d2",
+    "demand_source.py": "a166258fb7283c781a5af1a55817992d0681a1e0df458e17810e7cc566a55523",
+    "test_demand_compiled_gate.py": "0a4c3ced20948326bc6ec20d6b3a102e4192dd7706eb643f51c8944b74e180cb",
+    "test_demand_source.py": "4be7b8fafcaf1ba84e3c7b9189cb2413b7ec8a55a7fdb9c470f609cac9a418b9"
+  },
+  "started_ns": 1797014918298445424,
+  "status": "passed"
+}
