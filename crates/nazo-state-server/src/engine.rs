@@ -1406,8 +1406,19 @@ pub fn execute_version(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
+    execute_version_observed(db, args, out, version, None)
+}
+
+pub(crate) fn execute_version_observed(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    owner: Option<crate::diagnostics::DirectDispatch<'_>>,
+) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
-    execute_with_reply(db, args, out, version, |out, reply| match reply {
+    // One lexical encoder keeps the large dispatcher independent of ownership.
+    execute_with_reply_observed(db, args, out, version, owner, |out, reply| match reply {
         ReadReply::Value { bytes: value, .. } => {
             bulk(out, value);
         }
@@ -1432,6 +1443,38 @@ pub fn execute_with_reply<E: Engine>(
 ) -> io::Result<bool> {
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
+    execute_command(db, args, out, version, emit, |reply| {
+        observation.finish(args, reply, 0);
+    })
+}
+
+pub(crate) fn execute_with_reply_observed<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    owner: Option<crate::diagnostics::DirectDispatch<'_>>,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
+    let Some(owner) = owner else {
+        return execute_with_reply(db, args, out, version, emit);
+    };
+    // Keep the old direct-entry location point. SELECT controls and child
+    // commands must continue to establish their own database/script location.
+    owner.location(db.replication_database(), db.script_mode());
+    execute_command(db, args, out, version, emit, move |_| {
+        let _owner = owner;
+    })
+}
+
+fn execute_command<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    observe: impl FnOnce(&[u8]),
+) -> io::Result<bool> {
     #[cfg(feature = "replication")]
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
@@ -1453,12 +1496,15 @@ pub fn execute_with_reply<E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
+    // On Err, finish the observation before the unfinished effects guard drops,
+    // matching the original ordering. On unwind, parameters drop after locals,
+    // so the owning Probe still outlives the read/effects guards.
+    observe(out.get(start..).unwrap_or_default());
     result
 }
 
 // The common oracle drives the actual direct-entry policy on both revisions.
-// The parent still constructs its ordinary nested Probe; no release code changes.
+// Assertions remain identical to the parent, while the candidate uses its owner.
 #[cfg(test)]
 pub(crate) fn execute_direct_probe_test<E: Engine>(
     db: &E,
@@ -1468,8 +1514,7 @@ pub(crate) fn execute_direct_probe_test<E: Engine>(
     owner: &mut crate::diagnostics::Probe,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    let _ = owner;
-    execute_with_reply(db, args, out, version, emit)
+    execute_with_reply_observed(db, args, out, version, owner.direct_dispatch(), emit)
 }
 
 fn execute_inner<E: Engine>(

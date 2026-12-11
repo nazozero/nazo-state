@@ -299,7 +299,7 @@ fn dispatch_inner<E: Engine>(
     let _access = nazo_state::AccessNoTouch::client(
         record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
     );
-    let observation = crate::diagnostics::Probe::start(args);
+    let mut observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
     let plain = session.plain_command(args.at(0));
     let _tracking = waiters.tracking.enter(&record, !plain);
@@ -358,7 +358,13 @@ fn dispatch_inner<E: Engine>(
             }
         }
         let named = Database::new(db, session.db).with_waiters(waiters);
-        *closed = engine::execute_version(&named, args, &mut out, session.version)?;
+        *closed = engine::execute_version_observed(
+            &named,
+            args,
+            &mut out,
+            session.version,
+            observation.direct_dispatch(),
+        )?;
         Ok(())
     })();
     #[cfg(feature = "replication")]

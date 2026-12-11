@@ -62,7 +62,7 @@ mod topology;
 mod transaction;
 mod transfer;
 
-use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
+use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply_observed};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -832,7 +832,7 @@ impl Connection {
                 let tracking = waiters.tracking.enter(&record, !plain);
                 #[cfg(feature = "replication")]
                 let follower = &delivery.waiters.follower;
-                let observation = diagnostics::Probe::start(args);
+                let mut observation = diagnostics::Probe::start(args);
                 let (control, transaction_error) = if plain {
                     (false, None)
                 } else {
@@ -896,62 +896,73 @@ impl Connection {
                         let database = database::Database::new(db, self.session.db)
                             .with_waiters(delivery.waiters);
                         let emit = self.session.replies.enabled();
-                        execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
-                            if !emit {
-                                return;
-                            }
-                            match reply {
-                                ReadReply::Array(values) => {
-                                    match resp::array_size_version(values, version) {
-                                        Ok(size)
-                                            if !E::MAY_BLOCK
-                                                && trailing
-                                                && out.is_empty()
-                                                && size >= DIRECT_BULK =>
-                                        {
-                                            direct_reply_bytes = size;
-                                            direct = Some(send_large_array(
-                                                &self.socket,
-                                                out,
-                                                values,
-                                                size,
-                                                version,
-                                            ));
-                                            // A short write must not turn an oversized array into an idle buffer.
-                                            self.release_tx =
-                                                size > RETAIN_BUFFER && !out.is_empty();
+                        execute_with_reply_observed(
+                            &database,
+                            args,
+                            &mut self.tx,
+                            version,
+                            observation.direct_dispatch(),
+                            |out, reply| {
+                                if !emit {
+                                    return;
+                                }
+                                match reply {
+                                    ReadReply::Array(values) => {
+                                        match resp::array_size_version(values, version) {
+                                            Ok(size)
+                                                if !E::MAY_BLOCK
+                                                    && trailing
+                                                    && out.is_empty()
+                                                    && size >= DIRECT_BULK =>
+                                            {
+                                                direct_reply_bytes = size;
+                                                direct = Some(send_large_array(
+                                                    &self.socket,
+                                                    out,
+                                                    values,
+                                                    size,
+                                                    version,
+                                                ));
+                                                // A short write must not turn an oversized array into an idle buffer.
+                                                self.release_tx =
+                                                    size > RETAIN_BUFFER && !out.is_empty();
+                                            }
+                                            Ok(size) => {
+                                                resp::append_array(out, values, size, version)
+                                            }
+                                            Err(msg) => error(out, msg),
                                         }
-                                        Ok(size) => resp::append_array(out, values, size, version),
-                                        Err(msg) => error(out, msg),
+                                    }
+                                    ReadReply::Value {
+                                        bytes: value,
+                                        detached,
+                                    } => {
+                                        borrowed_reply = !detached;
+                                        if !E::MAY_BLOCK
+                                            && trailing
+                                            && let Some(bytes) = value
+                                            && bytes.len() <= resp::MAX_BULK
+                                            && (bytes.len() >= DIRECT_BULK
+                                                || (detached
+                                                    && out.len() + bytes.len() >= DIRECT_BULK))
+                                        {
+                                            direct_reply_bytes = bytes.len()
+                                                + 2
+                                                + resp::numeric_line(
+                                                    &mut [0; 24],
+                                                    b'$',
+                                                    bytes.len() as i64,
+                                                )
+                                                .len();
+                                            direct =
+                                                Some(send_large_bulk(&self.socket, out, bytes));
+                                        } else {
+                                            resp::bulk(out, value);
+                                        }
                                     }
                                 }
-                                ReadReply::Value {
-                                    bytes: value,
-                                    detached,
-                                } => {
-                                    borrowed_reply = !detached;
-                                    if !E::MAY_BLOCK
-                                        && trailing
-                                        && let Some(bytes) = value
-                                        && bytes.len() <= resp::MAX_BULK
-                                        && (bytes.len() >= DIRECT_BULK
-                                            || (detached && out.len() + bytes.len() >= DIRECT_BULK))
-                                    {
-                                        direct_reply_bytes = bytes.len()
-                                            + 2
-                                            + resp::numeric_line(
-                                                &mut [0; 24],
-                                                b'$',
-                                                bytes.len() as i64,
-                                            )
-                                            .len();
-                                        direct = Some(send_large_bulk(&self.socket, out, bytes));
-                                    } else {
-                                        resp::bulk(out, value);
-                                    }
-                                }
-                            }
-                        })
+                            },
+                        )
                     }
                 };
                 let quit = match execution {

@@ -94,6 +94,25 @@ pub(crate) struct Probe {
     cpu: Option<cpu::Sample>,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
+/// A direct fallback may reuse its caller's live observation. This proof is
+/// private, non-Copy and tied to the actual Probe; it never travels to children.
+pub(crate) struct DirectDispatch<'owner> {
+    owner: std::marker::PhantomData<&'owner mut Probe>,
+}
+impl DirectDispatch<'_> {
+    pub(crate) fn location(&self, database: u64, script: bool) {
+        location(database, script);
+    }
+}
+fn location(database: u64, script: bool) {
+    ACTIVE.update(|active| {
+        active.map(|mut active| {
+            active.database = Some(database);
+            active.script = script;
+            active
+        })
+    });
+}
 impl Probe {
     #[inline]
     pub(crate) fn start(args: Args<'_>) -> Self {
@@ -125,14 +144,14 @@ impl Probe {
             thread: Default::default(),
         }
     }
+    #[inline]
+    pub(crate) fn direct_dispatch(&mut self) -> Option<DirectDispatch<'_>> {
+        self.start.is_some().then(|| DirectDispatch {
+            owner: Default::default(),
+        })
+    }
     pub(crate) fn location(self, database: u64, script: bool) -> Self {
-        ACTIVE.update(|active| {
-            active.map(|mut active| {
-                active.database = Some(database);
-                active.script = script;
-                active
-            })
-        });
+        location(database, script);
         self
     }
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
