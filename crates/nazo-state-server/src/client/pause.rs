@@ -1185,3 +1185,7 @@ mod tests {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "pause/turn_tests.rs"]
+mod turn_tests;
