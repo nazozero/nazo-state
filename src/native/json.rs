@@ -2,13 +2,15 @@
 //! Keep the compact document directly readable at the root. Parse only for path operations.
 use super::{Change, ESC, Native, NativeBackend, invalid};
 use serde_json::Value;
-use serde_json_path::JsonPath;
+use serde_json_path::{JsonPath, NormalizedPath, PathElement};
 use std::{
     borrow::{Borrow, Cow},
     io,
 };
 mod bson;
 mod projection;
+#[cfg(test)]
+mod selection_tests;
 mod serialization;
 #[cfg(test)]
 mod tests;
@@ -173,7 +175,8 @@ pub(super) enum ProjectedField {
 #[cfg(feature = "search")]
 pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Option<ProjectedField>> {
     let doc = typed::Document::stored(contents(raw)?)?;
-    let selected = path.select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    let selected =
+        path.select_locations::<usize>(&doc.value, path.steps.len(), &path.types_for(&doc))?;
     let Some((_, value)) = selected.first() else {
         return Ok(None);
     };
@@ -197,7 +200,8 @@ pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Optio
 #[cfg(feature = "search")]
 pub(super) fn project_fields(raw: &[u8], path: &DocumentPath) -> io::Result<Option<Vec<u8>>> {
     let doc = typed::Document::stored(contents(raw)?)?;
-    let selected = path.select_typed(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    let selected =
+        path.select_locations::<usize>(&doc.value, path.steps.len(), &path.types_for(&doc))?;
     if selected.is_empty() {
         return Ok(None);
     }
@@ -237,6 +241,69 @@ enum PathStep {
         predicate: Box<projection::Predicate>,
         recursive: bool,
     },
+}
+
+// Mutation targets need their JSON pointers. Read selections only need the
+// encoded pointer lengths to enforce the same cumulative traversal budget.
+// Both representations use the evaluator below, including its exact ordering.
+trait SelectionLocation: Default + Clone {
+    fn step(&self, suffix: &NormalizedPath<'_>, bytes: &mut usize) -> io::Result<Self>;
+    fn child(&self, field: Option<&str>, index: usize, bytes: &mut usize) -> io::Result<Self>;
+}
+
+fn account_path(bytes: &mut usize, prefix: usize, suffix: usize) -> io::Result<usize> {
+    *bytes = bytes.saturating_add(prefix).saturating_add(suffix);
+    if *bytes > MAX_JSON_BYTES {
+        return Err(invalid("ERR JSON path result exceeds budget"));
+    }
+    Ok(prefix.saturating_add(suffix))
+}
+
+impl SelectionLocation for String {
+    fn step(&self, suffix: &NormalizedPath<'_>, bytes: &mut usize) -> io::Result<Self> {
+        let suffix = suffix.to_json_pointer();
+        account_path(bytes, self.len(), suffix.len())?;
+        Ok(format!("{self}{suffix}"))
+    }
+
+    fn child(&self, field: Option<&str>, index: usize, bytes: &mut usize) -> io::Result<Self> {
+        let path = match field {
+            Some(field) => format!("{self}/{}", field.replace('~', "~0").replace('/', "~1")),
+            None => format!("{self}/{index}"),
+        };
+        account_path(bytes, path.len(), 0)?;
+        Ok(path)
+    }
+}
+
+fn field_pointer_bytes(field: &str) -> usize {
+    field.len()
+        + field
+            .bytes()
+            .filter(|&byte| matches!(byte, b'~' | b'/'))
+            .count()
+}
+
+fn index_pointer_bytes(index: usize) -> usize {
+    index.checked_ilog10().unwrap_or(0) as usize + 1
+}
+
+impl SelectionLocation for usize {
+    fn step(&self, suffix: &NormalizedPath<'_>, bytes: &mut usize) -> io::Result<Self> {
+        let suffix = suffix.iter().fold(0usize, |length, element| {
+            let part = match element {
+                PathElement::Name(field) => field_pointer_bytes(field),
+                PathElement::Index(index) => index_pointer_bytes(*index),
+            };
+            length.saturating_add(1).saturating_add(part)
+        });
+        account_path(bytes, *self, suffix)
+    }
+
+    fn child(&self, field: Option<&str>, index: usize, bytes: &mut usize) -> io::Result<Self> {
+        let suffix = field.map_or_else(|| index_pointer_bytes(index), field_pointer_bytes);
+        account_path(bytes, *self, suffix.saturating_add(1))
+    }
 }
 
 impl DocumentPath {
@@ -439,23 +506,16 @@ impl DocumentPath {
     }
 
     pub fn matches<'a>(&self, doc: &'a Value) -> io::Result<Vec<&'a Value>> {
-        Ok(self
-            .select(doc, self.steps.len())?
-            .into_iter()
-            .map(|(_, v)| v)
-            .collect())
+        self.matches_typed(doc, &std::collections::HashMap::new())
     }
 
-    fn select<'a>(&self, doc: &'a Value, steps: usize) -> io::Result<Vec<(String, &'a Value)>> {
-        self.select_typed(doc, steps, &std::collections::HashMap::new())
-    }
     fn matches_typed<'a>(
         &self,
         doc: &'a Value,
         types: &std::collections::HashMap<usize, typed::Kind>,
     ) -> io::Result<Vec<&'a Value>> {
         Ok(self
-            .select_typed(doc, self.steps.len(), types)?
+            .select_locations::<usize>(doc, self.steps.len(), types)?
             .into_iter()
             .map(|(_, value)| value)
             .collect())
@@ -477,8 +537,17 @@ impl DocumentPath {
         steps: usize,
         types: &std::collections::HashMap<usize, typed::Kind>,
     ) -> io::Result<Vec<(String, &'a Value)>> {
+        self.select_locations(doc, steps, types)
+    }
+
+    fn select_locations<'a, L: SelectionLocation>(
+        &self,
+        doc: &'a Value,
+        steps: usize,
+        types: &std::collections::HashMap<usize, typed::Kind>,
+    ) -> io::Result<Vec<(L, &'a Value)>> {
         self.addressable()?;
-        let mut values = vec![(String::new(), doc)];
+        let mut values = vec![(L::default(), doc)];
         let mut work: usize = 0;
         let mut path_bytes: usize = 0;
         for step in &self.steps[..steps] {
@@ -494,14 +563,10 @@ impl DocumentPath {
                             return Err(invalid("ERR JSON path result exceeds budget"));
                         }
                         for item in matches.iter() {
-                            let suffix = item.location().to_json_pointer();
-                            path_bytes = path_bytes
-                                .saturating_add(prefix.len())
-                                .saturating_add(suffix.len());
-                            if path_bytes > MAX_JSON_BYTES {
-                                return Err(invalid("ERR JSON path result exceeds budget"));
-                            }
-                            next.push((format!("{prefix}{suffix}"), item.node()));
+                            next.push((
+                                prefix.step(item.location(), &mut path_bytes)?,
+                                item.node(),
+                            ));
                         }
                     }
                     PathStep::Filter {
@@ -525,17 +590,7 @@ impl DocumentPath {
                                 if !matched && !descend {
                                     return Ok(());
                                 }
-                                let path = match field {
-                                    Some(field) => format!(
-                                        "{prefix}/{}",
-                                        field.replace('~', "~0").replace('/', "~1")
-                                    ),
-                                    None => format!("{prefix}/{index}"),
-                                };
-                                path_bytes = path_bytes.saturating_add(path.len());
-                                if path_bytes > MAX_JSON_BYTES {
-                                    return Err(invalid("ERR JSON path result exceeds budget"));
-                                }
+                                let path = prefix.child(field, index, &mut path_bytes)?;
                                 if matched && descend {
                                     next.push((path.clone(), value));
                                     descendants.push((path, value));
@@ -921,7 +976,7 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
             Selection::Computed(expression.outputs(&doc.value, &types)?)
         } else if modern {
             Selection::Many(
-                path.select_typed(&doc.value, path.steps.len(), &types)?
+                path.select_locations::<usize>(&doc.value, path.steps.len(), &types)?
                     .into_iter()
                     .map(|(_, value)| typed::Rendered {
                         value,
@@ -932,7 +987,7 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
         } else {
             Selection::One(typed::Rendered {
                 value: path
-                    .select_typed(&doc.value, path.steps.len(), &types)?
+                    .select_locations::<usize>(&doc.value, path.steps.len(), &types)?
                     .into_iter()
                     .next()
                     .ok_or_else(|| invalid("ERR Path does not exist"))?

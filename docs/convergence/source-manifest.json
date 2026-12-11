@@ -7109,6 +7109,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-e-20261211/json/README.md": {
+      "bytes": 2444,
+      "sha256": "31ac397c6e2a1830970b62fc920ea5a4a60eeaa843f0b03906d8a4acd7c5d0a3"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8194,8 +8198,8 @@
       "sha256": "f6c6e75d4d83609785d627cc2d060954b9ce3469db9d0b8d2e455a5bca2cef9f"
     },
     "src/native/json.rs": {
-      "bytes": 52448,
-      "sha256": "3bdccdf67c51e064d0fd4612a6a381126a8e724349bf0ca6e793fd612a331ef6"
+      "bytes": 54147,
+      "sha256": "e2306b29a2c2bf21557dc64932a020d66d82a9b5fe433e8e04a3f0595082d320"
     },
     "src/native/json/bson.rs": {
       "bytes": 2226,
@@ -8212,6 +8216,10 @@
     "src/native/json/projection/predicate.rs": {
       "bytes": 8496,
       "sha256": "91aa67fbd01d6a29965cbf464c2eba43817e7d7017ece28defb2e4296beb2683"
+    },
+    "src/native/json/selection_tests.rs": {
+      "bytes": 12732,
+      "sha256": "1c690489c80cc56d71f657e3c1a2f93f76a175c6fcfd73e16ad13ad1ba1d84c9"
     },
     "src/native/json/serialization.rs": {
       "bytes": 6985,
