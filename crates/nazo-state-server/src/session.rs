@@ -47,6 +47,7 @@ pub(super) struct Waiters {
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     pub(super) failover: Arc<crate::replication::failover::Failover>,
+    #[cfg(feature = "timeseries")]
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
     pub(super) search_cluster: Arc<crate::search_cluster::Coordinator>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
@@ -91,6 +92,7 @@ pub(super) enum Blocked {
     ScriptRoute(crate::script::route::Pending),
     Replicas(crate::replication::Wait),
     Shutdown(crate::shutdown::Wait),
+    #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
     Search(crate::search_cluster::Pending),
     List(crate::blocking_list::Block),
@@ -120,6 +122,7 @@ impl Blocked {
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
             Self::ScriptRoute(_) | Self::Shutdown(_) => None,
+            #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
             Self::Search(wait) => Some(wait.deadline()),
             Self::Replicas(w) => w.deadline(),
@@ -140,6 +143,7 @@ impl Blocked {
             Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
+            #[cfg(feature = "timeseries")]
             Self::Timeseries(w) => Ok(w.poll(out)),
             Self::Search(w) => Ok(w.poll(out)),
             Self::List(w) => w.poll(db, v, out),
@@ -1170,7 +1174,9 @@ impl Session {
                 out.extend_from_slice(resp::OK);
                 Ok(true)
             }
+            #[cfg(feature = "timeseries")]
             Route::TimeseriesTopology => Ok(delivery.waiters.timeseries.command(a, out, None)),
+            #[cfg(feature = "timeseries")]
             Route::TimeseriesQuery => {
                 match delivery.waiters.timeseries.dispatch(
                     self.db,
@@ -1368,6 +1374,7 @@ impl Session {
         if word.eq_ignore_ascii_case(b"XREADGROUP") || word.eq_ignore_ascii_case(b"XREAD") {
             return self.blocking_stream(db, a, out, delivery, slot);
         }
+        #[cfg(feature = "timeseries")]
         if word.eq_ignore_ascii_case(b"TS.READ")
             && a.len() >= 3
             && a.tail(3).any(|p| p.eq_ignore_ascii_case(b"BLOCK"))

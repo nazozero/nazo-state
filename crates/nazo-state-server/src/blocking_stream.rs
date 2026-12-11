@@ -86,6 +86,7 @@ pub(super) struct Block {
     keys: Vec<(Vec<u8>, Vec<u8>)>,
     group: Vec<u8>,
     plain: Option<Vec<Vec<u8>>>,
+    #[cfg(feature = "timeseries")]
     series: Option<commands::timeseries::Read>,
     consumer: Vec<u8>,
     count: usize,
@@ -99,7 +100,17 @@ pub(super) struct Block {
 
 impl Block {
     pub(super) fn writes(&self) -> bool {
-        self.plain.is_none() && self.series.is_none()
+        self.plain.is_none() && !self.is_series()
+    }
+    fn is_series(&self) -> bool {
+        #[cfg(feature = "timeseries")]
+        {
+            self.series.is_some()
+        }
+        #[cfg(not(feature = "timeseries"))]
+        {
+            false
+        }
     }
     pub(super) fn timeout_deadline(&self) -> Option<Instant> {
         self.request_deadline
@@ -156,6 +167,7 @@ impl Block {
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, &e[1..]))
     }
 
+    #[cfg(feature = "timeseries")]
     pub(super) fn timeseries(
         broker: &Arc<Broker>,
         db: DatabaseId,
@@ -243,6 +255,7 @@ impl Block {
             keys,
             group: spec.group.to_vec(),
             plain,
+            #[cfg(feature = "timeseries")]
             series: None,
             consumer: spec.consumer.to_vec(),
             count: spec.count,
@@ -312,7 +325,7 @@ impl Block {
         timed: bool,
     ) -> io::Result<bool> {
         let now = Instant::now();
-        if self.series.is_none() && timed && self.request_deadline.is_some_and(|t| t <= now) {
+        if !self.is_series() && timed && self.request_deadline.is_some_and(|t| t <= now) {
             out.extend_from_slice(if version == RespVersion::Resp3 {
                 b"_\r\n"
             } else {
@@ -328,6 +341,7 @@ impl Block {
                 Err(e)
             };
         }
+        #[cfg(feature = "timeseries")]
         if let Some(request) = self.series {
             let store = Database::new(db, self.db.0);
             let at = out.len();

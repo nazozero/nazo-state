@@ -38,6 +38,7 @@ mod sentinel;
 mod session;
 mod shutdown;
 mod sync_group;
+#[cfg(feature = "timeseries")]
 mod timeseries_cluster;
 mod transaction;
 mod transfer;
@@ -933,10 +934,12 @@ impl Connection {
                 drop(tracking);
                 if grouped
                     || self.tx.get(response_start..) == Some(b"+QUEUED\r\n")
-                    || matches!(
-                        self.session.wait.as_deref(),
-                        Some(session::Blocked::Timeseries(_) | session::Blocked::Search(_))
-                    )
+                    || match self.session.wait.as_deref() {
+                        #[cfg(feature = "timeseries")]
+                        Some(session::Blocked::Timeseries(_)) => true,
+                        Some(session::Blocked::Search(_)) => true,
+                        _ => false,
+                    }
                 {
                     observation.cancel();
                 } else {

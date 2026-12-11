@@ -25,7 +25,7 @@ fn flag(out: &mut Vec<u8>, value: bool, v: RespVersion) {
     }
 }
 fn decimal(out: &mut Vec<u8>, n: f64, v: RespVersion) {
-    let text = super::timeseries::number_text(if n == 0. { 0. } else { n }, RespVersion::Resp3);
+    let text = super::module_number::number_text(if n == 0. { 0. } else { n }, RespVersion::Resp3);
     if v == RespVersion::Resp3 {
         out.push(b',');
         out.extend_from_slice(text.as_bytes());

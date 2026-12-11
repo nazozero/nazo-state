@@ -9,8 +9,9 @@ readme = "README.md"
 publish = false
 
 [features]
-default = ["vector"]
+default = ["vector", "timeseries"]
 vector = []
+timeseries = []
 key-watch = []
 search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:fst", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
 json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]

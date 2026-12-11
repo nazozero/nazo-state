@@ -7,9 +7,10 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
-default = ["sentinel", "vector"]
+default = ["sentinel", "vector", "timeseries"]
 sentinel = []
 vector = ["nazo-state/vector"]
+timeseries = ["nazo-state/timeseries"]
 research-uring = ["dep:io-uring"]
 
 [[example]]

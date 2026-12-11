@@ -1,4 +1,5 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
+pub(crate) use crate::cluster::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,
@@ -11,7 +12,7 @@ use nazo_state::native::timeseries::Sample;
 use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
-    net::{SocketAddr, TcpStream, ToSocketAddrs},
+    net::{TcpStream, ToSocketAddrs},
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
@@ -58,25 +59,6 @@ impl Drop for User {
     fn drop(&mut self) {
         USER.with(|current| current.replace(std::mem::take(&mut self.0)));
         DEADLINE.set(self.1);
-    }
-}
-#[derive(Clone, PartialEq, Eq)]
-pub(crate) struct Shard {
-    pub(crate) id: String,
-    pub(crate) address: SocketAddr,
-    pub(crate) password: Vec<u8>,
-}
-#[derive(Clone, PartialEq, Eq)]
-pub(crate) struct Topology {
-    pub(crate) own: String,
-    pub(crate) shards: Vec<Shard>,
-}
-impl Topology {
-    pub(crate) fn distributed(&self) -> bool {
-        self.shards.len() > 1
-    }
-    pub(crate) fn local(&self) -> bool {
-        !self.distributed() || self.shards.iter().any(|s| s.id == self.own)
     }
 }
 #[derive(Clone)]

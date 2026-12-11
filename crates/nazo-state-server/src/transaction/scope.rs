@@ -545,6 +545,7 @@ impl Transaction {
                     replies.filter(&mut reply, reply_start);
                     continue;
                 }
+                #[cfg(feature = "timeseries")]
                 if waiters.timeseries.command(
                     args,
                     &mut reply,

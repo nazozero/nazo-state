@@ -257,6 +257,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn cluster_mode(&self) -> bool {
         self.waiters.is_some_and(|w| w.cluster.is_some()) || self.engine.cluster_mode()
     }
+    #[cfg(feature = "timeseries")]
     fn time_series_cluster(&self) -> Option<&crate::timeseries_cluster::Coordinator> {
         self.waiters
             .map(|w| w.timeseries.as_ref())

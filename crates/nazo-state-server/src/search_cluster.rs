@@ -2,7 +2,7 @@
 //! native catalog commit; a failed fan-out does not roll back committed shards.
 pub(crate) mod query;
 pub(crate) mod transport;
-pub(crate) use crate::timeseries_cluster::{Shard, Topology};
+pub(crate) use crate::cluster::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,

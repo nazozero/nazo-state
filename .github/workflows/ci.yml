@@ -44,9 +44,13 @@ jobs:
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
       - name: Check the disabled Sentinel capability on real TCP connections
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp sentinel_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features vector,timeseries --test tcp sentinel_capability_ --locked -- --test-threads=1
       - name: Check the disabled Vector capability on TCP and embedded commands
-        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,timeseries --test tcp --test embedded_commands vector_capability_ --locked -- --test-threads=1
+      - name: Check the disabled TimeSeries capability on TCP and embedded commands
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --features sentinel,vector --test tcp --test embedded_commands timeseries_capability_ --locked -- --test-threads=1
+      - name: Check the combined reduced capability boundary
+        run: cargo +1.100.0 test -p nazo-state-server --no-default-features --test tcp --test embedded_commands capability_ --locked -- --test-threads=1
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check

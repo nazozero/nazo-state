@@ -125,6 +125,7 @@ pub trait Engine {
         false
     }
     #[doc(hidden)]
+    #[cfg(feature = "timeseries")]
     fn time_series_cluster(&self) -> Option<&crate::timeseries_cluster::Coordinator> {
         None
     }

@@ -25,7 +25,9 @@ pub(super) enum Route {
     LocalQuery,
     SearchInfo,
     SearchRefresh,
+    #[cfg(feature = "timeseries")]
     TimeseriesTopology,
+    #[cfg(feature = "timeseries")]
     TimeseriesQuery,
     Blocking,
     Shutdown,
@@ -89,12 +91,16 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         }
         b"SEARCH.CLUSTERINFO" => Route::SearchInfo,
         b"SEARCH.CLUSTERREFRESH" => Route::SearchRefresh,
+        #[cfg(feature = "timeseries")]
         b"TIMESERIES.REFRESHCLUSTER" | b"TIMESERIES.CLUSTERSET" => Route::TimeseriesTopology,
+        #[cfg(feature = "timeseries")]
         b"TS.QUERYINDEX" | b"TS.QUERYLABELS" | b"TS.MGET" | b"TS.MRANGE" | b"TS.MREVRANGE" => {
             Route::TimeseriesQuery
         }
-        b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" | b"TS.READ" | b"BLPOP" | b"BRPOP"
-        | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM" | b"BLMOVEM" | b"RPOPLPUSH"
+        #[cfg(feature = "timeseries")]
+        b"TS.READ" => Route::Blocking,
+        b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" | b"BLPOP" | b"BRPOP" | b"LMPOP"
+        | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM" | b"BLMOVEM" | b"RPOPLPUSH"
         | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP" | b"BZMOVE" => Route::Blocking,
         b"SHUTDOWN" => Route::Shutdown,
         b"FAILOVER" => Route::Failover,
@@ -151,6 +157,7 @@ mod tests {
                     crate::script::invoked(verb),
                     "script {verb:?}"
                 );
+                #[cfg(feature = "timeseries")]
                 assert_eq!(
                     route == Route::TimeseriesQuery,
                     crate::timeseries_cluster::query(verb),
@@ -165,9 +172,14 @@ mod tests {
                     route == Route::Blocking,
                     crate::blocking_list::is_command(verb)
                         || crate::replication::is_wait(verb)
-                        || [b"XREAD".as_slice(), b"XREADGROUP", b"TS.READ"]
-                            .iter()
-                            .any(|name| verb.eq_ignore_ascii_case(name)),
+                        || [
+                            b"XREAD".as_slice(),
+                            b"XREADGROUP",
+                            #[cfg(feature = "timeseries")]
+                            b"TS.READ",
+                        ]
+                        .iter()
+                        .any(|name| verb.eq_ignore_ascii_case(name)),
                     "blocking {verb:?}"
                 );
                 assert_eq!(

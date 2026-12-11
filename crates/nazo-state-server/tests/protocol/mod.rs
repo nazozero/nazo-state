@@ -1,5 +1,6 @@
 mod search;
 mod sentinel;
+mod timeseries_capability;
 mod vector;
 mod vector_capability;
 use super::{Directory, Server, expect, frame};
@@ -52,6 +53,7 @@ fn hello(socket: &mut TcpStream, version: RespVersion) {
     }
 }
 
+#[cfg(feature = "timeseries")]
 #[test]
 fn timeseries_read_rejects_short_requests_without_losing_the_connection() {
     let server = Server::start(None);

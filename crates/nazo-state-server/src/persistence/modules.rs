@@ -5,6 +5,7 @@ use super::*;
 const BUILTINS: &[(&[u8], i64)] = &[
     (b"ReJSON", 81200),
     (b"search", 81201),
+    #[cfg(feature = "timeseries")]
     (b"timeseries", 81200),
     (b"bf", 81200),
     #[cfg(feature = "vector")]

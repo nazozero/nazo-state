@@ -1,3 +1,5 @@
+#![cfg(feature = "timeseries")]
+
 use nazo_state::{
     ByteStore,
     native::{

@@ -2,6 +2,67 @@ use nazo_state::{ByteStore, DatabaseId};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
+fn timeseries_capability_applies_to_embedded_command_and_request_on_every_store() {
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
+        let mut connection = runtime.connect(version);
+        let direct = connection
+            .command(&[b"TS.ADD", b"series", b"1", b"2"])
+            .unwrap();
+        let borrowed = connection
+            .request(b"*4\r\n$6\r\nTS.ADD\r\n$6\r\nseries\r\n$1\r\n2\r\n$1\r\n4\r\n")
+            .unwrap();
+        if cfg!(feature = "timeseries") {
+            assert_eq!(direct, b":1\r\n");
+            assert_eq!(borrowed, b":2\r\n");
+            assert_eq!(
+                connection
+                    .command(&[b"TS.RANGE", b"series", b"-", b"+"])
+                    .unwrap(),
+                if version == RespVersion::Resp2 {
+                    b"*2\r\n*2\r\n:1\r\n+2\r\n*2\r\n:2\r\n+4\r\n"
+                } else {
+                    b"*2\r\n*2\r\n:1\r\n,2\r\n*2\r\n:2\r\n,4\r\n"
+                }
+            );
+        } else {
+            assert!(direct.starts_with(b"-ERR unknown command"), "{direct:?}");
+            assert!(
+                borrowed.starts_with(b"-ERR unknown command"),
+                "{borrowed:?}"
+            );
+            assert_eq!(
+                connection.command(&[b"EXISTS", b"series"]).unwrap(),
+                b":0\r\n"
+            );
+        }
+        // Ordinary native values still share this database and request path.
+        assert_eq!(
+            connection.command(&[b"SET", b"ordinary", b"ok"]).unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            connection.command(&[b"GET", b"ordinary"]).unwrap(),
+            b"$2\r\nok\r\n"
+        );
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let directory = std::env::temp_dir().join(format!(
+            "nazo-timeseries-capability-{}-{version:?}",
+            std::process::id(),
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+        drop((write, sync));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}
+
+#[test]
 fn vector_capability_applies_to_embedded_command_and_request_on_every_store() {
     fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut connection = runtime.connect(version);

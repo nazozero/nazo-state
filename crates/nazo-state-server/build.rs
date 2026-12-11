@@ -19,7 +19,7 @@ fn main() {
             let path = "src/commands/documentation.json";
             println!("cargo:rerun-if-changed={path}");
             let documentation = fs::read_to_string(path).expect("command documentation source");
-            #[cfg(not(feature = "vector"))]
+            #[cfg(any(not(feature = "vector"), not(feature = "timeseries")))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
                     serde_json::from_str(&documentation).expect("command documentation");
@@ -30,7 +30,11 @@ fn main() {
                 // The documented module is the capability boundary. Generate
                 // all three inventories from it instead of a second name list.
                 documents.retain(|_, document| {
-                    document.get("module").and_then(Value::as_str) != Some("vectorset")
+                    match document.get("module").and_then(Value::as_str) {
+                        Some("vectorset") => cfg!(feature = "vector"),
+                        Some("timeseries") => cfg!(feature = "timeseries"),
+                        _ => true,
+                    }
                 });
                 let mut catalog = catalog;
                 catalog.retain(|name, _| documents.contains_key(name));

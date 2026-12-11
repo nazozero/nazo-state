@@ -83,3 +83,21 @@ Union 的失败 SET NX 三轮吞吐提升 4.95%、5.04%、8.27%，CPU/命令下�
 `smallvec` 的 `const_generics`/`union` 显式声明固定其依赖所有权。冻结 e4 的 Native 最小功能和完整服务构建原本已经通过 `rustc_apfloat` 启用相同两项、使用同一 smallvec 产物，故此处未引入 e4 的布局切换；不把它记作新性能收益，也不将结论外推到依赖图不同的旧 main。
 
 同期继承 `2607b489` 的 Lua bit32 roster 测试修正：实际服务 feature 与额外 bit32 feature 两组各 77/77，原父版 76/1、候选 79/1 的历史失败也已核验保留。该提交唯一新增的源码清单失配已由 `4893c2ae` 单独更正，其他 2,378 条条目不变。全局 Release、跨平台能力执行及完整功能下 TCP/Native/EmbeddedCommands 的性能复核仍未完成，PR 继续保持 Draft。
+
+## TimeSeries 独立能力边界
+
+原生 crate 和服务端的 `timeseries` feature 默认开启。关闭时 TimeSeries API、算法、命令路由、目录、协调资源、Waiters/Blocked 字段和 RDB codec 不参与构建。共享拓扑与数值格式化移到中立模块，Search 拓扑、Probabilistic 回复及普通 XREAD 继续工作。原生格式的类型标识与不透明值恢复不依赖算法是否编译。
+
+父版默认、候选默认、候选关闭 TimeSeries 而保留 Sentinel/Vector 三组各通过 TCP 2 项和 EmbeddedCommands 1 项，共 **9 个实际测试配置**。覆盖两种 RESP、目录/文档、普通 Stream、MULTI 压缩规则原子性，以及关闭后的直接、事务和 Lua 执行入口。EmbeddedCommands 的同一测试实际覆盖 Memory/Write/Sync、RESP2/3 和参数/借用请求入口。这里的 Lua 是尚未拆分的既有完整实现，不将它计作 Lua 可选能力验收。
+
+Write/Sync × RESP2/3 的 **4 组跨构建恢复完成，保留 842 次原始协议观察**。完整构建写入压缩与非压缩源序列、压缩规则、已超过 retention 的历史贡献；关闭构建恢复并 COPY/RENAME/checkpoint，完整构建随后重新读取并继续关闭聚合桶。Native 探针逐字节核对原始值、绝对过期时间，以及实际覆盖的 no-evict true/false。缺少 codec 时，RDB 启动在就绪前拒绝，DUMP/RESTORE/SAVE/PSYNC/SYNC 返回失败；失败 RESTORE 的旧值和期限、失败 SAVE 的旧文件及失败复制后的普通连接均保持原约定。
+
+首次 full→full RDB 检查在 `TS.INFO memoryUsage` 上失败：目标序列 189→181（另一目标 191→183）。冻结 e4 Release 与候选 O0 的真实对照得到完全相同结果，其余 INFO、TYPE、TTL、DUMP、GET、RANGE、LATEST 及重开后的继续聚合均一致。源码核对确认 RDB 省略目标原生表示中的 8 字节 latest 缓存，再由源规则状态恢复逻辑读值。这不是分配器容量变化，也不是本次能力拆分引入的变化。修正仅限 full-memory RDB 导入比较中的唯一非负整数字段 `memoryUsage`，原回复全部保留；Native 往返和 full-after 比较依旧严格。44 项纯 Python 范围与反例检查在两份共同脚本上分别通过。
+
+另一项初始失败发生在独立 Native 探针的 `Ok` 错误类型推导，生产库、服务与测试 ELF 当时已成功构建，测试尚未执行。仅给探针添加明确的 `io::Error` 类型后，复用 SHA 完全相同的生产及测试产物，完成默认组测试；原失败收据继续标为未完成，不覆写为成功。
+
+默认构建生成的 metadata/catalog/documentation 与父版逐字节相同；关闭构建仅去掉 TimeSeries 的 23 个名字，693→670，其余目录和文档行完全相同。原生、服务命令、协调器和 RDB 的 TimeSeries 定义符号分别由 2,560/6,401/667/86 降为 0。这只核对代码边界，没有将符号数量当作运行时内存或完整构建性能收益。
+
+集成到 `64e0a986` 的源码 `33e7a55` 已通过完整 workspace/all-targets/all-features Clippy `-D warnings`，同时关闭 Sentinel/Vector/TimeSeries 的实际 TCP **8/8**、EmbeddedCommands **2/2** 通过。随后继承 `76ecbc09` 的 CI 调整：优化测试在 PR 上执行一次，O3/LTO-off/debug=0；默认 ThinLTO 发布构建与故障门不变。此接续只改变 CI 和上述 Python 比较，`src`、`crates`、Rust `tests`、Cargo 两文件与已测集成树完全一致，未重复运行同一测试。
+
+完整命令、实际 features、构建 profile、源树和 ELF 身份、原始测试输出与两个失败过程见 `timeseries-capability.json`。三个 JSON 报告仅压缩空白，所有值完整保留并记录原/现 SHA：`timeseries-roundtrip-initial.json`、`timeseries-rdb-control.json`、`timeseries-roundtrip-complete.json`。独立原生分片查询/Lua 生命周期重构未包含在本项改动中；其他能力、当前提交的 CI 和全局性能复核继续进行。

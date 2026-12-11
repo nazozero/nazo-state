@@ -10,6 +10,7 @@ pub(super) mod search;
 mod stream;
 mod subkeys;
 mod suggestion;
+#[cfg(feature = "timeseries")]
 mod timeseries;
 mod topk;
 #[cfg(feature = "vector")]
@@ -399,8 +400,8 @@ pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
 }
 pub(crate) fn object_at(
     value: &[u8],
-    logical_key: &[u8],
-    full_snapshot: bool,
+    _logical_key: &[u8],
+    _full_snapshot: bool,
 ) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
@@ -461,7 +462,8 @@ pub(crate) fn object_at(
         "TopK-TYPE" => topk::save(value, &mut out)?,
         "CMSk-TYPE" => countmin::save(value, &mut out)?,
         "TDIS-TYPE" => digest::save(value, &mut out)?,
-        "TSDB-TYPE" => timeseries::save(value, logical_key, full_snapshot, &mut out)?,
+        #[cfg(feature = "timeseries")]
+        "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
         "ReJSON-RL" => json::save(value, &mut out)?,
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
@@ -614,6 +616,7 @@ fn value(
         if digest::matches(id) {
             return digest::load(id, s, budget);
         }
+        #[cfg(feature = "timeseries")]
         if timeseries::matches(id) {
             return timeseries::load(id, s, budget);
         }
@@ -762,6 +765,7 @@ fn verified_dump(raw: &[u8]) -> io::Result<(&[u8], u16)> {
     Ok((object, version))
 }
 
+#[cfg(feature = "timeseries")]
 pub(crate) fn timeseries_dump(raw: &[u8]) -> io::Result<Vec<u8>> {
     let (object, version) = verified_dump(raw)?;
     let value = restored_object(object, version, Default::default(), Default::default())?;

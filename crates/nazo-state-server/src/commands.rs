@@ -31,6 +31,7 @@ mod json_edit;
 mod json_get;
 pub(crate) mod metadata;
 pub(crate) mod migrate;
+mod module_number;
 mod multi_sorted;
 mod probabilistic;
 pub(super) mod scan;
@@ -41,6 +42,7 @@ mod sorted;
 mod sorted_transfer;
 mod strings;
 mod suggest;
+#[cfg(feature = "timeseries")]
 pub(crate) mod timeseries;
 #[cfg(feature = "vector")]
 mod vector;
@@ -1072,9 +1074,11 @@ fn dispatch<E: Engine>(
             return probabilistic::execute(adapter.0, name, a, out, v);
         }
         name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v),
+        #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {
             return timeseries::execute(adapter.0, name, a, out, v);
         }
+        #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TIMESERIES.") => {
             let Some(coordinator) = adapter.0.time_series_cluster() else {
                 return Ok(false);

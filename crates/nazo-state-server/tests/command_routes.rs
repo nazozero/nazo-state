@@ -117,7 +117,11 @@ fn module_options_aliases_and_unknown_family_members_keep_their_handlers() {
         }
         // These families deliberately keep their own arity errors for unknown
         // short requests; they must still reach their family handler.
-        for args in [&[b"BF.UNKNOWN".as_slice(), b"key"][..], &[b"TS.UNKNOWN"]] {
+        for args in [
+            &[b"BF.UNKNOWN".as_slice(), b"key"][..],
+            #[cfg(feature = "timeseries")]
+            &[b"TS.UNKNOWN"],
+        ] {
             assert!(
                 client
                     .command(args)

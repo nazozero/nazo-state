@@ -75,6 +75,7 @@ mod string;
 pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
 mod lcs;
 pub use lcs::{LcsMatch, LcsOptions, LcsResult, lcs_strings, longest_common_subsequence};
+#[cfg(feature = "timeseries")]
 pub mod timeseries;
 /// Shared dimension bound for vector sets and Search vector fields.
 pub const MAX_VECTOR_DIMENSIONS: usize = 65536;
@@ -1303,7 +1304,9 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b'K', ..] => Ok("TopK-TYPE"),
         [ESC, b'T', ..] => Ok("TDIS-TYPE"),
         [ESC, b'j', ..] => Ok("ReJSON-RL"),
-        [ESC, timeseries::TAG, ..] => Ok("TSDB-TYPE"),
+        // Type identity belongs to the native format, including opaque values
+        // recovered by a build without the time-series command capability.
+        [ESC, b't', ..] => Ok("TSDB-TYPE"),
         _ => decode_string(value).map(|_| "string"),
     }
 }

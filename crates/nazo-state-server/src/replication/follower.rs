@@ -417,6 +417,7 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
             .map_err(|_| io::Error::other("replication already configured"))?;
     }
     super::failover::bind(&db, &waiters)?;
+    #[cfg(feature = "timeseries")]
     crate::timeseries_cluster::bind(&db, &waiters)?;
     crate::search_cluster::bind(&db, &waiters)?;
     if let Some(cluster) = waiters.cluster.as_ref() {

@@ -1,12 +1,12 @@
 use super::{Frame, Limits, RespVersion, Server, decode, expect, frame, hello, message};
 use std::{collections::BTreeSet, io::Write, net::TcpStream};
 
-fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
+pub(super) fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
     socket.write_all(&frame(args)).unwrap();
     message(socket, version)
 }
 
-fn contains_pair(value: &Frame<'_>, name: &[u8], expected: &[u8]) -> bool {
+pub(super) fn contains_pair(value: &Frame<'_>, name: &[u8], expected: &[u8]) -> bool {
     match value {
         Frame::Map(rows) => rows
             .iter()
@@ -117,7 +117,13 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
                 .any(|row| contains_pair(row, b"name", b"vectorset")),
             cfg!(feature = "vector")
         );
-        for name in [b"ReJSON".as_slice(), b"search", b"timeseries", b"bf"] {
+        for name in [
+            b"ReJSON".as_slice(),
+            b"search",
+            b"bf",
+            #[cfg(feature = "timeseries")]
+            b"timeseries",
+        ] {
             assert!(modules.iter().any(|row| contains_pair(row, b"name", name)));
         }
         let reply = request(

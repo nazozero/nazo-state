@@ -7,6 +7,7 @@ mod pending_tests;
 #[cfg(test)]
 mod slot_tests;
 mod stats;
+pub(crate) mod topology;
 mod trim;
 use crate::{
     engine::Engine,
@@ -481,6 +482,7 @@ impl Cluster {
             .nth(1)
             .is_some()
     }
+    #[cfg(feature = "timeseries")]
     pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
         Self::primary_topology(&self.state_source().lock().unwrap())
     }
@@ -489,17 +491,17 @@ impl Cluster {
         let state = source.lock().unwrap();
         (!state.fenced).then(|| Self::primary_topology(&state))
     }
-    fn primary_topology(state: &State) -> crate::timeseries_cluster::Topology {
+    fn primary_topology(state: &State) -> topology::Topology {
         let shards = std::iter::once(&state.own)
             .chain(state.nodes.values())
             .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
-            .map(|node| crate::timeseries_cluster::Shard {
+            .map(|node| topology::Shard {
                 id: node.id.clone(),
                 address: node.address,
                 password: Vec::new(),
             })
             .collect();
-        crate::timeseries_cluster::Topology {
+        topology::Topology {
             own: state.own.id.clone(),
             shards,
         }

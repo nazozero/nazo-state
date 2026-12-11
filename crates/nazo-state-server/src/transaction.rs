@@ -116,6 +116,7 @@ enum Keys {
     Triples,
     Pair,
     Geo,
+    #[cfg(feature = "timeseries")]
     Numbered,
     SketchMerge,
     AllButLast,
@@ -300,6 +301,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"COMMAND" => (Keys::None, n >= 1),
         b"INFO" | b"FAILOVER" => (Keys::Scope, n >= 1),
         b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
         b"PFSELFTEST" => (Keys::None, n == 1),
         b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),
@@ -412,16 +414,27 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"TDIGEST.ADD" | b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK"
         | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => (one, n >= 3),
         b"TDIGEST.TRIMMED_MEAN" => (one, n == 4),
+        #[cfg(feature = "timeseries")]
         b"TS.READ" => (one, n >= 3),
+        #[cfg(feature = "timeseries")]
         b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => (Keys::Scope, n >= 2),
+        #[cfg(feature = "timeseries")]
         b"TS.MGET" => (Keys::Scope, n >= 3),
+        #[cfg(feature = "timeseries")]
         b"TS.MRANGE" | b"TS.MREVRANGE" => (Keys::Scope, n >= 5),
+        #[cfg(feature = "timeseries")]
         b"TS.NRANGE" | b"TS.NREVRANGE" => (Keys::Numbered, n >= 5),
+        #[cfg(feature = "timeseries")]
         b"TS.CREATERULE" => (Keys::Pair, n >= 6),
+        #[cfg(feature = "timeseries")]
         b"TS.DELETERULE" => (Keys::Pair, n == 3),
+        #[cfg(feature = "timeseries")]
         b"TS.MADD" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        #[cfg(feature = "timeseries")]
         b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => (one, n >= 2),
+        #[cfg(feature = "timeseries")]
         b"TS.INCRBY" | b"TS.DECRBY" => (one, n >= 3),
+        #[cfg(feature = "timeseries")]
         b"TS.ADD" | b"TS.RANGE" | b"TS.REVRANGE" | b"TS.DEL" => (one, n >= 4),
         b"XSETID" => (one, n >= 3),
         b"XCFGSET" => (one, n >= 2),
@@ -726,7 +739,9 @@ impl Transaction {
                 out,
             );
         }
+        #[cfg(feature = "timeseries")]
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
+        #[cfg(feature = "timeseries")]
         let has_series = self.commands.iter().any(|cmd| {
             cmd.args()
                 .at(0)
@@ -735,9 +750,11 @@ impl Transaction {
         });
 
         loop {
+            #[cfg(feature = "timeseries")]
             let mut missing = None;
             let mut delayed = Vec::new();
             let mut qualified = Vec::new();
+            #[cfg(feature = "timeseries")]
             qualified.extend(discovered.iter().map(|(id, key)| (*id, key.as_slice())));
             let mut selected = *connection_db;
             let mut blocking = Vec::new();
@@ -778,6 +795,7 @@ impl Transaction {
                             qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
                         }
                     }
+                    #[cfg(feature = "timeseries")]
                     Keys::Numbered => {
                         if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
                             && n <= args.len().saturating_sub(4)
@@ -916,6 +934,7 @@ impl Transaction {
                     }
                     // Discover compaction destinations under the source locks,
                     // before any queued command has observable effects.
+                    #[cfg(feature = "timeseries")]
                     if has_series {
                         for ((db, _), entry) in qualified.iter().zip(original) {
                             if let Some(row) = entry {
@@ -1091,6 +1110,7 @@ impl Transaction {
                     out,
                 );
             }
+            #[cfg(feature = "timeseries")]
             if let Some(key) = missing {
                 discovered.push(key);
                 continue;
