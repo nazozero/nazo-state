@@ -7157,6 +7157,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-reset2-new-source-r2/checkpoint.tar.gz": {
+      "bytes": 135887,
+      "sha256": "65c5bdf7cddc4ee8ac5107e6c1bcf66678fadae05820faa588a332d831ac07d2"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
