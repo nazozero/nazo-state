@@ -7178,8 +7178,8 @@
       "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
     },
     "research/pr158-session-c-continuation-20261211/CHECKPOINT.md": {
-      "bytes": 6761,
-      "sha256": "85bc69bcb454850997e227b605d6b5d6e7a071f22d3e360ffc3efe4fbfc70e42"
+      "bytes": 10347,
+      "sha256": "cb4dc0218f8ab0c91d5797c4d461441ccd8aac25ea2b8e6626a7e2c77f9e89fa"
     },
     "research/pr158-session-c-evidence-20261211/.gitattributes": {
       "bytes": 146,
@@ -7760,6 +7760,34 @@
     "research/pr158-session-c-resp3-results-20261211/verify_evidence.py": {
       "bytes": 2131,
       "sha256": "f13e37a1b2dff99030d8eb02e8ff463484358e6639595dc6ef91e85c267aeb84"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/README.md": {
+      "bytes": 6704,
+      "sha256": "75e9808917c147d752fa9b26eef89cf49d798f3a56c4d25d0bedafe95cf403ce"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/artifact-manifest.json": {
+      "bytes": 4509,
+      "sha256": "4f5030c709670e3d466a4926ed759f3666e38ed0d0945f4c854cebc14e8b5cd9"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/independent-summary.json": {
+      "bytes": 81350,
+      "sha256": "1dc1ffff51b30af3d86fd9d6b0b929509c9d5fc3992e46d1d52678ac83315008"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/mechanism-report.md": {
+      "bytes": 4040,
+      "sha256": "0798caebecbd3aa091c2262e3e6167a7f39b15172fea0d87d8fe419ca18bcf41"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/product-ci-review.json": {
+      "bytes": 1752,
+      "sha256": "90430af5a96c0c9a0faa0e6095ef1a32e6262edbf42bf25f12142e50c4a48d47"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/resp3-reuse-evidence-20261211.tar.xz": {
+      "bytes": 902008,
+      "sha256": "a8ef539ecfb2f47406fa10d8076cdd6033f472d98f1f0fbb1fe93ab2dcb3e3f3"
+    },
+    "research/pr158-session-c-resp3-reuse-results-20261211/verify_evidence.py": {
+      "bytes": 1851,
+      "sha256": "77a6ec2ea6ae0b7e75b263a83e61e56cebb3c6b101b39be29da80093d2e66196"
     },
     "research/pr158-session-c-results-20261211/.gitattributes": {
       "bytes": 156,

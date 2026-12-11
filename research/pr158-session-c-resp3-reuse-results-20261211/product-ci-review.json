@@ -1,0 +1,47 @@
+{
+  "schema": "session-c-resp3-reuse-product-ci-observation-v1",
+  "product": "bd9a93a2b9c418c7b01f10509bed8353014eb69e",
+  "run": 48815056296,
+  "status": "success",
+  "completed_at": "2026-12-11T15:44:23Z",
+  "actual_jobs": [
+    150088401768,
+    150088402110
+  ],
+  "skipped_jobs": [
+    150088404385,
+    150088404763
+  ],
+  "new_tests_actual_lines": {
+    "correctness-150088401768.log": [
+      "2026-12-11T15:38:55.0728861Z test resp_codec::tests::span_recording_preserves_encoder_limits_partial_bytes_and_item_counts ... ok",
+      "2026-12-11T15:38:55.0838784Z test resp_codec::tests::normalized_spans_preserve_decode_and_argument_error_precedence ... ok",
+      "2026-12-11T15:38:55.0868538Z test resp_codec::tests::normalized_spans_match_original_wire_and_args_at_every_split ... ok"
+    ],
+    "release-150088402110.log": []
+  },
+  "profile": "ThinLTO declared by identical frozen Cargo.toml, service CGU128 override observed in both actual job logs; not default service CGU1 or a verbose rustc proof",
+  "source_profile_link": {
+    "Cargo.toml": {
+      "bytes": 3466,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17",
+      "unchanged_from_parent_3207": true
+    },
+    ".github/workflows/ci.yml": {
+      "bytes": 8321,
+      "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23",
+      "unchanged_from_parent_3207": true
+    }
+  },
+  "logs": {
+    "correctness-150088401768.log": {
+      "bytes": 362438,
+      "sha256": "9cedd494037744a6c7427f88eac8d4acc01dbb816db268746a53044bc7a85211"
+    },
+    "release-150088402110.log": {
+      "bytes": 149848,
+      "sha256": "be70a75df90fdc667375fc4310842423d44222860ea6d6472286185a700c493a"
+    }
+  },
+  "performance_claim": false
+}

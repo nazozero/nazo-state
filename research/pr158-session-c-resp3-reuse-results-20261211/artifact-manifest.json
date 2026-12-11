@@ -1,0 +1,135 @@
+{
+  "adoption": false,
+  "archive": {
+    "bytes": 902008,
+    "path": "resp3-reuse-evidence-20261211.tar.xz",
+    "sha256": "a8ef539ecfb2f47406fa10d8076cdd6033f472d98f1f0fbb1fe93ab2dcb3e3f3"
+  },
+  "binary_bodies_present": false,
+  "files": [
+    {
+      "bytes": 4040,
+      "path": "evidence/README.md",
+      "sha256": "0798caebecbd3aa091c2262e3e6167a7f39b15172fea0d87d8fe419ca18bcf41"
+    },
+    {
+      "bytes": 81350,
+      "path": "evidence/independent/audit.json",
+      "sha256": "1dc1ffff51b30af3d86fd9d6b0b929509c9d5fc3992e46d1d52678ac83315008"
+    },
+    {
+      "bytes": 32270,
+      "path": "evidence/independent/audit_reuse.py",
+      "sha256": "af866b332218e9fd7f07c55f470388026b2d3d472b40422bd77ca767adab4011"
+    },
+    {
+      "bytes": 28554,
+      "path": "evidence/independent/base_audit_48805063131.py",
+      "sha256": "d9ad29bf53f40f8fdebe5273e2b4733e74db559fc4f254834c681f46e27f0d47"
+    },
+    {
+      "bytes": 530,
+      "path": "evidence/independent/inheritance.json",
+      "sha256": "a30d8931e39d7ade41f9528b57a75e7f6794f87f5688bcaa805343d6676cf9c3"
+    },
+    {
+      "bytes": 116070,
+      "path": "evidence/independent/layout-audit.json",
+      "sha256": "b19b87954636ef606d372ae105121ffe08f4c1f1133a27995f8dfe2f18f84aec"
+    },
+    {
+      "bytes": 767867,
+      "path": "evidence/independent/pair-lifecycle.json",
+      "sha256": "55cee50b7fb85b5e916bc275e9823abe806b2f8a17dcbf98b1683b05a3e053d8"
+    },
+    {
+      "bytes": 3933,
+      "path": "evidence/independent/preliminary.json",
+      "sha256": "10bd6a2ffa75f79739d041e8da05adf67cbd88112bfab1f74cda1b19a7ecb12e"
+    },
+    {
+      "bytes": 14777,
+      "path": "evidence/independent/provenance-tests.json",
+      "sha256": "a0e2d94fa2fe040107ddd0d3c0cf0b4d78e40c8c351d70034c69919a05bfc59e"
+    },
+    {
+      "bytes": 5753,
+      "path": "evidence/manifest.json",
+      "sha256": "cdfe1331c8fdad05d286df376c201924ad12cdf7b40580ee5f812155642d18b9"
+    },
+    {
+      "bytes": 5815,
+      "path": "evidence/preparation/package-static.json",
+      "sha256": "6507e167476c4bbb3b2c5b77469624878688c3b0843bd3896d2e8078b2f03252"
+    },
+    {
+      "bytes": 6521,
+      "path": "evidence/preparation/static-result.json",
+      "sha256": "51576449bf1ff1c36cfd282260a4c97a1fa979ed3fa4b49afd4fd83722eea1de"
+    },
+    {
+      "bytes": 2715,
+      "path": "evidence/raw/api-metadata.json",
+      "sha256": "e3abb2b160a58397d2920630329e2c49810fa486036c02ff56fbb3667fcff455"
+    },
+    {
+      "bytes": 68984,
+      "path": "evidence/raw/archive-verification.json",
+      "sha256": "29d2945b0d6722b323e647fbc3472edca0370a4de119a6f7c9fafc67eb998411"
+    },
+    {
+      "bytes": 6296,
+      "path": "evidence/raw/downloaded-integrity.json",
+      "sha256": "fef6cf55b3135d4a669b9dab6b9d0a37f142382525c60627835047c090ddc851"
+    },
+    {
+      "bytes": 18419,
+      "path": "evidence/raw/job-150082948621.log",
+      "sha256": "1b7e581d50597c462dcee0b7fe8fae43d5668827942c5b75ba07a1e9317c93fd"
+    },
+    {
+      "bytes": 1247084,
+      "path": "evidence/raw/session-c-resp3-reuse-48813523574-1.zip",
+      "sha256": "ceaf5bff7e5a1f0c19d1d5dc64ab33c15d7b35794d0e7687f21773802237e297"
+    },
+    {
+      "bytes": 28955,
+      "path": "product-ci/api-metadata.json",
+      "sha256": "bf4beeffe9cdd7b1c5d31823e1df27bc36c84cf8ec497855727f51592dc59f44"
+    },
+    {
+      "bytes": 362438,
+      "path": "product-ci/correctness-150088401768.log",
+      "sha256": "9cedd494037744a6c7427f88eac8d4acc01dbb816db268746a53044bc7a85211"
+    },
+    {
+      "bytes": 149848,
+      "path": "product-ci/release-150088402110.log",
+      "sha256": "be70a75df90fdc667375fc4310842423d44222860ea6d6472286185a700c493a"
+    },
+    {
+      "bytes": 1752,
+      "path": "product-ci/review.json",
+      "sha256": "90430af5a96c0c9a0faa0e6095ef1a32e6262edbf42bf25f12142e50c4a48d47"
+    },
+    {
+      "bytes": 8321,
+      "path": "product-ci/source/.github__workflows__ci.yml",
+      "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+    },
+    {
+      "bytes": 3466,
+      "path": "product-ci/source/Cargo.toml",
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    }
+  ],
+  "mechanism_gate": 48813523574,
+  "mechanism_passed": true,
+  "performance_executed": false,
+  "product": "bd9a93a2b9c418c7b01f10509bed8353014eb69e",
+  "product_ci": 48815056296,
+  "product_ci_passed": true,
+  "schema": "session-c-resp3-reuse-results-archive-v1",
+  "uncompressed_bytes": 2965758,
+  "uncompressed_files": 23
+}
