@@ -1,9 +1,9 @@
 {
-  "activated_at_utc": "2026-12-11T18:48:46.352829+00:00",
-  "activation_policy": "Prepared correction only: two source-bound independent reviews accept four published identical-tree helper refs; execution remains disabled until the next separate active child.",
+  "activated_at_utc": "2026-12-11T18:59:08.701908+00:00",
+  "activation_policy": "Root enables the first actual product execution after preserving original fetch failure48851457700 and two exact-map reviews of four same-tree published helper refs. All original product, measurement and gates remain unchanged; no prior performance window is repeated.",
   "baseline": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
   "candidate": "0a457b40439fd92f8b18e8275fc6d7bb06031ebc",
-  "execution_enabled": false,
+  "execution_enabled": true,
   "independent_reviews": [
     {
       "path": "research/pr158-session-g/ts-bind-hot-study-20261211/review/source-ref-v3/static-review-hll-hot-v3-source-ref.json",
@@ -17,7 +17,7 @@
     }
   ],
   "measurement_sha256": "29da91b047ee113be2d4ee661a7c3764e0109b0e47e32caad89763311217f35e",
-  "prepared_commit": "5950aba8d9a92b95bd8e4cbab60d0c9dcca761e5",
+  "prepared_commit": "19287b6d09b1f0f65ae3abe7898171de6128afac",
   "prerequisites": {
     "all_thread_resource_facet": {
       "actual_ELF_aliases": 4,
