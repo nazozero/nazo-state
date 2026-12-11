@@ -270,17 +270,28 @@ pub(super) fn run<E: Engine + Send + Sync + 'static>(
                 }
                 let wake = pubsub.notifier()?;
                 let (peer, permit) = peers[index].take().unwrap();
-                waiters.scripts.executor.dispatch(
-                    backend,
-                    waiters,
-                    peer,
-                    permit,
-                    index,
-                    script_completions
-                        .get_or_insert_with(Default::default)
-                        .clone(),
-                    wake,
-                )?;
+                if waiters
+                    .scripts
+                    .executor
+                    .dispatch(
+                        backend,
+                        waiters,
+                        peer,
+                        permit,
+                        index,
+                        script_completions
+                            .get_or_insert_with(Default::default)
+                            .clone(),
+                        wake,
+                    )
+                    .is_err()
+                {
+                    // Dispatch drops the rejected connection and releases its
+                    // claim. A failed first start may be retried by the next
+                    // script without closing unrelated reactor connections.
+                    free.push(index);
+                    continue;
+                }
                 // A worker can finish and release its claim while this ready
                 // list is still running, allowing another handoff this turn.
                 scripts_in_flight += 1;

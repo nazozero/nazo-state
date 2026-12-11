@@ -1,6 +1,6 @@
 use super::*;
 use std::cell::{Cell, RefCell};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
@@ -18,7 +18,10 @@ pub(super) struct WorkerPanic {
 impl WorkerPanic {
     pub(super) fn before_unwind(&self) {
         let _ = self.released.send(());
-        let _ = self.resume.recv_timeout(Duration::from_secs(3));
+        // A dropped sender also releases this wait if the test unwinds. A
+        // timeout would let the worker escape the precise race window before
+        // the asserting thread has observed it on a busy host.
+        let _ = self.resume.recv();
     }
 }
 
@@ -281,5 +284,118 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
     while Arc::strong_count(&db) != 1 || Arc::strong_count(&waiters) != 1 {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
+    }
+}
+
+fn admit_to_reactor(
+    listener: &TcpListener,
+    sender: &mpsc::Sender<(TcpStream, Permit)>,
+    wake: &mut crate::admission::WakeStream,
+    waiters: &Waiters,
+) -> TcpStream {
+    let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    reader
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    reader
+        .set_write_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let socket = listener.accept().unwrap().0;
+    sender
+        .send((socket, Permit::acquire(waiters).unwrap()))
+        .unwrap();
+    wake.write_all(&[1]).unwrap();
+    reader
+}
+
+fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
+    reader.write_all(wire).unwrap();
+    let mut reply = vec![0; expected.len()];
+    reader.read_exact(&mut reply).unwrap();
+    assert_eq!(reply, expected);
+}
+
+#[test]
+fn failed_dispatch_keeps_reactor_connections_alive() {
+    const PING: &[u8] = b"*1\r\n$4\r\nPING\r\n";
+    const EVAL: &[u8] = b"*3\r\n$4\r\nEVAL\r\n$9\r\nreturn 13\r\n$1\r\n0\r\n";
+    const SET: &[u8] = b"*3\r\n$3\r\nSET\r\n$5\r\nalive\r\n$3\r\nyes\r\n";
+    const GET: &[u8] = b"*2\r\n$3\r\nGET\r\n$5\r\nalive\r\n";
+
+    for disconnected in [false, true] {
+        let db = Arc::new(crate::Memory::default());
+        let mut waiters = Waiters::default();
+        waiters.scripts.executor.configure();
+        if disconnected {
+            let (sender, receiver) = mpsc::sync_channel(1);
+            drop(receiver);
+            assert!(waiters.scripts.executor.sender.set(sender).is_ok());
+        }
+        let waiters = Arc::new(waiters);
+        let (sender, receiver) = mpsc::channel();
+        let (mut wake, source) = crate::admission::wake_pair().unwrap();
+        source.set_nonblocking(true).unwrap();
+        let (initialized, ready) = mpsc::channel();
+        let backend = db.clone();
+        let shared = waiters.clone();
+        let reactor = std::thread::spawn(move || {
+            if !disconnected {
+                assert!(!FAIL_NEXT_START.replace(true));
+            }
+            crate::reactor::run(
+                crate::admission::Source::Assigned(source, receiver),
+                &backend,
+                &shared.channels,
+                &shared,
+                2,
+                false,
+                || initialized.send(()).map_err(io::Error::other),
+            )
+        });
+        ready.recv_timeout(Duration::from_secs(3)).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut ordinary = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
+        request(&mut ordinary, PING, b"+PONG\r\n");
+        assert_eq!(
+            waiters.scripts.executor.sender.get().is_some(),
+            disconnected
+        );
+
+        let mut failed = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
+        failed.write_all(EVAL).unwrap();
+        assert_eq!(failed.read(&mut [0]).unwrap(), 0);
+        // Round trips on the existing connection also establish that dispatch
+        // finished releasing its claim after it closed the failed socket.
+        request(&mut ordinary, SET, b"+OK\r\n");
+        request(&mut ordinary, GET, b"$3\r\nyes\r\n");
+        assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+        assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
+
+        // Admission and the freed peer slot remain usable. A transient startup
+        // failure retries lazily; an already disconnected owner stays closed.
+        let mut replacement = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
+        request(&mut replacement, PING, b"+PONG\r\n");
+        if disconnected {
+            replacement.write_all(EVAL).unwrap();
+            assert_eq!(replacement.read(&mut [0]).unwrap(), 0);
+        } else {
+            request(&mut replacement, EVAL, b":13\r\n");
+            // This request requires the completion to return the socket to its
+            // reactor, rather than leaving a successful handoff unaccounted.
+            request(&mut replacement, PING, b"+PONG\r\n");
+        }
+        request(&mut ordinary, GET, b"$3\r\nyes\r\n");
+        assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+
+        drop(sender);
+        drop(wake);
+        reactor.join().unwrap().unwrap();
+        assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+        drop(waiters);
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while Arc::strong_count(&db) != 1 {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
     }
 }
