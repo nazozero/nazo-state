@@ -35,6 +35,8 @@ pub use access::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
     AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
 };
+#[cfg(all(test, feature = "search"))]
+mod singleton_routing_tests;
 mod usage;
 pub use usage::MemoryUsage;
 pub(crate) use usage::{TableLock, TableWrite};

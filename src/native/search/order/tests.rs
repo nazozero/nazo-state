@@ -518,6 +518,93 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
     crate::native::search::SearchIndex::new(schema).unwrap()
 }
 
+fn singleton_query_names(store: &crate::ByteStore, term: &[u8]) -> Vec<Vec<u8>> {
+    let mut index = loaded_index(store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    index
+        .query(term, None)
+        .unwrap()
+        .into_iter()
+        .map(|hit| hit.name.to_vec())
+        .collect()
+}
+
+#[test]
+fn singleton_schema_activation_and_indexed_replacement_keep_atomic_projections() {
+    let store = crate::ByteStore::new(4);
+    let native = Native::new(&store);
+    let key = b"d:singleton";
+    assert!(!store.native_search_cache().unwrap().matches(key));
+    // Activate the schema after a former negative observation. The operation
+    // must admit against the current cache, not retain that earlier answer.
+    schema(&store);
+    store.native_put(key, &hash()).unwrap();
+    assert_eq!(singleton_query_names(&store, b"value"), [key.to_vec()]);
+    native.set_no_evict(key, true).unwrap();
+    store
+        .expire(
+            key,
+            Some(std::time::Instant::now() + std::time::Duration::from_secs(3600)),
+        )
+        .unwrap();
+    let source = crate::ByteStore::new(1);
+    Native::new(&source)
+        .hset(b"template", b"a", b"other")
+        .unwrap();
+    let replacement = source.get_owned(b"template").unwrap();
+    store.replace_many_slice(&[(key, &replacement)]).unwrap();
+    assert!(singleton_query_names(&store, b"value").is_empty());
+    assert_eq!(singleton_query_names(&store, b"other"), [key.to_vec()]);
+    store.read_entry(key, |row| {
+        let row = row.unwrap();
+        assert_eq!(row.expires_at, None);
+        assert!(row.no_evict);
+    });
+    let before = sequence(&store, key);
+    store.native_put(key, &replacement).unwrap();
+    assert_ne!(
+        sequence(&store, key),
+        before,
+        "equal indexed replacement remains a write"
+    );
+    native.set(key, b"ordinary").unwrap();
+    assert_eq!(sequence(&store, key), None);
+    assert!(singleton_query_names(&store, b"other").is_empty());
+    assert_eq!(native.get(key).unwrap(), Some(b"ordinary".to_vec()));
+    assert_eq!(native.no_evict(key).unwrap(), Some(true));
+}
+
+#[test]
+fn singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route() {
+    let store = crate::ByteStore::new(2);
+    schema(&store);
+    let catalog = store.get_owned(CATALOG).unwrap();
+    let before = store.native_search_cache().unwrap().generation();
+    store.replace_many_slice(&[(CATALOG, &catalog)]).unwrap();
+    assert!(store.native_search_cache().unwrap().generation() > before);
+    assert_eq!(store.get_owned(CATALOG).unwrap(), catalog);
+    store.native_put(b"d:retained", &hash()).unwrap();
+    let original = store.get_owned(b"d:retained").unwrap();
+    // Raw catalog corruption is intentionally observed through the existing
+    // invalid-catalog error path; rejected source edits must not publish.
+    store.put(CATALOG, b"invalid catalog", None).unwrap();
+    assert!(store.native_search_cache().unwrap().matches(b"d:retained"));
+    assert!(
+        store
+            .replace_many_slice(&[(b"d:retained", b"not published")])
+            .is_err()
+    );
+    assert_eq!(store.get_owned(b"d:retained").unwrap(), original);
+    assert!(
+        store
+            .native_put(b"d:retained", b"also not published")
+            .is_err()
+    );
+    assert_eq!(store.get_owned(b"d:retained").unwrap(), original);
+}
+
 #[test]
 fn non_document_deques_keep_delta_publication_under_matching_document_prefixes() {
     use std::time::Instant;
