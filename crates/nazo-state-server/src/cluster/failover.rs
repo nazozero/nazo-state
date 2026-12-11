@@ -1,5 +1,5 @@
 //! Majority votes persist before acknowledgement. Promotion preserves applied data.
-use super::{Cluster, bus};
+use super::{Cluster, bus, pending::StateSource};
 use std::{
     collections::BTreeSet,
     io,
@@ -90,17 +90,34 @@ impl Cluster {
         }
     }
     pub(super) fn promote(&self, permission: Promotion) -> io::Result<()> {
+        if self.promote_local(permission)? {
+            bus::broadcast(self, 1, &[], false)?;
+        }
+        Ok(())
+    }
+    /// Finish local role publication before a background owner reopens service
+    /// admission. Command/EXEC callers already own admission and must not enter
+    /// the background boundary again.
+    fn promote_local(&self, permission: Promotion) -> io::Result<bool> {
         let source = self.state_source();
+        // This owner outlives the state lock on every error/unwind. A private
+        // Pending draft has its own publication owner and must not fence the
+        // shared routing state when that draft is rolled back.
+        let mut publication = bus::RoutingPublication {
+            cluster: self,
+            armed: false,
+        };
         let mut state = source.lock().unwrap();
+        state.check_persistence()?;
         let (expected_epoch, require_quorum) = match permission {
             Promotion::Quorum(epoch) => (epoch, true),
             Promotion::Takeover(epoch) => (epoch, false),
         };
         let Some((epoch, votes, _)) = state.election.as_ref() else {
-            return Ok(());
+            return Ok(false);
         };
         if *epoch != expected_epoch || *epoch < state.epoch {
-            return Ok(());
+            return Ok(false);
         }
         if require_quorum {
             // Membership can change after progress made its decision. Count
@@ -114,7 +131,7 @@ impl Cluster {
                 })
                 .count();
             if granted < state.quorum() {
-                return Ok(());
+                return Ok(false);
             }
         }
         let (epoch, _, _) = state.election.take().unwrap();
@@ -125,8 +142,9 @@ impl Cluster {
             .and_then(|id| state.nodes.get(id))
             .cloned()
         else {
-            return Ok(());
+            return Ok(false);
         };
+        publication.armed = matches!(&source, StateSource::Shared(_));
         state.own.master = None;
         state.own.slots = master.slots;
         state.own.epoch = epoch;
@@ -137,13 +155,15 @@ impl Cluster {
         self.save(&mut state)?;
         drop(state);
         self.configure_follower(None)?;
-        bus::broadcast(self, 1, &[], false)
+        publication.armed = false;
+        Ok(true)
     }
     pub(super) fn progress(&self) -> io::Result<()> {
         let offset = self.follower.offset();
         let connected = self.follower.connected();
         let source = self.state_source();
         let mut state = source.lock().unwrap();
+        state.check_persistence()?;
         if state
             .manual
             .as_ref()
@@ -209,7 +229,17 @@ impl Cluster {
         if let Some(epoch) = promote {
             #[cfg(test)]
             super::election_tests::after_progress_decision();
-            self.promote(Promotion::Quorum(epoch))?;
+            // Only an actual background promotion decision pays for the drain.
+            // Recheck epoch, voter eligibility and quorum after admitted work
+            // has finished; none of the earlier decision is a live permission.
+            let promoted = self
+                .follower
+                .with_service_transition(|| self.promote_local(Promotion::Quorum(epoch)))?;
+            if promoted {
+                // Peer I/O cannot hold local admission closed after the local
+                // role, native expiry mode and durable routing are consistent.
+                bus::broadcast(self, 1, &[], false)?;
+            }
         }
         Ok(())
     }

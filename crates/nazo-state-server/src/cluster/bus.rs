@@ -193,9 +193,9 @@ enum Acceptance {
 /// A drained transition must not reopen admission onto an incomplete routing
 /// publication. Declare this owner before the state guard so an unwind drops
 /// that guard before this destructor locks the state again.
-struct RoutingPublication<'a> {
-    cluster: &'a Cluster,
-    armed: bool,
+pub(super) struct RoutingPublication<'a> {
+    pub(super) cluster: &'a Cluster,
+    pub(super) armed: bool,
 }
 
 impl Drop for RoutingPublication<'_> {

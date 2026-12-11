@@ -670,8 +670,8 @@
       "sha256": "0fb40fe4713c4ae3aecb640eaf81629abd83e87865faa933aa5d7a39e1c6e348"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
-      "bytes": 31157,
-      "sha256": "b54d14e7e7627f5cb07a8c1657c44a0b8337e5ac88bd2a73f1f9c1b90c6e2849"
+      "bytes": 31190,
+      "sha256": "28abebe40eb0a85a4008476031f724f3f88a35ea45f71f68432615b1bec0df66"
     },
     "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
       "bytes": 27005,
@@ -690,8 +690,8 @@
       "sha256": "e07cfc5ee59ac907336b663ffe052fc2e4ea22f81b7e450fb1b783dd12202f18"
     },
     "crates/nazo-state-server/src/cluster/failover.rs": {
-      "bytes": 7637,
-      "sha256": "2ea98b0524f7ad98721a0d6ed1c5a9afd8e583223737ee623c05eab0c77b418b"
+      "bytes": 9151,
+      "sha256": "fb1e2f9c9373682821f09d5c48ef200b82fef9d8ecf62615e99a16b795a409b0"
     },
     "crates/nazo-state-server/src/cluster/help.txt": {
       "bytes": 2512,
