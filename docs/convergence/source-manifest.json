@@ -7213,6 +7213,10 @@
       "bytes": 165832,
       "sha256": "d1cc0cb9ebfc2cbf4eac6f36479ba95841eb4d384f7b068335e9511cdb9dcecf"
     },
+    "research/pr158-session-d/evidence/lifecycle-capability-20261211.tar.xz": {
+      "bytes": 3463620,
+      "sha256": "bfd6e46e65f9b893fd2d25582ecdedf0bc1c29deef9b1cd972b4c25ef98dc5d2"
+    },
     "research/pr158-session-d/evidence/lifecycle.tar.xz": {
       "bytes": 3581632,
       "sha256": "aae9b9f334bd50d3cf1d1277af23ff1d1da445601ad7df4e105ff5fb6a8aa6b6"
@@ -7232,6 +7236,10 @@
     "research/pr158-session-d/hook-repeat-protocol.md": {
       "bytes": 3265,
       "sha256": "067c3fa51f21d7dd359ec7dac9c74edfe847e9f39fb19bb631e1545d4295fda5"
+    },
+    "research/pr158-session-d/lifecycle-capability-completed-20261211.md": {
+      "bytes": 6843,
+      "sha256": "8595db67a58a70223a5310e45b675b30fa97649f72961f513bbc855748f4eb4c"
     },
     "research/pr158-session-d/remote-ci.md": {
       "bytes": 8550,
